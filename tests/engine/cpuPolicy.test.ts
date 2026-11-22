@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse } from '../../src/ocgcore/cpuPolicy';
+
+test('Hard keeps the strongest legal scored response', () => {
+  const result = chooseScoredCpuChoice([
+    { score: 500, value: 'best' }, { score: 0, value: 'weaker' },
+  ], 'hard', () => 0);
+  assert.equal(result, 'best');
+});
+
+test('Normal has less decision noise than Easy', () => {
+  const normal = cpuScore(500, 'normal', () => 0);
+  const easy = cpuScore(500, 'easy', () => 0);
+  assert.equal(normal, 380);
+  assert.equal(easy, -200);
+});
+
+test('Easy can make a weaker choice without creating a response outside legal choices', () => {
+  const values = [0, 1];
+  let index = 0;
+  const picked = chooseScoredCpuChoice([
+    { score: 500, value: 'best' }, { score: 0, value: 'weaker' },
+  ], 'easy', () => values[index++ % values.length]);
+  assert.equal(picked, 'weaker');
+  assert.ok(['best', 'weaker'].includes(picked!));
+});
+
+test('Easy selection chooses only a combination accepted by OCGCore validator', () => {
+  const selection = {
+    labels: ['a', 'b', 'c', 'd'],
+    valid: (indices: number[]) => indices.length === 2 && indices.includes(3),
+    response: (indices: number[]) => ({ indices }),
+  };
+  let state = 0;
+  const response = chooseCpuSelection(selection, 'easy', () => ((state++ * 7) % 11) / 11);
+  assert.ok(response);
+  assert.equal(selection.valid(response.indices), true);
+});
+
+test('Easy ordered selection returns a valid permutation, not an invented index', () => {
+  const selection = {
+    labels: ['a', 'b', 'c', 'd'], ordered: true,
+    valid: (indices: number[]) => indices.length === 4 && new Set(indices).size === 4 && indices.every(i => i >= 0 && i < 4),
+    response: (indices: number[]) => indices,
+  };
+  const response = chooseCpuSelection(selection, 'easy', () => 0.73);
+  assert.ok(response);
+  assert.equal(selection.valid(response), true);
+});
+
+test('Normal and Hard keep the original shortest valid selection policy', () => {
+  const selection = {
+    labels: ['a', 'b', 'c'],
+    valid: (indices: number[]) => indices.length === 2 && indices.includes(1),
+    response: (indices: number[]) => indices,
+  };
+  assert.deepEqual(chooseCpuSelection(selection, 'normal', () => 0), [0, 1]);
+  assert.deepEqual(chooseCpuSelection(selection, 'hard', () => 0), [0, 1]);
+});
+
+
+test('local duels apply the selected difficulty only to the CPU seat', () => {
+  assert.deepEqual(duelCpuDifficulties('easy'), ['normal', 'easy']);
+});
+
+test('CPU-versus-CPU watch mode preserves each duelist’s suggested difficulty', () => {
+  assert.deepEqual(duelCpuDifficulties('normal', ['hard', 'easy']), ['hard', 'easy']);
+});
+
+
+test('selected CPU effect resolves the selected chain card and clears on pass', () => {
+  const cards = ['first effect', 'second effect'];
+  assert.equal(selectedCpuEffect(1, cards), 'second effect');
+  assert.equal(selectedCpuEffect(null, cards), undefined);
+  assert.equal(selectedCpuEffect(-1, cards), undefined);
+  assert.equal(selectedCpuEffect(2, cards), undefined);
+});
+
+test('selected CPU effect rejects non-integer indexes', () => {
+  assert.equal(selectedCpuEffect(0.5, ['effect']), undefined);
+});
+
+
+test('CPU recognizes Kuriboh-style monster effects during an opponent attack', () => {
+  assert.equal(isCpuMonsterResponse({
+    kind: 'monster',
+    text: "Discard this card from your hand to make the damage inflicted by an opponent's monster 0. This effect must be activated during your opponent's Battle Phase.",
+  }, 'attack'), true);
+});
+
+test('CPU does not treat ordinary monsters as chain responses or permit irrelevant windows', () => {
+  const normal = { kind: 'monster', text: 'A normal monster with no effect.' };
+  assert.equal(isCpuMonsterResponse(normal, 'attack'), false);
+  assert.equal(isCpuMonsterResponse({ kind: 'monster', text: 'When this card is summoned, draw 1 card.' }, 'summon'), false);
+  assert.equal(isCpuMonsterResponse({ kind: 'monster', text: 'During the End Phase, return this card to the hand.' }, 'end'), true);
+});
+
+test('Easy selection remains validator-safe across deterministic random seeds', () => {
+  const selection = {
+    labels: ['a', 'b', 'c', 'd', 'e', 'f'],
+    valid: (indices: number[]) => indices.length === 2 && indices[0] + indices[1] >= 5,
+    response: (indices: number[]) => ({ indices }),
+  };
+  for (let seed = 1; seed <= 64; seed++) {
+    let state = seed >>> 0;
+    const random = () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 0x1_0000_0000;
+    };
+    const result = chooseCpuSelection(selection, 'easy', random);
+    assert.ok(result, `seed ${seed} should produce a legal answer`);
+    assert.equal(selection.valid(result.indices), true, `seed ${seed} returned an invalid selection`);
+    assert.equal(new Set(result.indices).size, result.indices.length);
+    assert.ok(result.indices.every(index => index >= 0 && index < selection.labels.length));
+  }
+});

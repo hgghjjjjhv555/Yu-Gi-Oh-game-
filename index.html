@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KL7JFWZN"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>YGO Duel Origins</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="description" content="Old-school Yu-Gi-Oh! dueling in your browser. 2004 rules, about 3,150 playable cards, and premade decks for 19 duelists." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="YGO Duel Origins" />
+  <meta property="og:title" content="YGO Duel Origins" />
+  <meta property="og:description" content="Old-school Yu-Gi-Oh! dueling in your browser. 2004 rules, about 3,150 playable cards, and premade decks for 19 duelists." />
+  <meta property="og:url" content="https://duelorigins.online/" />
+  <meta property="og:image" content="https://duelorigins.online/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="YGO Duel Origins logo with the tagline Join the Duel" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="YGO Duel Origins" />
+  <meta name="twitter:description" content="Old-school Yu-Gi-Oh! dueling in your browser. 2004 rules, about 3,150 playable cards, and premade decks for 19 duelists." />
+  <meta name="twitter:image" content="https://duelorigins.online/og-image.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tektur:wght@400..700&amp;family=Cairo:wght@400;700&amp;display=swap" rel="stylesheet" />
+  <meta name="theme-color" content="#06050d" />
+  <style>
+    html, body { margin: 0; height: 100%; background: #06050d; }
+    #startup-status { position: fixed; inset: 42% 18% auto; z-index: 120; color: #f1ebdc; background: #14121f; padding: 20px; border-radius: 16px; text-align: center; font: 16px/1.5 system-ui, sans-serif; }
+    #app:empty::after { content: ''; position: fixed; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px; border: 3px solid #d8b25e33; border-top-color: #d8b25e; border-radius: 50%; animation: boot-spin .8s linear infinite; }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="startup-status" role="alert" hidden></div>
+  <script type="module">
+    const status = document.getElementById('startup-status');
+    let ready = false;
+    const fail = () => {
+      if (ready) return;
+      status.hidden = false;
+      status.textContent = 'The game could not start. Reload the page to retry. If the problem persists, update your browser or close other tabs.';
+    };
+    const startupFailed = () => { if (!ready) fail(); };
+    const timeout = setTimeout(startupFailed, 18000);
+    document.addEventListener('duel-origins:ready', () => {
+      ready = true;
+      clearTimeout(timeout);
+      status.hidden = true;
+    }, { once: true });
+    document.addEventListener('duel-origins:boot-error', startupFailed, { once: true });
+    import('/src/main.ts').catch(startupFailed);
+  </script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "name": "arcana-duel",
+  "private": true,
+  "version": "1.5.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/build.mjs",
+    "preview": "vite preview",
+    "check": "tsx src/engine/selftest.ts",
+    "import:ygo": "tsx scripts/import-ygo.ts",
+    "import:card-text": "tsx scripts/import-card-text.ts",
+    "import:card-text:ar": "tsx scripts/import-arabic-card-text.ts",
+    "card-text:supplement": "tsx scripts/card-text-supplement.ts",
+    "verify:original": "node scripts/verify-original.mjs",
+    "fuzz": "tsx tests/fuzz.ts",
+    "fuzz:ocgcore": "tsx tests/ocgFuzz.ts",
+    "coverage": "tsx --test tests/cards/smoke.test.ts && tsx tests/fuzz.ts 300 && tsx scripts/coverage.ts",
+    "prepare:ocgcore": "node scripts/prepare-ocgcore.mjs && tsx scripts/trim-ocgcore.ts",
+    "predev": "npm run prepare:ocgcore",
+    "test": "npm run test:unit",
+    "test:unit": "tsx --test \"tests/cards/**/*.test.ts\" \"tests/engine/**/*.test.ts\" \"tests/i18n.test.ts\" \"tests/scene*.test.ts\"",
+    "test:integration": "npm run prepare:ocgcore && tsx --test \"tests/integration/**/*.test.ts\"",
+    "test:ocgcore": "npm run prepare:ocgcore && node --import tsx --test tests/integration/ocgcore.test.ts",
+    "test:all": "npm run test:unit && npm run test:integration"
+  },
+  "dependencies": {
+    "@sentry/browser": "11.12.0",
+    "@trystero-p2p/core": "0.27.0",
+    "fflate": "^0.8.2",
+    "nostr-tools": "^2.26.0",
+    "ocgcore-wasm": "0.1.6",
+    "phaser": "^3.90.0",
+    "trystero": "0.27.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "tailwindcss": "4.3.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "vite": "^8.3.8"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}

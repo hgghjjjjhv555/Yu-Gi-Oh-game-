@@ -1,0 +1,12 @@
+// Use this config only to apply D1 migrations to the isolated preview database.
+// Keep its database_id aligned with previews.d1_databases in wrangler.jsonc.
+{
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ygoduelorigins-dev",
+      "database_id": "f5fa504d-fcfe-4125-a82b-b3d76b9b7ef9",
+      "migrations_dir": "worker/migrations"
+    }
+  ]
+}

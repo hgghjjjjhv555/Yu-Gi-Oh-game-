@@ -1,0 +1,150 @@
+# YGO Duel Origins — Feature Matrix
+
+**تاريخ آخر تحديث:** 2026-11-21. الحالات هنا تصف ما أمكن إثباته من المصدر والاختبارات المتاحة، لا مجرد وجود اسم الميزة أو واجهتها.
+
+| النظام/الوظيفة | موجودة بالمصدر | وصول/تدفق الاستخدام | مستوى الدليل في هذه المراجعة | الحالة/النقص |
+|---|---|---|---|---|
+| بدء التطبيق واختيار الشاشة | نعم | مهيأ عبر `src/main.ts` و`src/app` | مراجعة مصدر | موجود؛ لم يُنفذ E2E متصفح |
+| مشهد التحميل والموارد | نعم | `BootScene` يحمل الموارد وينتقل للمشهد | مراجعة مصدر | موجود؛ لم يختبر تحميل كامل على متصفح/هاتف |
+| لوحة Phaser | نعم | `DuelScene` | مراجعة مصدر واختبارات مساعدة للمؤشر/اللمس | موجود؛ الاستجابة البصرية الكاملة غير متحققة على أجهزة |
+| محرك OCGCore/WASM | نعم | `src/ocgcore/session.ts` و`duel.ts` | مراجعة مصدر فقط في هذه الجولة | BLOCKED: غياب الحزم و`duel.json.gz` يمنع اختبار التشغيل الحقيقي |
+| تحميل بيانات المحرك وLua | نعم عبر سكربت التحضير | `prepare-ocgcore.mjs` و`trim-ocgcore.ts` | مراجعة سكربت/عقد الحزمة | BLOCKED: ملف الحزمة غير مولد ولا يوجد اتصال تنزيل |
+| تدفق رسائل OCGCore | معالجات عدة موجودة | `src/ocgcore/duel.ts` | مراجعة ساكنة + 39 Projection tests مع enum-only adapter | سياسة UID بعد SHUFFLE_HAND/EXTRA/SET أصبحت لا تحتفظ بالهوية إلا عند Passcode فريد في اللقطتين؛ التشغيل الأصلي غير مثبت؛ `DECK_TOP` لا يزال مفتوحًا |
+| Prompts واختيارات المحرك | نعم | تحويل رسائل SELECT إلى واجهة قرار | مراجعة مصدر؛ اختبارات خيارات مستقلة | متحقق جزئيًا؛ لا توجد جلسة WASM فعلية |
+| قواعد المبارزة في محاكي TS | نعم | `src/engine/` | 22 اختبار قواعد اجتاز | UNIT_VERIFIED لمجموعة القواعد المختبرة فقط؛ ليس بديل OCGCore |
+| CPU في المحاكي | نعم | سياسات CPU وسيناريوهات duel | 4 سيناريوهات duel وملفات سياسة CPU اجتازت ضمن مجموعات الاختبار | تحقق محدود؛ لا يثبت جودة CPU على كل البطاقات/المحرك الحقيقي |
+| إدارة البطاقات والكتالوج | نعم | `src/data/` | جزء من اختبارات Deck/banlist/metadata | متحقق جزئيًا؛ لم يعاد بناء كتالوج OCGCore كاملًا |
+| Deck validation/banlist/codes | نعم | `src/data/` | اختبارات banlist/decks/deckCodes | 31 اختبارًا ضمن المجموعة ذات الصلة نجح؛ لا يثبت كل مدخلات الاستيراد |
+| بيانات البطاقة والنصوص المحلية | نعم | `src/i18n/` و`src/data` | فحوص قواميس واختبار بطاقات | القواميس مكتملة بعد الإصلاح؛ تغطية نص كل بطاقة BLOCKED بغياب الحزمة |
+| لغات الواجهة وRTL/LTR | 9 ملفات لغات تشمل الإنجليزية fallback و8 قواميس | نظام i18n، والعربية RTL | اختبارات مفاتيح/متغيرات وتوافق | UNIT_VERIFIED لقواميس اللغات؛ تدقيق مرئي شامل غير منفذ |
+| مؤثرات/تغطية البطاقات | نعم | بيانات effects وتوثيقها | تقرير تاريخي بتاريخ 2026-11-09 | ليس إعادة تحقق حالية؛ `coverage/effects.json` أقدم من هذا التدقيق |
+| Multiplayer lobby وNostr | نعم | `src/multiplayer/lobby.ts` وما يرتبط به | مراجعة مصدر؛ اختبارات جديدة لحدود الحدث وإغلاق transport مضافة لكن غير مشغّلة | تم تحصين envelope والتحقق من tags/content وحدودها، وأصبح الإغلاق لا ينتظر publish؛ `lobby.test.ts` BLOCKED حتى توفر `nostr-tools`، ولا يوجد تحقق Relay حي |
+| تحدي/غرفة خاصة/WebRTC | نعم | Trystero وroom protocol | مراجعة مصدر ووثائق | BLOCKED: لا اختبار browser-to-browser عبر شبكات مستقلة |
+| lockstep ومزامنة القرارات | نعم | fingerprints/sequences/timeouts | مراجعة مصدر + focused harness لثلاث حالات Lockstep | إصلاح رفض packet الذي يصل في دور محلي جارٍ؛ تبادل class-level اجتاز، لكن لا تشغيل OCGCore mirrored duel أو WebRTC حقيقي |
+| Spectator/watch | نعم | وحدات watch/playback وواجهاته | مراجعة مصدر وبعض اختبارات replay intent | متحقق جزئيًا؛ لم يختبر تدفق live كاملًا عبر WebRTC |
+| استئناف المبارزة بعد الانقطاع | غير مدعوم بحسب الوثائق | بعد الانقطاع ينشئ اللاعب غرفة جديدة | وثيقة multiplayer | ACCEPTED_LIMITATION؛ ليس خللًا خفيًا بحسب العقد المعلن |
+| Chat / GIF / Emotes | نعم | lobby وduel chat | مراجعة المصدر والوثائق واختبارات ذات صلة لبعض المسارات | لم يختبر مزود GIF خارجيًا أو على متصفح حي |
+| TURN credentials | مسار Worker اختياري | `/turn` مع إعداد أسرار Cloudflare | اختبارات Worker المتاحة | endpoint محليًا قابل للاختبار؛ TURN الفعلي BLOCKED دون إعداد Cloudflare |
+| Cloudflare Worker / D1 / Relay | نعم | `worker/index.js`, Durable Object, schema/migrations | 9 اختبارات Worker/Relay اجتازت | اختبارات محلية فقط؛ migrations/deploy الإنتاج لم تُنفذ |
+| Discord OAuth / session | نعم | مسارات OAuth وsession في Worker | اختبارات حسابات وRoutes | Unit/route verified بقدر المجموعة المتاحة؛ لم يختبر مزود Discord حيًا |
+| الإحصاءات/نتائج المباريات | نعم | endpoints وD1 | مراجعة مصدر/اختبارات Worker | النتائج self-reported بحسب التصميم؛ لا anti-cheat خادمي تنافسي |
+| Audio/music | موارد وتهيئة موجودة | طبقة التطبيق/المشهد | مراجعة مصدر جزئية | لم ينفذ اختبار صوت/سياسة autoplay على المتصفحات |
+| Android / mobile touch | دعم إدخال لمس في المصدر | `DuelScene` وأدوات التفاعل | اختبارات touch utility | جزئي؛ لم يجر اختبار Android فعلي أو matrix مقاسات |
+| حفظ الإعداد/اسم اللاعب | نعم | localStorage ومسارات التطبيق | مراجعة مصدر واختبارات محدودة | لا اختبار تعطل/استعادة end-to-end |
+| بناء الإنتاج | نعم | `scripts/build.mjs` + TypeScript + Vite | لم يكتمل | BLOCKED بإصدار Node والحزم والحزمة الخارجية |
+
+## ملاحظات تفسيرية
+
+1. `وجود بالمصدر` لا يعني أن المستخدم يستطيع دائمًا الوصول إلى الوظيفة أو أن جميع الحالات مدعومة.
+2. اختبارات `src/engine` تثبت سلوك المحاكي القديم/المكتوب بـTypeScript فقط؛ لا تعطي شهادة لمحرك `ocgcore-wasm`.
+3. نتائج Worker المحلية لا تثبت تشغيل الخدمات على Cloudflare أو وصول WebRTC بين شبكتين فعليتين.
+4. نقص `assets/ocgcore/duel.json.gz` يمنع استنتاج نقص بطاقات أو نصوص بعينها؛ لهذا صُنفت تغطية نصوص البطاقات كحالة محجوبة لا كخلل مثبت.
+5. حدود عدم استئناف المبارزة بعد الانقطاع وغياب anti-cheat المركزي موثقة في `docs/MULTIPLAYER.md`، لذلك لا تصنف كأعطال غير متوقعة.
+
+## تحديث الجولة الثانية
+
+- تم تدقيق سياسة UID في إسقاطات اليد وExtra Deck وMZONE/SZONE بعد إعادة الترتيب؛ Passcode المكرر/المخفي لم يعد يستخدم لتخمين النسخة الفيزيائية.
+- تم إصلاح فجوة تزامن في Lockstep عند وصول قرار للرقم المحلي الجاري أثناء انتظار واجهة الاختيار.
+- أُعيد تشغيل اختبارات CPU policy وfield placement، واجتازت مجموعاتها المحددة؛ لا تُعد هذه شهادة على سلوك CPU أو محرك OCGCore الفعلي.
+- لا تزال وظائف المحرك والشبكات الحقيقية، والمتصفح/Android، والبناء الرسمي بحالة BLOCKED حسب القيود الموضحة في `PROJECT_TEST_RESULTS.md`.
+
+
+## تحديث الجولة الثالثة
+
+- تم تقوية حد الثقة عند استقبال أحداث Nostr في Lobby قبل قراءة أي حقول Relay، مع حدود واضحة للوسوم والمحتوى وتحمّل أخطاء التحقق.
+- أصبح `Lobby.close()` يغلق transport بعد مهلة مستقلة حتى عند تعطل نشر رسالة المغادرة؛ الاختبار المضاف ينتظر هذا السيناريو لكنه لم يُشغّل بعد بسبب نقص `nostr-tools`.
+- فحص Lockstep مقابل `choices.ts` لم يكشف عدم تطابق مثبتًا في عقد استجابات الاختيار؛ لذلك لم يُغيّر هذا الجزء.
+
+## تحديث الجولة الرابعة — إعادة التحقق من نسخة handoff (2026-11-20)
+
+| الوظيفة | الحالة الحالية | الدليل | الحدود |
+|---|---|---|---|
+| Ritual selftest validation | PASS — UNIT_VERIFIED | regression 2/2 + selftest 60 duel | selftest للمحرك المحلي، لا OCGCore |
+| Legacy CPU simulator Deck pool | PASS — UNIT_VERIFIED | فلترة Decks حسب CARD_MAP واختبار عدم تعديل المصدر | Decks OCG-only تبقى بحاجة اختبار OCGCore الحقيقي |
+| اختبارات بطاقات محلية | PASS | 514/514 | محرك TypeScript المحلي وليس قاعدة OCG الرسمية |
+| CPU/Fuzz المحلي | PASS | 60 selftest duel و50 fuzz duels | لا يقيس جودة أو صحة CPU على Core الحقيقي |
+| Worker/D1 harness | PASS محليًا | accounts 19/19، account routes 4/4، GameRelay 12/12، turn 9/9 | لا Cloudflare Remote/Production |
+| i18n | PASS جزئي | 19/20 | فشل supplement بسبب غياب duel.json.gz |
+| TypeScript/build | BLOCKED | Node 22 مقابل متطلب 24؛ حزم وأنواع غير مثبتة | لا شهادة build |
+| OCGCore/WASM/Lua/CDB | BLOCKED | assets/ocgcore فارغ والتحضير فشل عند GitHub DNS | لا Core tests فعلية |
+| Lobby/Nostr/Lockstep network | BLOCKED/NOT TESTED | مراجعة مصدر فقط وغياب الحزم/العميلين | لا WebRTC أو event حي |
+| Browser E2E/Android | NOT TESTED | لا Browser runtime فعلي | يتطلب build/متصفح |
+
+تفاصيل الحدود والأوامر في `PROJECT_TEST_RESULTS.md` و`REMAINING_RISKS.md`.
+
+### ملحق الجولة الثانية — Multiplayer response validation
+
+- Race/Attribute response bit-mask validation: موجودة وقابلة للوصول عبر `validResponseFor`; تم إصلاح قبول flags أعلى من 31-bit واختبار helper 4/4. اختبار Lockstep integration الذي يربطها بعقد OCGCore أضيف لكنه BLOCKED لغياب الحزم؛ الحالة UNIT_VERIFIED وليست E2E_VERIFIED.
+
+## تحديث الجولة السادسة — إعادة التحقق من الأرشيف الحالي (2026-11-21)
+
+| الوظيفة | الحالة بعد إعادة التحقق | الدليل | الحدود |
+|---|---|---|---|
+| Unit tests للمحاكي والواجهة | 198/203 PASS؛ 5 وحدات لم تُحمّل | `audit-evidence/2026-11-21/native_ts_engine_suite.log` | Node loader احتياطي؛ 4 missing packages و`duel.json.gz` غير موجود |
+| اختبارات البطاقات | 514/514 PASS | `native_ts_cards_suite.log` | ليست OCGCore |
+| Regression helpers | 16/16 PASS | `native_ts_regressions.log` | helper/unit only |
+| Legacy CPU | 60 selftest duels + 300 Fuzz duels | `legacy_selftest.log`, `legacy_fuzz_300.log` | محرك TS القديم؛ لا تثبت CPU على OCGCore |
+| Worker/D1/Relay | 44/44 PASS محلياً | `worker_44.log` | لا Remote D1 / Cloudflare / Discord OAuth حي |
+| Relative import paths | 604/604 في `src` و`tests`؛ 4/4 Worker | فحص مسارات ساكن | لا يحل external dependencies ولا يؤكد build output |
+| Runtime UI assets | 123/123 موجود | static asset existence scan | لا Browser network/render proof |
+| `npm test`, `npm run check`, build | BLOCKED | `tsx` missing؛ prepare OCGCore يفشل DNS | لا full TypeScript/Vite build |
+| OCGCore وmultiplayer peer | BLOCKED / NOT TESTED | assets/dependencies missing | لا OCGCore prompt أو mirrored duel أو WebRTC |
+| Browser/Android E2E | NOT TESTED | لم يتوفر تشغيل متصفح/Android | لا E2E_VERIFIED |
+
+تم تصحيح نطاق عد الاستيرادات في هذه الجولة: المسح السابق كان على مجموعة أضيق؛ الفحص الحالي حسب ملفات TypeScript/JavaScript داخل المصدر والاختبارات بلغ 413 + 191 = 604 إحالة نسبية بلا missing.
+
+
+### تحديث الجولة السابعة — 2026-11-21
+
+| الوظيفة | حالة المصدر الآن | ما ثبت | ما لم يثبت |
+|---|---|---|---|
+| TURN ICE configuration | loader مستقل ومرتبط بـ`PrivateRoom` و`Spectator` | retry/cache/concurrency/invalid-shape/body-timeout 5/5؛ Worker contract مجموعة 9/9 | ICE/TURN على شبكة عامة وCloudflare remote BLOCKED |
+| Multiplayer duel build compatibility | handshake يقرأ `/ocgcore/duel.revision`؛ مولد v3 يضم upstream revision وocgcore-wasm lock identity | URL/format validation وruntime lock parser 6/6؛ syntax 12/12 | إنتاج `duel.revision` بعد trim وبناء/handshake بين عميلين BLOCKED |
+| Account/profile/GIF/card-text API body | مستهلكو JSON تستخدم `fetchAndReadWithTimeout` | helper timeout/body regression 6 حالات؛ syntax call sites PASS | backend/API/browser E2E NOT TESTED |
+
+
+### تحديث الجولة الثامنة — موثوقية تحضير أصول المحرك
+
+| الوظيفة | الحالة | الدليل | الحدود |
+|---|---|---|---|
+| Cache validity لـ`data.json.gz` و`duel.json.gz` | PASS — UNIT_VERIFIED | `stampedOutput.test.ts` 5/5؛ prepare وtrim يستخدمان helper واحداً | لم ينفذ CDB/Lua preparation أو trim فعلياً في غياب Node24/deps/assets |
+| Multiplayer TURN recovery | PASS — UNIT_VERIFIED | `turnServers.test.ts` 6/6 وWorker contract 9/9 | لا Cloudflare أو ICE relay حي |
+| Duel build fingerprint | FIXED / UNIT_VERIFIED | `duelRevision` + `ocgcoreRuntimeIdentity` tests 6/6 | لا dist asset أو peer handshake حقيقي |
+| JSON response body deadlines | PASS — helper UNIT_VERIFIED | `fetchWithTimeout.test.ts` 6/6 | لم تختبر شاشات API في Browser |
+
+
+## تحقق إعادة التنفيذ — 2026-11-21
+
+| المجال/الميزة | الحالة الحالية | مستوى الدليل |
+|---|---|---|
+| تثبيت الحزم وتشغيل البيئة | PASS | Node 24.22.3؛ npm ci وnpm ls نجحا، مع تحذير esbuild scripts غير المعتمد. |
+| إنشاء حزمة OCGCore | PASS | مصادر revisions المثبتة؛ 14,714/13,532/837 للبيانات الكاملة و3,343/2,683/837 لحزمة المبارزة؛ gzip وSHA موثقان في سجل الاختبارات. |
+| TypeScript + Vite production build | PASS | build شغّل tsc ثم Vite؛ تحذير chunk size >500KB. |
+| اختبارات الوحدة | PASS | `npm test` 787/787. |
+| selftest/CPU القديم | PASS (نطاق محدود) | 60 مباراة للمحاكي القديم؛ لا يثبت CPU على OCGCore. |
+| OCGCore WASM الفعلي | FAIL | 11/19؛ ثمانية فشل موثقة في PROJECT_TEST_RESULTS.md. |
+| تكامل اللعبة/CPU/lockstep/replay | FAIL | 38/54؛ 16 فشل تشمل OCGCore والمزامنة والمشاهدين. |
+| Fuzz/smoke | PASS جزئي | fuzz 300 وsmoke 2,408 بطاقة؛ coverage النهائي تعطل لغياب online-cards.json. |
+| معاينة Browser | PASS محدود | Chromium headless وHTTP للأصول؛ لا رحلة duel تفاعلية. |
+| Multiplayer بين عميلين وICE/TURN | NOT TESTED | لا إثبات handshake/mirrored duel/data-channel/relay candidate حقيقي. |
+| Worker محلي مقابل Cloudflare/D1 وDiscord OAuth | BLOCKED | لا preview authorization/test credentials؛ لم يُتصل بالإنتاج. |
+| Android | BLOCKED | لا محاكي أو جهاز اختبار. |
+| Baseline/patch | BLOCKED | ZIP المصدر دون Git أو recovery.
+
+
+**إضافة دليل CPU — 2026-11-21:** اجتاز `npm run fuzz:ocgcore` 100 مباراة كاملة باستخدام OCGCore WASM الحقيقي وCDB/Lua pinned؛ 100/100 أنهت المبارزة، متوسط 36.1 دوراً، 0 مشاكل. التصنيف: INTEGRATION_VERIFIED لسيناريو fuzz CPU مقابل قرارات بشرية عشوائية فقط؛ لا يثبت بقية حالات cards/strategy أو multiplayer بين عميلين.
+
+
+## إعادة تقييم الميزات بعد إعادة الاختبارات ذات البذور الثابتة — 2026-11-21
+
+| الوظيفة | الحالة الحالية | الدليل والحدود |
+|---|---|---|
+| أصول OCGCore/CDB/Lua | PASS لتحضير الأصول من revisions المثبتة | counts والبصمات في `PROJECT_TEST_RESULTS.md`؛ هذا لا يثبت صحة كل تفاعل |
+| OCGCore/WASM الحقيقي | **FAIL / INVESTIGATING** | 12/19 في تشغيلين ثابتين؛ سبعة إخفاقات مطابقة. لا يمكن إعلان توافق البطاقات/الـprompts |
+| تكامل CPU/Lockstep/Replay/Spectator | **FAIL / INVESTIGATING** | `test:integration` 38/54 في تشغيلين؛ 16 إخفاقًا متطابقًا. ليس اختبار عميلين مستقلين |
+| Unit/build/legacy simulator | PASS ضمن الحدود | `npm test` 787/787، build TypeScript/Vite PASS مع تحذير chunk، selftest/fuzz المحلي ناجحان؛ المحاكي المحلي ليس OCGCore |
+| WebRTC بين عميلين وICE/TURN حي | NOT TESTED | لا متصفحين/شبكتين مستقلتين ولا اختبار ICE candidate |
+| Cloudflare Preview/D1/Discord OAuth | BLOCKED / NOT TESTED | لا تفويض أو اعتماديات اختبار؛ لا اتصال بالإنتاج |
+| Browser تفاعلي/Android/performance profiling | NOT TESTED | صفحة production حُمّلت headless فقط؛ لا رحلة لعب أو جهاز Android أو heap/CPU profile |
+
+إضافة البذور محصورة في fixtures ولا تغيّر القواعد أو assertions. القائمة الكاملة للأخطاء المتكررة وسجلاتها في `PROJECT_TEST_RESULTS.md`.

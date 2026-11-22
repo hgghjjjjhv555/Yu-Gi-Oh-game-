@@ -1,0 +1,372 @@
+# YGO Duel Origins — سجل المشاكل الهندسي الموحد
+
+**آخر تحديث:** المرحلة 47 — 20 نوفمبر 2026
+**قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. كل بند يبقى مفتوحًا حتى يُختبر في المسار الحقيقي الذي يستخدمه اللاعب. استخدمت تقارير المراحل 16–24 كادعاءات تمت مقارنتها بالمصدر، لا كدليل تلقائي.
+
+## 1. تم إصلاحه مصدريًا في المراحل 19–28
+
+| المشكلة | آخر مرحلة إصلاح | الحالة الحالية |
+|---|---:|---|
+| عزل Cache صور البطاقات بحسب TextureManager ودورة حياة المشهد | 19 | موجود في المصدر؛ ما زال اختبار Phaser E2E مطلوبًا |
+| حفظ المجموعات مع إرجاع الفشل والتحقق من البنية | 19 | اختبارات تخزين ومهاجرات سابقة ناجحة |
+| منع مؤقتات Deck Editor بعد مغادرة الشاشة | 19 | تنظيف المؤقتات موجود |
+| ربط `SELECT_PLACE` وواجهة اختيار المناطق | 19 | موجود؛ بعض سيناريوهات Lua لم تختبر حيًا |
+| عرض ترتيب `SORT_CARD` و`SORT_CHAIN` | 19 | الترتيب ظاهر في المصدر؛ تكامل OCGCore الكامل غير متاح |
+| تمرير جميع نتائج `TOSS_DICE` | 19 | موجود |
+| `sceneWait` وإلغاء انتظار المشهد | 20 | موجود؛ اختبارات lifecycle مستقلة ناجحة |
+| إيقاف BootScene callbacks القديمة بعد الإغلاق | 20–21 | حراس النشاط والانتظار المشهدي موجودة |
+| `sceneTween` وإغلاق LoadingScreen | 22 | موجود؛ اختبارات lifecycle مستقلة ناجحة |
+| Relay filters/subscriptions ومفاتيح prototype | 23 | عولجت واختبرت اختبارات خصومية مركزة |
+| حفظ علامة migration بعد نجاح deck persistence | 23 | عولج واختبر |
+| خرائط CARD_MAP/TOKENS ذات prototype آمن | 23 | عولج واختبر |
+| بصمة محتوى OCGCore build inputs | 24 | إصلاح مصدري؛ لم تُجر إعادة بناء كاملة للحزمة |
+| Cache صور Anime غير المحدود | 24 | LRU بحد 72 عنصرًا وميزانية تقديرية 12 MiB؛ لا قياس ذاكرة جهاز بعد |
+| سحب المقبرة والمنفية وExtra Deck والخيارات الطويلة باللمس | 24 | خوارزمية touchScroll اختبرت؛ لمس Phaser فعلي لم ينفذ |
+| مساحة لمس scrollbar | 24 | Hit area موسعة؛ تحقق الهاتف مطلوب |
+| رفع الإصبع/إلغاء الضغط عند اختيار المناطق | 24 | تحسين pointer lifecycle؛ تحقق E2E مطلوب |
+| تنظيف timeout fallback لمكالمات الشبكة | 24 | `fetchWithTimeout` واختباراته موجودة؛ يغطي انتظار الترويسات فقط، لا جسم الاستجابة |
+| إبقاء مهلة تنزيل ملف OCGCore فعالة حتى اكتمال قراءة الجسم | 37 | `fetchAndReadWithTimeout` مستخدم في runtime؛ اختبارات body-stall/cancel ناجحة، واختبار شبكة متصفح حقيقي ما زال مطلوبًا |
+| إسقاط علامة `TYPE_TOKEN` من بيانات CDB إلى `CardDef`/`Card` في OcgDuel | 39 | `definition()` و`card()` ومسارات `put`/`POS_CHANGE`/`sync` تحافظ على token flag؛ 5/5 harness scenarios. يلزم تشغيل على CDB/WASM المولدين لتأكيد التكامل الفعلي |
+| إعادة مزامنة عدادات OCGCore من snapshot | 40 | أضيف `OcgQueryFlags.COUNTERS` إلى `session.cards()` ويستبدل `sync()` خريطة `Card.data.ctr` من القيم المرجعة، ويحذفها عند خلو snapshot؛ 4/4 حالات harness. تكامل WASM الحقيقي ما زال مطلوبًا |
+| إعادة إسقاط علاقات Equip وTarget من OCGCore snapshot + رسائل الأهداف أثناء السلسلة | 41–42 | المرحلة 41 تطلب `EQUIP_CARD/TARGET_CARD` وتحل مراجع snapshot إلى UIDs؛ المرحلة 42 تفصل `CARD_TARGET/CANCEL_TARGET` الدائمة عن `BECOME_TARGET` المؤقتة وتعرض chain target highlight؛ 4/4 ثم 6/6 harness. WASM/Phaser E2E حي مطلوب |
+| إعادة ترتيب UID لهويات البطاقات بعد `SHUFFLE_HAND/SHUFFLE_EXTRA` | 46 | يطابق المعرّف المرئي/Passcode مع كائن البطاقة قبل إسقاط snapshot؛ يعالج النسخ المتكررة وعلامة البت الأعلى ويترك المجهول/المخفي دون تخمين. Harness إسقاط 28/28؛ يلزم اختبار رسائل WASM حقيقية ومبارزة فعلية |
+| مصالحة `SHUFFLE_SET_CARD` و`SWAP` و`SWAP_GRAVE_DECK` وتحديث metadata في المواقع الحقلية | 47 | إعادة ترتيب مرئي من snapshot، إبطال UID المخفي/المبهم بدل التخمين، تبادل كائنات SWAP مع حفظ owner/counters/relations، وإعادة بناء Deck/Grave/Extra حسب flags؛ 38/38 harness. يلزم OCGCore/WASM/CDB حي |
+| إيقاف Backdrop RAF أثناء المبارزة/إخفاء الصفحة | 24 | عولج مصدريًا؛ لا قياس FPS جهاز |
+| فشل/timeout تحميل YouTube API | 24 | عولج مصدريًا؛ اختبار خدمة متصلة/محجوبة مطلوب |
+| تخفيض نسخ Buffer أثناء تنزيل OCGCore | 24 | تحسين جزئي؛ peak memory غير مقاس |
+| وصول صعوبة CPU إلى قرارات OCGCore | 25 | عولج مصدريًا بسياسة قانونية؛ ينتظر تكامل WASM ومباريات فعلية |
+| فصل الاختبارات التي تحتاج OCGCore المولد عن اختبارات المصدر | 26 | أزيل `pretest`، وأصبحت `npm test` للوحدات؛ التكامل يجهز البيانات صراحةً. فُحص التوجيه والملفات، ولم يُشغّل npm رسميًا لغياب الاعتماديات |
+| سياق تأثير CPU بعد السلسلة الإلزامية وبقايا التأثير السابق | 27 | يتم تسجيل بطاقة `SELECT_CHAIN` الإلزامية/الاختيارية، وتصفير السياق عند `CHAIN_END`؛ اختبارات المساعد نجحت، وتكامل WASM ما زال مطلوبًا |
+| استبعاد كل تأثيرات الوحوش من نوافذ السلاسل | 27 | أزيل الاستبعاد الشامل، وأضيف قبول محدود حسب نص البطاقة ونافذة الهجوم/الاستدعاء/نهاية الدور؛ يحتاج تغطية Lua/WASM واقعية |
+
+## 2. P1 — قبول اللعب وصحة المحرك
+
+| ID | المشكلة | المطلوب لإغلاقها |
+|---|---|---|
+| P1-01 | تغطية OCGCore/WASM الحقيقية لجميع Prompts والبطاقات — **مُعالج جزئيًا** | المرحلة 33 أضافت تحقق عقدي لـ21 عائلة Prompt في واجهة `choices.ts` واختبارات مصدرية؛ ما زال يلزم تشغيل WASM/Lua الحقيقي ومصفوفة المقبرة واليد والمجموعة وExtra/banished وmulti-select/cancel/retry/chain/order/place/disfield/effects |
+| P1-02 | إثبات صحة القواعد ومصدر الحقيقة — **جزئيًا في المراحل 39–47** | المرحلة 39 أصلحت إسقاط TYPE_TOKEN؛ المرحلة 40 counters؛ المرحلة 41 علاقات Equip/Target من snapshot؛ المرحلة 42 أهداف البطاقات والسلسلة؛ المرحلة 45 الحفاظ على occupied facedown slots؛ والمرحلة 46 مطابقة UID بعد `SHUFFLE_HAND/SHUFFLE_EXTRA`؛ والمرحلة 47 مزامنة `SHUFFLE_SET_CARD` و`SWAP` و`SWAP_GRAVE_DECK` وmetadata للمواقع، مع إبقاء Deck-top rendering غير مكتمل. ما زالت مقارنة LP (غير موجود في OcgFieldPlayer snapshot)، والتغطية الكاملة للمناطق والرسائل الخاصة والحالة الشاملة مع محرك WASM/CDB الحقيقي غير منجزة |
+| P1-03 | التحقق الوظيفي لمستويات CPU بعد ربطها | مباريات متكررة على Easy/Normal/Hard، إحصاء الردود المرفوضة، المقارنة بين القرارات القانونية، واختبار Kuriboh/Monster Quick Effects والسلاسل الإلزامية/الأهداف بعد Chain، والتأكد من عدم تجمد CPU |
+| P1-04 | بيئة بناء معتمدة | Node 24.x، `npm ci`، إنتاج حزمة OCGCore، `npm test`، `tsc`، وVite build نظيف |
+| P1-05 | سلامة Bundle قبل دخول OCGCore | **مُعالج مصدريًا في المرحلتين 35–36**: تحقق بنيوي وحقول CDB ذات عرض ثابت؛ 8/8 اختبارات fixture. يلزم تشغيله على `duel.json.gz` الفعلية قبل اعتماد التوافق مع بيانات Project Ignis |
+| P1-06 | مهلة تنزيل حزمة OCGCore لا تشمل قراءة جسم الاستجابة — **مغلق مصدريًا في المرحلة 37** | أضيف `fetchAndReadWithTimeout` يغطي headers + body، ويُستخدم في `runtime.ts`. نجحت اختبارات body-stall وcaller-cancel؛ يلزم تأكيد شبكي حي على متصفح/جهاز |
+
+## 3. P2 — الاستقرار والتوافق والخدمات
+
+| ID | المشكلة | المطلوب |
+|---|---|---|
+| P2-01 | تدوير الشاشة أثناء المبارزة | إعادة تخطيط portrait/landscape دون إفساد prompt أو animation |
+| P2-02 | Lobby/Multiplayer بعد الخلفية والعودة — **مُعالج جزئيًا** | المرحلة 32 تضيف visibility/pagehide/pageshow/freeze/resume وتستكمل watchdog محليًا؛ يلزم هاتف/متصفح حقيقي وheartbeat/ICE/WebRTC tests، وإعادة اتصال لنفس المباراة غير منفذة |
+| P2-03 | Offline cold start | Service Worker/manifest أو cache موثوق للمحرك والبيانات والموارد؛ اختبار تشغيل بارد بلا شبكة |
+| P2-04 | ذروة ذاكرة OCGCore بعد فك الضغط والparse | قياس RAM/WebAssembly heap على أجهزة ضعيفة وتحسين streaming/lazy data بناءً على القياس |
+| P2-05 | Vite 5.4.11 في lockfile | ترقية إلى إصدار مدعوم، توافق Tailwind/Vite، بناء نظيف وفحص الاعتماديات |
+| P2-07 | قياس تغطية تأثيرات OCGCore غير موثوق | إعادة بناء coverage من بيانات الحزمة الحقيقية وربط البطاقة بالسيناريو والنتيجة دلاليًا |
+| P2-08 | نزاهة تقارير الحسابات وثبات هوية الخصم | عولجت إعادة ربط التقارير وسجل البداية؛ اختبارات SQLite ناجحة. D1 البعيدة تحتاج ترحيلًا واختبار Preview قبل الإغلاق التشغيلي |
+| P2-09 | TURN credentials/rate limiting | حد مستخدم/IP ومهلة upstream موجودان واختبارات وحدة ناجحة؛ يلزم Cloudflare Preview واختبار إساءة استخدام حي |
+| P2-10 | OAuth/Discord/D1/Relay/WebRTC/Spectator | المرحلة 30 تضيف توثيق Host المشاهد بتوقيع Nostr وتحدٍّ per-viewer، والمرحلة 31 تغلق الغرفة عند الانقطاع؛ يلزم تحقق حي من relays/WebRTC/TURN وlate/duplicate messages وحالات NAT/disconnect |
+| P2-11 | تطبيق Android مستقل | لا يوجد wrapper في المستودع؛ يحتاج تحديد Capacitor/WebView والصلاحيات وYDK/lifecycle |
+| P2-13 | إظهار البطاقة العليا المكشوفة من Deck عند `DECK_TOP` | الرسالة تحمل code/position، لكن `DuelScene` يعرض العدد/ظهر المجموعة فقط؛ يلزم عرض عام مضبوط حسب position دون كشف بيانات مخفية للطرف الآخر |
+
+## 4. P3 — الأداء وجودة الواجهة والتغطية
+
+| ID | المشكلة | المطلوب |
+|---|---|---|
+| P3-01 | `syncSkins` و`drawShadows` و`drawGlows` وإنشاء Text/containers المتكرر | قياس frame time أولًا ثم cache/dirty flags |
+| P3-02 | مؤقتات ومستمعات ومراقبات أخرى | جرد شامل لكل timeout/interval/RAF/Phaser timer/listener/observer واختبارات shutdown |
+| P3-03 | العربية والنص المختلط في Canvas | اختبار بصري فعلي لتشكيل RTL والأرقام/اللاتينية في كل prompts واللوحات |
+| P3-04 | CSS viewport وWebView الأقدم | اختبار `svh`/fallback حسب الحد الأدنى للأجهزة |
+| P3-05 | تغطية أزرار/حوارات/navigation | Browser E2E، فتح/إغلاق/إعادة فتح، multi-touch، خروج أثناء المؤثر |
+| P3-06 | أصول خارجية (صور/خطوط/YouTube) | fallback/cache/privacy/offline وسياسة فشل واضحة |
+| P3-07 | JSON backup/restore للحساب والدكات | schema versioning، تحقق استيراد، تصدير/استعادة واختبارات corruption |
+| P3-08 | اختيار يدوي لمستوى CPU | الوضع الحالي يستخدم `Opponent.suggested`؛ إضافة اختيار يدوي في الإعداد ميزة منفصلة إن أُريدت |
+
+## 5. القيود التي تمنع إغلاق البنود
+
+- البيئة المتاحة في جولات التدقيق Node 22.16.0، بينما المشروع يطلب Node 24.x.
+- `node_modules` غير موجود، ومحاولات npm تعثرت بالمهلة أو DNS.
+- الحزمة المولدة `assets/ocgcore/duel.json.gz` غير موجودة في الأرشيف النظيف.
+- لم يتوفر Browser E2E أو جهاز Android فعلي أو Cloudflare Preview/D1/DO أو WebRTC/TURN حقيقي.
+- لا توجد قياسات موثوقة FPS/RAM/GPU/حرارة؛ لا تُستبدل القياسات بالتقدير.
+
+
+## 6. تحديث المرحلة 26 — فصل مسارات الاختبار
+
+- `npm test` أصبح يستدعي `test:unit` فقط، ولا يوجد lifecycle script باسم `pretest` يستدعي `prepare:ocgcore`.
+- نُقلت اختبارات `bundle.test.ts` واختبار كتالوج الدكات الذي يقرأ `duel.json.gz` إلى `tests/integration/`.
+- نُقلت اختبارات المبارزة القديمة والردهة التي لا تعتمد على قاعدة OCGCore المولدة إلى `tests/engine/`.
+- `test:integration` يجهز البيانات المولدة صراحة ثم يشغل كل `tests/integration/**/*.test.ts`.
+- `test:ocgcore` يبقى أمرًا مركزًا لاختبارات OCGCore، و`test:all` يشغل الوحدات ثم التكامل.
+- أضيف اختبار توجيه يحرس غياب `pretest` ويتحقق أن كل ملفات تكامل OCGCore تعلن اعتمادها على `duel.json.gz`.
+- نجح اختبار التوجيه مع مجموعة انحدار محددة 45/45، كما نجحت اختبارات الدكات التي لا تتطلب البيانات المولدة 11/11.
+- فحص المصدر أكد عدم وجود مرجع مباشر إلى `duel.json.gz` ضمن اختبارات `tests/engine/` و`tests/cards/` و`i18n` وملفات المشاهد.
+- لم يُشغل `npm test` أو `npm run test:integration` عبر npm نفسه؛ `tsx` والاعتماديات غير مثبتة في بيئة التدقيق، ولم يُنفذ إعداد OCGCore. لذلك يُعد الفصل صحيحًا بنيويًا وفق الفحص الحالي، لكنه ينتظر CI/Node 24.
+
+## 7. تحديث المرحلة 27 — تدقيق مستقل لمنطق CPU
+
+- اكتُشف أن ردود `SELECT_CHAIN` الإلزامية كانت تمر عبر `cpuChoice()` دون تحديث `cpuEffect`. أُضيف حفظ البطاقة المختارة من قائمة `message.selects`، مع التحقق من الفهرس؛ وأصبح `CHAIN_END` يمسح سياق التأثير كي لا يُستخدم تأثير سابق في اختيار هدف لاحق.
+- اكتُشف أن `cpuChains()` كان يرفض كل Monster قبل تقييم نافذة الرد. كتالوج المشروع يثبت أن Kuriboh تأثير وحش يتطلب التفعيل أثناء Battle Phase للخصم. أزيل الرفض الشامل وأضيف فلتر نصي لنافذة الهجوم/الاستدعاء/نهاية الدور، مع بقاء إتاحة البطاقة نفسها محكومة برسائل OCGCore القانونية.
+- أضيفت اختبارات لسياق البطاقة المختارة وحدود الفهرس، ورد Kuriboh أثناء الهجوم، وعدم قبول وحش عادي كنمط استجابة، واختبار 64 بذرة ثابتة لاختيارات Easy متعددة البطاقات.
+- نتائج المجموعة الأوسع: **50/50** ناجحة؛ ومجموعة CPU/الدكات/التوجيه: **30/30** ناجحة. فحص TypeScript الصارم لـ`cpuPolicy.ts` ناجح.
+- هذا إصلاح مصدر وتحسين heuristic، وليس اعتمادًا نهائيًا لمؤثرات الوحوش؛ يلزم تشغيل حزمة Lua وWASM واختبار Kuriboh فعليًا، والسلاسل الإلزامية التي تتبعها أهداف، والتأكد من عدم استخدام `cpuEffect` قديم بعد انتهاء السلسلة.
+
+## 8. قاعدة العمل المرحلية
+
+أي خلل جديد يظهر أثناء الفحص يُضاف إلى هذا السجل، ويُفصل بين «إصلاح مصدري» و«تحقق وحدات» و«تكامل OCGCore» و«اختبار متصفح/جهاز». لا يُغلق عيب لمجرد نقل ملف أو ظهور كود إصلاحه.
+
+
+## 9. تحديث المرحلة 28 — Worker والحسابات وRelay وD1
+
+### إصلاحات مصدرية مؤكدة
+
+- **P1 — تقارير النتائج قابلة لإعادة الربط:** كان التقرير الأول محفوظًا عبر `INSERT OR IGNORE` لكن المقارنة الثانية قد تستخدم خصمًا جديدًا أرسله اللاعب في retry. أصبح النظام يعيد قراءة التقرير المحفوظ ويشترط تطابق الخصم والنتيجة قبل pairing. أضيف اختبار يمنع حالة A يغيّر الخصم من B إلى C لإقران تقرير شخص ثالث.
+- **P1/P2 — تقرير طرف ثالث يمنع احتساب abandoned:** أصبح `NOT EXISTS` يشترط أن تقرير الطرف الآخر يسمّي صاحب المطالبة نفسه خصمًا (`o.opponent = r.user`).
+- **ثبات بدء المباراة:** لا تنجح إعادة `start()` إلا إذا تطابق الخصم مع السجل الأول.
+- **P1 — فصل إدخال المباراة عن عدادات المستخدمين:** أضيف Trigger `matches_update_user_stats` إلى `worker/schema.sql` وترحيل `worker/migrations/0001_match_stats.sql`. يعيد الترحيل مزامنة wins/losses/draws من جدول matches ويثبت Trigger؛ بعدها يحدث الإدخال والعدادات ضمن معاملة SQLite واحدة. `count()` لم يعد ينفذ تحديثات منفصلة للعدادات.
+- **Relay — الحد بالبايت:** حجم الرسالة يقاس UTF-8 bytes، بالإضافة إلى فحص code units المبكر لمنع تخصيص غير محدود.
+- **Relay — اتصالات WebSocket:** `RELAY_CONNECT_LIMITER` يحد handshakes إلى 120 في الدقيقة؛ يستخدم معرّف الحساب للمستخدم المسجل وIP الموثوق للضيف، ويرفض غياب الهوية، مع fail-closed عند غياب binding أو فشله. تحقق Upgrade أصبح case-insensitive. عدادات Cloudflare تقريبية ومحلية لكل موقع، واستخدام IP للضيف يبقى عرضة لتجميع مستخدمي NAT المشترك.
+- `SESSION_SECRET` يتطلب 32 بايت على الأقل؛ حدود JSON والـHTTP methods ونوع المحتوى واضحة ومختبرة؛ استدعاءات Discord وCloudflare لها مهلات محددة.
+- صححت وثائق Multiplayer/README لتفصل بين المبارزات P2P anonymous والخدمات السحابية الاختيارية، ووثقت D1 migrations وPreview config.
+
+### اختبارات المرحلة 28
+
+- `accounts.test.ts`: 19/19.
+- `accountsRoutes.test.ts`: 4/4.
+- `gameRelay.test.ts`: 12/12.
+- `turn.test.ts`: 9/9.
+- الإجمالي المركّز: **44/44**.
+- أضيف اختبار لهوية الحساب في Relay لمنع تجميع الحسابات الموثقة خلف IP مشترك، واختبار رفض الضيف عند غياب IP موثوق.
+- TypeScript parser: 197 ملفًا بلا syntax diagnostics؛ worker/scripts JS syntax ناجح؛ 12 JSON؛ إعدادا Wrangler صالحان بنيويًا JSONC؛ مخطط SQLite والترحيل نفذا محليًا، والترحيل أُعيد مرتين دون خطأ.
+
+### قيود وعناصر مفتوحة
+
+- لم تُطبق migration على Cloudflare D1 الفعلية. **شرط قبل نشر Worker:** `npx wrangler d1 migrations apply ygoduelorigins --remote`. لبيئة Preview استخدم `wrangler.preview-migrations.jsonc` وتأكد من تطابق قاعدة البيانات مع `previews.d1_databases`.
+- لم يتوفر Wrangler CLI؛ لم ينفذ `wrangler validate`, `wrangler deploy`, أو اختبار D1/DO/Rate Limits حي. راجع حاجة Wrangler 4.36.0 أو أحدث لربوط Rate Limiting، وأن عدادات Cloudflare تقريبية لكل موقع، لا عالمية صارمة.
+- قيم أسرار الإنتاج وDiscord OAuth redirects وربط Worker بنفس Origin غير متاحة للفحص.
+- Relay لا يزال Durable Object واحدًا لكل relay، ويحتاج قياس الحمل وfan-out مع عدد كبير من الاتصالات. الـrate limit يقلل إساءة الاستخدام ولا يمثل حماية DDoS كاملة. مفتاح الضيوف المعتمد على IP قد يجمع مستخدمين خلف NAT؛ حسابات المستخدمين تستخدم مفتاح حساب مستقل لتخفيف ذلك.
+- تقارير النتائج تعتمد اتفاق الطرفين وما زالت غير تحقق تنافسي من سجل اللعب؛ تبقى ضمن نموذج اللعب casual.
+
+## 10. قاعدة الإغلاق المستمرة
+
+لا يغلق أي بند في السجل حتى يُختبر على البيئة التي يستخدمها اللاعب، بما يشمل محرك OCGCore الحي، D1/Worker الحقيقيين، المتصفح والهاتف. تبقى كل القيود السابقة من المراحل 1–27 مفتوحة ما لم يُذكر دليل إصلاح واختبار محدد.
+
+
+## 11. تحديث المرحلة 30 — توثيق مضيف المشاهدة
+
+- أُغلق خلل قبول أول `setup` من أي peer. يحل المشاهد هوية Nostr واحدة فقط من حضور Lobby النشط الذي يعلن رمز المشاهدة، ويرفض الهوية المفقودة أو المتعددة.
+- يوقع Lobby كل رسالة WatchHost بتوقيع Nostr خاص بالجلسة دون نشرها إلى Relay. تحدي عشوائي 128-bit يربط `setup` الأول بالمشاهد، وتتحقق جهة المشاهدة من التوقيع و`pubkey` وkind ووسمي التطبيق/الرمز ومحتوى الرسالة، ثم تقيد الاتصال بمعرف P2P نفسه.
+- رمز المشاهدة يعلنه المضيف فقط؛ الضيف لا يعلن هويته خطأً على أنها WatchHost. رُفع إصدار البروتوكول إلى `duel-origins-p2p-2`.
+- جرى تقسيم التاريخ والدردشة بحسب UTF-8 bytes، وحُد سقف الرسالة الموقعة بـ28 KiB، وسقف تاريخ المباراة بـ10,000 قرار مع رفض late-watch بدل تقديم replay ناقص.
+- أضيفت اختبارات مصدرية؛ نجح harness mock في challenge صحيح/هوية خاطئة/overflow. **التكامل الحي مع Nostr Relay وTrystero/WebRTC ما زال مفتوحًا ضمن P2-10.**
+
+## 12. تحديث المرحلة 31 — disconnect / leave
+
+- يحجز PrivateRoom أول peer قبل كشف deck hello، ويمنع peer بديل من استلام حالة مباراة جارية. تكرار hello لا يغيّر deck أو بيانات setup الثابتة، وready أحادي من false إلى true.
+- على انقطاع peer المحجوز أو الفشل، يُلغى Lockstep، وتمسح المؤقتات، وتغلق WatchHost وغرفة P2P، ويرسل إشعار الانتهاء مرة واحدة. `leave()` أصبحت idempotent.
+- `forfeit` يبقى قابلًا للـrematch ولا يهدم الغرفة؛ حارسا end callback وwatch end يمنعان تكرار النهايات عند forfeit يتبعه peer leave.
+- harness وهمي: **9/9**. لا يوجد in-match reconnect أو snapshot لـOCGCore؛ إعادة الاتصال بالمباراة نفسها بند جديد مفتوح **P2-12**.
+
+## 13. تحديث المرحلة 32 — استعادة foreground
+
+- أضيف pause/resume لمهلة انتظار القرار البعيد فقط، مع حفظ remaining timeout، ومستمعات visibility/page lifecycle داخل DuelScene وتنظيفها عند shutdown.
+- ساعة المبارزة المشتركة لا تتوقف لأن تبويب لاعب واحد دخل الخلفية؛ ذلك يمنع إيقاف ساعة الخصم على العميل الآخر. لا يثبت هذا سلوك performance clock عند نوم الهاتف أو عودة WebRTC.
+- اختبارات simulated clock/harness؛ لا يوجد Android/browser E2E. لذلك P2-02 جزئي.
+
+## 14. تحديث المرحلة 33 — عقود الاختيارات المتزامنة
+
+- أضيف `validResponseFor()` وربط بالرسالة المحددة قبل إرسال الرد المحلي، وقبل قبول الرد من الخصم، وقبل replay المشاهد.
+- تغطية المصدر تشمل 21 عائلة: idle/battle/chain/card/unselect/position/tribute/effect-yesno/yesno/option/place/disfield/sum/counter/sort-card/sort-chain/announce-number/attribute/race/card/RPS.
+- تحقق الحدود والتكرار والإلغاء، ومجاميع tribute/sum/counter، masks والمناطق، permutations وpadding workaround للفرز، والخيارات/البتات/رمز البطاقة.
+- harness بوحدة OCGCore وهمية: **22/22**. يغلق قبول الردود malformed على مستوى العقد المصدرية، ولا يغلق دلالات WASM/Lua الفعلية أو تغطية التأثيرات؛ P1-01 باقٍ جزئيًا.
+
+## 15. تحديث المرحلة 34 — حالة سجل المشاكل بعد المراجعة
+
+### أُغلق على مستوى المصدر مع تحقق harness
+
+| البند | الحالة | القيد |
+|---|---|---|
+| قبول Host المشاهدة بلا إثبات | مغلق مصدريًا | يتطلب Nostr/WebRTC حيًا لإغلاق التكامل |
+| ترتيب catch-up وتحديد buffers الخاصة بالمشاهد | مغلق مصدريًا | اختبارات الشبكة الحقيقية غير متاحة |
+| حجز أول peer ومنع توريث غرفة قديمة | مغلق مصدريًا | لا reconnect لنفس المباراة |
+| إنهاء الغرفة وعدم تكرار callback/watch end | مغلق مصدريًا | لا اختبار WebRTC فعلي |
+| watchdog عند الرجوع من الخلفية | جزئي | لا هاتف/متصفح فعلي |
+| تحقق 21 عائلة OCG response | جزئي | لا OCGCore/WASM/Lua حقيقي |
+
+### الأولويات التي تبقى مفتوحة
+
+- **P1-01 — OCGCore/WASM:** تحقق العقد موجود لكن لا توجد حزمة `duel.json.gz`/اختبارات محرك حقيقية أو تغطية effects كاملة.
+- **P1-02 — مصدر الحقيقة والقواعد:** يلزم مقارنة `session.field()` بعد كل عملية؛ لا يمكن استبدال ذلك بتحقق الشكل.
+- **P1-03 — CPU:** يلزم مباريات فعلية متكررة لكل مستوى وصحة تأثيرات وسلاسل.
+- **P1-04 — البناء:** بيئة Node 24 و`npm ci` و`npm test` و`test:integration` وsemantic typecheck وVite build.
+- **P2-02 — lifecycle حقيقي:** العودة من الخلفية على Android/browser وشبكات NAT وتأكد عمل الساعة/الـheartbeat/ICE.
+- **P2-10 — تكامل الخدمات والشبكة:** Nostr Relay، WebRTC/TURN، Cloudflare، OAuth/Discord/D1 كما في سجل المرحلة 28.
+- **P2-12 — استئناف نفس المباراة:** تصميم snapshot موثوق ومزامنة sequence/peer rejoin؛ لا قبول peer جديد على حالة قديمة دون برهان.
+- تبقى P2-01 وP2-03 إلى P2-09 وP2-11 وP3-01 إلى P3-08 بحسب التفاصيل السابقة؛ لم تُحذف لأنها لم تُختبر في بيئتها.
+
+### تحقق بيئة المرحلة 34
+
+| الفحص | النتيجة |
+|---|---:|
+| TypeScript parser | 196 ملفًا، 0 syntax errors |
+| JS/MJS/CJS `node --check` في worker/scripts | نجاح |
+| JSON | 13 صالحًا |
+| Lockstep mock harness | 22/22 |
+| PrivateRoom mock harness | 9/9 |
+| Spectator auth harness | valid challenge PASS / wrong host REJECTED / overflow HANDLED |
+| `npm test` الرسمي | توقف: `tsx: not found`، exit 127 |
+| semantic `tsc` | غير قابل للاعتماد بسبب غياب dependencies/types الخارجية |
+| بيئة التشغيل | Node 22.16.0 مقابل Node 24.x المطلوب؛ `node_modules` و`assets/ocgcore/duel.json.gz` غير موجودين |
+
+لا تُصنف اختبارات harness على أنها npm/CI أو WebRTC/Nostr/OCGCore E2E. ولا يُغلق بند إلا وفق بيئة تشغيله الفعلية.
+
+
+## 16. تحديث المرحلة 35 — التحقق من سلامة حزمة OCGCore
+
+- اكتُشف أن `parseBundle()` كان يقبل JSON بعد parsing فقط، بلا تحقق من العقد البنيوي؛ تكرار passcode كان يمكن أن يستبدل صفًا بصمت داخل `Map`، والحقول الرقمية/ملفات Lua الأساسية غير الصالحة لا تُكتشف إلا متأخرًا داخل المحرك.
+- أضيف `validateBundle(unknown)` وربط بنقطة `parseBundle()` لكل من JSON وgzip. يتحقق من وجود البطاقات والسكربتات، ملفات `constant.lua` و`utility.lua`، أمان أسماء ملفات Lua، uniqueness/passcode uint32، الحقول العددية والنصوص و`strN` و`systemStrings`.
+- أضيفت `tests/engine/bundleValidation.test.ts`: **6/6 PASS** عبر Node 22.16.0 `--experimental-strip-types`؛ يغطي raw JSON وgzip والبيانات المكررة/المبتورة/التالفة.
+- هذا إغلاق مصدري مع اختبار fixture فقط. `assets/ocgcore/duel.json.gz` غير موجود؛ لا توجد حجة بأن Bundle Project Ignis الفعلية اجتازت التحقق حتى توليدها. fallback `fflate` وnpm test الرسمي غير متاحين بسبب عدم تثبيت الاعتماديات.
+
+### الحالة المتبقية بعد المرحلة 35
+
+- P1-01/P1-02/P1-03: تشغيل OCGCore/WASM الحقيقي، تحقق `session.field()` ومصفوفة المؤثرات والـCPU ما زال مطلوبًا.
+- P1-04: بيئة Node 24، تثبيت نظيف، `npm test`، تكامل المحرك، semantic typecheck، وVite build.
+- P2-02/P2-10: اختبار foreground/background على جهاز ومتصفح، وNostr Relay/WebRTC/TURN حقيقي.
+- P2-12: لا يوجد API موثق لحفظ واستعادة OCGCore state في الحزمة؛ لا يُعد reconnect لنفس المباراة ممكنًا بأمان دون دعم محرك صريح أو تصميم snapshot مستقل موثوق.
+
+## 17. Phase 36 — Fixed-width CDB integer validation
+
+- Rechecked the Phase 35 ZIP and its supplied SHA-256 file before extracting it; the archive passed `unzip -tq`.
+- Found a remaining hole in Phase 35's numeric validation: integer syntax was checked, but `alias`, `type`, `level`, `attribute`, `setcode`, `race`, `atk`, and `def` were not bounded to the integer widths consumed by `cardData()`.
+- Added BigInt-based parsing and exact ranges: alias/type/level/attribute are uint32; setcode/race fit SQLite signed int64; attack/defense fit signed int32. This avoids unsafe JS-number conversion and downstream truncation/wrap.
+- Bundle validation tests: **8/8 PASS**. Focused bundle/fingerprint/fetch lifecycle tests: **14/14 PASS**.
+- TypeScript parser: 197 TS/TSX, 0 syntax diagnostics.
+- Official `npm test`: blocked before test execution because `tsx` is absent (exit 127). No node_modules/npm cache; Node 22.16.0 is available but the package requires 24.x; outbound DNS is unavailable.
+- Real OCGCore data bundle and WASM remain absent; P1-01/P1-02/P1-03 remain open. The new validation has only fixture-level compatibility evidence.
+
+
+## 18. تحديث المرحلة 37 — مهلة تنزيل OCGCore تشمل جسم الاستجابة
+
+- أثبتت مراجعة مسار `loadRuntime()` أن `fetchWithTimeout()` كان يوقف المؤقت فور وصول `Response`/الترويسات، بينما قراءة `duel.json.gz` تتم لاحقًا داخل `download(response)`. إذا توقفت الشبكة بعد وصول الترويسات، يمكن أن يبقى `reader.read()` معلقًا دون مهلة الـ90 ثانية المقصودة.
+- أضيف `fetchAndReadWithTimeout<T>()` لإبقاء المؤقت وتمرير AbortSignal الخاص بالمستدعي حتى اكتمال الدالة التي تستهلك جسم الاستجابة. عند فشل القراءة، يجري إلغاء الجسم غير المقروء قدر الإمكان، ثم يزال المؤقت ومستمع الإلغاء.
+- رُبط `loadRuntime()` بهذا المسار عند تنزيل `ocgcore/duel.json.gz`. بقي إنشاء طلب البيانات داخل `runtime ??=` حتى لا يبدأ كل استدعاء متكرر لـ`loadRuntime()` تنزيلًا جديدًا. عند HTTP غير ناجح، يُلغى الجسم قبل إرجاع خطأ الحالة.
+- أضيفت ثلاث حالات: timeout بعد وصول headers أثناء body stall، تمرير إلغاء المستدعي خلال body، واكتمال consumer قبل إعادة النتيجة. مع Bundle (8) وcontent fingerprint (3) واختبارات fetch القديمة/الجديدة (6) أصبح الإجمالي **17/17 PASS**.
+- TypeScript focused strict check لـ`src/fetchWithTimeout.ts`: PASS. TypeScript parser: **198 ملف TS/TSX، صفر أخطاء تحليل**. JS/MJS/CJS: **8/8**، JSON: **13/13**.
+- `npm test` الرسمي لم يبدأ: `tsx: not found` (exit 127). بيئة Node 22.16.0 مقابل Node 24.x المطلوب، ولا توجد `node_modules` أو حزمة OCGCore المولدة.
+- **P1-06 مغلق مصدريًا/اختبارات محاكاة**، وليس إغلاقًا لشبكة فعلية. تبقى P1-01/P1-02/P1-03/P1-04 وP2-02/P2-10/P2-12 مفتوحة. لا توجد اختبارات WASM/Lua أو WebRTC أو هاتف في هذه المرحلة.
+
+## 20. تحديث المرحلة 39 — إسقاط هوية Token ومزامنة نموذج البطاقة
+
+- أثبت فحص `src/data/ygoCatalog.ts` و`src/data/cards.ts` وجود بطاقات Token معرفة في الكتالوج، وأثبت فحص `src/ocgcore/duel.ts` أن `definition()` يقرأ CDB `type` لكنه لا ينقل بت `OcgType.TOKEN` إلى `CardDef.token`. كما أن منشئ `Card` ومسارات تغيير التعريف لم تكن تحفظ `Card.token` بالتوازي مع `Card.def`.
+- أضيف استيراد `OcgType`، ويحوّل `definition()` البت `OcgType.TOKEN` إلى `CardDef.token`. ينسخ `card()` العلامة إلى `Card.token`، ويستخدم `setDefinition()` في `put()` و`POS_CHANGE` و`sync()` لضمان عدم اختلاف العلامتين مع تغيّر الهوية/الظهور.
+- أضيف `tests/engine/ocgcoreProjection.test.ts` لتغطية تعريف Token، وإنشاء كائن البطاقة، وإدراجه في الحقل، وإسقاط صف الحقل إلى MZONE، والتأكد من إزالة العلامة عند تبديل التعريف إلى بطاقة عادية.
+- harness معزول حمّل المصدر الفعلي بعد TypeScript transpile مع mocks للاعتماديات غير ذات الصلة: **5/5 PASS**. هذا يختبر طرق المصدر الفعلية `definition/card/put/sync/setDefinition` ولا يشغل WASM حقيقيًا.
+- توثيق `ocgcore-wasm` يعرف `OcgType.TOKEN = 16384`؛ لا حاجة لتخمين بت النوع. بقيت بيانات CDB المولدة والـWASM غائبة.
+- `P1-02` يتحسن جزئيًا فقط: فجوة Token projection مغلقة مصدريًا، لكن مزامنة LP/المناطق/السلسلة وحالة جميع البطاقات مع `session.field()` لم تُعتمد بعد. لا يتغير وضع P1-01/P1-03/P1-04 وP2-02/P2-10/P2-12.
+- لم تُشغّل `npm test` الرسمي بسبب عدم وجود `tsx` أو `node_modules`؛ Node المتاح 22.16.0 مقابل Node 24.x المطلوب. لم تتوفر `assets/ocgcore/duel.json.gz` أو اختبار WASM حقيقي.
+
+### تحقق المرحلة 39
+
+- TypeScript/TSX parser: 200 ملفًا، صفر أخطاء تحليل.
+- JavaScript/MJS/CJS `node --check`: 8/8.
+- JSON: 12/12 صالح.
+- Token projection harness: 5/5؛ اختبار المصدر عبر mocks، وليس OCGCore حيًا.
+- `npm test`: exit 127 قبل تشغيل أي اختبار (`tsx: not found`).
+- البيئة: Node 22.16.0، `node_modules` و`assets/ocgcore/duel.json.gz` غير موجودين؛ يلزم Node 24.x وbundle مولدة لإغلاق تكامل OCGCore.
+
+
+## 21. تحديث المرحلة 40 — مزامنة عدادات البطاقات من OCGCore snapshot
+
+- أظهرت مراجعة `session.cards()` أنه يطلب CODE/POSITION/ATTACK/DEFENSE/IS_PUBLIC/OWNER، لكنه لا يطلب `OcgQueryFlags.COUNTERS`، رغم أن عقد `ocgcore-wasm@0.1.6` يعرّف حقل `OcgCardQueryInfo.counters` ويحدد أن إرجاعه مرتبط بعلم COUNTERS.
+- نتيجة ذلك أن `M.ADD_COUNTER` و`M.REMOVE_COUNTER` كانا مصدر تحديث العداد الوحيد. عند إعادة إسقاط اللوحة، لا توجد طريقة لإعادة بناء/إزالة عداد قديم من snapshot المحرك.
+- أضيف `OcgQueryFlags.COUNTERS` إلى استعلامات المواقع، وأصبح `OcgDuel.sync()` يستبدل `card.data.ctr` بمجموعة العدادات الفعلية من query. تُهمل القيم غير الصحيحة/غير الموجبة، وتحذف الخريطة عندما لا توجد عدادات.
+- أضيف اختبار إسقاط يثبت الاستبدال (بما في ذلك إزالة قيمة stale) والحذف عند snapshot فارغ، واختبار على `openDuel().cards()` يثبت أن query يطلب COUNTERS.
+- Harness معزول حمّل الدوال المصدرية الفعلية لـ`OcgDuel.sync()` و`openDuel().cards()` مع stubs للاعتماديات الخارجية: **4/4 PASS**. لم يُشغّل WASM الحقيقي؛ لذلك هذا يثبت التوصيل المصدر/العقدي، لا بيانات CDB ولا سلوك المحرك في مباراة حية.
+- `P1-02` يبقى مفتوحًا جزئيًا: `OcgFieldPlayer` في عقد الحزمة يعرض أحجام المناطق والـmonsters/spells، ولا يقدم LP ضمن snapshot؛ LP يظل متزامنًا عبر رسائل `LPUPDATE/DAMAGE/RECOVER/PAY_LPCOST`. لم ندّع مزامنة LP من field snapshot. يلزم اختبار حي لتكامل كل المناطق/السلسلة/العلاقات/العدادات في WASM.
+
+### تحقق المرحلة 40
+
+- 4/4 حالات harness: counters requested، snapshot replaces stale map، empty snapshot clears map، token identity and counters reconcile together.
+- TypeScript/TSX parser، JS/MJS/CJS `node --check`، JSON parsing: نتائج التفصيل في تقرير المرحلة 40.
+- `npm test` الرسمي: لا يمكن بدء الاختبارات لغياب `node_modules` و`tsx`؛ Node 22.16.0 بينما المشروع يتطلب Node 24.x.
+- لا توجد `assets/ocgcore/duel.json.gz`؛ لم يحدث اختبار WASM/CDB حقيقي أو Browser/Android E2E.
+
+
+## 22. تحديث المرحلة 41 — علاقات Equip وTarget في Snapshot
+
+- أثبتت مراجعة `session.cards()` أن استعلامات locations لم تطلب `OcgQueryFlags.EQUIP_CARD` أو `OcgQueryFlags.TARGET_CARD`، رغم أن واجهة `ocgcore-wasm@0.1.6` تعرض `equipCard` و`targetCards` ضمن `OcgCardQueryInfo`. مراجع هذه الحقول هي `controller/location/position/sequence` وليست UIDs محلية.
+- أضيف العلمان إلى query. أضيف `Card.targetedCards?: number[]`، ويجمع `OcgDuel.sync()` مراجع Equip/Target أثناء إسقاط كلا اللاعبين ثم يحلها بعد انتهاء المرور على كل المناطق، لتفادي فشل المراجع العابرة بين الجانبين بسبب ترتيب الإسقاط.
+- يتم استبدال `equipTo` و`targetedCards` من لقطة المحرك وحذف القيم القديمة عند عدم وجود علاقة؛ لا يُخلط `targetedCards` مع `boundTo` لأنهما علاقتان مختلفتان في نموذج قواعد المشروع.
+- اختبارات الإسقاط أضيفت في `ocgcoreProjection.test.ts` لاختبار المرجع cross-player وتصفير العلاقات القديمة، واختبار session يثبت طلب `COUNTERS/EQUIP_CARD/TARGET_CARD`.
+- Harness source-level مع stubs: **4/4 PASS**. TypeScript/TSX parser: **200 ملفًا، 0 أخطاء تحليل**. JS/MJS/CJS: **8/8**. JSON: **13/13**.
+- `npm test` لم يبدأ: `tsx: not found`، exit 127. البيئة Node 22.16.0 مقابل Node 24.x المطلوب، ولا توجد `node_modules` أو `duel.json.gz`. لم يشغل WASM/CDB أو Phaser E2E.
+- لم يُضف Overlay/Xyz projection: المشروع يفتح `MODE_GOAT` ولا يملك نموذج Overlay، كما أن `overlayCards` يعيد أكوادًا لا روابط مواضع ذات UID مستقر. لم تُضف رسومات Target indicators إلى Phaser؛ `targetedCards` طبقة بيانات فقط.
+- `P1-02` يتحسن جزئيًا لكنه يبقى مفتوحًا حتى مطابقة حالة المحرك الحقيقية (LP، كل المناطق، chain، العلاقات الكاملة) عبر مباريات WASM/CDB فعلية. تبقى `P1-01/P1-03/P1-04` و`P2-02/P2-10/P2-12` كما هي.
+
+
+## 23. تحديث المرحلة 42 — دورة حياة أهداف البطاقات وأهداف السلسلة
+
+- راجعت بروتوكول `ocgcore-wasm@0.1.6` مقابل مصدر OCGCore: `CARD_TARGET` يحمل موضع البطاقة المصدر وموضع الهدف، و`CANCEL_TARGET` يزيل العلاقة الموجهة نفسها. `BECOME_TARGET` يحمل قائمة مواقع البطاقات التي أصبحت أهدافًا للرابط الجاري، بينما `BE_CHAIN_TARGET` في عقد الحزمة الحالية لا يحمل موقع بطاقة أو قائمة أهداف.
+- لم تكن `src/ocgcore/duel.ts` تعالج أيًا من هذه الرسائل. أضيفت معالجة `CARD_TARGET/CANCEL_TARGET` لتعديل `Card.targetedCards` كعلاقة دائمة وموجهة source→target، مع إزالة الخاصية عندما تصبح القائمة فارغة ومنع التكرار.
+- أضيف `OcgDuel.chainTargets` لتخزين UIDs الأهداف المؤقتة التي يعلنها `BECOME_TARGET`. يتم حل مواقع OCGCore إلى UIDs محلية، مع إزالة التكرارات والمراجع غير القابلة للحل. لا تُكتب هذه القائمة إلى `Card.targetedCards` حتى لا تختلط أهداف الرابط المؤقتة بعلاقات تأثير مستمرة.
+- أضيف `UIEvent.chainTargets` كي تتلقى Phaser تغيّر القائمة. تضيف `DuelScene.refreshHighlights()` إبرازًا سماويًا للأهداف دون إزالة بقية حالات الإبراز. تمسح الأهداف المؤقتة عند بداية `CHAINING` التالي وقبل عرض تفعيله، وعند `CHAIN_END` مع إرسال حدث مسح للواجهة. أما `BE_CHAIN_TARGET` فيظل marker بلا تأثير على العلاقات في الإصدار الحالي؛ لا يتم اختلاق هدف من رسالة لا تتضمن بياناته.
+- لم تُغيّر مزامنة snapshot في المرحلة 41، ولم يُخلط `targetedCards` مع `boundTo` أو مع تأثيرات Equip. المصدر المرجعي لعلاقات البطاقات الدائمة هو `card::add_card_target/card::cancel_card_target`، بينما القائمة المؤقتة تنشأ من `field::change_target`/`Duel.SetTargetCard`.
+- أضيفت ستة اختبارات انحدار إلى `tests/engine/ocgcoreProjection.test.ts`: CARD_TARGET موجّه ومنزوع التكرار؛ CANCEL_TARGET يحذف علاقة واحدة ويمحو القائمة عند فراغها؛ BECOME_TARGET يستبدل القائمة المؤقتة ولا يغير العلاقات الدائمة؛ CHAIN_END يمسحها ويرسل حدث مسح؛ BE_CHAIN_TARGET لا يغيّر العلاقات؛ CHAINING يمسح إبراز الرابط السابق قبل activate.
+- Harness معزول حمّل طرق `lookup/pile/update` الفعلية من `src/ocgcore/duel.ts` بعد TypeScript transpile مع mocks: **6/6 PASS**. لا يُعد هذا تشغيلًا رسميًا أو WASM حيًا.
+- TypeScript/TSX parser في `src/` و`tests/`: **184 ملفًا، صفر أخطاء تحليل**. JavaScript/MJS/CJS `node --check`: **8/8**. JSON parsing: **13/13**.
+- `npm test`: توقف قبل بدء الاختبارات بسبب `tsx: not found` (exit 127). `node_modules` غير موجود وNode المتاح v22.16.0 بينما المشروع يطلب Node 24.x. `ocgcore-wasm` غير مثبت ولذلك لم تُشغّل suite الرسمية أو WASM. كما أن `tsc -p tsconfig.json --noEmit` أعاد 621 سطر تشخيص في كل من الأساس Phase41 والنسخة Phase42 بسبب غياب حزم وأنواع خارجية؛ مقارنة رسائل التشخيص لم تُظهر رسائل جديدة في Phase42، لكن ذلك لا يعوّض typecheck مع الاعتماديات.
+- ZIP integrity وSHA-256 والتحقق من تطبيق Patch على نسخة Phase41 نظيفة موثقة بتقرير المرحلة 42. `P1-02` يتحسن جزئيًا لكنه يبقى مفتوحًا حتى اختبارات CDB/WASM/Phaser E2E فعلية، وبقية P1-01/P1-03/P1-04 وP2-02/P2-10/P2-12 لم تُغلق.
+
+## 24. تحديث المرحلة 43 — تنظيف علاقات Target وEquip بعد انتقالات البطاقات
+
+- راجعت سلوك OCGCore في `operations.cpp` و`card.h/card.cpp`: انتقال البطاقة إلى موقع مختلف ينفذ `clear_card_target()`؛ قلب البطاقة لوضع مقلوب ينظف أهدافها؛ وتغيير التحكم مع بقاء الموقع (مثل MZONE→MZONE) ليس انتقال موقع، لذلك لا ينبغي إسقاط العلاقات لمجرد تغير المتحكم.
+- اكتُشف أن `M.MOVE` في `src/ocgcore/duel.ts` كان يحذف `card.equipTo` بلا شرط، لكنه لا ينظف بصورة متناظرة مراجع Target وEquip الواردة من البطاقات الأخرى التي تشير إلى البطاقة المنقولة. كما لم يطابق `POS_CHANGE` إلى الوضع المقلوب تنظيف علاقات المحرك.
+- أضيف `clearTargetRelations(card)` لمسح أهداف البطاقة الصادرة وحذف UID البطاقة من قوائم أهداف البطاقات الأخرى. وأضيف `clearEquipRelations(card)` لفصل `equipTo` الخاص بالبطاقة وأي بطاقات Equip أخرى تشير إليها.
+- رُبط التنظيف في `M.MOVE` فقط عند اختلاف location؛ لذا يحافظ تغير التحكم داخل MZONE على علاقات Target وEquip. وربط تنظيف العلاقات في `POS_CHANGE` عندما تصبح البطاقة مقلوبة. دورة `chainTargets` المؤقتة بقيت مستقلة وتستمر وفق قواعد المرحلة 42.
+- أضيفت اختبارات: نقل بطاقة من MZONE إلى GRAVE يزيل incoming/outgoing Target وEquip المعلق بها؛ تغير التحكم MZONE→MZONE يحافظ على Target وEquip؛ انتقال بطاقة Equip من SZONE إلى GRAVE يمسح مرجعها الخاص؛ وقلب البطاقة إلى وضع مقلوب يزيل Target/Equip في الاتجاهين.
+- مجموعة `ocgcoreProjection.test.ts` عبر harness مع TypeScript transpile وstubs: **17/17 PASS**. الاختبارات تستدعي الدوال المصدرية الفعلية، لكنها لا تشغل WASM/Lua/CDB حقيقية.
+- TypeScript/TSX parser: **184 ملفًا، صفر أخطاء تحليل**؛ JS/MJS/CJS `node --check`: **8/8**؛ JSON parsing: **13/13**.
+- `npm test` لم يبدأ: `tsx: not found`، exit 127. Node المتاح `v22.16.0` مقابل Node 24.x المطلوب، ولا توجد `node_modules` أو `assets/ocgcore/duel.json.gz`.
+- `tsc -p tsconfig.json --pretty false --noEmit` فشل على الأساس Phase42 والنسخة Phase43 بسبب أنواع/حزم خارجية غائبة: 621 سطرًا في كلا الطرفين، و583 تشخيصًا مطبّعًا في كل طرف؛ لم يُضف التعديل تشخيصات جديدة. لا يُعد هذا typecheck ناجحًا.
+- **حالة الإغلاق:** خلل تنظيف علاقات Target/Equip مغلق على مستوى المصدر واختبارات mocks فقط. يبقى P1-02 مفتوحًا جزئيًا لحين اختبار انتقالات حقيقية في OCGCore/WASM وProject Ignis CDB وPhaser E2E. تبقى P1-01/P1-03/P1-04 وP2-02/P2-10/P2-12 وبقية P2/P3 مفتوحة كما في السجل.
+
+## 25. تحديث المرحلة 44 — ترتيب MOVE/POS_CHANGE وتوحيد تعريف البطاقة عند DRAW
+
+- راجعت ترتيب التنفيذ في `OcgDuel.run()`: تتم معالجة رسائل OCGCore تباعًا مع `await update(message)`، ثم تنفّذ `sync()` و`refresh()` بعد استنفاد دفعة الرسائل. هذا يجعل التغييرات الموضعية من MOVE/POS_CHANGE فورية للرسائل اللاحقة، ثم يعيد snapshot ضبط نموذج اللوحة قبل عرض الحالة النهائية.
+- وجدت أن `M.DRAW` كان مسار تغيير هوية يتجاوز `setDefinition()`: كان يعين `card.def` مباشرة، تاركًا `Card.token` محتملًا بقيمة قديمة. أُصلح المسار لاستخدام `setDefinition()` بعد نقل البطاقة إلى اليد، مع تعيين `ctrl` إلى اللاعب الذي سحبها، والحفاظ على `owner`، وعدم كشف رمز بطاقة الخصم بسبب وجوده في الرسالة.
+- أضيف فرع صريح لـ`M.UPDATE_DATA` و`M.UPDATE_CARD`. في `ocgcore-wasm@0.1.6` توثّق واجهة JSR النوعين `Not used`، ولا يعرض أي منهما سوى `type` دون payload. لذلك لا تُستنتج منهما حقول بطاقة، وتعتمد إعادة القراءة على `sync()` بعد انتهاء دفعة الرسائل. يجب مراجعة هذا الافتراض عند ترقية إصدار الحزمة.
+- أضيفت أربعة اختبارات جديدة: DRAW يعيد تطابق CardDef/Token؛ إخفاء سحب الخصم؛ MOVE يتبعه POS_CHANGE على UID نفسه وفي الترتيب الصحيح؛ وUPDATE_DATA/UPDATE_CARD كعلامتين بلا payload يعقبهما snapshot يحدّث الهوية.
+- ملف `tests/engine/ocgcoreProjection.test.ts` عبر Node test runner مع TypeScript transpile وstubs: **21/21 PASS**؛ يتضمن العدد كامل اختبارات الإسقاط الموجودة في الملف. لا يشغل WASM أو CDB حقيقية.
+- TypeScript/TSX parser: **184 ملفًا، صفر أخطاء تحليل**؛ JS/MJS/CJS `node --check`: **8/8**؛ JSON: **13/13**.
+- `npm test` توقف قبل التشغيل: `tsx: not found` (exit 127). البيئة Node `v22.16.0` مقابل `24.x` المطلوب، بلا `node_modules` أو `assets/ocgcore/duel.json.gz`.
+- `tsc -p tsconfig.json --pretty false --noEmit` فشل بسبب dependencies/types الخارجية غير المثبتة: 621 سطر تشخيص في Phase43 و621 في Phase44. بعد تطبيع فروقات موضع السطر، التشخيصات متطابقة تمامًا؛ لا تشخيص جديد أو محذوف. هذا ليس نجاحًا للفحص الدلالي.
+- عيب DRAW في مزامنة `Card.token` مغلق على مستوى المصدر واختبارات المحاكاة. تبقى P1-01/P1-02/P1-03/P1-04 وP2-02/P2-10/P2-12 كما هي؛ لم تُجرَ اختبارات WASM/Lua/CDB أو Browser/Android/WebRTC حقيقية.
+
+## Phase 45 — Sync occupied facedown slot with hidden code
+
+- **Confirmed source bug:** `sync()` previously treated `row.code === 0` as an empty open MZONE/SZONE slot and removed the existing Card object/UID. A query row may represent an occupied facedown card whose code is hidden. The condition now distinguishes missing row from present row with zero code.
+- **Fix:** preserve the card object and UID for present zero-code rows; project the hidden definition while keeping the slot occupied. Empty open slots still remove stale cards when no row is present.
+- **Regression evidence:** source projection harness 22/22 PASS; syntax parsing 184 TS/TSX files, JS 8/8, JSON 13/13; clean Phase44 patch/tree comparison and archive checks PASS.
+- **Limits:** the synthetic row fixture proves projection behavior but not actual WASM query behavior. Full npm tests unavailable (`tsx` absent); WASM/CDB and Node24 environment unavailable. SWAP/RELOAD_FIELD/SHUFFLE_SET_CARD protocol semantics remain unverified and no handlers were invented.
+- **P1-02:** remains partially open pending real WASM field snapshots and full state comparison.
+
+## 26. تحديث المرحلة 46 — مزامنة UID بعد خلط اليد وExtra Deck
+
+- راجعت `OcgDuel.run()` و`update()` و`sync()` مع ترتيب رسائل المحرك: تُطبّق رسائل MOVE بالتسلسل، ثم يُسقط `sync()` snapshot النهائي. لذلك لم أُعد بناء Hand/Graveyard/Banished من الفهرس عشوائيًا؛ أضفت تغطية لدفعة MOVE متتابعة تثبت بقاء UID البطاقة نفسها عبر انتقالات متعددة قبل المزامنة.
+- أثبتت مراجعة عقد الرسائل أن `SHUFFLE_HAND` و`SHUFFLE_EXTRA` يحملان قائمة أكواد البطاقات `cards:number[]` مع اللاعب، وأن قيم الأكواد قد تحمل علامة في أعلى بت للبطاقات المكشوفة. تمت إضافة المعالجة الصريحة للرسالتين، وتطبيع هذا البت قبل مطابقة Passcode. مرجع تعداد الرسائل: `MSG_SHUFFLE_HAND=33` و`MSG_SHUFFLE_EXTRA=39` في مصدر YGOPro، ووصف واجهة `ocgcore-wasm` للرسالتين وقائمة `cards`؛ انظر التقرير وروابط المراجع فيه.
+- أضيف `WeakMap<Card, number>` خاص بالهوية المرئية الحالية، يُملأ عند إنشاء البطاقة أو إسقاط تعريف مرئي ويُفرغ عند إخفاء الهوية. تبقى البيانات خارج `Card` المعروض ولا تضيف حقلًا عامًا إلى حالة الواجهة.
+- قبل `sync()` تعيد معالجة shuffle ترتيب كائنات البطاقة الحالية حسب Passcode المرئي، مع مطابقة نسخ البطاقة المتطابقة بترتيب ثابت. الخانات ذات الكود صفر أو غير المطابق لا يُخترع لها تعريف؛ تُملأ المتبقيات المجهولة بترتيبها السابق، وإذا لم توجد أي أكواد مرئية لا يُغيّر ترتيب UIDs إطلاقًا.
+- الاختبارات المضافة: انتقالات MOVE متعددة عبر Hand/Graveyard/Banished؛ إعادة ترتيب اليد؛ وجود أكواد مخفية وسط الأكواد المرئية؛ إعادة ترتيب Extra مع علامة البت الأعلى؛ نسخ متعددة من Passcode واحد؛ وعدم إعادة ترتيب اليد عندما تكون جميع الأكواد مخفية. ملف `ocgcoreProjection.test.ts` عبر Node test runner بعد TypeScript transpile مع stubs: **28/28 PASS**. الاختبارات تستدعي طرق المصدر الفعلية لكنها لا تشغل WASM/Lua/CDB الحقيقية.
+- فحوص المصدر: TypeScript/TSX parser **199 ملفًا، 0 أخطاء تحليل**؛ JavaScript/MJS/CJS `node --check` **8/8**؛ JSON **12/12**. هذه فحوص تحليل/صياغة، وليست فحص TypeScript دلاليًا أو بناء Vite.
+- `npm test` لم يبدأ لأن `tsx` غير مثبت (`tsx: not found`, exit 127). Node المتاح `v22.16.0` مقابل `24.x` المطلوب؛ `node_modules` و`assets/ocgcore/duel.json.gz` غير موجودين. لذلك لا توجد نتيجة npm suite أو تكامل WASM/CDB أو Browser/Phaser E2E في هذه المرحلة.
+- **حالة الإغلاق:** معالجة shuffle وتثبيت UID للبطاقات ذات Passcode المرئي مغلقة مصدريًا وباختبارات harness. لا يمكن ضمان هوية فيزيائية مستقرة لبطاقة مخفية إذا لم يرسل المحرك كودًا يكشفها؛ تُترك تلك الخانات دون تخمين عمدًا. يبقى `P1-01/P1-02` مفتوحين جزئيًا حتى تشغيل حقيقي على `ocgcore-wasm@0.1.6` والملفات المولدة ومباريات فعلية. رسائل `SWAP_GRAVE_DECK` و`SHUFFLE_SET_CARD` و`REVERSE_DECK` و`DECK_TOP` و`RELOAD_FIELD` و`SWAP` لم تُعدّل في هذه المرحلة، وتحتاج تدقيقًا مستقلًا لعقدها قبل أي handler.
+
+## 27. تحديث المرحلة 47 — مصالحة تبديل المناطق ورسائل خلط البطاقات الحقلية
+
+- اعتمدت على عقد `ocgcore-wasm@0.1.6` في `package.json`، لا على افتراض أن رسائل البروتوكول المتشابهة بين إصدارات OCGCore متطابقة. تمت مراجعة أنواع `OcgMessageShuffleSetCard` و`OcgMessageSwap` و`OcgMessageSwapGraveDeck` و`OcgMessageReverseDeck` و`OcgMessageDeckTop` و`OcgMessageReloadField` في توثيق JSR.
+- `SHUFFLE_SET_CARD`: أضيفت مصالحة من snapshot المحرك في MZONE/SZONE بدل الاعتماد على from/to غير الموثوقين وحدهما. تُحفظ UIDs للبطاقات ذات Passcode مرئي متطابق، وتُبطل UIDs المخفية/غير القابلة للتمييز بدل تخمين الترتيب؛ كما ثبتت معالجة SZONE[5] بوصفها Field Zone.
+- `SWAP`: أضيف تطبيق للتبديل بين موضعي البطاقتين عند مطابقة أكوادهما مع كائنات المصدر، مع دعم حالة يكون التغيير فيها قد عُكس بالفعل قبل وصول الرسالة. تُحدّث `zone/ctrl/slot/faceUp/pos` دون تعديل `owner`، وتحافظ الاختبارات على counters وTarget/Equip عند استمرارها في snapshot. في الحالات المخفية أو المبهمة تُبطل UID للموضعين وتعيد بناءهما من المحرك.
+- `SWAP_GRAVE_DECK`: تُبطل UIDs لبطاقات Deck وGraveyard وتُعاد المقبرة من snapshot؛ وتُبطل UIDs لـExtra Deck عندما تشير `returned_to_extra` إلى وجود بطاقة عائدة إليه. مصدر Core release v6 يذكر أن الرسالة تحمل bit flags لهذا الغرض؛ لا يُفترض أن `deck_size` وحده يمثل كل حالة Deck بعد snapshot.
+- `REVERSE_DECK`: لا تُعكس مصفوفة Deck المحلية لأن عناصرها placeholders غير مرتبطة بهويات المحرك؛ الاستعلامات الاختيارية من Deck تُنشئ بطاقات عرض من Passcodes الموجودة في Prompt، ونتيجة السحب الحقيقية تأتي في `DRAW`. `DECK_TOP` يحمل هوية/وضع أعلى Deck لكن المشهد الحالي لا يعرض الوجه المكشوف؛ سجلت ذلك كبند P2-13 بدل ادعاء اكتمال سلوك العرض.
+- `RELOAD_FIELD`: في العقد الحالي مجرد marker يحمل النوع فقط؛ `run()` ينفّذ `sync()` و`refresh()` بعد كل دفعة رسائل، وبالتالي يكون snapshot التالي هو مسار إعادة التحميل.
+- أضيفت 10 حالات تقريبًا في ملف إسقاط OCGCore (الاختبارات الإجمالية **38/38 PASS**): MZONE/SZONE/Field Zone، hidden UID invalidation، swap بين المتحكمين وحالة already-projected وحالة ambiguous hidden، owner/counters/Target/Equip، SWAP_GRAVE_DECK مع/بدون flags، Deck-only placeholders، وRELOAD_FIELD. استخدم Node test runner مع TypeScript transpile وstubs؛ لا يثبت تشغيل WASM/Lua/CDB الحقيقي.
+- TypeScript/TSX syntax parser: **199 ملفًا، 0 أخطاء تحليل**؛ JavaScript: **8/8**؛ JSON: **13/13**. `npm test` لم يبدأ بسبب `tsx: not found` (exit 127)، `node_modules` و`assets/ocgcore/duel.json.gz` غير موجودين، وNode الفعلي v22.16.0 بينما المطلوب 24.x. محاولة semantic `tsc` تجاوزت حد 120 ثانية ولا تُسجل نجاحًا.
+- **حالة الإغلاق:** رسائل التبديل/الخلط والـsnapshot مغلقة مرحليًا على مستوى المصدر وharness فقط. P1-01 وP1-02 باقيان جزئيًا حتى اختبار OCGCore/WASM/Lua/CDB الحقيقية ومباريات فعلية. P1-03/P1-04 وP2-02/P2-10/P2-12 تبقى مفتوحة. أضيف P2-13 بشأن عرض `DECK_TOP` المكشوف.

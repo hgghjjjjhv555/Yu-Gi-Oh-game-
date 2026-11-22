@@ -1,0 +1,747 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import createCore, { OcgMessageType as M, OcgResponseType as R, SelectIdleCMDAction as I, SelectBattleCMDAction as B } from 'ocgcore-wasm';
+import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
+import { OcgDuel, SURRENDER } from '../../src/ocgcore/duel';
+import { CARDS } from '../../src/ocgcore/catalog';
+import { Lockstep, DuelClock, DUEL_ENDED, validResponseFor, type DecisionPacket, type DuelNetwork } from '../../src/multiplayer/lockstep';
+import { cleanName, cleanChat, validDeck, encode, decode, parseCode, newCode, fingerprint } from '../../src/multiplayer/protocol';
+import { OPPONENTS } from '../../src/data/decks';
+import type { Prompt, UIEvent } from '../../src/engine/duel';
+
+const seed: [string, string, string, string] = ['101', '202', '303', '404'];
+const prompt = { type: M.SELECT_YESNO, player: 0, description: 1n } as const;
+function testWatchIdentity() {
+  const secret = generateSecretKey();
+  const pubkey = getPublicKey(secret);
+  return {
+    pubkey,
+    sign: (code: string, message: unknown) => finalizeEvent({ kind: 25050, created_at: Math.floor(Date.now() / 1000),
+      tags: [['t', 'duelorigins-lobby-v1'], ['d', code]],
+      content: encode({ type: 'watch-message', code, message }) }, secret),
+  };
+}
+test('multiplayer input validation and BigInt wire format', () => {
+  assert.equal(cleanName('  Joey\u0000  '), 'Joey');
+  assert.equal(cleanChat('x'.repeat(400)).length, 350);
+  assert.equal(validDeck({ main: Array(40).fill('__proto__'), extra: [] }), false);
+  assert.equal(validDeck(OPPONENTS[0].deck), true);
+  const code = newCode();
+  assert.equal(parseCode(code.toLowerCase()), code);
+  assert.equal(parseCode('https://duelorigins.online/#duel=' + code), code);
+  assert.equal(parseCode('<script>'), null);
+  assert.deepEqual(decode(encode({ value: 18446744073709551615n })), { value: 18446744073709551615n });
+  assert.throws(() => decode('x'.repeat(33000)), /too large/);
+});
+test('lockstep buffers an early decision, ignores duplicates, and rejects mismatch', async () => {
+  let packet: DecisionPacket | undefined;
+  const sender = new Lockstep(seed, async p => { packet = p; });
+  const receiver = new Lockstep(seed, async () => {});
+  const response = { type: R.SELECT_YESNO, yes: true } as const;
+  await sender.exchange(prompt, true, async () => response);
+  receiver.receive(packet!);
+  assert.deepEqual(await receiver.exchange(prompt, false, async () => undefined), response);
+  receiver.receive(packet!);
+  const bad = new Lockstep(seed, async () => {});
+  bad.receive({ seq: 0, prompt: fingerprint({ ...prompt, description: 2n }), response });
+  await assert.rejects(bad.exchange(prompt, false, async () => undefined), /out of sync/);
+});
+test('lockstep validates OCGCore prompt and response contracts across all selection families', () => {
+  const valid = (message: any, response: any) => validResponseFor(message, response);
+  assert.equal(valid({ type: M.SELECT_YESNO }, { type: R.SELECT_YESNO, yes: true }), true);
+  assert.equal(valid({ type: M.SELECT_YESNO }, { type: R.SELECT_EFFECTYN, yes: true }), false);
+  assert.equal(valid({ type: M.SELECT_CHAIN, forced: true, selects: [{}] }, { type: R.SELECT_CHAIN, index: null }), false);
+  assert.equal(valid({ type: M.SELECT_CHAIN, forced: false, selects: [{}] }, { type: R.SELECT_CHAIN, index: 0 }), true);
+  assert.equal(valid({ type: M.SELECT_CARD, min: 2, max: 3, can_cancel: true, selects: [{}, {}, {}] }, { type: R.SELECT_CARD, indicies: [0, 2] }), true);
+  assert.equal(valid({ type: M.SELECT_CARD, min: 2, max: 3, can_cancel: true, selects: [{}, {}, {}] }, { type: R.SELECT_CARD, indicies: [0] }), false);
+  assert.equal(valid({ type: M.SELECT_CARD, min: 2, max: 3, can_cancel: true, selects: [{}, {}, {}] }, { type: R.SELECT_CARD, indicies: null }), true);
+  assert.equal(valid({ type: M.SELECT_CARD, min: 2, max: 3, can_cancel: false, selects: [{}, {}, {}] }, { type: R.SELECT_CARD, indicies: null }), false);
+  assert.equal(valid({ type: M.SELECT_TRIBUTE, min: 2, max: 2, selects: [{ release_param: 1 }, { release_param: 1 }] }, { type: R.SELECT_TRIBUTE, indicies: [0, 1] }), true);
+  assert.equal(valid({ type: M.SELECT_TRIBUTE, min: 2, max: 2, can_cancel: true, selects: [{ release_param: 1 }, { release_param: 1 }] }, { type: R.SELECT_TRIBUTE, indicies: [0] }), false);
+  assert.equal(valid({ type: M.SELECT_TRIBUTE, min: 2, max: 2, can_cancel: true, selects: [{ release_param: 1 }, { release_param: 1 }] }, { type: R.SELECT_TRIBUTE, indicies: null }), true);
+  assert.equal(valid({ type: M.SELECT_UNSELECT_CARD, can_finish: true, can_cancel: false, select_cards: [{}], unselect_cards: [{}] }, { type: R.SELECT_UNSELECT_CARD, index: 1 }), true);
+  assert.equal(valid({ type: M.SELECT_UNSELECT_CARD, can_finish: false, can_cancel: false, select_cards: [{}], unselect_cards: [] }, { type: R.SELECT_UNSELECT_CARD, index: null }), false);
+  assert.equal(valid({ type: M.SELECT_UNSELECT_CARD, can_finish: false, can_cancel: true, select_cards: [{}], unselect_cards: [] }, { type: R.SELECT_UNSELECT_CARD, index: null }), true);
+  assert.equal(valid({ type: M.SELECT_POSITION, positions: 5 }, { type: R.SELECT_POSITION, position: 4 }), true);
+  assert.equal(valid({ type: M.SELECT_POSITION, positions: 1 }, { type: R.SELECT_POSITION, position: 4 }), false);
+  assert.equal(valid({ type: M.SELECT_OPTION, options: [1n, 2n] }, { type: R.SELECT_OPTION, index: 1 }), true);
+  assert.equal(valid({ type: M.SELECT_OPTION, options: [1n, 2n] }, { type: R.SELECT_OPTION, index: 2 }), false);
+
+  const zones = { type: M.SELECT_PLACE, player: 0, count: 1, field_mask: 0, };
+  const place = { player: 0, location: 4, sequence: 0 };
+  assert.equal(valid(zones, { type: R.SELECT_PLACE, places: [place] }), true);
+  assert.equal(valid({ ...zones, field_mask: 1 }, { type: R.SELECT_PLACE, places: [place] }), false);
+  assert.equal(valid({ ...zones, count: 2 }, { type: R.SELECT_PLACE, places: [place, place] }), false);
+  assert.equal(valid({ type: M.SELECT_COUNTER, count: 3, cards: [{ count: 2 }, { count: 2 }] }, { type: R.SELECT_COUNTER, counters: [2, 1] }), true);
+  assert.equal(valid({ type: M.SELECT_COUNTER, count: 3, cards: [{ count: 2 }, { count: 2 }] }, { type: R.SELECT_COUNTER, counters: [2, 2] }), false);
+  const sum = { type: M.SELECT_SUM, min: 1, max: 2, amount: 5, select_max: false, selects_must: [], selects: [{ amount: 2 }, { amount: 3 }, { amount: 4 }] };
+  assert.equal(valid(sum, { type: R.SELECT_SUM, indicies: [0, 1] }), true);
+  assert.equal(valid(sum, { type: R.SELECT_SUM, indicies: [0, 2] }), false);
+  const disfield = { type: M.SELECT_DISFIELD, player: 0, count: 1, field_mask: 0 };
+  assert.equal(valid(disfield, { type: R.SELECT_DISFIELD, places: [place] }), true);
+  assert.equal(valid({ ...disfield, field_mask: 1 }, { type: R.SELECT_DISFIELD, places: [place] }), false);
+  const sortFour = { type: M.SORT_CARD, cards: [{}, {}, {}, {}] };
+  assert.equal(valid(sortFour, { type: R.SELECT_PLACE, places: [{ player: 0, location: 1, sequence: 2 }, { player: 3, location: 0, sequence: 0 }] }), true);
+  assert.equal(valid(sortFour, { type: R.SELECT_PLACE, places: [{ player: 0, location: 1, sequence: 2 }, { player: 2, location: 0, sequence: 0 }] }), false, 'sort order cannot repeat an index');
+  assert.equal(valid({ type: M.SORT_CHAIN, cards: [{}, {}, {}] }, { type: R.SELECT_PLACE, places: [{ player: 2, location: 1, sequence: 0 }] }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_NUMBER, options: [1n, 3n, 5n] }, { type: R.ANNOUNCE_NUMBER, value: 2 }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_NUMBER, options: [1n, 3n] }, { type: R.ANNOUNCE_NUMBER, value: 2 }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 5, count: 1 }, { type: R.ANNOUNCE_ATTRIB, attributes: [4] }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 5, count: 2 }, { type: R.ANNOUNCE_ATTRIB, attributes: [1, 4] }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 5, count: 2 }, { type: R.ANNOUNCE_ATTRIB, attributes: [5, 4] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 5, count: 2 }, { type: R.ANNOUNCE_ATTRIB, attributes: [1, 1] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 1, count: 1 }, { type: R.ANNOUNCE_ATTRIB, attributes: [4] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3, count: 2 }, { type: R.ANNOUNCE_RACE, races: [1, 2] }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3, count: 1 }, { type: R.ANNOUNCE_RACE, races: [3] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 1, count: 1 }, { type: R.ANNOUNCE_RACE, races: [2] }), false);
+  const galaxyRace = 2 ** 31; // OcgRace.GALAXY in ocgcore-wasm 0.1.6
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRace, count: 1 }, { type: R.ANNOUNCE_RACE, races: [galaxyRace] }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: BigInt(galaxyRace), count: 1 }, { type: R.ANNOUNCE_RACE, races: [galaxyRace] }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRace + 8192, count: 2 }, { type: R.ANNOUNCE_RACE, races: [galaxyRace, 8192] }), true);
+  assert.equal(valid({ type: M.ROCK_PAPER_SCISSORS }, { type: R.ROCK_PAPER_SCISSORS, value: 3 }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_CARD }, { type: R.ANNOUNCE_CARD, card: 89631139 }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_CARD }, { type: R.ANNOUNCE_CARD, card: -1 }), false);
+  assert.equal(valid({ type: M.ROCK_PAPER_SCISSORS }, { type: R.ROCK_PAPER_SCISSORS, value: 4 }), false);
+
+  const idle = { type: M.SELECT_IDLECMD, summons: [{}], special_summons: [], pos_changes: [], monster_sets: [], spell_sets: [], activates: [], to_bp: true, to_ep: false, shuffle: false };
+  assert.equal(valid(idle, { type: R.SELECT_IDLECMD, action: I.SELECT_SUMMON, index: 0 }), true);
+  assert.equal(valid(idle, { type: R.SELECT_IDLECMD, action: I.SELECT_SUMMON, index: 1 }), false);
+  assert.equal(valid({ ...idle, special_summons: [{}] }, { type: R.SELECT_IDLECMD, action: I.SELECT_SPECIAL_SUMMON, index: 0 }), true);
+  assert.equal(valid({ ...idle, pos_changes: [{}] }, { type: R.SELECT_IDLECMD, action: I.SELECT_POS_CHANGE, index: 0 }), true);
+  assert.equal(valid({ ...idle, monster_sets: [{}] }, { type: R.SELECT_IDLECMD, action: I.SELECT_MONSTER_SET, index: 0 }), true);
+  assert.equal(valid({ ...idle, spell_sets: [{}] }, { type: R.SELECT_IDLECMD, action: I.SELECT_SPELL_SET, index: 0 }), true);
+  assert.equal(valid({ ...idle, activates: [{}] }, { type: R.SELECT_IDLECMD, action: I.SELECT_ACTIVATE, index: 0 }), true);
+  assert.equal(valid({ ...idle, shuffle: true }, { type: R.SELECT_IDLECMD, action: I.SHUFFLE, index: null }), true);
+  assert.equal(valid(idle, { type: R.SELECT_IDLECMD, action: I.TO_BP, index: null }), true);
+  assert.equal(valid(idle, { type: R.SELECT_IDLECMD, action: I.TO_EP, index: null }), false);
+  const battle = { type: M.SELECT_BATTLECMD, attacks: [{}], chains: [], to_m2: true, to_ep: false };
+  assert.equal(valid(battle, { type: R.SELECT_BATTLECMD, action: B.SELECT_BATTLE, index: 0 }), true);
+  assert.equal(valid(battle, { type: R.SELECT_BATTLECMD, action: B.SELECT_BATTLE, index: 1 }), false);
+  assert.equal(valid({ ...battle, chains: [{}] }, { type: R.SELECT_BATTLECMD, action: B.SELECT_CHAIN, index: 0 }), true);
+  assert.equal(valid(battle, { type: R.SELECT_BATTLECMD, action: B.TO_M2, index: null }), true);
+  assert.equal(valid(battle, { type: R.SELECT_BATTLECMD, action: B.TO_EP, index: null }), false);
+  assert.equal(fingerprint(prompt).length, 16);
+  assert.equal(fingerprint(prompt), fingerprint({ ...prompt }));
+});
+
+test('lockstep rejects an out-of-turn packet that arrives while the local prompt is still open', async () => {
+  const link = new Lockstep(seed, async () => {});
+  const response = { type: R.SELECT_YESNO, yes: true } as const;
+  let resolveAnswer!: (value: typeof response) => void;
+  let entered!: () => void;
+  const waitingForAnswer = new Promise<void>(resolve => { entered = resolve; });
+  const pending = link.exchange(prompt, true, () => {
+    entered();
+    return new Promise<typeof response>(resolve => { resolveAnswer = resolve; });
+  });
+
+  await waitingForAnswer;
+  link.receive({ seq: 0, prompt: fingerprint(prompt), response });
+  resolveAnswer(response);
+  await assert.rejects(pending, /out of turn/i);
+});
+
+test('lockstep rejects conflicting retransmissions but ignores identical duplicates', async () => {
+  const response = { type: R.SELECT_YESNO, yes: true } as const;
+  const link = new Lockstep(seed, async () => {});
+  const packet: DecisionPacket = { seq: 0, prompt: fingerprint(prompt), response };
+  link.receive(packet);
+  link.receive({ ...packet });
+  assert.deepEqual(await link.exchange(prompt, false, async () => undefined), response);
+
+  const conflict = new Lockstep(seed, async () => {});
+  conflict.receive(packet);
+  conflict.receive({ ...packet, response: { type: R.SELECT_YESNO, yes: false } });
+  await assert.rejects(conflict.exchange(prompt, false, async () => undefined), /conflicting duel decisions/i);
+});
+
+test('duel clock stays monotonic across background suspension while the local transport watchdog is deferred', async () => {
+  let now = 0;
+  const clock = new DuelClock(1000, () => now);
+  clock.start(0); now = 300;
+  assert.equal(clock.remaining(0), 700);
+  now = 9000; // a frozen browser timer does not freeze performance.now()
+  assert.equal(clock.active, 0);
+  assert.equal(clock.remaining(0), 0, 'the same deadline is observed after the page resumes');
+
+  const network = new Lockstep(seed, async () => {}, 45, 1000);
+  let rejected = false;
+  const pending = network.exchange(prompt, false, async () => undefined).catch(error => { rejected = true; throw error; });
+  await new Promise(resolve => setTimeout(resolve, 12));
+  network.pause();
+  const remainingWhileHidden = network.clock.remaining(1);
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.equal(rejected, false, 'the suspended tab does not fire its own transport watchdog');
+  assert.ok(network.clock.remaining(1) < remainingWhileHidden, 'the active player clock remains monotonic and does not desynchronize the opponent');
+  network.resume();
+  await assert.rejects(pending, /did not respond/);
+});
+
+test('lockstep abort and timeout release pending decisions', async () => {
+  const link = new Lockstep(seed, async () => {}, 20);
+  await assert.rejects(link.exchange(prompt, false, async () => undefined), /did not respond/);
+  const other = new Lockstep(seed, async () => {});
+  const waiting = other.exchange(prompt, false, async () => undefined);
+  other.abort('Disconnected');
+  await assert.rejects(waiting, /Disconnected/);
+  const malformed = new Lockstep(seed, async () => {});
+  malformed.receive({ seq: 999, prompt: fingerprint(prompt), response: null });
+  await assert.rejects(malformed.exchange(prompt, false, async () => undefined), /synchronization/);
+});
+
+test('spectator decision buffering is bounded and aborts oversized gaps', async () => {
+  const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
+  const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
+  const replay = new SpectatorNetwork(seed);
+  replay.receive(packet(0));
+  assert.equal(await replay.exchange(prompt), undefined, 'a valid queued null decision remains replayable');
+  const overflow = new SpectatorNetwork(seed);
+  for (let seq = 0; seq < 2048; seq++) overflow.receive(packet(seq));
+  overflow.receive(packet(2048));
+  const failed = await overflow.exchange(prompt).catch((error: Error) => error);
+  assert.ok(failed instanceof Error);
+  assert.match(failed.message, /out of sync/i);
+});
+
+test('spectator rejects unsigned, wrong-host and wrong-challenge setup messages', async () => {
+  const { Spectator } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const attacker = testWatchIdentity();
+  let onMessage: ((raw: unknown, ctx: { peerId: string }) => void) | undefined;
+  let onPeerJoin: ((ctx: { peerId: string }) => void) | undefined;
+  const requests: string[] = [];
+  const factory = (() => ({
+    makeAction: () => ({
+      send: async (raw: string) => { requests.push(raw); },
+      onMessage: (fn: typeof onMessage) => { onMessage = fn; },
+    }),
+    onPeerJoin: (fn: typeof onPeerJoin) => { onPeerJoin = fn; },
+    onPeerLeave: () => {}, leave: async () => {},
+  })) as any;
+  const viewer = new Spectator('ABCDEFGH2345', 'test', identity.pubkey, factory, {} as any);
+  try {
+    let accepted = 0;
+    viewer.onSetup = () => { accepted++; };
+    onPeerJoin?.({ peerId: 'host-peer' });
+    const challenge = (decode(requests[0]) as Record<string, unknown>).challenge as string;
+    const setup = { game: 1, revision: 'test', names: ['A', 'B'], looks: [{}, {}],
+      decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed };
+    onMessage?.(encode({ type: 'setup', setup, challenge }), { peerId: 'attacker-peer' });
+    const wrongHost = attacker.sign('ABCDEFGH2345', { type: 'setup', setup, challenge });
+    onMessage?.(encode({ type: 'signed', event: wrongHost }), { peerId: 'attacker-peer' });
+    const wrongChallenge = identity.sign('ABCDEFGH2345', { type: 'setup', setup, challenge: 'ffffffffffffffffffffffffffffffff' });
+    onMessage?.(encode({ type: 'signed', event: wrongChallenge }), { peerId: 'host-peer' });
+    assert.equal(accepted, 0);
+    const valid = identity.sign('ABCDEFGH2345', { type: 'setup', setup, challenge });
+    onMessage?.(encode({ type: 'signed', event: valid }), { peerId: 'host-peer' });
+    assert.equal(accepted, 1);
+    onMessage?.(encode({ type: 'signed', event: valid }), { peerId: 'attacker-peer' });
+    assert.equal(accepted, 1, 'a valid signed event replayed by a different room peer cannot replace the bound host');
+    let errors = 0;
+    viewer.onError = message => { if (/history is too large/i.test(message)) errors++; };
+    const overflow = identity.sign('ABCDEFGH2345', { type: 'refused', reason: 'sync-overflow' });
+    onMessage?.(encode({ type: 'signed', event: overflow }), { peerId: 'host-peer' });
+    assert.equal(errors, 1, 'a bound host can report a catch-up overflow after its setup has been accepted');
+  } finally { viewer.close(); }
+});
+
+test('watch-host catch-up sends the snapshot before buffering live decisions', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const sent: Record<string, unknown>[] = [];
+  let onMessage: ((raw: unknown, peer: string) => void) | undefined;
+  const factory = (() => ({
+    makeAction: () => ({
+      send: async (raw: string, { target }: { target: string[] }) => {
+        // Delay the setup packet to force a live decision during the catch-up window.
+        const envelope = decode(raw) as Record<string, unknown>;
+        const event = envelope.event as ReturnType<typeof identity.sign>;
+        assert.equal(envelope.type, 'signed');
+        assert.equal(verifyEvent(event), true);
+        assert.equal(event.pubkey, identity.pubkey);
+        const value = JSON.parse(event.content).message as Record<string, unknown>;
+        if (value.type === 'setup') await new Promise(resolve => setTimeout(resolve, 20));
+        sent.push(value);
+      },
+      onMessage: (fn: typeof onMessage) => { onMessage = fn; },
+    }),
+    onPeerLeave: () => {}, leave: async () => {},
+  })) as any;
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', factory, {} as any, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  network.onDecision?.({ seq: 0, prompt: fingerprint(prompt), response: null });
+  const request = encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' });
+  onMessage?.(request, 'viewer');
+  network.onDecision?.({ seq: 1, prompt: fingerprint(prompt), response: null });
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.deepEqual(sent.map(m => m.type), ['setup', 'history', 'decision']);
+  assert.deepEqual((sent[1].packets as DecisionPacket[]).map(p => p.seq), [0]);
+  assert.equal((sent[2].packet as DecisionPacket).seq, 1);
+  host.close();
+});
+
+test('watch-host chunks replay history by UTF-8 bytes and drops a viewer when a signed snapshot cannot fit', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const messages: { type: string; packetCount?: number; lineCount?: number; bytes: number }[] = [];
+  let onMessage: ((raw: unknown, peer: string) => void) | undefined;
+  const factory = (() => ({
+    makeAction: () => ({
+      send: async (raw: string) => {
+        const envelope = decode(raw) as Record<string, unknown>;
+        const event = envelope.event as ReturnType<typeof identity.sign>;
+        const message = decode(event.content) as { message: Record<string, unknown> };
+        messages.push({ type: String(message.message.type), packetCount: Array.isArray(message.message.packets) ? message.message.packets.length : undefined, lineCount: Array.isArray(message.message.lines) ? message.message.lines.length : undefined, bytes: new TextEncoder().encode(raw).byteLength });
+      },
+      onMessage: (fn: typeof onMessage) => { onMessage = fn; },
+    }),
+    onPeerLeave: () => {}, leave: async () => {},
+  })) as any;
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', factory, {} as any, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  // Maximum-length quotes and backslashes expand when JSON-escaped; chat catch-up must also be chunked.
+  for (let line = 0; line < 50; line++) host.chat((line % 2) as 0 | 1, '"'.repeat(170) + '\\'.repeat(180));
+  // Synthetic large counter arrays exercise the transport's byte bound, not OCGCore legality.
+  for (let seq = 0; seq < 12; seq++) network.onDecision?.({ seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters: Array(1700).fill(1) } as any });
+  onMessage?.(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'viewer');
+  await new Promise(resolve => setTimeout(resolve, 30));
+  const chatlog = messages.filter(message => message.type === 'chatlog');
+  assert.ok(chatlog.length > 1, 'large escaped chat logs are split into safe chunks');
+  assert.equal(chatlog.reduce((sum, message) => sum + (message.lineCount ?? 0), 0), 50, 'no chat lines are lost while chunking');
+  assert.ok(chatlog.every(message => message.bytes <= 28 * 1024));
+  const history = messages.filter(message => message.type === 'history');
+  assert.ok(history.length > 1, 'large history is split into multiple wire messages');
+  assert.ok(history.every(message => message.bytes <= 28 * 1024), 'signed wire envelopes remain below Trystero receive limit');
+  assert.equal(history.reduce((sum, message) => sum + (message.packetCount ?? 0), 0), 12, 'all decisions are retained across chunks');
+  host.close();
+
+  const overflowMessages: string[] = [];
+  let onOverflowMessage: ((raw: unknown, peer: string) => void) | undefined;
+  const overflowFactory = (() => ({
+    makeAction: () => ({ send: async (raw: string) => { overflowMessages.push(raw); }, onMessage: (fn: typeof onOverflowMessage) => { onOverflowMessage = fn; } }),
+    onPeerLeave: () => {}, leave: async () => {},
+  })) as any;
+  const overflowHost = new WatchHost('ABCDEFGH2345', overflowFactory, {} as any, identity.sign);
+  overflowHost.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, new Lockstep(seed, async () => {}));
+  overflowHost.chat(0, 'x'.repeat(30000));
+  onOverflowMessage?.(encode({ type: 'watch', revision: 'test', challenge: 'ffeeddccbbaa99887766554433221100' }), 'oversized-viewer');
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(overflowHost.spectators, 0, 'a viewer is removed instead of being left with a partial history');
+  const refusal = decode(((decode(overflowMessages.at(-1)!) as { event: { content: string } }).event).content) as { message: { reason: string } };
+  assert.equal(refusal.message.reason, 'sync-overflow', 'the partial-history failure is reported to the viewer');
+  overflowHost.close();
+
+  const capMessages: Record<string, unknown>[] = [];
+  let onCapMessage: ((raw: unknown, peer: string) => void) | undefined;
+  const capFactory = (() => ({
+    makeAction: () => ({ send: async (raw: string) => { const envelope = decode(raw) as Record<string, unknown>; capMessages.push((decode((envelope.event as { content: string }).content) as { message: Record<string, unknown> }).message); }, onMessage: (fn: typeof onCapMessage) => { onCapMessage = fn; } }),
+    onPeerLeave: () => {}, leave: async () => {},
+  })) as any;
+  const cappedHost = new WatchHost('ABCDEFGH2345', capFactory, {} as any, identity.sign);
+  const cappedNetwork = new Lockstep(seed, async () => {});
+  cappedHost.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, cappedNetwork);
+  for (let seq = 0; seq <= 10000; seq++) cappedNetwork.onDecision?.({ seq, prompt: fingerprint(prompt), response: null });
+  onCapMessage?.(encode({ type: 'watch', revision: 'test', challenge: '11223344556677889900aabbccddeeff' }), 'late-viewer');
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(capMessages.at(-1)?.reason, 'sync-overflow', 'the host refuses late replay after its bounded history cap');
+  assert.equal(cappedHost.spectators, 0);
+  cappedHost.close();
+});
+
+test('watch-host retains an authenticated challenge that arrives before the first setup', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const sent: Record<string, unknown>[] = [];
+  let onMessage: ((raw: unknown, peer: string) => void) | undefined;
+  const factory = (() => ({
+    makeAction: () => ({
+      send: async (raw: string) => {
+        const envelope = decode(raw) as Record<string, unknown>;
+        const event = envelope.event as ReturnType<typeof identity.sign>;
+        assert.equal(verifyEvent(event), true);
+        sent.push(decode(event.content).message as Record<string, unknown>);
+      },
+      onMessage: (fn: typeof onMessage) => { onMessage = fn; },
+    }),
+    onPeerLeave: () => {}, leave: async () => {},
+  })) as any;
+  const host = new WatchHost('ABCDEFGH2345', factory, {} as any, identity.sign);
+  onMessage?.(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'early-viewer');
+  assert.equal(host.spectators, 1);
+  const network = new Lockstep(seed, async () => {});
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(sent[0].type, 'setup');
+  assert.equal(sent[0].challenge, '00112233445566778899aabbccddeeff');
+  host.close();
+});
+
+test('private room reserves the first peer before sending its deck hello', async () => {
+  const { PrivateRoom } = await import('../../src/multiplayer/client');
+  const { PROTOCOL } = await import('../../src/multiplayer/protocol');
+  const sent: { target: string; message: Record<string, unknown> }[] = [];
+  let onJoin: ((context: { peerId: string }) => void) | undefined;
+  const factory = (() => ({
+    makeAction: () => ({
+      send: async (raw: string, { target }: { target: string }) => { sent.push({ target, message: decode(raw) as Record<string, unknown> }); },
+      onMessage: () => {},
+    }),
+    onPeerJoin: (fn: typeof onJoin) => { onJoin = fn; },
+    onPeerLeave: () => {}, onError: () => {}, leave: async () => {},
+  })) as any;
+  const hello = { type: 'hello' as const, protocol: PROTOCOL, host: true, name: 'A', deck: OPPONENTS[0].deck, revision: 'test', ready: false };
+  const room = new PrivateRoom('ABCDEFGH2345', hello, factory);
+  try {
+    onJoin?.({ peerId: 'first-peer' });
+    onJoin?.({ peerId: 'second-peer' });
+    assert.deepEqual(sent.filter(item => item.message.type === 'hello').map(item => item.target), ['first-peer']);
+    assert.ok(sent.find(item => item.message.type === 'hello')?.message.deck, 'the first peer receives the normal hello');
+  } finally { await room.leave(); }
+});
+
+test('private room rejects a repeated hello that mutates the locked deck', async () => {
+  const { PrivateRoom } = await import('../../src/multiplayer/client');
+  const { PROTOCOL } = await import('../../src/multiplayer/protocol');
+  const endpoints: { message?: (data: string, context: { peerId: string }) => unknown; joined?: (context: { peerId: string }) => void }[] = [{}, {}];
+  const factory = (side: number) => (() => ({
+    makeAction: () => ({
+      send: async (data: string) => { queueMicrotask(() => endpoints[1 - side].message?.(data, { peerId: String(side) })); },
+      onMessage: (fn: typeof endpoints[number]['message']) => { endpoints[side].message = fn; },
+    }),
+    onPeerJoin: (fn: typeof endpoints[number]['joined']) => { endpoints[side].joined = fn; },
+    onPeerLeave: () => {}, onError: () => {}, leave: async () => {},
+  })) as any;
+  const hello = { type: 'hello' as const, protocol: PROTOCOL, name: 'A', deck: OPPONENTS[0].deck, revision: 'test', ready: false };
+  const host = new PrivateRoom('ABCDEFGH2345', { ...hello, host: true }, factory(0));
+  const guest = new PrivateRoom('ABCDEFGH2345', { ...hello, name: 'B', host: false }, factory(1));
+  try {
+    endpoints[0].joined!({ peerId: '1' }); endpoints[1].joined!({ peerId: '0' });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const mutated = { ...hello, name: 'B', host: false, deck: OPPONENTS[2].deck };
+    endpoints[0].message?.(encode(mutated), { peerId: '1' });
+    assert.match(host.error, /changed duel setup/i);
+  } finally { await host.leave(); await guest.leave(); }
+});
+
+test('two mirrored OCGCore clients agree on draws, summons, and result', { timeout: 30000 }, async () => {
+  const bundle = JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString());
+  const [coreA, coreB] = await Promise.all([createCore({ sync: true }), createCore({ sync: true })]);
+  const id = (name: string) => CARDS.find(c => c.name === name)!.id;
+  const deckA = { main: Array(20).fill(id('Blue-Eyes White Dragon')).concat(Array(20).fill(id('Battle Ox'))), extra: [] };
+  const deckB = { main: Array(20).fill(id('Summoned Skull')).concat(Array(20).fill(id('Mystical Elf'))), extra: [] };
+  let a!: Lockstep, b!: Lockstep;
+  a = new Lockstep(seed, async packet => { b.receive(decode(encode(packet)) as DecisionPacket); }, 5000);
+  b = new Lockstep(seed, async packet => { a.receive(decode(encode(packet)) as DecisionPacket); }, 5000);
+  const events: UIEvent[][] = [[], []];
+  const ask = async (p: Prompt) => {
+    if (p.t === 'main') return p.actions.find(action => action.a === 'summon' && !action.tributes)
+      ?? p.actions.find(action => action.a === 'phase' && action.to === 'EP');
+    if (p.t === 'chain') return null;
+    if (p.t === 'select') return p.cards.slice(0, p.min);
+    if (p.t === 'zones') return p.zones.slice(0, p.count).map((_zone, index) => index);
+    if (p.t === 'yesno') return false;
+    if (p.t === 'option') return 0;
+    if (p.t === 'position') return 'atk';
+    return SURRENDER;
+  };
+  const left = new OcgDuel([deckA, deckB], ['A', 'B'], ask, e => { events[0].push(e); }, 8000, 0, 0);
+  const right = new OcgDuel([deckB, deckA], ['B', 'A'], ask, e => { events[1].push(e); }, 8000, 0, 0);
+  await Promise.all([left.run(coreA, bundle, undefined, 0, a), right.run(coreB, bundle, undefined, 1, b)]);
+  assert.ok(events[0].some(e => e.t === 'summon'));
+  const endA = events[0].find(e => e.t === 'end'), endB = events[1].find(e => e.t === 'end');
+  assert.ok(endA && endB);
+  assert.equal(endA.winner, 1 - endB.winner);
+  assert.equal(left.turn, right.turn);
+  assert.equal(left.players[0].deck.length, right.players[1].deck.length);
+  const field = (duel: OcgDuel, side: 0 | 1) => duel.players[side].m.map(c => c && [c.def.name, c.pos]);
+  assert.deepEqual(field(left, 0), field(right, 1));
+  assert.deepEqual(field(left, 1), field(right, 0));
+  assert.deepEqual(left.players[0].gy.map(c => c.def.name), right.players[1].gy.map(c => c.def.name));
+  assert.equal(events[0].filter(e => e.t === 'draw').length, events[1].filter(e => e.t === 'draw').length);
+});
+
+test('private room handshake requires both players ready and delivers decisions', async () => {
+  const { PrivateRoom } = await import('../../src/multiplayer/client');
+  const { PROTOCOL } = await import('../../src/multiplayer/protocol');
+  const endpoints: { message?: (data: string, context: { peerId: string }) => unknown; joined?: (context: { peerId: string }) => void }[] = [{}, {}];
+  const factory = (side: number) => (() => ({
+    makeAction: () => ({
+      send: async (data: string) => { queueMicrotask(() => endpoints[1 - side].message?.(data, { peerId: String(side) })); },
+      onMessage: (fn: typeof endpoints[number]['message']) => { endpoints[side].message = fn; },
+    }),
+    onPeerJoin: (fn: typeof endpoints[number]['joined']) => { endpoints[side].joined = fn; },
+    onPeerLeave: () => {}, onError: () => {}, leave: async () => {},
+  })) as any;
+  const hello = { type: 'hello' as const, protocol: PROTOCOL, name: 'A', deck: OPPONENTS[0].deck, revision: 'test', ready: false };
+  const host = new PrivateRoom('ABCDEFGH2345', { ...hello, host: true, account: '111' }, factory(0));
+  const guest = new PrivateRoom('ABCDEFGH2345', { ...hello, name: 'B', host: false }, factory(1));
+  const started: any[] = [];
+  host.onStart = m => { started[0] = m; };
+  guest.onStart = m => { started[1] = m; };
+  const flush = () => new Promise(r => setTimeout(r, 10));
+  try {
+    endpoints[0].joined!({ peerId: '1' }); endpoints[1].joined!({ peerId: '0' });
+    await flush();
+    assert.equal(host.opponent?.name, 'B');
+    await guest.setReady();
+    await flush();
+    assert.equal(started.length, 0);
+    await host.setReady();
+    await flush();
+    assert.ok(started[0] && started[1]);
+    assert.equal(started[0].first, 1 - started[1].first);
+    assert.deepEqual(started[0].network.seed, started[1].network.seed);
+    // the host is signed in, the guest is not: only the guest learns an opponent account, so neither duel is counted
+    assert.equal(started[1].opponentAccount, '111');
+    assert.equal(started[0].opponentAccount, undefined);
+    assert.equal(started[0].account, '111');
+    const response = { type: R.SELECT_YESNO, yes: false } as const;
+    const waiting = guest.network!.exchange(prompt, false, async () => undefined);
+    await host.network!.exchange(prompt, true, async () => response);
+    assert.deepEqual(await waiting, response);
+    // Forfeit ends the duel but keeps the room, so both players can rematch with a fresh seed.
+    let ended = '';
+    guest.onEnd = (reason, value) => { ended = value ? reason : ''; };
+    await host.forfeit(); await flush();
+    assert.equal(ended, 'Your opponent surrendered.');
+    assert.equal(guest.rematchState.open, true);
+    const firstSeed = started[0].network.seed;
+    started.length = 0;
+    await guest.requestRematch(); await flush();
+    assert.equal(started.length, 0);
+    assert.deepEqual(host.rematchState, { mine: false, theirs: true, open: true });
+    await host.requestRematch(); await flush();
+    assert.ok(started[0] && started[1], 'both sides restart');
+    assert.deepEqual(started[0].network.seed, started[1].network.seed);
+    assert.notDeepEqual(started[0].network.seed, firstSeed);
+    assert.equal(started[0].first, 1 - started[1].first);
+    let surrendered = false;
+    guest.onEnd = (_, value) => { surrendered = value; };
+    await host.leave(true); await flush();
+    assert.equal(surrendered, true);
+    assert.equal(guest.rematchState.open, false);
+  } finally { await host.leave(); await guest.leave(); }
+});
+
+test('private-room disconnect aborts the pending exchange and closes the room exactly once', async () => {
+  const { PrivateRoom } = await import('../../src/multiplayer/client');
+  const { PROTOCOL } = await import('../../src/multiplayer/protocol');
+  const endpoints: { message?: (data: string, context: { peerId: string }) => unknown; joined?: (context: { peerId: string }) => void; left?: (context: { peerId: string }) => void }[] = [{}, {}];
+  const leaves = [0, 0];
+  const sent = [0, 0];
+  const factory = (side: number) => (() => ({
+    makeAction: () => ({
+      send: async (data: string) => {
+        sent[side]++;
+        queueMicrotask(() => endpoints[1 - side].message?.(data, { peerId: String(side) }));
+      },
+      onMessage: (fn: typeof endpoints[number]['message']) => { endpoints[side].message = fn; },
+    }),
+    onPeerJoin: (fn: typeof endpoints[number]['joined']) => { endpoints[side].joined = fn; },
+    onPeerLeave: (fn: typeof endpoints[number]['left']) => { endpoints[side].left = fn; },
+    onError: () => {}, leave: async () => { leaves[side]++; },
+  })) as any;
+  const hello = { type: 'hello' as const, protocol: PROTOCOL, name: 'A', deck: OPPONENTS[0].deck, revision: 'test', ready: false };
+  const host = new PrivateRoom('ABCDEFGH2345', { ...hello, host: true }, factory(0));
+  const guest = new PrivateRoom('ABCDEFGH2345', { ...hello, name: 'B', host: false }, factory(1));
+  try {
+    endpoints[0].joined!({ peerId: '1' }); endpoints[1].joined!({ peerId: '0' });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    await host.setReady(); await guest.setReady();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.ok(host.network && guest.network, 'the duel handshake reaches its started state');
+    let ended = 0;
+    host.onEnd = (reason, won) => { assert.match(reason, /left the room|disconnected/i); assert.equal(won, true); ended++; };
+    const pending = host.network!.exchange(prompt, false, async () => undefined);
+    endpoints[0].message?.(encode({ type: 'leave', surrender: false, timeout: false }), { peerId: '1' });
+    endpoints[0].left!({ peerId: '1' });
+    await assert.rejects(pending, /left the room|disconnected/i);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(ended, 1);
+    assert.equal(leaves[0], 1);
+    const before = sent[0];
+    endpoints[0].joined!({ peerId: 'replacement-peer' });
+    assert.equal(sent[0], before, 'a replacement peer cannot inherit the old duel state');
+    await host.leave();
+    assert.equal(leaves[0], 1, 'leave after disconnect is idempotent');
+    await guest.leave(); await guest.leave();
+    assert.equal(leaves[1], 1, 'local room leave is idempotent');
+  } finally { await host.leave(); await guest.leave(); }
+});
+
+test('private-room forfeit followed by peer departure notifies the end callback once', async () => {
+  const { PrivateRoom } = await import('../../src/multiplayer/client');
+  const { PROTOCOL } = await import('../../src/multiplayer/protocol');
+  let onMessage: ((data: string, context: { peerId: string }) => unknown) | undefined;
+  let onJoin: ((context: { peerId: string }) => void) | undefined;
+  let onLeave: ((context: { peerId: string }) => void) | undefined;
+  let leaveCalls = 0;
+  const factory = (() => ({
+    makeAction: () => ({ send: async () => {}, onMessage: (fn: typeof onMessage) => { onMessage = fn; } }),
+    onPeerJoin: (fn: typeof onJoin) => { onJoin = fn; },
+    onPeerLeave: (fn: typeof onLeave) => { onLeave = fn; },
+    onError: () => {}, leave: async () => { leaveCalls++; },
+  })) as any;
+  const hello = { type: 'hello' as const, protocol: PROTOCOL, host: true, name: 'A', deck: OPPONENTS[0].deck, revision: 'test', ready: false };
+  const room = new PrivateRoom('ABCDEFGH2345', hello, factory);
+  let ended = 0;
+  const watchEnds: unknown[][] = [];
+  (room as any).watch = { end: (...args: unknown[]) => watchEnds.push(args), close: () => {} };
+  room.onEnd = () => { ended++; };
+  try {
+    onJoin?.({ peerId: 'guest-peer' });
+    onMessage?.(encode({ ...hello, host: false, name: 'B' }), { peerId: 'guest-peer' });
+    onMessage?.(encode({ type: 'forfeit', timeout: false }), { peerId: 'guest-peer' });
+    onLeave?.({ peerId: 'guest-peer' });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(ended, 1);
+    assert.equal(watchEnds.length, 1, 'forfeit followed by peer leave broadcasts only one spectator end event');
+    assert.deepEqual(watchEnds[0], [1, 'surrender']);
+    assert.equal(leaveCalls, 1);
+  } finally { await room.leave(); }
+});
+
+test('duel clock only runs for the side being waited on', () => {
+  let now = 0;
+  const clock = new DuelClock(1000, () => now);
+  clock.start(0); now = 300;
+  assert.equal(clock.remaining(0), 700);
+  assert.equal(clock.remaining(1), 1000);
+  clock.start(1); now = 500;
+  assert.equal(clock.remaining(0), 700);
+  assert.equal(clock.remaining(1), 800);
+  clock.stop(); now = 5000;
+  assert.equal(clock.remaining(1), 800);
+  clock.start(0); now = 9000;
+  assert.equal(clock.remaining(0), 0);
+  assert.equal(clock.active, 0);
+});
+
+test('chat GIFs only accept ids from the built-in library', async () => {
+  const { GIF_IDS } = await import('../../src/multiplayer/gifs');
+  const known = [...GIF_IDS][0];
+  assert.ok(GIF_IDS.size > 50);
+  assert.ok(GIF_IDS.has(known));
+  assert.ok(!GIF_IDS.has('notInTheLibrary123'));
+  assert.ok([...GIF_IDS].every(id => /^[A-Za-z0-9]{5,40}$/.test(id)));
+});
+
+test('chat GIF messages only resolve to the GIPHY library or static.klipy.com', async () => {
+  const { gifSrc, GIF_IDS } = await import('../../src/multiplayer/gifs');
+  const id = [...GIF_IDS][0];
+  assert.equal(gifSrc(`gif:${id}`), `https://media.giphy.com/media/${id}/200w.gif`);
+  const path = 'ii/8ce8357c78ea940b9c2015daf05ce1a5/c3/5c/djs9fq6i.gif';
+  assert.equal(gifSrc(`klipy:${path}`), `https://static.klipy.com/${path}`);
+  for (const bad of ['gif:notInTheLibrary123', 'klipy:../../evil.gif', 'klipy://evil.example/x.gif', `klipy:${path}?y=1`, 'klipy:ii/../../../../evil.gif',
+    'klipy:ii/8ce8357c78ea940b9c2015daf05ce1a5/c3/5c/a/b.gif', 'klipy:ii/8ce8357c78ea940b9c2015daf05ce1a5/c3/5c/x.png', `tenor:${path}`, 'hello']) assert.equal(gifSrc(bad), null, bad);
+});
+
+test('lobby profiles only accept a known avatar and a two-letter country', async () => {
+  const { cleanSeed, cleanCountry, avatarURL, avatarFor, flagURL, AVATAR_COUNT } = await import('../../src/multiplayer/profile');
+  assert.equal(cleanSeed('1'), '1');
+  assert.equal(cleanSeed(String(AVATAR_COUNT)), String(AVATAR_COUNT));
+  for (const bad of ['', '0', '007', String(AVATAR_COUNT + 1), '12a', '../1', 'ovwm1w9s', 42]) assert.equal(cleanSeed(bad), undefined, String(bad));
+  assert.equal(avatarFor('12', 'Kaiba'), '12');
+  assert.equal(avatarFor(undefined, 'Kaiba'), avatarFor('../evil', 'Kaiba'));
+  assert.ok(cleanSeed(avatarFor(undefined, 'Kaiba')));
+  assert.equal(cleanCountry('TN'), 'TN');
+  for (const bad of ['tn', 'TUN', 'T', '../', null]) assert.equal(cleanCountry(bad), undefined, String(bad));
+  assert.equal(avatarURL('12'), 'https://ygopro.online/assets/profile/Avatars/12.jpg');
+  assert.equal(flagURL('TN'), 'https://flagsapi.com/TN/flat/64.png');
+});
+
+test('a disconnect or surrender ends the duel without counting as a bug; a sync failure is still one', async () => {
+  const seed: DuelNetwork['seed'] = ['1', '2', '3', '4'];
+  const ended = new Lockstep(seed, async () => {});
+  ended.abort('Your opponent disconnected.');
+  const broken = new Lockstep(seed, async () => {});
+  broken.abort('Duel synchronization failed.', true);
+  const failureOf = (network: Lockstep) => network.exchange({} as never, false, async () => undefined).catch((error: Error) => error);
+  assert.equal((await failureOf(ended) as Error).name, DUEL_ENDED);
+  assert.equal((await failureOf(broken) as Error).name, 'Error');
+});
+
+test('spectators replay the duel exactly, live or joining after the start, and see both hands', { timeout: 60000 }, async () => {
+  const { WatchHost, Spectator } = await import('../../src/multiplayer/spectate');
+  const bundle = JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString());
+  const cores = await Promise.all([0, 1, 2, 3].map(() => createCore({ sync: true })));
+  // legal decks: a spectator only accepts duels the lobby could have started
+  const [deckA, deckB] = [OPPONENTS[0].deck, OPPONENTS[2].deck];
+  // an in-memory watch room: every peer hears joins, and messages go to the peers they target
+  const peers = new Map<string, { message?: (data: string, ctx: { peerId: string }) => void; joined?: (ctx: { peerId: string }) => void }>();
+  const factory = (me: string) => (() => {
+    const self: { message?: (data: string, ctx: { peerId: string }) => void; joined?: (ctx: { peerId: string }) => void } = {};
+    peers.set(me, self);
+    queueMicrotask(() => { for (const [other, peer] of peers) if (other !== me) { peer.joined?.({ peerId: me }); self.joined?.({ peerId: other }); } });
+    return {
+      makeAction: () => ({
+        send: async (data: string, { target }: { target: string | string[] }) => {
+          for (const to of [target].flat()) queueMicrotask(() => peers.get(to)?.message?.(data, { peerId: me }));
+        },
+        onMessage: (fn: typeof self.message) => { self.message = fn; },
+      }),
+      onPeerJoin: (fn: typeof self.joined) => { self.joined = fn; },
+      onPeerLeave: () => {}, leave: async () => { peers.delete(me); },
+    };
+  }) as any;
+  let a!: Lockstep, b!: Lockstep;
+  a = new Lockstep(seed, async packet => { b.receive(decode(encode(packet)) as DecisionPacket); }, 5000);
+  b = new Lockstep(seed, async packet => { a.receive(decode(encode(packet)) as DecisionPacket); }, 5000);
+  const identity = testWatchIdentity();
+  const host = new WatchHost('ABCDEFGH2345', factory('host'), {} as any, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [deckA, deckB], first: 0, seed }, a);
+  const ask = async (p: Prompt) => {
+    if (p.t === 'main') return p.actions.find(action => action.a === 'summon' && !action.tributes)
+      ?? p.actions.find(action => action.a === 'phase' && action.to === 'EP');
+    if (p.t === 'chain') return null;
+    if (p.t === 'select') return p.cards.slice(0, p.min);
+    if (p.t === 'zones') return p.zones.slice(0, p.count).map((_zone, index) => index);
+    if (p.t === 'yesno') return false;
+    if (p.t === 'option') return 0;
+    if (p.t === 'position') return 'atk';
+    return SURRENDER;
+  };
+  const watch = (name: string, core: Awaited<ReturnType<typeof createCore>>) => new Promise<{ duel: OcgDuel; events: UIEvent[]; chat: string[] }>((resolve, reject) => {
+    const viewer = new Spectator('ABCDEFGH2345', 'test', identity.pubkey, factory(name), {} as any);
+    viewer.onError = message => reject(new Error(message));
+    viewer.onSetup = (setup, network) => {
+      const events: UIEvent[] = [];
+      const duel = new OcgDuel(setup.decks, setup.names, null, e => { events.push(e); }, 8000, 0, 0);
+      duel.revealAll = true;
+      duel.run(core, bundle, undefined, setup.first, network).then(() => {
+        const chat = viewer.chat.map(line => `${line.name}: ${line.text}`);
+        viewer.close(); resolve({ duel, events, chat });
+      }, reject);
+    };
+  });
+  const live = watch('live', cores[2]);
+  // the players' chat reaches spectators, the guest's lines as side 1
+  await new Promise(r => setTimeout(r, 20));
+  host.chat(1, 'good luck!');
+  const left = new OcgDuel([deckA, deckB], ['A', 'B'], ask, () => {}, 8000, 0, 0);
+  const right = new OcgDuel([deckB, deckA], ['B', 'A'], ask, () => {}, 8000, 0, 0);
+  await Promise.all([left.run(cores[0], bundle, undefined, 0, a), right.run(cores[1], bundle, undefined, 1, b)]);
+  // a second spectator arrives after the last decision: the history brings it to the same end
+  const late = watch('late', cores[3]);
+  for (const { duel, events, chat } of await Promise.all([live, late])) {
+    assert.deepEqual(chat, ['B: good luck!'], 'live, or from the chat kept for late spectators');
+    assert.ok(events.some(e => e.t === 'end'), 'the replay reaches the end');
+    assert.equal(duel.turn, left.turn);
+    for (const side of [0, 1] as const) {
+      assert.deepEqual(duel.players[side].m.map(c => c && [c.def.name, c.pos]), left.players[side].m.map(c => c && [c.def.name, c.pos]));
+      assert.deepEqual(duel.players[side].gy.map(c => c.def.name), left.players[side].gy.map(c => c.def.name));
+      assert.equal(duel.players[side].lp, left.players[side].lp);
+    }
+    // both hands are known to the spectator, card by card
+    assert.deepEqual(duel.players[0].hand.map(c => c.def.name).sort(), left.players[0].hand.map(c => c.def.name).sort());
+    assert.deepEqual(duel.players[1].hand.map(c => c.def.name).sort(), right.players[0].hand.map(c => c.def.name).sort());
+    assert.ok(duel.players[1].hand.every(c => c.def.id), "the guest's hand is face-up to the spectator");
+  }
+  // a long duel: the late spectator's history came in several messages
+  assert.ok(left.turn > 10);
+  host.close();
+});

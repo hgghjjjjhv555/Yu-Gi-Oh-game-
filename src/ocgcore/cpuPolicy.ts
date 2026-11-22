@@ -1,0 +1,116 @@
+import type { Difficulty } from '../engine/ai';
+
+export interface ScoredCpuChoice<T> { score: number; value: T }
+
+/** The local player is not a CPU; watch mode has two CPU-controlled seats with independent levels. */
+export function duelCpuDifficulties(level: Difficulty, watch?: readonly [Difficulty, Difficulty]): readonly [Difficulty, Difficulty] {
+  return watch ? [watch[0], watch[1]] : ['normal', level];
+}
+export interface CpuSelection<T> {
+  labels: readonly unknown[];
+  valid(indices: number[]): boolean;
+  response(indices: number[]): T;
+  ordered?: boolean;
+}
+
+/** Difficulty changes judgement noise only; the chosen response is always from the supplied legal choices. */
+export function cpuScore(score: number, difficulty: Difficulty, random: () => number): number {
+  const amplitude = difficulty === 'easy' ? 700 : difficulty === 'normal' ? 120 : 0;
+  if (!amplitude) return score;
+  const sample = random();
+  const bounded = Number.isFinite(sample) ? Math.max(0, Math.min(1, sample)) : 0.5;
+  return score + (bounded * 2 - 1) * amplitude;
+}
+
+export function chooseScoredCpuChoice<T>(
+  choices: readonly ScoredCpuChoice<T>[], difficulty: Difficulty, random: () => number,
+): T | undefined {
+  let best: ScoredCpuChoice<T> | undefined;
+  let bestScore = -Infinity;
+  for (const choice of choices) {
+    const score = cpuScore(choice.score, difficulty, random);
+    if (score > bestScore) { best = choice; bestScore = score; }
+  }
+  return best?.value;
+}
+
+function shuffle<T>(items: T[], random: () => number): T[] {
+  for (let index = items.length - 1; index > 0; index--) {
+    const sample = random();
+    const bounded = Number.isFinite(sample) ? Math.max(0, Math.min(0.999999999, sample)) : 0.5;
+    const swap = Math.floor(bounded * (index + 1));
+    [items[index], items[swap]] = [items[swap], items[index]];
+  }
+  return items;
+}
+
+/**
+ * Easy CPU may choose a less optimal selection, but it must still satisfy OCGCore's selection validator.
+ * Normal/Hard retain the original shortest-valid-selection policy. Ordered prompts remain valid permutations.
+ */
+export function chooseCpuSelection<T>(
+  selection: CpuSelection<T>, difficulty: Difficulty, random: () => number,
+): T | undefined {
+  const count = selection.labels.length;
+  if (difficulty !== 'easy') {
+    for (let size = 0; size <= count; size++) {
+      const indices = Array.from({ length: size }, (_, index) => index);
+      if (selection.valid(indices)) return selection.response(indices);
+    }
+    return undefined;
+  }
+
+  if (selection.ordered) {
+    const ordered = shuffle(Array.from({ length: count }, (_, index) => index), random);
+    if (selection.valid(ordered)) return selection.response(ordered);
+    const fallback = Array.from({ length: count }, (_, index) => index);
+    return selection.valid(fallback) ? selection.response(fallback) : undefined;
+  }
+
+  let attempts = 0;
+  const maxAttempts = 10_000;
+  for (let size = 0; size <= count && attempts < maxAttempts; size++) {
+    const traversal = shuffle(Array.from({ length: count }, (_, index) => index), random);
+    const candidates: number[][] = [];
+    const selected: number[] = [];
+    const visit = (start: number) => {
+      if (++attempts > maxAttempts || candidates.length >= 64) return;
+      if (selected.length === size) {
+        const candidate = [...selected].sort((a, b) => a - b);
+        if (selection.valid(candidate)) candidates.push(candidate);
+        return;
+      }
+      const remaining = size - selected.length;
+      for (let index = start; index <= traversal.length - remaining && attempts < maxAttempts && candidates.length < 64; index++) {
+        selected.push(traversal[index]);
+        visit(index + 1);
+        selected.pop();
+      }
+    };
+    visit(0);
+    if (candidates.length) {
+      const sample = random();
+      const bounded = Number.isFinite(sample) ? Math.max(0, Math.min(0.999999999, sample)) : 0.5;
+      return selection.response(candidates[Math.floor(bounded * candidates.length)]);
+    }
+  }
+  return undefined;
+}
+
+/** Resolves the selected effect-card index without retaining a previous prompt's card. */
+export function selectedCpuEffect<T>(index: number | null, candidates: readonly T[]): T | undefined {
+  if (index === null || !Number.isInteger(index) || index < 0 || index >= candidates.length) return undefined;
+  return candidates[index];
+}
+
+/** Monster quick/trigger effects are valid chain candidates only in relevant opponent response windows. */
+export function isCpuMonsterResponse(
+  card: { kind: string; text: string }, window: 'attack' | 'summon' | 'end',
+): boolean {
+  if (card.kind !== 'monster') return false;
+  const text = card.text.toLowerCase();
+  if (window === 'attack') return /\b(battle|attack|damage step|damage calculation|battle damage)\b/.test(text);
+  if (window === 'summon') return /\bsummon(?:ed|ing)?\b/.test(text)
+    && /negat|destroy|banish|remove|return|prevent/.test(text);
+  return /\bend phase\b/.test(text);
+}

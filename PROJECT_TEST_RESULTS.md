@@ -1,0 +1,516 @@
+# YGO Duel Origins — Test Results
+
+**تاريخ آخر تحديث:** 2026-11-21.
+هذا السجل يميز بين اختبار اجتاز بالفعل وفحص لم يتمكن من التشغيل لأسباب بيئية.
+
+## البيئة
+
+| العنصر | القيمة |
+|---|---|
+| نظام التشغيل | Linux container |
+| Node.js | v22.16.0 |
+| npm | 10.9.2 |
+| TypeScript used for fallback parser/diagnostics | Global 5.8.3 (lockfile range pins project TS 5.6.3; local package was not installed) |
+| إصدار Node المطلوب في `package.json` | 24.x |
+| `node_modules` | لم تُثبت اعتماديات الإنتاج. وُجد مؤقتًا adapter محلي لثوابت Enums فقط أثناء اختبارات Projection/Lockstep، ثم أزيل قبل التسليم؛ لا توجد `nostr-tools`, `tsx`, Phaser أو Vite |
+| `assets/ocgcore/duel.json.gz` | غير موجود |
+| npm registry | غير قابل للوصول من البيئة؛ `npm ping` رجع `EAI_AGAIN registry.npmjs.org` |
+| Git metadata | غير متضمن في الأرشيف |
+
+تم استخدام محمّل TypeScript مؤقت مبني على TypeScript العالمي لتشغيل بعض مجموعات Node test التي لا تحتاج اعتماديات خارجية. هذا ليس بديلًا رسميًا لـ`tsx` أو `npm test`، ولا يشكل إثباتًا لبناء المنتج.
+
+## الاختبارات المكتملة
+
+| المجموعة | الملفات/المجال | الحالات الناجحة |
+|---|---|---:|
+| مسارات مستقلة قليلة الاعتماد | `accounts.test.ts`, `accountsRoutes.test.ts`, `dialogLifecycle.test.ts`, `fetchWithTimeout.test.ts`, `gameRelay.test.ts`, `lruCache.test.ts` | 46 |
+| أدوات المحرك/الواجهة | `bundleValidation.test.ts`, `fieldPlacement.test.ts`, `cpuPolicy.test.ts`, `playbackIntent.test.ts`, `scopedInFlight.test.ts`, `selectionOptions.test.ts`, `touchScroll.test.ts`, `sceneWait.test.ts`, `sceneTween.test.ts` | 45 |
+| لغات الواجهة | `tests/i18n.test.ts` | 19 من 20؛ فحوص القواميس نجحت، والاختبار الأخير محجوب بملف البطاقة المفقود |
+| قواعد المحاكي | `tests/engine/engine.test.ts` | 22 |
+| محاكاة المبارزات/CPU | `tests/engine/duels.test.ts` | 4 |
+| Worker TURN/Relay | `tests/engine/turn.test.ts` | 9 |
+| بيانات Deck/AI/بطاقات مساندة | `ai.test.ts`, `attackTarget.test.ts`, `banlist.test.ts`, `deckCodes.test.ts`, `decks.test.ts`, `extraDeckActions.test.ts`, `fieldMat.test.ts`, `portraits.test.ts` | 31 |
+| **المجموع** | تشغيلات مستقلة مكتملة، ومجموعات الملفات غير متداخلة | **176** |
+
+الاختبار الوحيد غير المكتمل في مجموعة الترجمة حاول قراءة `assets/ocgcore/duel.json.gz` وانتهى بـENOENT. لا يُصنف ذلك كفشل ترجمة أو غياب نص بطاقة مثبت.
+
+## فحوص ساكنة
+
+| الفحص | النتيجة |
+|---|---|
+| تحليل صياغة TypeScript/TSX بواسطة TypeScript Parser | 200 ملفًا؛ 0 syntax errors |
+| `node --check` لملفات JavaScript/MJS/CJS | 8 ملفات؛ 0 أخطاء صياغة |
+| قراءة ملفات JSON | 13 ملفًا؛ 0 أخطاء parsing |
+| TypeScript semantic check (`tsc --noEmit -p tsconfig.build.json --pretty false`) | لم ينجح كفحص كامل: 612 تشخيصًا في غياب الاعتماديات وتعريفات الحزم. يتضمن الناتج 30 خطأ module resolution و407 تشخيصات TS2339 و89 TS7006 وغيرها، ومعظمها متسلسل من غياب Phaser/Vite/OCGCore/Trystero/Nostr/fflate. تشخيص ES2020/ErrorOptions السابق وبعض تشخيصات strict-null/العقود التي عولجت لم تعد تظهر في إعادة الفحص؛ لكن لا يوجد نجاح نهائي موثوق للـtypecheck الكامل. |
+
+## محاولات محجوبة/غير منفذة
+
+| الأمر/المجال | الحالة | السبب |
+|---|---|---|
+| `npm ci --ignore-scripts --no-audit --no-fund` | BLOCKED | تعذر الوصول إلى npm registry من البيئة؛ لم تثبت الاعتماديات |
+| `npm test` / `npm run test:unit` الرسمي | BLOCKED | `tsx` والحزم غير مثبتة، Node 24 غير متوفر |
+| `npm run build` | BLOCKED | يتطلب Node 24، الاعتماديات، ثم تنزيل وتحضير OCGCore bundle |
+| `npm run check` | BLOCKED | CLI `tsx` غير مثبت؛ لم يُعلن selftest ناجحًا |
+| `npm run test:integration` و`npm run test:ocgcore` | BLOCKED | تتطلب الحزمة الفعلية `ocgcore-wasm` وملف `duel.json.gz` المولد |
+| Nostr lobby integration | BLOCKED | `nostr-tools` غير مثبتة؛ لم نستبدلها بـMock |
+| المتصفح E2E وPlaywright | NOT RUN | لم تتوفر بيئة اعتماديات/متصفح معتمدة في هذه الجولة |
+| Android فعلي | NOT RUN | لا محاكي/جهاز متاح |
+| اختبار WebRTC بين شبكتين، STUN/TURN خارجي | NOT RUN | يتطلب متصفحين وشبكتين وإعداد TURN/relays حيًا |
+| نشر Cloudflare/D1/Discord OAuth | NOT RUN | لا يوجد تفويض أو أسرار نشر؛ لم تجر أي تغييرات إنتاجية |
+| Profiling جلسة طويلة | NOT RUN | لم تتوفر جلسة تشغيل حقيقية وأدوات قياس عملية |
+
+كان هناك تشغيل شامل واسع انتهى بمهلة وقت الحاوية؛ لم يُحسب على أنه اجتاز أو فشل. أُعيد تشغيل مجموعات الاختبار الصغيرة ذات الصلة بشكل مستقل لتقديم نتائج حاسمة قابلة للتفسير.
+
+## الاستنتاج
+
+تم إثبات 176 حالة اختبار في مجموعات منفصلة، مع فحوص syntax/JSON نظيفة وإصلاحات موثقة. هذا دليل مفيد على أجزاء محددة من المحاكي والـWorker والأدوات والترجمات، لكنه لا يثبت نجاح build الرسمي أو صحة OCGCore/WASM الفعلية أو شبكة متعددة اللاعبين عبر الإنترنت أو توافق Android. يجب إعادة هذه الفحوص على Node.js 24 بعد تثبيت الاعتماديات وتوليد bundle المحرك.
+
+## الجولة الثانية المستقلة — اختبارات الإصلاحات الجديدة
+
+| الاختبار | النتيجة | الحدود |
+|---|---:|---|
+| `tests/engine/ocgcoreProjection.test.ts` | 39/39 اجتازت | استخدم تشغيل المصدر مع adapter مؤقت لثوابت/Enums `ocgcore-wasm` فقط كي تُحمّل الطبقة؛ لم يتضمن المحرك أو WASM أو قواعد CDB/Lua، ولذلك لا يُعد اختبار OCGCore حقيقيًا. حُذف هذا adapter قبل تجهيز الأرشيف النهائي. |
+| `tests/engine/cpuPolicy.test.ts` | 13/13 اجتازت | إعادة تشغيل لمجموعة سياسة CPU؛ لا تثبت جودة CPU خلال مباريات OCGCore حقيقية. |
+| `tests/engine/fieldPlacement.test.ts` | 2/2 اجتازت | اختبار تحويل مواضع/اختيارات TypeScript فقط. |
+| Lockstep focused harness | 3 سيناريوهات اجتازت | استورد فئة `Lockstep` الحقيقية: out-of-turn أثناء اختيار محلي معلّق، out-of-turn محفوظ مسبقًا، وتبادل mirrored طبيعي. استخدم adapter enum-only لتعريف أنواع OCG؛ لا يغطي Trystero أو Nostr أو WebRTC. |
+| `node --check worker/index.js`, `worker/relay.js`, `worker/accounts.js` | 3/3 اجتازت | صياغة JavaScript فقط، وليست اختبارات Cloudflare runtime أو D1 أو OAuth حي. |
+| Transpile لصيغ TypeScript/TSX المعدلة | 4 ملفات بلا أخطاء صياغة | `transpileModule` لا يقوم بفحص TypeScript الدلالي الكامل ولا يعادل `tsc` الرسمي. |
+
+لا تجمع هذه الأعداد آليًا مع مجموع 176 في قسم الاختبارات السابقة: `cpuPolicy` و`fieldPlacement` أُعيد تشغيلهما وهما مدرجان أصلًا في المجموعة السابقة، بينما Projection وLockstep موجهتان/مختلفتان في المستوى. كما أن Lockstep harness ليس ملف اختبار Node رسميًا.
+
+### تأكيدات الجولة الثانية
+
+- تم تغيير سياسة UID فقط عندما لا يمكن إثبات الهوية الفيزيائية من snapshot؛ عند الغموض يجري إبطال الهوية السابقة بدل تخمينها.
+- اختبار `SHUFFLE_HAND` all-hidden أصبح يعالج side الصحيح ويثبت إزالة UID القديمة بالفعل.
+- وصول packet للقرار المحلي الحالي أثناء انتظار الإجابة يُرفض بدل تخزينه كقرار مبكر.
+- لم يُشغّل build رسمي جديد، ولم يتم تشغيل OCGCore/WASM أو Nostr/WebRTC/E2E؛ تبقى قيود البيئة السابقة كما هي.
+
+
+## الجولة الثالثة — إعادة تشغيل الاختبارات والتدقيق المستقل
+
+### مجموعات اكتملت في هذه الجولة
+
+| الأمر/المجموعة | النتيجة | التفسير
+|---|---:|---|
+| `accounts.test.ts`, `accountsRoutes.test.ts`, `gameRelay.test.ts`, `fetchWithTimeout.test.ts`, `decks.test.ts` | 52/52 | اجتازت هذه المجموعة مجددًا، وتشمل حدود مدخلات الحسابات، التوثيق، idempotency للتقارير، D1 migration، معدل Relay، وبيانات Deck.
+| `bundleValidation.test.ts`, `cpuPolicy.test.ts`, `fieldPlacement.test.ts`, `ocgcoreProjection.test.ts` | 62/62 | اجتازت؛ تتضمن التحقق من الحزمة، CPU selection policy، تحويل المناطق، وProjection / UID / Token / Equip / Target / shuffle / swap / reload. Projection يختبر طبقة TypeScript مع enum-only adapter، وليس OCGCore/WASM الحقيقي.
+| `ai.test.ts`, `duels.test.ts`, `engine.test.ts` | 30/30 | اجتازت؛ تشمل سيناريوهات CPU ومباريات الخصوم وقواعد المحاكي والسلاسل والتكاليف والرموز واستدعاءات خاصة. هذه محاكاة TypeScript ولا تثبت تطابق OCGCore.
+| `tests/i18n.test.ts` | 19/20 | نجحت ترجمات اللغات الثماني والمتغيرات ومفاتيح المصدر؛ الاختبار العشرون محجوب بسبب غياب `assets/ocgcore/duel.json.gz`.
+| **المجموع المرصود في المجموعات أعلاه** | **163 passed, 1 blocked** | الأرقام تخص عمليات التشغيل المدرجة هنا فقط؛ لا تُجمع مع تاريخ التشغيل السابق لتجنب تكرار الاختبارات.
+
+### فحوص إضافية
+
+- فحص صياغة TypeScript/TSX باستخدام `transpileModule` شمل 183 ملفًا من `src/` و`tests/` باستثناء declaration files (`.d.ts`): صفر تشخيصات صياغية. هذا ليس typecheck دلاليًا.
+- أُعيد تدقيق `validResponseFor` مقابل `src/ocgcore/choices.ts` ولم يظهر تعارض قابل للإثبات؛ لم يجر تعديل عقد Prompt/Response دون دليل.
+- أضيفت اختبارات `tests/engine/lobby.test.ts` لرسائل Relay المشوهة وتعطل publish أثناء `close()`، لكن `lobby.test.ts` لم يُشغّل لأن `nostr-tools` غير مثبت. حالة الكود `FIXED` والاختبار `BLOCKED`، لا `UNIT_VERIFIED`.
+- دفعة اختبار واسعة أخرى انتهت بمهلة الحاوية قبل اكتمالها؛ لم تُحسب نتائجها الجزئية. أُعيد تشغيل مجموعة `ai/duels/engine` منفصلة واكتملت 30/30.
+
+### حالات لم تتغير
+
+- `npm ci`, أوامر `npm test` الرسمية، `npm run build`، `npm run test:integration`, `npm run test:ocgcore` ما زالت BLOCKED بسبب Node 22 بدل 24، تعذر registry، وغياب حزم الإنتاج وملف bundle.
+- اختبار Lobby الحقيقي، WebRTC/Nostr عبر Relay حي، المتصفح E2E، Android، Cloudflare deployment، وprofiling جلسة طويلة لم تُنفذ.
+
+## الجولة الرابعة — محاولة تشغيل OCGCore/WASM/CDB/Lua الفعلية (2026-11-20)
+
+### النتيجة الحاسمة
+
+**لم يبدأ محرك OCGCore الفعلي.** لا توجد في النسخة الحالية أي من الملفات المولدة `assets/ocgcore/duel.json.gz` أو `assets/ocgcore/data.json.gz`، ولا توجد ملفات `cards.cdb` أو Lua scripts محلية أو ملفات WASM مضمّنة في شجرة المشروع. كما أن `node_modules` غير موجودة.
+
+| الأمر/الفحص | النتيجة | الدليل/الحدود |
+|---|---|---|
+| فحص runtime assets داخل شجرة المشروع | BLOCKED | لا CDB أو Lua أو WASM أو gz bundle؛ لا يجوز استنتاج نجاح/فشل قواعد المحرك من غيابها. |
+| `node -v` | `v22.16.0` | يخالف `engines.node = 24.x` في `package.json`. |
+| `npm run prepare:ocgcore` | BLOCKED قبل اكتمال التحضير | بدأ السكربت، ثم فشل `git fetch` لأول مصدر مثبت `ProjectIgnis/CardScripts` برسالة `Could not resolve host: github.com` (DNS `EAI_AGAIN`/تعذر حل الاسم). لم يصل إلى تنزيل BabelCDB أو locale، ولم ينشئ bundle. |
+| `npm view ocgcore-wasm@0.1.6 dist.tarball` | BLOCKED | npm registry غير قابل للوصول: `EAI_AGAIN registry.npmjs.org`. |
+| `npm run test:ocgcore` | NOT RUN | يعتمد على `prepare:ocgcore` الذي فشل قبل تجهيز البيانات، كما أن حزمة npm غير مثبتة. |
+| `npm run test:integration` | NOT RUN | لا bundle ولا اعتماديات ولا Node 24. |
+| `npm run build` | NOT RUN | يتوقف مسار البناء على التحضير نفسه، ثم `tsx` وTypeScript/Vite؛ لم يُدّع نجاحه. |
+| التحقق من كل رسائل OCGCore في runtime حقيقي | BLOCKED | لا توجد جلسة Core؛ لذلك لم تُرسل استجابات فعلية ولم تُلتقط الرسائل من WASM. |
+| Lua execution وCDB cardReader | BLOCKED | لا scripts أو قاعدة بيانات فعلية متاحة، ولم يُستخدم Mock بديل. |
+
+### نطاق ما يمكن وما لا يمكن استنتاجه
+
+- تم فحص مسارات الدمج الفعلية في `src/ocgcore/runtime.ts` و`session.ts` و`duel.ts`، وكذلك سكربتات `prepare-ocgcore.mjs` و`trim-ocgcore.ts` واختبارات `tests/integration/ocgcore.test.ts`.
+- مصدر المشروع يحدد الإصدارات المرجعية للـCardScripts وBabelCDB وDistribution locale، ويحوّل CDB إلى bundle مضغوطة ثم يقلصها إلى البطاقات والسكربتات المطلوبة. لكن هذه السلسلة لم تكتمل في هذه البيئة.
+- لا توجد نتيجة اختبار حقيقية لأي من `MOVE`, `POS_CHANGE`, `SHUFFLE_SET_CARD`, `SWAP`, `SWAP_GRAVE_DECK`, `REVERSE_DECK`, `DECK_TOP`, `RELOAD_FIELD`, `DRAW`, `SUMMON`, `CHAIN`, `TARGET`, `EQUIP`, counters أو Token على WASM. مراجعة handlers واختبارات Projection السابقة لا تستبدل هذه النتيجة.
+- لا يمكن اعتماد خصوصية `DECK_TOP` أو all-hidden، ولا صحة UID/Equip/Target بعد الرسائل المتتابعة، ولا دقة تزامن projection مع field snapshot، دون التقاط رسائل Core حقيقية من نسخة الحزمة المثبتة.
+- لا توجد تغييرات في قواعد اللعبة أو ملفات المحرك في هذه الجولة؛ لم تُجر أي محاولة لتجاوز العائق باستخدام Mock أو Stub.
+
+### ما يلزم لإغلاق الحاجز
+
+1. توفير Node.js 24.x.
+2. توفير اتصال DNS/HTTPS إلى `github.com` و`raw.githubusercontent.com` و`registry.npmjs.org`، أو تزويد البيئة بمصادر محلية مطابقة تمامًا للـrevisions المثبتة في `prepare-ocgcore.mjs`.
+3. تثبيت lockfile باستخدام `npm ci`.
+4. تشغيل `npm run prepare:ocgcore` ثم التحقق من وجود bundle الناتجة ومراجعة بصمتها وعدد البطاقات والسكربتات.
+5. تشغيل `npm run test:ocgcore`, `npm run test:integration`, `npm run build`، ثم اختبارات رسائل/خصوصية/مزامنة موجهة على المحرك الحقيقي.
+
+**الحالة النهائية لهذه الجولة: BLOCKED — لا يوجد دليل تشغيل OCGCore/WASM/CDB/Lua حقيقي.** لا ترفع YGO-AUD-006 أو YGO-AUD-009 إلى VERIFIED بناءً على هذه المحاولة.
+
+## الجولة الخامسة — إعادة الفحص وإصلاح selftest (2026-11-20)
+
+### البيئة الفعلية
+
+| الأداة | الإصدار/الحالة |
+|---|---|
+| Node.js | `v22.16.0` — غير مطابق `engines.node = 24.x` |
+| npm | `10.9.2` |
+| TypeScript العالمي | `5.8.3` |
+| الاعتماديات | `npm ci` لم يكتمل بسبب DNS/عدم الوصول إلى npm registry؛ `npm ci --offline` فشل `ENOTCACHED` لحزمة `web-vitals-6.2.3` |
+| OCGCore data | `assets/ocgcore` فارغ؛ لا CDB/Lua/WASM/gzip |
+
+### الأوامر الرسمية ذات الصلة
+
+| الأمر | النتيجة | التفسير |
+|---|---|---|
+| `npm test` | FAIL (exit 127) | `tsx: not found`؛ لم تبدأ مجموعة unit الرسمية |
+| `npm run check` | FAIL (exit 127) | `tsx: not found`؛ لا نتيجة رسمية للأمر |
+| `npm run prepare:ocgcore` | BLOCKED (exit 1) | `git fetch` تعذر عند `github.com` بسبب DNS |
+| `npm run test:ocgcore` | BLOCKED قبل الاختبارات | يعتمد على prepare الذي فشل، مع اعتماديات غير مثبتة |
+| `npm run test:integration` | BLOCKED قبل الاختبارات | نفس حاجز prepare والأصول |
+| `npm run build` | BLOCKED قبل TypeScript/Vite | سكربت البناء بدأ لكنه توقف عند تجهيز OCGCore؛ لم يكتمل build |
+| `npm run verify:original` | BLOCKED | `.recovery/original` غير موجود في الأرشيف |
+
+### فحص TypeScript والمسارات
+
+- `tsc --project tsconfig.build.json --pretty false --noEmit` باستخدام TypeScript العالمي 5.8.3 انتهى بـ576 diagnostics. السبب الغالب غياب حزم وأنواع `phaser`, `ocgcore-wasm`, `nostr-tools`, `trystero`, `@trystero-p2p/core`, `@sentry/browser`, `fflate`؛ ظهرت بعدها أخطاء implicit-any وImportMeta ونتائج مشتقة. لا يصح تصنيف المجموع كله كعيوب مصدر مؤكدة أو اعتباره نجاحًا.
+- خطأ bigint التاريخي عند `lockstep.ts:156` لم يظهر في المصدر الحالي/الخط الحالي. هذا لا يعوض typecheck كاملًا.
+- تحليل syntax: 201 TS/TSX دون Syntax diagnostics؛ `node --check` 8/8 JS/MJS؛ 14/14 JSON؛ 156 import/export targets نشطة بفحص AST دون مسارات نسبية مفقودة.
+
+### اختبارات بديلة منفذة
+
+استخدم محمّل TypeScript خارجيًا في `/tmp/ygo-ts-loader.mjs` لأن `tsx` غير مثبت. هذا مسار fallback للاختبارات المحلية، وليس بديلًا مكافئًا لـ`npm test` أو `tsc` أو Vite:
+
+| المجموعة | النتيجة |
+|---|---|
+| Card tests `tests/cards/*.test.ts` | 514/514 PASS |
+| `tests/engine/selftestValidation.test.ts` | 2/2 PASS |
+| Worker accounts | 19/19 PASS |
+| Worker account routes | 4/4 PASS |
+| Worker GameRelay | 12/12 PASS |
+| Worker turn routes | 9/9 PASS |
+| Engine/CPU/UI/Deck/Touch/Scene utility groups المنفصلة | اجتازت المجموعات المنفذة؛ انظر السجلات التفصيلية في مخرجات التدقيق |
+| i18n | 19/20؛ الفشل الوحيد يتطلب `assets/ocgcore/duel.json.gz` غير الموجود في `card-text-supplement` |
+| selftest المحلي | 60 مباراة PASS؛ P0=34، P1=26، draw=0؛ متوسط 12.7 دور |
+| Fuzz للمحرك المحلي | 50 مباراة PASS؛ متوسط 14.0 دور؛ 243 بطاقة مختلفة حُلّت تأثيراتها |
+
+لا نجمع هنا كل المجموعات المتداخلة في رقم إجمالي واحد حتى لا نكرر الاختبارات أو نخلط مجموعة كبيرة بدأت ثم توقفت عند timeout مع مجموعات مكتملة مستقلة. كل مجموعة مكتملة أعلاه تحمل نتيجتها الخاصة.
+
+### ملاحظات OCGCore والتكامل
+
+لا توجد نتيجة اختبار حقيقية للحالات الست السابقة (Monster Reborn, Panther Warrior, Pot of Greed/Trap, Card Trooper, second Continuous Trap, Big Eye) لأن OCGCore لم يُجهّز ولم تبدأ test harness المعتمدة عليه. كذلك لم يبدأ integration suite أو lockstep/replay mirrored duel أو Browser E2E. لا يوجد WebRTC peer test أو TURN credentials أو Cloudflare Remote/Production أو Discord OAuth حي.
+
+### تصنيف النتائج
+
+- **PASS:** syntax/import scans، مجموعات الاختبارات المحلية المنفصلة المدرجة، 60 legacy CPU duels، 50 legacy fuzz duels.
+- **FAIL:** `npm test` و`npm run check` يفشلان لأن `tsx` غير مثبت؛ و19/20 i18n مع فشل supplement بسبب ملف بيانات غائب.
+- **BLOCKED:** npm ci، prepare OCGCore، OCGCore/WASM، integration، build، complete TypeScript check، verify-original، remote Worker/D1.
+- **NOT TESTED:** Browser E2E/Android، WebRTC peer-to-peer/TURN، live Nostr relay event، OAuth خارجي، production.
+
+### مخرجات وقيود إضافية
+
+تفاصيل خريطة الأنظمة، وتحقق التعديلات السابقة، والـpaths في `DEEP_AUDIT_REPORT.md`, `MODIFICATION_VERIFICATION.md`, `INTEGRATION_AND_PATH_AUDIT.md`. المخاطر المفتوحة ومتطلبات إغلاقها في `REMAINING_RISKS.md`.
+
+### تحقق نهائي بعد تحديث الوثائق (إعادة تشغيل من مجلد العمل)
+
+- `tests/engine/selftestValidation.test.ts`: 2/2 PASS.
+- `src/engine/selftest.ts 60`: 60 مباراة PASS؛ P0=34، P1=26، متوسط 12.7 دور.
+- مجموعة Worker/D1 المحلية (accounts + accountRoutes + gameRelay + turn): 44/44 PASS.
+- تمت إعادة هذه المجموعات بعد إكمال تغييرات المصدر والوثائق. ما زالت تعمل عبر TypeScript loader احتياطي لأن `tsx` غير متوفر؛ ليست بديلًا عن `npm test` الرسمي ولا اختبار Cloudflare حي.
+
+### تحقق ZIP وPatch النهائيين
+
+- `unzip -t` على حزمة التسليم: PASS دون أخطاء أرشيف.
+- فك الحزمة في مجلد مستقل: 457 ملفًا، ومقارنة SHA256 على مستوى الملفات مع شجرة release: تطابق كامل.
+- `node_modules` غير موجودة في ZIP، وملفات البيئة والسجلات المؤقتة مستبعدة.
+- Regression من النسخة المستخرجة: 2/2 PASS؛ selftest محلي 6 مباريات PASS.
+- `git apply --check` للـPatch على استخراج نظيف مطابق للأرشيف الأصلي: PASS دون رسائل whitespace؛ التطبيق الفعلي PASS؛ 457 ملفًا بعد التطبيق تطابق شجرة release.
+
+## الجولة الثانية المستقلة — 2026-11-20
+
+| الأمر/الاختبار | النتيجة | الحالة / الحد |
+|---|---|---|
+| `node --experimental-loader /tmp/ygo-ts-loader.mjs --test tests/engine/bitSelection.test.ts` | 4/4 PASS | اختبار helper معزول؛ لا OCGCore |
+| `node --experimental-loader /tmp/ygo-ts-loader.mjs --test tests/engine/selftestValidation.test.ts` | 2/2 PASS | إعادة اختبار إصلاح الجولة الأولى |
+| `node --experimental-loader /tmp/ygo-ts-loader.mjs src/engine/selftest.ts 6` | 6/6 duels PASS | legacy local engine |
+| `node --experimental-loader /tmp/ygo-ts-loader.mjs src/engine/selftest.ts 60` | 60/60 duels PASS؛ P0=34، P1=26، draw=0، avg 12.7 turns | legacy local engine |
+| `tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --strict src/multiplayer/bitSelection.ts` | PASS | الملف helper وحده |
+| syntax transpile `src/multiplayer/lockstep.ts` | PASS دون syntax diagnostics | لا typecheck دلالي |
+| `npm test` | FAIL exit 127 | `tsx: not found`؛ لم تبدأ suite |
+| `tests/integration/multiplayer.test.ts` عبر loader | BLOCKED | `ERR_MODULE_NOT_FOUND: ocgcore-wasm` قبل بدء الاختبارات |
+
+أضيفت assertions لتمرير `OcgRace.GALAXY` المفرد والمركب في `tests/integration/multiplayer.test.ts`، ولم تُنفذ بسبب اعتماديات OCGCore/Nostr المفقودة. لذلك لا تسجل كاختبارات ناجحة.
+
+المراجعة المستقلة اكتشفت `YGO-LOCKSTEP-RACE-001`، وأصلحته محليًا مع 4 اختبارات وحدة. التفاصيل ومصدر قيمة `GALAXY` في `SECOND_ROUND_AUDIT.md`. بقية الحواجز من تقرير الجولة الأولى قائمة؛ لا build كامل، ولا TypeScript كامل، ولا OCGCore/WASM حقيقي، ولا WebRTC/TURN أو Browser E2E أو Cloudflare Remote.
+
+## جولة الاستمرار الثالثة — نتائج 2026-11-20
+
+| المجموعة | النتائج | ملاحظة الإثبات |
+|---|---:|---|
+| `tests/engine/setShuffleScope.test.ts` | 4/4 PASS | loader TypeScript احتياطي؛ لا حزم خارجية |
+| `tests/engine/ocgcoreProjection.test.ts` | 40/40 PASS | adapter suite مع enum stub خارجي مؤقت؛ ليس OCGCore/WASM |
+| bitSelection + selftestValidation + accounts + accountsRoutes + gameRelay + turn | 50/50 PASS | مجموعات محلية انتقائية |
+| `tests/i18n.test.ts` | 19/20 | مفاتيح/placeholder locale اجتازت؛ card supplement محجوب بـ`assets/ocgcore/duel.json.gz` |
+| strict TypeScript للـ`setShuffleScope.ts` | PASS | فحص الملف الواحد فقط |
+| `node --check` لـWorker index/accounts/relay/discord | 4/4 PASS | Syntax فقط |
+
+إعادات التشغيل الرسمية: `npm test` لم يبدأ لأن `tsx` غير مثبت؛ full `tsc --project tsconfig.build.json` أعطى 576 تشخيصاً في غياب الحزم والأنواع. لا توجد نتيجة build ناجحة. اختبارات OCGCore الحقيقية ما زالت BLOCKED لعدم وجود `ocgcore-wasm` أو موارد WASM/CDB/Lua. التقرير التفصيلي: `REGRESSION_TEST_REPORT.md`.
+
+أضيف إصلاح `YGO-OCG-SHUFFLE-SCOPE-001` إلى `src/ocgcore/duel.ts` مع helper `src/ocgcore/setShuffleScope.ts`. يقتصر الدليل الحالي على اختبارات helper وadapter؛ لا يُعتبر تكاملاً فعلياً مع OCGCore.
+
+## جولة الاستمرار الرابعة — Race labels وi18n (2026-11-20)
+
+- `node --loader /tmp/ygo-ts-loader.mjs --test tests/engine/raceNames.test.ts`: 3/3 subtests PASS. يغطي 32 Race flags بما فيها `GALAXY=2147483648`، unknown fallback، ووجود قيمة ترجمة غير فارغة لكل Race في القواميس الثمانية.
+- عدد assertions داخل الاختبارات: 545 (32 mapping + 1 fallback + 8×32×2 locale assertions).
+- `tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --strict src/ocgcore/raceNames.ts`: PASS للملف المستقل.
+- TypeScript `transpileModule` لملفات choices/helper/dynamic/test: 4/4 دون syntax diagnostics.
+- الاختبار الرسمي `npm test` و`tests/i18n.test.ts` لم يُشغّلا في هذه الجولة؛ Node 24 واعتماديات المشروع و`assets/ocgcore/duel.json.gz` ما زالت غير متاحة.
+
+- بعد إنشاء ZIP المحدّث واستخراجه إلى مجلد تحقق مستقل، أعيد تشغيل `raceNames.test.ts` و`setShuffleScope.test.ts`: 7/7 PASS من النسخة النهائية المستخرجة.
+
+## الجولة الخامسة — 2026-11-21: Lobby presence rate map
+
+- `node --loader /tmp/ygo-ts-loader.mjs --test tests/engine/lobbyPresence.test.ts`: 3/3 PASS.
+- `tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --strict src/multiplayer/lobbyPresence.ts`: PASS للـhelper وحدها.
+- `node --check` لملفات `worker/index.js`, `worker/accounts.js`, `worker/relay.js`, `worker/discord.js`: 4/4 PASS.
+- `tests/engine/lobby.test.ts` لم يُشغّل بسبب غياب `nostr-tools`/`tsx`؛ لا Browser heap profile ولا Nostr/WebRTC حي.
+
+## تحقق الحزمة بعد الجولة الخامسة
+
+- ZIP: `unzip -t` و`ZipFile.testzip()` PASS؛ عدد ملفات المشروع 467.
+- Patch: `git apply --check` ثم التطبيق الفعلي على handoff نظيف PASS؛ 467/467 ملفاً تطابقت SHA256 مع شجرة التسليم.
+- SHA256 للـhandoff والـZIP والـPatch: محفوظ في الملف الخارجي `YGODuelOrigins-SHA256SUMS.txt`.
+- أُضيف إصلاح Lobby rate allocation بعد حزمة الجولة الرابعة؛ تفاصيل اختبار helper في القسم التاسع من هذا التقرير.
+
+### إعادة الاختبار من نسخة ZIP المستخرجة — الجولة الخامسة
+
+- `lobbyPresence.test.ts`: 3/3 PASS.
+- `raceNames.test.ts` + `setShuffleScope.test.ts`: 7/7 PASS.
+- strict TypeScript لثلاثة helpers (`lobbyPresence.ts`, `raceNames.ts`, `setShuffleScope.ts`): PASS.
+- Node TypeScript strip-types syntax check لـ`src/multiplayer/lobby.ts`: PASS.
+
+## الجولة السادسة — إعادة تحقق مستقلة من الأرشيف المرفق (2026-11-21)
+
+### البيئة/الاعتماديات
+
+- Node `v22.16.0`; npm `10.9.2`; TypeScript global `5.8.3`. `package.json` يحدد `node: 24.x`.
+- `npm ci --no-audit --no-fund`: لم يكتمل ضمن حد التنفيذ وظهر EBADENGINE؛ `npm ping` أكد `EAI_AGAIN registry.npmjs.org`.
+- `npm ci --offline --no-audit --no-fund`: BLOCKED، `ENOTCACHED` لـ`web-vitals@6.2.3` مع تحذير EBADENGINE.
+- `npm ls --depth=0`: dependency state غير مكتمل؛ 12 dependency مباشرة UNMET. لا تثبيت صالح.
+- `npm ping --fetch-retries=0 --fetch-timeout=10000`: `EAI_AGAIN registry.npmjs.org`.
+- `package-lock.json`: lockfileVersion 3؛ root dependencies/devDependencies/engines متطابقة مع package.json.
+
+### الأوامر الرسمية
+
+| الأمر | النتيجة الفعلية | Exit |
+|---|---|---:|
+| `npm test` | `tsx: not found` قبل تشغيل suite | 127 |
+| `npm run check` | `tsx: not found` قبل selftest الرسمي | 127 |
+| `npm run prepare:ocgcore` | git fetch CardScripts فشل `Could not resolve host: github.com` | 1 |
+| `npm run test:ocgcore` | pre-script التحضير فشل؛ test runner لم يبدأ | 1 |
+| `npm run test:integration` | pre-script التحضير فشل؛ test runner لم يبدأ | 1 |
+| `npm run build` | `scripts/build.mjs` توقف عند `prepare:ocgcore`; لم يصل Vite أو build tsc | 1 |
+| `npm run verify:original` | `Recovered original missing: .recovery/original/src/engine/types.ts` | 1 |
+
+### اختبارات بديلة محددة الحدود
+
+| الأمر/المجموعة | النتيجة | حدود الإثبات |
+|---|---:|---|
+| Node built-in test runner + loader TypeScript لـ`tests/engine/*.test.ts`, `tests/i18n.test.ts`, `tests/scene*.test.ts` | 198 PASS / 203، و5 ملفات لا تُحمّل | ليس `tsx` الرسمي؛ 4 تعتمد على حزم مفقودة وواحد يحتاج `duel.json.gz` |
+| `tests/cards/**/*.test.ts` عبر Node runner | 514/514 PASS | اختبارات محاكي TypeScript/بيانات محلية، ليست OCGCore |
+| regressions: selftestValidation, bitSelection, lobbyPresence, raceNames, setShuffleScope | 16/16 PASS | helper/unit coverage |
+| accounts + accountsRoutes + gameRelay + turn | 44/44 PASS | Worker/SQLite/in-memory محلي؛ ليس Cloudflare remote/D1 production |
+| `src/engine/selftest.ts` (تشغيل مباشر بالloader) | 60 duels؛ P0=34، P1=26، draws=0؛ avg 12.7 turns | legacy TS simulator؛ استبعاد 2 Odion OCG-only deck entries |
+| `tests/fuzz.ts 300` | 300 random-deck duels؛ avg 15.3 turns؛ 818 distinct cards effects resolved | legacy TS simulator؛ لا OCGCore |
+| strict `tsc` لخمسة helpers مستقلة | PASS | `selftestValidation.ts`, `bitSelection.ts`, `lobbyPresence.ts`, `raceNames.ts`, `setShuffleScope.ts` فقط |
+| full project `tsc` global | 576 diagnostics | BLOCKED/غير صالح للحسم بسبب غياب package declarations والـdependencies؛ تفصيله في التقرير |
+| `node --check` scripts/worker JS | 8/8 PASS | syntax only |
+| static relative imports | `src`: 413/413؛ `tests`: 191/191؛ unresolved=0 | المسارات النسبية فقط، لا external modules |
+| Boot/UI runtime asset existence | 123/123 PASS | filesystem presence only |
+
+### تفاصيل ملفات اختبارات Node البديلة الخمسة التي لم تبدأ
+
+- `tests/engine/choices.test.ts`: package `ocgcore-wasm` missing.
+- `tests/engine/lobby.test.ts`: package `nostr-tools/pure` missing.
+- `tests/engine/ocgcoreProjection.test.ts`: package `ocgcore-wasm` missing.
+- `tests/engine/ocgcoreSession.test.ts`: package `ocgcore-wasm` missing.
+- `tests/i18n.test.ts`: `ENOENT assets/ocgcore/duel.json.gz`.
+
+### TypeScript diagnostics
+
+Global `tsc` 5.8.3 command with `--strict --skipLibCheck --typeRoots /tmp/ygo-empty-types` resulted in 576 diagnostics: TS2339 407, TS7006 89, TS2345 36, TS2307 30, TS7031 10, TS7053 2, TS18046 1, TS2503 1. This run lacked `phaser`, `ocgcore-wasm`, `nostr-tools`, `trystero`, `@sentry/browser`, `fflate`, plus Vite `ImportMeta` types; it is not a valid complete project typecheck. Do not treat its diagnostics as resolved.
+
+### OCGCore / Integration cases blocked
+
+The six known OCGCore cases in `tests/integration/ocgcore.test.ts` were **not rerun** because `prepare:ocgcore` failed before test execution: Monster Reborn Graveyard selection; Panther Warrior tribute/target; Pot of Greed + Trap; Card Trooper declared number; second Continuous Trap activation; Big Eye deck-top sort. Exact test names and line references are in `DEEP_AUDIT_REPORT.md`. `tests/integration/cpu.test.ts` (Future Fusion, Cyber Jar, Sinister Serpent, Mask of the Accursed, Toon World, Exodia) also did not start.
+
+### Evidence files
+
+Raw logs for the above commands are included under `audit-evidence/2026-11-21/`. The experimental Node loader is external to this archive (`/tmp/ygo-ts-loader.mjs`) and is not part of the project runtime.
+
+## تحقق Patch والتسليم
+
+- Patch طُبق فعلياً على استخراج نظيف من الأرشيف الحالي، وتطابقت شجرة الملفات بعد التطبيق 503/503 مع شجرة الإصدار.
+- ZIP النهائي سليم وفق `ZipFile.testzip()`، مع الحفاظ على `coverage/effects.json` التاريخي واستبعاد `node_modules` وملفات التغطية المؤقتة التي أنشأتها الاختبارات.
+- أعيد التحقق من الاختبارات المركزة من النسخة المستخرجة النهائية قبل التسليم؛ تفاصيلها في سجل التسليم النهائي.
+
+### أوامر إضافية من `package.json` وإعادة تحقق من نسخة ZIP المستخرجة
+
+تم تشغيل أوامر مساعدة رسمية أخرى من شجرة النسخة النهائية المستخرجة:
+
+| الأمر | النتيجة | Exit | التفسير |
+|---|---|---:|---|
+| `npm run coverage` | BLOCKED: `tsx: not found` قبل smoke/fuzz/coverage | 127 | لم يبدأ أي جزء من pipeline |
+| `npm run fuzz` | BLOCKED: `tsx: not found` | 127 | لم يبدأ fuzz runner الرسمي |
+| `npm run fuzz:ocgcore` | BLOCKED: `tsx: not found` | 127 | لم يبدأ OCGCore fuzz، إضافة إلى غياب core assets |
+| `npm run lint` | NOT APPLICABLE | — | لا يوجد script باسم `lint` في `package.json` |
+
+إعادة التحقق المستقلة **من النسخة المستخرجة النهائية**:
+
+- Regression محدد: 16/16 PASS.
+- Worker المحلي: 44/44 PASS.
+- بطاقات المحاكي: 514/514 PASS.
+- strict TypeScript للـhelpers الخمسة: PASS.
+- مجموعة engine/i18n/scene البديلة: 198/203؛ الحالات الخمس غير المحمّلة هي نفسها المذكورة أعلاه (اعتماديات/ملف duel.json.gz مفقودة)، ولم تظهر إخفاقات assertions جديدة.
+
+السجلات الخام لهذه الأوامر موجودة في `audit-evidence/2026-11-21/` تحت `npm_coverage.log`, `npm_fuzz.log`, `npm_fuzz_ocgcore.log` و`final_extract_*.log`. جميع هذه المحاولات على Node loader تبقى تحققاً محلياً بديلاً، ولا ترفع نتيجة `npm test` الرسمية إلى PASS.
+
+
+## اختبار الجولة السابعة — 2026-11-21
+
+| الفحص | الأمر/النطاق | النتيجة | مستوى الدليل |
+|---|---|---:|---|
+| TURN loader + retry/cache | `tests/engine/turnServers.test.ts` | 6/6 PASS | Unit عبر Node native test + TS strip + loader بديل |
+| duel revision fetch/validation | `tests/engine/duelRevision.test.ts` | 3/3 PASS | Unit؛ لا build/browser artifact |
+| OCGCore lockfile identity | `tests/engine/ocgcoreRuntimeIdentity.test.ts` | 3/3 PASS | Unit helper؛ لا تشغيل prepare/trim الحقيقي |
+| fetch timeout + body consumption | `tests/engine/fetchWithTimeout.test.ts` | 6/6 PASS | Unit helper |
+| Worker TURN/Relay | `tests/engine/turn.test.ts` | 9/9 PASS | Unit/Worker محلي؛ ليس Cloudflare remote |
+| **مجموعة الشبكة المركزة المجمعة** | `node --experimental-strip-types --loader /tmp/ygo-ts-loader.mjs --test tests/engine/turnServers.test.ts tests/engine/duelRevision.test.ts tests/engine/ocgcoreRuntimeIdentity.test.ts tests/engine/fetchWithTimeout.test.ts tests/engine/turn.test.ts` | **27/27 PASS** | Runner بديل، لا يدعي npm test الرسمي |
+| TypeScript strict للمساعدات | `tsc --noEmit --target ES2020 --module ESNext --moduleResolution bundler --lib ES2020,DOM --strict --skipLibCheck src/fetchWithTimeout.ts src/multiplayer/turnServers.ts src/multiplayer/duelRevision.ts` | PASS | Strict للثلاثة helpers فقط، لا كامل المشروع |
+| Syntax transpilation | 12 ملفًا متأثرًا من client/network/request/trim scripts/tests | 12/12 PASS | فحص صياغة فقط، لا typecheck ولا build |
+| AST relative-import path audit | 199 ملفًا تحت `src` و`tests` | 597/597 موجودة؛ 0 missing | فحص ساكن مستقل. ملفات `scripts/ygo/effects/*.ts` ليست جزءًا من graph runtime؛ `scripts/import-ygo.ts` يقرأها كنصوص effect source |
+
+**سجلات الدليل:** `audit-evidence/2026-11-21/network_regressions_final.log`, `network_helpers_strict_final.log`, `network_consumers_syntax_final.log`, `remaining_fetch_consumers.log`.
+
+**ملاحظة على الاختبار:** بعد فرض وجود username وcredential لعناوين TURN، كشف التشغيل الأول أن اختبار malformed URLs القديم كان يتوقع قبول عنوان TURN رغم غياب الاعتمادين. حُفظ السجل في `network_regressions_fixture_mismatch.log`، وصُحح التوقع ليرفض TURN غير الموثق مع الإبقاء على STUN؛ أضيف test مستقل لحالة TURN الصحيحة. لم يُحذف الاختبار ولم تُخفّض التغطية؛ الإعادة النهائية 27/27 PASS.
+
+### ما لم يُعد اختباره في الجولة السابعة
+
+- لم يُنفذ `npm test` أو `npm run build` أو `prepare:ocgcore` مجددًا؛ قيود Node 22 مقابل Node 24، وفشل DNS عند npm/GitHub وغياب `tsx` وملفات assets ما زالت قائمة ولم تتغير.
+- لم يُشغّل `trim-ocgcore.ts` بعد إدخال `duel.revision` format v3؛ لا يمكن التحقق من ملف بصمة منتج أو خدمته في browser preview دون bundle وdependencies.
+- لم يُختبر handshake بين عميلين، ولا TURN credentials/ICE candidates أو data channel؛ لا توجد نتيجة WebRTC integration/E2E.
+- اختبارات account/profile/KLIPY/card text لم تنفذ ضد Worker أو API خارجي أو متصفح؛ تم التحقق من helper behavior ومن صياغة call sites فقط.
+
+
+## اختبار الجولة الثامنة — 2026-11-21
+
+| الاختبار | العدد/النتيجة | مستوى التحقق |
+|---|---:|---|
+| `stampedOutput.test.ts` | 5/5 PASS | Unit؛ يستخدم ملفات مؤقتة فعلية لا filesystem mock |
+| `turnServers.test.ts` | 6/6 PASS | Unit، loader/cache/timeout/credentials |
+| `duelRevision.test.ts` | 3/3 PASS | Unit، مسار وصيغة stamp وbody timeout |
+| `ocgcoreRuntimeIdentity.test.ts` | 3/3 PASS | Unit، إصدار/integrity من lockfile |
+| `fetchWithTimeout.test.ts` | 6/6 PASS | Unit، headers/body timeout and abort lifecycle |
+| `turn.test.ts` | 9/9 PASS | Worker TURN/Relay local contract فقط |
+| **المجموعة المجمعة** | **32/32 PASS** | Node test + experimental TS strip + temporary loader؛ ليست `npm test` الرسمي |
+| Strict TypeScript helpers | PASS للثلاثة helpers السابقة | لا يشمل helper mjs أو full app typecheck |
+| `node --check` | PASS لـ`stampedOutput.mjs` و`prepare-ocgcore.mjs` | Syntax فقط |
+| Syntax transpilation | 15/15 files PASS | `scripts/trim-ocgcore.ts`, `stampedOutput.mjs`, `stampedOutput.test.ts` وغيرها؛ ليس semantic typecheck |
+| AST relative-import audit | 199 source/test files، 598/598 relative imports/exports resolved، 0 missing | Static path scan؛ لا يثبت build |
+
+**السجل الخام:** `network_regressions_final.log` (32/32)، `stamped_output_node_check.log`, `prepare_ocgcore_node_check.log`, `stamped_output_syntax.log`, `relative_imports_after_round8.log`.
+
+**الحد:** لم تنفذ scripts توليد البيانات على أصول OCGCore فعلية؛ لا تزال `npm ci`, `prepare:ocgcore`, `test:ocgcore`, `test:integration`, و`build` محجوبة بسبب القيود البيئية السابقة.
+
+
+### سلامة الشجرة بعد الجولة الثامنة
+
+- الشجرة الحالية 523 ملفاً: 56 جديداً، 17 معدلاً، 0 حذفاً مقارنة بالأرشيف الأساسي ذي 467 ملفاً.
+- Patch تم تطبيقه والتحقق من manifest على extraction نظيف: 523/523 متطابقة.
+
+
+## ملحق إعادة التنفيذ المستقلة — 2026-11-21 (نسخة ZIP المرفقة)
+
+هذه النتائج أحدث من السجلات التاريخية أعلاه، وقد أعيد تشغيلها بعد استخراج الأرشيف إلى بيئة عمل نظيفة. الأرشيف لا يحتوي `.git` أو `node_modules` أو أصول OCGCore؛ لذلك لا يوجد diff موثوق مقابل Git، و`verify:original` لا يجد `.recovery/original`.
+
+| الفحص الحالي | النتيجة | الدليل/التفصيل |
+|---|---|---|
+| DNS وHTTPS إلى npm/GitHub | PASS | حل DNS ناجح؛ `curl` أعاد HTTP 200 إلى registry.npmjs.org وgithub.com؛ TLS بقي مفعلاً و`strict-ssl=true`. |
+| Node/npm | PASS | `v24.22.3`, npm `11.19.1` عبر nvm؛ `package.json` وlockfile يحددان `node: 24.x`. |
+| `npm ci --no-audit --no-fund` | PASS مع تحذير غير مانع | ثُبتت 59 حزمة، و`npm ls --depth=0` عرض الحزم المباشرة كاملة. npm حذّر من عدم الموافقة المسبقة على postinstall لـesbuild 0.23.1 و0.21.5؛ الحزمة المعمارية `@esbuild/linux-arm64` موجودة، و`esbuild --version` أعاد 0.23.1، والبناء اكتمل. لم تُعتمد lifecycle scripts عشوائياً. |
+| `npm run prepare:ocgcore` | PASS | نُزلت مصادر ProjectIgnis عند revisions المثبتة وأنتج التحضير بيانات حقيقية: 14,714 بطاقة، 13,532 Lua scripts، 837 systemStrings؛ الملف المقصوص: 3,343 بطاقة، 2,683 scripts، 837 systemStrings. gzip صالح وSHA-256 موثق أدناه. |
+| `npm run check` | PASS محدود النطاق | نجح self-test التاريخي: 60 مبارزة من محاكي CPU القديم؛ هذا ليس اختبار CPU على OCGCore. |
+| `npm test` | PASS | 787/787 بعد إصلاح توقيت اختبار watch identity ليحترم مهلة الحضور 2s؛ لم يتغير assertion الأمني. |
+| `npm run build` | PASS مع تحذير حجم | فحص `tsc` المضمّن وVite production build نجحا؛ 439 modules. `dist` حجمه نحو 42MB. تحذير chunk أكبر من 500KB بقي مفتوحاً. |
+| `npm run test:ocgcore` | FAIL | 11/19 PASS، 8 FAIL باستخدام `ocgcore-wasm@0.1.6` وبيانات CDB/Lua الحقيقية. تفاصيلها أدناه؛ لا تُخفى. |
+| `npm run test:integration` | FAIL | 38/54 PASS، 16 FAIL. بعض إخفاقات OCGCore نفسها تتكرر؛ توجد كذلك إخفاقات Lockstep/replay/mirror/spectator. |
+| `npm run fuzz -- 300` | PASS | 300 random-deck duels، متوسط 15.3 دوراً و818 بطاقة حُلّت تأثيراتها. هذه جولة المحاكي ليست إثباتاً لـCPU على OCGCore. |
+| coverage | FAIL جزئياً | smoke test اجتاز: 2,408 بطاقة تأثير؛ fuzz 300 اجتاز؛ `scripts/coverage.ts` توقف بوضوح بسبب غياب `game-data/online-cards.json`. |
+| Chromium على production preview | PASS تحميل محدود | صفحة التطبيق عُرضت في Chromium headless، ولا استثناء JavaScript ظاهر؛ HTTP 200 للصفحة و`duel.json.gz` (905,389 bytes) وrevision. ظهرت رسائل WebGL software/GPU. لم تنفذ رحلة لعب تفاعلية أو Multiplayer. |
+| WebRTC/عميلان مستقلان وICE/TURN | NOT TESTED | لا اختبار متصفحين/شبكتين مستقلتين ولا TURN credentials/relay pair؛ اختبارات الوحدة لا تثبتها. |
+| Cloudflare Preview/D1 وDiscord OAuth | BLOCKED | لا إعداد/تفويض أو بيانات تطبيق اختبار؛ لم يتم الاتصال بالإنتاج. |
+| Android E2E | BLOCKED | لا Android emulator/device في البيئة. |
+| `verify:original` وPatch | BLOCKED | لا `.recovery/original` ولا `.git` في الأرشيف؛ لا ينشأ Patch مضلل. |
+
+### تفاصيل إخفاقات OCGCore المعاد تشغيلها
+
+المجموعة المخصصة (11/19 PASS) فشلت في: `Mirror Force destroys an attacking monster and emits effect destruction` (Unexpected prompt select)، `the OCGCore board adapter accepts a Graveyard card choice for Monster Reborn` (Unexpected prompt zones)، `CPU chooses the weaker legal defender instead of attacking the first slot` (الهجمات المسجلة فارغة)، `CPU activates Pot of Greed from hand and sets its Trap` (لم يظهر `activate:Pot of Greed`)، `Card Trooper accepts every declared number` (Unexpected prompt zones)، `CPU does not activate a second copy of a Continuous Trap it already has face-up` (Unexpected prompt zones)، `Smart chain prompts skip phase openings and the human's own chain links` (تسلسل phase/chain الفعلي لا يطابق assertion)، و`CPU answers a deck-top sort (Big Eye) without OCGCore rejecting it` (أعاد الاختبار `Book of Moon` وحدها بدلاً من بطاقتين). لا نُسبت هذه الإخفاقات إلى قواعد المحرك أو الاختبارات قبل عزل السبب، ولم تُغير بيانات/قواعد البطاقات لتمريرها.
+
+من الحالات الست التاريخية: Panther Warrior في اختبار «tribute before selecting its attack target» **PASS** الآن؛ أما Monster Reborn وPot of Greed وCard Trooper وContinuous Trap وBig Eye فـ**FAIL** في المجموعة الحالية مع رسائل أعلاه. النتيجة ليست إغلاقاً لأي من هذه العيوب حتى السبب الجذري واختبار regression.
+
+### البصمات والأصول
+
+`data.json.gz`: SHA-256 `95d7f7c8631368db4820ad185f5cc6972d841423c2a2515ef9e724c1e4300cab`؛ `duel.json.gz`: `20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d090cf279`. `duel.revision` الحالي يبدأ بـ`3-`، وملفات dist للمحرك موجودة. السجلات الكاملة لهذه المحاولة محفوظة تحت `audit-evidence/2026-11-21/` بأسماء `npm-ci-current.log`, `prepare-ocgcore-current.log`, `npm-test-rerun.log`, `npm-build-current.log`, `npm-test-ocgcore-current.log`, `npm-integration-current.log`, `npm-fuzz-current.log`, `npm-coverage-current.log`, `preview-http-current.log`, و`chromium-preview-console.log`.
+
+**الحالة الإجمالية: لم تُغلق المهمة.** البناء والوحدة والأصول اجتازت، لكن اختبارات OCGCore والتكامل تفشل، وMultiplayer الحقيقي/Cloudflare/OAuth/Android غير مثبتة. لا تُستخدم هذه النتائج لإعلان إصدار جاهز.
+
+
+### نتيجة CPU/OcgCore fuzz
+
+`npm run fuzz:ocgcore` اكتمل بحالة exit 0: **100/100 مبارزة OCGCore** انتهت بـ`Duel complete`، متوسط 36.1 دوراً، وصفر مشاكل/إجابات مرفوضة. يستخدم الاختبار OCGCore WASM 0.1.6 وحزمة CDB/Lua الحقيقية، ومبارزاً بشرياً عشوائياً على واجهة prompts مقابل خصم CPU الحالي؛ بذور الاختبار 100000–100099 (ويشتق coreSeed حتمياً). هذه نتيجة لعب CPU فعلية على OCGCore ضمن هذا المسار، لا تثبت كل البطاقات أو توازن الاستراتيجية، ولا تغلق اختبارات OCGCore الفاشلة أو Multiplayer. سجّل runner الملخص الإجمالي، لا transcript كامل لكل قرار؛ وضع FUZZ_ONLY مخصص لإعادة مباراة واحدة مع prompts/answers عند التشخيص.
+
+
+## جولة استقرار اختبارات OCGCore والتكامل — 2026-11-21
+
+### تثبيت بذور الاختبار
+
+بعد ملاحظة اختلاف مجموعة الإخفاقات بين التشغيلات السابقة، أضيفت بذرة ثابتة `['20261121', '0', '0', '0']` إلى 15 استدعاءً لـ`OcgDuel.run` في `tests/integration/ocgcore.test.ts` وإلى استدعاء واحد في `tests/integration/cpu.test.ts`. دالة `exchange` الاختبارية تمرر الاستجابة مباشرة إلى `answer()`؛ لا تستبدل OCGCore ولا CDB ولا Lua، ولم تتغير assertions أو قواعد اللعب. التغيير محصور في fixtures الاختبارية. مع ذلك، لا يثبت هذا أن كل مصادر العشوائية في المشروع حُصرَت.
+
+### نتائج مكررة على Node 24.22.3
+
+| الأمر | التشغيلان | الإخفاقات المتكررة | الحالة |
+|---|---:|---|---|
+| `npm run test:ocgcore` | 12/19 PASS في كل مرة | Mirror Force effect-destruction؛ Monster Reborn graveyard choice؛ CPU weaker legal defender؛ Pot of Greed + Trap؛ Card Trooper declared number؛ second Continuous Trap؛ Big Eye deck-top sort | **FAIL — متكرر بالبذرة المحددة** |
+| `npm run test:integration` | 38/54 PASS في كل مرة | 16 حالة متطابقة: Future Fusion، Cyber Jar، Sinister Serpent، Mask of the Accursed، second Toon World، lockstep early decision/duplicates/mismatch، watch-host replay chunking، mirrored OCGCore clients، spectator replay/privacy، إضافة إلى إخفاقات OCGCore السبعة أعلاه | **FAIL — متكرر بالبذرة المحددة** |
+| `npm test` | 787/787 | لا شيء | **PASS** |
+| `npm run check` | 60 مباراة؛ P0=34، P1=26، تعادل=0 | لا شيء | **PASS — محاكي TypeScript المحلي فقط** |
+| `npm run fuzz -- 300` | 300 مباراة، متوسط 15.3 دور، 818 بطاقة ذات تأثير محلول | لا شيء | **PASS — محاكي TypeScript المحلي فقط** |
+| `npm run build` | TypeScript + Vite، 439 وحدة | تحذير chunks أكبر من 500KB | **PASS مع تحذير الحجم** |
+
+تشغيل `npm run fuzz:ocgcore` سابقاً اجتاز 100/100 مباراة على OCGCore/CDB/Lua الحقيقية (متوسط 36.1 دورًا، seeds 100000–100099)؛ هذا يثبت مسار fuzz المحدود فقط ولا ينقض إخفاقات الاختبارات أعلاه.
+
+سجلات التشغيلين الثابتين: `audit-evidence/2026-11-21/ocgcore-seeded-1.log`, `ocgcore-seeded-2.log`, `integration-seeded-1.log`, `integration-seeded-2.log`. سجلات إعادة الوحدة والبناء والمحاكي: `npm-test.log`, `selftest.log`, `legacy-fuzz.log`, `production-build.log` في المجلد نفسه. لم يتغير أي توقع اختبار بغرض إخفاء إخفاق. لم يُثبت root cause نهائي أو إصلاح سلوكي للحالات الفاشلة؛ تبقى OCGCore والتكامل **FAIL / INVESTIGATING** وليستا جاهزتين للإطلاق.
+
+
+### تحقق مستقل من أرشيف التسليم بعد استخراجه
+
+فُك الأرشيف إلى `/home/ubuntu/work/final-verify/ygo-audit-final-20261121`، وطوبقت SHA-256 لكل ملفات الأرشيف وعددها 563 مع شجرة المشروع: **0 اختلاف**. `npm ci --no-audit --no-fund` أضاف 59 حزمة و`npm ls --depth=0` نجح؛ بقي تحذير postinstall لحزمتَي esbuild، مع عمل build لاحقًا. من النسخة المستخرجة: `npm test` **787/787 PASS**، `npm run build` **PASS** (439 وحدة وتحذير حجم chunks)، `test:ocgcore` **12/19 FAIL** و`test:integration` **38/54 FAIL**، مع نفس أسماء الإخفاقات بالبذرة الثابتة. هذا يؤكد أن التسليم قابل للتثبيت والبناء لكنه غير معتمد للإطلاق بسبب إخفاقات المحرك والتكامل. سجلات الاستخراج تحت `audit-evidence/2026-11-21/final-extract-*.log`.
+
+
+## نتائج الإغلاق النهائي — 2026-11-21 (تتقدم على حالات BLOCKED التاريخية أدناه)
+
+البيئة النهائية: Node `v24.22.3` وnpm `11.19.1`. نجح `npm ci --no-audit --no-fund` من lockfile بتثبيت 58 حزمة ثم نجح `npm ls --depth=0`. ظهر تحذير npm 11 بأن postinstall لـ`esbuild@0.28.2` غير معتمد عبر allowScripts؛ مع ذلك اجتازت الاختبارات والبناء على Linux x64. تم تحديث Vite إلى `^8.3.8` و`fflate` إلى 0.8.3 و`tsx` إلى 4.23.15؛ `npm audit` و`npm audit --omit=dev` سجلا صفر ثغرات.
+
+| الأمر/الفحص | النتيجة النهائية | ملاحظات الإثبات |
+|---|---:|---|
+| `npm test` | 797/797 PASS | بعد تثبيت نظيف؛ جميع اختبارات regressions الأخيرة ضمن العدد. |
+| `npm run check` | 60 مباراة PASS | محاكي TypeScript المحلي فقط؛ P0=34، P1=26، draw=0، المتوسط 12.7 دور. |
+| `npm run test:ocgcore` | 19/19 PASS | OCGCore/WASM محلي مع الأصول المحضرة: 3343/14714 cards و2683 scripts. نطاق الحالات محدود إلى suite الموجودة. |
+| `npm run test:integration` | 54/54 PASS | تكامل محلي؛ ليس اختبار عميلين عبر WebRTC أو خدمة منشورة. |
+| `tsc -p tsconfig.json --noEmit` | PASS | TypeScript project check كامل بعد clean install. |
+| `npm run build` | PASS مع تحذير | أنتج dist بنجاح؛ توجد chunks أكبر من 500KB. لا يوجد profiling أداء. |
+| `npm audit` و`npm audit --omit=dev` | 0 vulnerabilities | نتيجة وقت التشغيل وقاعدة advisory المتاحة. |
+| `npm run coverage` | BLOCKED جزئيًا، exit 1 | smoke 2408/2408 effect cards PASS؛ fuzz 300 duel PASS، average 15.4 turns و818 distinct card effects observed. خطوة catalog/report توقفت برسالة: `Coverage blocked: required source file is missing: game-data/online-cards.json. No substitute catalog was generated.` |
+
+`coverage/effects.json` الموجود مولّد بتاريخ 2026-11-09؛ لا يعد تقريرًا حديثًا. `coverage/README.md` يوضح ذلك. ملف المصدر الغائب لم يُنشأ أو يُستبدل ببيانات تخمينية. سجلات الجولة النهائية محفوظة في `audit-evidence/2026-11-21/`.
+
+**NOT RUN / NOT VERIFIED:** لم يُختبر browser E2E تفاعلي، Android، لمس فعلي، RTL بصري أو وصول لوحة مفاتيح/قارئ شاشة، عميلان مستقلان أو relay/WebRTC/ICE/TURN حي، Cloudflare/D1/OAuth عن بعد، ولا heap/CPU profiling طويل. غياب Git metadata يمنع إثبات provenance بمقارنة commit. لا تصنف هذه البنود PASS.
