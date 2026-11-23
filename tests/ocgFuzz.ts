@@ -87,6 +87,7 @@ let fieldSnapshots = 0;
 let projectedCardsChecked = 0;
 let fieldStateMismatches = 0;
 const fieldMismatchSamples: { index: number; seed: number; field: string; expected: unknown; actual: unknown }[] = [];
+const seenMismatchSamples = new Set<string>();
 let decisionMs = 0;
 const increment = (record: Record<string, number>, key: string) => {
   record[key] = (record[key] ?? 0) + 1;
@@ -128,7 +129,11 @@ for (let i = 0; i < N; i++) {
   const recordMismatch = (field: string, expected: unknown, actual: unknown) => {
     fieldStateMismatches++;
     increment(fieldMismatchesByField, field);
-    if (fieldMismatchSamples.length < 40) fieldMismatchSamples.push({ index: i, seed, field, expected, actual });
+    const sampleKey = `${i}:${field}`;
+    if (fieldMismatchSamples.length < 100 && !seenMismatchSamples.has(sampleKey)) {
+      seenMismatchSamples.add(sampleKey);
+      fieldMismatchSamples.push({ index: i, seed, field, expected, actual });
+    }
   };
   const stable = (value: unknown) => JSON.stringify(value, (_key, item) =>
     item && typeof item === 'object' && !Array.isArray(item)
@@ -163,14 +168,15 @@ for (let i = 0; i < N; i++) {
           const card = zone.name === 'szone' && sequence === 5
             ? player.f
             : zone.pile[sequence] ?? null;
-          const field = `side${coreSide}.${zone.name}[${sequence}]`;
+          const projectedZone = zone.name === 'szone' && sequence === 5 ? 'fzone' : zone.name;
+          const field = `side${coreSide}.${projectedZone}[${sequence}]`;
           if (!!row !== !!card) {
             recordMismatch(`${field}.presence`, !!row, !!card);
             continue;
           }
           if (!row || !card) continue;
           projectedCardsChecked++;
-          if (card.zone !== zone.name) recordMismatch(`${field}.zone`, zone.name, card.zone);
+          if (card.zone !== projectedZone) recordMismatch(`${field}.zone`, projectedZone, card.zone);
           if (card.ctrl !== side) recordMismatch(`${field}.controller`, side, card.ctrl);
           if (card.slot !== sequence) recordMismatch(`${field}.sequence`, sequence, card.slot);
           const position = row.position ?? OcgPosition.FACEDOWN_DEFENSE;
