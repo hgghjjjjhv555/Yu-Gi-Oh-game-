@@ -195,6 +195,9 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
   const candidateScriptName = !script && nameRow ? `c${Number(nameRow.id)}.lua` : null;
   const candidateScript = candidateScriptName ? scripts[candidateScriptName] : undefined;
   const typeFlags = row ? safeNumber(row.type) ?? null : null;
+  const runtimeCard = runtimeCards.get(card.id);
+  const runtimeToken = runtimeTokens.get(card.id);
+  const noDuelData = Boolean(runtimeCard && NO_DUEL_DATA.has(card.id));
   const luaStatus = classifyLuaCoverage({
     bundleAvailable: Boolean(bundle),
     exactCdbMatch: Boolean(row),
@@ -221,9 +224,7 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
         : arabicTextPresent ? 'text_only'
           : card.passcode ? 'missing_for_passcode' : 'no_passcode';
   const testNameMentioned = testSource.includes(`'${card.name}'`) || testSource.includes(`"${card.name}"`);
-  const noDuelData = NO_DUEL_DATA.has(card.id);
-  const runtimeCard = runtimeCards.get(card.id);
-  const runtimeToken = runtimeTokens.get(card.id);
+  
   const characterNames = [...(characterDecks.get(card.id) ?? [])].sort();
   return {
     ...card,
