@@ -1,8 +1,8 @@
 # تدقيق رسائل OCGCore والـPrompts — المرحلة 50
 
 **التاريخ:** 2026-11-23  
-**Commit الكود المتحقق:** `a4c5640db51a788ad6f90c1dbed3f389d8402798`  
-**CI:** [45201789177](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45201789177)
+**Commit الكود المتحقق:** `1a757fa45e0a315c7d9f81002fa0e8ae776a4b51`  
+**CI:** [45203501858](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45201789177)
 
 ## نتيجة الجرد الساكن
 
