@@ -432,8 +432,9 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
   const core = await createCore({ sync: true });
   try {
     await duel.run(core, readBundle(), {
-      hand: [], monsters: [blueEyes()],
-      opponentMonsters: [id('Shining Angel')], opponentHand: [honest],
+      // first=1 maps core player 1 to the human; put the human attacker in the opponent* fixture arrays.
+      hand: [honest], monsters: [id('Shining Angel')],
+      opponentMonsters: [blueEyes()], opponentHand: [],
       traps: [], extra: [],
     }, 1, seeded('20261124', '137', '139', '149') as any);
     const damageStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
