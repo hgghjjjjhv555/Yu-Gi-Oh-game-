@@ -76,6 +76,7 @@ const rejectedByActor: Record<string, number> = {};
 const fieldMismatchesByField: Record<string, number> = {};
 const promptTypesByActor: Record<string, number> = {};
 const responseTypesByActor: Record<string, number> = {};
+const observedCardCounts: Record<string, number> = {};
 const duelMetrics: {
   index: number; seed: number; human: string; rival: string; prompts: number; responses: number;
   rejected: number; decisionMs: number; turns: number; winner: number | null; reason: string; completed: boolean;
@@ -92,6 +93,23 @@ const seenMismatchSamples = new Set<string>();
 let decisionMs = 0;
 const increment = (record: Record<string, number>, key: string) => {
   record[key] = (record[key] ?? 0) + 1;
+};
+const recordCardCode = (code: unknown) => {
+  if (typeof code !== 'number' || !Number.isSafeInteger(code) || code <= 0) return;
+  const key = String(code);
+  observedCardCounts[key] = (observedCardCounts[key] ?? 0) + 1;
+};
+const collectCardCodes = (value: unknown, seen = new WeakSet<object>()) => {
+  if (!value || typeof value !== 'object' || seen.has(value)) return;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    for (const item of value) collectCardCodes(item, seen);
+    return;
+  }
+  for (const [key, child] of Object.entries(value)) {
+    if (key === 'code') recordCardCode(child);
+    else collectCardCodes(child, seen);
+  }
 };
 const ONLY = process.env.FUZZ_ONLY === undefined ? undefined : Number(process.env.FUZZ_ONLY);
 for (let i = 0; i < N; i++) {
@@ -173,6 +191,7 @@ for (let i = 0; i < N; i++) {
         const count = zone.fixed || Math.max(rows.length, zone.pile.length);
         for (let sequence = 0; sequence < count; sequence++) {
           const row = rows[sequence];
+          if (row) recordCardCode(row.code);
           const card = zone.name === 'szone' && sequence === 5
             ? player.f
             : zone.pile[sequence] ?? null;
@@ -230,12 +249,19 @@ for (let i = 0; i < N; i++) {
   // Instrument the same OcgDuel answer path used by the live adapter. Count every submitted response,
   // including retries; onRejected below records which submissions the real core rejected.
   const fuzzInternals = duel as unknown as {
-    answer: (message: { player: number; type: number }) => Promise<{ type?: number } | undefined>;
-    fallback: (message: { player: number; type: number }) => { type?: number };
+    answer: (message: { player: number; type: number; [key: string]: unknown }) => Promise<{ type?: number } | undefined>;
+    fallback: (message: { player: number; type: number; [key: string]: unknown }) => { type?: number };
+    update: (message: { type: number; [key: string]: unknown }) => Promise<void>;
     side: (player: number) => 0 | 1;
+  };
+  const update = fuzzInternals.update.bind(duel);
+  fuzzInternals.update = async message => {
+    collectCardCodes(message);
+    return update(message);
   };
   const answer = fuzzInternals.answer.bind(duel);
   fuzzInternals.answer = async message => {
+    collectCardCodes(message);
     const messageType = OcgMessageType[message.type] ?? String(message.type);
     const actor = fuzzInternals.side(message.player) === 0 ? 'human' : 'cpu';
     const started = performance.now();
@@ -263,6 +289,7 @@ for (let i = 0; i < N; i++) {
   };
   const fallback = fuzzInternals.fallback.bind(duel);
   fuzzInternals.fallback = message => {
+    collectCardCodes(message);
     const messageType = OcgMessageType[message.type] ?? String(message.type);
     const actor = fuzzInternals.side(message.player) === 0 ? 'human' : 'cpu';
     const started = performance.now();
@@ -349,6 +376,8 @@ const report = {
     average_turns: duelMetrics.length ? Number((turns / duelMetrics.length).toFixed(3)) : null,
     endings,
   },
+  observed_card_codes: Object.keys(observedCardCounts).sort((a, b) => Number(a) - Number(b)),
+  observed_card_counts: observedCardCounts,
   prompt_types: promptTypes,
   prompt_types_by_actor: promptTypesByActor,
   response_types: responseTypes,
