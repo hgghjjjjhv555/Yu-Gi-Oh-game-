@@ -14,9 +14,11 @@ export interface Decision {
   choices: Choice[];
   selection?: { labels: string[]; valid: (indices: number[]) => boolean; response: (indices: number[]) => OcgResponse; ordered?: boolean };
   announce?: (code: number) => OcgResponse;
+  announceOptions?: { code: number; score: number }[];
 }
 
-export function decision(message: OcgMessage, name: (code: number) => string, describe?: (id: bigint) => string | undefined): Decision {
+export function decision(message: OcgMessage, name: (code: number) => string, describe?: (id: bigint) => string | undefined,
+  announceOptions: { code: number; score: number }[] = []): Decision {
   const result: Decision = { title: t('Choose an action'), choices: [] };
   const add = (label: string, response: OcgResponse, score = 0) => result.choices.push({ label, response, score });
   switch (message.type) {
@@ -171,6 +173,7 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
     case M.ANNOUNCE_CARD:
       result.title = t('Declare a card');
       result.announce = card => ({ type: R.ANNOUNCE_CARD, card });
+      result.announceOptions = announceOptions;
       break;
     case M.ROCK_PAPER_SCISSORS:
       result.title = t('Rock, Paper, Scissors');
@@ -182,6 +185,13 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
 }
 
 export function cpuChoice(prompt: Decision, difficulty: Difficulty = 'hard', random: () => number = Math.random): OcgResponse {
+  if (prompt.announce) {
+    const selected = chooseScoredCpuChoice(
+      (prompt.announceOptions ?? []).map(({ code, score }) => ({ score, value: code })), difficulty, random,
+    );
+    if (selected !== undefined) return prompt.announce(selected);
+    throw new Error(`The CPU has no legal card to announce: ${prompt.title}.`);
+  }
   const selection = prompt.selection;
   if (selection) {
     const selected = chooseCpuSelection(selection, difficulty, random);
