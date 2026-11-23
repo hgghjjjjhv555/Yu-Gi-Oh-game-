@@ -15,6 +15,7 @@
     "verify:original": "node scripts/verify-original.mjs",
     "fuzz": "tsx tests/fuzz.ts",
     "fuzz:ocgcore": "tsx tests/ocgFuzz.ts",
+    "benchmark:ocgcore": "tsx tests/ocgCpuBenchmark.ts",
     "coverage": "tsx --test tests/cards/smoke.test.ts && tsx tests/fuzz.ts 300 && tsx scripts/coverage.ts",
     "audit:cards": "tsx scripts/cardManifest.ts",
     "audit:ocg-messages": "tsx scripts/ocgMessageMatrix.ts",
