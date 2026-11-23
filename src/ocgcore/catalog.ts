@@ -27,7 +27,7 @@ export const CARDS: CardDef[] = [...SOURCE_CARDS.map(withUnknownStats), ...speci
  * be used in a Duel. They remain in the catalog for collection/reference purposes but must fail deck validation.
  * tests/engine/decks.test.ts keeps this list in step with the engine data.
  */
-export const NO_DUEL_DATA = new Set(['ygo_106959', 'ygo_107374', 'ygo_107375', 'ygo_106533', 'ygo_105929', 'ygo_106534', 'ygo_106958', 'ygo_105925', 'ygo_1903']);
+export const NO_DUEL_DATA = new Set(['ygo_106959', 'ygo_107374', 'ygo_107375', 'ygo_106533', 'ygo_105929', 'ygo_106534', 'ygo_106958', 'ygo_105925']);
 export const CARD_MAP: Record<string, CardDef> = Object.assign(Object.create(null) as Record<string, CardDef>, Object.fromEntries(CARDS.map(card => [card.id, card])));
 export function getCard(id: string): CardDef {
   const card = CARD_MAP[id];
