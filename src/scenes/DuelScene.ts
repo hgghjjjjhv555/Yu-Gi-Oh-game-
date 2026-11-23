@@ -2611,7 +2611,10 @@ export class DuelScene extends Phaser.Scene {
       case 'activate': this.refreshHighlights(); return this.activateFx(e.card, e.link);
       case 'chainTargets': this.refreshHighlights(); return;
       case 'resolve':
-        if (e.link > 1 || e.negated) await this.banner(t(e.negated ? 'Chain {n}: negated' : 'Chain {n} resolves', { n: e.link }), 380 * s, 24);
+        if (e.link > 1 || e.negated || e.disabled) {
+          const label = e.disabled ? 'Chain {n}: effect disabled' : e.negated ? 'Chain {n}: negated' : 'Chain {n} resolves';
+          await this.banner(t(label, { n: e.link }), 380 * s, 24);
+        }
         return;
       case 'attack': return this.attackFx(e.attacker, e.target);
       case 'destroy': return this.destroyFx(e.card, e.by);

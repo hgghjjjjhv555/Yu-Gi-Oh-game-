@@ -664,4 +664,5 @@ export const AR: Dictionary = {
   "Your opponent disconnected. Return to the lobby and create or join a room again.": "انقطع اتصال خصمك. عُد إلى الردهة وأنشئ غرفة أو انضم إلى غرفة أخرى.",
   "Please try again or return to the main menu.": "يرجى المحاولة مرة أخرى أو العودة إلى القائمة الرئيسية.",
   "This screen could not be opened.": "تعذّر فتح هذه الشاشة.",
+  "Chain {n}: effect disabled": "تأثير السلسلة {n} مُعطَّل",
 };

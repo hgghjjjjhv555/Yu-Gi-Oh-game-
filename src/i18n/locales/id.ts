@@ -664,4 +664,5 @@ export const ID: Dictionary = {
   "Your opponent disconnected. Return to the lobby and create or join a room again.": "Lawan terputus. Kembali ke lobi, lalu buat ruang atau bergabung ke ruang lain.",
   "Please try again or return to the main menu.": "Silakan coba lagi atau kembali ke menu utama.",
   "This screen could not be opened.": "Layar ini tidak dapat dibuka.",
+  "Chain {n}: effect disabled": "Rantai {n}: efek dinonaktifkan",
 };

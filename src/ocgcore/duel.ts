@@ -95,6 +95,8 @@ export class OcgDuel {
   /** Per-location/controller field slots affected by set-card shuffles before the next authoritative sync. */
   private pendingSetShuffles = new Map<number, SetShuffleScope>();
   private chain = new Map<number, Card>();
+  /** Chain links disabled while resolving (distinct from activation-negated links). */
+  private disabledChainLinks = new Set<number>();
   private session?: ReturnType<typeof openDuel>;
   private engineFirst: Side = 0;
   private stopped = false;
@@ -626,14 +628,21 @@ export class OcgDuel {
         break;
       }
       case M.CHAIN_SOLVING: this.solving = this.chain.get(message.chain_size); break;
+      case M.CHAIN_DISABLED:
+        // The effect was disabled after activation; this is not the same as negating its activation.
+        this.disabledChainLinks.add(message.chain_size);
+        break;
       case M.CHAIN_SOLVED: case M.CHAIN_NEGATED: {
         this.solving = undefined;
         const card = this.chain.get(message.chain_size);
-        if (card) event = { t: 'resolve', card, link: message.chain_size, negated: message.type === M.CHAIN_NEGATED };
+        const disabled = this.disabledChainLinks.delete(message.chain_size) && message.type === M.CHAIN_SOLVED;
+        if (card) event = { t: 'resolve', card, link: message.chain_size,
+          negated: message.type === M.CHAIN_NEGATED, disabled };
         break;
       }
       case M.CHAIN_END: {
         this.chain.clear();
+        this.disabledChainLinks.clear();
         this.solving = undefined;
         this.cpuEffect = undefined;
         if (this.chainTargets.length) event = { t: 'chainTargets', cards: [] };

@@ -664,4 +664,5 @@ export const PT_BR: Dictionary = {
   "Your opponent disconnected. Return to the lobby and create or join a room again.": "Seu oponente se desconectou. Volte ao lobby e crie uma sala ou entre em outra novamente.",
   "Please try again or return to the main menu.": "Tente novamente ou volte ao menu principal.",
   "This screen could not be opened.": "Não foi possível abrir esta tela.",
+  "Chain {n}: effect disabled": "Corrente {n}: efeito desativado",
 };

@@ -598,3 +598,53 @@ test('CPU answers a real Prohibition ANNOUNCE_CARD prompt through OCGCore and Lu
       'the CPU must activate Prohibition and complete its card-name announcement');
   } finally { duel.stop(); }
 });
+
+
+test('a chain link disabled during resolution is distinct from an activation negation', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: [...Array(19).fill(id('Blue-Eyes White Dragon')), id('Elemental HERO Neos')], extra: [] };
+  const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  let summoned = false;
+  const activations: string[] = [];
+  const resolutions: { card: string; link: number; negated: boolean; disabled?: boolean }[] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!summoned) {
+        const action = prompt.actions.find(item => item.a === 'summon' && item.card.def.name === 'Elemental HERO Stratos');
+        if (action) { summoned = true; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      return prompt.actions.find(action => action.a === 'act' && action.card.def.name === 'Elemental HERO Stratos') ?? null;
+    }
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'select') return prompt.cards.filter(card => card.def.name === 'Elemental HERO Neos').slice(0, Math.max(1, prompt.min));
+    if (prompt.t === 'position') return 'atk';
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'yesno') return true;
+    throw new Error(`Unexpected prompt ${prompt.t}`);
+  }, event => {
+    if (event.t === 'activate') activations.push(event.card.def.name);
+    if (event.t === 'resolve') resolutions.push({
+      card: event.card.def.name, link: event.link, negated: event.negated, disabled: event.disabled,
+    });
+  }, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [id('Elemental HERO Stratos')], monsters: [], opponentMonsters: [],
+      traps: [], opponentTraps: [id('Forbidden Chalice')], extra: [],
+    }, 0, { seed: ['20261123', '17', '23', '31'], exchange: async (_message, _local, answer) => answer() });
+    assert.ok(summoned, 'the human must Normal Summon Stratos');
+    assert.ok(activations.includes('Forbidden Chalice'), 'the CPU must chain Forbidden Chalice to Stratos');
+    const stratos = resolutions.find(link => link.card === 'Elemental HERO Stratos');
+    assert.ok(stratos, 'the Stratos chain link must reach its resolution marker');
+    assert.equal(stratos.negated, false, 'Forbidden Chalice does not negate the activation');
+    assert.equal(stratos.disabled, true, 'the core reports the already-activated Stratos effect as disabled');
+    assert.deepEqual(rejected, [], 'OCGCore must accept every human and CPU response');
+  } finally { duel.stop(); }
+});

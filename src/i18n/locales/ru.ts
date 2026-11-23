@@ -664,4 +664,5 @@ export const RU: Dictionary = {
   "Your opponent disconnected. Return to the lobby and create or join a room again.": "Соперник отключился. Вернитесь в лобби и создайте комнату или присоединитесь к другой.",
   "Please try again or return to the main menu.": "Повторите попытку или вернитесь в главное меню.",
   "This screen could not be opened.": "Не удалось открыть этот экран.",
+  "Chain {n}: effect disabled": "Цепочка {n}: эффект отключён",
 };

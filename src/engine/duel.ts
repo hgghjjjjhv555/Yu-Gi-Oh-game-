@@ -132,7 +132,7 @@ export type UIEvent =
   | { t: 'flip'; card: Card }
   | { t: 'pos'; card: Card }
   | { t: 'activate'; card: Card; link: number; player: Side }
-  | { t: 'resolve'; card: Card; link: number; negated: boolean }
+  | { t: 'resolve'; card: Card; link: number; negated: boolean; disabled?: boolean }
   | { t: 'chainTargets'; cards: Card[] }
   | { t: 'attack'; attacker: Card; target: Card | null }
   | { t: 'destroy'; card: Card; by: 'battle' | 'effect' }
