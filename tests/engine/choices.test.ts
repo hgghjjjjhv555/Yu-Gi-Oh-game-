@@ -18,8 +18,28 @@ test('SELECT_CARD choice metadata preserves offered-card indexes and bounds', ()
   assert.equal(prompt.selection?.valid([1]), true);
   assert.equal(prompt.selection?.valid([]), false);
   assert.equal(prompt.selection?.valid([0, 1]), false);
+  assert.equal(prompt.selection?.valid([2]), false, 'out-of-range indexes must never be accepted');
+  assert.equal(prompt.selection?.valid([-1]), false, 'negative indexes must never be accepted');
+  assert.equal(prompt.selection?.valid([0, 0]), false, 'duplicate card indexes must never be accepted');
+  assert.equal(prompt.selection?.valid([0.5]), false, 'fractional indexes must never be accepted');
   assert.deepEqual(prompt.selection?.response([1]), { type: OcgResponseType.SELECT_CARD, indicies: [1] });
   assert.deepEqual(prompt.choices[0]?.response, { type: OcgResponseType.SELECT_CARD, indicies: null });
+});
+
+test('SELECT_TRIBUTE validates unique offered indexes before reading release values', () => {
+  const message = {
+    type: OcgMessageType.SELECT_TRIBUTE,
+    player: 0,
+    selects: [{ code: 100, release_param: 1 }, { code: 200, release_param: 2 }],
+    min: 2,
+    max: 2,
+    can_cancel: false,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.equal(prompt.selection?.valid([0, 1]), true);
+  assert.equal(prompt.selection?.valid([1, 1]), false);
+  assert.equal(prompt.selection?.valid([2]), false);
+  assert.equal(prompt.selection?.valid([-1]), false);
 });
 
 test('SELECT_UNSELECT_CARD choice indexes distinguish selectable and removable cards', () => {
@@ -101,6 +121,8 @@ test('ANNOUNCE_ATTRIB maps the offered attribute mask to exact legal response va
   assert.ok(prompt.selection);
   assert.equal(prompt.selection.valid([0]), true);
   assert.equal(prompt.selection.valid([1]), true);
+  assert.equal(prompt.selection.valid([2]), false);
+  assert.equal(prompt.selection.valid([0, 0]), false);
   assert.equal(prompt.selection.valid([]), false);
   assert.equal(prompt.selection.valid([0, 1]), false);
   assert.deepEqual(prompt.selection.response([0]), {
