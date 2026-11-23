@@ -566,3 +566,83 @@ test('four-link counter-trap chain pays discard and LP costs, negates two activa
     session.close();
   }
 });
+
+
+test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live battle', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const shrink = id('Shrink');
+  const { codeFor } = cardCatalog(bundle);
+  const shrinkCode = codeFor(shrink);
+  const shrinkLua = bundle.scripts[`c${shrinkCode}.lua`];
+  assert.ok(shrinkLua, 'the pinned production bundle must include Shrink Lua');
+  assert.match(shrinkLua, /SetHintTiming\(TIMING_DAMAGE_STEP\)/);
+  assert.match(shrinkLua, /EFFECT_FLAG_DAMAGE_STEP/);
+  assert.match(shrinkLua, /aux\.StatChangeDamageStepCondition/);
+  assert.match(shrinkLua, /EFFECT_SET_BASE_ATTACK/);
+
+  const attacker = id('Gene-Warped Warwolf');
+  const defender = id('Battle Ox');
+  let cpuAttackObserved = false;
+  let shrinkActivated = false;
+  let attackerSelected = false;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['CPU', 'You'], async prompt => {
+    if (prompt.t === 'main') {
+      if (shrinkActivated) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Shrink');
+      if (action) {
+        shrinkActivated = true;
+        return action;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Gene-Warped Warwolf');
+      if (target) {
+        attackerSelected = true;
+        return [target];
+      }
+      return prompt.cards.slice(0, Math.max(prompt.min, 1));
+    }
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack' && event.attacker.def.name === 'Gene-Warped Warwolf'
+      && event.target?.def.name === 'Battle Ox') cpuAttackObserved = true;
+  }, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, bundle, {
+      hand: [], monsters: [attacker], opponentMonsters: [defender],
+      traps: [], opponentTraps: [shrink], extra: [],
+    }, 1, seeded('20261124', '167', '173', '179') as any);
+
+    const damageStepStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
+    const selectChainMessages = trace.prompts.filter(message => message.type === OcgMessageType.SELECT_CHAIN);
+    const chainPromptTimelineIndexes = trace.timeline
+      .map((entry, index) => entry === 'prompt:SELECT_CHAIN' ? index : -1).filter(index => index >= 0);
+    const shrinkPromptIndex = selectChainMessages.findIndex((message, index) =>
+      message.selects.some((selection: any) => selection.code === shrinkCode)
+      && (chainPromptTimelineIndexes[index] ?? -1) > damageStepStart);
+    assert.ok(cpuAttackObserved, 'the CPU must attack Battle Ox with Gene-Warped Warwolf');
+    assert.ok(damageStepStart >= 0, 'the real OCGCore must enter the Damage Step');
+    assert.ok(shrinkPromptIndex >= 0, 'the post-DAMAGE_STEP_START SELECT_CHAIN must offer the real Shrink card');
+    assert.ok(shrinkActivated, 'the human defender must activate the Set Quick-Play Spell');
+    assert.ok(attackerSelected, 'Shrink must target the attacking Gene-Warped Warwolf');
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Gene-Warped Warwolf'),
+      'the attacker reduced to half original ATK must lose the battle and go to the Graveyard');
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Battle Ox'),
+      'Battle Ox must survive after Shrink reverses the battle outcome');
+    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Shrink'),
+      'the activated Quick-Play Spell must leave the field for the Graveyard');
+    assert.deepEqual(rejected, [], 'OCGCore must accept the Damage Step activation and target response');
+  } finally { duel.stop(); }
+});
