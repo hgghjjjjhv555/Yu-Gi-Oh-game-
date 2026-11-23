@@ -20,6 +20,11 @@ test('Lua coverage distinguishes exact scripts from unverified name-only candida
 
   assert.equal(classifyLuaCoverage({
     bundleAvailable: true, exactCdbMatch: true, nameOnlyCdbMatch: false,
+    exactScriptPresent: false, typeFlags: 0x4011, isToken: true,
+  }), 'token_no_script_required');
+
+  assert.equal(classifyLuaCoverage({
+    bundleAvailable: true, exactCdbMatch: true, nameOnlyCdbMatch: false,
     exactScriptPresent: false, typeFlags: 0x21,
   }), 'script_missing_review');
 
