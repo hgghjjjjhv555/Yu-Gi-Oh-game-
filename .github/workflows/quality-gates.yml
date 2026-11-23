@@ -1,0 +1,66 @@
+name: Engine and Data Quality Gates
+
+on:
+  push:
+    branches:
+      - main
+      - audit/**
+  pull_request:
+    branches:
+      - main
+      - audit/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Node 24 · OCGCore · CPU · build · manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+      - name: Run project self-check
+        run: npm run check
+
+      - name: Prepare pinned Project Ignis OCGCore data
+        run: npm run prepare:ocgcore
+
+      - name: Run OCGCore and duel integration tests
+        run: npm run test:integration
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Generate card, script, image and Arabic coverage manifest
+        run: npm run audit:cards
+
+      - name: Upload card coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: card-coverage-manifest
+          path: |
+            reports/card-coverage-manifest.json
+            reports/card-coverage-manifest.md
+          if-no-files-found: warn
+          retention-days: 14
