@@ -501,13 +501,13 @@ test('CPU answers a real Prohibition ANNOUNCE_CARD prompt through OCGCore and Lu
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
   const core = await createCore({ sync: true });
   // The CPU knows the opponent's deck composition, but the decision must not depend on the hidden draw order.
-  const humanDeck = { main: Array(20).fill(id('Dark Magician')), extra: [] };
+  const humanDeck = { main: Array(20).fill(id('Battle Ox')), extra: [] };
   const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
   let summoned = false;
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       if (!summoned) {
-        const action = prompt.actions.find(item => item.a === 'summon' && item.card.def.name === 'Dark Magician');
+        const action = prompt.actions.find(item => item.a === 'summon' && item.card.def.name === 'Battle Ox');
         if (action) { summoned = true; return action; }
       }
       return SURRENDER;
@@ -517,7 +517,7 @@ test('CPU answers a real Prohibition ANNOUNCE_CARD prompt through OCGCore and Lu
   }, () => {}, 8000, 0, 0);
   try {
     await duel.run(core, readBundle(), {
-      hand: [id('Dark Magician')], monsters: [], opponentMonsters: [], traps: [],
+      hand: [id('Battle Ox')], monsters: [], opponentMonsters: [], traps: [],
       opponentTraps: [id('Prohibition')], extra: [],
     }, 0, { seed: ['20261123', '1', '2', '3'], exchange: async (_message, _local, answer) => answer() });
     assert.ok(summoned, 'the human must summon to open the CPU response window');
