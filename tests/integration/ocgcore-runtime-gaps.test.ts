@@ -584,12 +584,16 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
   const attacker = blueEyes();
   const defender = id('Gene-Warped Warwolf');
   let attackSelected = false;
+  const humanMainActions: string[] = [];
   let attackEventObserved = false;
   let shrinkActivated = false;
   let attackerSelected = false;
   const rejected: string[] = [];
-  const duel = new OcgDuel([deck(), deck()], ['CPU', 'You'], async prompt => {
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
+      humanMainActions.push(`${prompt.phase}: ${prompt.actions.map(action =>
+        action.a === 'attack' ? `attack:${action.card.def.name}->${action.target?.def.name ?? 'direct'}`
+          : action.a === 'phase' ? `phase:${action.to}` : action.a).join(',')}`);
       if (shrinkActivated) return SURRENDER;
       const attack = prompt.actions.find(action => action.a === 'attack'
         && action.card.def.name === 'Blue-Eyes White Dragon'
@@ -642,7 +646,7 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
     const shrinkPromptIndex = selectChainMessages.findIndex((message, index) =>
       message.selects.some((selection: any) => selection.code === shrinkCode)
       && (chainPromptTimelineIndexes[index] ?? -1) > damageStepStart);
-    assert.ok(attackSelected, 'the human must select the legal Blue-Eyes White Dragon attack on Gene-Warped Warwolf');
+    assert.ok(attackSelected, 'the human must select the legal Blue-Eyes White Dragon attack on Gene-Warped Warwolf; main actions=' + humanMainActions.join(' || ') + '; timeline=' + trace.timeline.join(','));
     assert.ok(damageStepStart >= 0, 'the real OCGCore must enter the Damage Step');
     assert.ok(shrinkPromptIndex >= 0, 'the post-DAMAGE_STEP_START SELECT_CHAIN must offer the real Shrink card');
     assert.ok(shrinkActivated, 'the human attacker must activate the Set Quick-Play Spell');
