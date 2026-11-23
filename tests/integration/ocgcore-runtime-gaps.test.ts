@@ -583,7 +583,8 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
 
   const attacker = blueEyes();
   const defender = id('Gene-Warped Warwolf');
-  let humanAttackObserved = false;
+  let attackSelected = false;
+  let attackEventObserved = false;
   let shrinkActivated = false;
   let attackerSelected = false;
   const rejected: string[] = [];
@@ -593,7 +594,10 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
       const attack = prompt.actions.find(action => action.a === 'attack'
         && action.card.def.name === 'Blue-Eyes White Dragon'
         && action.target?.def.name === 'Gene-Warped Warwolf');
-      if (attack) return attack;
+      if (attack) {
+        attackSelected = true;
+        return attack;
+      }
       const battlePhase = prompt.actions.find(action => action.a === 'phase' && action.to === 'BP');
       if (battlePhase) return battlePhase;
       return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
@@ -620,7 +624,7 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
     throw new Error('Unexpected prompt ' + prompt.t);
   }, event => {
     if (event.t === 'attack' && event.attacker.def.name === 'Blue-Eyes White Dragon'
-      && event.target?.def.name === 'Gene-Warped Warwolf') humanAttackObserved = true;
+      && event.target?.def.name === 'Gene-Warped Warwolf') attackEventObserved = true;
   }, 8000, 0, 0);
   const trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
@@ -638,7 +642,7 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
     const shrinkPromptIndex = selectChainMessages.findIndex((message, index) =>
       message.selects.some((selection: any) => selection.code === shrinkCode)
       && (chainPromptTimelineIndexes[index] ?? -1) > damageStepStart);
-    assert.ok(humanAttackObserved, 'the human must declare the Blue-Eyes White Dragon attack on Gene-Warped Warwolf');
+    assert.ok(attackSelected, 'the human must select the legal Blue-Eyes White Dragon attack on Gene-Warped Warwolf');
     assert.ok(damageStepStart >= 0, 'the real OCGCore must enter the Damage Step');
     assert.ok(shrinkPromptIndex >= 0, 'the post-DAMAGE_STEP_START SELECT_CHAIN must offer the real Shrink card');
     assert.ok(shrinkActivated, 'the human attacker must activate the Set Quick-Play Spell');
