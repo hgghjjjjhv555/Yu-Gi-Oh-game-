@@ -237,7 +237,7 @@ const report = {
 };
 const fs = await import('node:fs');
 fs.mkdirSync('reports', { recursive: true });
-fs.writeFileSync('reports/ocgcore-fuzz.json', JSON.stringify(report, null, 2) + '\\n');
+fs.writeFileSync('reports/ocgcore-fuzz.json', JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report.summary, null, 2));
 for (const failure of failures) console.log(failure);
 if (failures.length) process.exitCode = 1;
