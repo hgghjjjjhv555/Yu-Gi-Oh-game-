@@ -1019,9 +1019,11 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
       'Magic Jammer must negate Book of Moon and Solemn Judgment must negate Seven Tools');
     assert.deepEqual(costs.map(message => message.amount).sort((a: number, b: number) => a - b), [1000, 4000],
       'Seven Tools and Solemn Judgment must each pay their costs even though their activations are negated');
-    assert.ok(prompts.some(prompt => prompt.type === 'SELECT_CARD' && prompt.player === 0
-      && prompt.selected.includes('Blue-Eyes White Dragon')),
-      'Magic Jammer must discard the player 0 hand card as its activation cost');
+    assert.ok(messages.some(message => message.type === OcgMessageType.MOVE
+      && message.card === discardCode
+      && message.from.controller === 0 && message.from.location === OcgLocation.HAND
+      && message.to.controller === 0 && message.to.location === OcgLocation.GRAVE),
+      'Magic Jammer must move Blue-Eyes from player 0 hand to player 0 Graveyard as its activation cost');
     assert.ok(p0Hand.every(card => card.code !== potCode && card.code !== discardCode),
       'Pot of Greed and the discarded Blue-Eyes must both leave player 0 hand');
     assert.equal(p0Hand.length, 2, 'Pot of Greed must draw two cards after the discard cost');
