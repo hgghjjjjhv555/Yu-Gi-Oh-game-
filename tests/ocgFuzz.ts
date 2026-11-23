@@ -85,7 +85,7 @@ const observedCardCounts: Record<string, number> = {};
 const duelMetrics: {
   index: number; seed: number; human: string; rival: string; prompts: number; responses: number;
   rejected: number; decisionMs: number; chainEvents: number; chainStarts: number; chainEnds: number;
-  turns: number; winner: number | null; reason: string; completed: boolean;
+  turns: number; winner: number | null; reason: string; completed: boolean; messageTail: string[];
 }[] = [];
 let promptCount = 0;
 let responseCount = 0;
@@ -128,7 +128,7 @@ for (let i = 0; i < N; i++) {
   const human = OPPONENTS[Math.floor(rng() * OPPONENTS.length)];
   const rival = rivals[Math.floor(rng() * rivals.length)];
   const log: string[] = [];
-  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, chainEvents: 0, chainStarts: 0, chainEnds: 0, winner: null as number | null, reason: 'unknown', completed: false };
+  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, chainEvents: 0, chainStarts: 0, chainEnds: 0, winner: null as number | null, reason: 'unknown', completed: false, messageTail: [] as string[] };
   const ask = randomHuman(rng);
   const duel = new OcgDuel([human.deck, rival.deck], ['You', rival.name], p => ask(p), event => {
     if (event.t === 'log') log.push(event.text);
@@ -266,6 +266,8 @@ for (let i = 0; i < N; i++) {
   fuzzInternals.update = async message => {
     collectCardCodes(message);
     const type = OcgMessageType[message.type] ?? String(message.type);
+    metrics.messageTail.push(type);
+    if (metrics.messageTail.length > 30) metrics.messageTail.shift();
     increment(updateMessageTypes, type);
     if (['CHAINING', 'CHAINED', 'CHAIN_SOLVING', 'CHAIN_SOLVED', 'CHAIN_END', 'CHAIN_NEGATED', 'CHAIN_DISABLED'].includes(type)) {
       const chainSize = typeof message.chain_size === 'number' ? message.chain_size : null;
@@ -370,7 +372,7 @@ for (let i = 0; i < N; i++) {
       index: i, seed, human: human.name, rival: rival.name, prompts: metrics.prompts,
       responses: metrics.responses, rejected: metrics.rejected, decisionMs: Number(metrics.decisionMs.toFixed(3)),
       chainEvents: metrics.chainEvents, chainStarts: metrics.chainStarts, chainEnds: metrics.chainEnds,
-      turns: duel.turn, winner: metrics.winner, reason: metrics.reason, completed: metrics.completed,
+      messageTail: metrics.messageTail, turns: duel.turn, winner: metrics.winner, reason: metrics.reason, completed: metrics.completed,
     });
   }
 }
@@ -401,7 +403,7 @@ const report = {
     chain_start_end_delta: chainStarts - chainEnds,
     duels_with_unclosed_chains: duelMetrics.filter(duel => duel.chainStarts > duel.chainEnds).map(duel => ({
       index: duel.index, seed: duel.seed, chain_starts: duel.chainStarts, chain_ends: duel.chainEnds,
-      completed: duel.completed, reason: duel.reason,
+      completed: duel.completed, reason: duel.reason, message_tail: duel.messageTail,
     })),
     accepted_responses: accepted,
     response_acceptance_rate: attempted ? Number((accepted / attempted).toFixed(6)) : null,
@@ -442,6 +444,7 @@ console.log(JSON.stringify({
   unclosed_chain_duels: report.summary.duels_with_unclosed_chains.map(duel => ({
     ...duel,
     events: chainEventTrace.filter(event => event.duel === duel.index),
+    message_tail: duel.message_tail,
   })),
 }, null, 2));
 for (const failure of failures) console.log(failure);
