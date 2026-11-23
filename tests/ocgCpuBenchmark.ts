@@ -250,6 +250,7 @@ const report = {
 mkdirSync('reports', { recursive: true });
 writeFileSync('reports/ocgcore-cpu-benchmark.json', JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report.summary, null, 2));
+console.log(JSON.stringify(report.pairing_validation, null, 2));
 console.log(JSON.stringify(report.results_by_difficulty, null, 2));
 for (const failure of failures) console.error(failure);
 if (failures.length || totalRejectedResponses) process.exitCode = 1;
