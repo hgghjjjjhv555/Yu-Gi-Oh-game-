@@ -6,6 +6,7 @@ import createCore, { OcgMessageType, OcgResponseType, SelectIdleCMDAction } from
 import { OPPONENTS } from '../../src/data/decks';
 import { cardCatalog, effectDescription, type Bundle } from '../../src/ocgcore/data';
 import { cpuChoice, decision } from '../../src/ocgcore/choices';
+import { shouldCpuChainOnOpponentEffect } from '../../src/ocgcore/cpuPolicy';
 import { openDuel } from '../../src/ocgcore/session';
 import { CARDS } from '../../src/ocgcore/catalog';
 
@@ -75,10 +76,15 @@ test('CPU chains Compulsory Evacuation Device to remove a strong threat during a
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
   const core = await createCore({ sync: true });
+  const compulsory = CARDS.find(card => card.name === 'Compulsory Evacuation Device');
+  assert.ok(compulsory);
+  assert.equal(shouldCpuChainOnOpponentEffect(compulsory, 1, 0, 3000), true,
+    `the real card text should qualify as removal: ${compulsory.text}`);
   const humanDeck = { main: Array(20).fill(id('Pot of Greed')), extra: [] };
   const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
   let activated = false;
   const rejected: string[] = [];
+  const events: string[] = [];
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       if (!activated) {
@@ -90,8 +96,10 @@ test('CPU chains Compulsory Evacuation Device to remove a strong threat during a
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     if (prompt.t === 'chain') return null;
     throw new Error(`Unexpected prompt ${prompt.t}`);
-  }, () => {}, 8000, 0, 0);
+  }, event => { events.push(event.t); }, 8000, 0, 0);
   duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
+  const previousTrace = process.env.OCGCORE_TRACE;
+  process.env.OCGCORE_TRACE = '1';
   try {
     await duel.run(core, readBundle(), {
       hand: [id('Pot of Greed')], monsters: [id('Blue-Eyes White Dragon')], opponentMonsters: [],
@@ -105,7 +113,11 @@ test('CPU chains Compulsory Evacuation Device to remove a strong threat during a
       'the CPU should return the high-ATK opponent monster to the hand');
     assert.ok(!duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon'),
       'the removed monster should no longer remain on the field');
-  } finally { duel.stop(); }
+  } finally {
+    if (previousTrace === undefined) delete process.env.OCGCORE_TRACE;
+    else process.env.OCGCORE_TRACE = previousTrace;
+    duel.stop();
+  }
 });
 
 test('CPU goes to Main Phase 2 when its only attack would lose', async () => {
