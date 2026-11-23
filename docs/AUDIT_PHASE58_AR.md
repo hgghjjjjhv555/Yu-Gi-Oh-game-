@@ -1,13 +1,13 @@
 # المرحلة 58 — سلسلة رباعية وتكاليف Counter Traps
 
-**الفرع:** \`audit/engine-quality-roadmap-20261123\`  
-**Commit:** \`86d7e76dbb77f462bd1b4a94f4c8e6272e53a2be\`  
+**الفرع:** `audit/engine-quality-roadmap-20261123`  
+**Commit:** `86d7e76dbb77f462bd1b4a94f4c8e6272e53a2be`  
 **CI #134:** [نجاح جميع بوابات الجودة والبناء](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45273585850)  
 **PR #2:** Draft — مفتوح وغير مدمج.
 
 ## 1. الاختبار الجديد
 
-أضيف إلى \`tests/integration/ocgcore-runtime-gaps.test.ts\` اختبار يقود كلا اللاعبين مباشرة عبر رسائل OCGCore WASM الحقيقية باستخدام جلسة \`openDuel\`، وقرارات محددة حسب هوية البطاقة واللاعب. هذا يمنع أن تعتمد النتيجة على تخمين CPU للرد المقابل.
+أضيف إلى `tests/integration/ocgcore-runtime-gaps.test.ts` اختبار يقود كلا اللاعبين مباشرة عبر رسائل OCGCore WASM الحقيقية باستخدام جلسة `openDuel`، وقرارات محددة حسب هوية البطاقة واللاعب. هذا يمنع أن تعتمد النتيجة على تخمين CPU للرد المقابل.
 
 ### تسلسل السلسلة
 
@@ -51,14 +51,14 @@
 رابط التشغيل: [GitHub Actions #134](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45273585850)
 
 Artifact:
-- الاسم: \`card-coverage-manifest\`
-- ID: \`14865798625\`
+- الاسم: `card-coverage-manifest`
+- ID: `14865798625`
 - الحجم: 282,096 bytes
 - تاريخ الانتهاء الظاهر: 7 ديسمبر 2026
 
 ## 3. توضيح قيمة LP السالبة في Fuzz
 
-سجّل Fuzz عدد 71 لقطة فيها signed LP سالب من Query المحرك. هذا metric تشخيصي، وليس اختلاف حالة. سبب ذلك موضح في \`tests/ocgFuzz.ts\`: حقل LP في Field Query يُسلسل كـuint32، ثم يحوله الاختبار إلى signed integer. واجهة العرض تقص LP القاتل إلى صفر، ويقارن Fuzz هذه القيمة المعروضة مع Projection. النتيجة النهائية: صفر اختلافات LP أو حالة ملعب ضمن جميع المقارنات.
+سجّل Fuzz عدد 71 لقطة فيها signed LP سالب من Query المحرك. هذا metric تشخيصي، وليس اختلاف حالة. سبب ذلك موضح في `tests/ocgFuzz.ts`: حقل LP في Field Query يُسلسل كـuint32، ثم يحوله الاختبار إلى signed integer. واجهة العرض تقص LP القاتل إلى صفر، ويقارن Fuzz هذه القيمة المعروضة مع Projection. النتيجة النهائية: صفر اختلافات LP أو حالة ملعب ضمن جميع المقارنات.
 
 ## 4. حالة السلاسل العشوائية
 
