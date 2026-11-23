@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, isCpuMonsterResponse, selectedCpuEffect } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, isCpuMonsterResponse, selectedCpuEffect, shouldCpuChainOnOpponentEffect } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { t } from '../i18n';
@@ -919,12 +919,11 @@ export class OcgDuel {
     if ((card.stype === 'continuous' || card.stype === 'field')
       && (links.some(link => link.ctrl === side && link.def.id === card.id)
         || this.players[side].s.some(c => c?.faceUp && c.def.id === card.id))) return false;
-    const negates = card.stype === 'counter' || /negate/i.test(card.text);
-    if (last) return negates;
+    const strongest = Math.max(0, ...this.players[foe].m.filter((m): m is Card => !!m?.faceUp).map(m => this.atk(m)));
+    if (last) return shouldCpuChainOnOpponentEffect(card, side, last.ctrl, strongest);
     if (this.tp !== foe) return false;
     // "damage to both players" (Ring of Destruction): only when the CPU can afford it
     if (/damage to both players/i.test(card.text)) {
-      const strongest = Math.max(0, ...this.players[foe].m.filter((m): m is Card => !!m?.faceUp).map(m => this.atk(m)));
       if (!strongest || strongest >= this.players[side].lp) return false;
     }
     if (this.activeAttack && this.activeAttack.attacker.ctrl === foe) {
