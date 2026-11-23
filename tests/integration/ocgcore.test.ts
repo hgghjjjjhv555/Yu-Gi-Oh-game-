@@ -696,6 +696,7 @@ test('CPU chains Book of Moon to neutralize a high-ATK monster during an opponen
       return SURRENDER;
     }
     if (prompt.t === 'chain') return null;
+    if (prompt.t === 'option') return Math.min(2, prompt.options.length - 1);
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error(`Unexpected prompt ${prompt.t}`);
   }, () => {}, 8000, 0, 0);
