@@ -38,7 +38,7 @@
 هناك 16 سجلاً مصدرّياً لا تدخل في كتالوج المبارزة أو Token حالياً. من بينها:
 
 - نسخ أو معرّفات بديلة تحتاج مطابقة CDB: Blue-Eyes White Dragon، Celtic Guardian، Dark Magician (سجلان)، Flame Swordsman، Gaia the Fierce Knight، Kuriboh، Launcher Spider، Obelisk the Tormentor، Pendulum Machine، Polymerization، Slifer the Sky Dragon، The Winged Dragon of Ra، Thousand Dragon، Tiger Axe.
-- **Glory of the King's Hand**: موجودة في YGO Catalog التاريخي فقط، وليست في كتالوج المبارزة. الصفحة الرسمية تصنفها كنوع Other وتوضح أنها لا تُستخدم في Duel؛ لذلك تبقى مرجعاً أرشيفياً غير قابل للعب، ولا نضيفها إلى `NO_DUEL_DATA` لأنها ليست أصلاً ضمن كتالوج المبارزة. المصدر: https://www.yugioh-card.com/en/card/ (ابحث باسم البطاقة).
+- **Glory of the King's Hand**: موجودة في YGO Catalog التاريخي فقط، وليست في كتالوج المبارزة. قائمة متجر بطاقات تجارية تسجلها ضمن Yugi's Legendary Decks كإصدار Special وتذكر أنها لا تُستخدم في Duel؛ هذا ليس مرجع Konami الرسمي، لذلك نستخدمه كقرينة مساعدة فقط. تبقى البطاقة في YGO Catalog التاريخي ولا تدخل كتالوج المبارزة، ولا نضيفها إلى `NO_DUEL_DATA` لأنها ليست أصلاً ضمنه. المصدر: https://www.play-in.com/en/carte/33558/la-gloire-de-la-main-du-roi.
 
 هذه الـ15 الأخرى ليست كلها بطاقات مستقلة مؤكدة؛ بعضها قد يكون معرّفاً بديلاً لبطاقة لها Passcode/CDB مختلف. يجب حسم كل حالة قبل دمجها في Deck catalog.
 
