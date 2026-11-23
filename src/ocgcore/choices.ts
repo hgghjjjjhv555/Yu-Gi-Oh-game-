@@ -66,10 +66,10 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
       result.selection = {
         labels: message.selects.map(c => name(c.code)),
         valid: indices => validUniqueIndices(indices, message.selects.length)
-          && indices.length >= message.min && indices.length <= message.max
           && (message.type === M.SELECT_TRIBUTE
-            ? indices.reduce((sum, i) => sum + message.selects[i].release_param, 0) >= message.min
-            : true),
+            ? indices.length <= message.max
+              && indices.reduce((sum, i) => sum + message.selects[i].release_param, 0) >= message.min
+            : indices.length >= message.min && indices.length <= message.max),
         response: indicies => tribute ? { type: R.SELECT_TRIBUTE, indicies } : { type: R.SELECT_CARD, indicies },
       };
       if (message.can_cancel) add(t('Cancel'), { type: tribute ? R.SELECT_TRIBUTE : R.SELECT_CARD, indicies: null }, -10);
