@@ -957,7 +957,12 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
         const wanted = prompt.player === 0
           ? (!jammerActivated ? 'Magic Jammer' : !solemnActivated ? 'Solemn Judgment' : undefined)
           : (!bookActivated ? 'Book of Moon' : !sevenActivated ? 'Seven Tools of the Bandit' : undefined);
-        const action = wanted ? chooseNamed(mapped.choices, wanted) : undefined;
+        const currentLinks = messages.filter(message => message.type === OcgMessageType.CHAINING);
+        const wanted = prompt.player === 0
+          ? (!jammerActivated ? 'Magic Jammer' : !solemnActivated ? 'Solemn Judgment' : undefined)
+          : (!bookActivated ? 'Book of Moon' : !sevenActivated ? 'Seven Tools of the Bandit' : undefined);
+        // Ignore opening response windows; Pot of Greed must start the chain from Main Phase.
+        const action = currentLinks.length > 0 && wanted ? chooseNamed(mapped.choices, wanted) : undefined;
         if (!action) {
           const pass = mapped.choices.find(choice => choice.label === 'Pass');
           const currentLinks = messages.filter(message => message.type === OcgMessageType.CHAINING)
@@ -1020,7 +1025,9 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
     assert.ok(prompts.some(prompt => prompt.type === 'SELECT_CARD' && prompt.player === 0
       && prompt.selected.includes('Blue-Eyes White Dragon')),
       'Magic Jammer must discard the player 0 hand card as its activation cost');
-    assert.equal(p0Hand.length, 0, 'Pot of Greed activation and Magic Jammer discard must empty player 0 hand');
+    assert.ok(p0Hand.every(card => card.code !== potCode && card.code !== discardCode),
+      'Pot of Greed and the discarded Blue-Eyes must both leave player 0 hand');
+    assert.equal(p0Hand.length, 2, 'Pot of Greed must draw two cards after the discard cost');
     assert.equal(p1Hand.length, 0, 'player 1 starts with no cards in hand');
     assert.ok(p1Monster && p1Monster.position === OcgPosition.FACEUP_ATTACK,
       'Book of Moon activation must be negated, leaving Battle Ox face-up');
