@@ -397,22 +397,19 @@ test('equip/target UIDs stay synchronized through activation and destruction aft
 test('Honest chains as a Quick Effect in the real Damage Step and its battle calculation resolves correctly', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const honest = id('Honest');
-  let passedFirstTurn = false;
-  let honestActivated = false;
+  let attacked = false;
   const rejected: string[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
-      if (!passedFirstTurn) {
-        passedFirstTurn = true;
-        return prompt.actions.find(item => item.a === 'phase' && item.to === 'EP') ?? SURRENDER;
-      }
+      const attack = prompt.actions.find(item => item.a === 'attack'
+        && item.card.def.name === 'Blue-Eyes White Dragon'
+        && item.target?.def.name === 'Shining Angel');
+      if (attack) { attacked = true; return attack; }
+      const battlePhase = prompt.actions.find(item => item.a === 'phase' && item.to === 'BP');
+      if (battlePhase) return battlePhase;
       return SURRENDER;
     }
-    if (prompt.t === 'chain') {
-      const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Honest');
-      if (action) { honestActivated = true; return action; }
-      return null;
-    }
+    if (prompt.t === 'chain') return null;
     if (prompt.t === 'option') return 0;
     if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
@@ -424,20 +421,24 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
   const core = await createCore({ sync: true });
   try {
     await duel.run(core, readBundle(), {
-      hand: [honest], monsters: [id('Shining Angel')],
-      opponentMonsters: [blueEyes()], traps: [], extra: [],
+      hand: [], monsters: [blueEyes()],
+      opponentMonsters: [id('Shining Angel')], opponentHand: [honest],
+      traps: [], extra: [],
     }, 0, seeded('20261124', '137', '139', '149') as any);
     const damageStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
+    const honestPrompt = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
+      && message.selects.some((selection: any) => selection.code === 37742478));
     const honestChain = trace.timeline.indexOf('message:CHAINING');
-    assert.ok(honestActivated, 'Honest must be selected as a chainable hand effect; timeline=' + trace.timeline.join(',') + '; prompts=' + trace.prompts.map(message => OcgMessageType[message.type] + ':' + (message.selects ?? []).map((item: any) => item.code).join('/')).join(' | '));
+    assert.ok(attacked, 'the human Blue-Eyes must attack the opponent Shining Angel');
     assert.ok(damageStart >= 0, 'the core must enter a real Damage Step');
+    assert.ok(honestPrompt, 'the actual core chain prompt must offer the opponent-held Honest effect');
     assert.ok(honestChain > damageStart, 'Honest must activate after Damage Step start, not in the Main Phase');
-    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Honest'),
-      'Honest must be sent from the hand to the Graveyard as its activation cost');
-    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Shining Angel'),
-      'the Light monster must survive the boosted damage calculation');
-    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Blue-Eyes White Dragon'),
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Honest'),
+      'the opponent Honest must be sent from hand to the Graveyard as its activation cost');
+    assert.ok(duel.players[1].m.some(card => card?.def.name === 'Shining Angel'),
+      'the LIGHT monster must survive the boosted damage calculation');
+    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Blue-Eyes White Dragon'),
       'the attacking Blue-Eyes must be destroyed by the boosted battle');
     assert.deepEqual(rejected, [], 'OCGCore must accept the Quick Effect during Damage Step');
   } finally { duel.stop(); }
-});
+});;
