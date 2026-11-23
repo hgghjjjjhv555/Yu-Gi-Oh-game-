@@ -609,6 +609,8 @@ test('a chain link disabled during resolution is distinct from an activation neg
   let activated = false;
   const activations: string[] = [];
   const resolutions: { card: string; link: number; negated: boolean; disabled?: boolean }[] = [];
+  const activationLinks: { card: string; link: number }[] = [];
+  const chainWire: { type: string; chain_size: number | null }[] = [];
   const rejected: string[] = [];
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
@@ -626,11 +628,26 @@ test('a chain link disabled during resolution is distinct from an activation neg
     if (prompt.t === 'yesno') return true;
     throw new Error(`Unexpected prompt ${prompt.t}`);
   }, event => {
-    if (event.t === 'activate') activations.push(event.card.def.name);
+    if (event.t === 'activate') {
+      activations.push(event.card.def.name);
+      activationLinks.push({ card: event.card.def.name, link: event.link });
+    }
     if (event.t === 'resolve') resolutions.push({
       card: event.card.def.name, link: event.link, negated: event.negated, disabled: event.disabled,
     });
   }, 8000, 0, 0);
+  // Capture raw OCGCore lifecycle messages to verify link numbering and reverse resolution order.
+  const internals = duel as unknown as {
+    update: (message: { type: number; chain_size?: number }) => Promise<void>;
+  };
+  const update = internals.update.bind(duel);
+  internals.update = async message => {
+    const type = OcgMessageType[message.type] ?? String(message.type);
+    if (['CHAINING', 'CHAINED', 'CHAIN_SOLVING', 'CHAIN_SOLVED', 'CHAIN_END', 'CHAIN_NEGATED', 'CHAIN_DISABLED'].includes(type)) {
+      chainWire.push({ type, chain_size: typeof message.chain_size === 'number' ? message.chain_size : null });
+    }
+    return update(message);
+  };
   duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
   try {
     await duel.run(core, readBundle(), {
@@ -639,10 +656,24 @@ test('a chain link disabled during resolution is distinct from an activation neg
     }, 0, { seed: ['20261123', '17', '23', '31'], exchange: async (_message, _local, answer) => answer() });
     assert.ok(activated, 'the human must activate Card Trooper');
     assert.ok(activations.includes('Skill Drain'), 'the CPU must chain Skill Drain to the monster effect');
+    assert.deepEqual(activationLinks, [
+      { card: 'Card Trooper', link: 1 }, { card: 'Skill Drain', link: 2 },
+    ], 'the two activations must receive consecutive Chain Link numbers');
+    assert.deepEqual(resolutions.map(link => [link.card, link.link]), [
+      ['Skill Drain', 2], ['Card Trooper', 1],
+    ], 'Chain Links must resolve in reverse activation order');
     const trooper = resolutions.find(link => link.card === 'Card Trooper');
     assert.ok(trooper, 'the Card Trooper chain link must reach its resolution marker');
     assert.equal(trooper.negated, false, 'Skill Drain does not negate the activation');
     assert.equal(trooper.disabled, true, 'the core reports the already-activated monster effect as disabled');
+    assert.deepEqual(chainWire.filter(event => event.type === 'CHAINING').map(event => event.chain_size), [1, 2]);
+    assert.deepEqual(chainWire.filter(event => event.type === 'CHAIN_SOLVING').map(event => event.chain_size), [2, 1]);
+    assert.deepEqual(chainWire.filter(event => event.type === 'CHAIN_SOLVED').map(event => event.chain_size), [2, 1]);
+    assert.deepEqual(chainWire.filter(event => event.type === 'CHAIN_DISABLED').map(event => event.chain_size), [1]);
+    assert.equal(chainWire.filter(event => event.type === 'CHAIN_NEGATED').length, 0,
+      'Skill Drain disables the resolving effect; it does not negate either activation');
+    assert.equal(chainWire.filter(event => event.type === 'CHAIN_END').length, 1,
+      'the two-link chain must emit one chain-session end after resolution');
     assert.deepEqual(rejected, [], 'OCGCore must accept every human and CPU response');
   } finally { duel.stop(); }
 });
