@@ -22,7 +22,7 @@ import type { DuelClock } from '../multiplayer/lockstep';
 import { spectateInit, watchEndText, type Spectator, type SpectatorNetwork, type WatchSetup } from '../multiplayer/spectate';
 import { avatarCanvasURL, avatarFor, discordAvatar, flagCanvasURL, TEAMS, type Team } from '../multiplayer/profile';
 import { reportResult, reportStart, signedIn, type Result } from '../multiplayer/account';
-import { loadCards, setCardTexture } from '../ui/cardLoader';
+import { releaseCardTexture, setCardTexture } from '../ui/cardLoader';
 import { CardPanel } from '../ui/CardPanel';
 import { cardStat } from '../ui/cardStat';
 import { button, chamfer, COL, FONT_B, FONT_H, FONT_N, H, W, htxt, modal, onWheelIn, onTouchScrollIn, panel, duelBackground, ScrollBar, txt, wait, type Button, fitCamera, portraitScreen, viewOf, type Frame } from '../ui/theme';
@@ -404,9 +404,8 @@ export class DuelScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', backAction);
     window.addEventListener('duel-origins:back', backAction);
     this.events.once('shutdown', () => window.removeEventListener('duel-origins:back', backAction));
-    // Prefetch both decks while the duel starts; the CDN cannot block play.
-    const ids = [d.deck, d.opp.deck].flatMap((x) => [...x.main, ...x.extra]).concat(d.debug ? Object.values(d.debug).flat() : []);
-    void loadCards(this.textures, ids);
+    // Do not prefetch both full decks: that can decode up to 150 card textures before they are needed.
+    // The visible hand/field/pile cards below request artwork on demand through setCardTexture().
     void (async () => {
       this.layout(true);
       // spectated duels skip Rock, Paper, Scissors: the engine tosses for the first turn
@@ -1486,8 +1485,10 @@ export class DuelScene extends Phaser.Scene {
     visible = visible && c.uid !== this.revealingGod;
     s.setVisible(visible);
     if (s.input) s.input.enabled = visible;
-    if (face && s.getData('cardId') !== c.def.id) setCardTexture(s, c.def.id);
-    else if (!face) {
+    if (face && visible) {
+      if (s.getData('cardId') !== c.def.id) setCardTexture(s, c.def.id);
+    } else {
+      releaseCardTexture(s);
       s.setData('cardId', null);
       if (s.texture.key !== BACK) s.setTexture(BACK);
     }
