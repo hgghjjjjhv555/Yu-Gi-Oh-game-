@@ -568,6 +568,90 @@ test('four-link counter-trap chain pays discard and LP costs, negates two activa
 });
 
 
+
+test('Rush Recklessly boosts the attacker during a real Damage Step and changes the battle result', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const rush = id('Rush Recklessly');
+  const { codeFor } = cardCatalog(bundle);
+  const rushCode = codeFor(rush);
+  const rushLua = bundle.scripts[`c${rushCode}.lua`];
+  assert.ok(rushLua, 'the pinned production bundle must include Rush Recklessly Lua');
+  assert.ok(rushLua.includes('TIMING_DAMAGE_STEP'), 'Rush Recklessly must advertise Damage Step timing');
+
+  const attacker = id('Battle Ox');
+  const defender = id('Gene-Warped Warwolf');
+  let attackSelected = false;
+  let rushActivated = false;
+  let attackerSelected = false;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (rushActivated) return SURRENDER;
+      const attack = prompt.actions.find(action => action.a === 'attack'
+        && action.card.def.name === 'Battle Ox'
+        && action.target?.def.name === 'Gene-Warped Warwolf');
+      if (attack) {
+        attackSelected = true;
+        return attack;
+      }
+      const battlePhase = prompt.actions.find(action => action.a === 'phase' && action.to === 'BP');
+      if (battlePhase) return battlePhase;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      if (!trace.timeline.includes('message:DAMAGE_STEP_START')) return null;
+      const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Rush Recklessly');
+      if (action) {
+        rushActivated = true;
+        return action;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Battle Ox');
+      if (target) {
+        attackerSelected = true;
+        return [target];
+      }
+      return prompt.cards.slice(0, Math.max(prompt.min, 1));
+    }
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, bundle, {
+      hand: [], monsters: [defender], opponentMonsters: [attacker], opponentHand: [rush],
+      traps: [], opponentTraps: [], extra: [],
+    }, 1, seeded('20261124', '181', '191', '193') as any);
+
+    const damageStepStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
+    const selectChainMessages = trace.prompts.filter(message => message.type === OcgMessageType.SELECT_CHAIN);
+    const chainPromptTimelineIndexes = trace.timeline
+      .map((entry, index) => entry === 'prompt:SELECT_CHAIN' ? index : -1).filter(index => index >= 0);
+    const rushPromptIndex = selectChainMessages.findIndex((message, index) =>
+      message.selects.some((selection: any) => selection.code === rushCode)
+      && (chainPromptTimelineIndexes[index] ?? -1) > damageStepStart);
+    assert.ok(attackSelected, 'Battle Ox must attack Gene-Warped Warwolf');
+    assert.ok(damageStepStart >= 0, 'the real OCGCore must enter Damage Step');
+    assert.ok(rushPromptIndex >= 0, 'the post-DAMAGE_STEP_START chain window must offer Rush Recklessly');
+    assert.ok(rushActivated, 'Rush Recklessly must be activated in the Damage Step');
+    assert.ok(attackerSelected, 'Rush Recklessly must target the attacking Battle Ox');
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Battle Ox'),
+      'Battle Ox must survive after its ATK increases from 1700 to 2400');
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Gene-Warped Warwolf'),
+      'the 2000 ATK defender must be destroyed by the boosted attacker');
+    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Rush Recklessly'),
+      'the activated Quick-Play Spell must leave the field for the Graveyard');
+    assert.deepEqual(rejected, [], 'OCGCore must accept the Damage Step activation and target response');
+  } finally { duel.stop(); }
+});
+
 test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live battle', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const bundle = readBundle();
