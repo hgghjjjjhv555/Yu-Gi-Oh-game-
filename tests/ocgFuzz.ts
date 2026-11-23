@@ -130,8 +130,7 @@ for (let i = 0; i < N; i++) {
     }
   }, 8000, 0, 0);
   // After each production sync(), compare the UI projection against a fresh authoritative OCGCore query.
-  // This is diagnostic first: mismatches are recorded with field paths so we can classify any adapter/query semantics
-  // before turning the check into a hard CI gate.
+  // Any unexplained field mismatch is a CI failure; signed negative LP is normalized to the UI's zero display value.
   const projection = duel as unknown as {
     sync: () => void;
     session?: {
@@ -365,6 +364,7 @@ const report = {
     projected_cards_checked: projectedCardsChecked,
     field_state_mismatches: fieldStateMismatches,
     negative_core_lp_snapshots: negativeCoreLpSnapshots,
+    unique_observed_card_codes: Object.keys(observedCardCounts).length,
     field_state_mismatch_gate_enabled: true,
     prompts: promptCount,
     submitted_responses: attempted,
