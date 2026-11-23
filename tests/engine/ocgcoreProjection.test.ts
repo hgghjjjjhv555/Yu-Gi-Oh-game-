@@ -952,3 +952,34 @@ test('RELOAD_FIELD remains a marker; the following snapshot performs the actual 
   assert.equal(duel.players[0].m[0]?.def.id, 'ocg_900002');
   assert.equal(duel.players[0].m[0]?.uid, old.uid, 'snapshot reconciles the occupied location');
 });
+
+
+test('REMOVE_CARDS removes multiple pile entries in descending sequence order and clears relationships', async () => {
+  const duel = adapter([normalRow]);
+  const cards = Array.from({ length: 4 }, () => (duel as any).card(0, 'hand', (duel as any).definition(1504)) as Card);
+  cards.forEach((card, index) => { card.slot = index; });
+  duel.players[0].hand.push(...cards);
+  const [first, second, third, fourth] = cards;
+  first.targetedCards = [second.uid, fourth.uid];
+  third.equipTo = second.uid;
+  duel.chainTargets = [second.uid, fourth.uid];
+  const emitted: any[] = [];
+  (duel as any).emit = async (event: any) => { emitted.push(event); };
+
+  await (duel as any).update({
+    type: OcgMessageType.REMOVE_CARDS,
+    cards: [
+      { controller: 0, location: OcgLocation.HAND, sequence: 1, position: OcgPosition.FACEUP_ATTACK },
+      { controller: 0, location: OcgLocation.HAND, sequence: 3, position: OcgPosition.FACEUP_ATTACK },
+    ],
+  });
+
+  assert.deepEqual(duel.players[0].hand.map(card => card.uid), [first.uid, third.uid]);
+  assert.equal((duel as any).ids.has(second.uid), false);
+  assert.equal((duel as any).ids.has(fourth.uid), false);
+  assert.equal(first.targetedCards, undefined, 'incoming target relations to removed cards are cleared');
+  assert.equal(third.equipTo, undefined, 'equip relations to removed cards are cleared');
+  assert.deepEqual(duel.chainTargets, []);
+  assert.equal(emitted.at(-1).t, 'chainTargets');
+  assert.deepEqual(emitted.at(-1).cards, []);
+});

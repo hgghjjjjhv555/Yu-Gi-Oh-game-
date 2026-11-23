@@ -503,6 +503,42 @@ export class OcgDuel {
         }
         break;
       }
+      case M.REMOVE_CARDS: {
+        // The payload contains the cards' locations before removal. Process each pile from the
+        // highest sequence down so removing one card cannot shift the next location in the payload.
+        const seen = new Set<string>();
+        const removed = new Set<number>();
+        const locations = [...message.cards].sort((a, b) =>
+          a.controller - b.controller || a.location - b.location || b.sequence - a.sequence);
+        for (const loc of locations) {
+          const key = `${loc.controller}:${loc.location}:${loc.sequence}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const card = this.lookup(loc);
+          if (!card) continue;
+          this.clearTargetRelations(card);
+          this.clearEquipRelations(card);
+          this.remove(loc);
+          this.ids.delete(card.uid);
+          this.destroyed.delete(card.uid);
+          removed.add(card.uid);
+        }
+        if (removed.size) {
+          this.materials = this.materials.filter(card => !removed.has(card.uid));
+          for (const [uid, materials] of this.delayedMaterials) {
+            const remaining = materials.filter(card => !removed.has(card.uid));
+            if (remaining.length === materials.length) continue;
+            if (remaining.length) this.delayedMaterials.set(uid, remaining);
+            else this.delayedMaterials.delete(uid);
+          }
+          const targets = this.chainTargets.filter(uid => !removed.has(uid));
+          if (targets.length !== this.chainTargets.length) {
+            this.chainTargets = targets;
+            event = { t: 'chainTargets', cards: targets.map(uid => this.ids.get(uid)).filter((card): card is Card => !!card) };
+          }
+        }
+        break;
+      }
       case M.MOVE: {
         const from = zoneOf(message.from);
         const to = zoneOf(message.to);
