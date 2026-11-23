@@ -5,7 +5,7 @@
 // prints every prompt, answer and card message.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import createCore, { OcgMessageType, OcgResponseType } from 'ocgcore-wasm';
+import createCore, { OcgLocation, OcgMessageType, OcgPosition, OcgResponseType } from 'ocgcore-wasm';
 import { OPPONENTS } from '../src/data/decks';
 import type { Bundle } from '../src/ocgcore/data';
 import { OcgDuel, SURRENDER } from '../src/ocgcore/duel';
@@ -73,6 +73,7 @@ const promptTypes: Record<string, number> = {};
 const responseTypes: Record<string, number> = {};
 const rejectedByPrompt: Record<string, number> = {};
 const rejectedByActor: Record<string, number> = {};
+const fieldMismatchesByField: Record<string, number> = {};
 const promptTypesByActor: Record<string, number> = {};
 const responseTypesByActor: Record<string, number> = {};
 const duelMetrics: {
@@ -82,6 +83,10 @@ const duelMetrics: {
 let promptCount = 0;
 let responseCount = 0;
 let rejectedCount = 0;
+let fieldSnapshots = 0;
+let projectedCardsChecked = 0;
+let fieldStateMismatches = 0;
+const fieldMismatchSamples: { index: number; seed: number; field: string; expected: unknown; actual: unknown }[] = [];
 let decisionMs = 0;
 const increment = (record: Record<string, number>, key: string) => {
   record[key] = (record[key] ?? 0) + 1;
@@ -104,6 +109,110 @@ for (let i = 0; i < N; i++) {
       metrics.reason = event.reason;
     }
   }, 8000, 0, 0);
+  // After each production sync(), compare the UI projection against a fresh authoritative OCGCore query.
+  // This is diagnostic first: mismatches are recorded with field paths so we can classify any adapter/query semantics
+  // before turning the check into a hard CI gate.
+  const projection = duel as unknown as {
+    sync: () => void;
+    session?: {
+      field: () => { players: Array<{ deck_size: number; lp?: number }> };
+      cards: (controller: 0 | 1, location: number) => Array<Record<string, any> | undefined>;
+    };
+    players: Array<any>;
+    side: (player: number) => 0 | 1;
+    knows: (side: 0 | 1) => boolean;
+    cardCodes: WeakMap<Card, number>;
+    lookup: (location: { controller: number; location: number; sequence: number }) => Card | undefined;
+  };
+  const originalSync = projection.sync.bind(duel);
+  const recordMismatch = (field: string, expected: unknown, actual: unknown) => {
+    fieldStateMismatches++;
+    increment(fieldMismatchesByField, field);
+    if (fieldMismatchSamples.length < 40) fieldMismatchSamples.push({ index: i, seed, field, expected, actual });
+  };
+  const stable = (value: unknown) => JSON.stringify(value, (_key, item) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)))
+      : item);
+  projection.sync = () => {
+    originalSync();
+    const session = projection.session;
+    if (!session) return;
+    fieldSnapshots++;
+    const authoritative = session.field().players;
+    for (const coreSide of [0, 1] as const) {
+      const side = projection.side(coreSide);
+      const player = projection.players[side];
+      const state = authoritative[coreSide];
+      if (player.deck.length !== state.deck_size) recordMismatch(`side${coreSide}.deck_count`, state.deck_size, player.deck.length);
+      if (typeof state.lp === 'number' && player.lp !== state.lp) recordMismatch(`side${coreSide}.lp`, state.lp, player.lp);
+
+      const zones = [
+        { location: OcgLocation.HAND, name: 'hand', pile: player.hand, fixed: 0 },
+        { location: OcgLocation.MZONE, name: 'mzone', pile: player.m, fixed: 5 },
+        { location: OcgLocation.SZONE, name: 'szone', pile: player.s, fixed: 6 },
+        { location: OcgLocation.GRAVE, name: 'gy', pile: player.gy, fixed: 0 },
+        { location: OcgLocation.REMOVED, name: 'banished', pile: player.banished, fixed: 0 },
+        { location: OcgLocation.EXTRA, name: 'extra', pile: player.extra, fixed: 0 },
+      ] as const;
+      for (const zone of zones) {
+        const rows = session.cards(coreSide, zone.location);
+        const count = zone.fixed || Math.max(rows.length, zone.pile.length);
+        for (let sequence = 0; sequence < count; sequence++) {
+          const row = rows[sequence];
+          const card = zone.name === 'szone' && sequence === 5
+            ? player.f
+            : zone.pile[sequence] ?? null;
+          const field = `side${coreSide}.${zone.name}[${sequence}]`;
+          if (!!row !== !!card) {
+            recordMismatch(`${field}.presence`, !!row, !!card);
+            continue;
+          }
+          if (!row || !card) continue;
+          projectedCardsChecked++;
+          if (card.zone !== zone.name) recordMismatch(`${field}.zone`, zone.name, card.zone);
+          if (card.ctrl !== side) recordMismatch(`${field}.controller`, side, card.ctrl);
+          if (card.slot !== sequence) recordMismatch(`${field}.sequence`, sequence, card.slot);
+          const position = row.position ?? OcgPosition.FACEDOWN_DEFENSE;
+          const faceUp = !!(position & 5) || row.isPublic === true;
+          if (card.faceUp !== faceUp) recordMismatch(`${field}.face_up`, faceUp, card.faceUp);
+          const positionName = position & 12 ? 'def' : 'atk';
+          if (card.pos !== positionName) recordMismatch(`${field}.position`, positionName, card.pos);
+          if (Number.isInteger(row.owner)) {
+            const owner = projection.side(row.owner);
+            if (card.owner !== owner) recordMismatch(`${field}.owner`, owner, card.owner);
+          }
+          const visible = zone.name === 'gy' || !!(position & 5) || row.isPublic === true
+            || projection.knows(side) && zone.name !== 'banished';
+          const code = visible ? Number(row.code ?? 0) : 0;
+          const projectedCode = projection.cardCodes.get(card) ?? 0;
+          if (projectedCode !== code) recordMismatch(`${field}.card_code`, code, projectedCode);
+          const attack = row.attack === undefined ? undefined : row.attack | 0;
+          const defense = row.defense === undefined ? undefined : row.defense | 0;
+          if (card.data.atk !== attack) recordMismatch(`${field}.attack`, attack, card.data.atk);
+          if (card.data.def !== defense) recordMismatch(`${field}.defense`, defense, card.data.def);
+          const counters = Object.fromEntries(Object.entries(row.counters ?? {})
+            .filter(([, amount]) => Number.isSafeInteger(amount) && amount > 0));
+          const projectedCounters = card.data.ctr ?? {};
+          if (stable(counters) !== stable(projectedCounters)) recordMismatch(`${field}.counters`, counters, projectedCounters);
+          const equipTarget = row.equipCard
+            ? projection.lookup({ controller: row.equipCard.controller, location: row.equipCard.location, sequence: row.equipCard.sequence })
+            : undefined;
+          const expectedEquip = equipTarget && equipTarget !== card ? equipTarget.uid : undefined;
+          if (card.equipTo !== expectedEquip) recordMismatch(`${field}.equip_target`, expectedEquip, card.equipTo);
+          const expectedTargets = [...new Set((row.targetCards ?? [])
+            .map((target: any) => projection.lookup({ controller: target.controller, location: target.location, sequence: target.sequence })?.uid)
+            .filter((uid: number | undefined) => uid !== undefined && uid !== card.uid))].sort((a, b) => a - b);
+          const actualTargets = [...(card.targetedCards ?? [])].sort((a, b) => a - b);
+          if (stable(expectedTargets) !== stable(actualTargets)) recordMismatch(`${field}.targets`, expectedTargets, actualTargets);
+        }
+        if (!zone.fixed && zone.pile.length !== rows.length) {
+          recordMismatch(`side${coreSide}.${zone.name}.count`, rows.length, zone.pile.length);
+        }
+      }
+    }
+  };
+
   // Instrument the same OcgDuel answer path used by the live adapter. Count every submitted response,
   // including retries; onRejected below records which submissions the real core rejected.
   const fuzzInternals = duel as unknown as {
@@ -211,6 +320,10 @@ const report = {
     duels_completed: duelMetrics.filter(duel => duel.completed).length,
     duels_not_completed: duelMetrics.filter(duel => !duel.completed).length,
     rejected_responses_are_gate_failures: true,
+    field_snapshots: fieldSnapshots,
+    projected_cards_checked: projectedCardsChecked,
+    field_state_mismatches: fieldStateMismatches,
+    field_state_mismatch_gate_enabled: false,
     prompts: promptCount,
     submitted_responses: attempted,
     rejected_responses: rejectedCount,
@@ -227,6 +340,8 @@ const report = {
   response_types_by_actor: responseTypesByActor,
   rejected_by_prompt: rejectedByPrompt,
   rejected_by_actor: rejectedByActor,
+  field_mismatches_by_field: fieldMismatchesByField,
+  field_mismatch_samples: fieldMismatchSamples,
   duels: duelMetrics,
   failures,
   limitations: [
