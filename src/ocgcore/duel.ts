@@ -929,8 +929,8 @@ export class OcgDuel {
     if (this.activeAttack && this.activeAttack.attacker.ctrl === foe) {
       return card.kind === 'trap' || card.stype === 'quick' || isCpuMonsterResponse(card, 'attack');
     }
-    if (this.lastSummon === foe) return card.kind === 'trap' || isCpuMonsterResponse(card, 'summon');
-    return this.phase === 'EP' && (card.kind === 'trap' && card.stype !== 'counter' || isCpuMonsterResponse(card, 'end'));
+    if (this.lastSummon === foe) return card.kind === 'trap' || card.stype === 'quick' || isCpuMonsterResponse(card, 'summon');
+    return this.phase === 'EP' && (card.kind === 'trap' && card.stype !== 'counter' || card.stype === 'quick' || isCpuMonsterResponse(card, 'end'));
   }
 
   /**
