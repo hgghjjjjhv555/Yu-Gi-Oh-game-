@@ -52,7 +52,7 @@ function randomHuman(rng: () => number) {
         return p.cancel ? null : p.cards.slice(0, p.min);
       }
       case 'yesno': return rng() < 0.5;
-      case 'option': return Math.floor(rng() * p.options.length);
+      case 'option': return p.options.at(-1) === 'Confirm' ? p.options.length - 1 : Math.floor(rng() * p.options.length);
       case 'position': return rng() < 0.5 ? 'atk' : 'def';
       case 'zones': {
         const indices = p.zones.map((_, i) => i);
@@ -84,7 +84,8 @@ const chainTraceCounts: Record<string, number> = {};
 const observedCardCounts: Record<string, number> = {};
 const duelMetrics: {
   index: number; seed: number; human: string; rival: string; prompts: number; responses: number;
-  rejected: number; decisionMs: number; chainEvents: number; chainLinks: number; chainSessionsStarted: number; chainSessionsEnded: number;
+  rejected: number; decisionMs: number; humanInteractions: number; fuzzGuardSurrenders: number; lastHumanPromptType: string;
+  chainEvents: number; chainLinks: number; chainSessionsStarted: number; chainSessionsEnded: number;
   turns: number; winner: number | null; reason: string; completed: boolean; messageTail: string[];
 }[] = [];
 let promptCount = 0;
@@ -130,7 +131,15 @@ for (let i = 0; i < N; i++) {
   const rival = rivals[Math.floor(rng() * rivals.length)];
   const log: string[] = [];
   const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, chainEvents: 0, chainLinks: 0, chainSessionsStarted: 0, chainSessionsEnded: 0, winner: null as number | null, reason: 'unknown', completed: false, messageTail: [] as string[] };
-  const ask = randomHuman(rng);
+  const rawAsk = randomHuman(rng);
+  const askMetrics = { interactions: 0, guardSurrenders: 0, lastPromptType: '' };
+  const ask = async (prompt: Prompt) => {
+    askMetrics.interactions++;
+    askMetrics.lastPromptType = prompt.t;
+    const answer = await rawAsk(prompt);
+    if (answer === SURRENDER) askMetrics.guardSurrenders++;
+    return answer;
+  };
   const duel = new OcgDuel([human.deck, rival.deck], ['You', rival.name], p => ask(p), event => {
     if (event.t === 'log') log.push(event.text);
     if (event.t === 'end') {
@@ -377,6 +386,8 @@ for (let i = 0; i < N; i++) {
     duelMetrics.push({
       index: i, seed, human: human.name, rival: rival.name, prompts: metrics.prompts,
       responses: metrics.responses, rejected: metrics.rejected, decisionMs: Number(metrics.decisionMs.toFixed(3)),
+      humanInteractions: askMetrics.interactions, fuzzGuardSurrenders: askMetrics.guardSurrenders,
+      lastHumanPromptType: askMetrics.lastPromptType,
       chainEvents: metrics.chainEvents, chainLinks: metrics.chainLinks,
       chainSessionsStarted: metrics.chainSessionsStarted, chainSessionsEnded: metrics.chainSessionsEnded,
       messageTail: metrics.messageTail, turns: duel.turn, winner: metrics.winner, reason: metrics.reason, completed: metrics.completed,
@@ -403,6 +414,9 @@ const report = {
     field_state_mismatch_gate_enabled: true,
     prompts: promptCount,
     submitted_responses: attempted,
+    unanswered_prompts: Math.max(0, promptCount - attempted),
+    human_interactions: duelMetrics.reduce((total, duel) => total + duel.humanInteractions, 0),
+    fuzz_guard_surrenders: duelMetrics.reduce((total, duel) => total + duel.fuzzGuardSurrenders, 0),
     rejected_responses: rejectedCount,
     chain_events: chainEvents,
     chain_link_activations: chainLinkActivations,
