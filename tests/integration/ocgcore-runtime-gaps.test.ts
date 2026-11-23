@@ -410,6 +410,8 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
   const honest = id('Honest');
   let attacked = false;
   const rejected: string[] = [];
+  let honestActivationPosition = -1;
+  let trace: ReturnType<typeof observe>;
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       const attack = prompt.actions.find(item => item.a === 'attack'
@@ -426,8 +428,12 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     if (prompt.t === 'yesno') return true;
     throw new Error('Unexpected prompt ' + prompt.t);
-  }, () => {}, 8000, 0, 0);
-  const trace = observe(duel);
+  }, event => {
+    if (event.t === 'activate' && event.card.def.name === 'Honest') {
+      honestActivationPosition = trace.timeline.length;
+    }
+  }, 8000, 0, 0);
+  trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
   try {
@@ -440,11 +446,11 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
     const damageStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
     const honestPrompt = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
       && message.selects.some((selection: any) => selection.code === 37742478));
-    const honestChain = trace.timeline.indexOf('message:CHAINING');
     assert.ok(attacked, 'the human Blue-Eyes must attack the opponent Shining Angel');
     assert.ok(damageStart >= 0, 'the core must enter a real Damage Step');
     assert.ok(honestPrompt, 'the actual core chain prompt must offer the opponent-held Honest effect');
-    assert.ok(honestChain > damageStart, 'Honest must activate after Damage Step start, not in the Main Phase');
+    assert.ok(honestActivationPosition > damageStart,
+      'Honest activation event must occur after Damage Step start; timeline=' + trace.timeline.join(','));
     assert.ok(duel.players[1].gy.some(card => card.def.name === 'Honest'),
       'the opponent Honest must be sent from hand to the Graveyard as its activation cost');
     assert.ok(duel.players[1].m.some(card => card?.def.name === 'Shining Angel'),
