@@ -113,6 +113,41 @@ test('CPU chains Compulsory Evacuation Device to remove a strong threat during a
   } finally { duel.stop(); }
 });
 
+test('CPU uses a set Quick-Play Spell in response to an opponent summon', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(id('Gene-Warped Warwolf')), extra: [] };
+  const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  let summoned = false;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!summoned) {
+        const action = prompt.actions.find(item => item.a === 'summon' && item.card.def.name === 'Gene-Warped Warwolf');
+        if (action) { summoned = true; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'chain') return null;
+    throw new Error(`Unexpected prompt ${prompt.t}`);
+  }, () => {}, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [id('Gene-Warped Warwolf')], monsters: [], opponentMonsters: [],
+      traps: [], opponentTraps: [id('Book of Moon')], extra: [],
+    }, 0, { seed: ['20261123', '7', '8', '9'], exchange: async (_message, _local, answer) => answer() });
+    assert.ok(summoned, 'the human must summon Gene-Warped Warwolf');
+    assert.deepEqual(rejected, [], 'OCGCore must accept the Quick-Play Spell and target response');
+    assert.ok(!duel.players[0].m.some(card => card?.def.name === 'Gene-Warped Warwolf' && card.faceUp),
+      'Book of Moon should turn the summoned monster face-down');
+    assert.ok(!duel.players[1].s.some(card => card?.def.name === 'Book of Moon'),
+      'the Quick-Play Spell should leave the Spell/Trap Zone after resolving');
+  } finally { duel.stop(); }
+});
+
 test('CPU goes to Main Phase 2 when its only attack would lose', async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
