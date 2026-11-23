@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, shouldCpuChainOnOpponentEffect } from '../../src/ocgcore/cpuPolicy';
 
 test('Hard keeps the strongest legal scored response', () => {
   const result = chooseScoredCpuChoice([
@@ -81,6 +81,22 @@ test('selected CPU effect rejects non-integer indexes', () => {
   assert.equal(selectedCpuEffect(0.5, ['effect']), undefined);
 });
 
+
+test('CPU chains non-negating removal only against a meaningful opponent threat', () => {
+  const compulsory = {
+    kind: 'trap', stype: 'normal',
+    text: 'Target 1 monster on the field; return it to the hand.',
+  };
+  assert.equal(shouldCpuChainOnOpponentEffect(compulsory, 1, 0, 3000), true);
+  assert.equal(shouldCpuChainOnOpponentEffect(compulsory, 1, 0, 1200), false);
+  assert.equal(shouldCpuChainOnOpponentEffect(compulsory, 1, 1, 3000), false);
+
+  const counter = { kind: 'trap', stype: 'counter', text: 'Negate the activation.' };
+  assert.equal(shouldCpuChainOnOpponentEffect(counter, 1, 0, 0), true);
+
+  const drawSpell = { kind: 'spell', text: 'Draw 2 cards.' };
+  assert.equal(shouldCpuChainOnOpponentEffect(drawSpell, 1, 0, 3000), false);
+});
 
 test('CPU recognizes Kuriboh-style monster effects during an opponent attack', () => {
   assert.equal(isCpuMonsterResponse({
