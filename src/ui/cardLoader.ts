@@ -4,10 +4,36 @@ import { BACK, CH, CW, cardKey } from './cardArt';
 import { animeAssets, animeCards, CARD_BASE, CROPPED_BASE, paintAnimeCard } from './animeCard';
 import { getCard } from '../ocgcore/catalog';
 import { ScopedInFlight } from './scopedInFlight';
+import { cardTexturePolicy, PinnedLruTextureCache } from './cardTextureCache';
 
-// Card faces are fetched only when a screen shows them. Newest requests go first (LIFO), so paging through the
-// deck editor loads the page you are looking at before the ones you skipped past.
-const PARALLEL = 6;
+// Keep image decoding deliberately small on low-memory phones. A 300×438 RGBA card can occupy a decoded
+// canvas and a second GPU copy, so the cache budget accounts for both rather than compressed download size.
+const device = typeof navigator === 'undefined' ? {} : navigator as Navigator & { deviceMemory?: number };
+const POLICY = cardTexturePolicy(device.deviceMemory, device.hardwareConcurrency);
+const PARALLEL = POLICY.parallelRequests;
+const CARD_TEXTURE_BYTES = CW * CH * 8;
+const caches = new WeakMap<Phaser.Textures.TextureManager, PinnedLruTextureCache>();
+const imageBindings = new WeakMap<Phaser.GameObjects.Image, { cache: PinnedLruTextureCache; key: string }>();
+const destroyHooks = new WeakSet<Phaser.GameObjects.Image>();
+
+function cacheFor(textures: Phaser.Textures.TextureManager) {
+  let cache = caches.get(textures);
+  if (!cache) {
+    cache = new PinnedLruTextureCache(POLICY.cacheBytes, key => { textures.remove(key); });
+    caches.set(textures, cache);
+  }
+  return cache;
+}
+
+/** Release the cache pin when a card becomes a back/hidden card or its Phaser image is destroyed. */
+export function releaseCardTexture(img: Phaser.GameObjects.Image) {
+  const binding = imageBindings.get(img);
+  if (!binding) return;
+  binding.cache.release(binding.key);
+  imageBindings.delete(img);
+}
+
+// Card faces are fetched on demand. Newest requests go first (LIFO), and decoded textures are byte-bounded.
 const inflight = new ScopedInFlight<Phaser.Textures.TextureManager, string, void>();
 const waiting: (() => void)[] = [];
 let running = 0;
@@ -19,7 +45,7 @@ function next() {
 /** Load one card's art into the texture manager (resampled to CW×CH). Resolves even if the image fails. */
 export function loadCard(textures: Phaser.Textures.TextureManager, id: string): Promise<void> {
   const key = cardKey(id);
-  if (textures.exists(key)) return Promise.resolve();
+  if (textures.exists(key)) { cacheFor(textures).touch(key, CARD_TEXTURE_BYTES); return Promise.resolve(); }
   const pass = cardImagePasscode(id);
   if (!pass) return Promise.resolve();
   const anime = animeCards();
@@ -54,6 +80,7 @@ export function loadCard(textures: Phaser.Textures.TextureManager, id: string): 
               if (anime) paintAnimeCard(ctx, CW, CH, getCard(id), img);
               else ctx.drawImage(img, 0, 0, CW, CH);
               textures.addCanvas(key, canvas);
+              cacheFor(textures).touch(key, CARD_TEXTURE_BYTES);
             }
           }
         } catch (error) {
@@ -74,14 +101,46 @@ export async function loadCards(textures: Phaser.Textures.TextureManager, ids: I
   await Promise.all(unique.map((id) => loadCard(textures, id).then(() => onProgress?.(++n, unique.length))));
 }
 
-/** Show `id` on `img` now (card back while loading) and swap in the art once it arrives. */
+/** Show `id` on `img` now (card back while loading) and pin its texture until the image releases it. */
 export function setCardTexture(img: Phaser.GameObjects.Image, id: string) {
   const textures = img.scene.textures;
+  const key = cardKey(id);
+  if (!cardImagePasscode(id)) {
+    releaseCardTexture(img);
+    img.setData('cardId', null);
+    img.setTexture(BACK);
+    return img;
+  }
+  const cache = cacheFor(textures);
+  const previous = imageBindings.get(img);
+  if (previous?.key !== key || previous.cache !== cache) {
+    if (previous) previous.cache.release(previous.key);
+    cache.retain(key);
+    imageBindings.set(img, { cache, key });
+  }
+  if (!destroyHooks.has(img)) {
+    destroyHooks.add(img);
+    img.once('destroy', () => releaseCardTexture(img));
+  }
   img.setData('cardId', id);
-  if (textures.exists(cardKey(id))) { img.setTexture(cardKey(id)); return img; }
+  if (textures.exists(key)) {
+    cache.touch(key, CARD_TEXTURE_BYTES);
+    img.setTexture(key);
+    return img;
+  }
   img.setTexture(BACK);
   void loadCard(textures, id).then(() => {
-    if (img.active && img.getData('cardId') === id && textures.exists(cardKey(id))) img.setTexture(cardKey(id));
+    if (!textures.exists(key)) {
+      if (img.getData('cardId') === id) {
+        releaseCardTexture(img);
+        img.setData('cardId', null);
+      }
+      return;
+    }
+    if (img.active && img.getData('cardId') === id) {
+      cache.touch(key, CARD_TEXTURE_BYTES);
+      img.setTexture(key);
+    }
   });
   return img;
 }
