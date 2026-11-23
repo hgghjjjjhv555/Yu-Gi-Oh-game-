@@ -136,6 +136,62 @@ test('ANNOUNCE_ATTRIB maps the offered attribute mask to exact legal response va
   });
 });
 
+test('SELECT_PLACE rejects unknown and repeated zone indexes', () => {
+  const message = {
+    type: OcgMessageType.SELECT_PLACE,
+    player: 0,
+    field_mask: 0,
+    count: 1,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.equal(prompt.selection?.valid([0]), true);
+  assert.equal(prompt.selection?.valid([prompt.selection.labels.length]), false);
+  assert.equal(prompt.selection?.valid([0, 0]), false);
+});
+
+test('SELECT_SUM rejects repeated and out-of-range material indexes', () => {
+  const message = {
+    type: OcgMessageType.SELECT_SUM,
+    player: 0,
+    selects: [{ code: 100, amount: 5 }],
+    selects_must: [],
+    amount: 5,
+    min: 1,
+    max: 1,
+    select_max: false,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.equal(prompt.selection?.valid([0]), true);
+  assert.equal(prompt.selection?.valid([1]), false);
+  assert.equal(prompt.selection?.valid([0, 0]), false);
+});
+
+test('SELECT_COUNTER rejects duplicate counter slots and unknown indexes', () => {
+  const message = {
+    type: OcgMessageType.SELECT_COUNTER,
+    player: 0,
+    cards: [{ code: 100, count: 2 }],
+    count: 1,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.equal(prompt.selection?.valid([0]), true);
+  assert.equal(prompt.selection?.valid([2]), false);
+  assert.equal(prompt.selection?.valid([0, 0]), false);
+});
+
+test('ANNOUNCE_RACE accepts only distinct races present in the available mask', () => {
+  const message = {
+    type: OcgMessageType.ANNOUNCE_RACE,
+    player: 0,
+    available: 3,
+    count: 1,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.equal(prompt.selection?.valid([0]), true);
+  assert.equal(prompt.selection?.valid([prompt.selection.labels.length]), false);
+  assert.equal(prompt.selection?.valid([0, 0]), false);
+});
+
 test('ROCK_PAPER_SCISSORS exposes only the three protocol response values', () => {
   const message = {
     type: OcgMessageType.ROCK_PAPER_SCISSORS,
