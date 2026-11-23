@@ -71,6 +71,43 @@ test('the OCGCore board adapter accepts a Graveyard card choice for Monster Rebo
   } finally { duel.stop(); }
 });
 
+test('CPU chains Compulsory Evacuation Device to remove a strong threat during an opponent spell chain', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(id('Pot of Greed')), extra: [] };
+  const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  let activated = false;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!activated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Pot of Greed');
+        if (action) { activated = true; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'chain') return null;
+    throw new Error(`Unexpected prompt ${prompt.t}`);
+  }, () => {}, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [id('Pot of Greed')], monsters: [id('Blue-Eyes White Dragon')], opponentMonsters: [],
+      traps: [], opponentTraps: [id('Compulsory Evacuation Device')], extra: [],
+    }, 0, { seed: ['20261123', '4', '5', '6'], exchange: async (_message, _local, answer) => answer() });
+    assert.ok(activated, 'the human must activate Pot of Greed to create the opponent chain window');
+    assert.deepEqual(rejected, [], 'the OCGCore must accept every CPU chain and target response');
+    assert.ok(duel.players[1].s.some(card => card?.def.name === 'Compulsory Evacuation Device' && card.faceUp),
+      'the CPU should chain its non-negating removal Trap');
+    assert.ok(duel.players[0].hand.some(card => card.def.name === 'Blue-Eyes White Dragon'),
+      'the CPU should return the high-ATK opponent monster to the hand');
+    assert.ok(!duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon'),
+      'the removed monster should no longer remain on the field');
+  } finally { duel.stop(); }
+});
+
 test('CPU goes to Main Phase 2 when its only attack would lose', async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
