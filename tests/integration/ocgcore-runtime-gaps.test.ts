@@ -1012,8 +1012,8 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
     'Magic Jammer must discard the player 1 hand card as its activation cost');
     assert.equal(p0Hand.length, 0, 'player 0 starts with no cards in hand');
     assert.equal(p1Hand.length, 0, 'Pot of Greed activation and Magic Jammer discard must empty player 1 hand');
-    assert.ok(p1Monster && p1Monster.position === OcgPosition.FACEDOWN_DEFENSE,
-      'Book of Moon must resolve? Actually Magic Jammer negates its activation; the target should remain face-up');
+    assert.ok(p1Monster && p1Monster.position === OcgPosition.FACEUP_ATTACK,
+      'Magic Jammer must negate Book of Moon, leaving Battle Ox face-up');
     assert.ok(jammerActivated && bookActivated && solemnActivated && sevenActivated);
     assert.equal(chaining.filter(message => message.code === potCode).length, 1);
     assert.equal(chaining.filter(message => message.code === bookCode).length, 1);
