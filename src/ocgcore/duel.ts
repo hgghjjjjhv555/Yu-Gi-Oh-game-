@@ -194,9 +194,44 @@ export class OcgDuel {
   }
 
   /** A legal CPU fallback; its difficulty policy may vary preferences but never invents an OCGCore response. */
+  /** Build legal ANNOUNCE_CARD candidates from the opponent's known deck list, never from hidden draw order. */
+  private cpuAnnounceOptions(side: Side): { code: number; score: number }[] {
+    const rows = this.session?.rows;
+    if (!rows?.size) return [];
+    const opponentDeck = this.decks[opp(side)];
+    const counts = new Map<string, number>();
+    for (const id of [...opponentDeck.main, ...opponentDeck.extra]) counts.set(id, (counts.get(id) ?? 0) + 1);
+    const candidates = new Map<number, { code: number; score: number }>();
+    for (const [id, copies] of counts) {
+      const code = Number(cardImagePasscode(id));
+      const row = rows.get(code);
+      if (!Number.isSafeInteger(code) || code <= 0 || !row) continue;
+      let card: CardDef | undefined;
+      try { card = getCard(id); } catch { /* Some imported legacy IDs have no UI definition. */ }
+      const atk = card?.atk ?? Number(row.atk);
+      const def = card?.def ?? Number(row.def);
+      const text = card?.text ?? row.desc;
+      const effectWeight = /negat|destroy|banish|draw|search|special summon|cannot/i.test(text) ? 600 : 0;
+      const score = (Number.isFinite(atk) ? atk : 0) + (Number.isFinite(def) ? def * 0.15 : 0)
+        + effectWeight + (card?.effects?.length ?? 0) * 350 + Math.min(copies, 3) * 25;
+      const previous = candidates.get(code);
+      if (!previous || score > previous.score) candidates.set(code, { code, score });
+    }
+    if (candidates.size) return [...candidates.values()];
+    // A valid fallback still exists if a legacy deck ID cannot be mapped to the imported catalog.
+    return [...rows.values()].map(row => {
+      const code = Number(row.id);
+      const atk = Number(row.atk), def = Number(row.def);
+      return { code, score: (Number.isFinite(atk) ? atk : 0) + (Number.isFinite(def) ? def * 0.15 : 0) };
+    }).filter(option => Number.isSafeInteger(option.code) && option.code > 0);
+  }
+
+  /** A legal CPU fallback; its difficulty policy may vary preferences but never invents an OCGore response. */
   private fallback(message: OcgMessage & { player: number }): OcgResponse {
-    const difficulty = this.cpuDifficulty[this.side(message.player)];
-    return cpuChoice(decision(message, code => cardName(this.definition(code)), this.session?.describe), difficulty, this.cpuRandom);
+    const side = this.side(message.player);
+    const difficulty = this.cpuDifficulty[side];
+    return cpuChoice(decision(message, code => cardName(this.definition(code)), this.session?.describe,
+      this.cpuAnnounceOptions(side)), difficulty, this.cpuRandom);
   }
 
   private card(owner: Side, zone: Zone, def = hidden): Card {
@@ -973,7 +1008,7 @@ export class OcgDuel {
     const selectionHint = this.selectionHint;
     const hint = selectionHint && selectionHint.player === message.player ? selectionHint.id : undefined;
     this.selectionHint = undefined;
-    const prompt = decision(message, code => cardName(this.definition(code)), this.session?.describe);
+    const prompt = decision(message, code => cardName(this.definition(code)), this.session?.describe, this.cpuAnnounceOptions(side));
     if (message.type === M.SELECT_CHAIN && !message.forced && !message.selects.length) return { type: R.SELECT_CHAIN, index: null };
     if (message.type === M.SELECT_PLACE) {
       const index = this.slot === undefined ? -1 : prompt.selection!.labels.findIndex(
