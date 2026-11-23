@@ -97,8 +97,6 @@ test('CPU chains Compulsory Evacuation Device to remove a strong threat during a
     throw new Error(`Unexpected prompt ${prompt.t}`);
   }, () => {}, 8000, 0, 0);
   duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
-  const previousTrace = process.env.OCGCORE_TRACE;
-  process.env.OCGCORE_TRACE = '1';
   try {
     await duel.run(core, readBundle(), {
       hand: [id('Pot of Greed')], monsters: [id('Blue-Eyes White Dragon')], opponentMonsters: [],
@@ -106,17 +104,13 @@ test('CPU chains Compulsory Evacuation Device to remove a strong threat during a
     }, 0, { seed: ['20261123', '4', '5', '6'], exchange: async (_message, _local, answer) => answer() });
     assert.ok(activated, 'the human must activate Pot of Greed to create the opponent chain window');
     assert.deepEqual(rejected, [], 'the OCGCore must accept every CPU chain and target response');
-    assert.ok(duel.players[1].s.some(card => card?.def.name === 'Compulsory Evacuation Device' && card.faceUp),
-      'the CPU should chain its non-negating removal Trap');
+    assert.ok(!duel.players[1].s.some(card => card?.def.name === 'Compulsory Evacuation Device'),
+      'the normal Trap should leave the Spell/Trap Zone after its effect resolves');
     assert.ok(duel.players[0].hand.some(card => card.def.name === 'Blue-Eyes White Dragon'),
       'the CPU should return the high-ATK opponent monster to the hand');
     assert.ok(!duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon'),
       'the removed monster should no longer remain on the field');
-  } finally {
-    if (previousTrace === undefined) delete process.env.OCGCORE_TRACE;
-    else process.env.OCGCORE_TRACE = previousTrace;
-    duel.stop();
-  }
+  } finally { duel.stop(); }
 });
 
 test('CPU goes to Main Phase 2 when its only attack would lose', async () => {
