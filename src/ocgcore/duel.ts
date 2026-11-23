@@ -930,7 +930,7 @@ export class OcgDuel {
       return card.kind === 'trap' || card.stype === 'quick' || isCpuMonsterResponse(card, 'attack');
     }
     if (this.lastSummon === foe) return card.kind === 'trap' || card.stype === 'quick' || isCpuMonsterResponse(card, 'summon');
-    return this.phase === 'EP' && (card.kind === 'trap' && card.stype !== 'counter' || card.stype === 'quick' || isCpuMonsterResponse(card, 'end'));
+    return this.phase === 'EP' && (card.kind === 'trap' && card.stype !== 'counter' || isCpuMonsterResponse(card, 'end'));
   }
 
   /**
