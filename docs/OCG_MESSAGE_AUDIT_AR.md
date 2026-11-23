@@ -98,7 +98,7 @@
 - جميع أنواع الـPrompts الـ21 لها حالة في منشئ القرار `choices.ts`.
 - رسائل `WIN` و`RETRY` ليست مفقودة: طبقة Session تحولها إلى `ended/win` و`retry`، ويستهلكها مسار المبارزة.
 - رسائل السلاسل `CHAINING`, `CHAIN_SOLVING`, `CHAIN_SOLVED`, `CHAIN_NEGATED`, `CHAIN_DISABLED`, `CHAIN_END` لها حالات صريحة الآن.
-- رسائل حركة البطاقات الأساسية مثل `MOVE`, `POS_CHANGE`, `DRAW`, `SUMMONING`, `SPSUMMONING`, `FLIPSUMMONING`, `RELOAD_FIELD` لها حالات تحديث صريحة.
+- رسائل حركة البطاقات الأساسية مثل `MOVE`, `REMOVE_CARDS`, `POS_CHANGE`, `DRAW`, `SUMMONING`, `SPSUMMONING`, `FLIPSUMMONING`, `RELOAD_FIELD` لها حالات تحديث صريحة.
 
 ## خطة إغلاق الـ22 المتبقية
 
