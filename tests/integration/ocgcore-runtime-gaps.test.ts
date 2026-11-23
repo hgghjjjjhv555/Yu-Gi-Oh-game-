@@ -486,7 +486,7 @@ test('four-link counter-trap chain pays discard and LP costs, negates two activa
   let jammerActivated = false;
   let sevenActivated = false;
   let solemnActivated = false;
-  const nameForCode = (code: number) => CARDS.find(card => codeFor(card.id) === code)?.name ?? String(code);
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
   const chooseNamed = (choices: ReturnType<typeof decision>['choices'], name: string) =>
     choices.find(choice => choice.label.includes(name));
 
@@ -796,7 +796,7 @@ test('the pinned core emits SORT_CHAIN for simultaneous attack-cost effects and 
     });
   const messages: any[] = [];
   const responses: any[] = [];
-  const nameForCode = (code: number) => CARDS.find(card => codeFor(card.id) === code)?.name ?? String(code);
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
   let sortPromptCount = 0;
   let attackSelected = false;
   let sortCards: number[] = [];
@@ -896,7 +896,7 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
   let bookActivated = false;
   let solemnActivated = false;
   let sevenActivated = false;
-  const nameForCode = (code: number) => CARDS.find(card => codeFor(card.id) === code)?.name ?? String(code);
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
   const chooseNamed = (choices: ReturnType<typeof decision>['choices'], name: string) =>
     choices.find(choice => choice.label.includes(name));
 
