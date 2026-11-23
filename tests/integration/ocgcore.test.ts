@@ -787,7 +787,7 @@ test('CPU negates a Spell activation with Solemn Judgment, distinct from disabli
     assert.deepEqual(resolutions.map(link => [link.card, link.link, link.negated, link.disabled === true]), [
       ['Solemn Judgment', 2, false, false],
       ['Pot of Greed', 1, true, false],
-    ], 'the counter trap resolves first and the original Spell activation is negated');
+    ], `the counter trap resolves first and the original Spell activation is negated; chainWire=${JSON.stringify(chainWire)}; activations=${JSON.stringify(activationLinks)}; resolutions=${JSON.stringify(resolutions)}`);
     assert.deepEqual(chainWire.filter(event => event.type === 'CHAIN_SOLVING').map(event => event.chain_size), [2, 1]);
     assert.deepEqual(chainWire.filter(event => event.type === 'CHAIN_SOLVED').map(event => event.chain_size), [2, 1]);
     assert.deepEqual(chainWire.filter(event => event.type === 'CHAIN_NEGATED').map(event => event.chain_size), [1]);
