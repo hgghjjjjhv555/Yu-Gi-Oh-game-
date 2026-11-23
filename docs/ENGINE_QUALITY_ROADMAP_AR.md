@@ -170,3 +170,24 @@
 - WindBot Ignite: https://github.com/ProjectIgnis/WindBot-Ignite
 - Experimental Yu-Gi-Oh AI / Arbiter: https://github.com/tsoj/yugioh_AI
 
+
+
+## 9. سجل بدء التنفيذ — 2026-11-23
+
+العمل بدأ على فرع مستقل `audit/engine-quality-roadmap-20261123` انطلاقاً من `ce20a1e`. لم يتغير `main`.
+
+### تغييرات هذه الجولة
+
+- أضيف `scripts/cardManifest.ts` وأمر `npm run audit:cards`. ينشئ JSON وMarkdown لكل بطاقة مع حالة CDB وLua والصورة المحلية/الخارجية والترجمة العربية وقيود MODE_GOAT وأدلة smoke/fuzz المتاحة. إذا لم تكن حزمة `assets/ocgcore/duel.json.gz` مولدة، يعلن ذلك صراحةً بدلاً من اختراع حالة CDB/Lua.
+- عولج مسار `ANNOUNCE_CARD` في `cpuChoice()`: أصبح CPU يختار من قائمة مرشحين قانونية موزونة، ويُبنى المرشحون في OcgDuel من تكوين Deck الخصم المعروف مع fallback إلى صفوف قاعدة المحرك. لا يستخدم ترتيب السحب المخفي.
+- أضيف Unit regression لاختيار الإعلان ولحالة غياب المرشحين.
+- أضيف Integration regression يستخدم سكربت Prohibition الرسمي وOCGCore الحقيقي، ليثبت أن CPU يجيب إعلان البطاقة في مبارزة فعلية.
+- عُدّل harness المباشر في اختبار premade decks لتمرير خيارات إعلان قانونية إن ظهرت الرسالة.
+
+### حالة التحقق
+
+- تم التحقق عبر GitHub من وجود الملفات والتعديلات على الفرع ومن بقاء `main` منفصلاً.
+- **لم تُشغّل اختبارات Node/TypeScript أو OCGCore في هذه الجولة**؛ لا توجد جلسة تشغيل للمستودع مع Node 24 والاعتماديات والحزمة المولدة. كما لم تُرجع GitHub Actions أي workflow run لهذا الالتزام.
+- لذلك الإصلاح **مطبق على الفرع لكنه غير مُعتمد Runtime بعد**. لا تدمجه إلى `main` قبل تشغيل `npm ci` ثم `npm test` و`npm run test:ocgcore` و`npm run test:integration` و`npm run audit:cards` على Node 24.
+- تقرير Manifest لم يُولّد بعد، لأن ذلك يتطلب تشغيل السكربت في بيئة المشروع؛ لا توجد أرقام جديدة معلنة عن CDB أو الصور أو الترجمة في هذه الجولة.
+
