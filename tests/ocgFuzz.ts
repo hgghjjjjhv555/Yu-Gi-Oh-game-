@@ -80,10 +80,12 @@ const updateMessageTypes: Record<string, number> = {};
 const chainEventCounts: Record<string, number> = {};
 const chainSizeHistogram: Record<string, number> = {};
 const chainEventTrace: { duel: number; type: string; chain_size: number | null }[] = [];
+const chainTraceCounts: Record<string, number> = {};
 const observedCardCounts: Record<string, number> = {};
 const duelMetrics: {
   index: number; seed: number; human: string; rival: string; prompts: number; responses: number;
-  rejected: number; decisionMs: number; turns: number; winner: number | null; reason: string; completed: boolean;
+  rejected: number; decisionMs: number; chainEvents: number; chainStarts: number; chainEnds: number;
+  turns: number; winner: number | null; reason: string; completed: boolean;
 }[] = [];
 let promptCount = 0;
 let responseCount = 0;
@@ -273,7 +275,11 @@ for (let i = 0; i < N; i++) {
       if (type === 'CHAINING') { chainStarts++; metrics.chainStarts++; }
       if (type === 'CHAIN_END') { chainEnds++; metrics.chainEnds++; }
       if (chainSize !== null) increment(chainSizeHistogram, `${type}:${chainSize}`);
-      if (chainEventTrace.length < 500) chainEventTrace.push({ duel: i, type, chain_size: chainSize });
+      const traceCount = chainTraceCounts[String(i)] ?? 0;
+      if (traceCount < 24) {
+        chainEventTrace.push({ duel: i, type, chain_size: chainSize });
+        chainTraceCounts[String(i)] = traceCount + 1;
+      }
     }
     return update(message);
   };
@@ -363,6 +369,7 @@ for (let i = 0; i < N; i++) {
     duelMetrics.push({
       index: i, seed, human: human.name, rival: rival.name, prompts: metrics.prompts,
       responses: metrics.responses, rejected: metrics.rejected, decisionMs: Number(metrics.decisionMs.toFixed(3)),
+      chainEvents: metrics.chainEvents, chainStarts: metrics.chainStarts, chainEnds: metrics.chainEnds,
       turns: duel.turn, winner: metrics.winner, reason: metrics.reason, completed: metrics.completed,
     });
   }
@@ -391,6 +398,11 @@ const report = {
     chain_events: chainEvents,
     chain_starts: chainStarts,
     chain_ends: chainEnds,
+    chain_start_end_delta: chainStarts - chainEnds,
+    duels_with_unclosed_chains: duelMetrics.filter(duel => duel.chainStarts > duel.chainEnds).map(duel => ({
+      index: duel.index, seed: duel.seed, chain_starts: duel.chainStarts, chain_ends: duel.chainEnds,
+      completed: duel.completed, reason: duel.reason,
+    })),
     accepted_responses: accepted,
     response_acceptance_rate: attempted ? Number((accepted / attempted).toFixed(6)) : null,
     decision_time_ms_total: Number(decisionMs.toFixed(3)),
