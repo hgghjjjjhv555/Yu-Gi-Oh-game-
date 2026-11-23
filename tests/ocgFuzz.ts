@@ -106,6 +106,11 @@ for (let i = 0; i < N; i++) {
   }, 8000, 0, 0);
   // Instrument the same OcgDuel answer path used by the live adapter. Count every submitted response,
   // including retries; onRejected below records which submissions the real core rejected.
+  const fuzzInternals = duel as unknown as {
+    answer: (message: { player: number; type: number }) => Promise<{ type?: number } | undefined>;
+    fallback: (message: { player: number; type: number }) => { type?: number };
+    side: (player: number) => 0 | 1;
+  };
   const answer = fuzzInternals.answer.bind(duel);
   fuzzInternals.answer = async message => {
     const messageType = OcgMessageType[message.type] ?? String(message.type);
@@ -132,11 +137,6 @@ for (let i = 0; i < N; i++) {
       metrics.decisionMs += elapsed;
       decisionMs += elapsed;
     }
-  };
-  const fuzzInternals = duel as unknown as {
-    answer: (message: { player: number; type: number }) => Promise<{ type?: number } | undefined>;
-    fallback: (message: { player: number; type: number }) => { type?: number };
-    side: (player: number) => 0 | 1;
   };
   const fallback = fuzzInternals.fallback.bind(duel);
   fuzzInternals.fallback = message => {
