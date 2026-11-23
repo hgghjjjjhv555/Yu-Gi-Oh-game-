@@ -288,3 +288,23 @@ Artifact: `card-coverage-manifest`، ID `14865798625`.
 - مصفوفة الرسائل: 94 نوعاً، 20 تحتاج مراجعة وتصنيفاً؛ ليست 20 Bug مثبتة.
 
 راجع [تقرير المرحلة 59](AUDIT_PHASE59_AR.md) للأرقام التفصيلية، وحدود التغطية، وبيانات Artifact. وتبقى `SORT_CHAIN` المستقلة وفجوة الصور واختبارات Android الفعلية ضمن الأعمال المفتوحة.
+
+
+## تحديث المرحلة 60 — Rush Recklessly في Damage Step
+
+**Commit الكود:** `d410b7c9d0a6a2fa42e2c85f30be13f8c5a0d18f`  
+**CI #148:** [نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45283792532)
+
+اختبار Runtime جديد يستخدم Rush Recklessly وسكربت Project Ignis المثبّت، ويبدأ من هجوم Battle Ox على Gene-Warped Warwolf، ثم ينتظر `DAMAGE_STEP_START`، ويفعّل البطاقة من نافذة `SELECT_CHAIN`، ويختار المهاجم هدفاً، ويتحقق من نتيجة المعركة الجديدة. نجح الاختبار على OCGCore WASM في نحو 65.56ms.
+
+أصبحت تغطية Damage Step الإنتاجية تضم Honest وShrink وRush Recklessly، مع اختلاف مسار التأثير بين إرسال Honest من اليد، وخفض ATK، ورفع ATK. لا تعني هذه الحالات تغطية كل Quick Effects أو كل توقيتات Damage Step.
+
+### نتائج CI #148
+
+- Unit: 834/834؛ OCGCore Integration: 69/69.
+- Fuzz: 100/100؛ 70,629 إجابة مقبولة؛ صفر رفض؛ صفر اختلاف ملعب؛ 7,112 فحص UID عبر MOVE واضح بلا اختلاف.
+- CPU: 50/50 زوجاً؛ Hard 80 فوزاً وNormal 20 في العينة؛ لا يستنتج من ذلك تفوقاً عاماً أو أداء هاتف.
+- Production build وCard Manifest وMessage Matrix نجحت.
+- `SORT_CHAIN` المستقلة ما زالت غير مثبتة في Runtime، وTransmission Gear ما زالت ممثلة بLua fixture لا ببطاقتها الإنتاجية.
+
+راجع [تقرير المرحلة 60](AUDIT_PHASE60_AR.md) للتفاصيل والأرقام وArtifact. 
