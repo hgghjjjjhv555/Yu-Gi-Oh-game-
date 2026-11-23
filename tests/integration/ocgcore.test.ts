@@ -182,7 +182,10 @@ test('every premade opponent completes an OCGCore CPU duel', async () => {
         if (next.ended) { finished = true; break; }
         assert.ok(next.prompt, opponent.name);
         const prompt = next.prompt;
-        const choice = decision(prompt, code => duel.rows.get(code)?.name ?? String(code));
+        const announceOptions = [...duel.rows.values()].map(row => ({
+          code: Number(row.id), score: Number(row.atk) + Number(row.def) * 0.15,
+        })).filter(option => Number.isSafeInteger(option.code) && option.code > 0);
+        const choice = decision(prompt, code => duel.rows.get(code)?.name ?? String(code), undefined, announceOptions);
         // The direct core smoke test does not have the board adapter's attack-cost handler.
         if (prompt.type === OcgMessageType.SELECT_UNSELECT_CARD && prompt.can_cancel
             && prompt.min === 1 && prompt.max === 1 && !prompt.unselect_cards.length) {
