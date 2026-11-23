@@ -188,7 +188,7 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
   });
   const numericReferences = script
     ? [...new Set([...script.matchAll(/\b(\d{4,10})\b/g)].map(match => Number(match[1]))
-      .filter(code => code !== scriptCode && Number.isSafeInteger(code) && code > 0))].sort((a, b) => a - b)
+      .filter(code => code !== numericPasscode && Number.isSafeInteger(code) && code > 0))].sort((a, b) => a - b)
     : [];
   const knownCardReferences = numericReferences.filter(code => rowsById.has(String(code)));
   const referencedScriptFiles = numericReferences.filter(code => scriptNames.has(`c${code}.lua`));
