@@ -268,7 +268,6 @@ const summary = {
     'External image resolver configured does not prove that a remote image can currently be fetched.',
     'Local image matching is filename/reference based and requires manual review for art correctness and licensing.',
     'Lua numeric references are candidate references only; literals also include constants and flags, so they are not a proven dependency graph.',
-    'Lua numeric references are candidate references only; literals also include constants and flags, so they are not a proven dependency graph.',
     'Smoke/fuzz evidence is only as current as the coverage JSON artifacts present when this report is generated.',
     'MODE_GOAT is the current OCGCore mode; catalog presence does not imply Modern format legality or full mechanic support.',
   ],
