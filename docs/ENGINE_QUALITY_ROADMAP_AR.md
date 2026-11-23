@@ -130,9 +130,10 @@
 **CHAIN_DISABLED:** أُضيف فصل صريح بين إبطال التفعيل `CHAIN_NEGATED` وتعطيل التأثير بعد تفعيله `CHAIN_DISABLED`. يحمل حدث `resolve` حالة `disabled` مستقلة، وتعرض الواجهة حالة التعطيل بترجمة محلية. الاختبار الفعلي يستخدم Card Trooper وSkill Drain ويؤكد أن OCGCore يقبل السلسلة والردود، وأن `CHAIN_END` يمسح الحالة المؤقتة.
 
 **REMOVE_CARDS:** أُضيف معالج يزيل البطاقات من المواقع التي يرسلها المحرك قبل Snapshot، بترتيب sequence تنازلي لكل Pile، مع تنظيف UID والعلاقات والمواد والـchain-targets. اختبار Projection يحذف موقعين من اليد ويتأكد من بقاء البطاقات الأخرى بهوياتها الصحيحة. هذا اختبار Adapter للرسالة، وليس سيناريو Lua حيّاً من الحزمة الحالية.
+**CONFIRM_EXTRATOP:** أُضيف عرض خاص للبطاقات المكشوفة من أعلى Extra Deck للاعب الذي أرسل المحرك اسمه فقط، مع منع ظهور الكشف للخصم وتنظيف البطاقات المؤقتة بعد إغلاق النافذة. الاختبار Adapter اصطناعي؛ البطاقة الرسمية التي تستعمل الرسالة ليست ضمن كتالوج المبارزة الحالي.
 
 التحقق من السلسلة: CI run [45211109725](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45211109725).  
-التحقق من REMOVE_CARDS وكامل البناء: CI run [45212052595](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45212052595)، Commit `47c7496dc944d0a0704b07e6b90308e2e5673344`.
+التحقق من REMOVE_CARDS: CI run [45212052595](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45212052595).\nالتحقق من CONFIRM_EXTRATOP وكامل البناء: CI run [45212774599](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45212774599)، Commit `1e9bb0d5728505f8751befb406de0ed0ef8ff1e6`.
 
 ## 6. الاستفادة من المشاريع المرجعية — لا نسخ أعمى
 
