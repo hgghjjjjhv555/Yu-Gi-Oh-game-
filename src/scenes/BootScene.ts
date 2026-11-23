@@ -4,7 +4,7 @@ import { BACK, CH, CW } from '../ui/cardArt';
 import { cardBackUrl } from '../ui/animeCard';
 import { fitCamera, loadFonts, portraitScreen } from '../ui/theme';
 import { LoadingScreen } from '../ui/loading';
-import { PORTRAIT_IDS, portraitKey, portraitPath } from '../ui/portraits';
+import { portraitKey, portraitPath } from '../ui/portraits';
 import { loadCardTexts } from '../i18n/cards';
 import { LOCALES } from '../i18n';
 import { sceneWait, SceneWaitCancelledError } from '../ui/sceneWait';
@@ -41,7 +41,14 @@ export class BootScene extends Phaser.Scene {
     for (const attribute of ['dark', 'light', 'earth', 'water', 'fire', 'wind', 'divine', 'spell', 'trap']) {
       this.load.image(`attribute_${attribute}`, `/ui/attributes/${attribute}.png`);
     }
-    for (const id of PORTRAIT_IDS) this.load.image(portraitKey(id)!, portraitPath(id));
+    // Only the active duelists' portraits are needed on the board. Loading every character portrait here
+    // cost several MB compressed and much more decoded memory on 2 GB phones.
+    const init = this.registry.get('duelInit') as { opp?: { id: string }; watch?: { id: string } } | undefined;
+    const portraitIds = new Set([init?.opp?.id, init?.watch?.id].filter((id): id is string => !!id));
+    for (const id of portraitIds) {
+      const key = portraitKey(id);
+      if (key) this.load.image(key, portraitPath(key.slice('portrait_'.length)));
+    }
     for (const choice of ['rock', 'paper', 'scissors']) this.load.image(`rps_${choice}`, `/ui/rps-${choice}.png`);
     // Language flags (flag-icons, MIT), rendered from assets/flags/<flag>.svg to 96x72 PNGs, twice the largest size
     // they are drawn. Phaser resizes an SVG with DOMParser, which can throw in Firefox and stall the whole loader.
