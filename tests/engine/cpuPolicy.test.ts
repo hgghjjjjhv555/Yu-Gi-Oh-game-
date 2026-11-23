@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, shouldCpuChainOnOpponentEffect } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect } from '../../src/ocgcore/cpuPolicy';
 
 test('Hard keeps the strongest legal scored response', () => {
   const result = chooseScoredCpuChoice([
@@ -102,6 +102,8 @@ test('CPU chains non-negating removal only against a meaningful opponent threat'
   };
   assert.equal(shouldCpuChainOnOpponentEffect(bookOfMoon, 1, 0, 3000), true,
     'a position change can neutralize a high-ATK opponent threat during the chain');
+  assert.equal(isThreatNeutralizer(bookOfMoon), true,
+    'Book of Moon is recognized as a position-based threat neutralizer');
   assert.equal(shouldCpuChainOnOpponentEffect(bookOfMoon, 1, 0, 1200), false,
     'do not spend the Quick-Play Spell on a low-threat board');
   assert.equal(shouldCpuChainOnOpponentEffect(bookOfMoon, 1, 1, 3000), false,

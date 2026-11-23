@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, isCpuMonsterResponse, selectedCpuEffect, shouldCpuChainOnOpponentEffect } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldCpuChainOnOpponentEffect } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { t } from '../i18n';
@@ -1000,7 +1000,7 @@ export class OcgDuel {
     const removal = hint !== undefined && REMOVAL_HINTS.has(hint);
     const aimed = effect && (hint === EQUIP_HINT || hint === TARGET_HINT || removal);
     if (!removal && !aimed) return;
-    const atOpponent = removal || (effect ? hurtsTarget(effect) : false);
+    const atOpponent = removal || (effect ? hurtsTarget(effect) || isThreatNeutralizer(effect) : false);
     const lp = this.players[side].lp;
     const bothHurt = effect && /damage to both players/i.test(effect.text);
     const value = (index: number) => {
