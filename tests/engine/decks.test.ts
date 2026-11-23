@@ -2,8 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OPPONENTS, STARTERS, countDeckKind, loadDecks, saveDecks, sortDeckIds, validateDeck } from '../../src/data/decks';
 import { CARD_MAP as ENGINE_CARD_MAP, getCard, getToken } from '../../src/data/cards';
-import { CARD_MAP as OCG_CARD_MAP, getCard as getOcgCard } from '../../src/ocgcore/catalog';
+import { CARD_MAP as OCG_CARD_MAP, getCard as getOcgCard, NO_DUEL_DATA } from '../../src/ocgcore/catalog';
 import { PREVIOUS_PREMADE } from '../../src/data/premadeDecks';
+
+test('official non-game ticket cards remain catalogued but cannot enter duel decks', () => {
+  const id = 'ygo_1903';
+  assert.equal(getOcgCard(id).name, "Glory of the King's Hand");
+  assert.ok(NO_DUEL_DATA.has(id));
+  assert.ok(validateDeck({ main: [id], extra: [] }, { enforceBanlist: false })
+    .some(error => error.includes("Glory of the King's Hand") && error.includes('cannot be used')));
+});
 
 test('premade decks are distinct, legal, and match their opponents', () => {
   assert.equal(OPPONENTS.some(opponent => opponent.id === 'gravekeeper'), false);
