@@ -1,0 +1,394 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { test } from 'node:test';
+import createCore, { OcgLocation, OcgMessageType, OcgResponseType } from 'ocgcore-wasm';
+import type { Bundle } from '../../src/ocgcore/data';
+import { CARDS } from '../../src/ocgcore/catalog';
+
+const readBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
+const id = (name: string) => {
+  const card = CARDS.find(candidate => candidate.name === name);
+  assert.ok(card, 'The runtime catalog must contain ' + name + '.');
+  return card.id;
+};
+const blueEyes = () => id('Blue-Eyes White Dragon');
+const deck = (card = blueEyes()) => ({ main: Array(20).fill(card), extra: [] as string[] });
+const seeded = (a: string, b: string, c: string, d: string) => ({
+  seed: [a, b, c, d],
+  exchange: async (_message: unknown, _local: boolean, answer: () => Promise<unknown>) => answer(),
+});
+
+function observe(duel: object) {
+  const trace: { timeline: string[]; prompts: any[]; answers: { prompt: string; response: any }[] } = {
+    timeline: [], prompts: [], answers: [],
+  };
+  const internals = duel as any;
+  const originalUpdate = internals.update.bind(duel);
+  internals.update = async (message: any) => {
+    const name = OcgMessageType[message.type] ?? String(message.type);
+    trace.timeline.push('message:' + name);
+    return originalUpdate(message);
+  };
+  const originalAnswer = internals.answer.bind(duel);
+  internals.answer = async (message: any) => {
+    const name = OcgMessageType[message.type] ?? String(message.type);
+    trace.prompts.push(message);
+    trace.timeline.push('prompt:' + name);
+    const response = await originalAnswer(message);
+    trace.answers.push({ prompt: name, response });
+    return response;
+  };
+  return trace;
+}
+
+function attachProjectionAudit(duel: object) {
+  const internal = duel as any;
+  const pendingMoveUids = new Map<number, { controller: number; location: number; sequence: number }>();
+  const stats = { snapshots: 0, uidMoveChecks: 0, equipRelationsSeen: 0, targetRelationsSeen: 0 };
+  const originalUpdate = internal.update.bind(duel);
+  internal.update = async (message: any) => {
+    const name = OcgMessageType[message.type] ?? String(message.type);
+    if (name === 'MOVE' && message.from && message.to
+      && [OcgLocation.MZONE, OcgLocation.SZONE, OcgLocation.GRAVE, OcgLocation.REMOVED].includes(message.to.location)) {
+      const moved = internal.lookup(message.from);
+      if (moved) pendingMoveUids.set(moved.uid, {
+        controller: message.to.controller, location: message.to.location, sequence: message.to.sequence,
+      });
+    } else if (name === 'REMOVE_CARDS') {
+      for (const location of message.cards ?? []) {
+        const removed = internal.lookup(location);
+        if (removed) pendingMoveUids.delete(removed.uid);
+      }
+    } else if (['SWAP', 'SHUFFLE_SET_CARD', 'SHUFFLE_HAND', 'SHUFFLE_EXTRA'].includes(name)) {
+      pendingMoveUids.clear();
+    }
+    return originalUpdate(message);
+  };
+
+  const originalSync = internal.sync.bind(duel);
+  internal.sync = () => {
+    originalSync();
+    const session = internal.session;
+    if (!session) return;
+    stats.snapshots++;
+    for (const [uid, location] of pendingMoveUids) {
+      const projected = internal.lookup(location);
+      assert.equal(projected?.uid, uid,
+        'Card UID ' + uid + ' must survive MOVE to ' + location.controller + ':' + location.location + ':' + location.sequence);
+      stats.uidMoveChecks++;
+    }
+    pendingMoveUids.clear();
+
+    for (const controller of [0, 1]) {
+      for (const location of [OcgLocation.MZONE, OcgLocation.SZONE]) {
+        const rows = session.cards(controller, location);
+        for (let sequence = 0; sequence < rows.length; sequence++) {
+          const row = rows[sequence];
+          if (!row) continue;
+          const card = internal.lookup({ controller, location, sequence });
+          assert.ok(card, 'Projected card is missing at ' + controller + ':' + location + ':' + sequence);
+          const equip = row.equipCard
+            ? internal.lookup({ controller: row.equipCard.controller, location: row.equipCard.location, sequence: row.equipCard.sequence })
+            : undefined;
+          assert.equal(card.equipTo, equip && equip !== card ? equip.uid : undefined,
+            'Equip UID relation diverged at ' + controller + ':' + location + ':' + sequence);
+          if (equip) stats.equipRelationsSeen++;
+
+          const targets = [...new Set((row.targetCards ?? [])
+            .map((target: any) => internal.lookup({ controller: target.controller, location: target.location, sequence: target.sequence })?.uid)
+            .filter((uid: number | undefined) => uid !== undefined && uid !== card.uid))].sort((a: number, b: number) => a - b);
+          const projectedTargets = [...(card.targetedCards ?? [])].sort((a: number, b: number) => a - b);
+          assert.deepEqual(projectedTargets, targets,
+            'Target UID relations diverged at ' + controller + ':' + location + ':' + sequence);
+          if (targets.length) stats.targetRelationsSeen++;
+        }
+      }
+    }
+  };
+  return stats;
+}
+
+test('ANNOUNCE_ATTRIB is emitted by the real Earthshaker Lua script and accepted for both players', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  assert.match(bundle.scripts['c60866277.lua'] ?? '', /Duel\.AnnounceAttribute/,
+    'the pinned Earthshaker Lua script must be present in the runtime bundle');
+  const earthshaker = id('Earthshaker');
+  let activated = false;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!activated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Earthshaker');
+        if (action) { activated = true; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'option') {
+      if (prompt.options.at(-1) === 'Confirm') return prompt.options.length - 1;
+      const next = prompt.options.findIndex(option => !option.startsWith('✓ '));
+      assert.ok(next >= 0, 'the attribute picker must expose an unselected legal attribute');
+      return next;
+    }
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(prompt.min, 1));
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, bundle, {
+      hand: [], monsters: [blueEyes()], opponentMonsters: [id('Battle Ox')],
+      traps: [earthshaker], extra: [],
+    }, 0, seeded('20261124', '61', '67', '71') as any);
+    const prompts = trace.prompts.filter(message => message.type === OcgMessageType.ANNOUNCE_ATTRIB);
+    assert.ok(activated, 'Earthshaker must be activated through the duel UI adapter');
+    assert.equal(prompts.length, 2, 'both players must be asked for attributes; saw ' + prompts.length);
+    assert.deepEqual(prompts.map(message => message.count), [2, 1]);
+    assert.deepEqual(prompts.map(message => message.available), [17n, 17n],
+      'the live OCGCore attribute mask must contain both LIGHT and EARTH');
+    assert.equal(duel.players.flatMap(player => player.m.filter(Boolean)).length, 1,
+      'Earthshaker must destroy the monsters matching the opponent-announced attribute');
+    assert.deepEqual(rejected, [], 'the real OCGCore runtime must accept both ANNOUNCE_ATTRIB answers');
+  } finally { duel.stop(); }
+});
+
+const TRANSMISSION_GEAR_LUA = [
+  '--Transmission Gear (Project Ignis CardScripts pinned runtime fixture)',
+  'local s,id=GetID()',
+  'function s.initial_effect(c)',
+  '\tlocal e1=Effect.CreateEffect(c)',
+  '\te1:SetType(EFFECT_TYPE_ACTIVATE)',
+  '\te1:SetCode(EVENT_PRE_DAMAGE_CALCULATE)',
+  '\te1:SetTarget(s.target)',
+  '\te1:SetOperation(s.activate)',
+  '\tc:RegisterEffect(e1)',
+  'end',
+  'function s.target(e,tp,eg,ep,ev,re,r,rp,chk)',
+  '\tlocal a=Duel.GetAttacker()',
+  '\tlocal d=Duel.GetAttackTarget()',
+  '\tif chk==0 then',
+  '\t\treturn d and a:GetControler()~=d:GetControler()',
+  '\t\t\tand a:IsAbleToRemove(a:GetControler(),POS_FACEDOWN,REASON_RULE)',
+  '\t\t\tand d:IsAbleToRemove(d:GetControler(),POS_FACEDOWN,REASON_RULE)',
+  '\tend',
+  'end',
+  'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
+  '\tlocal a=Duel.GetAttacker()',
+  '\tlocal d=Duel.GetAttackTarget()',
+  '\tif not a:IsRelateToBattle() or not d:IsRelateToBattle() then return end',
+  '\tif a:IsControler(1-tp) then a,d=d,a end',
+  '\tlocal res=Duel.RockPaperScissors()',
+  '\tif res==tp then',
+  '\t\tDuel.Remove(d,POS_FACEDOWN,REASON_RULE)',
+  '\telse',
+  '\t\tDuel.Remove(a,POS_FACEDOWN,REASON_RULE)',
+  '\tend',
+  'end',
+].join('\n');
+
+test('ROCK_PAPER_SCISSORS is reached through Transmission Gear Lua inside the live WASM Damage Step', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const fixtureId = id('Earthshaker');
+  assert.ok(bundle.scripts['c60866277.lua'], 'the CDB-backed test card must have a script slot');
+  bundle.scripts['c60866277.lua'] = TRANSMISSION_GEAR_LUA;
+  let gearActivated = false;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') return prompt.actions.find(item => item.a === 'phase' && item.to === 'EP') ?? SURRENDER;
+    if (prompt.t === 'chain') {
+      const gear = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Earthshaker');
+      if (gear && !gearActivated) { gearActivated = true; return gear; }
+      return null;
+    }
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, bundle, {
+      hand: [], monsters: [id('Battle Ox')], opponentMonsters: [blueEyes()],
+      traps: [fixtureId], extra: [],
+    }, 0, seeded('20261124', '73', '79', '83') as any);
+    const rpsPrompts = trace.prompts.filter(message => message.type === OcgMessageType.ROCK_PAPER_SCISSORS);
+    const damageStepStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
+    const rpsPrompt = trace.timeline.indexOf('prompt:ROCK_PAPER_SCISSORS');
+    assert.ok(gearActivated, 'the facedown Trap must activate during battle');
+    assert.ok(damageStepStart >= 0, 'the real core must enter the Damage Step');
+    assert.ok(rpsPrompts.length >= 1, 'the Lua Duel.RockPaperScissors call must produce a core prompt');
+    assert.ok(rpsPrompt > damageStepStart, 'the RPS prompt must occur after Damage Step start');
+    assert.equal(duel.players.flatMap(player => player.banished).length, 1,
+      'Transmission Gear must remove exactly one battling monster face-down');
+    assert.deepEqual(rejected, [], 'OCGCore must accept the live Rock/Paper/Scissors response');
+  } finally { duel.stop(); }
+});
+
+test('SORT_CHAIN is emitted by simultaneous Sangan and Witch triggers and its ordered response is accepted', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const raigeki = id('Raigeki');
+  let activated = false;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(id('Mystic Tomato')), deck(id('Mystic Tomato'))], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!activated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Raigeki');
+        if (action) { activated = true; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'yesno') return true;
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [raigeki], monsters: [],
+      opponentMonsters: [id('Sangan'), id('Witch of the Black Forest')],
+      traps: [], extra: [],
+    }, 0, seeded('20261124', '89', '97', '101') as any);
+    const sortPrompts = trace.prompts.filter(message => message.type === OcgMessageType.SORT_CHAIN);
+    const sortAnswers = trace.answers.filter(answer => answer.prompt === 'SORT_CHAIN');
+    assert.ok(activated, 'Raigeki must resolve through the real duel runtime');
+    assert.equal(sortPrompts.length, 1, 'the simultaneous triggers should require one chain-order prompt; got ' + sortPrompts.length);
+    assert.equal(sortPrompts[0].cards.length, 2, 'the core must expose both simultaneous trigger links');
+    assert.equal(sortAnswers.length, 1);
+    assert.equal(sortAnswers[0].response?.type, OcgResponseType.SELECT_PLACE,
+      'the known ocgcore-wasm 0.1.6 wire-format bridge must submit an ordered response');
+    assert.equal(trace.timeline.filter(item => item === 'message:CHAINING').length, 2,
+      'both ordered trigger effects must become actual chain links');
+    assert.deepEqual(rejected, [], 'the live OCGCore core must accept the SORT_CHAIN order');
+  } finally { duel.stop(); }
+});
+
+test('three-link chain pays discard and LP costs, negates the middle activation, and resolves in reverse order', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const potOfGreed = id('Pot of Greed');
+  const sevenTools = id('Seven Tools of the Bandit');
+  const magicJammer = id('Magic Jammer');
+  let activated = false;
+  const activationLinks: { card: string; link: number }[] = [];
+  const resolutions: { card: string; link: number; negated: boolean }[] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!activated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Pot of Greed');
+        if (action) { activated = true; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      return prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Seven Tools of the Bandit') ?? null;
+    }
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, event => {
+    if (event.t === 'activate') activationLinks.push({ card: event.card.def.name, link: event.link });
+    if (event.t === 'resolve') resolutions.push({ card: event.card.def.name, link: event.link, negated: event.negated });
+  }, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [potOfGreed], monsters: [], opponentMonsters: [],
+      traps: [sevenTools], opponentTraps: [magicJammer], extra: [],
+    }, 0, seeded('20261124', '103', '107', '109') as any);
+    assert.ok(activated);
+    assert.deepEqual(activationLinks, [
+      { card: 'Pot of Greed', link: 1 },
+      { card: 'Magic Jammer', link: 2 },
+      { card: 'Seven Tools of the Bandit', link: 3 },
+    ], 'all three chain links must form in activation order; prompts=' + trace.prompts.map(m => OcgMessageType[m.type]).join(','));
+    assert.deepEqual(resolutions.map(link => [link.card, link.link]), [
+      ['Seven Tools of the Bandit', 3], ['Magic Jammer', 2], ['Pot of Greed', 1],
+    ]);
+    assert.equal(resolutions.find(link => link.card === 'Magic Jammer')?.negated, true);
+    assert.equal(duel.players[0].lp, 7000, 'Seven Tools must pay its 1000 LP activation cost');
+    assert.equal(duel.players[1].hand.length, 4, 'Magic Jammer must discard exactly one card as its activation cost');
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Magic Jammer'));
+    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Seven Tools of the Bandit'));
+    assert.ok(duel.players[0].hand.length >= 7, 'Pot of Greed should resolve after Magic Jammer is negated');
+    assert.deepEqual(rejected, [], 'OCGCore must accept the three-link chain and both activation costs');
+  } finally { duel.stop(); }
+});
+
+test('equip/target UIDs stay synchronized through activation and destruction after every core transition batch', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const pendant = id('Black Pendant');
+  const mst = id('Mystical Space Typhoon');
+  let stage = 0;
+  let blueEyesUid: number | undefined;
+  const wire: string[] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      blueEyesUid ??= duel.players[0].m.find(card => card?.def.name === 'Blue-Eyes White Dragon')?.uid;
+      if (stage === 0) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Black Pendant');
+        if (action) { stage = 1; return action; }
+      }
+      if (stage === 1) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Mystical Space Typhoon');
+        if (action) { stage = 2; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select') {
+      const wanted = stage === 1 ? 'Blue-Eyes White Dragon' : 'Black Pendant';
+      const target = prompt.cards.find(card => card.def.name === wanted);
+      assert.ok(target, 'the effect must present ' + wanted + ' as its target');
+      return [target];
+    }
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  const audit = attachProjectionAudit(duel);
+  const internal = duel as any;
+  const originalUpdate = internal.update.bind(duel);
+  internal.update = async (message: any) => {
+    wire.push(OcgMessageType[message.type] ?? String(message.type));
+    return originalUpdate(message);
+  };
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [pendant, mst], monsters: [blueEyes()], opponentMonsters: [],
+      traps: [], extra: [],
+    }, 0, seeded('20261124', '113', '127', '131') as any);
+    assert.equal(stage, 2, 'both Equip Spell activation and MST destruction must resolve');
+    const monster = duel.players[0].m.find(card => card?.def.name === 'Blue-Eyes White Dragon');
+    assert.ok(monster);
+    assert.equal(monster.uid, blueEyesUid, 'the equipped monster must keep its UID after the Equip Spell leaves');
+    assert.equal(monster.targetedCards, undefined, 'the persistent target relation must be cleared after destruction');
+    assert.equal(duel.players[0].gy.some(card => card.def.name === 'Black Pendant'), true);
+    assert.ok(wire.includes('CARD_TARGET') && wire.includes('EQUIP') && wire.includes('MOVE'),
+      'the core must send target, equip, and move transitions; saw ' + wire.join(', '));
+    assert.ok(audit.snapshots >= 4, 'expected multiple authoritative projection snapshots; got ' + audit.snapshots);
+    assert.ok(audit.uidMoveChecks > 0, 'at least one public-zone MOVE must preserve the original Card UID');
+    assert.ok(audit.equipRelationsSeen > 0, 'the audit must observe a live Equip UID relation');
+    assert.ok(audit.targetRelationsSeen > 0, 'the audit must observe a live target UID relation');
+    assert.deepEqual(rejected, [], 'all live target/equip responses must be accepted');
+  } finally { duel.stop(); }
+});
