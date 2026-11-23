@@ -252,7 +252,9 @@ test('the pinned OCGCore orders simultaneous Sangan and Witch triggers with forc
     if (prompt.t === 'yesno') return true;
     throw new Error('Unexpected prompt ' + prompt.t);
   }, event => {
-    if (event.t === 'activate') triggerOrder.push({ card: event.card.def.name, link: event.link });
+    if (event.t === 'activate' && ['Sangan', 'Witch of the Black Forest'].includes(event.card.def.name)) {
+      triggerOrder.push({ card: event.card.def.name, link: event.link });
+    }
   }, 8000, 0, 0);
   const trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
@@ -275,8 +277,8 @@ test('the pinned OCGCore orders simultaneous Sangan and Witch triggers with forc
     assert.equal(triggerOrder.length, 2, 'both simultaneous triggers must activate as real chain links');
     assert.deepEqual(triggerOrder.map(item => item.card).sort(), ['Sangan', 'Witch of the Black Forest'].sort());
     assert.deepEqual(triggerOrder.map(item => item.link).sort((a, b) => a - b), [1, 2]);
-    assert.equal(trace.timeline.filter(item => item === 'message:CHAINING').length, 2,
-      'both simultaneous trigger effects must become actual chain links');
+    assert.equal(trace.timeline.filter(item => item === 'message:CHAINING').length, 3,
+      'Raigeki plus both simultaneous trigger effects must become actual chain links');
     assert.ok(duel.players[1].gy.some(card => card.def.name === 'Sangan'));
     assert.ok(duel.players[1].gy.some(card => card.def.name === 'Witch of the Black Forest'));
     assert.deepEqual(rejected, [], 'the live OCGCore core must accept both forced SELECT_CHAIN trigger activations');
