@@ -665,4 +665,5 @@ export const PT_BR: Dictionary = {
   "Please try again or return to the main menu.": "Tente novamente ou volte ao menu principal.",
   "This screen could not be opened.": "Não foi possível abrir esta tela.",
   "Chain {n}: effect disabled": "Corrente {n}: efeito desativado",
+  "{card} missed its timing.": "O momento do efeito de {card} foi perdido.",
 };

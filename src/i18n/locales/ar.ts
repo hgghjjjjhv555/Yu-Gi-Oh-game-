@@ -665,4 +665,5 @@ export const AR: Dictionary = {
   "Please try again or return to the main menu.": "يرجى المحاولة مرة أخرى أو العودة إلى القائمة الرئيسية.",
   "This screen could not be opened.": "تعذّر فتح هذه الشاشة.",
   "Chain {n}: effect disabled": "تأثير السلسلة {n} مُعطَّل",
+  "{card} missed its timing.": "فات توقيت تأثير {card}.",
 };

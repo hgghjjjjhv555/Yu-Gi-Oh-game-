@@ -1008,3 +1008,25 @@ test('CONFIRM_EXTRATOP reveals the Extra Deck only to the addressed player', asy
   });
   assert.equal(shown.length, 1, 'the opponent must not see another player\'s private Extra Deck reveal');
 });
+
+
+test('MISSED_EFFECT logs only cards the local player is allowed to know', async () => {
+  const duel = adapter([normalRow]);
+  const own = (duel as any).card(0, 'hand', (duel as any).definition(1504)) as Card;
+  const hiddenOpponent = (duel as any).card(1, 'hand') as Card;
+  duel.players[0].hand.push(own);
+  duel.players[1].hand.push(hiddenOpponent);
+
+  await (duel as any).update({
+    type: OcgMessageType.MISSED_EFFECT, controller: 0, location: OcgLocation.HAND,
+    sequence: 0, position: OcgPosition.FACEDOWN_DEFENSE, code: 1504,
+  });
+  assert.ok(duel.logLines.some(line => line.includes('Earthbound Spirit') && line.includes('missed its timing')));
+
+  const before = duel.logLines.length;
+  await (duel as any).update({
+    type: OcgMessageType.MISSED_EFFECT, controller: 1, location: OcgLocation.HAND,
+    sequence: 0, position: OcgPosition.FACEDOWN_DEFENSE, code: 1504,
+  });
+  assert.equal(duel.logLines.length, before, 'a hidden opponent card must not be identified by the missed-effect message');
+});

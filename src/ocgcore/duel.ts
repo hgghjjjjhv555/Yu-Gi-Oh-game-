@@ -724,6 +724,17 @@ export class OcgDuel {
         }
         break;
       }
+      case M.MISSED_EFFECT: {
+        // MISSED_EFFECT can refer to a hidden opponent card. Never reveal its code/name unless
+        // the local player owns it, the card is face-up, or this is a full-information spectator.
+        const side = this.side(message.controller);
+        const card = this.lookup(message);
+        if (side === 0 || card?.faceUp || this.revealAll) {
+          const def = card?.def.id ? card.def : this.definition(message.code);
+          this.log(t('{card} missed its timing.', { card: cardName(def) }));
+        }
+        break;
+      }
       case M.CONFIRM_CARDS: case M.CONFIRM_DECKTOP: case M.CONFIRM_EXTRATOP: {
         // Private reveals are shown only to the addressed player. The top of a Main Deck is public
         // for CONFIRM_DECKTOP; the top of an Extra Deck remains private for CONFIRM_EXTRATOP.

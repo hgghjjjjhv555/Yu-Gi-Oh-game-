@@ -665,4 +665,5 @@ export const ID: Dictionary = {
   "Please try again or return to the main menu.": "Silakan coba lagi atau kembali ke menu utama.",
   "This screen could not be opened.": "Layar ini tidak dapat dibuka.",
   "Chain {n}: effect disabled": "Rantai {n}: efek dinonaktifkan",
+  "{card} missed its timing.": "Waktu efek {card} terlewat.",
 };

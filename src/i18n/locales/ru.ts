@@ -665,4 +665,5 @@ export const RU: Dictionary = {
   "Please try again or return to the main menu.": "Повторите попытку или вернитесь в главное меню.",
   "This screen could not be opened.": "Не удалось открыть этот экран.",
   "Chain {n}: effect disabled": "Цепочка {n}: эффект отключён",
+  "{card} missed its timing.": "Момент активации эффекта карты {card} был упущен.",
 };
