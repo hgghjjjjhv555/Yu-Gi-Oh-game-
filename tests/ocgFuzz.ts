@@ -5,7 +5,7 @@
 // prints every prompt, answer and card message.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import createCore from 'ocgcore-wasm';
+import createCore, { OcgMessageType, OcgResponseType } from 'ocgcore-wasm';
 import { OPPONENTS } from '../src/data/decks';
 import type { Bundle } from '../src/ocgcore/data';
 import { OcgDuel, SURRENDER } from '../src/ocgcore/duel';
@@ -69,6 +69,23 @@ function randomHuman(rng: () => number) {
 const failures: string[] = [];
 let turns = 0;
 const endings: Record<string, number> = {};
+const promptTypes: Record<string, number> = {};
+const responseTypes: Record<string, number> = {};
+const rejectedByPrompt: Record<string, number> = {};
+const rejectedByActor: Record<string, number> = {};
+const promptTypesByActor: Record<string, number> = {};
+const responseTypesByActor: Record<string, number> = {};
+const duelMetrics: {
+  index: number; seed: number; human: string; rival: string; prompts: number; responses: number;
+  rejected: number; decisionMs: number; turns: number; winner: number | null; reason: string;
+}[] = [];
+let promptCount = 0;
+let responseCount = 0;
+let rejectedCount = 0;
+let decisionMs = 0;
+const increment = (record: Record<string, number>, key: string) => {
+  record[key] = (record[key] ?? 0) + 1;
+};
 const ONLY = process.env.FUZZ_ONLY === undefined ? undefined : Number(process.env.FUZZ_ONLY);
 for (let i = 0; i < N; i++) {
   if (ONLY !== undefined && i !== ONLY) continue;
@@ -77,11 +94,49 @@ for (let i = 0; i < N; i++) {
   const human = OPPONENTS[Math.floor(rng() * OPPONENTS.length)];
   const rival = rivals[Math.floor(rng() * rivals.length)];
   const log: string[] = [];
+  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, winner: null as number | null, reason: 'unknown' };
   const ask = randomHuman(rng);
   const duel = new OcgDuel([human.deck, rival.deck], ['You', rival.name], p => ask(p), event => {
     if (event.t === 'log') log.push(event.text);
-    if (event.t === 'end') endings[event.reason] = (endings[event.reason] ?? 0) + 1;
+    if (event.t === 'end') {
+      endings[event.reason] = (endings[event.reason] ?? 0) + 1;
+      metrics.winner = event.winner;
+      metrics.reason = event.reason;
+    }
   }, 8000, 0, 0);
+  // Instrument the same OcgDuel answer path used by the live adapter. Count every submitted response,
+  // including retries; onRejected below records which submissions the real core rejected.
+  const internals = duel as unknown as {
+    answer: (message: { player: number; type: number }) => Promise<{ type?: number } | undefined>;
+    side: (player: number) => 0 | 1;
+  };
+  const answer = internals.answer.bind(duel);
+  internals.answer = async message => {
+    const messageType = OcgMessageType[message.type] ?? String(message.type);
+    const actor = internals.side(message.player) === 0 ? 'human' : 'cpu';
+    const started = performance.now();
+    metrics.prompts++;
+    promptCount++;
+    increment(promptTypes, messageType);
+    increment(promptTypesByActor, `${actor}:${messageType}`);
+    try {
+      const response = await answer(message);
+      if (response) {
+        metrics.responses++;
+        responseCount++;
+        const responseType = response.type === undefined
+          ? 'unknown'
+          : OcgResponseType[response.type] ?? String(response.type);
+        increment(responseTypes, responseType);
+        increment(responseTypesByActor, `${actor}:${responseType}`);
+      }
+      return response;
+    } finally {
+      const elapsed = performance.now() - started;
+      metrics.decisionMs += elapsed;
+      decisionMs += elapsed;
+    }
+  };
   if (ONLY !== undefined) {
     // debugging one duel: print every prompt the core sends and the answer given
     const internals = duel as unknown as { answer: (m: unknown) => Promise<unknown> };
@@ -97,15 +152,64 @@ for (let i = 0; i < N; i++) {
       return update(m);
     };
   }
-  duel.onRejected = info => failures.push(`seed ${seed}: ${human.name} vs ${rival.name}: rejected ${info.human ? 'human' : 'CPU'} answer to ${info.prompt} ${JSON.stringify(info.response, (_k, v) => typeof v === 'bigint' ? String(v) : v)}\n    ${log.slice(-14).join('\n    ')}`);
+  duel.onRejected = info => {
+    metrics.rejected++;
+    rejectedCount++;
+    increment(rejectedByPrompt, info.prompt);
+    increment(rejectedByActor, `${info.human ? 'human' : 'cpu'}:${info.prompt}`);
+    failures.push(`seed ${seed}: ${human.name} vs ${rival.name}: rejected ${info.human ? 'human' : 'CPU'} answer to ${info.prompt} ${JSON.stringify(info.response, (_k, v) => typeof v === 'bigint' ? String(v) : v)}\n    ${log.slice(-14).join('\n    ')}`);
+  };
   const coreSeed = [1, 2, 3, 4].map(n => String((seed * 7919 + n) >>> 0)) as [string, string, string, string];
   try {
     await duel.run(core, bundle, undefined, (i % 2) as 0 | 1, { seed: coreSeed, exchange: (_m, _local, answer) => answer() });
     turns += duel.turn;
   } catch (error) {
     failures.push(`seed ${seed}: ${human.name} (random human) vs ${rival.name}: ${(error as Error).message}\n    ${log.slice(-14).join('\n    ')}`);
+  } finally {
+    duelMetrics.push({
+      index: i, seed, human: human.name, rival: rival.name, prompts: metrics.prompts,
+      responses: metrics.responses, rejected: metrics.rejected, decisionMs: Number(metrics.decisionMs.toFixed(3)),
+      turns: duel.turn, winner: metrics.winner, reason: metrics.reason,
+    });
   }
 }
-console.log(`${N} OCGCore duels, avg ${(turns / N).toFixed(1)} turns, endings ${JSON.stringify(endings)}; ${failures.length} problems`);
+const attempted = responseCount;
+const accepted = Math.max(0, attempted - rejectedCount);
+const report = {
+  schema_version: 1,
+  generated_at: new Date().toISOString(),
+  configuration: { duels: N, seed: SEED, opponent_filter: FILTER ?? null, only_duel: ONLY ?? null },
+  summary: {
+    duels_requested: N,
+    duels_completed: duelMetrics.length,
+    duels_with_errors: failures.length,
+    prompts: promptCount,
+    submitted_responses: attempted,
+    rejected_responses: rejectedCount,
+    accepted_responses: accepted,
+    response_acceptance_rate: attempted ? Number((accepted / attempted).toFixed(6)) : null,
+    decision_time_ms_total: Number(decisionMs.toFixed(3)),
+    decision_time_ms_average: promptCount ? Number((decisionMs / promptCount).toFixed(3)) : null,
+    average_turns: duelMetrics.length ? Number((turns / duelMetrics.length).toFixed(3)) : null,
+    endings,
+  },
+  prompt_types: promptTypes,
+  prompt_types_by_actor: promptTypesByActor,
+  response_types: responseTypes,
+  response_types_by_actor: responseTypesByActor,
+  rejected_by_prompt: rejectedByPrompt,
+  rejected_by_actor: rejectedByActor,
+  duels: duelMetrics,
+  failures,
+  limitations: [
+    'This is a seeded OCGCore adapter legality/stability fuzz run against random legal human choices and the current CPU policy, not a strategic CPU win-rate benchmark.',
+    'Acceptance rate is submitted responses minus responses later reported rejected by OCGCore; it does not measure whether a legal choice was strategically good.',
+    'Timing measures local answer-selection code in the CI runner, not Android device performance.',
+  ],
+};
+const fs = await import('node:fs');
+fs.mkdirSync('reports', { recursive: true });
+fs.writeFileSync('reports/ocgcore-fuzz.json', JSON.stringify(report, null, 2) + '\\n');
+console.log(JSON.stringify(report.summary, null, 2));
 for (const failure of failures) console.log(failure);
 if (failures.length) process.exitCode = 1;
