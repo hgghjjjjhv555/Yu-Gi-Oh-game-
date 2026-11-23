@@ -268,3 +268,23 @@ Fuzz سجّل 71 لقطة LP سالبة من Core. هذا ليس فشل مزام
 Artifact: `card-coverage-manifest`، ID `14865798625`.
 
 **ما لا يزال مفتوحاً:** لم يثبت ظهور SORT_CHAIN مستقلاً على OCGCore المثبت؛ السيناريو الحي يستخدم SELECT_CHAIN. كما أن اختبارات Honest وRock/Paper/Scissors تثبت مسارات Damage Step محددة، لا كل Quick Effects أو كل توقيتات الضرر. اختبار Android الفعلي وAPK وOffline مؤجلة.
+
+
+## تحديث المرحلة 59 — Shrink وDamage Step على سكربت الإنتاج
+
+**الاختبار:** `Shrink uses the pinned Project Ignis Damage Step script to reverse a live battle`  
+**Commit الكود:** `b0e1873d2c2c0fb4b4dcc8aa785d4efc002877b4`  
+**CI #145:** [نجاح الاختبارات والبناء والتقارير](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45281273269)
+
+أصبح اختبار Runtime يستخدم Shrink من حزمة Lua الإنتاجية المثبّتة، ويتحقق من علامات Damage Step الفعلية، ثم يتابع الهجوم وبدء Damage Step وظهور SELECT_CHAIN وتفعيل البطاقة والاستهداف وانعكاس نتيجة المعركة. نجح الاختبار على OCGCore WASM؛ ولا يوسع ذلك الادعاء إلى كل Quick Effects أو جميع نوافذ الضرر.
+
+### أدلة CI #145
+
+- Unit: 834/834؛ OCGCore Integration: 68/68.
+- Fuzz: 100/100 مبارزة؛ 70,629 إجابة مقبولة؛ صفر رفض؛ صفر اختلاف ملعب؛ 7,112 فحص UID عبر MOVE واضح بلا اختلاف.
+- CPU benchmark: 50/50 زوجاً صالحاً؛ Hard 80 فوزاً مقابل 20 لـNormal في هذه العينة، وليس حكماً على التفوق العام أو أداء Android.
+- Production build وCard Manifest وMessage Matrix نجحت.
+- جرد الصور: 775 مرجعاً مصدرياً، 3 ملفات محلية مطابقة، ولا توجد Runtime art references صريحة.
+- مصفوفة الرسائل: 94 نوعاً، 20 تحتاج مراجعة وتصنيفاً؛ ليست 20 Bug مثبتة.
+
+راجع [تقرير المرحلة 59](AUDIT_PHASE59_AR.md) للأرقام التفصيلية، وحدود التغطية، وبيانات Artifact. وتبقى `SORT_CHAIN` المستقلة وفجوة الصور واختبارات Android الفعلية ضمن الأعمال المفتوحة.
