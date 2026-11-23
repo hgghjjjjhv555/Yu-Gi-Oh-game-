@@ -4,6 +4,9 @@ import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import createCore, { OcgLocation, OcgMessageType, OcgResponseType } from 'ocgcore-wasm';
 import type { Bundle } from '../../src/ocgcore/data';
+import { cardCatalog } from '../../src/ocgcore/data';
+import { decision } from '../../src/ocgcore/choices';
+import { openDuel } from '../../src/ocgcore/session';
 import { CARDS } from '../../src/ocgcore/catalog';
 
 const readBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
@@ -461,3 +464,105 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
     assert.deepEqual(rejected, [], 'OCGCore must accept the Quick Effect during Damage Step');
   } finally { duel.stop(); }
 });;
+
+
+test('four-link counter-trap chain pays discard and LP costs, negates two activations, and resolves in reverse order', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const pot = id('Pot of Greed');
+  const jammer = id('Magic Jammer');
+  const seven = id('Seven Tools of the Bandit');
+  const solemn = id('Solemn Judgment');
+  const filler = codeFor(blueEyes());
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle, [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
+    [BigInt('20261124'), 151n, 157n, 163n], {
+      hand: [pot], monsters: [], traps: [seven], opponentMonsters: [],
+      opponentHand: [blueEyes()], opponentTraps: [jammer, solemn], extra: [], codeFor,
+    });
+  const messages: any[] = [];
+  const prompts: { player: number; type: string; selected: string }[] = [];
+  let jammerActivated = false;
+  let sevenActivated = false;
+  let solemnActivated = false;
+  const nameForCode = (code: number) => CARDS.find(card => codeFor(card.id) === code)?.name ?? String(code);
+  const chooseNamed = (choices: ReturnType<typeof decision>['choices'], name: string) =>
+    choices.find(choice => choice.label.includes(name));
+
+  try {
+    let chainEnded = false;
+    for (let guard = 0; guard < 80 && !chainEnded; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      if (next.ended) break;
+      chainEnded = next.messages.some(message => message.type === OcgMessageType.CHAIN_END);
+      if (chainEnded) break;
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the live core must either end or provide its next prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+      let selected = '';
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const action = chooseNamed(mapped.choices, 'Pot of Greed');
+        assert.ok(action, 'player 0 must receive a legal Pot of Greed activation');
+        response = action.response;
+        selected = action.label;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const wanted = prompt.player === 0 ? 'Seven Tools of the Bandit'
+          : !jammerActivated ? 'Magic Jammer' : 'Solemn Judgment';
+        const action = chooseNamed(mapped.choices, wanted);
+        if (action) {
+          response = action.response;
+          selected = action.label;
+          if (wanted === 'Magic Jammer') jammerActivated = true;
+          if (wanted === 'Seven Tools of the Bandit') sevenActivated = true;
+          if (wanted === 'Solemn Judgment') solemnActivated = true;
+        } else {
+          const pass = mapped.choices.find(choice => choice.label === 'Pass');
+          assert.ok(pass && !prompt.forced, 'only an optional chain window may be passed; wanted ' + wanted);
+          response = pass.response;
+          selected = pass.label;
+        }
+      } else if (mapped.selection) {
+        const preferred = mapped.selection.labels.findIndex(label => label.includes('Blue-Eyes White Dragon'));
+        const count = Math.max(prompt.min ?? 1, 1);
+        const indices = preferred >= 0 ? [preferred] : Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'the scripted response must satisfy the live selection constraints');
+        response = mapped.selection.response(indices);
+        selected = indices.map(index => mapped.selection!.labels[index]).join(', ');
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'the runtime prompt must have a supported legal response: ' + OcgMessageType[prompt.type]);
+        response = choice.response;
+        selected = choice.label;
+      }
+      prompts.push({ player: prompt.player, type: OcgMessageType[prompt.type] ?? String(prompt.type), selected });
+      session.respond(response);
+    }
+
+    const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
+    const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    const negated = messages.filter(message => message.type === OcgMessageType.CHAIN_NEGATED);
+    const costs = messages.filter(message => message.type === OcgMessageType.PAY_LPCOST);
+    const discardedBlueEyes = messages.some(message => message.type === OcgMessageType.MOVE
+      && message.card === codeFor(blueEyes()) && message.to?.location === OcgLocation.GRAVE);
+    assert.ok(chainEnded, 'the four-link chain must reach CHAIN_END; prompts=' + JSON.stringify(prompts));
+    assert.deepEqual(chaining.map(message => nameForCode(message.code)), [
+      'Pot of Greed', 'Magic Jammer', 'Seven Tools of the Bandit', 'Solemn Judgment',
+    ]);
+    assert.deepEqual(solved.map(message => message.chain_size), [4, 3, 2, 1],
+      'all four links must finish in reverse activation order');
+    assert.deepEqual(negated.map(message => message.chain_size).sort((a: number, b: number) => a - b), [1, 3],
+      'Solemn Judgment must negate Seven Tools, then Magic Jammer must negate Pot of Greed');
+    assert.deepEqual(costs.map(message => message.amount).sort((a: number, b: number) => a - b), [1000, 4000],
+      'Seven Tools must pay 1000 LP and Solemn Judgment must pay half of 8000 LP');
+    assert.ok(discardedBlueEyes, 'Magic Jammer must pay its discard cost by moving Blue-Eyes from hand to Graveyard');
+    assert.ok(jammerActivated && sevenActivated && solemnActivated, 'all three counter-trap response choices must be exercised');
+    assert.deepEqual(prompts.filter(prompt => prompt.type === 'SELECT_CARD').map(prompt => prompt.player), [1],
+      'the discard selection must be requested from Magic Jammer controller');
+    assert.deepEqual(messages.filter(message => message.type === OcgMessageType.CHAIN_END).length, 1);
+  } finally {
+    session.close();
+  }
+});
