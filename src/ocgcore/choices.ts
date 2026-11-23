@@ -17,6 +17,16 @@ export interface Decision {
   announceOptions?: { code: number; score: number }[];
 }
 
+function validUniqueIndices(indices: number[], length: number): boolean {
+  if (!Array.isArray(indices)) return false;
+  const seen = new Set<number>();
+  for (const index of indices) {
+    if (!Number.isInteger(index) || index < 0 || index >= length || seen.has(index)) return false;
+    seen.add(index);
+  }
+  return true;
+}
+
 export function decision(message: OcgMessage, name: (code: number) => string, describe?: (id: bigint) => string | undefined,
   announceOptions: { code: number; score: number }[] = []): Decision {
   const result: Decision = { title: t('Choose an action'), choices: [] };
@@ -55,8 +65,11 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
       result.title = t(tribute ? 'Choose tributes' : 'Choose cards');
       result.selection = {
         labels: message.selects.map(c => name(c.code)),
-        valid: indices => indices.length <= message.max && (message.type === M.SELECT_TRIBUTE
-          ? indices.reduce((sum, i) => sum + message.selects[i].release_param, 0) : indices.length) >= message.min,
+        valid: indices => validUniqueIndices(indices, message.selects.length)
+          && indices.length >= message.min && indices.length <= message.max
+          && (message.type === M.SELECT_TRIBUTE
+            ? indices.reduce((sum, i) => sum + message.selects[i].release_param, 0) >= message.min
+            : true),
         response: indicies => tribute ? { type: R.SELECT_TRIBUTE, indicies } : { type: R.SELECT_CARD, indicies },
       };
       if (message.can_cancel) add(t('Cancel'), { type: tribute ? R.SELECT_TRIBUTE : R.SELECT_CARD, indicies: null }, -10);
@@ -105,7 +118,8 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
         }
       }
       const type = message.type === M.SELECT_PLACE ? R.SELECT_PLACE : R.SELECT_DISFIELD;
-      result.selection = { labels, valid: indices => indices.length === message.count, response: indices => ({ type, places: indices.map(i => places[i]) }) };
+      result.selection = { labels, valid: indices => validUniqueIndices(indices, places.length) && indices.length === message.count,
+        response: indices => ({ type, places: indices.map(i => places[i]) }) };
       break;
     }
     case M.SELECT_SUM: {
@@ -114,7 +128,8 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
       result.selection = {
         labels: message.selects.map(c => `${name(c.code)} · ${amounts(c.amount).join('/')}`),
         valid: indices => {
-          if (indices.length < message.min || (message.max > 0 && indices.length > message.max)) return false;
+          if (!validUniqueIndices(indices, message.selects.length)
+            || indices.length < message.min || (message.max > 0 && indices.length > message.max)) return false;
           const cards = [...message.selects_must, ...indices.map(i => message.selects[i])];
           if (message.select_max) {
             const minimums = cards.map(card => Math.min(...amounts(card.amount)));
@@ -135,7 +150,7 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
       result.title = t('Choose {n} counters', { n: message.count });
       const counters = message.cards.flatMap((card, index) => Array.from({ length: card.count }, (_, n) => ({ index, label: `${name(card.code)} · ${t('counter {n}', { n: n + 1 })}` })));
       result.selection = {
-        labels: counters.map(c => c.label), valid: indices => indices.length === message.count,
+        labels: counters.map(c => c.label), valid: indices => validUniqueIndices(indices, counters.length) && indices.length === message.count,
         response: indices => {
           const counts = message.cards.map(() => 0);
           for (const index of indices) counts[counters[index].index]++;
@@ -147,7 +162,7 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
     case M.SORT_CARD: case M.SORT_CHAIN:
       result.title = t('Choose the order');
       result.selection = { labels: message.cards.map(c => name(c.code)), ordered: true,
-        valid: order => order.length === message.cards.length,
+        valid: order => order.length === message.cards.length && validUniqueIndices(order, message.cards.length),
         response: order => sortResponse(message.cards.map((_, index) => order.indexOf(index))) };
       break;
     case M.ANNOUNCE_NUMBER:
@@ -160,14 +175,16 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
       const attributes = ocgAttributeParse(message.available);
       result.title = t('Declare attributes');
       result.selection = { labels: attributes.map(value => t(({ 1: 'Earth', 2: 'Water', 4: 'Fire', 8: 'Wind', 16: 'Light', 32: 'Dark', 64: 'Divine' })[value] ?? String(value))),
-        valid: indices => indices.length === message.count, response: indices => ({ type: R.ANNOUNCE_ATTRIB, attributes: indices.map(i => attributes[i]) }) };
+        valid: indices => validUniqueIndices(indices, attributes.length) && indices.length === message.count,
+        response: indices => ({ type: R.ANNOUNCE_ATTRIB, attributes: indices.map(i => attributes[i]) }) };
       break;
     }
     case M.ANNOUNCE_RACE: {
       const races = ocgRaceParse(message.available);
       result.title = t('Declare monster types');
       result.selection = { labels: races.map(value => t(ocgRaceName(Number(value)))),
-        valid: indices => indices.length === message.count, response: indices => ({ type: R.ANNOUNCE_RACE, races: indices.map(i => races[i]) }) };
+        valid: indices => validUniqueIndices(indices, races.length) && indices.length === message.count,
+        response: indices => ({ type: R.ANNOUNCE_RACE, races: indices.map(i => races[i]) }) };
       break;
     }
     case M.ANNOUNCE_CARD:
