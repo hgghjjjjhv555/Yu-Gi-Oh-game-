@@ -231,11 +231,12 @@ test('ROCK_PAPER_SCISSORS is reached through Transmission Gear Lua inside the li
   } finally { duel.stop(); }
 });
 
-test('SORT_CHAIN is emitted by simultaneous Sangan and Witch triggers and its ordered response is accepted', { timeout: 20000 }, async () => {
+test('the pinned OCGCore orders simultaneous Sangan and Witch triggers with forced SELECT_CHAIN rather than SORT_CHAIN', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const raigeki = id('Raigeki');
   let activated = false;
   const rejected: string[] = [];
+  const triggerOrder: { card: string; link: number }[] = [];
   const duel = new OcgDuel([deck(id('Mystic Tomato')), deck(id('Mystic Tomato'))], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       if (!activated) {
@@ -250,7 +251,9 @@ test('SORT_CHAIN is emitted by simultaneous Sangan and Witch triggers and its or
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     if (prompt.t === 'yesno') return true;
     throw new Error('Unexpected prompt ' + prompt.t);
-  }, () => {}, 8000, 0, 0);
+  }, event => {
+    if (event.t === 'activate') triggerOrder.push({ card: event.card.def.name, link: event.link });
+  }, 8000, 0, 0);
   const trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
@@ -260,17 +263,23 @@ test('SORT_CHAIN is emitted by simultaneous Sangan and Witch triggers and its or
       opponentMonsters: [id('Sangan'), id('Witch of the Black Forest')],
       traps: [], extra: [],
     }, 0, seeded('20261124', '89', '97', '101') as any);
-    const sortPrompts = trace.prompts.filter(message => message.type === OcgMessageType.SORT_CHAIN);
-    const sortAnswers = trace.answers.filter(answer => answer.prompt === 'SORT_CHAIN');
+    const legacySortPrompts = trace.prompts.filter(message => message.type === OcgMessageType.SORT_CHAIN);
+    const simultaneousPrompt = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
+      && message.forced && message.selects.length === 2);
     assert.ok(activated, 'Raigeki must resolve through the real duel runtime');
-    assert.equal(sortPrompts.length, 1, 'the simultaneous triggers should require one chain-order prompt; got ' + sortPrompts.length + '; timeline=' + trace.timeline.join(',') + '; prompts=' + trace.prompts.map(message => OcgMessageType[message.type] + ':' + JSON.stringify(message, (_key, value) => typeof value === 'bigint' ? String(value) : value)).join(' | ') + '; gy=' + duel.players[1].gy.map(card => card.def.name).join(','));
-    assert.equal(sortPrompts[0].cards.length, 2, 'the core must expose both simultaneous trigger links');
-    assert.equal(sortAnswers.length, 1);
-    assert.equal(sortAnswers[0].response?.type, OcgResponseType.SELECT_PLACE,
-      'the known ocgcore-wasm 0.1.6 wire-format bridge must submit an ordered response');
+    assert.equal(legacySortPrompts.length, 0,
+      'the pinned OCGCore must not be reported as emitting legacy SORT_CHAIN when it uses SELECT_CHAIN');
+    assert.ok(simultaneousPrompt, 'the real core must expose both simultaneous triggers in one forced SELECT_CHAIN prompt');
+    assert.deepEqual(simultaneousPrompt.selects.map((card: any) => card.code).sort((a: number, b: number) => a - b),
+      [26202165, 78010363], 'the live SELECT_CHAIN prompt must contain Sangan and Witch');
+    assert.equal(triggerOrder.length, 2, 'both simultaneous triggers must activate as real chain links');
+    assert.deepEqual(triggerOrder.map(item => item.card).sort(), ['Sangan', 'Witch of the Black Forest'].sort());
+    assert.deepEqual(triggerOrder.map(item => item.link).sort((a, b) => a - b), [1, 2]);
     assert.equal(trace.timeline.filter(item => item === 'message:CHAINING').length, 2,
-      'both ordered trigger effects must become actual chain links');
-    assert.deepEqual(rejected, [], 'the live OCGCore core must accept the SORT_CHAIN order');
+      'both simultaneous trigger effects must become actual chain links');
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Sangan'));
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Witch of the Black Forest'));
+    assert.deepEqual(rejected, [], 'the live OCGCore core must accept both forced SELECT_CHAIN trigger activations');
   } finally { duel.stop(); }
 });
 
@@ -325,7 +334,7 @@ test('three-link chain pays discard and LP costs, negates the middle activation,
     assert.equal(duel.players[1].hand.length, 0, 'Magic Jammer must discard the one fixture card from the opponent hand as its activation cost');
     assert.ok(duel.players[1].gy.some(card => card.def.name === 'Magic Jammer'));
     assert.ok(duel.players[0].gy.some(card => card.def.name === 'Seven Tools of the Bandit'));
-    assert.equal(duel.players[0].hand.length, 2, 'Pot of Greed must draw two cards after the middle activation is negated');
+    assert.equal(duel.players[0].hand.length, 3, 'the one initial turn draw plus Pot of Greed must produce three cards after resolution');
     assert.deepEqual(rejected, [], 'OCGCore must accept the three-link chain and both activation costs');
   } finally { duel.stop(); }
 });
