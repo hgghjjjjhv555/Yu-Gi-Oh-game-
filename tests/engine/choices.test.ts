@@ -183,7 +183,7 @@ test('ANNOUNCE_RACE accepts only distinct races present in the available mask', 
   const message = {
     type: OcgMessageType.ANNOUNCE_RACE,
     player: 0,
-    available: 3,
+    available: 3n,
     count: 1,
   } as Parameters<typeof decision>[0];
   const prompt = decision(message, code => String(code));
