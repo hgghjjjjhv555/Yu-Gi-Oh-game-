@@ -30,7 +30,7 @@ function adapter(rows: DatabaseRow[] = [tokenRow]) {
     nextId: 1, ids: new Map<number, Card>(), cardCodes: new WeakMap<Card, number>(), pendingSetShuffles: new Map<number, unknown>(),
     engineFirst: 0, revealAll: false,
     players: [player(0), player(1)],
-    chain: new Map<number, Card>(), disabledChainLinks: new Set<number>(), chainTargets: [], logLines: [], emit: async () => {}, stopped: false,
+    chain: new Map<number, Card>(), disabledChainLinks: new Set<number>(), negatedChainLinks: new Set<number>(), chainTargets: [], logLines: [], emit: async () => {}, stopped: false,
     destroyed: new Set<number>(), delayedMaterials: new Map<number, Card[]>(), materials: [],
     session: { rows: new Map(rows.map(row => [Number(row.id), row])), moveReason: () => 0 },
   });
@@ -292,12 +292,44 @@ test('CHAIN_END clears transient chain targets and emits a visual clear event', 
   const emitted: any[] = [];
   duel.chainTargets = [target.uid];
   (duel as any).disabledChainLinks.add(1);
+  (duel as any).negatedChainLinks.add(2);
   (duel as any).emit = async (event: any) => { emitted.push(event); };
   await (duel as any).update({ type: OcgMessageType.CHAIN_END });
   assert.deepEqual(duel.chainTargets, []);
   assert.deepEqual([...(duel as any).disabledChainLinks], [], 'CHAIN_END must clear disabled-link state');
+  assert.deepEqual([...(duel as any).negatedChainLinks], [], 'CHAIN_END must clear activation-negated-link state');
   assert.equal(emitted.at(-1).t, 'chainTargets');
   assert.deepEqual(emitted.at(-1).cards, []);
+});
+
+
+test('CHAIN_NEGATED is retained until CHAIN_SOLVED and emits exactly one final result', async () => {
+  const duel = adapter([normalRow]);
+  const first = (duel as any).card(0, 'mzone', (duel as any).definition(1504)) as Card;
+  const second = (duel as any).card(1, 'szone', (duel as any).definition(1504)) as Card;
+  const emitted: any[] = [];
+  (duel as any).chain.set(1, first);
+  (duel as any).chain.set(2, second);
+  (duel as any).emit = async (event: any) => { emitted.push(event); };
+
+  await (duel as any).update({ type: OcgMessageType.CHAIN_SOLVING, chain_size: 2 });
+  await (duel as any).update({ type: OcgMessageType.CHAIN_NEGATED, chain_size: 1 });
+  assert.equal((duel as any).solving, second,
+    'the counter-effect link remains the active resolving link when it negates an earlier link');
+  assert.equal(emitted.filter(event => event.t === 'resolve').length, 0,
+    'CHAIN_NEGATED is an early marker, not the negated link completion event');
+  assert.deepEqual([...(duel as any).negatedChainLinks], [1]);
+
+  await (duel as any).update({ type: OcgMessageType.CHAIN_SOLVED, chain_size: 2 });
+  await (duel as any).update({ type: OcgMessageType.CHAIN_SOLVING, chain_size: 1 });
+  await (duel as any).update({ type: OcgMessageType.CHAIN_SOLVED, chain_size: 1 });
+
+  const results = emitted.filter(event => event.t === 'resolve');
+  assert.deepEqual(results.map(event => [event.card.uid, event.link, event.negated, event.disabled]), [
+    [second.uid, 2, false, false],
+    [first.uid, 1, true, false],
+  ]);
+  assert.deepEqual([...(duel as any).negatedChainLinks], [], 'the negation marker is consumed exactly once');
 });
 
 test('BE_CHAIN_TARGET is a marker and does not fabricate or alter target relations', async () => {

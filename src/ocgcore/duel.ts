@@ -97,6 +97,8 @@ export class OcgDuel {
   private chain = new Map<number, Card>();
   /** Chain links disabled while resolving (distinct from activation-negated links). */
   private disabledChainLinks = new Set<number>();
+  /** Activation-negated links are marked before their later CHAIN_SOLVED completion message. */
+  private negatedChainLinks = new Set<number>();
   private session?: ReturnType<typeof openDuel>;
   private engineFirst: Side = 0;
   private stopped = false;
@@ -668,17 +670,23 @@ export class OcgDuel {
         // The effect was disabled after activation; this is not the same as negating its activation.
         this.disabledChainLinks.add(message.chain_size);
         break;
-      case M.CHAIN_SOLVED: case M.CHAIN_NEGATED: {
+      case M.CHAIN_NEGATED:
+        // OCGCore emits this as an early marker while a counter-effect is resolving.
+        // The negated link itself still receives CHAIN_SOLVED later; emit one final UI result there.
+        this.negatedChainLinks.add(message.chain_size);
+        break;
+      case M.CHAIN_SOLVED: {
         this.solving = undefined;
         const card = this.chain.get(message.chain_size);
-        const disabled = this.disabledChainLinks.delete(message.chain_size) && message.type === M.CHAIN_SOLVED;
-        if (card) event = { t: 'resolve', card, link: message.chain_size,
-          negated: message.type === M.CHAIN_NEGATED, disabled };
+        const negated = this.negatedChainLinks.delete(message.chain_size);
+        const disabled = this.disabledChainLinks.delete(message.chain_size) && !negated;
+        if (card) event = { t: 'resolve', card, link: message.chain_size, negated, disabled };
         break;
       }
       case M.CHAIN_END: {
         this.chain.clear();
         this.disabledChainLinks.clear();
+        this.negatedChainLinks.clear();
         this.solving = undefined;
         this.cpuEffect = undefined;
         if (this.chainTargets.length) event = { t: 'chainTargets', cards: [] };

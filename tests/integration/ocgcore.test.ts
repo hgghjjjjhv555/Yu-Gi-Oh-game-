@@ -788,6 +788,8 @@ test('CPU negates a Spell activation with Solemn Judgment, distinct from disabli
       ['Solemn Judgment', 2, false, false],
       ['Pot of Greed', 1, true, false],
     ], 'the counter trap resolves first and the original Spell activation is negated');
+    assert.deepEqual(chainWire.filter(event => event.type === 'CHAIN_SOLVING').map(event => event.chain_size), [2, 1]);
+    assert.deepEqual(chainWire.filter(event => event.type === 'CHAIN_SOLVED').map(event => event.chain_size), [2, 1]);
     assert.deepEqual(chainWire.filter(event => event.type === 'CHAIN_NEGATED').map(event => event.chain_size), [1]);
     assert.deepEqual(chainWire.filter(event => event.type === 'CHAIN_DISABLED'), [],
       'an activation-negated link must not be reported as a disabled effect');
