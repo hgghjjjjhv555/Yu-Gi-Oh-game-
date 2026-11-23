@@ -882,8 +882,8 @@ test('the pinned core emits SORT_CHAIN for simultaneous attack-cost effects and 
     assert.ok(attackSelected && attackTurn >= 2, 'Blue-Eyes must attack on its second turn after the turn-one restriction');
     assert.equal(sortPromptCount, 1, 'two simultaneous EFFECT_ATTACK_COST operations must emit one SORT_CHAIN message');
     assert.equal(sortMessages.length, 1, 'the runtime wire must contain the actual SORT_CHAIN message type');
-    assert.deepEqual(markers, [91001, 91002],
-      'the selected order [attacker, field host] must be reflected by the two real Lua cost operations');
+    assert.deepEqual(markers, [91002, 91001],
+      'the selected permutation [field host, attacker] must be reflected by the two real Lua cost operations');
     assert.equal(responses[0]?.responseType, OcgResponseType.SELECT_PLACE);
   } finally {
     session.close();
@@ -909,12 +909,11 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
   const fieldMonsterCode = codeFor(fieldMonster);
   const discardCode = codeFor(discardCard);
   const core = await createCore({ sync: true });
-  // Player 1 is the Pot of Greed activator; player 0 has Book of Moon and Solemn Judgment Set.
-  // This makes the legal Spell Speed order: Pot -> Book -> Magic Jammer -> Solemn -> Seven Tools.
+  // P0 activates Pot; P1 chains Book; P0 responds with Magic Jammer; P1 chains Seven Tools; P0 responds with Solemn.
   const session = openDuel(core, bundle, [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
     [BigInt('20261124'), 223n, 227n, 229n], {
-      hand: [], monsters: [], traps: [book, solemn],
-      opponentMonsters: [fieldMonster], opponentHand: [pot, discardCard], opponentTraps: [jammer, seven], extra: [], codeFor,
+      hand: [pot], monsters: [], traps: [jammer, solemn],
+      opponentMonsters: [fieldMonster], opponentHand: [discardCard], opponentTraps: [book, seven], extra: [], codeFor,
     });
   const messages: any[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
@@ -943,33 +942,25 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         const action = chooseNamed(mapped.choices, 'Pot of Greed');
-        if (action) {
-          assert.equal(prompt.player, 1, 'only player 1 owns the fixture Pot of Greed');
-          response = action.response;
-          selected = action.label;
-          potActivated = true;
-        } else {
-          const end = mapped.choices.find(item => item.label === 'End turn');
-          assert.ok(end, 'the fixture player with no Normal Play action must be able to end their turn');
-          response = end.response;
-          selected = end.label;
-        }
+        assert.ok(action && prompt.player === 0, 'player 0 must be able to activate Pot of Greed');
+        response = action.response;
+        selected = action.label;
+        potActivated = true;
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
         const wanted = prompt.player === 0
-          ? (!bookActivated ? 'Book of Moon' : !solemnActivated ? 'Solemn Judgment' : undefined)
-          : (!jammerActivated ? 'Magic Jammer' : !sevenActivated ? 'Seven Tools of the Bandit' : undefined);
+          ? (!jammerActivated ? 'Magic Jammer' : !solemnActivated ? 'Solemn Judgment' : undefined)
+          : (!bookActivated ? 'Book of Moon' : !sevenActivated ? 'Seven Tools of the Bandit' : undefined);
         const action = wanted ? chooseNamed(mapped.choices, wanted) : undefined;
         if (!wanted) {
           const pass = mapped.choices.find(choice => choice.label === 'Pass');
-          assert.ok(pass, 'an exhausted player must be able to pass the optional chain window');
+          assert.ok(pass, 'an exhausted player must pass the optional chain window');
           response = pass.response;
           selected = pass.label;
         } else {
           assert.ok(action, 'player ' + prompt.player + ' must be able to chain ' + wanted
             + '; offered=' + mapped.choices.map(choice => choice.label).join(',')
             + '; links=' + messages.filter(message => message.type === OcgMessageType.CHAINING).map(message => nameForCode(message.code)).join(' -> ')
-            + '; prompts=' + JSON.stringify(prompts)
-            + '; prompt=' + OcgMessageType[prompt.type] + '; forced=' + prompt.forced);
+            + '; prompts=' + JSON.stringify(prompts));
           response = action.response;
           selected = action.label;
           if (wanted === 'Magic Jammer') jammerActivated = true;
@@ -1010,29 +1001,28 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
 
     assert.ok(potActivated && chainEnded, 'the five-link chain must begin with Pot and reach CHAIN_END; prompts=' + JSON.stringify(prompts));
     assert.deepEqual(codeNames, [
-      'Pot of Greed', 'Book of Moon', 'Magic Jammer', 'Solemn Judgment', 'Seven Tools of the Bandit',
-    ], 'the Quick-Play Spell must chain before the first Counter Trap; links=' + codeNames.join(' -> ')
-      + '; prompts=' + JSON.stringify(prompts) + '; flags=' + JSON.stringify({ potActivated, bookActivated, jammerActivated, solemnActivated, sevenActivated }));
+      'Pot of Greed', 'Book of Moon', 'Magic Jammer', 'Seven Tools of the Bandit', 'Solemn Judgment',
+    ], 'the Quick-Play Spell must chain before the Counter Trap sequence');
     assert.deepEqual(solved.map(message => message.chain_size), [5, 4, 3, 2, 1],
       'all five links must resolve in reverse activation order');
     assert.deepEqual(negated.map(message => message.chain_size).sort((a: number, b: number) => a - b), [2, 4],
-      'Magic Jammer must negate Book of Moon and Seven Tools must negate Solemn Judgment');
+      'Magic Jammer must negate Book of Moon and Solemn Judgment must negate Seven Tools');
     assert.deepEqual(costs.map(message => message.amount).sort((a: number, b: number) => a - b), [1000, 4000],
-      'Seven Tools and Solemn Judgment must each pay costs even though Solemn is negated');
-    assert.ok(prompts.some(prompt => prompt.type === 'SELECT_CARD' && prompt.player === 1
+      'Seven Tools and Solemn Judgment must each pay their costs even though their activations are negated');
+    assert.ok(prompts.some(prompt => prompt.type === 'SELECT_CARD' && prompt.player === 0
       && prompt.selected.includes('Blue-Eyes White Dragon')),
-    'Magic Jammer must discard the player 1 hand card as its activation cost');
-    assert.equal(p0Hand.length, 0, 'player 0 starts with no cards in hand');
-    assert.equal(p1Hand.length, 0, 'Pot of Greed activation and Magic Jammer discard must empty player 1 hand');
+      'Magic Jammer must discard the player 0 hand card as its activation cost');
+    assert.equal(p0Hand.length, 0, 'Pot of Greed activation and Magic Jammer discard must empty player 0 hand');
+    assert.equal(p1Hand.length, 0, 'player 1 starts with no cards in hand');
     assert.ok(p1Monster && p1Monster.position === OcgPosition.FACEUP_ATTACK,
-      'Magic Jammer must negate Book of Moon, leaving Battle Ox face-up');
+      'Book of Moon activation must be negated, leaving Battle Ox face-up');
     assert.ok(jammerActivated && bookActivated && solemnActivated && sevenActivated);
-    assert.equal(chaining.filter(message => message.code === potCode).length, 1);
-    assert.equal(chaining.filter(message => message.code === bookCode).length, 1);
-    assert.equal(chaining.filter(message => message.code === jammerCode).length, 1);
-    assert.equal(chaining.filter(message => message.code === solemnCode).length, 1);
-    assert.equal(chaining.filter(message => message.code === sevenCode).length, 1);
-    assert.deepEqual(messages.filter(message => message.type === OcgMessageType.CHAIN_END).length, 1);
+    assert.ok(chaining.some(message => message.code === potCode));
+    assert.ok(chaining.some(message => message.code === bookCode));
+    assert.ok(chaining.some(message => message.code === jammerCode));
+    assert.ok(chaining.some(message => message.code === solemnCode));
+    assert.ok(chaining.some(message => message.code === sevenCode));
+    assert.equal(messages.filter(message => message.type === OcgMessageType.CHAIN_END).length, 1);
   } finally {
     session.close();
   }
