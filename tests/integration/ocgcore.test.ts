@@ -604,7 +604,7 @@ test('a chain link disabled during resolution is distinct from an activation neg
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
   const core = await createCore({ sync: true });
-  const humanDeck = { main: [...Array(19).fill(id('Blue-Eyes White Dragon')), id('Elemental HERO Neos')], extra: [] };
+  const humanDeck = { main: [...Array(19).fill(id('Blue-Eyes White Dragon')), id('Elemental HERO Wildheart')], extra: [] };
   const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
   let summoned = false;
   const activations: string[] = [];
@@ -622,7 +622,7 @@ test('a chain link disabled during resolution is distinct from an activation neg
       return prompt.actions.find(action => action.a === 'act' && action.card.def.name === 'Elemental HERO Stratos') ?? null;
     }
     if (prompt.t === 'option') return 0;
-    if (prompt.t === 'select') return prompt.cards.filter(card => card.def.name === 'Elemental HERO Neos').slice(0, Math.max(1, prompt.min));
+    if (prompt.t === 'select') return prompt.cards.filter(card => card.def.name === 'Elemental HERO Wildheart').slice(0, Math.max(1, prompt.min));
     if (prompt.t === 'position') return 'atk';
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     if (prompt.t === 'yesno') return true;
