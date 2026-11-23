@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
-import createCore, { OcgLocation, OcgMessageType, OcgResponseType } from 'ocgcore-wasm';
+import createCore, { OcgLocation, OcgMessageType, OcgPosition, OcgResponseType } from 'ocgcore-wasm';
 import type { Bundle } from '../../src/ocgcore/data';
 import { cardCatalog } from '../../src/ocgcore/data';
 import { decision } from '../../src/ocgcore/choices';
@@ -23,14 +23,15 @@ const seeded = (a: string, b: string, c: string, d: string) => ({
 });
 
 function observe(duel: object) {
-  const trace: { timeline: string[]; prompts: any[]; answers: { prompt: string; response: any }[] } = {
-    timeline: [], prompts: [], answers: [],
+  const trace: { timeline: string[]; prompts: any[]; answers: { prompt: string; response: any }[]; messages: any[] } = {
+    timeline: [], prompts: [], answers: [], messages: [],
   };
   const internals = duel as any;
   const originalUpdate = internals.update.bind(duel);
   internals.update = async (message: any) => {
     const name = OcgMessageType[message.type] ?? String(message.type);
     trace.timeline.push('message:' + name);
+    trace.messages.push(message);
     return originalUpdate(message);
   };
   const originalAnswer = internals.answer.bind(duel);
@@ -748,5 +749,375 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
     assert.ok(duel.players[0].gy.some(card => card.def.name === 'Shrink'),
       'the activated Quick-Play Spell must leave the field for the Graveyard');
     assert.deepEqual(rejected, [], 'OCGCore must accept the Damage Step activation and target response');
+  } finally { duel.stop(); }
+});
+
+
+test('the pinned core emits SORT_CHAIN for simultaneous attack-cost effects and accepts its ordered response', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyes = id('Blue-Eyes White Dragon');
+  const fieldCostHost = id('Battle Ox');
+  const defender = id('Gene-Warped Warwolf');
+  const blueCode = codeFor(blueEyes);
+  const hostCode = codeFor(fieldCostHost);
+  const defenderCode = codeFor(defender);
+
+  bundle.scripts['c' + blueCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_SINGLE)',
+    '  e:SetCode(EFFECT_ATTACK_COST)',
+    '  e:SetOperation(function(e,tp) Duel.Hint(HINT_MESSAGE,tp,91001) end)',
+    '  c:RegisterEffect(e)',
+    'end',
+  ].join('\n');
+  bundle.scripts['c' + hostCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_FIELD)',
+    '  e:SetCode(EFFECT_ATTACK_COST)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetProperty(EFFECT_FLAG_PLAYER_TARGET)',
+    '  e:SetTargetRange(1,0)',
+    '  e:SetOperation(function(e,tp) Duel.Hint(HINT_MESSAGE,tp,91002) end)',
+    '  c:RegisterEffect(e)',
+    'end',
+  ].join('\n');
+
+  const filler = codeFor(id('Mystic Tomato'));
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle, [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
+    [BigInt('20261124'), 197n, 199n, 211n], {
+      hand: [], monsters: [blueEyes, fieldCostHost], opponentMonsters: [defender],
+      traps: [], extra: [], codeFor,
+    });
+  const messages: any[] = [];
+  const responses: any[] = [];
+  const nameForCode = (code: number) => CARDS.find(card => codeFor(card.id) === code)?.name ?? String(code);
+  let sortPromptCount = 0;
+  let attackSelected = false;
+  let sortCards: number[] = [];
+
+  try {
+    for (let guard = 0; guard < 40; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      if (next.ended) break;
+      const prompt = next.prompt;
+      assert.ok(prompt, 'OCGCore must provide a prompt or finish the duel');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+
+      if (prompt.type === OcgMessageType.SELECT_BATTLECMD) {
+        const index = prompt.attacks.findIndex((loc: any) => loc.code === blueCode);
+        assert.ok(index >= 0, 'Blue-Eyes must be offered as a legal attacker');
+        const attack = mapped.choices.find(choice =>
+          choice.response.type === OcgResponseType.SELECT_BATTLECMD && choice.response.index === index);
+        assert.ok(attack, 'the adapter must expose the Blue-Eyes attack command');
+        response = attack.response;
+        attackSelected = true;
+      } else if (prompt.type === OcgMessageType.SORT_CHAIN) {
+        sortPromptCount++;
+        sortCards = prompt.cards.map((card: any) => card.code);
+        assert.deepEqual(new Set(sortCards), new Set([blueCode, hostCode]),
+          'the live SORT_CHAIN prompt must expose the attacker and the independent field-effect handler');
+        assert.ok(mapped.selection, 'SORT_CHAIN must map to an ordered permutation prompt');
+        const order = [1, 0];
+        assert.ok(mapped.selection.valid(order), 'the selected SORT_CHAIN permutation must be legal');
+        response = mapped.selection.response(order);
+        assert.equal(response.type, OcgResponseType.SELECT_PLACE,
+          'the pinned ocgcore-wasm 0.1.6 sortResponse bridge must use its verified wire-compatible response');
+        responses.push({ type: OcgMessageType[prompt.type], order, responseType: response.type });
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        const index = prompt.selects.findIndex((loc: any) => loc.code === defenderCode);
+        if (index >= 0) response = mapped.selection.response([index]);
+        else {
+          const indices = Array.from({ length: Math.max(prompt.min, 1) }, (_value, i) => i);
+          assert.ok(mapped.selection?.valid(indices), 'the fallback selection must satisfy the live prompt');
+          response = mapped.selection.response(indices);
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const pass = mapped.choices.find(choice => choice.label === 'Pass');
+        assert.ok(pass || mapped.choices.length, 'the chain prompt must have a legal answer');
+        response = pass?.response ?? mapped.choices[0].response;
+      } else if (mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, i) => i);
+        assert.ok(mapped.selection.valid(indices), 'the deterministic prompt fallback must be legal');
+        response = mapped.selection.response(indices);
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'the prompt must expose a legal default choice');
+        response = choice.response;
+      }
+      session.respond(response);
+
+      const markers = messages.filter(message => message.type === OcgMessageType.HINT
+        && [91001, 91002].includes(Number(message.hint))).map(message => Number(message.hint));
+      if (sortPromptCount && markers.length === 2) break;
+    }
+
+    const sortMessages = messages.filter(message => message.type === OcgMessageType.SORT_CHAIN);
+    const markers = messages.filter(message => message.type === OcgMessageType.HINT
+      && [91001, 91002].includes(Number(message.hint))).map(message => Number(message.hint));
+    assert.ok(attackSelected, 'the player must declare the configured Blue-Eyes attack');
+    assert.equal(sortPromptCount, 1, 'two simultaneous EFFECT_ATTACK_COST operations must emit one SORT_CHAIN message');
+    assert.equal(sortMessages.length, 1, 'the runtime wire must contain the actual SORT_CHAIN message type');
+    assert.deepEqual(markers, [91001, 91002],
+      'the selected order [attacker, field host] must be reflected by the two real Lua cost operations');
+    assert.equal(responses[0]?.responseType, OcgResponseType.SELECT_PLACE);
+  } finally {
+    session.close();
+  }
+});
+
+test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two activation negations', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const pot = id('Pot of Greed');
+  const book = id('Book of Moon');
+  const jammer = id('Magic Jammer');
+  const solemn = id('Solemn Judgment');
+  const seven = id('Seven Tools of the Bandit');
+  const fieldMonster = id('Battle Ox');
+  const discardCard = blueEyes();
+  const filler = codeFor(id('Mystic Tomato'));
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle, [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
+    [BigInt('20261124'), 223n, 227n, 229n], {
+      hand: [pot, book], monsters: [], traps: [seven],
+      opponentMonsters: [fieldMonster], opponentHand: [discardCard], opponentTraps: [jammer, solemn], extra: [], codeFor,
+    });
+  const messages: any[] = [];
+  const prompts: { player: number; type: string; selected: string }[] = [];
+  let jammerActivated = false;
+  let bookActivated = false;
+  let solemnActivated = false;
+  let sevenActivated = false;
+  const nameForCode = (code: number) => CARDS.find(card => codeFor(card.id) === code)?.name ?? String(code);
+  const chooseNamed = (choices: ReturnType<typeof decision>['choices'], name: string) =>
+    choices.find(choice => choice.label.includes(name));
+
+  try {
+    let chainEnded = false;
+    for (let guard = 0; guard < 100 && !chainEnded; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      if (next.ended) break;
+      chainEnded = next.messages.some(message => message.type === OcgMessageType.CHAIN_END);
+      if (chainEnded) break;
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the real core must finish or request the next input');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+      let selected = '';
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const action = chooseNamed(mapped.choices, 'Pot of Greed');
+        assert.ok(action, 'player 0 must be able to activate Pot of Greed');
+        response = action.response;
+        selected = action.label;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const wanted = prompt.player === 0
+          ? (!bookActivated ? 'Book of Moon' : 'Seven Tools of the Bandit')
+          : (!jammerActivated ? 'Magic Jammer' : 'Solemn Judgment');
+        const action = chooseNamed(mapped.choices, wanted);
+        assert.ok(action, 'player ' + prompt.player + ' must be able to chain ' + wanted
+          + '; offered=' + mapped.choices.map(choice => choice.label).join(','));
+        response = action.response;
+        selected = action.label;
+        if (wanted === 'Magic Jammer') jammerActivated = true;
+        if (wanted === 'Book of Moon') bookActivated = true;
+        if (wanted === 'Solemn Judgment') solemnActivated = true;
+        if (wanted === 'Seven Tools of the Bandit') sevenActivated = true;
+      } else if (mapped.selection) {
+        const wanted = prompt.type === OcgMessageType.SELECT_CARD
+          ? (prompt.selects.some((loc: any) => loc.code === codeFor(book)) ? 'Book of Moon' : 'Blue-Eyes White Dragon')
+          : undefined;
+        const index = wanted ? mapped.selection.labels.findIndex(label => label.includes(wanted)) : -1;
+        const indices = index >= 0 ? [index]
+          : Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, i) => i);
+        assert.ok(mapped.selection.valid(indices), 'the selected cards must satisfy the live prompt');
+        response = mapped.selection.response(indices);
+        selected = indices.map(i => mapped.selection!.labels[i]).join(', ');
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'a legal prompt response must be present');
+        response = choice.response;
+        selected = choice.label;
+      }
+      prompts.push({ player: prompt.player, type: OcgMessageType[prompt.type] ?? String(prompt.type), selected });
+      session.respond(response);
+    }
+
+    const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
+    const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    const negated = messages.filter(message => message.type === OcgMessageType.CHAIN_NEGATED);
+    const costs = messages.filter(message => message.type === OcgMessageType.PAY_LPCOST);
+    const codeNames = chaining.map(message => nameForCode(message.code));
+    const p0Hand = session.cards(0, OcgLocation.HAND);
+    const p1Hand = session.cards(1, OcgLocation.HAND);
+    const p1Monster = session.cards(1, OcgLocation.MZONE)[0];
+
+    assert.ok(chainEnded, 'the five-link chain must reach CHAIN_END; prompts=' + JSON.stringify(prompts));
+    assert.deepEqual(codeNames, [
+      'Pot of Greed', 'Magic Jammer', 'Book of Moon', 'Solemn Judgment', 'Seven Tools of the Bandit',
+    ], 'Quick-Play Spell must chain at CL3 and Seven Tools must answer Solemn at CL5');
+    assert.deepEqual(solved.map(message => message.chain_size), [5, 4, 3, 2, 1],
+      'all five links must resolve in reverse activation order');
+    assert.deepEqual(negated.map(message => message.chain_size).sort((a: number, b: number) => a - b), [1, 4],
+      'Magic Jammer must negate Pot of Greed and Seven Tools must negate Solemn Judgment');
+    assert.deepEqual(costs.map(message => message.amount).sort((a: number, b: number) => a - b), [1000, 4000],
+      'Seven Tools and Solemn Judgment must each pay their costs even though the latter is negated');
+    assert.ok(prompts.some(prompt => prompt.type === 'SELECT_CARD' && prompt.player === 1
+      && prompt.selected.includes('Blue-Eyes White Dragon')),
+    'Magic Jammer must discard the opposing player hand card as its activation cost');
+    assert.ok(p0Hand.every(card => card.code !== codeFor(pot)),
+      'Pot of Greed must leave the hand as it is activated then negated');
+    assert.equal(p1Hand.length, 0, 'the only hand card must be discarded by Magic Jammer');
+    assert.ok(p1Monster && p1Monster.position === OcgPosition.FACEDOWN_DEFENSE,
+      'Book of Moon must resolve after Solemn Judgment activation was negated by Seven Tools');
+    assert.ok(jammerActivated && bookActivated && solemnActivated && sevenActivated);
+    assert.deepEqual(messages.filter(message => message.type === OcgMessageType.CHAIN_END).length, 1);
+  } finally {
+    session.close();
+  }
+});
+
+test('three monster effects triggered by the same destruction are offered together and all form chain links', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const raigeki = id('Raigeki');
+  const triggerNames = ['Sangan', 'Witch of the Black Forest', 'Dandylion'];
+  let activated = false;
+  const triggerOrder: { card: string; link: number }[] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(id('Mystic Tomato')), deck(id('Mystic Tomato'))], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!activated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Raigeki');
+        if (action) { activated = true; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'yesno') return true;
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, event => {
+    if (event.t === 'activate' && triggerNames.includes(event.card.def.name)) {
+      triggerOrder.push({ card: event.card.def.name, link: event.link });
+    }
+  }, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [raigeki], monsters: [],
+      opponentMonsters: [id('Sangan'), id('Witch of the Black Forest'), id('Dandylion')],
+      traps: [], extra: [],
+    }, 0, seeded('20261124', '233', '239', '241') as any);
+
+    const simultaneous = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
+      && message.forced && message.selects.length === 3);
+    assert.ok(activated, 'Raigeki must resolve on the real core');
+    assert.ok(simultaneous, 'the core must expose all three simultaneous monster triggers in one mandatory SELECT_CHAIN prompt');
+    assert.deepEqual(simultaneous.selects.map((card: any) => card.code).sort((a: number, b: number) => a - b),
+      [26202165, 15341821, 78010363].sort((a, b) => a - b));
+    assert.equal(triggerOrder.length, 3, 'all three monster triggers must become real links');
+    assert.deepEqual(triggerOrder.map(item => item.card).sort(), [...triggerNames].sort());
+    assert.deepEqual(triggerOrder.map(item => item.link).sort((a, b) => a - b), [1, 2, 3]);
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Sangan'));
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Witch of the Black Forest'));
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Dandylion'));
+    assert.equal(duel.players[1].m.filter(card => card?.def.name.includes('Token')).length, 2,
+      'Dandylion must resolve after the simultaneous trigger chain and summon two Fluff Tokens');
+    assert.equal(trace.timeline.filter(item => item === 'message:CHAINING').length, 4,
+      'Raigeki plus three simultaneous triggers must become four real chain links');
+    assert.deepEqual(rejected, [], 'OCGCore must accept all simultaneous trigger selections');
+  } finally { duel.stop(); }
+});
+
+test('Snatch Steal preserves the equipped monster UID through control transfer and returns it after Equip destruction', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const snatch = id('Snatch Steal');
+  const mst = id('Mystical Space Typhoon');
+  let stage = 0;
+  let stolenUid: number | undefined;
+  let takeoverObserved = false;
+  let returnObserved = false;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (stage === 0) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Snatch Steal');
+        if (action) return action;
+      }
+      if (stage === 2) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Mystical Space Typhoon');
+        if (action) return action;
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select') {
+      if (stage === 0) {
+        const target = prompt.cards.find(card => card.def.name === 'Battle Ox');
+        assert.ok(target, 'Snatch Steal must target the opponent face-up Battle Ox');
+        stolenUid = target.uid;
+        stage = 2;
+        return [target];
+      }
+      if (stage === 2) {
+        const target = prompt.cards.find(card => card.def.name === 'Snatch Steal');
+        assert.ok(target, 'Mystical Space Typhoon must target the equipped Snatch Steal');
+        stage = 4;
+        return [target];
+      }
+      return prompt.cards.slice(0, Math.max(prompt.min, 1));
+    }
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, event => {
+    if (event.t === 'move' && event.card.def.name === 'Battle Ox') {
+      if (event.card.ctrl === 0) takeoverObserved = true;
+      if (event.card.ctrl === 1) returnObserved = true;
+    }
+  }, 8000, 0, 0);
+  const audit = attachProjectionAudit(duel);
+  const wire: string[] = [];
+  const internal = duel as any;
+  const originalUpdate = internal.update.bind(duel);
+  internal.update = async (message: any) => {
+    wire.push(OcgMessageType[message.type] ?? String(message.type));
+    return originalUpdate(message);
+  };
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [snatch, mst], monsters: [], opponentMonsters: [id('Battle Ox')],
+      traps: [], extra: [],
+    }, 0, seeded('20261124', '251', '257', '263') as any);
+
+    const returned = duel.players[1].m.find(card => card?.def.name === 'Battle Ox');
+    assert.equal(stage, 4, 'Snatch Steal and MST must both resolve');
+    assert.ok(takeoverObserved, 'the runtime must move Battle Ox to the Snatch Steal controller');
+    assert.ok(returnObserved, 'destroying Snatch Steal must return Battle Ox to its owner');
+    assert.ok(returned, 'Battle Ox must end at its original controller');
+    assert.equal(returned.uid, stolenUid, 'both control transfers must preserve the same monster UID');
+    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Snatch Steal'));
+    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Mystical Space Typhoon'));
+    assert.ok(audit.snapshots >= 4, 'all control, Equip, and destruction batches must be reconciled');
+    assert.ok(audit.uidMoveChecks >= 2, 'the two MZONE-to-MZONE control transfers must preserve UID identity');
+    assert.ok(audit.equipRelationsSeen > 0, 'the projection audit must observe Snatch Steal attached to Battle Ox');
+    assert.ok(wire.includes('EQUIP') && wire.includes('MOVE'), 'the core must emit Equip and control-transfer messages');
+    assert.deepEqual(rejected, [], 'the core must accept Snatch Steal, target and MST responses');
   } finally { duel.stop(); }
 });
