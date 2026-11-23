@@ -158,14 +158,23 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
   const scriptCode = nameRow ? Number(nameRow.id) : numericPasscode;
   const scriptName = scriptCode ? `c${scriptCode}.lua` : null;
   const script = scriptName ? scripts[scriptName] : undefined;
-  const dependencyCodes = script
+  const numericReferences = script
     ? [...new Set([...script.matchAll(/\b(\d{4,10})\b/g)].map(match => Number(match[1]))
-      .filter(code => code !== scriptCode && rowsById.has(String(code))))].sort((a, b) => a - b)
+      .filter(code => code !== scriptCode && Number.isSafeInteger(code) && code > 0))].sort((a, b) => a - b)
     : [];
+  const knownCardReferences = numericReferences.filter(code => rowsById.has(String(code)));
+  const referencedScriptFiles = numericReferences.filter(code => scriptNames.has(`c${code}.lua`));
   const localImages = getLocalMatches(card, images);
   const arabic = card.passcode && arabicCards
     ? arabicCards[card.passcode] ?? arabicCards[String(numericPasscode).padStart(8, '0')]
     : undefined;
+  const arabicNamePresent = Boolean(arabic?.[0]);
+  const arabicTextPresent = Boolean(arabic?.[1]);
+  const arabicStatus = !arabicCards ? 'translation_file_missing'
+    : arabicNamePresent && arabicTextPresent ? 'name_and_text_present'
+      : arabicNamePresent ? 'name_only'
+        : arabicTextPresent ? 'text_only'
+          : card.passcode ? 'missing_for_passcode' : 'no_passcode';
   const testNameMentioned = testSource.includes(`'${card.name}'`) || testSource.includes(`"${card.name}"`);
   const noDuelData = NO_DUEL_DATA.has(card.id);
   return {
@@ -191,9 +200,9 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
       external_fetch_verified: false,
     },
     arabic: {
-      status: arabicCards ? arabic ? 'name_and_text_present' : card.passcode ? 'missing_for_passcode' : 'no_passcode' : 'translation_file_missing',
-      name_present: Boolean(arabic?.[0]),
-      text_present: Boolean(arabic?.[1]),
+      status: arabicStatus,
+      name_present: arabicNamePresent,
+      text_present: arabicTextPresent,
       source: 'Arab Duelists community translation; not an official Konami translation',
     },
     rules: {
@@ -237,6 +246,7 @@ const summary = {
     'No direct Lua script does not prove a broken card; OCGCore may implement native procedures and effects.',
     'External image resolver configured does not prove that a remote image can currently be fetched.',
     'Local image matching is filename/reference based and requires manual review for art correctness and licensing.',
+    'Lua numeric references are candidate references only; literals also include constants and flags, so they are not a proven dependency graph.',
     'Smoke/fuzz evidence is only as current as the coverage JSON artifacts present when this report is generated.',
     'MODE_GOAT is the current OCGCore mode; catalog presence does not imply Modern format legality or full mechanic support.',
   ],
