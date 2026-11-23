@@ -810,6 +810,9 @@ test('the pinned core emits SORT_CHAIN for simultaneous attack-cost effects and 
         if (message.type === OcgMessageType.NEW_TURN) playerTurns[message.player]++;
       }
       if (next.ended) break;
+      const completedCostHints = messages.filter(message => message.type === OcgMessageType.HINT
+        && [91001, 91002].includes(Number(message.hint)));
+      if (sortPromptCount > 0 && completedCostHints.length === 2) break;
       const prompt = next.prompt;
       assert.ok(prompt, 'OCGCore must provide a prompt or finish the duel');
       const mapped = decision(prompt, nameForCode, session.describe);
@@ -953,19 +956,27 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
         const wanted = prompt.player === 0
-          ? (!bookActivated ? 'Book of Moon' : 'Solemn Judgment')
-          : (!jammerActivated ? 'Magic Jammer' : 'Seven Tools of the Bandit');
-        const action = chooseNamed(mapped.choices, wanted);
-        assert.ok(action, 'player ' + prompt.player + ' must be able to chain ' + wanted
-          + '; offered=' + mapped.choices.map(choice => choice.label).join(',')
-          + '; links=' + messages.filter(message => message.type === OcgMessageType.CHAINING).map(message => nameForCode(message.code)).join(' -> ')
-          + '; prompt=' + OcgMessageType[prompt.type] + '; forced=' + prompt.forced);
-        response = action.response;
-        selected = action.label;
-        if (wanted === 'Magic Jammer') jammerActivated = true;
-        if (wanted === 'Book of Moon') bookActivated = true;
-        if (wanted === 'Solemn Judgment') solemnActivated = true;
-        if (wanted === 'Seven Tools of the Bandit') sevenActivated = true;
+          ? (!bookActivated ? 'Book of Moon' : !solemnActivated ? 'Solemn Judgment' : undefined)
+          : (!jammerActivated ? 'Magic Jammer' : !sevenActivated ? 'Seven Tools of the Bandit' : undefined);
+        const action = wanted ? chooseNamed(mapped.choices, wanted) : undefined;
+        if (!wanted) {
+          const pass = mapped.choices.find(choice => choice.label === 'Pass');
+          assert.ok(pass, 'an exhausted player must be able to pass the optional chain window');
+          response = pass.response;
+          selected = pass.label;
+        } else {
+          assert.ok(action, 'player ' + prompt.player + ' must be able to chain ' + wanted
+            + '; offered=' + mapped.choices.map(choice => choice.label).join(',')
+            + '; links=' + messages.filter(message => message.type === OcgMessageType.CHAINING).map(message => nameForCode(message.code)).join(' -> ')
+            + '; prompts=' + JSON.stringify(prompts)
+            + '; prompt=' + OcgMessageType[prompt.type] + '; forced=' + prompt.forced);
+          response = action.response;
+          selected = action.label;
+          if (wanted === 'Magic Jammer') jammerActivated = true;
+          if (wanted === 'Book of Moon') bookActivated = true;
+          if (wanted === 'Solemn Judgment') solemnActivated = true;
+          if (wanted === 'Seven Tools of the Bandit') sevenActivated = true;
+        }
       } else if (mapped.selection) {
         const targetCode = prompt.type === OcgMessageType.SELECT_CARD
           ? (prompt.selects.some((loc: any) => loc.code === fieldMonsterCode) ? fieldMonsterCode : discardCode)
@@ -1000,7 +1011,8 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
     assert.ok(potActivated && chainEnded, 'the five-link chain must begin with Pot and reach CHAIN_END; prompts=' + JSON.stringify(prompts));
     assert.deepEqual(codeNames, [
       'Pot of Greed', 'Book of Moon', 'Magic Jammer', 'Solemn Judgment', 'Seven Tools of the Bandit',
-    ], 'the Quick-Play Spell must chain before the first Counter Trap');
+    ], 'the Quick-Play Spell must chain before the first Counter Trap; links=' + codeNames.join(' -> ')
+      + '; prompts=' + JSON.stringify(prompts) + '; flags=' + JSON.stringify({ potActivated, bookActivated, jammerActivated, solemnActivated, sevenActivated }));
     assert.deepEqual(solved.map(message => message.chain_size), [5, 4, 3, 2, 1],
       'all five links must resolve in reverse activation order');
     assert.deepEqual(negated.map(message => message.chain_size).sort((a: number, b: number) => a - b), [2, 4],
