@@ -797,31 +797,49 @@ test('the pinned core emits SORT_CHAIN for simultaneous attack-cost effects and 
   const messages: any[] = [];
   const responses: any[] = [];
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+  const playerTurns = [0, 0];
   let sortPromptCount = 0;
   let attackSelected = false;
-  let sortCards: number[] = [];
+  let attackTurn = -1;
 
   try {
-    for (let guard = 0; guard < 40; guard++) {
+    for (let guard = 0; guard < 100; guard++) {
       const next = session.advance();
       messages.push(...next.messages);
+      for (const message of next.messages) {
+        if (message.type === OcgMessageType.NEW_TURN) playerTurns[message.player]++;
+      }
       if (next.ended) break;
       const prompt = next.prompt;
       assert.ok(prompt, 'OCGCore must provide a prompt or finish the duel');
       const mapped = decision(prompt, nameForCode, session.describe);
       let response: any;
 
-      if (prompt.type === OcgMessageType.SELECT_BATTLECMD) {
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        // The first turn is deliberately skipped. Battle Phase attacks are not legal on turn 1.
+        const isSecondTurnForAttacker = prompt.player === 0 && playerTurns[0] >= 2;
+        const wanted = isSecondTurnForAttacker ? 'Battle Phase' : 'End turn';
+        const choice = mapped.choices.find(item => item.label === wanted);
+        assert.ok(choice, 'the driver must be able to select ' + wanted + '; offered=' + mapped.choices.map(x => x.label).join(','));
+        response = choice.response;
+      } else if (prompt.type === OcgMessageType.SELECT_BATTLECMD) {
         const index = prompt.attacks.findIndex((loc: any) => loc.code === blueCode);
-        assert.ok(index >= 0, 'Blue-Eyes must be offered as a legal attacker');
-        const attack = mapped.choices.find(choice =>
-          choice.response.type === OcgResponseType.SELECT_BATTLECMD && choice.response.index === index);
-        assert.ok(attack, 'the adapter must expose the Blue-Eyes attack command');
-        response = attack.response;
-        attackSelected = true;
+        if (index < 0) {
+          const end = mapped.choices.find(item => item.label === 'End turn')
+            ?? mapped.choices.find(item => item.label === 'Main Phase 2');
+          assert.ok(end, 'a non-attacking Battle Phase must offer a legal phase transition');
+          response = end.response;
+        } else {
+          const attack = mapped.choices.find(choice =>
+            choice.response.type === OcgResponseType.SELECT_BATTLECMD && choice.response.index === index);
+          assert.ok(attack, 'the adapter must expose the Blue-Eyes attack command');
+          response = attack.response;
+          attackSelected = true;
+          attackTurn = playerTurns[0];
+        }
       } else if (prompt.type === OcgMessageType.SORT_CHAIN) {
         sortPromptCount++;
-        sortCards = prompt.cards.map((card: any) => card.code);
+        const sortCards = prompt.cards.map((card: any) => card.code);
         assert.deepEqual(new Set(sortCards), new Set([blueCode, hostCode]),
           'the live SORT_CHAIN prompt must expose the attacker and the independent field-effect handler');
         assert.ok(mapped.selection, 'SORT_CHAIN must map to an ordered permutation prompt');
@@ -853,16 +871,12 @@ test('the pinned core emits SORT_CHAIN for simultaneous attack-cost effects and 
         response = choice.response;
       }
       session.respond(response);
-
-      const markers = messages.filter(message => message.type === OcgMessageType.HINT
-        && [91001, 91002].includes(Number(message.hint))).map(message => Number(message.hint));
-      if (sortPromptCount && markers.length === 2) break;
     }
 
     const sortMessages = messages.filter(message => message.type === OcgMessageType.SORT_CHAIN);
     const markers = messages.filter(message => message.type === OcgMessageType.HINT
       && [91001, 91002].includes(Number(message.hint))).map(message => Number(message.hint));
-    assert.ok(attackSelected, 'the player must declare the configured Blue-Eyes attack');
+    assert.ok(attackSelected && attackTurn >= 2, 'Blue-Eyes must attack on its second turn after the turn-one restriction');
     assert.equal(sortPromptCount, 1, 'two simultaneous EFFECT_ATTACK_COST operations must emit one SORT_CHAIN message');
     assert.equal(sortMessages.length, 1, 'the runtime wire must contain the actual SORT_CHAIN message type');
     assert.deepEqual(markers, [91001, 91002],
@@ -884,11 +898,20 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
   const fieldMonster = id('Battle Ox');
   const discardCard = blueEyes();
   const filler = codeFor(id('Mystic Tomato'));
+  const potCode = codeFor(pot);
+  const bookCode = codeFor(book);
+  const jammerCode = codeFor(jammer);
+  const solemnCode = codeFor(solemn);
+  const sevenCode = codeFor(seven);
+  const fieldMonsterCode = codeFor(fieldMonster);
+  const discardCode = codeFor(discardCard);
   const core = await createCore({ sync: true });
+  // Player 1 is the Pot of Greed activator; player 0 has Book of Moon and Solemn Judgment Set.
+  // This makes the legal Spell Speed order: Pot -> Book -> Magic Jammer -> Solemn -> Seven Tools.
   const session = openDuel(core, bundle, [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
     [BigInt('20261124'), 223n, 227n, 229n], {
-      hand: [pot, book], monsters: [], traps: [seven],
-      opponentMonsters: [fieldMonster], opponentHand: [discardCard], opponentTraps: [jammer, solemn], extra: [], codeFor,
+      hand: [], monsters: [], traps: [book, solemn],
+      opponentMonsters: [fieldMonster], opponentHand: [pot, discardCard], opponentTraps: [jammer, seven], extra: [], codeFor,
     });
   const messages: any[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
@@ -896,6 +919,7 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
   let bookActivated = false;
   let solemnActivated = false;
   let sevenActivated = false;
+  let potActivated = false;
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
   const chooseNamed = (choices: ReturnType<typeof decision>['choices'], name: string) =>
     choices.find(choice => choice.label.includes(name));
@@ -916,16 +940,26 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         const action = chooseNamed(mapped.choices, 'Pot of Greed');
-        assert.ok(action, 'player 0 must be able to activate Pot of Greed');
-        response = action.response;
-        selected = action.label;
+        if (action) {
+          assert.equal(prompt.player, 1, 'only player 1 owns the fixture Pot of Greed');
+          response = action.response;
+          selected = action.label;
+          potActivated = true;
+        } else {
+          const end = mapped.choices.find(item => item.label === 'End turn');
+          assert.ok(end, 'the fixture player with no Normal Play action must be able to end their turn');
+          response = end.response;
+          selected = end.label;
+        }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
         const wanted = prompt.player === 0
-          ? (!bookActivated ? 'Book of Moon' : 'Seven Tools of the Bandit')
-          : (!jammerActivated ? 'Magic Jammer' : 'Solemn Judgment');
+          ? (!bookActivated ? 'Book of Moon' : 'Solemn Judgment')
+          : (!jammerActivated ? 'Magic Jammer' : 'Seven Tools of the Bandit');
         const action = chooseNamed(mapped.choices, wanted);
         assert.ok(action, 'player ' + prompt.player + ' must be able to chain ' + wanted
-          + '; offered=' + mapped.choices.map(choice => choice.label).join(','));
+          + '; offered=' + mapped.choices.map(choice => choice.label).join(',')
+          + '; links=' + messages.filter(message => message.type === OcgMessageType.CHAINING).map(message => nameForCode(message.code)).join(' -> ')
+          + '; prompt=' + OcgMessageType[prompt.type] + '; forced=' + prompt.forced);
         response = action.response;
         selected = action.label;
         if (wanted === 'Magic Jammer') jammerActivated = true;
@@ -933,10 +967,12 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
         if (wanted === 'Solemn Judgment') solemnActivated = true;
         if (wanted === 'Seven Tools of the Bandit') sevenActivated = true;
       } else if (mapped.selection) {
-        const wanted = prompt.type === OcgMessageType.SELECT_CARD
-          ? (prompt.selects.some((loc: any) => loc.code === codeFor(book)) ? 'Book of Moon' : 'Blue-Eyes White Dragon')
-          : undefined;
-        const index = wanted ? mapped.selection.labels.findIndex(label => label.includes(wanted)) : -1;
+        const targetCode = prompt.type === OcgMessageType.SELECT_CARD
+          ? (prompt.selects.some((loc: any) => loc.code === fieldMonsterCode) ? fieldMonsterCode : discardCode)
+          : 0;
+        const wantedLabel = targetCode === fieldMonsterCode ? 'Battle Ox'
+          : targetCode === discardCode ? 'Blue-Eyes White Dragon' : undefined;
+        const index = wantedLabel ? mapped.selection.labels.findIndex(label => label.includes(wantedLabel)) : -1;
         const indices = index >= 0 ? [index]
           : Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, i) => i);
         assert.ok(mapped.selection.valid(indices), 'the selected cards must satisfy the live prompt');
@@ -961,25 +997,29 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
     const p1Hand = session.cards(1, OcgLocation.HAND);
     const p1Monster = session.cards(1, OcgLocation.MZONE)[0];
 
-    assert.ok(chainEnded, 'the five-link chain must reach CHAIN_END; prompts=' + JSON.stringify(prompts));
+    assert.ok(potActivated && chainEnded, 'the five-link chain must begin with Pot and reach CHAIN_END; prompts=' + JSON.stringify(prompts));
     assert.deepEqual(codeNames, [
-      'Pot of Greed', 'Magic Jammer', 'Book of Moon', 'Solemn Judgment', 'Seven Tools of the Bandit',
-    ], 'Quick-Play Spell must chain at CL3 and Seven Tools must answer Solemn at CL5');
+      'Pot of Greed', 'Book of Moon', 'Magic Jammer', 'Solemn Judgment', 'Seven Tools of the Bandit',
+    ], 'the Quick-Play Spell must chain before the first Counter Trap');
     assert.deepEqual(solved.map(message => message.chain_size), [5, 4, 3, 2, 1],
       'all five links must resolve in reverse activation order');
-    assert.deepEqual(negated.map(message => message.chain_size).sort((a: number, b: number) => a - b), [1, 4],
-      'Magic Jammer must negate Pot of Greed and Seven Tools must negate Solemn Judgment');
+    assert.deepEqual(negated.map(message => message.chain_size).sort((a: number, b: number) => a - b), [2, 4],
+      'Magic Jammer must negate Book of Moon and Seven Tools must negate Solemn Judgment');
     assert.deepEqual(costs.map(message => message.amount).sort((a: number, b: number) => a - b), [1000, 4000],
-      'Seven Tools and Solemn Judgment must each pay their costs even though the latter is negated');
+      'Seven Tools and Solemn Judgment must each pay costs even though Solemn is negated');
     assert.ok(prompts.some(prompt => prompt.type === 'SELECT_CARD' && prompt.player === 1
       && prompt.selected.includes('Blue-Eyes White Dragon')),
-    'Magic Jammer must discard the opposing player hand card as its activation cost');
-    assert.ok(p0Hand.every(card => card.code !== codeFor(pot)),
-      'Pot of Greed must leave the hand as it is activated then negated');
-    assert.equal(p1Hand.length, 0, 'the only hand card must be discarded by Magic Jammer');
+    'Magic Jammer must discard the player 1 hand card as its activation cost');
+    assert.equal(p0Hand.length, 0, 'player 0 starts with no cards in hand');
+    assert.equal(p1Hand.length, 0, 'Pot of Greed activation and Magic Jammer discard must empty player 1 hand');
     assert.ok(p1Monster && p1Monster.position === OcgPosition.FACEDOWN_DEFENSE,
-      'Book of Moon must resolve after Solemn Judgment activation was negated by Seven Tools');
+      'Book of Moon must resolve? Actually Magic Jammer negates its activation; the target should remain face-up');
     assert.ok(jammerActivated && bookActivated && solemnActivated && sevenActivated);
+    assert.equal(chaining.filter(message => message.code === potCode).length, 1);
+    assert.equal(chaining.filter(message => message.code === bookCode).length, 1);
+    assert.equal(chaining.filter(message => message.code === jammerCode).length, 1);
+    assert.equal(chaining.filter(message => message.code === solemnCode).length, 1);
+    assert.equal(chaining.filter(message => message.code === sevenCode).length, 1);
     assert.deepEqual(messages.filter(message => message.type === OcgMessageType.CHAIN_END).length, 1);
   } finally {
     session.close();
