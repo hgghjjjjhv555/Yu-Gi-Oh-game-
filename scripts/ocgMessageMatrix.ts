@@ -34,7 +34,7 @@ const source = new Map(sourceFiles.map(file => [file, read(path.join('src/ocgcor
 const tests = testFiles.map(file => read(path.join('tests', file))).join('\n');
 const has = (text: string, pattern: RegExp) => pattern.test(text);
 const rows = names.map(name => {
-  const escaped = name.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const casePattern = new RegExp('case\\s+M\\.' + escaped + '\\b');
   const conditionPattern = new RegExp('(?:message|msg)\\.type\\s*(?:===|!==)\\s*M\\.' + escaped + '\\b');
   const promptCase = has(choices, casePattern);
@@ -91,22 +91,22 @@ fs.writeFileSync(path.join(reportsDir, 'ocg-message-matrix.json'), JSON.stringif
 const markdown = [
   '# OCGCore message and prompt matrix',
   '',
-  \`Generated: \${report.generated_at}\`,
+  `Generated: ${report.generated_at}`,
   '',
   '## Summary',
   '',
-  ...Object.entries(summary).map(([key, value]) => \`- \${key}: **\${value}**\`),
+  ...Object.entries(summary).map(([key, value]) => `- ${key}: **${value}**`),
   '',
   '## Message types',
   '',
   '| Message | Adapter status | Prompt case | Update case | Answer branch | Test reference | Review |',
   '|---|---|---:|---:|---:|---:|---:|',
-  ...rows.map(row => \`| \${row.name} | \${row.status} | \${row.prompt_case ? 'yes' : '—'} | \${row.duel_update_case ? 'yes' : '—'} | \${row.duel_answer_branch ? 'yes' : '—'} | \${row.test_reference ? 'yes' : '—'} | \${row.review_required ? 'REVIEW' : '—'} |\`),
+  ...rows.map(row => `| ${row.name} | ${row.status} | ${row.prompt_case ? 'yes' : '—'} | ${row.duel_update_case ? 'yes' : '—'} | ${row.duel_answer_branch ? 'yes' : '—'} | ${row.test_reference ? 'yes' : '—'} | ${row.review_required ? 'REVIEW' : '—'} |`),
   '',
   '## Interpretation',
   '',
-  ...report.limitations.map(item => \`- \${item}\`),
+  ...report.limitations.map(item => `- ${item}`),
   '',
 ].join('\n');
 fs.writeFileSync(path.join(reportsDir, 'ocg-message-matrix.md'), markdown);
-console.log(\`OCGCore message matrix: \${rows.length} message types; \${summary.review_required} require handler review.\`);
+console.log(`OCGCore message matrix: ${rows.length} message types; ${summary.review_required} require handler review.`);
