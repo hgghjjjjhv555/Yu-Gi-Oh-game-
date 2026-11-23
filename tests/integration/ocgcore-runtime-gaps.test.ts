@@ -607,6 +607,7 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
       return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     }
     if (prompt.t === 'chain') {
+      if (!trace.timeline.includes('message:DAMAGE_STEP_START')) return null;
       const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Shrink');
       if (action) {
         shrinkActivated = true;
@@ -635,8 +636,8 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
   const core = await createCore({ sync: true });
   try {
     await duel.run(core, bundle, {
-      hand: [], monsters: [defender], opponentMonsters: [attacker],
-      traps: [], opponentTraps: [shrink], extra: [],
+      hand: [], monsters: [defender], opponentMonsters: [attacker], opponentHand: [shrink],
+      traps: [], opponentTraps: [], extra: [],
     }, 1, seeded('20261124', '167', '173', '179') as any);
 
     const damageStepStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
