@@ -11,6 +11,7 @@ import path from 'node:path';
 import { classifyLuaCoverage } from './cardManifestHelpers';
 import { gunzipSync } from 'node:zlib';
 import { CARDS, NO_DUEL_DATA, copyLimit } from '../src/ocgcore/catalog';
+import { TOKENS } from '../src/data/cards';
 import { OPPONENTS } from '../src/data/decks';
 import { YGO_CATALOG } from '../src/data/ygoCatalog';
 import { cardImagePasscode } from '../src/data/cardImages';
@@ -21,6 +22,7 @@ type CardRecord = {
   name: string;
   passcode: string | null;
   sources: string[];
+  record_type?: 'card' | 'token';
   kind?: string;
   monster_type?: string;
   level?: number;
@@ -116,6 +118,7 @@ function getLocalMatches(card: CardRecord, imageFiles: Map<string, string[]>): s
 
 const cards = new Map<string, CardRecord>();
 const runtimeCards = new Map(CARDS.map(card => [card.id, card]));
+const runtimeTokens = new Map(Object.values(TOKENS).map(token => [token.id, token]));
 const characterDecks = new Map<string, Set<string>>();
 for (const opponent of OPPONENTS) {
   for (const id of [...opponent.deck.main, ...opponent.deck.extra]) {
@@ -129,8 +132,20 @@ for (const raw of YGO_CATALOG) {
   const passcode = cardImagePasscode(id) ?? (raw.passcode ? String(Number(raw.passcode)) : null);
   cards.set(id, {
     id, name: raw.name, passcode, sources: ['ygoCatalog'],
+    record_type: runtimeTokens.has(id) ? 'token' : 'card',
     kind: raw.kind, monster_type: raw.monsterType, level: raw.level, atk: raw.atk, def: raw.def,
     ygo_code: raw.code, source_image_ref: raw.image ?? null,
+  });
+}
+for (const token of Object.values(TOKENS)) {
+  const existing = cards.get(token.id);
+  cards.set(token.id, {
+    ...existing,
+    id: token.id, name: token.name,
+    passcode: cardImagePasscode(token.id) ?? existing?.passcode ?? null,
+    sources: [...new Set([...(existing?.sources ?? []), 'runtimeTokenCatalog'])],
+    record_type: 'token',
+    kind: token.kind, monster_type: token.mtype, level: token.lv, atk: token.atk, def: token.def,
   });
 }
 for (const card of CARDS) {
@@ -140,6 +155,7 @@ for (const card of CARDS) {
     ...existing,
     id: card.id, name: card.name, passcode,
     sources: [...new Set([...(existing?.sources ?? []), 'runtimeCatalog'])],
+    record_type: 'card',
     kind: card.kind, monster_type: card.mtype, level: card.lv, atk: card.atk, def: card.def,
     source_image_ref: existing?.source_image_ref ?? null,
     runtime_art_ref: card.art || null,
@@ -185,6 +201,7 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
     nameOnlyCdbMatch: !row && Boolean(nameRow),
     exactScriptPresent: Boolean(script),
     typeFlags,
+    isToken: Boolean(runtimeToken),
   });
   const numericReferences = script
     ? [...new Set([...script.matchAll(/\b(\d{4,10})\b/g)].map(match => Number(match[1]))
@@ -206,6 +223,7 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
   const testNameMentioned = testSource.includes(`'${card.name}'`) || testSource.includes(`"${card.name}"`);
   const noDuelData = NO_DUEL_DATA.has(card.id);
   const runtimeCard = runtimeCards.get(card.id);
+  const runtimeToken = runtimeTokens.get(card.id);
   const characterNames = [...(characterDecks.get(card.id) ?? [])].sort();
   return {
     ...card,
@@ -243,7 +261,11 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
       source: 'Arab Duelists community translation; not an official Konami translation',
     },
     rules: {
-      no_duel_data: noDuelData,
+      runtime_card_present: Boolean(runtimeCard),
+      runtime_token_present: Boolean(runtimeToken),
+      deck_status: runtimeCard ? noDuelData ? 'excluded_no_duel_data' : 'playable_catalog_card'
+        : runtimeToken ? 'token_only_not_deckable' : 'not_in_runtime_catalog',
+      no_duel_data: runtimeCard ? noDuelData : null,
       runtime_mode: 'MODE_GOAT',
       modern_mechanics_support: 'partial; do not infer full legality from catalog presence',
       current_project_copy_limit: runtimeCard ? copyLimit(runtimeCard) : null,
@@ -265,7 +287,7 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
 const count = (predicate: (card: typeof manifest[number]) => boolean) => manifest.filter(predicate).length;
 const summary = {
   generated_at: new Date().toISOString(),
-  source_counts: { ygo_catalog: YGO_CATALOG.length, runtime_catalog: CARDS.length, unique_ids: manifest.length },
+  source_counts: { ygo_catalog: YGO_CATALOG.length, runtime_catalog: CARDS.length, runtime_token_catalog: runtimeTokens.size, unique_ids: manifest.length },
   ocgcore_bundle: bundle ? {
     status: 'available',
     cdb_rows: rows.length,
@@ -273,11 +295,15 @@ const summary = {
   } : { status: 'not_generated_or_missing', cdb_rows: null, lua_scripts: null },
   cards: {
     with_passcode: count(card => Boolean(card.passcode)),
+    runtime_catalog_cards: count(card => card.rules.runtime_card_present),
+    runtime_token_records: count(card => card.rules.runtime_token_present),
+    source_catalog_only_records: count(card => card.sources.includes('ygoCatalog') && !card.rules.runtime_card_present && !card.rules.runtime_token_present),
     cdb_passcode_match: count(card => card.cdb.status === 'passcode_match'),
     cdb_name_only_match: count(card => card.cdb.status === 'name_match_only'),
     cdb_missing_or_unavailable: count(card => card.cdb.status === 'missing' || card.cdb.status === 'bundle_not_generated'),
     direct_lua_script_present: count(card => card.lua.status === 'script_present'),
     normal_monster_no_script_required: count(card => card.lua.status === 'normal_monster_no_script_required'),
+    token_no_script_required: count(card => card.lua.status === 'token_no_script_required'),
     name_only_lua_candidates_unverified: count(card => card.lua.status === 'name_only_candidate_unverified'),
     cdb_missing_without_exact_script: count(card => card.lua.status === 'cdb_missing'),
     exact_cdb_script_missing_review: count(card => card.lua.status === 'script_missing_review'),
@@ -296,7 +322,8 @@ const summary = {
   limitations: [
     'CDB/Lua status is unavailable until assets/ocgcore/duel.json.gz has been generated by npm run prepare:ocgcore.',
     'Lua scripts are counted as present only when the script passcode matches an exact CDB row; name-only script matches are reported as unverified candidates.',
-    'Normal monsters without effects do not require a per-card Lua script; cards without exact CDB rows remain unresolved.',
+    'Normal monsters without effects and runtime tokens do not require a per-card Lua effect script; cards without exact CDB rows remain unresolved.',
+    'The legacy YGO catalog and runtime duel catalog are different sets; source-only cards are not automatically playable. Tokens are tracked separately from deck cards.',
     'External image resolver configured does not prove that a remote image can currently be fetched.',
     'Source image references (for example legacy .bmp filenames) do not mean those image files are included locally.',
     'Local image matching is filename/reference based; local files include byte sizes and SHA-256 hashes but still require art and licensing review.',
