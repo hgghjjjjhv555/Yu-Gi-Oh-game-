@@ -84,7 +84,6 @@ test('CPU chains Compulsory Evacuation Device to remove a strong threat during a
   const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
   let activated = false;
   const rejected: string[] = [];
-  const events: string[] = [];
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       if (!activated) {
@@ -96,7 +95,7 @@ test('CPU chains Compulsory Evacuation Device to remove a strong threat during a
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     if (prompt.t === 'chain') return null;
     throw new Error(`Unexpected prompt ${prompt.t}`);
-  }, event => { events.push(event.t); }, 8000, 0, 0);
+  }, () => {}, 8000, 0, 0);
   duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
   const previousTrace = process.env.OCGCORE_TRACE;
   process.env.OCGCORE_TRACE = '1';
