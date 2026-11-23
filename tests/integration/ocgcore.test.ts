@@ -491,3 +491,34 @@ test('CPU answers a deck-top sort (Big Eye) without OCGCore rejecting it', { tim
   assert.deepEqual(played, ['Book of Moon', 'Book of Taiyou']);
   assert.deepEqual(rejected, []);
 });
+
+
+test('CPU answers a real Prohibition ANNOUNCE_CARD prompt through OCGCore and Lua', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const core = await createCore({ sync: true });
+  // The CPU knows the opponent's deck composition, but the decision must not depend on the hidden draw order.
+  const humanDeck = { main: Array(20).fill(id('Dark Magician')), extra: [] };
+  const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  let summoned = false;
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!summoned) {
+        const action = prompt.actions.find(item => item.a === 'summon' && item.card.def.name === 'Dark Magician');
+        if (action) { summoned = true; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    throw new Error(`Unexpected prompt ${prompt.t}`);
+  }, () => {}, 8000, 0, 0);
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [id('Dark Magician')], monsters: [], opponentMonsters: [], traps: [],
+      opponentTraps: [id('Prohibition')], extra: [],
+    }, 0, { seed: ['20261123', '1', '2', '3'], exchange: async (_message, _local, answer) => answer() });
+    assert.ok(summoned, 'the human must summon to open the CPU response window');
+    assert.ok(duel.players[1].s.some(card => card?.def.name === 'Prohibition' && card.faceUp),
+      'the CPU must activate Prohibition and complete its card-name announcement');
+  } finally { duel.stop(); }
+});
