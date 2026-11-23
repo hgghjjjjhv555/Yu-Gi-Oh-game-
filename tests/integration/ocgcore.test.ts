@@ -500,19 +500,13 @@ test('CPU answers a real Prohibition ANNOUNCE_CARD prompt through OCGCore and Lu
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
   const core = await createCore({ sync: true });
+  // Prohibition is a Continuous Spell: the CPU must activate it in its own Main Phase, not chain it to a summon.
   // The CPU knows the opponent's deck composition, but the decision must not depend on the hidden draw order.
   const humanDeck = { main: Array(20).fill(id('Battle Ox')), extra: [] };
   const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
-  let summoned = false;
   const rejected: string[] = [];
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
-    if (prompt.t === 'main') {
-      if (!summoned) {
-        const action = prompt.actions.find(item => item.a === 'summon' && item.card.def.name === 'Battle Ox');
-        if (action) { summoned = true; return action; }
-      }
-      return SURRENDER;
-    }
+    if (prompt.t === 'main') return SURRENDER;
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     if (prompt.t === 'chain') return null;
     throw new Error(`Unexpected prompt ${prompt.t}`);
@@ -520,10 +514,8 @@ test('CPU answers a real Prohibition ANNOUNCE_CARD prompt through OCGCore and Lu
   duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
   try {
     await duel.run(core, readBundle(), {
-      hand: [id('Battle Ox')], monsters: [], opponentMonsters: [], traps: [],
-      opponentTraps: [id('Prohibition')], extra: [],
-    }, 0, { seed: ['20261123', '1', '2', '3'], exchange: async (_message, _local, answer) => answer() });
-    assert.ok(summoned, 'the human must summon to open the CPU response window');
+      hand: [], monsters: [], opponentMonsters: [], traps: [id('Prohibition')], extra: [],
+    }, 1, { seed: ['20261123', '1', '2', '3'], exchange: async (_message, _local, answer) => answer() });
     assert.deepEqual(rejected, [], 'the core must accept the CPU announcement without a rejected answer');
     assert.ok(duel.players[1].s.some(card => card?.def.name === 'Prohibition' && card.faceUp),
       'the CPU must activate Prohibition and complete its card-name announcement');
