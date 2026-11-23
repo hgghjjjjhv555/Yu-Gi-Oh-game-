@@ -396,6 +396,13 @@ for (let i = 0; i < N; i++) {
 }
 const attempted = responseCount;
 const accepted = Math.max(0, attempted - rejectedCount);
+const duelsWithOpenChain = duelMetrics.filter(duel => duel.chainSessionsStarted > duel.chainSessionsEnded);
+const openChainSessionsAfterWin = duelsWithOpenChain
+  .filter(duel => duel.completed && duel.winner !== null && duel.messageTail.includes('WIN'))
+  .reduce((total, duel) => total + duel.chainSessionsStarted - duel.chainSessionsEnded, 0);
+const openChainSessionsAfterOtherTermination = duelsWithOpenChain
+  .filter(duel => !(duel.completed && duel.winner !== null && duel.messageTail.includes('WIN')))
+  .reduce((total, duel) => total + duel.chainSessionsStarted - duel.chainSessionsEnded, 0);
 const report = {
   schema_version: 1,
   generated_at: new Date().toISOString(),
@@ -423,10 +430,14 @@ const report = {
     chain_sessions_started: chainSessionsStarted,
     chain_sessions_ended: chainSessionsEnded,
     chain_sessions_without_end_before_duel_finish: chainSessionsStarted - chainSessionsEnded,
-    duels_with_chain_session_without_end: duelMetrics.filter(duel => duel.chainSessionsStarted > duel.chainSessionsEnded).map(duel => ({
+    chain_sessions_without_end_after_terminal_win: openChainSessionsAfterWin,
+    chain_sessions_without_end_after_other_termination: openChainSessionsAfterOtherTermination,
+    duels_with_chain_session_without_end: duelsWithOpenChain.map(duel => ({
       index: duel.index, seed: duel.seed, chain_links: duel.chainLinks,
       chain_sessions_started: duel.chainSessionsStarted, chain_sessions_ended: duel.chainSessionsEnded,
-      completed: duel.completed, reason: duel.reason, message_tail: duel.messageTail,
+      completed: duel.completed, winner: duel.winner, reason: duel.reason,
+      terminal_win_seen: duel.completed && duel.winner !== null && duel.messageTail.includes('WIN'),
+      message_tail: duel.messageTail,
     })),
     accepted_responses: accepted,
     response_acceptance_rate: attempted ? Number((accepted / attempted).toFixed(6)) : null,
@@ -464,6 +475,8 @@ console.log(JSON.stringify(report.summary, null, 2));
 console.log(JSON.stringify({
   chain_event_counts: chainEventCounts,
   chain_size_histogram: chainSizeHistogram,
+  chain_sessions_without_end_after_terminal_win: openChainSessionsAfterWin,
+  chain_sessions_without_end_after_other_termination: openChainSessionsAfterOtherTermination,
   duels_with_chain_session_without_end: report.summary.duels_with_chain_session_without_end.map(duel => ({
     ...duel,
     events: chainEventTrace.filter(event => event.duel === duel.index),
