@@ -113,7 +113,7 @@ export function shouldCpuChainOnOpponentEffect(
 ): boolean {
   if (lastController === side) return false;
   if (card.stype === 'counter' || /negate/i.test(card.text)) return true;
-  const removesThreat = /destroy|banish|return\\b.{0,50}\\b(?:hand|deck)|send\\b.{0,50}\\b(?:graveyard|hand)|take control|change control/i.test(card.text);
+  const removesThreat = /destroy|banish|return\b.{0,50}\b(?:hand|deck)|send\b.{0,50}\b(?:graveyard|hand)|take control|change control/i.test(card.text);
   return removesThreat && strongestOpponentMonster >= 1800;
 }
 
