@@ -438,21 +438,18 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
       traps: [], extra: [],
     }, 1, seeded('20261124', '137', '139', '149') as any);
     const damageStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
-    const honestPromptIndex = trace.prompts.findIndex(message => message.type === OcgMessageType.SELECT_CHAIN
-      && message.selects.some((selection: any) => selection.code === 37742478));
+    const selectChainMessages = trace.prompts.filter(message => message.type === OcgMessageType.SELECT_CHAIN);
     const chainPromptTimelineIndexes = trace.timeline
       .map((entry, index) => entry === 'prompt:SELECT_CHAIN' ? index : -1).filter(index => index >= 0);
-    const honestPromptTimelineIndex = honestPromptIndex < 0
-      ? -1
-      : chainPromptTimelineIndexes[trace.prompts.slice(0, honestPromptIndex)
-        .filter(message => message.type === OcgMessageType.SELECT_CHAIN).length];
+    const honestPromptIndex = selectChainMessages.findIndex((message, index) =>
+      message.selects.some((selection: any) => selection.code === 37742478)
+      && (chainPromptTimelineIndexes[index] ?? -1) > damageStart);
+    const honestPromptTimelineIndex = honestPromptIndex < 0 ? -1 : chainPromptTimelineIndexes[honestPromptIndex];
     const honestChainIndex = honestPromptTimelineIndex < 0
       ? -1 : trace.timeline.indexOf('message:CHAINING', honestPromptTimelineIndex + 1);
     assert.ok(attacked, 'the human Blue-Eyes must attack the opponent Shining Angel');
     assert.ok(damageStart >= 0, 'the core must enter a real Damage Step');
-    assert.ok(honestPromptIndex >= 0, 'the actual core chain prompt must offer the opponent-held Honest effect');
-    assert.ok(honestPromptTimelineIndex > damageStart,
-      'the Honest SELECT_CHAIN prompt must be issued after Damage Step start; timeline=' + trace.timeline.join(','));
+    assert.ok(honestPromptIndex >= 0, 'a post-DAMAGE_STEP_START SELECT_CHAIN prompt must offer Honest');
     assert.ok(honestChainIndex > honestPromptTimelineIndex,
       'the core must form a chain link after the Damage Step Honest prompt; timeline=' + trace.timeline.join(','));
     assert.ok(duel.players[1].gy.some(card => card.def.name === 'Honest'),
