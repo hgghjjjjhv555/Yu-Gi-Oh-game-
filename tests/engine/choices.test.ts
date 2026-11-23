@@ -88,3 +88,43 @@ test('SORT_CARD and SORT_CHAIN preserve explicit order through the byte-safe ada
     });
   }
 });
+
+
+test('ANNOUNCE_ATTRIB maps the offered attribute mask to exact legal response values', () => {
+  const message = {
+    type: OcgMessageType.ANNOUNCE_ATTRIB,
+    player: 0,
+    available: 33,
+    count: 1,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.ok(prompt.selection);
+  assert.equal(prompt.selection.valid([0]), true);
+  assert.equal(prompt.selection.valid([1]), true);
+  assert.equal(prompt.selection.valid([]), false);
+  assert.equal(prompt.selection.valid([0, 1]), false);
+  assert.deepEqual(prompt.selection.response([0]), {
+    type: OcgResponseType.ANNOUNCE_ATTRIB,
+    attributes: [1],
+  });
+  assert.deepEqual(prompt.selection.response([1]), {
+    type: OcgResponseType.ANNOUNCE_ATTRIB,
+    attributes: [32],
+  });
+});
+
+test('ROCK_PAPER_SCISSORS exposes only the three protocol response values', () => {
+  const message = {
+    type: OcgMessageType.ROCK_PAPER_SCISSORS,
+    player: 0,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.deepEqual(prompt.choices.map(choice => choice.response), [
+    { type: OcgResponseType.ROCK_PAPER_SCISSORS, value: 1 },
+    { type: OcgResponseType.ROCK_PAPER_SCISSORS, value: 2 },
+    { type: OcgResponseType.ROCK_PAPER_SCISSORS, value: 3 },
+  ]);
+  const selected = cpuChoice(prompt, 'hard', () => 0.5);
+  assert.ok(prompt.choices.some(choice => JSON.stringify(choice.response) === JSON.stringify(selected)),
+    'CPU must answer with one of the three protocol choices');
+});
