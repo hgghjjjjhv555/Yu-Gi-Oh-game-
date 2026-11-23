@@ -77,7 +77,7 @@ const promptTypesByActor: Record<string, number> = {};
 const responseTypesByActor: Record<string, number> = {};
 const duelMetrics: {
   index: number; seed: number; human: string; rival: string; prompts: number; responses: number;
-  rejected: number; decisionMs: number; turns: number; winner: number | null; reason: string;
+  rejected: number; decisionMs: number; turns: number; winner: number | null; reason: string; completed: boolean;
 }[] = [];
 let promptCount = 0;
 let responseCount = 0;
@@ -94,7 +94,7 @@ for (let i = 0; i < N; i++) {
   const human = OPPONENTS[Math.floor(rng() * OPPONENTS.length)];
   const rival = rivals[Math.floor(rng() * rivals.length)];
   const log: string[] = [];
-  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, winner: null as number | null, reason: 'unknown' };
+  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, winner: null as number | null, reason: 'unknown', completed: false };
   const ask = randomHuman(rng);
   const duel = new OcgDuel([human.deck, rival.deck], ['You', rival.name], p => ask(p), event => {
     if (event.t === 'log') log.push(event.text);
@@ -106,14 +106,10 @@ for (let i = 0; i < N; i++) {
   }, 8000, 0, 0);
   // Instrument the same OcgDuel answer path used by the live adapter. Count every submitted response,
   // including retries; onRejected below records which submissions the real core rejected.
-  const internals = duel as unknown as {
-    answer: (message: { player: number; type: number }) => Promise<{ type?: number } | undefined>;
-    side: (player: number) => 0 | 1;
-  };
-  const answer = internals.answer.bind(duel);
-  internals.answer = async message => {
+  const answer = fuzzInternals.answer.bind(duel);
+  fuzzInternals.answer = async message => {
     const messageType = OcgMessageType[message.type] ?? String(message.type);
-    const actor = internals.side(message.player) === 0 ? 'human' : 'cpu';
+    const actor = fuzzInternals.side(message.player) === 0 ? 'human' : 'cpu';
     const started = performance.now();
     metrics.prompts++;
     promptCount++;
@@ -137,11 +133,40 @@ for (let i = 0; i < N; i++) {
       decisionMs += elapsed;
     }
   };
+  const fuzzInternals = duel as unknown as {
+    answer: (message: { player: number; type: number }) => Promise<{ type?: number } | undefined>;
+    fallback: (message: { player: number; type: number }) => { type?: number };
+    side: (player: number) => 0 | 1;
+  };
+  const fallback = fuzzInternals.fallback.bind(duel);
+  fuzzInternals.fallback = message => {
+    const messageType = OcgMessageType[message.type] ?? String(message.type);
+    const actor = fuzzInternals.side(message.player) === 0 ? 'human' : 'cpu';
+    const started = performance.now();
+    metrics.prompts++;
+    promptCount++;
+    increment(promptTypes, messageType);
+    increment(promptTypesByActor, `${actor}:${messageType}`);
+    try {
+      const response = fallback(message);
+      metrics.responses++;
+      responseCount++;
+      const responseType = response.type === undefined
+        ? 'unknown'
+        : OcgResponseType[response.type] ?? String(response.type);
+      increment(responseTypes, responseType);
+      increment(responseTypesByActor, `${actor}:${responseType}`);
+      return response;
+    } finally {
+      const elapsed = performance.now() - started;
+      metrics.decisionMs += elapsed;
+      decisionMs += elapsed;
+    }
+  };
   if (ONLY !== undefined) {
     // debugging one duel: print every prompt the core sends and the answer given
-    const internals = duel as unknown as { answer: (m: unknown) => Promise<unknown> };
-    const answer = internals.answer.bind(duel);
-    internals.answer = async m => {
+    const answer = fuzzInternals.answer.bind(duel);
+    fuzzInternals.answer = async m => {
       const r = await answer(m);
       console.log('PROMPT', JSON.stringify(m, (_k, v) => typeof v === 'bigint' ? String(v) : v), '\n  ANSWER', JSON.stringify(r));
       return r;
@@ -163,13 +188,14 @@ for (let i = 0; i < N; i++) {
   try {
     await duel.run(core, bundle, undefined, (i % 2) as 0 | 1, { seed: coreSeed, exchange: (_m, _local, answer) => answer() });
     turns += duel.turn;
+    metrics.completed = true;
   } catch (error) {
     failures.push(`seed ${seed}: ${human.name} (random human) vs ${rival.name}: ${(error as Error).message}\n    ${log.slice(-14).join('\n    ')}`);
   } finally {
     duelMetrics.push({
       index: i, seed, human: human.name, rival: rival.name, prompts: metrics.prompts,
       responses: metrics.responses, rejected: metrics.rejected, decisionMs: Number(metrics.decisionMs.toFixed(3)),
-      turns: duel.turn, winner: metrics.winner, reason: metrics.reason,
+      turns: duel.turn, winner: metrics.winner, reason: metrics.reason, completed: metrics.completed,
     });
   }
 }
@@ -181,8 +207,10 @@ const report = {
   configuration: { duels: N, seed: SEED, opponent_filter: FILTER ?? null, only_duel: ONLY ?? null },
   summary: {
     duels_requested: N,
-    duels_completed: duelMetrics.length,
-    duels_with_errors: failures.length,
+    duels_run: duelMetrics.length,
+    duels_completed: duelMetrics.filter(duel => duel.completed).length,
+    duels_not_completed: duelMetrics.filter(duel => !duel.completed).length,
+    rejected_responses_are_gate_failures: true,
     prompts: promptCount,
     submitted_responses: attempted,
     rejected_responses: rejectedCount,
