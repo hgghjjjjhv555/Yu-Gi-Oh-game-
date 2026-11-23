@@ -193,7 +193,6 @@ export class OcgDuel {
     console.info('[OCGCore trace] ' + JSON.stringify({ ...record, board }, (_key, value) => typeof value === 'bigint' ? value.toString() : value));
   }
 
-  /** A legal CPU fallback; its difficulty policy may vary preferences but never invents an OCGCore response. */
   /** Build legal ANNOUNCE_CARD candidates from the opponent's known deck list, never from hidden draw order. */
   private cpuAnnounceOptions(side: Side): { code: number; score: number }[] {
     const rows = this.session?.rows;
