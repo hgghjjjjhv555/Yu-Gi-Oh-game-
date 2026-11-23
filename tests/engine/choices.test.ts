@@ -37,6 +37,7 @@ test('SELECT_TRIBUTE validates unique offered indexes before reading release val
   } as Parameters<typeof decision>[0];
   const prompt = decision(message, code => String(code));
   assert.equal(prompt.selection?.valid([0, 1]), true);
+  assert.equal(prompt.selection?.valid([1]), true, 'one card may satisfy the tribute value even when min is greater than one');
   assert.equal(prompt.selection?.valid([1, 1]), false);
   assert.equal(prompt.selection?.valid([2]), false);
   assert.equal(prompt.selection?.valid([-1]), false);
