@@ -435,7 +435,7 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
       hand: [], monsters: [blueEyes()],
       opponentMonsters: [id('Shining Angel')], opponentHand: [honest],
       traps: [], extra: [],
-    }, 0, seeded('20261124', '137', '139', '149') as any);
+    }, 1, seeded('20261124', '137', '139', '149') as any);
     const damageStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
     const honestPrompt = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
       && message.selects.some((selection: any) => selection.code === 37742478));
