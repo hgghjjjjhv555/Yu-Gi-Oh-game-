@@ -576,10 +576,10 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
   const shrinkCode = codeFor(shrink);
   const shrinkLua = bundle.scripts[`c${shrinkCode}.lua`];
   assert.ok(shrinkLua, 'the pinned production bundle must include Shrink Lua');
-  assert.match(shrinkLua, /SetHintTiming\\(TIMING_DAMAGE_STEP\\)/);
-  assert.match(shrinkLua, /EFFECT_FLAG_DAMAGE_STEP/);
-  assert.match(shrinkLua, /aux\\.StatChangeDamageStepCondition/);
-  assert.match(shrinkLua, /EFFECT_SET_BASE_ATTACK/);
+  assert.ok(shrinkLua.includes('SetHintTiming(TIMING_DAMAGE_STEP)'), 'Shrink must advertise Damage Step timing');
+  assert.ok(shrinkLua.includes('EFFECT_FLAG_DAMAGE_STEP'), 'Shrink must carry the Damage Step activation flag');
+  assert.ok(shrinkLua.includes('aux.StatChangeDamageStepCondition'), 'Shrink must use the pinned Damage Step condition');
+  assert.ok(shrinkLua.includes('EFFECT_SET_BASE_ATTACK'), 'Shrink must apply a base ATK change');
 
   const attacker = id('Gene-Warped Warwolf');
   const defender = id('Battle Ox');
