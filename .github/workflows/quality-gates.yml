@@ -47,6 +47,9 @@ jobs:
       - name: Run OCGCore and duel integration tests
         run: npm run test:integration
 
+      - name: Run seeded OCGCore prompt and response fuzz gate
+        run: npm run fuzz:ocgcore -- 25 20261123
+
       - name: Build production bundle
         run: npm run build
 
@@ -66,5 +69,6 @@ jobs:
             reports/card-coverage-manifest.md
             reports/ocg-message-matrix.json
             reports/ocg-message-matrix.md
+            reports/ocgcore-fuzz.json
           if-no-files-found: warn
           retention-days: 14
