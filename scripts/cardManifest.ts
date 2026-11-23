@@ -6,7 +6,9 @@
  * Missing generated OCGCore assets are reported as unavailable; no substitute data is fabricated.
  */
 import fs, { type Dirent } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { classifyLuaCoverage } from './cardManifestHelpers';
 import { gunzipSync } from 'node:zlib';
 import { CARDS, NO_DUEL_DATA, copyLimit } from '../src/ocgcore/catalog';
 import { OPPONENTS } from '../src/data/decks';
@@ -89,6 +91,13 @@ function readArabicCards(): Record<string, [string, string]> | null {
   return parsed && parsed.cards && typeof parsed.cards === 'object' ? parsed.cards : null;
 }
 
+function localImageMetadata(files: string[]) {
+  return files.map(file => {
+    const bytes = fs.readFileSync(path.resolve(root, file));
+    return { path: file, size_bytes: bytes.byteLength, sha256: createHash('sha256').update(bytes).digest('hex') };
+  });
+}
+
 function getLocalMatches(card: CardRecord, imageFiles: Map<string, string[]>): string[] {
   const matches = new Set<string>();
   if (card.passcode) for (const file of imageFiles.get(card.passcode.toLowerCase()) ?? []) matches.add(file);
@@ -165,9 +174,18 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
   const row = numericPasscode ? rowsById.get(String(numericPasscode)) : undefined;
   const nameRow = row ?? rowsByName.get(normalizeName(card.name));
   const cdbMatch = row ? 'passcode_match' : nameRow ? 'name_match_only' : bundle ? 'missing' : 'bundle_not_generated';
-  const scriptCode = nameRow ? Number(nameRow.id) : numericPasscode;
-  const scriptName = scriptCode ? `c${scriptCode}.lua` : null;
+  const scriptName = numericPasscode ? `c${numericPasscode}.lua` : null;
   const script = scriptName ? scripts[scriptName] : undefined;
+  const candidateScriptName = !script && nameRow ? `c${Number(nameRow.id)}.lua` : null;
+  const candidateScript = candidateScriptName ? scripts[candidateScriptName] : undefined;
+  const typeFlags = row ? safeNumber(row.type) ?? null : null;
+  const luaStatus = classifyLuaCoverage({
+    bundleAvailable: Boolean(bundle),
+    exactCdbMatch: Boolean(row),
+    nameOnlyCdbMatch: !row && Boolean(nameRow),
+    exactScriptPresent: Boolean(script),
+    typeFlags,
+  });
   const numericReferences = script
     ? [...new Set([...script.matchAll(/\b(\d{4,10})\b/g)].map(match => Number(match[1]))
       .filter(code => code !== scriptCode && Number.isSafeInteger(code) && code > 0))].sort((a, b) => a - b)
@@ -193,21 +211,26 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
     ...card,
     cdb: {
       status: cdbMatch,
-      row_id: nameRow ? Number(nameRow.id) : null,
-      row_name: nameRow?.name ?? null,
-      type_flags: nameRow ? safeNumber(nameRow.type) ?? null : null,
+      row_id: row ? Number(row.id) : null,
+      row_name: row?.name ?? null,
+      type_flags: typeFlags,
+      candidate_name_row_id: !row && nameRow ? Number(nameRow.id) : null,
+      candidate_name_row_name: !row ? nameRow?.name ?? null : null,
     },
     lua: {
-      status: bundle ? script ? 'script_present' : 'no_direct_script_in_trimmed_bundle' : 'bundle_not_generated',
-      script: scriptName && script ? scriptName : null,
+      status: luaStatus,
+      script: script ? scriptName : null,
+      candidate_script_by_name: candidateScript ? candidateScriptName : null,
       potential_numeric_references: numericReferences,
       known_card_reference_rows: knownCardReferences,
       referenced_card_script_files_present: referencedScriptFiles,
-      // Absence of a direct Lua file is not automatically a bug: some procedures are native to OCGCore.
     },
     image: {
+      source_reference_present: Boolean(card.source_image_ref),
+      runtime_art_reference_present: Boolean(card.runtime_art_ref),
       local_status: localImages.length ? 'local_match' : 'no_local_match',
       local_files: localImages,
+      local_file_metadata: localImageMetadata(localImages),
       external_resolver_available: Boolean(card.passcode),
       external_provider: card.passcode ? 'images.ygoprodeck.com via wsrv.nl proxy' : null,
       external_fetch_verified: false,
@@ -254,9 +277,17 @@ const summary = {
     cdb_name_only_match: count(card => card.cdb.status === 'name_match_only'),
     cdb_missing_or_unavailable: count(card => card.cdb.status === 'missing' || card.cdb.status === 'bundle_not_generated'),
     direct_lua_script_present: count(card => card.lua.status === 'script_present'),
+    normal_monster_no_script_required: count(card => card.lua.status === 'normal_monster_no_script_required'),
+    name_only_lua_candidates_unverified: count(card => card.lua.status === 'name_only_candidate_unverified'),
+    cdb_missing_without_exact_script: count(card => card.lua.status === 'cdb_missing'),
+    exact_cdb_script_missing_review: count(card => card.lua.status === 'script_missing_review'),
+    source_image_references_present: count(card => card.image.source_reference_present),
+    runtime_art_references_present: count(card => card.image.runtime_art_reference_present),
     local_image_match: count(card => card.image.local_status === 'local_match'),
     external_image_resolver_configured: count(card => card.image.external_resolver_available),
     arabic_name_and_text_present: count(card => card.arabic.status === 'name_and_text_present'),
+    arabic_missing_for_passcode: count(card => card.arabic.status === 'missing_for_passcode'),
+    arabic_records_without_passcode: count(card => card.arabic.status === 'no_passcode'),
     no_duel_data_exclusions: count(card => card.rules.no_duel_data),
     cards_listed_in_premade_character_decks: count(card => card.character_library.current_premade_decks.length > 0),
     smoke_exercised: smoke ? count(card => card.evidence.smoke_exercised === true) : null,
@@ -264,9 +295,11 @@ const summary = {
   },
   limitations: [
     'CDB/Lua status is unavailable until assets/ocgcore/duel.json.gz has been generated by npm run prepare:ocgcore.',
-    'No direct Lua script does not prove a broken card; OCGCore may implement native procedures and effects.',
+    'Lua scripts are counted as present only when the script passcode matches an exact CDB row; name-only script matches are reported as unverified candidates.',
+    'Normal monsters without effects do not require a per-card Lua script; cards without exact CDB rows remain unresolved.',
     'External image resolver configured does not prove that a remote image can currently be fetched.',
-    'Local image matching is filename/reference based and requires manual review for art correctness and licensing.',
+    'Source image references (for example legacy .bmp filenames) do not mean those image files are included locally.',
+    'Local image matching is filename/reference based; local files include byte sizes and SHA-256 hashes but still require art and licensing review.',
     'Lua numeric references are candidate references only; literals also include constants and flags, so they are not a proven dependency graph.',
     'Smoke/fuzz evidence is only as current as the coverage JSON artifacts present when this report is generated.',
     'MODE_GOAT is the current OCGCore mode; catalog presence does not imply Modern format legality or full mechanic support.',
