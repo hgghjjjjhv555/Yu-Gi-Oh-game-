@@ -96,6 +96,8 @@ let chainLinkActivations = 0;
 let chainSessionsStarted = 0;
 let chainSessionsEnded = 0;
 let fieldSnapshots = 0;
+let uidMoveIdentityChecks = 0;
+let uidMoveIdentityMismatches = 0;
 let projectedCardsChecked = 0;
 let fieldStateMismatches = 0;
 let negativeCoreLpSnapshots = 0;
@@ -162,6 +164,7 @@ for (let i = 0; i < N; i++) {
     cardCodes: WeakMap<Card, number>;
     lookup: (location: { controller: number; location: number; sequence: number }) => Card | undefined;
   };
+  const pendingMoveUids = new Map<number, { controller: number; location: number; sequence: number }>();
   const originalSync = projection.sync.bind(duel);
   const recordMismatch = (field: string, expected: unknown, actual: unknown) => {
     fieldStateMismatches++;
@@ -182,6 +185,15 @@ for (let i = 0; i < N; i++) {
     if (!session) return;
     fieldSnapshots++;
     const authoritative = session.field().players;
+    for (const [uid, destination] of pendingMoveUids) {
+      const projected = projection.lookup(destination);
+      uidMoveIdentityChecks++;
+      if (projected?.uid !== uid) {
+        uidMoveIdentityMismatches++;
+        recordMismatch('uid_retention.' + uid, uid, projected?.uid);
+      }
+    }
+    pendingMoveUids.clear();
     for (const coreSide of [0, 1] as const) {
       const side = projection.side(coreSide);
       const player = projection.players[side];
@@ -275,6 +287,22 @@ for (let i = 0; i < N; i++) {
   const update = fuzzInternals.update.bind(duel);
   fuzzInternals.update = async message => {
     collectCardCodes(message);
+    const messageName = OcgMessageType[message.type] ?? String(message.type);
+    if (messageName === 'MOVE' && message.from && message.to
+      && [OcgLocation.MZONE, OcgLocation.SZONE, OcgLocation.GRAVE, OcgLocation.REMOVED].includes(message.to.location)) {
+      const moved = projection.lookup(message.from);
+      if (moved) pendingMoveUids.set(moved.uid, {
+        controller: message.to.controller, location: message.to.location, sequence: message.to.sequence,
+      });
+    } else if (messageName === 'REMOVE_CARDS') {
+      for (const location of message.cards ?? []) {
+        const removed = projection.lookup(location);
+        if (removed) pendingMoveUids.delete(removed.uid);
+      }
+    } else if (['SWAP', 'SHUFFLE_SET_CARD', 'SHUFFLE_HAND', 'SHUFFLE_EXTRA'].includes(messageName)) {
+      // A reorder with opaque identities cannot provide a reliable one-to-one UID claim.
+      pendingMoveUids.clear();
+    }
     const type = OcgMessageType[message.type] ?? String(message.type);
     metrics.messageTail.push(type);
     if (metrics.messageTail.length > 30) metrics.messageTail.shift();
@@ -414,6 +442,8 @@ const report = {
     duels_not_completed: duelMetrics.filter(duel => !duel.completed).length,
     rejected_responses_are_gate_failures: true,
     field_snapshots: fieldSnapshots,
+    uid_move_identity_checks: uidMoveIdentityChecks,
+    uid_move_identity_mismatches: uidMoveIdentityMismatches,
     projected_cards_checked: projectedCardsChecked,
     field_state_mismatches: fieldStateMismatches,
     negative_core_lp_snapshots: negativeCoreLpSnapshots,
@@ -466,6 +496,7 @@ const report = {
     'This is a seeded OCGCore adapter legality/stability fuzz run against random legal human choices and the current CPU policy, not a strategic CPU win-rate benchmark.',
     'Acceptance rate is submitted responses minus responses later reported rejected by OCGCore; it does not measure whether a legal choice was strategically good.',
     'Timing measures local answer-selection code in the CI runner, not Android device performance.',
+    'UID continuity is asserted for unambiguous MOVE destinations in field, Graveyard and banished zones; opaque shuffle/reorder messages are excluded.',
   ],
 };
 const fs = await import('node:fs');
@@ -484,4 +515,4 @@ console.log(JSON.stringify({
   })),
 }, null, 2));
 for (const failure of failures) console.log(failure);
-if (failures.length || rejectedCount || fieldStateMismatches) process.exitCode = 1;
+if (failures.length || rejectedCount || fieldStateMismatches || uidMoveIdentityMismatches) process.exitCode = 1;
