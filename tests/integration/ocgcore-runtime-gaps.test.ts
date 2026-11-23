@@ -912,8 +912,8 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
   // P0 activates Pot; P1 chains Book; P0 responds with Magic Jammer; P1 chains Seven Tools; P0 responds with Solemn.
   const session = openDuel(core, bundle, [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
     [BigInt('20261124'), 223n, 227n, 229n], {
-      hand: [pot], monsters: [], traps: [jammer, solemn],
-      opponentMonsters: [fieldMonster], opponentHand: [discardCard], opponentTraps: [book, seven], extra: [], codeFor,
+      hand: [pot, discardCard], monsters: [], traps: [jammer, solemn],
+      opponentMonsters: [fieldMonster], opponentHand: [], opponentTraps: [book, seven], extra: [], codeFor,
     });
   const messages: any[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
@@ -1022,6 +1022,8 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
     const discardMoves = messages.filter(message => message.type === OcgMessageType.MOVE)
       .map(message => ({ card: message.card, from: message.from, to: message.to }));
     const selectedCardPrompts = prompts.filter(prompt => prompt.type === 'SELECT_CARD');
+    assert.deepEqual(selectedCardPrompts.map(prompt => prompt.player), [0],
+      'Magic Jammer must request its discard from the player who activated it');
     assert.ok(messages.some(message => message.type === OcgMessageType.MOVE
       && message.card === discardCode && message.to?.location === OcgLocation.GRAVE),
       'Magic Jammer must move Blue-Eyes to the Graveyard as its activation cost; discardCode=' + discardCode
