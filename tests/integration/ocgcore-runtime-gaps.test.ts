@@ -581,8 +581,8 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
   assert.ok(shrinkLua.includes('aux.StatChangeDamageStepCondition'), 'Shrink must use the pinned Damage Step condition');
   assert.ok(shrinkLua.includes('EFFECT_SET_BASE_ATTACK'), 'Shrink must apply a base ATK change');
 
-  const attacker = id('Gene-Warped Warwolf');
-  const defender = id('Battle Ox');
+  const attacker = blueEyes();
+  const defender = id('Gene-Warped Warwolf');
   let humanAttackObserved = false;
   let shrinkActivated = false;
   let attackerSelected = false;
@@ -591,8 +591,8 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
     if (prompt.t === 'main') {
       if (shrinkActivated) return SURRENDER;
       const attack = prompt.actions.find(action => action.a === 'attack'
-        && action.card.def.name === 'Gene-Warped Warwolf'
-        && action.target?.def.name === 'Battle Ox');
+        && action.card.def.name === 'Blue-Eyes White Dragon'
+        && action.target?.def.name === 'Gene-Warped Warwolf');
       if (attack) return attack;
       const battlePhase = prompt.actions.find(action => action.a === 'phase' && action.to === 'BP');
       if (battlePhase) return battlePhase;
@@ -607,7 +607,7 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
       return null;
     }
     if (prompt.t === 'select') {
-      const target = prompt.cards.find(card => card.def.name === 'Gene-Warped Warwolf');
+      const target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
       if (target) {
         attackerSelected = true;
         return [target];
@@ -619,8 +619,8 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected prompt ' + prompt.t);
   }, event => {
-    if (event.t === 'attack' && event.attacker.def.name === 'Gene-Warped Warwolf'
-      && event.target?.def.name === 'Battle Ox') humanAttackObserved = true;
+    if (event.t === 'attack' && event.attacker.def.name === 'Blue-Eyes White Dragon'
+      && event.target?.def.name === 'Gene-Warped Warwolf') humanAttackObserved = true;
   }, 8000, 0, 0);
   const trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
@@ -638,15 +638,15 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
     const shrinkPromptIndex = selectChainMessages.findIndex((message, index) =>
       message.selects.some((selection: any) => selection.code === shrinkCode)
       && (chainPromptTimelineIndexes[index] ?? -1) > damageStepStart);
-    assert.ok(humanAttackObserved, 'the human must declare the Gene-Warped Warwolf attack on Battle Ox');
+    assert.ok(humanAttackObserved, 'the human must declare the Blue-Eyes White Dragon attack on Gene-Warped Warwolf');
     assert.ok(damageStepStart >= 0, 'the real OCGCore must enter the Damage Step');
     assert.ok(shrinkPromptIndex >= 0, 'the post-DAMAGE_STEP_START SELECT_CHAIN must offer the real Shrink card');
     assert.ok(shrinkActivated, 'the human attacker must activate the Set Quick-Play Spell');
-    assert.ok(attackerSelected, 'Shrink must target the attacking Gene-Warped Warwolf');
-    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Gene-Warped Warwolf'),
-      'the attacker reduced to half original ATK must lose the battle and go to the Graveyard');
-    assert.ok(duel.players[1].m.some(card => card?.def.name === 'Battle Ox'),
-      'Battle Ox must survive after Shrink reverses the battle outcome');
+    assert.ok(attackerSelected, 'Shrink must target the attacking Blue-Eyes White Dragon');
+    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Blue-Eyes White Dragon'),
+      'Blue-Eyes reduced to half original ATK must lose the battle and go to the Graveyard');
+    assert.ok(duel.players[1].m.some(card => card?.def.name === 'Gene-Warped Warwolf'),
+      'Gene-Warped Warwolf must survive after Shrink reverses the battle outcome');
     assert.ok(duel.players[0].gy.some(card => card.def.name === 'Shrink'),
       'the activated Quick-Play Spell must leave the field for the Graveyard');
     assert.deepEqual(rejected, [], 'OCGCore must accept the Damage Step activation and target response');
