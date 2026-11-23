@@ -49,6 +49,7 @@ export function openDuel(core: OcgCoreSync, bundle: Bundle, decks: [number[], nu
     if (debug) {
       for (const [controller, location, position, ids] of [
         [0, OcgLocation.HAND, OcgPosition.FACEDOWN_DEFENSE, debug.hand],
+        [1, OcgLocation.HAND, OcgPosition.FACEDOWN_DEFENSE, debug.opponentHand ?? []],
         [0, OcgLocation.MZONE, OcgPosition.FACEUP_ATTACK, debug.monsters],
         [1, OcgLocation.MZONE, OcgPosition.FACEUP_ATTACK, debug.opponentMonsters],
         [0, OcgLocation.SZONE, OcgPosition.FACEDOWN_DEFENSE, debug.traps],
