@@ -338,7 +338,7 @@ const summary = {
     'Local image matching is filename/reference based; local files include byte sizes and SHA-256 hashes but still require art and licensing review.',
     'Lua numeric references are candidate references only; literals also include constants and flags, so they are not a proven dependency graph.',
     'Smoke/fuzz evidence is only as current as the coverage JSON artifacts present when this report is generated.',
-    'OCGCore fuzz-observed counts come only from visible card passcodes carried in actual OCGCore messages, prompts and queried zones during the seeded run; an unobserved card is not necessarily broken, and an observed card is not thereby behaviorally validated.'
+    'OCGCore fuzz-observed counts come only from visible card passcodes carried in actual OCGCore messages, prompts and queried zones during the seeded run; an unobserved card is not necessarily broken, and an observed card is not thereby behaviorally validated.',
     'MODE_GOAT is the current OCGCore mode; catalog presence does not imply Modern format legality or full mechanic support.',
   ],
 };
