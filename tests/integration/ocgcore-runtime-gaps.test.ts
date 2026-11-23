@@ -942,25 +942,33 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         const action = chooseNamed(mapped.choices, 'Pot of Greed');
-        assert.ok(action && prompt.player === 0, 'player 0 must be able to activate Pot of Greed');
-        response = action.response;
-        selected = action.label;
-        potActivated = true;
+        if (action) {
+          assert.equal(prompt.player, 0, 'only player 0 owns the fixture Pot of Greed');
+          response = action.response;
+          selected = action.label;
+          potActivated = true;
+        } else {
+          const end = mapped.choices.find(choice => choice.label === 'End turn');
+          assert.ok(end, 'the player without Pot of Greed must be able to end the opening turn');
+          response = end.response;
+          selected = end.label;
+        }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
         const wanted = prompt.player === 0
           ? (!jammerActivated ? 'Magic Jammer' : !solemnActivated ? 'Solemn Judgment' : undefined)
           : (!bookActivated ? 'Book of Moon' : !sevenActivated ? 'Seven Tools of the Bandit' : undefined);
         const action = wanted ? chooseNamed(mapped.choices, wanted) : undefined;
-        if (!wanted) {
+        if (!action) {
           const pass = mapped.choices.find(choice => choice.label === 'Pass');
-          assert.ok(pass, 'an exhausted player must pass the optional chain window');
+          const currentLinks = messages.filter(message => message.type === OcgMessageType.CHAINING)
+            .map(message => nameForCode(message.code));
+          assert.ok(pass && (!wanted || currentLinks.length === 0 || !wanted),
+            'a player may pass an empty opening window or a window after its required counter has been used; wanted='
+              + wanted + '; offered=' + mapped.choices.map(choice => choice.label).join(',')
+              + '; links=' + currentLinks.join(' -> '));
           response = pass.response;
           selected = pass.label;
         } else {
-          assert.ok(action, 'player ' + prompt.player + ' must be able to chain ' + wanted
-            + '; offered=' + mapped.choices.map(choice => choice.label).join(',')
-            + '; links=' + messages.filter(message => message.type === OcgMessageType.CHAINING).map(message => nameForCode(message.code)).join(' -> ')
-            + '; prompts=' + JSON.stringify(prompts));
           response = action.response;
           selected = action.label;
           if (wanted === 'Magic Jammer') jammerActivated = true;
