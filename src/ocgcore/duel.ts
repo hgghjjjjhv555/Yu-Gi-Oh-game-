@@ -724,12 +724,13 @@ export class OcgDuel {
         }
         break;
       }
-      case M.CONFIRM_CARDS: case M.CONFIRM_DECKTOP: {
-        // cards shown to one player are only seen by that player; the top of a Deck (Cyber Jar, Card Trader) is
-        // revealed to both, whoever's Deck it is
+      case M.CONFIRM_CARDS: case M.CONFIRM_DECKTOP: case M.CONFIRM_EXTRATOP: {
+        // Private reveals are shown only to the addressed player. The top of a Main Deck is public
+        // for CONFIRM_DECKTOP; the top of an Extra Deck remains private for CONFIRM_EXTRATOP.
         const forYou = message.type === M.CONFIRM_DECKTOP || this.side(message.player) === 0;
         if (!forYou || !this.ask || !message.cards.length) break;
-        const cards = message.cards.map(loc => this.card(this.side(loc.controller), 'hand', this.definition(loc.code)));
+        const zone: Zone = message.type === M.CONFIRM_EXTRATOP ? 'extra' : 'hand';
+        const cards = message.cards.map(loc => this.card(this.side(loc.controller), zone, this.definition(loc.code)));
         try {
           // whose cards: the title says, the line under it says they are revealed
           const owners = new Set(cards.map(card => card.owner));

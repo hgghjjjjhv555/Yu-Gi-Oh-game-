@@ -983,3 +983,28 @@ test('REMOVE_CARDS removes multiple pile entries in descending sequence order an
   assert.equal(emitted.at(-1).t, 'chainTargets');
   assert.deepEqual(emitted.at(-1).cards, []);
 });
+
+
+test('CONFIRM_EXTRATOP reveals the Extra Deck only to the addressed player', async () => {
+  const duel = adapter([normalRow]);
+  const shown: any[] = [];
+  (duel as any).ask = async (prompt: any) => { shown.push(prompt); return []; };
+  const revealed = {
+    controller: 0, location: OcgLocation.EXTRA, sequence: 0,
+    position: OcgPosition.FACEDOWN_DEFENSE, code: 1504,
+  };
+
+  await (duel as any).update({ type: OcgMessageType.CONFIRM_EXTRATOP, player: 0, cards: [revealed] });
+
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].reveal, true);
+  assert.equal(shown[0].cards[0].zone, 'extra');
+  assert.equal(shown[0].cards[0].def.name, 'Earthbound Spirit');
+  assert.equal((duel as any).ids.size, 0, 'temporary reveal cards must not leak into the live projection');
+
+  await (duel as any).update({
+    type: OcgMessageType.CONFIRM_EXTRATOP, player: 1,
+    cards: [{ ...revealed, controller: 1 }],
+  });
+  assert.equal(shown.length, 1, 'the opponent must not see another player\'s private Extra Deck reveal');
+});
