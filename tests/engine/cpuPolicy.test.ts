@@ -96,6 +96,16 @@ test('CPU chains non-negating removal only against a meaningful opponent threat'
 
   const drawSpell = { kind: 'spell', text: 'Draw 2 cards.' };
   assert.equal(shouldCpuChainOnOpponentEffect(drawSpell, 1, 0, 3000), false);
+  const bookOfMoon = {
+    kind: 'spell', stype: 'quick',
+    text: 'Target 1 face-up monster on the field; change it to face-down Defense Position.',
+  };
+  assert.equal(shouldCpuChainOnOpponentEffect(bookOfMoon, 1, 0, 3000), true,
+    'a position change can neutralize a high-ATK opponent threat during the chain');
+  assert.equal(shouldCpuChainOnOpponentEffect(bookOfMoon, 1, 0, 1200), false,
+    'do not spend the Quick-Play Spell on a low-threat board');
+  assert.equal(shouldCpuChainOnOpponentEffect(bookOfMoon, 1, 1, 3000), false,
+    'never chain to the CPU own link');
 });
 
 test('CPU recognizes Kuriboh-style monster effects during an opponent attack', () => {

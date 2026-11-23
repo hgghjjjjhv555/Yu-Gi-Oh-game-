@@ -677,3 +677,41 @@ test('a chain link disabled during resolution is distinct from an activation neg
     assert.deepEqual(rejected, [], 'OCGCore must accept every human and CPU response');
   } finally { duel.stop(); }
 });
+
+
+test('CPU chains Book of Moon to neutralize a high-ATK monster during an opponent effect chain', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(id('Pot of Greed')), extra: [] };
+  const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  let activated = false;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!activated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Card Trooper');
+        if (action) { activated = true; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error(`Unexpected prompt ${prompt.t}`);
+  }, () => {}, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [], monsters: [id('Card Trooper'), id('Blue-Eyes White Dragon')], opponentMonsters: [],
+      traps: [], opponentTraps: [id('Book of Moon')], extra: [],
+    }, 0, { seed: ['20261123', '37', '41', '43'], exchange: async (_message, _local, answer) => answer() });
+    assert.ok(activated, 'the human must activate Card Trooper to open a monster-effect chain window');
+    assert.deepEqual(rejected, [], 'OCGCore must accept the Book of Moon chain and target responses');
+    const blueEyes = duel.players[0].m.find(card => card?.def.name === 'Blue-Eyes White Dragon');
+    assert.ok(blueEyes, 'the threatened Blue-Eyes must remain projected on the field');
+    assert.equal(blueEyes.faceUp, false, 'Book of Moon must turn the opponent threat face-down');
+    assert.equal(blueEyes.pos, 'def', 'Book of Moon must set the target in Defense Position');
+    assert.ok(!duel.players[1].s.some(card => card?.def.name === 'Book of Moon'),
+      'the Quick-Play Spell must leave the Spell/Trap Zone after resolving');
+  } finally { duel.stop(); }
+});

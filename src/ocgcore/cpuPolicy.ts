@@ -104,7 +104,7 @@ export function selectedCpuEffect<T>(index: number | null, candidates: readonly 
 }
 
 /** Monster quick/trigger effects are valid chain candidates only in relevant opponent response windows. */
-/** Allows a non-negating chain response only when its removal effect can answer a real opponent threat. */
+/** Allows a non-negating chain response only when it removes or neutralizes a real opponent threat. */
 export function shouldCpuChainOnOpponentEffect(
   card: { kind: string; stype?: string; text: string },
   side: number,
@@ -113,7 +113,7 @@ export function shouldCpuChainOnOpponentEffect(
 ): boolean {
   if (lastController === side) return false;
   if (card.stype === 'counter' || /negate/i.test(card.text)) return true;
-  const removesThreat = /destroy|banish|return\b.{0,50}\b(?:hand|deck)|send\b.{0,50}\b(?:graveyard|hand)|take control|change control/i.test(card.text);
+  const removesThreat = /destroy|banish|return\b.{0,50}\b(?:hand|deck)|send\b.{0,50}\b(?:graveyard|hand)|take control|change control|change\b.{0,80}\bface-down defense position/i.test(card.text);
   return removesThreat && strongestOpponentMonster >= 1800;
 }
 

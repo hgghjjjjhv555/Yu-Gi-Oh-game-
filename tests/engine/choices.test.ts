@@ -64,3 +64,27 @@ test('ANNOUNCE_CARD fails explicitly when no legal candidates are supplied', () 
   const prompt = decision(message, code => String(code));
   assert.throws(() => cpuChoice(prompt, 'hard', () => 0.5), /no legal card to announce/i);
 });
+
+test('SORT_CARD and SORT_CHAIN preserve explicit order through the byte-safe adapter response', () => {
+  const cards = [
+    { code: 100, controller: 0, location: 2, sequence: 0 },
+    { code: 200, controller: 0, location: 2, sequence: 1 },
+    { code: 300, controller: 0, location: 2, sequence: 2 },
+    { code: 400, controller: 0, location: 2, sequence: 3 },
+  ];
+  for (const type of [OcgMessageType.SORT_CARD, OcgMessageType.SORT_CHAIN]) {
+    const message = { type, player: 0, cards } as Parameters<typeof decision>[0];
+    const prompt = decision(message, code => String(code));
+    assert.equal(prompt.selection?.ordered, true);
+    const response = prompt.selection!.response([3, 1, 0, 2]);
+    // The core consumes one byte per card; SELECT_PLACE's three-byte tuples carry the exact
+    // inverse permutation in their first four bytes without the broken SORT_CARD length prefix.
+    assert.deepEqual(response, {
+      type: OcgResponseType.SELECT_PLACE,
+      places: [
+        { player: 2, location: 1, sequence: 3 },
+        { player: 0, location: 0, sequence: 0 },
+      ],
+    });
+  }
+});
