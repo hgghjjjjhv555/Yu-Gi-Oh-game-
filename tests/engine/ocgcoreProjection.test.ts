@@ -30,7 +30,7 @@ function adapter(rows: DatabaseRow[] = [tokenRow]) {
     nextId: 1, ids: new Map<number, Card>(), cardCodes: new WeakMap<Card, number>(), pendingSetShuffles: new Map<number, unknown>(),
     engineFirst: 0, revealAll: false,
     players: [player(0), player(1)],
-    chain: new Map<number, Card>(), chainTargets: [], logLines: [], emit: async () => {}, stopped: false,
+    chain: new Map<number, Card>(), disabledChainLinks: new Set<number>(), chainTargets: [], logLines: [], emit: async () => {}, stopped: false,
     destroyed: new Set<number>(), delayedMaterials: new Map<number, Card[]>(), materials: [],
     session: { rows: new Map(rows.map(row => [Number(row.id), row])), moveReason: () => 0 },
   });
@@ -291,9 +291,11 @@ test('CHAIN_END clears transient chain targets and emits a visual clear event', 
   const target = (duel as any).card(1, 'mzone', (duel as any).definition(1504)) as Card;
   const emitted: any[] = [];
   duel.chainTargets = [target.uid];
+  (duel as any).disabledChainLinks.add(1);
   (duel as any).emit = async (event: any) => { emitted.push(event); };
   await (duel as any).update({ type: OcgMessageType.CHAIN_END });
   assert.deepEqual(duel.chainTargets, []);
+  assert.deepEqual([...(duel as any).disabledChainLinks], [], 'CHAIN_END must clear disabled-link state');
   assert.equal(emitted.at(-1).t, 'chainTargets');
   assert.deepEqual(emitted.at(-1).cards, []);
 });
