@@ -76,6 +76,10 @@ const rejectedByActor: Record<string, number> = {};
 const fieldMismatchesByField: Record<string, number> = {};
 const promptTypesByActor: Record<string, number> = {};
 const responseTypesByActor: Record<string, number> = {};
+const updateMessageTypes: Record<string, number> = {};
+const chainEventCounts: Record<string, number> = {};
+const chainSizeHistogram: Record<string, number> = {};
+const chainEventTrace: { duel: number; type: string; chain_size: number | null }[] = [];
 const observedCardCounts: Record<string, number> = {};
 const duelMetrics: {
   index: number; seed: number; human: string; rival: string; prompts: number; responses: number;
@@ -84,6 +88,9 @@ const duelMetrics: {
 let promptCount = 0;
 let responseCount = 0;
 let rejectedCount = 0;
+let chainEvents = 0;
+let chainStarts = 0;
+let chainEnds = 0;
 let fieldSnapshots = 0;
 let projectedCardsChecked = 0;
 let fieldStateMismatches = 0;
@@ -119,7 +126,7 @@ for (let i = 0; i < N; i++) {
   const human = OPPONENTS[Math.floor(rng() * OPPONENTS.length)];
   const rival = rivals[Math.floor(rng() * rivals.length)];
   const log: string[] = [];
-  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, winner: null as number | null, reason: 'unknown', completed: false };
+  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, chainEvents: 0, chainStarts: 0, chainEnds: 0, winner: null as number | null, reason: 'unknown', completed: false };
   const ask = randomHuman(rng);
   const duel = new OcgDuel([human.deck, rival.deck], ['You', rival.name], p => ask(p), event => {
     if (event.t === 'log') log.push(event.text);
@@ -256,6 +263,18 @@ for (let i = 0; i < N; i++) {
   const update = fuzzInternals.update.bind(duel);
   fuzzInternals.update = async message => {
     collectCardCodes(message);
+    const type = OcgMessageType[message.type] ?? String(message.type);
+    increment(updateMessageTypes, type);
+    if (['CHAINING', 'CHAINED', 'CHAIN_SOLVING', 'CHAIN_SOLVED', 'CHAIN_END', 'CHAIN_NEGATED', 'CHAIN_DISABLED'].includes(type)) {
+      const chainSize = typeof message.chain_size === 'number' ? message.chain_size : null;
+      chainEvents++;
+      metrics.chainEvents++;
+      increment(chainEventCounts, type);
+      if (type === 'CHAINING') { chainStarts++; metrics.chainStarts++; }
+      if (type === 'CHAIN_END') { chainEnds++; metrics.chainEnds++; }
+      if (chainSize !== null) increment(chainSizeHistogram, `${type}:${chainSize}`);
+      if (chainEventTrace.length < 500) chainEventTrace.push({ duel: i, type, chain_size: chainSize });
+    }
     return update(message);
   };
   const answer = fuzzInternals.answer.bind(duel);
@@ -369,6 +388,9 @@ const report = {
     prompts: promptCount,
     submitted_responses: attempted,
     rejected_responses: rejectedCount,
+    chain_events: chainEvents,
+    chain_starts: chainStarts,
+    chain_ends: chainEnds,
     accepted_responses: accepted,
     response_acceptance_rate: attempted ? Number((accepted / attempted).toFixed(6)) : null,
     decision_time_ms_total: Number(decisionMs.toFixed(3)),
@@ -380,6 +402,10 @@ const report = {
   observed_card_counts: observedCardCounts,
   prompt_types: promptTypes,
   prompt_types_by_actor: promptTypesByActor,
+  update_message_types: updateMessageTypes,
+  chain_event_counts: chainEventCounts,
+  chain_size_histogram: chainSizeHistogram,
+  chain_event_trace_sample: chainEventTrace,
   response_types: responseTypes,
   response_types_by_actor: responseTypesByActor,
   rejected_by_prompt: rejectedByPrompt,
