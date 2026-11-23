@@ -125,11 +125,14 @@
 
 **الحالة الحالية:** لا تُعامل هذه الملاحظة كخلل مفتوح. تبقى إضافة بطاقات أخرى تستخدم الإعلان واختبارها ضمن مصفوفة التغطية المستمرة.
 
-## 5. أول إصلاح سلسلة — CHAIN_DISABLED
+## 5. إصلاحات السلاسل وحالة اللوحة — CHAIN_DISABLED وREMOVE_CARDS
 
-أُضيف فصل صريح بين إبطال التفعيل `CHAIN_NEGATED` وتعطيل التأثير بعد تفعيله `CHAIN_DISABLED`. يحمل حدث `resolve` حالة `disabled` مستقلة، وتعرض الواجهة حالة التعطيل بترجمة محلية. الاختبار الفعلي يستخدم Card Trooper وSkill Drain ويؤكد أن OCGCore يقبل السلسلة والردود، وأن `CHAIN_END` يمسح الحالة المؤقتة.
+**CHAIN_DISABLED:** أُضيف فصل صريح بين إبطال التفعيل `CHAIN_NEGATED` وتعطيل التأثير بعد تفعيله `CHAIN_DISABLED`. يحمل حدث `resolve` حالة `disabled` مستقلة، وتعرض الواجهة حالة التعطيل بترجمة محلية. الاختبار الفعلي يستخدم Card Trooper وSkill Drain ويؤكد أن OCGCore يقبل السلسلة والردود، وأن `CHAIN_END` يمسح الحالة المؤقتة.
 
-التحقق: CI run [45211109725](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45211109725)، Commit `046336be37101126b80d111734379a5715edf2fa`.
+**REMOVE_CARDS:** أُضيف معالج يزيل البطاقات من المواقع التي يرسلها المحرك قبل Snapshot، بترتيب sequence تنازلي لكل Pile، مع تنظيف UID والعلاقات والمواد والـchain-targets. اختبار Projection يحذف موقعين من اليد ويتأكد من بقاء البطاقات الأخرى بهوياتها الصحيحة. هذا اختبار Adapter للرسالة، وليس سيناريو Lua حيّاً من الحزمة الحالية.
+
+التحقق من السلسلة: CI run [45211109725](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45211109725).  
+التحقق من REMOVE_CARDS وكامل البناء: CI run [45212052595](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45212052595)، Commit `47c7496dc944d0a0704b07e6b90308e2e5673344`.
 
 ## 6. الاستفادة من المشاريع المرجعية — لا نسخ أعمى
 

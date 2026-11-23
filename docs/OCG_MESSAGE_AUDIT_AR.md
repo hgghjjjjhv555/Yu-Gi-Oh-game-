@@ -1,8 +1,8 @@
 # تدقيق رسائل OCGCore والـPrompts — تحديث المرحلة 51
 
 **خط الأساس التاريخي:** المرحلة 50، Commit `1a757fa45e0a315c7d9f81002fa0e8ae776a4b51`  
-**آخر تحقق:** المرحلة 51، Commit `046336be37101126b80d111734379a5715edf2fa`  
-**CI:** [45211109725](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45211109725)
+**آخر تحقق:** المرحلة 51، Commit `47c7496dc944d0a0704b07e6b90308e2e5673344`  
+**CI:** [45212052595](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45212052595)
 
 ## نتيجة الجرد الساكن الحالية
 
@@ -10,11 +10,11 @@
 |---|---:|
 | أنواع الرسائل في `ocgcore-wasm` | 94 |
 | حالات بناء Prompt في `choices.ts` | 21 |
-| حالات تحديث في Adapter | 48 |
+| حالات تحديث في Adapter | 49 |
 | فروع رد مباشرة في `duel.ts` | 12 |
 | WIN/RETRY معالجتان على مستوى Session | 2 |
-| أنواع لها إشارة اختبار في الاختبارات | 41 |
-| أنواع بلا مرجع Adapter صريح وتحتاج مراجعة | 23 |
+| أنواع لها إشارة اختبار في الاختبارات | 42 |
+| أنواع بلا مرجع Adapter صريح وتحتاج مراجعة | 22 |
 
 فروع الرد الـ12 تتداخل مع أنواع الـPrompts الـ21؛ لا تُجمع كأنها أنواع رسائل مستقلة. كذلك وجود اسم الرسالة في اختبار لا يعني أن كل Payload أو كل حالة طرفية مغطاة.
 
@@ -26,7 +26,6 @@
 - `DAMAGE_STEP_START`
 - `CREATE_RELATION`
 - `RELEASE_RELATION`
-- `REMOVE_CARDS`
 - `CONFIRM_EXTRATOP`
 - `SUMMONED`
 - `SPSUMMONED`
@@ -80,13 +79,19 @@
 | `CHAINED` | Marker بلا Payload بعد قبول Chain Link | لا يغير حالة اللوحة بحد ذاته؛ يلزم توثيق اختبار ترتيب الرسالة |
 | `DAMAGE_STEP_START` | Marker بلا Payload عند بداية Damage Step | لا توجد حالة Damage Step منفصلة في العرض؛ يلزم اختبار التوقيت مع Prompts |
 | `CREATE_RELATION`, `RELEASE_RELATION` | معرفتان في البروتوكول، ولم يُعثر على كاتب رسالة لهما في مصدر Core المثبت | لا نضيف تغيير UI قبل إثبات إرسالها |
-| `REMOVE_CARDS` | `Duel.RemoveCards` يرسل مواقع البطاقات التي تُزال من المبارزة | `sync()` يصالح Snapshot، لكن يجب اختبار إزالة عدة بطاقات من Piles مع الحفاظ على UID والترتيب |
+| `REMOVE_CARDS` | `Duel.RemoveCards` يرسل مواقع البطاقات التي تُزال من المبارزة | **معالج في المرحلة 52:** تزال المواقع بترتيب sequence تنازلي، وتُمسح العلاقات وUIDs المؤقتة؛ اختبار Projection يغطي إزالة موقعين من اليد |
 | `CONFIRM_EXTRATOP` | `Duel.ConfirmExtratop` يرسل اللاعب المشاهد والبطاقات المكشوفة من Extra Deck | لا يوجد عرض صريح حالياً؛ يلزم ربطه بنافذة كشف خاصة بالمشاهد دون كشفها للطرف الآخر |
 | `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED` | Markers بلا Payload بعد رسائل محاولة الاستدعاء | Adapter يستخدم رسائل `SUMMONING` لنوافذ الرد والرسوم، ويصالح الحالة عبر Snapshot؛ يلزم اختبار الاستدعاء الناجح والمُبطَل |
 | `MISSED_EFFECT` | يرسل موقع البطاقة ورقمها عندما يفوت توقيت تأثير Trigger | لا يوجد إشعار واضح للاعب؛ مرشح لإضافة سطر Duel Log بعد اختبار Lua حقيقي |
 | `CUSTOM_MSG` | ثابت بروتوكولي؛ لم يُعثر على كاتب له في مصدر Core المثبت | يصنف غير مستخدم في هذا الإصدار إلى أن يظهر دليل Runtime مخالف |
 
 **مرجع المصدر:** Project Ignis OCGCore commit `1e3bcfd95560eea7bddd00ef79a13b247d9a6585`، مع Parser الرسائل في `ocgcore-wasm`. يجب إعادة تثبيت هذا المرجع عند ترقية الحزمة.
+
+## ما أُغلق في المرحلة 52: REMOVE_CARDS
+
+كان Adapter يعتمد على Snapshot بعد رسالة `REMOVE_CARDS` من دون تطبيق قائمة المواقع نفسها. أضيف معالج يزيل البطاقات من مواقعها السابقة بترتيب تنازلي داخل كل Pile، حتى لا تؤدي إزالة بطاقة إلى تغيير sequence للبطاقة التالية في الرسالة. كما يمسح UIDs والعلاقات والمواد والـchain-target references المتعلقة بالبطاقات المحذوفة قبل المصالحة النهائية مع Snapshot.
+
+**الاختبار:** رسالة Adapter تجريبية تحذف البطاقتين عند sequence 1 و3 من اليد، وتتحقق من بقاء البطاقتين 0 و2 بهويتيهما، ومن تنظيف target/equip/chain-target relations. هذا اختبار Projection/Adapter، وليس ادعاءً بأن بطاقة من الحزمة الحالية تستدعي `Duel.RemoveCards` أثناء مبارزة حية.
 
 ## ما هو معالج بالفعل
 
@@ -95,7 +100,7 @@
 - رسائل السلاسل `CHAINING`, `CHAIN_SOLVING`, `CHAIN_SOLVED`, `CHAIN_NEGATED`, `CHAIN_DISABLED`, `CHAIN_END` لها حالات صريحة الآن.
 - رسائل حركة البطاقات الأساسية مثل `MOVE`, `POS_CHANGE`, `DRAW`, `SUMMONING`, `SPSUMMONING`, `FLIPSUMMONING`, `RELOAD_FIELD` لها حالات تحديث صريحة.
 
-## خطة إغلاق الـ23 المتبقية
+## خطة إغلاق الـ22 المتبقية
 
 1. بناء اختبار OCGCore حقيقي لـ`CONFIRM_EXTRATOP` متى توفرت بطاقة/صيغة ضمن الكتالوج تستخدمه، أو اختبار Parser/Adapter موثق مع بيان عدم توفر السيناريو الحي.
 2. اختبار `REMOVE_CARDS` مع عدة مواقع في Piles وحقول مختلفة، وإثبات سلامة UIDs والعلاقات بعد Snapshot.
