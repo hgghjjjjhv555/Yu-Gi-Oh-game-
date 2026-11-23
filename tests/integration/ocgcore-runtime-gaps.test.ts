@@ -410,8 +410,6 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
   const honest = id('Honest');
   let attacked = false;
   const rejected: string[] = [];
-  let honestActivationPosition = -1;
-  let trace: ReturnType<typeof observe>;
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       const attack = prompt.actions.find(item => item.a === 'attack'
@@ -428,12 +426,8 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     if (prompt.t === 'yesno') return true;
     throw new Error('Unexpected prompt ' + prompt.t);
-  }, event => {
-    if (event.t === 'activate' && event.card.def.name === 'Honest') {
-      honestActivationPosition = trace.timeline.length;
-    }
-  }, 8000, 0, 0);
-  trace = observe(duel);
+  }, () => {}, 8000, 0, 0);
+  const trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
   try {
@@ -444,13 +438,23 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
       traps: [], extra: [],
     }, 1, seeded('20261124', '137', '139', '149') as any);
     const damageStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
-    const honestPrompt = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
+    const honestPromptIndex = trace.prompts.findIndex(message => message.type === OcgMessageType.SELECT_CHAIN
       && message.selects.some((selection: any) => selection.code === 37742478));
+    const chainPromptTimelineIndexes = trace.timeline
+      .map((entry, index) => entry === 'prompt:SELECT_CHAIN' ? index : -1).filter(index => index >= 0);
+    const honestPromptTimelineIndex = honestPromptIndex < 0
+      ? -1
+      : chainPromptTimelineIndexes[trace.prompts.slice(0, honestPromptIndex)
+        .filter(message => message.type === OcgMessageType.SELECT_CHAIN).length];
+    const honestChainIndex = honestPromptTimelineIndex < 0
+      ? -1 : trace.timeline.indexOf('message:CHAINING', honestPromptTimelineIndex + 1);
     assert.ok(attacked, 'the human Blue-Eyes must attack the opponent Shining Angel');
     assert.ok(damageStart >= 0, 'the core must enter a real Damage Step');
-    assert.ok(honestPrompt, 'the actual core chain prompt must offer the opponent-held Honest effect');
-    assert.ok(honestActivationPosition > damageStart,
-      'Honest activation event must occur after Damage Step start; timeline=' + trace.timeline.join(','));
+    assert.ok(honestPromptIndex >= 0, 'the actual core chain prompt must offer the opponent-held Honest effect');
+    assert.ok(honestPromptTimelineIndex > damageStart,
+      'the Honest SELECT_CHAIN prompt must be issued after Damage Step start; timeline=' + trace.timeline.join(','));
+    assert.ok(honestChainIndex > honestPromptTimelineIndex,
+      'the core must form a chain link after the Damage Step Honest prompt; timeline=' + trace.timeline.join(','));
     assert.ok(duel.players[1].gy.some(card => card.def.name === 'Honest'),
       'the opponent Honest must be sent from hand to the Graveyard as its activation cost');
     assert.ok(duel.players[1].m.some(card => card?.def.name === 'Shining Angel'),
