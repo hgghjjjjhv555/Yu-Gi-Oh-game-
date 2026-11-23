@@ -84,6 +84,7 @@ test('CPU chains Compulsory Evacuation Device to remove a strong threat during a
   const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
   let activated = false;
   const rejected: string[] = [];
+  const observed: string[] = [];
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       if (!activated) {
@@ -699,7 +700,12 @@ test('CPU chains Book of Moon to neutralize a high-ATK monster during an opponen
     if (prompt.t === 'option') return Math.min(2, prompt.options.length - 1);
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error(`Unexpected prompt ${prompt.t}`);
-  }, () => {}, 8000, 0, 0);
+  }, event => {
+    if (event.t === 'activate') observed.push(`activate:${event.player}:${event.card.def.name}`);
+    if (event.t === 'chainTargets') observed.push(`targets:${event.cards.map(card => card.def.name).join(',')}`);
+    if (event.t === 'resolve') observed.push(`resolve:${event.card.def.name}:${event.negated}:${event.disabled === true}`);
+    if (event.t === 'log') observed.push(`log:${event.text}`);
+  }, 8000, 0, 0);
   duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
   try {
     await duel.run(core, readBundle(), {
@@ -710,7 +716,7 @@ test('CPU chains Book of Moon to neutralize a high-ATK monster during an opponen
     assert.deepEqual(rejected, [], 'OCGCore must accept the Book of Moon chain and target responses');
     const blueEyes = duel.players[0].m.find(card => card?.def.name === 'Blue-Eyes White Dragon');
     assert.ok(blueEyes, 'the threatened Blue-Eyes must remain projected on the field');
-    assert.equal(blueEyes.faceUp, false, 'Book of Moon must turn the opponent threat face-down');
+    assert.equal(blueEyes.faceUp, false, `Book of Moon must turn the opponent threat face-down; observed=${JSON.stringify(observed)}; board=${JSON.stringify(duel.players[0].m.filter(Boolean).map(card => ({name:card!.def.name,faceUp:card!.faceUp,pos:card!.pos}))) }`);
     assert.equal(blueEyes.pos, 'def', 'Book of Moon must set the target in Defense Position');
     assert.ok(!duel.players[1].s.some(card => card?.def.name === 'Book of Moon'),
       'the Quick-Play Spell must leave the Spell/Trap Zone after resolving');
