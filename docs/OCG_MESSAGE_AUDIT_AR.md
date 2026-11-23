@@ -217,7 +217,7 @@
 ## تحديث المرحلة 58 — سلسلة رباعية وتكاليف Counter Traps
 
 **التحقق:** [CI #134](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45273585850)  
-**Commit:** \`86d7e76dbb77f462bd1b4a94f4c8e6272e53a2be\`  
+**Commit:** `86d7e76dbb77f462bd1b4a94f4c8e6272e53a2be`  
 **PR #2:** Draft ومفتوح وغير مدمج.
 
 أضيف اختبار Runtime مباشر منخفض المستوى يقود كلا لاعبي OCGCore من خلال الرسائل الحقيقية، دون الاعتماد على CPU heuristic لاختيار ردود الطرف المقابل.
@@ -265,6 +265,6 @@ Fuzz سجّل 71 لقطة LP سالبة من Core. هذا ليس فشل مزام
 
 هذه مقارنة Benchmark محدودة لسياسات المشروع في CI، وليست دليلاً على تفوق عام أو على أداء الهاتف.
 
-Artifact: \`card-coverage-manifest\`، ID \`14865798625\`.
+Artifact: `card-coverage-manifest`، ID `14865798625`.
 
 **ما لا يزال مفتوحاً:** لم يثبت ظهور SORT_CHAIN مستقلاً على OCGCore المثبت؛ السيناريو الحي يستخدم SELECT_CHAIN. كما أن اختبارات Honest وRock/Paper/Scissors تثبت مسارات Damage Step محددة، لا كل Quick Effects أو كل توقيتات الضرر. اختبار Android الفعلي وAPK وOffline مؤجلة.
