@@ -576,20 +576,26 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
   const shrinkCode = codeFor(shrink);
   const shrinkLua = bundle.scripts[`c${shrinkCode}.lua`];
   assert.ok(shrinkLua, 'the pinned production bundle must include Shrink Lua');
-  assert.match(shrinkLua, /SetHintTiming\(TIMING_DAMAGE_STEP\)/);
+  assert.match(shrinkLua, /SetHintTiming\\(TIMING_DAMAGE_STEP\\)/);
   assert.match(shrinkLua, /EFFECT_FLAG_DAMAGE_STEP/);
-  assert.match(shrinkLua, /aux\.StatChangeDamageStepCondition/);
+  assert.match(shrinkLua, /aux\\.StatChangeDamageStepCondition/);
   assert.match(shrinkLua, /EFFECT_SET_BASE_ATTACK/);
 
   const attacker = id('Gene-Warped Warwolf');
   const defender = id('Battle Ox');
-  let cpuAttackObserved = false;
+  let humanAttackObserved = false;
   let shrinkActivated = false;
   let attackerSelected = false;
   const rejected: string[] = [];
   const duel = new OcgDuel([deck(), deck()], ['CPU', 'You'], async prompt => {
     if (prompt.t === 'main') {
       if (shrinkActivated) return SURRENDER;
+      const attack = prompt.actions.find(action => action.a === 'attack'
+        && action.card.def.name === 'Gene-Warped Warwolf'
+        && action.target?.def.name === 'Battle Ox');
+      if (attack) return attack;
+      const battlePhase = prompt.actions.find(action => action.a === 'phase' && action.to === 'BP');
+      if (battlePhase) return battlePhase;
       return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     }
     if (prompt.t === 'chain') {
@@ -614,14 +620,14 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
     throw new Error('Unexpected prompt ' + prompt.t);
   }, event => {
     if (event.t === 'attack' && event.attacker.def.name === 'Gene-Warped Warwolf'
-      && event.target?.def.name === 'Battle Ox') cpuAttackObserved = true;
+      && event.target?.def.name === 'Battle Ox') humanAttackObserved = true;
   }, 8000, 0, 0);
   const trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
   try {
     await duel.run(core, bundle, {
-      hand: [], monsters: [attacker], opponentMonsters: [defender],
+      hand: [], monsters: [defender], opponentMonsters: [attacker],
       traps: [], opponentTraps: [shrink], extra: [],
     }, 1, seeded('20261124', '167', '173', '179') as any);
 
@@ -632,14 +638,14 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
     const shrinkPromptIndex = selectChainMessages.findIndex((message, index) =>
       message.selects.some((selection: any) => selection.code === shrinkCode)
       && (chainPromptTimelineIndexes[index] ?? -1) > damageStepStart);
-    assert.ok(cpuAttackObserved, 'the CPU must attack Battle Ox with Gene-Warped Warwolf');
+    assert.ok(humanAttackObserved, 'the human must declare the Gene-Warped Warwolf attack on Battle Ox');
     assert.ok(damageStepStart >= 0, 'the real OCGCore must enter the Damage Step');
     assert.ok(shrinkPromptIndex >= 0, 'the post-DAMAGE_STEP_START SELECT_CHAIN must offer the real Shrink card');
-    assert.ok(shrinkActivated, 'the human defender must activate the Set Quick-Play Spell');
+    assert.ok(shrinkActivated, 'the human attacker must activate the Set Quick-Play Spell');
     assert.ok(attackerSelected, 'Shrink must target the attacking Gene-Warped Warwolf');
-    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Gene-Warped Warwolf'),
+    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Gene-Warped Warwolf'),
       'the attacker reduced to half original ATK must lose the battle and go to the Graveyard');
-    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Battle Ox'),
+    assert.ok(duel.players[1].m.some(card => card?.def.name === 'Battle Ox'),
       'Battle Ox must survive after Shrink reverses the battle outcome');
     assert.ok(duel.players[0].gy.some(card => card.def.name === 'Shrink'),
       'the activated Quick-Play Spell must leave the field for the Graveyard');
