@@ -48,10 +48,10 @@ jobs:
         run: npm run test:integration
 
       - name: Run seeded OCGCore prompt and response fuzz gate
-        run: npm run fuzz:ocgcore -- 25 20261123
+        run: npm run fuzz:ocgcore -- 100 20261123
 
       - name: Benchmark hard versus normal OCGCore CPU
-        run: npm run benchmark:ocgcore -- 24 20261123
+        run: npm run benchmark:ocgcore -- 100 20261123
 
       - name: Build production bundle
         run: npm run build

@@ -723,3 +723,76 @@ test('CPU chains Book of Moon to neutralize a high-ATK monster during an opponen
       'the Quick-Play Spell must leave the Spell/Trap Zone after resolving');
   } finally { duel.stop(); }
 });
+
+
+test('CPU negates a Spell activation with Solemn Judgment, distinct from disabling its effect', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, `the test card ${name} must exist in the runtime catalog`);
+    return card.id;
+  };
+  const core = await createCore({ sync: true });
+  const potOfGreed = id('Pot of Greed');
+  const solemn = id('Solemn Judgment');
+  const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  let activated = false;
+  const activationLinks: { card: string; link: number }[] = [];
+  const resolutions: { card: string; link: number; negated: boolean; disabled?: boolean }[] = [];
+  const chainWire: { type: string; chain_size: number | null }[] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!activated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Pot of Greed');
+        if (action) { activated = true; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'position') return 'atk';
+    throw new Error(`Unexpected prompt ${prompt.t}`);
+  }, event => {
+    if (event.t === 'activate') activationLinks.push({ card: event.card.def.name, link: event.link });
+    if (event.t === 'resolve') resolutions.push({
+      card: event.card.def.name, link: event.link, negated: event.negated, disabled: event.disabled,
+    });
+  }, 8000, 0, 0);
+  const internal = duel as unknown as {
+    update: (message: { type: number; chain_size?: number }) => Promise<void>;
+  };
+  const update = internal.update.bind(duel);
+  internal.update = async message => {
+    const type = OcgMessageType[message.type] ?? String(message.type);
+    if (['CHAINING', 'CHAINED', 'CHAIN_SOLVING', 'CHAIN_SOLVED', 'CHAIN_END', 'CHAIN_NEGATED', 'CHAIN_DISABLED'].includes(type)) {
+      chainWire.push({ type, chain_size: typeof message.chain_size === 'number' ? message.chain_size : null });
+    }
+    return update(message);
+  };
+  duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [potOfGreed], monsters: [], opponentMonsters: [],
+      traps: [], opponentTraps: [solemn], extra: [],
+    }, 0, { seed: ['20261123', '53', '59', '61'], exchange: async (_message, _local, answer) => answer() });
+    assert.ok(activated, 'the player must activate Pot of Greed');
+    assert.deepEqual(activationLinks, [
+      { card: 'Pot of Greed', link: 1 }, { card: 'Solemn Judgment', link: 2 },
+    ], 'Solemn Judgment must become the second Chain Link');
+    assert.deepEqual(resolutions.map(link => [link.card, link.link, link.negated, link.disabled === true]), [
+      ['Solemn Judgment', 2, false, false],
+      ['Pot of Greed', 1, true, false],
+    ], 'the counter trap resolves first and the original Spell activation is negated');
+    assert.deepEqual(chainWire.filter(event => event.type === 'CHAIN_NEGATED').map(event => event.chain_size), [1]);
+    assert.deepEqual(chainWire.filter(event => event.type === 'CHAIN_DISABLED'), [],
+      'an activation-negated link must not be reported as a disabled effect');
+    assert.equal(chainWire.filter(event => event.type === 'CHAIN_END').length, 1);
+    assert.equal(duel.players[1].lp, 4000, 'Solemn Judgment must pay half the CPU starting Life Points');
+    assert.deepEqual(rejected, [], 'OCGCore must accept both activations and all cost/response messages');
+  } finally { duel.stop(); }
+});
