@@ -53,6 +53,9 @@ jobs:
       - name: Generate card, script, image and Arabic coverage manifest
         run: npm run audit:cards
 
+      - name: Generate OCGCore message and prompt matrix
+        run: npm run audit:ocg-messages
+
       - name: Upload card coverage report
         if: always()
         uses: actions/upload-artifact@v4
@@ -61,5 +64,7 @@ jobs:
           path: |
             reports/card-coverage-manifest.json
             reports/card-coverage-manifest.md
+            reports/ocg-message-matrix.json
+            reports/ocg-message-matrix.md
           if-no-files-found: warn
           retention-days: 14
