@@ -276,7 +276,7 @@ for (let i = 0; i < N; i++) {
       if (type === 'CHAIN_END') { chainEnds++; metrics.chainEnds++; }
       if (chainSize !== null) increment(chainSizeHistogram, `${type}:${chainSize}`);
       const traceCount = chainTraceCounts[String(i)] ?? 0;
-      if (traceCount < 24) {
+      if (traceCount < 256) {
         chainEventTrace.push({ duel: i, type, chain_size: chainSize });
         chainTraceCounts[String(i)] = traceCount + 1;
       }
