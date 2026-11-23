@@ -688,6 +688,7 @@ test('CPU chains Book of Moon to neutralize a high-ATK monster during an opponen
   const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
   let activated = false;
   const rejected: string[] = [];
+  const observed: string[] = [];
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       if (!activated) {
