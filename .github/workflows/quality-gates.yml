@@ -36,14 +36,14 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Prepare pinned Project Ignis OCGCore data
+        run: npm run prepare:ocgcore
+
       - name: Run unit tests
         run: npm run test:unit
 
       - name: Run project self-check
         run: npm run check
-
-      - name: Prepare pinned Project Ignis OCGCore data
-        run: npm run prepare:ocgcore
 
       - name: Run OCGCore and duel integration tests
         run: npm run test:integration
