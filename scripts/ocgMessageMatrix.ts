@@ -33,6 +33,10 @@ const testFiles = collectFiles(testsRoot);
 const source = new Map(sourceFiles.map(file => [file, read(path.join('src/ocgcore', file))]));
 const tests = testFiles.map(file => read(path.join('tests', file))).join('\n');
 const has = (text: string, pattern: RegExp) => pattern.test(text);
+const sessionResultHandling: Record<string, string> = {
+  RETRY: 'session.advance() filters RETRY and returns retry=true; duel.run reports the rejection and retries the same prompt.',
+  WIN: 'session.advance() returns ended=true and next.win; duel.run emits the final duel result.',
+};
 const rows = names.map(name => {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const casePattern = new RegExp('case\\s+M\\.' + escaped + '\\b');
@@ -40,15 +44,20 @@ const rows = names.map(name => {
   const promptCase = has(choices, casePattern);
   const updateCase = has(duel, casePattern);
   const answerBranch = has(answer, conditionPattern);
+  const duelConditionAnywhere = has(duel, new RegExp('(?:message|msg)\\.type\\s*(?:===|!==)\\s*(?:M|OcgMessageType)\\.' + escaped + '\\b'));
   const otherRuntimeReference = sourceFiles.some(file => {
     if (file === 'choices.ts' || file === 'duel.ts') return false;
-    return has(source.get(file) ?? '', new RegExp('M\\.' + escaped + '\\b'));
+    return has(source.get(file) ?? '', new RegExp('(?:M|OcgMessageType)\\.' + escaped + '\\b'));
   });
+  const sessionResultHandled = Boolean(sessionResultHandling[name]);
   const testReference = has(tests, new RegExp('(?:M|OcgMessageType)\\.' + escaped + '\\b'));
-  const referencedInRuntime = promptCase || updateCase || answerBranch || otherRuntimeReference;
+  const referencedInRuntime = promptCase || updateCase || answerBranch || duelConditionAnywhere
+    || otherRuntimeReference || sessionResultHandled;
   const status = promptCase ? 'prompt_adapter'
     : updateCase ? 'duel_update_case'
     : answerBranch ? 'duel_answer_branch'
+    : sessionResultHandled ? 'session_result_handled'
+    : duelConditionAnywhere ? 'duel_condition_branch'
     : otherRuntimeReference ? 'other_runtime_reference'
     : 'no_explicit_runtime_reference';
   return {
@@ -57,6 +66,9 @@ const rows = names.map(name => {
     prompt_case: promptCase,
     duel_update_case: updateCase,
     duel_answer_branch: answerBranch,
+    duel_condition_anywhere: duelConditionAnywhere,
+    session_result_handled: sessionResultHandled,
+    session_handling_reason: sessionResultHandling[name] ?? null,
     other_runtime_reference: otherRuntimeReference,
     test_reference: testReference,
     status,
@@ -69,6 +81,7 @@ const summary = {
   prompt_cases: rows.filter(row => row.prompt_case).length,
   duel_update_cases: rows.filter(row => row.duel_update_case).length,
   answer_branches: rows.filter(row => row.duel_answer_branch).length,
+  session_result_handled: rows.filter(row => row.session_result_handled).length,
   other_runtime_references: rows.filter(row => row.other_runtime_reference).length,
   with_test_reference: rows.filter(row => row.test_reference).length,
   review_required: rows.filter(row => row.review_required).length,
@@ -99,9 +112,9 @@ const markdown = [
   '',
   '## Message types',
   '',
-  '| Message | Adapter status | Prompt case | Update case | Answer branch | Test reference | Review |',
-  '|---|---|---:|---:|---:|---:|---:|',
-  ...rows.map(row => `| ${row.name} | ${row.status} | ${row.prompt_case ? 'yes' : '—'} | ${row.duel_update_case ? 'yes' : '—'} | ${row.duel_answer_branch ? 'yes' : '—'} | ${row.test_reference ? 'yes' : '—'} | ${row.review_required ? 'REVIEW' : '—'} |`),
+  '| Message | Adapter status | Prompt case | Update case | Answer branch | Session result | Test reference | Review |',
+  '|---|---|---:|---:|---:|---:|---:|---:|',
+  ...rows.map(row => `| ${row.name} | ${row.status} | ${row.prompt_case ? 'yes' : '—'} | ${row.duel_update_case ? 'yes' : '—'} | ${row.duel_answer_branch ? 'yes' : '—'} | ${row.session_result_handled ? 'yes' : '—'} | ${row.test_reference ? 'yes' : '—'} | ${row.review_required ? 'REVIEW' : '—'} |`),
   '',
   '## Interpretation',
   '',
