@@ -436,5 +436,13 @@ const fs = await import('node:fs');
 fs.mkdirSync('reports', { recursive: true });
 fs.writeFileSync('reports/ocgcore-fuzz.json', JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report.summary, null, 2));
+console.log(JSON.stringify({
+  chain_event_counts: chainEventCounts,
+  chain_size_histogram: chainSizeHistogram,
+  unclosed_chain_duels: report.summary.duels_with_unclosed_chains.map(duel => ({
+    ...duel,
+    events: chainEventTrace.filter(event => event.duel === duel.index),
+  })),
+}, null, 2));
 for (const failure of failures) console.log(failure);
 if (failures.length || rejectedCount || fieldStateMismatches) process.exitCode = 1;
