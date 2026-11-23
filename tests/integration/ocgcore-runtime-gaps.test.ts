@@ -954,9 +954,6 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
           selected = end.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
-        const wanted = prompt.player === 0
-          ? (!jammerActivated ? 'Magic Jammer' : !solemnActivated ? 'Solemn Judgment' : undefined)
-          : (!bookActivated ? 'Book of Moon' : !sevenActivated ? 'Seven Tools of the Bandit' : undefined);
         const currentLinks = messages.filter(message => message.type === OcgMessageType.CHAINING);
         const wanted = prompt.player === 0
           ? (!jammerActivated ? 'Magic Jammer' : !solemnActivated ? 'Solemn Judgment' : undefined)
