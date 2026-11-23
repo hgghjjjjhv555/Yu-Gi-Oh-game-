@@ -86,6 +86,7 @@ let rejectedCount = 0;
 let fieldSnapshots = 0;
 let projectedCardsChecked = 0;
 let fieldStateMismatches = 0;
+let negativeCoreLpSnapshots = 0;
 const fieldMismatchSamples: { index: number; seed: number; field: string; expected: unknown; actual: unknown }[] = [];
 const seenMismatchSamples = new Set<string>();
 let decisionMs = 0;
@@ -150,7 +151,14 @@ for (let i = 0; i < N; i++) {
       const player = projection.players[side];
       const state = authoritative[coreSide];
       if (player.deck.length !== state.deck_size) recordMismatch(`side${coreSide}.deck_count`, state.deck_size, player.deck.length);
-      if (typeof state.lp === 'number' && player.lp !== state.lp) recordMismatch(`side${coreSide}.lp`, state.lp, player.lp);
+      if (typeof state.lp === 'number') {
+        // OCGCore's field query serializes a signed LP value as uint32. The UI intentionally clamps
+        // lethal negative LP to zero, matching the adapter's DAMAGE/RECOVER/PAY_LPCOST projection.
+        const signedCoreLp = state.lp | 0;
+        if (signedCoreLp < 0) negativeCoreLpSnapshots++;
+        const displayLp = Math.max(0, signedCoreLp);
+        if (player.lp !== displayLp) recordMismatch(`side${coreSide}.lp`, displayLp, player.lp);
+      }
 
       const zones = [
         { location: OcgLocation.HAND, name: 'hand', pile: player.hand, fixed: 0 },
@@ -329,7 +337,8 @@ const report = {
     field_snapshots: fieldSnapshots,
     projected_cards_checked: projectedCardsChecked,
     field_state_mismatches: fieldStateMismatches,
-    field_state_mismatch_gate_enabled: false,
+    negative_core_lp_snapshots: negativeCoreLpSnapshots,
+    field_state_mismatch_gate_enabled: true,
     prompts: promptCount,
     submitted_responses: attempted,
     rejected_responses: rejectedCount,
@@ -361,4 +370,4 @@ fs.mkdirSync('reports', { recursive: true });
 fs.writeFileSync('reports/ocgcore-fuzz.json', JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report.summary, null, 2));
 for (const failure of failures) console.log(failure);
-if (failures.length) process.exitCode = 1;
+if (failures.length || rejectedCount || fieldStateMismatches) process.exitCode = 1;
