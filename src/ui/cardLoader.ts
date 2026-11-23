@@ -8,7 +8,8 @@ import { cardTexturePolicy, PinnedLruTextureCache } from './cardTextureCache';
 
 // Keep image decoding deliberately small on low-memory phones. A 300×438 RGBA card can occupy a decoded
 // canvas and a second GPU copy, so the cache budget accounts for both rather than compressed download size.
-const device = typeof navigator === 'undefined' ? {} : navigator as Navigator & { deviceMemory?: number };
+const device: { deviceMemory?: number; hardwareConcurrency?: number } =
+  typeof navigator === 'undefined' ? {} : navigator as Navigator & { deviceMemory?: number };
 const POLICY = cardTexturePolicy(device.deviceMemory, device.hardwareConcurrency);
 const PARALLEL = POLICY.parallelRequests;
 const CARD_TEXTURE_BYTES = CW * CH * 8;
