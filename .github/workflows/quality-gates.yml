@@ -50,6 +50,9 @@ jobs:
       - name: Run seeded OCGCore prompt and response fuzz gate
         run: npm run fuzz:ocgcore -- 25 20261123
 
+      - name: Benchmark hard versus normal OCGCore CPU
+        run: npm run benchmark:ocgcore -- 24 20261123
+
       - name: Build production bundle
         run: npm run build
 
@@ -70,5 +73,6 @@ jobs:
             reports/ocg-message-matrix.json
             reports/ocg-message-matrix.md
             reports/ocgcore-fuzz.json
+            reports/ocgcore-cpu-benchmark.json
           if-no-files-found: warn
           retention-days: 14
