@@ -5,10 +5,11 @@
  * This report deliberately separates "listed in a catalog" from "usable in the real OCGCore bundle".
  * Missing generated OCGCore assets are reported as unavailable; no substitute data is fabricated.
  */
-import fs from 'node:fs';
+import fs, { type Dirent } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { CARDS, NO_DUEL_DATA } from '../src/ocgcore/catalog';
+import { CARDS, NO_DUEL_DATA, copyLimit } from '../src/ocgcore/catalog';
+import { OPPONENTS } from '../src/data/decks';
 import { YGO_CATALOG } from '../src/data/ygoCatalog';
 import { cardImagePasscode } from '../src/data/cardImages';
 
@@ -45,7 +46,7 @@ function readJson(file: string): any | undefined {
 function imageIndex(): Map<string, string[]> {
   const found = new Map<string, string[]>();
   const visit = (directory: string) => {
-    let entries: fs.Dirent[];
+    let entries: Dirent[];
     try { entries = fs.readdirSync(directory, { withFileTypes: true }); }
     catch { return; }
     for (const entry of entries) {
@@ -105,6 +106,15 @@ function getLocalMatches(card: CardRecord, imageFiles: Map<string, string[]>): s
 }
 
 const cards = new Map<string, CardRecord>();
+const runtimeCards = new Map(CARDS.map(card => [card.id, card]));
+const characterDecks = new Map<string, Set<string>>();
+for (const opponent of OPPONENTS) {
+  for (const id of [...opponent.deck.main, ...opponent.deck.extra]) {
+    const names = characterDecks.get(id) ?? new Set<string>();
+    names.add(opponent.name);
+    characterDecks.set(id, names);
+  }
+}
 for (const raw of YGO_CATALOG) {
   const id = `ygo_${raw.code}`;
   const passcode = cardImagePasscode(id) ?? (raw.passcode ? String(Number(raw.passcode)) : null);
@@ -139,7 +149,7 @@ const smoke = readEvidence('coverage/smoke.json');
 const fuzz = readEvidence('coverage/exercised.json');
 const testFiles: string[] = [];
 const walkTests = (directory: string) => {
-  let entries: fs.Dirent[];
+  let entries: Dirent[];
   try { entries = fs.readdirSync(directory, { withFileTypes: true }); } catch { return; }
   for (const entry of entries) {
     const full = path.join(directory, entry.name);
@@ -177,6 +187,8 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
           : card.passcode ? 'missing_for_passcode' : 'no_passcode';
   const testNameMentioned = testSource.includes(`'${card.name}'`) || testSource.includes(`"${card.name}"`);
   const noDuelData = NO_DUEL_DATA.has(card.id);
+  const runtimeCard = runtimeCards.get(card.id);
+  const characterNames = [...(characterDecks.get(card.id) ?? [])].sort();
   return {
     ...card,
     cdb: {
@@ -199,6 +211,7 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
       external_resolver_available: Boolean(card.passcode),
       external_provider: card.passcode ? 'images.ygoprodeck.com via wsrv.nl proxy' : null,
       external_fetch_verified: false,
+      license_status: 'not_verified',
     },
     arabic: {
       status: arabicStatus,
@@ -210,6 +223,12 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
       no_duel_data: noDuelData,
       runtime_mode: 'MODE_GOAT',
       modern_mechanics_support: 'partial; do not infer full legality from catalog presence',
+      current_project_copy_limit: runtimeCard ? copyLimit(runtimeCard) : null,
+    },
+    character_library: {
+      current_premade_decks: characterNames,
+      status: characterNames.length ? 'listed_in_current_premade_decks' : 'not_listed_in_current_premades',
+      completeness: 'partial; does not represent every anime, manga, film, game, or historical appearance',
     },
     evidence: {
       smoke_exercised: smoke ? smoke.has(card.name) : null,
@@ -239,6 +258,7 @@ const summary = {
     external_image_resolver_configured: count(card => card.image.external_resolver_available),
     arabic_name_and_text_present: count(card => card.arabic.status === 'name_and_text_present'),
     no_duel_data_exclusions: count(card => card.rules.no_duel_data),
+    cards_listed_in_premade_character_decks: count(card => card.character_library.current_premade_decks.length > 0),
     smoke_exercised: smoke ? count(card => card.evidence.smoke_exercised === true) : null,
     fuzz_observed: fuzz ? count(card => card.evidence.fuzz_observed === true) : null,
   },
