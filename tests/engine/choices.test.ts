@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { OcgMessageType, OcgResponseType } from 'ocgcore-wasm';
-import { decision } from '../../src/ocgcore/choices';
+import { cpuChoice, decision } from '../../src/ocgcore/choices';
 
 test('SELECT_CARD choice metadata preserves offered-card indexes and bounds', () => {
   const message = {
@@ -37,4 +37,30 @@ test('SELECT_UNSELECT_CARD choice indexes distinguish selectable and removable c
     { type: OcgResponseType.SELECT_UNSELECT_CARD, index: 1 },
     { type: OcgResponseType.SELECT_UNSELECT_CARD, index: null },
   ]);
+});
+
+
+test('ANNOUNCE_CARD gives the CPU a legal scored card choice', () => {
+  const message = {
+    type: OcgMessageType.ANNOUNCE_CARD,
+    player: 1,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code), undefined, [
+    { code: 100, score: 10 },
+    { code: 200, score: 900 },
+    { code: 300, score: 50 },
+  ]);
+  assert.deepEqual(cpuChoice(prompt, 'hard', () => 0.5), {
+    type: OcgResponseType.ANNOUNCE_CARD,
+    card: 200,
+  });
+});
+
+test('ANNOUNCE_CARD fails explicitly when no legal candidates are supplied', () => {
+  const message = {
+    type: OcgMessageType.ANNOUNCE_CARD,
+    player: 1,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.throws(() => cpuChoice(prompt, 'hard', () => 0.5), /no legal card to announce/i);
 });
