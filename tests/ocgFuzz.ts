@@ -84,15 +84,16 @@ const chainTraceCounts: Record<string, number> = {};
 const observedCardCounts: Record<string, number> = {};
 const duelMetrics: {
   index: number; seed: number; human: string; rival: string; prompts: number; responses: number;
-  rejected: number; decisionMs: number; chainEvents: number; chainStarts: number; chainEnds: number;
+  rejected: number; decisionMs: number; chainEvents: number; chainLinks: number; chainSessionsStarted: number; chainSessionsEnded: number;
   turns: number; winner: number | null; reason: string; completed: boolean; messageTail: string[];
 }[] = [];
 let promptCount = 0;
 let responseCount = 0;
 let rejectedCount = 0;
 let chainEvents = 0;
-let chainStarts = 0;
-let chainEnds = 0;
+let chainLinkActivations = 0;
+let chainSessionsStarted = 0;
+let chainSessionsEnded = 0;
 let fieldSnapshots = 0;
 let projectedCardsChecked = 0;
 let fieldStateMismatches = 0;
@@ -128,7 +129,7 @@ for (let i = 0; i < N; i++) {
   const human = OPPONENTS[Math.floor(rng() * OPPONENTS.length)];
   const rival = rivals[Math.floor(rng() * rivals.length)];
   const log: string[] = [];
-  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, chainEvents: 0, chainStarts: 0, chainEnds: 0, winner: null as number | null, reason: 'unknown', completed: false, messageTail: [] as string[] };
+  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, chainEvents: 0, chainLinks: 0, chainSessionsStarted: 0, chainSessionsEnded: 0, winner: null as number | null, reason: 'unknown', completed: false, messageTail: [] as string[] };
   const ask = randomHuman(rng);
   const duel = new OcgDuel([human.deck, rival.deck], ['You', rival.name], p => ask(p), event => {
     if (event.t === 'log') log.push(event.text);
@@ -274,8 +275,13 @@ for (let i = 0; i < N; i++) {
       chainEvents++;
       metrics.chainEvents++;
       increment(chainEventCounts, type);
-      if (type === 'CHAINING') { chainStarts++; metrics.chainStarts++; }
-      if (type === 'CHAIN_END') { chainEnds++; metrics.chainEnds++; }
+      // CHAINING is emitted once per link, not once per chain session. chain_size 1 marks the first link.
+      if (type === 'CHAINING') {
+        chainLinkActivations++;
+        metrics.chainLinks++;
+        if (chainSize === 1) { chainSessionsStarted++; metrics.chainSessionsStarted++; }
+      }
+      if (type === 'CHAIN_END') { chainSessionsEnded++; metrics.chainSessionsEnded++; }
       if (chainSize !== null) increment(chainSizeHistogram, `${type}:${chainSize}`);
       const traceCount = chainTraceCounts[String(i)] ?? 0;
       if (traceCount < 256) {
@@ -371,7 +377,8 @@ for (let i = 0; i < N; i++) {
     duelMetrics.push({
       index: i, seed, human: human.name, rival: rival.name, prompts: metrics.prompts,
       responses: metrics.responses, rejected: metrics.rejected, decisionMs: Number(metrics.decisionMs.toFixed(3)),
-      chainEvents: metrics.chainEvents, chainStarts: metrics.chainStarts, chainEnds: metrics.chainEnds,
+      chainEvents: metrics.chainEvents, chainLinks: metrics.chainLinks,
+      chainSessionsStarted: metrics.chainSessionsStarted, chainSessionsEnded: metrics.chainSessionsEnded,
       messageTail: metrics.messageTail, turns: duel.turn, winner: metrics.winner, reason: metrics.reason, completed: metrics.completed,
     });
   }
@@ -398,11 +405,13 @@ const report = {
     submitted_responses: attempted,
     rejected_responses: rejectedCount,
     chain_events: chainEvents,
-    chain_starts: chainStarts,
-    chain_ends: chainEnds,
-    chain_start_end_delta: chainStarts - chainEnds,
-    duels_with_unclosed_chains: duelMetrics.filter(duel => duel.chainStarts > duel.chainEnds).map(duel => ({
-      index: duel.index, seed: duel.seed, chain_starts: duel.chainStarts, chain_ends: duel.chainEnds,
+    chain_link_activations: chainLinkActivations,
+    chain_sessions_started: chainSessionsStarted,
+    chain_sessions_ended: chainSessionsEnded,
+    chain_sessions_without_end_before_duel_finish: chainSessionsStarted - chainSessionsEnded,
+    duels_with_chain_session_without_end: duelMetrics.filter(duel => duel.chainSessionsStarted > duel.chainSessionsEnded).map(duel => ({
+      index: duel.index, seed: duel.seed, chain_links: duel.chainLinks,
+      chain_sessions_started: duel.chainSessionsStarted, chain_sessions_ended: duel.chainSessionsEnded,
       completed: duel.completed, reason: duel.reason, message_tail: duel.messageTail,
     })),
     accepted_responses: accepted,
@@ -441,7 +450,7 @@ console.log(JSON.stringify(report.summary, null, 2));
 console.log(JSON.stringify({
   chain_event_counts: chainEventCounts,
   chain_size_histogram: chainSizeHistogram,
-  unclosed_chain_duels: report.summary.duels_with_unclosed_chains.map(duel => ({
+  duels_with_chain_session_without_end: report.summary.duels_with_chain_session_without_end.map(duel => ({
     ...duel,
     events: chainEventTrace.filter(event => event.duel === duel.index),
     message_tail: duel.message_tail,
