@@ -188,8 +188,9 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
     lua: {
       status: bundle ? script ? 'script_present' : 'no_direct_script_in_trimmed_bundle' : 'bundle_not_generated',
       script: scriptName && script ? scriptName : null,
-      direct_numeric_dependencies: dependencyCodes,
-      dependency_rows_present: dependencyCodes.every(code => rowsById.has(String(code))),
+      potential_numeric_references: numericReferences,
+      known_card_reference_rows: knownCardReferences,
+      referenced_card_script_files_present: referencedScriptFiles,
       // Absence of a direct Lua file is not automatically a bug: some procedures are native to OCGCore.
     },
     image: {
@@ -246,6 +247,7 @@ const summary = {
     'No direct Lua script does not prove a broken card; OCGCore may implement native procedures and effects.',
     'External image resolver configured does not prove that a remote image can currently be fetched.',
     'Local image matching is filename/reference based and requires manual review for art correctness and licensing.',
+    'Lua numeric references are candidate references only; literals also include constants and flags, so they are not a proven dependency graph.',
     'Lua numeric references are candidate references only; literals also include constants and flags, so they are not a proven dependency graph.',
     'Smoke/fuzz evidence is only as current as the coverage JSON artifacts present when this report is generated.',
     'MODE_GOAT is the current OCGCore mode; catalog presence does not imply Modern format legality or full mechanic support.',
