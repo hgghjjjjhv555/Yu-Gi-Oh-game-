@@ -2859,8 +2859,8 @@ test('a Quick Effect negates the opponent trigger in a cross-controller simultan
       'the active player Trigger must precede the opponent Trigger, then Battle Ox responds to Sangan');
     assert.deepEqual(chaining.map(message => message.triggering_controller), [1, 1, 0, 1],
       'triggering_controller must distinguish the active player Trigger from the opponent Trigger');
-    assert.deepEqual(triggerPromptOrder, ['1:Witch of the Black Forest', '0:Sangan'],
-      'the mandatory Trigger windows must be offered in turn-player then opponent order');
+    assert.deepEqual(triggerPromptOrder, [],
+      'a single mandatory Trigger per controller is auto-chained without a sorting prompt; CHAINING order above proves turn-player priority');
     assert.equal(chaining.filter(message => message.code === battleOxCode).length, 1,
       'Battle Ox must create exactly one accepted Quick Effect link');
     assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
