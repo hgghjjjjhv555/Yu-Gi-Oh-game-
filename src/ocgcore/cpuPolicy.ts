@@ -135,6 +135,18 @@ export function shouldAddOverdragonMaterial(
   return lifePoints - projectedPowerBondDamage > minimumRemainingLifePoints;
 }
 
+ 
+/**
+ * Time Wizard destroys the opposing field on a correct coin call, but destroys its controller's field
+ * and inflicts half that field's ATK as LP damage on a wrong call. With a 50/50 result, preserve the
+ * once-per-turn effect unless the visible opposing ATK is greater than 1.5 times our own ATK:
+ * expected opposing value (0.5x) must exceed expected own board loss plus LP damage (0.75x).
+ */
+export function shouldPreserveTimeWizard(ownFieldAtk: number, opposingFieldAtk: number): boolean {
+  if (![ownFieldAtk, opposingFieldAtk].every(value => Number.isSafeInteger(value) && value >= 0)) return true;
+  return opposingFieldAtk <= ownFieldAtk * 1.5;
+}
+
 
 /** Resolves the selected effect-card index without retaining a previous prompt's card. */
 export function selectedCpuEffect<T>(index: number | null, candidates: readonly T[]): T | undefined {
