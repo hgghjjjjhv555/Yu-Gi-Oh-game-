@@ -5701,6 +5701,7 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
   const originalUpdate = internal.update.bind(adapter);
   const messages: any[] = [];
   const wire: string[] = [];
+  const equipEvidence: any[] = [];
   const turns = [0, 0];
   const rejected: string[] = [];
   let pendantActivated = false;
@@ -5726,6 +5727,11 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
       await originalUpdate(message);
       const equipCard = internal.lookup(message.card);
       const targetCard = internal.lookup(message.target);
+      equipEvidence.push({
+        card: message.card, target: message.target,
+        targetUid, targetCardUid: targetCard?.uid, targetName: targetCard?.def.name,
+        equipUid: equipCard?.uid, equipName: equipCard?.def.name, equipTargetUid: equipCard?.equipTo,
+      });
       if (targetUid !== undefined && targetCard?.uid === targetUid && message.card.location === OcgLocation.SZONE) {
         assert.ok(equipCard, 'the Core EQUIP location must resolve to the projected Black Pendant');
         equipUid = equipCard.uid;
@@ -5749,7 +5755,12 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
       assert.equal(movedTarget.uid, targetUid, 'the control move must preserve the initially captured physical UID');
       assert.equal(movedTarget.ctrl, 1, 'Enemy Controller must transfer the monster to P1');
       assert.equal(movedTarget.zone, 'mzone');
-      assert.ok(equippedSpell, 'Black Pendant must remain projected while the target changes controller');
+      const spellZones = [0, 1].map(side => adapter.players[side].s.map((card: any) => card && ({
+        name: card.def.name, uid: card.uid, ctrl: card.ctrl, zone: card.zone, slot: card.slot, equipTo: card.equipTo,
+      })));
+      assert.ok(equippedSpell, 'Black Pendant must remain projected while the target changes controller; targetUid='
+        + targetUid + '; equipUid=' + equipUid + '; equipEvidence=' + JSON.stringify(equipEvidence)
+        + '; p0/p1 spell zones=' + JSON.stringify(spellZones) + '; wire=' + wire.join(','));
       assert.equal(equippedSpell.zone, 'szone');
       assert.equal(equippedSpell.equipTo, targetUid,
         'a same-zone control transfer must preserve the live Equip UID relation');
