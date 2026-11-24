@@ -133,8 +133,8 @@ export class OcgDuel {
   private summonAttempts = 0;
   /** The card the CPU is activating, so its target choices can follow what the card does. */
   private cpuEffect?: CardDef;
-  /** Fusion target selected by this CPU for the currently resolving Fusion Spell. */
-  private cpuFusionMaterialTarget?: CardDef;
+  /** Fusion target selected by this CPU; undefined means Core resolved a sole legal target implicitly. */
+  private cpuFusionMaterialTarget?: CardDef | null;
   constructor(private decks: [DeckList, DeckList], names: [string, string], private ask: Ask | null,
     private emit: (event: UIEvent) => Promise<void> | void, readonly startingLP = 8000,
     public delay = 200, public nearDelay = 200, private refresh = () => {},
@@ -1039,11 +1039,11 @@ export class OcgDuel {
   private cpuFusionTarget(message: Extract<OcgMessage, { type: M.SELECT_CARD }>, side: Side,
     valid: (indices: number[]) => boolean, difficulty: Difficulty): number[] | undefined {
     const effect = this.cpuEffect;
-    if (!effect || effect.kind !== 'spell' || !/fusion summon/i.test(effect.text)
-      || message.min !== 1 || message.max !== 1 || message.selects.length < 2
-      || !message.selects.every(loc => loc.location === L.EXTRA && this.side(loc.controller) === side)) return;
+    if (!effect || effect.kind !== 'spell' || !/fusion summon/i.test(effect.text)) return;
     const powerBond = /^Power Bond$/i.test(effect.name);
-    this.cpuFusionMaterialTarget = undefined;
+    if (powerBond) this.cpuFusionMaterialTarget = null;
+    if (message.min !== 1 || message.max !== 1 || message.selects.length < 1
+      || !message.selects.every(loc => loc.location === L.EXTRA && this.side(loc.controller) === side)) return;
     const monsters = [...this.players[side].hand, ...this.players[side].m.filter((card): card is Card => card !== null)]
       .filter(card => card.def.kind === 'monster');
     const materialCount = monsters.filter(card => !powerBond || card.def.race === 'Machine').length;
@@ -1054,7 +1054,7 @@ export class OcgDuel {
     for (const candidate of ranked) {
       if (!valid([candidate.index])) continue;
       const target = this.definition(message.selects[candidate.index]!.code);
-      if (powerBond && target.name === 'Chimeratech Overdragon') this.cpuFusionMaterialTarget = target;
+      if (powerBond) this.cpuFusionMaterialTarget = target.name === 'Chimeratech Overdragon' ? target : null;
       return [candidate.index];
     }
     return undefined;
@@ -1063,8 +1063,13 @@ export class OcgDuel {
   /** Continue an Overdragon material prompt only when the next Core-offered card adds an attack safely. */
   private cpuOverdragonMaterialResponse(message: OcgMessage, side: Side): OcgResponse | undefined {
     if (message.type !== M.SELECT_UNSELECT_CARD || !message.can_finish || !message.select_cards.length
-      || this.solving?.def.name !== 'Power Bond'
-      || this.cpuFusionMaterialTarget?.name !== 'Chimeratech Overdragon') return;
+      || this.cpuEffect?.name !== 'Power Bond') return;
+    const implicitTarget = this.cpuFusionMaterialTarget === undefined
+      ? this.players[side].extra.filter(card => card.def.mtype === 'fusion' && card.def.race === 'Machine').length === 1
+        ? this.players[side].extra.find(card => card.def.name === 'Chimeratech Overdragon')?.def
+        : undefined
+      : this.cpuFusionMaterialTarget;
+    if (implicitTarget?.name !== 'Chimeratech Overdragon') return;
     const opposingMonsters = this.players[opp(side)].m.filter((card): card is Card => card !== null).length;
     if (!shouldAddOverdragonMaterial(
       message.unselect_cards.length, message.select_cards.length, opposingMonsters,
