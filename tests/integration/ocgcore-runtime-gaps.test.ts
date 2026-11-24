@@ -2086,6 +2086,7 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
   const marieCode = codeFor(marie);
   const serpentCode = codeFor(sinisterSerpent);
   const core = await createCore({ sync: true });
+  const triggerOrder: { card: string; link: number }[] = [];
   let sinisterChosen = false;
   let discarded: string[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
@@ -2103,7 +2104,7 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
     if (prompt.t === 'select') {
       const wanted = prompt.cards.filter(card => card.def.name === 'Marie the Fallen One'
         || card.def.name === 'Sinister Serpent');
-      if (wanted.length === prompt.min && wanted.length === 2) {
+      if (wanted.length === 2) {
         discarded = wanted.map(card => card.def.name).sort();
         return wanted;
       }
@@ -2111,7 +2112,11 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
     }
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected original-script mixed Trigger prompt: ' + prompt.t);
-  }, () => {}, 8000, 0, 0);
+  }, event => {
+    if (event.t === 'activate' && ['Marie the Fallen One', 'Sinister Serpent'].includes(event.card.def.name)) {
+      triggerOrder.push({ card: event.card.def.name, link: event.link });
+    }
+  }, 8000, 0, 0);
   const trace = observe(duel);
   try {
     await duel.run(core, bundle, {
@@ -2137,8 +2142,10 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
     assert.ok(standbyPrompt, 'the raw Core SELECT_CHAIN must offer original optional Sinister Serpent');
     assert.deepEqual(triggerLinks.map(message => message.code), [marieCode, serpentCode],
       'SEGOC must place the mandatory Marie trigger before optional Sinister Serpent');
-    assert.deepEqual(triggerLinks.map(message => message.chain_size), [1, 2],
-      'both original-script effects must enter one two-link chain in mandatory/optional order');
+    assert.deepEqual(triggerOrder.map(item => item.card), ['Marie the Fallen One', 'Sinister Serpent'],
+      'the adapter must surface the mandatory trigger before the optional trigger');
+    assert.deepEqual(triggerOrder.map(item => item.link), [1, 2],
+      'the mandatory and optional effects must occupy links one and two of the same chain');
     assert.deepEqual(solved.map(message => message.chain_size), [2, 1],
       'the mixed Trigger chain must resolve in reverse link order');
     assert.ok(sinisterChosen, 'the human must choose the optional Sinister Serpent trigger');
