@@ -798,3 +798,49 @@ test('CPU negates a Spell activation with Solemn Judgment, distinct from disabli
     assert.deepEqual(rejected, [], 'OCGCore must accept both activations and all cost/response messages');
   } finally { duel.stop(); }
 });
+
+
+test("Zane's CPU uses Power Bond to fuse two Cyber Dragons into Cyber Twin Dragon", { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const zane = OPPONENTS.find(opponent => opponent.id === 'zane');
+  assert.ok(zane, 'the Zane premade Deck must be present');
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  let powerBondActivations = 0;
+  let fusionSummons = 0;
+  const fusionMaterials: string[][] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([humanDeck, zane.deck], ['You', 'Zane'], async (prompt, currentDuel) => {
+    if (fusionSummons > 0 || currentDuel.turn > 2) return SURRENDER;
+    if (prompt.t === 'main') return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    if (prompt.t === 'chain') return null;
+    throw new Error(`Unexpected prompt ${prompt.t}`);
+  }, event => {
+    if (event.t === 'activate' && event.card.def.name === 'Power Bond') powerBondActivations++;
+    if (event.t === 'fusion') fusionMaterials.push(event.materials.map(card => card.def.name));
+    if (event.t === 'summon' && event.card.def.name === 'Cyber Twin Dragon') fusionSummons++;
+  }, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [],
+      monsters: [],
+      opponentMonsters: [id('Cyber Dragon')],
+      opponentHand: [id('Power Bond'), id('Cyber Dragon')],
+      traps: [],
+      extra: [],
+    }, 0, { seed: ['20261124', '17', '23', '29'], exchange: async (_message, _local, answer) => answer() });
+    assert.equal(powerBondActivations, 1, 'Zane should activate Power Bond when both Cyber Dragon materials are available');
+    assert.equal(fusionSummons, 1, 'the CPU should Fusion Summon Cyber Twin Dragon');
+    assert.deepEqual(fusionMaterials, [['Cyber Dragon', 'Cyber Dragon']],
+      'both Cyber Dragon monsters must be used as the Fusion Materials');
+    assert.ok(duel.players[1].m.some(card => card?.def.name === 'Cyber Twin Dragon'),
+      'Cyber Twin Dragon must remain on Zane’s field after the summon');
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Power Bond'),
+      'Power Bond must be sent to the Graveyard after resolving');
+    assert.deepEqual(rejected, [], 'OCGCore must accept every CPU response in the fusion sequence');
+  } finally {
+    duel.stop();
+  }
+});
