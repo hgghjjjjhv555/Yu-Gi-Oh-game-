@@ -2,26 +2,37 @@
 
 آخر تحديث: 2026-11-24 — CI #283 على Commit `c85cb070b57e71a1f7fb97d4847ba1fab60a4058`.
 
-## أحدث تحقق كامل — CI #283
+## أحدث تحقق كامل — CI #288
 
-- [Run 45432581539 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45432581539) على Commit `c85cb070b57e71a1f7fb97d4847ba1fab60a4058`.
-- Unit **834/834**؛ Self-check **60/60**؛ OCGCore Integration **94/94**؛ Fuzz **100/100** مبارزة مكتملة؛ CPU benchmark **50/50** زوجاً صالحاً.
-- Fuzz: **70,729** Field snapshots؛ **2,867,898** مقارنة بطاقة/موضع؛ **7,112** فحص UID عبر MOVE واضح، **0** اختلاف UID و**0** اختلاف Projection.
-- Prompts/responses: **70,629/70,629**؛ **0** رد مرفوض و**0** Prompt بلا إجابة.
+- [Run 45436233885 — نجاح كامل](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45436233885`) على Commit `c0d09b22545cfe4b9e580c87fa5175fdcbde7687`.
+- Unit **834/834**؛ Self-check **60/60**؛ OCGCore Integration **95/95**؛ Fuzz **100/100** مبارزة مكتملة؛ CPU benchmark **50/50** زوجاً صالحاً.
+- Fuzz: **70,729** Field snapshots؛ **2,867,898** مقارنة بطاقة/موضع؛ **7,112** فحص UID عبر MOVE واضح، **0** اختلاف UID و**0** اختلاف Projection/حالة ملعب.
+- Prompts/responses: **70,629/70,629**؛ **0** رد مرفوض و**0** Prompt بلا إجابة؛ **100/100** مبارزة مكتملة و**0** فشل.
 - Production build وCard Manifest وMessage Matrix نجحت؛ manifest **3,208** بطاقة، والمصفوفة **94** نوعاً / **17** `review_required`.
-- Artifact: [14940655167](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45432581539/artifacts/14940655167) — **282,128 bytes**.
-- الاختباران مستقلان ومحفوظان: سيناريو CI #265 الأصلي الذي يبطل Mystic Tomato، واختبار Quick Effectين متقاطعين بعد Mandatory/Optional SEGOC. الأخير يثبت سبعة روابط، وكلفتي 500 ثم 300 LP، وإبطال Battle Ox link 5 بواسطة Kuriboh مع استمرار حل Mystic Tomato.
-- لا يتضمن Commit `c85cb07` تغيير Core أو Adapter؛ أضاف تغطية Runtime عبر Lua fixtures. لا تنسب الآثار المختبرة إلى نصوص البطاقات المطبوعة.
-- CI #281 على Commit `750b5cb` أثبت رسالتي `AI_NAME` و`SHOW_HINT` من Lua Debug مع payload نصي مطابق وترتيب صحيح؛ لم يصدر Adapter أحداث UI لهما، فلا حاجة إلى handler للواجهة العادية.
+- Artifact: [14942395412](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45436233885/artifacts/14942395412) — **282,106 bytes**.
+- الاختبار الجديد مستقل ويثبت: Pot of Greed ثم Book of Moon ثم Compulsory Evacuation Device؛ Compulsory ينقل Battle Ox من MZONE إلى اليد ثم يعيده بـSpecial Summon إلى MZONE خلال السلسلة ذاتها؛ عند حل Book تكون `IsRelateToEffect` القديمة false، فلا يقلب الوحش، بينما يبقى UID نفسه وتُثبت رسائل MOVE بالترتيب وحدث الاستدعاء وSnapshots.
+- اختبار العودة يستخدم Lua fixtures مخصصة لاستجواب علاقة Core؛ لا يدعي أن التأثيرات المعدّلة تمثل النص المطبوع للبطاقتين. لم يتغير Core أو Adapter.
+- CI #283 السابق ما زال يحفظ اختبار Quick Effectين المتقاطعين بعد Optional SEGOC، وCI #281 يثبت رسالتي `AI_NAME/SHOW_HINT` Debug-only. Integration ارتفع من 94 إلى 95 لأن الاختبار الجديد أضيف دون حذف السيناريوهات السابقة.
 - PR #2 ما زال Draft ومفتوحاً وغير مدمج. `main` بقي على `dea523b07dc69c222358606f8c5887d98094d956`.
 
 
+## Runtime evidence — خروج الهدف وعودته قبل حل السلسلة — CI #288
+
+- Commit: `c0d09b22545cfe4b9e580c87fa5175fdcbde7687`.
+- السلسلة: `Pot of Greed → Book of Moon → Compulsory Evacuation Device`; الحل `[3,2,1]`.
+- في رابط Compulsory: يثبت `IsRelateToEffect` صحة العلاقة قبل الحركة، ثم `Duel.SendtoHand` ينقل Battle Ox من MZONE إلى HAND، و`Duel.SpecialSummon` يعيده إلى MZONE خلال حل الرابط نفسه.
+- عند حل Book: `IsRelateToEffect` للعلاقة القديمة أصبح false؛ HINT sentinel 98103 صدر بعد MOVE العودة وقبل `CHAIN_SOLVED` للرابط 2، ولم يصدر sentinel 98104 الذي يعني تطبيق Book.
+- Battle Ox عاد مكشوفاً في MZONE وبنفس UID الفيزيائي؛ MOVE order MZONE→HAND ثم HAND→MZONE، وAdapter أرسل summon event، وSnapshots/UID audit نجحت، ولا rejected responses.
+- تُحقن Lua fixtures مخصصة لاختبار قواعد علاقة Core والانتقالات؛ لا تدعي تمثيل النصوص المطبوعة للبطاقات، ولم يتغير Core أو Adapter.
+- CI #288 Integration **95/95**، مع إبقاء جميع الاختبارات السابقة؛ Unit 834/834، Self-check 60/60، Fuzz 100/100، CPU 50/50، build/manifest/matrix ناجحة. المصفوفة ثابتة: 94/17.
+- Fuzz: 70,729 snapshots؛ 2,867,898 comparisons؛ 7,112 UID MOVE checks، صفر mismatch؛ 70,629 prompts/responses، صفر rejected/unanswered.
+- Artifact [14942395412](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45436233885/artifacts/14942395412) — 282,106 bytes.
 ## المستودع والفرع
 - المستودع: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-
 - فرع العمل: `audit/engine-quality-roadmap-20261123`
-- آخر Commit كود اجتاز CI الكامل: `c85cb070b57e71a1f7fb97d4847ba1fab60a4058` عبر CI #283.
-- CI #259 يثبت Quick Effect ثانياً عابراً للمتحكمين؛ CI #265 يثبت Quick Effect ضد Optional Trigger؛ CI #283 يجمع Optional SEGOC مع Quick Effectين متقاطعين بكلفتين مستقلتين؛ CI #277 يثبت `MISSED_EFFECT` وحارس خصوصية اليد؛ CI #281 يثبت `AI_NAME/SHOW_HINT`.
-- Commit `c85cb07` يضيف اختبار Runtime مستقلاً لرد Quick Effect ثانٍ بعد Optional Triggers، مع إبقاء اختبار CI #265 الأصلي؛ لا تغيير Core أو Adapter. CI #281 أضاف قبل ذلك اختباراً لـ`AI_NAME/SHOW_HINT`.
+- آخر Commit كود اجتاز CI الكامل: `c0d09b22545cfe4b9e580c87fa5175fdcbde7687` عبر CI #288.
+- CI #259 يثبت Quick Effect ثانياً عابراً للمتحكمين؛ CI #265 يثبت Quick Effect ضد Optional Trigger؛ CI #283 يجمع Optional SEGOC مع Quick Effectين متقاطعين بكلفتين مستقلتين؛ CI #288 يثبت خروج الهدف ثم عودته مع بقاء UID وانتهاء علاقة السلسلة القديمة؛ CI #277 يثبت `MISSED_EFFECT` وحارس خصوصية اليد؛ CI #281 يثبت `AI_NAME/SHOW_HINT`.
+- Commit `c0d09b2` يضيف اختبار Runtime مستقلاً لخروج الهدف من MZONE إلى اليد ثم عودته إلى MZONE قبل حل رابط Book، مع بقاء UID وفشل `IsRelateToEffect` القديم؛ لا تغيير Core أو Adapter. اختبارات CI #265 و#283 و#281 محفوظة.
 - PR #2 مفتوح بوضع Draft وغير مدمج إلى `main`.
 - لم تُجرَ أي تغييرات على `main` ولم يُدمج PR.
 

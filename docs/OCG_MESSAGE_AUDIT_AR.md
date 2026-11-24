@@ -1,13 +1,15 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #283 (2026-11-24)
+## الحالة الأحدث — Matrix CI #288 (2026-11-24)
 
-- CI: [45432581539 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45432581539) على Commit `c85cb070b57e71a1f7fb97d4847ba1fab60a4058`.
-- Unit **834/834**؛ Self-check **60/60**؛ OCGCore Integration **94/94**؛ Fuzz **100/100**؛ CPU **50/50**؛ Production build: نجاح.
+- CI: [45436233885 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45436233885) على Commit `c0d09b22545cfe4b9e580c87fa5175fdcbde7687`.
+- Unit **834/834**؛ Self-check **60/60**؛ OCGCore Integration **95/95**؛ Fuzz **100/100**؛ CPU **50/50**؛ Production build: نجاح.
 - Fuzz: 70,729 Snapshot، 2,867,898 مقارنة بطاقة/موضع، 7,112 UID MOVE checks و0 mismatch، 70,629 Prompt/response، 0 rejected و0 unanswered.
-- المصفوفة المولدة: **94** نوع رسالة، **17** `review_required`. Artifact #283: [14940655167](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45432581539/artifacts/14940655167) — 282,128 bytes.
-- بقي العدد 17؛ CI #281 أثبت `AI_NAME/SHOW_HINT` من Lua Debug من دون إضافة Adapter UI events، وCI #283 وسّع اختبارات السلاسل دون تغيير عدد مراجع Adapter الساكنة.
-- قائمة الـ17 الحالية كما هي أدناه. `review_required` ليس عدد Bugs مثبتة.
+- المصفوفة المولدة: **94** نوع رسالة، **17** `review_required`. Artifact #288: [14942395412](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45436233885/artifacts/14942395412) — 282,106 bytes.
+- CI #288 أضاف اختبار هدف يخرج إلى اليد ويعود قبل حل الرابط، مع انتهاء العلاقة القديمة وبقاء UID؛ لا يغيّر التصنيف الساكن للرسائل، لذلك بقي العدد **94/17**.
+- CI #281 أثبت `AI_NAME/SHOW_HINT` Debug-only، وCI #283 أثبت السلسلة المختلطة ذات Quick Effectين متقاطعين؛ لا تزال اختبارات تلك الحالات محفوظة.
+- `review_required` لا يساوي Bugs مثبتة.
+
 
 ## تدقيق مصدر Core للأنواع التي كانت ضمن 20 في CI #180
 

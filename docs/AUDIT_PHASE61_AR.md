@@ -1067,3 +1067,53 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 
 **الحكم:** أصبحت لدينا حالة مثبتة لتتابع Quick Effectين متقاطعين بعد ترتيب Mandatory/Optional SEGOC، بكلفتين مستقلتين وإبطال الرابط الصحيح، مع الاحتفاظ باختبار #265 الأصلي. لا تزال permutations الأخرى لتعدد الردود وتغيّر الهدف/المنطقة خارج هذا الاختبار.
 
+---
+
+## متابعة المرحلة 61 — هدف يخرج ويعود قبل حل رابط سابق — CI #288
+
+**Commit:** `c0d09b22545cfe4b9e580c87fa5175fdcbde7687`  
+**CI #288:** [45436233885 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45436233885)  
+**Artifact:** [14942395412](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45436233885/artifacts/14942395412) — 282,106 bytes.
+
+### السيناريو وإثبات علاقة الهدف
+
+اختبار Runtime جديد مستقل يركّب Lua fixtures لبطاقتي Book of Moon وCompulsory Evacuation Device، مع Pot of Greed كرابط أول:
+1. Pot of Greed — CL1.
+2. Book of Moon — CL2، يستهدف Battle Ox.
+3. Compulsory Evacuation Device — CL3، يستهدف Battle Ox نفسه.
+
+قبل بدء السلسلة، شرط `Duel.GetCurrentChain()>0` يمنع Fixture traps من فتح سلسلة مبكرة؛ وهذا يستخدم API موجوداً في Core المثبت (`GetCurrentChain`) لضبط سياق الاختبار.
+
+أثناء حل CL3:
+- `Duel.GetFirstTarget()` و`IsRelateToEffect(e)` يثبتان أن علاقة Compulsory صحيحة قبل الحركة.
+- `Duel.SendtoHand` ينقل Battle Ox من MZONE إلى HAND.
+- `Duel.SpecialSummon` يعيد البطاقة نفسها إلى MZONE قبل أن يبدأ حل CL2.
+
+عند حل Book:
+- `IsRelateToEffect(e)` لعلاقة الهدف القديمة يرجع false؛ HINT sentinel 98103 يظهر بعد MOVE العودة وقبل `CHAIN_SOLVED` للرابط الثاني.
+- لا يظهر sentinel 98104 الذي يشير إلى أن Book طبق تغيير الوضعية.
+- Battle Ox يبقى Face-up في MZONE، بنفس UID الذي كان له قبل النقل، ويظهر Adapter summon event.
+- MOVE order يثبت MZONE→HAND ثم HAND→MZONE؛ projection snapshots وUID Move checks ناجحة، وRejected responses = 0.
+
+**حدود الإثبات:** تأثيرا Book وCompulsory هنا Lua fixtures مخصصة لاختبار علاقة Core وتوقيت الانتقالات، وليسا ادعاءً بأن النص المطبوع للبطاقتين هو السلوك الذي تمت محاكاته. لا تغيير في Core أو Adapter؛ التعديل Test-only.
+
+### نتائج CI #288
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 95/95 |
+| Fuzz | 100/100 مبارزة؛ 0 فشل |
+| Field snapshots | 70,729 |
+| Card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected | 0 / 0 |
+| CPU benchmark pairs | 50/50 صالحة |
+| Production build | نجاح |
+| Card manifest / Message matrix | 3,208 بطاقة؛ 94 نوع رسالة / 17 review_required |
+
+**الحكم:** ثبت على Core الفعلي أن خروج الهدف إلى اليد ثم عودته إلى MZONE قبل حل رابط الاستهداف يفصل علاقة الهدف القديمة، حتى مع بقاء UID نفسه للبطاقة الفيزيائية. يبقى اختبار انتقال مختلف، مثل banish facedown ثم العودة، خارج هذه الحالة؛ لا تكرر CI #249 أو السيناريو الجديد.
+
