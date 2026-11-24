@@ -22,6 +22,7 @@ import { createSetShuffleScope, mergeSetShuffleScopes, type SetShuffleScope } fr
 export const SURRENDER = '__surrender__';
 export interface RejectedAnswer { prompt: string; response: OcgResponse | undefined; human: boolean; attempt: number; turn: number; phase: Phase }
 type OcgTraceRecord = { event: 'prompt' | 'response'; turn: number; phase: Phase; rawMessages?: OcgMessage[]; prompt?: OcgMessage; response?: OcgResponse; board: unknown };
+type PendingSummon = { card: Card; kind: 'normal' | 'flip' | 'special'; how: 'normal' | 'flip' | 'special' | 'fusion' | 'ritual'; materials: Card[] };
 export const opp = (side: Side): Side => side === 0 ? 1 : 0;
 const hidden: CardDef = { id: '', name: 'Face-down card', kind: 'monster', mtype: 'normal', art: '', text: '' };
 const REASON_DESTROY = 0x1;
@@ -125,6 +126,8 @@ export class OcgDuel {
   private delayedMaterials = new Map<number, Card[]>();
   /** The side that just summoned a monster, until play moves on: the CPU answers summons with its traps. */
   private lastSummon: Side | null = null;
+  /** Summon attempts are not successes; the matching *_SUMMONED marker commits the UI event. */
+  private pendingSummons = new Map<number, PendingSummon>();
   /** Chain windows already shown to the human this turn, so Smart chain prompts ask once per moment. */
   private shownWindows = new Set<string>();
   private summons = 0;
@@ -440,6 +443,32 @@ export class OcgDuel {
     else if (zone) this.pile(side, zone).splice(loc.sequence, 1);
   }
 
+  private cancelPendingSummon(card: Card) {
+    if (!this.pendingSummons.delete(card.uid)) return;
+    if (!this.pendingSummons.size) this.lastSummon = null;
+  }
+
+  private async completeSummons(kind: PendingSummon['kind']) {
+    const completed = [...this.pendingSummons.values()].filter(pending => pending.kind === kind);
+    for (const pending of completed) {
+      this.pendingSummons.delete(pending.card.uid);
+      const { card, how, materials } = pending;
+      this.log(t(how === 'normal' ? '{player} Normal Summons {card}.'
+        : how === 'flip' ? '{player} Flip Summons {card}.'
+          : '{player} Special Summons {card}.',
+      { player: this.name(card.ctrl), card: cardName(card.def) }), 'play');
+      this.lastSummon = card.ctrl;
+      this.summons++;
+      if (how === 'ritual') await this.emit({ t: 'ritual', card });
+      if (how === 'fusion') {
+        const delayed = !materials.length && this.solving ? this.delayedMaterials.get(this.solving.uid) : undefined;
+        if (delayed) this.delayedMaterials.delete(this.solving!.uid);
+        await this.emit({ t: 'fusion', card, materials: delayed ?? materials });
+      }
+      await this.emit({ t: 'summon', card, how });
+    }
+  }
+
   private async update(message: OcgMessage) {
     let event: UIEvent | undefined;
     switch (message.type) {
@@ -519,6 +548,7 @@ export class OcgDuel {
           seen.add(key);
           const card = this.lookup(loc);
           if (!card) continue;
+          this.cancelPendingSummon(card);
           this.clearTargetRelations(card);
           this.clearEquipRelations(card);
           this.remove(loc);
@@ -546,6 +576,7 @@ export class OcgDuel {
         const from = zoneOf(message.from);
         const to = zoneOf(message.to);
         const card = this.lookup(message.from) ?? this.card(this.side(message.to.controller), to ?? 'deck');
+        if (from === 'mzone' && to !== 'mzone') this.cancelPendingSummon(card);
         const battleDestroyed = this.destroyed.delete(card.uid);
         // materials leave the hand or field for the Graveyard, banishment or the deck
         const reason = from && to && from !== to && (this.onField(card) || ['gy', 'banished', 'deck', 'extra'].includes(to)) ? this.session?.moveReason(message.to, message.card) ?? 0 : 0;
@@ -591,6 +622,7 @@ export class OcgDuel {
           this.clearTargetRelations(card);
           this.clearEquipRelations(card);
         }
+        if (!card.faceUp && this.pendingSummons.get(card.uid)?.kind === 'flip') this.cancelPendingSummon(card);
         const visibleCode = card.faceUp || card.ctrl === 0 ? message.code : 0;
         this.setDefinition(card, this.definition(visibleCode), visibleCode);
         event = { t: card.faceUp && !wasUp ? 'flip' : 'pos', card };
@@ -602,21 +634,20 @@ export class OcgDuel {
         if (message.type === M.SET) {
           this.log(t('{player} sets a card.', { player: this.name(card.ctrl) }), 'play');
           event = { t: 'set', card };
-        }
-        else {
-          const how = message.type === M.SUMMONING ? 'normal' : message.type === M.FLIPSUMMONING ? 'flip' : card.def.mtype === 'fusion' ? 'fusion' : card.def.mtype === 'ritual' ? 'ritual' : 'special';
-          this.log(t(how === 'normal' ? '{player} Normal Summons {card}.' : how === 'flip' ? '{player} Flip Summons {card}.' : '{player} Special Summons {card}.', { player: this.name(card.ctrl), card: cardName(card.def) }), 'play');
+        } else {
+          const kind = message.type === M.SUMMONING ? 'normal' : message.type === M.FLIPSUMMONING ? 'flip' : 'special';
+          const how = kind === 'normal' ? 'normal' : kind === 'flip' ? 'flip'
+            : card.def.mtype === 'fusion' ? 'fusion' : card.def.mtype === 'ritual' ? 'ritual' : 'special';
+          this.pendingSummons.set(card.uid, { card, kind, how, materials: [...this.materials] });
+          // Keep the pending side available to CPU chain policy while the summon can still be negated.
           this.lastSummon = card.ctrl;
-          this.summons++;
-          if (how === 'ritual') await this.emit({ t: 'ritual', card });
-          if (how === 'fusion') {
-            const delayed = !this.materials.length && this.solving ? this.delayedMaterials.get(this.solving.uid) : undefined;
-            if (delayed) this.delayedMaterials.delete(this.solving!.uid);
-            await this.emit({ t: 'fusion', card, materials: delayed ?? this.materials });
-          }
           this.materials = [];
-          event = { t: 'summon', card, how };
         }
+        break;
+      }
+      case M.SUMMONED: await this.completeSummons('normal'); break;
+      case M.SPSUMMONED: await this.completeSummons('special'); break;
+      case M.FLIPSUMMONED: await this.completeSummons('flip'); break;
         break;
       }
       case M.CARD_TARGET: case M.CANCEL_TARGET: {
