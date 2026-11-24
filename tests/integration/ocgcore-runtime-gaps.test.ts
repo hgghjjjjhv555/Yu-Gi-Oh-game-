@@ -1831,6 +1831,145 @@ test('CARD_SELECTED from real Duel.HintSelection carries locations without expos
   }
 });
 
+test('CARD_SELECTED from the attack Processor identifies the attacker before the opponent chooses a target', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const attacker = id('Battle Ox');
+  const attackerCode = codeFor(attacker);
+  const targetA = id('Gene-Warped Warwolf');
+  const targetB = blueEyes();
+  const targetACode = codeFor(targetA);
+  const targetBCode = codeFor(targetB);
+  const filler = codeFor(id('Mystic Tomato'));
+
+  // Reuse a catalog monster as a test fixture for the field effect that makes
+  // the defending player choose the attack target (the Patrician Processor path).
+  bundle.scripts['c' + attackerCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_FIELD)',
+    '  e:SetCode(EFFECT_PATRICIAN_OF_DARKNESS)',
+    '  e:SetProperty(EFFECT_FLAG_PLAYER_TARGET)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetTargetRange(1,0)',
+    '  c:RegisterEffect(e)',
+    'end',
+  ].join('\n');
+
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle,
+    [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
+    [BigInt('20261124'), 389n, 397n, 401n], {
+      hand: [], monsters: [attacker], traps: [],
+      opponentMonsters: [targetA, targetB], opponentTraps: [], extra: [], codeFor,
+    });
+  const messages: any[] = [];
+  const timeline: string[] = [];
+  const playerTurns = [0, 0];
+  let attackSelected = false;
+  let targetPrompt: any;
+  let targetResponseAccepted = false;
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+
+  try {
+    for (let guard = 0; guard < 120 && !targetResponseAccepted; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      for (const message of next.messages) {
+        const name = OcgMessageType[message.type] ?? String(message.type);
+        timeline.push('message:' + name);
+        if (message.type === OcgMessageType.NEW_TURN) playerTurns[message.player]++;
+      }
+      if (next.ended) break;
+
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the real Core must either finish or request a response');
+      const promptName = OcgMessageType[prompt.type] ?? String(prompt.type);
+      timeline.push('prompt:' + promptName);
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const wanted = prompt.player === 0 && playerTurns[0] >= 2 ? 'Battle Phase' : 'End turn';
+        const choice = mapped.choices.find(item => item.label === wanted);
+        assert.ok(choice, 'the deterministic turn driver must be able to select ' + wanted
+          + '; offered=' + mapped.choices.map(item => item.label).join(','));
+        response = choice.response;
+      } else if (prompt.type === OcgMessageType.SELECT_BATTLECMD) {
+        const index = prompt.attacks.findIndex((location: any) => location.code === attackerCode);
+        assert.ok(index >= 0, 'Battle Ox must receive a legal attack command');
+        const attack = mapped.choices.find(choice =>
+          choice.response.type === OcgResponseType.SELECT_BATTLECMD && choice.response.index === index);
+        assert.ok(attack, 'the adapter must map the Battle Ox attack command');
+        response = attack.response;
+        attackSelected = true;
+      } else if (prompt.type === OcgMessageType.SELECT_CARD && prompt.player === 1 && attackSelected && !targetPrompt) {
+        targetPrompt = prompt;
+        assert.equal(prompt.selects.length, 2,
+          'the defending player must receive both legal attack targets');
+        assert.deepEqual(prompt.selects.map((location: any) => ({
+          controller: location.controller, location: location.location, sequence: location.sequence,
+        })).sort((a: any, b: any) => a.sequence - b.sequence), [
+          { controller: 1, location: OcgLocation.MZONE, sequence: 0 },
+          { controller: 1, location: OcgLocation.MZONE, sequence: 1 },
+        ], 'the Patrician Processor path must offer the opponent-controlled monster locations');
+
+        const selectedIndex = prompt.selects.findIndex((location: any) => location.code === targetACode);
+        assert.ok(selectedIndex >= 0, 'the opponent must be able to select the deterministic test target');
+        assert.ok(mapped.selection?.valid([selectedIndex]), 'the opponent target selection must satisfy Core bounds');
+        response = mapped.selection!.response([selectedIndex]);
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const pass = mapped.choices.find(item => item.label === 'Pass');
+        assert.ok(pass && !prompt.forced, 'unexpected forced chain prompt during the Processor path');
+        response = pass.response;
+      } else if (mapped.selection) {
+        const count = Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'the deterministic selection must satisfy live Core constraints');
+        response = mapped.selection.response(indices);
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'the prompt must expose a supported legal response: ' + promptName);
+        response = choice.response;
+      }
+
+      session.respond(response);
+      if (targetPrompt) {
+        const afterTargetResponse = session.advance();
+        messages.push(...afterTargetResponse.messages);
+        assert.equal(afterTargetResponse.retry, false,
+          'OCGCore must accept the defending player target selection without retrying the prompt');
+        targetResponseAccepted = true;
+      }
+    }
+
+    const selected = messages.filter(message => message.type === OcgMessageType.CARD_SELECTED);
+    assert.ok(attackSelected && playerTurns[0] >= 2,
+      'player 0 must declare an attack on its second turn');
+    assert.ok(targetPrompt, 'the real Processor path must ask player 1 to choose the attack target');
+    assert.equal(targetResponseAccepted, true, 'the target selection must be accepted by the real Core');
+    assert.equal(selected.length, 1, 'the Patrician attack Processor must emit one CARD_SELECTED message');
+    assert.equal(selected[0].cards.length, 1, 'the Processor marker must identify only the attacking monster');
+    assert.deepEqual(selected[0].cards.map((location: any) => ({
+      controller: location.controller, location: location.location,
+      sequence: location.sequence, position: location.position,
+    })), [{
+      controller: 0, location: OcgLocation.MZONE,
+      sequence: 0, position: OcgPosition.FACEUP_ATTACK,
+    }], 'CARD_SELECTED must identify the attacker location before the opponent selects a defender');
+    assert.ok(!Object.hasOwn(selected[0].cards[0], 'code'),
+      'the Processor CARD_SELECTED payload must remain location-only and expose no passcode');
+    assert.ok(timeline.indexOf('message:CARD_SELECTED') >= 0
+      && timeline.indexOf('message:CARD_SELECTED') < timeline.indexOf('prompt:SELECT_CARD'),
+    'the attacker marker must precede the opponent SELECT_CARD prompt');
+    assert.ok(targetPrompt.selects.some((location: any) => location.code === targetBCode),
+      'the second legal defender must remain available in the opponent selection');
+  } finally {
+    session.close();
+  }
+});
+
 test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque facedown locations', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const bundle = readBundle();
