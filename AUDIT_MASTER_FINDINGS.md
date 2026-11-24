@@ -383,3 +383,20 @@
 - **CI #355:** [Run 45511191701 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45511191701)، Commit `e8697336f7a3bea81db09bb8feb8173f56d5eb2c`: Unit **837/837**، OCGCore/Integration **104/104**، Fuzz ناجح، CPU benchmark ناجح، Production build ناجح، وتقارير Card/Script/Image/Arabic وتوليد OCG Message Matrix نجحت.
 - **حالة الدمج:** PR #2 ما زال Draft ومفتوحًا وغير مدمج. هذه النتيجة تخص فرع التدقيق ولا تُنقل إلى `main`.
 
+
+
+## 29. Fusion material conservation — Chimeratech Overdragon / Power Bond — CI #358 (2026-11-25)
+
+- **الحالة:** أُثبت خلل CPU حقيقي في قرار التوقف عن اختيار مواد Fusion بعد أن أصبحت المجموعة قانونية. لم يكن الخلل في دالة الجدوى `shouldAddOverdragonMaterial` نفسها؛ بل في fallback الذي كان يسمح للاختيار العام ذي الضوضاء بإزالة مادة سبق اختيارها بدل تأكيد المجموعة.
+- **Regression قبل الإصلاح — CI #357:** أضيف اختبار Runtime حيّ لسيناريوهين. فشل أول سيناريو قبل التعديل: عند وجود أربع وحوش مقابلة، وبعد تحديد أربع مواد، عرض Core مادة خامسة قانونية مع `can_finish=true`. قرار CPU المسجّل كان `SELECT_UNSELECT_CARD index=2` بدل `index=null`. حسب ترتيب `choices.ts`، المرشح الأول هو Choose والمواقع التالية Remove؛ لذلك كان CPU يزيل بطاقة محددة بالفعل بدل تأكيد المجموعة. نتائج #357: Unit 837/837، Integration 104/105، وفشل الاختبار الجديد تحديدًا.
+- **السبب:** `cpuOverdragonMaterialResponse` كان يعيد `undefined` عندما لا تكون المادة الخامسة مفيدة/آمنة. يعود التحكم عندها إلى `cpuChoice` العام، الذي يستخدم `chooseScoredCpuChoice` وضوضاء مستوى CPU. فرق الدرجة بين Confirm وRemove لم يكن ضمانًا حتميًا؛ ولذلك أمكن اختيار Remove.
+- **الإصلاح:** عند Prompt من نوع `SELECT_UNSELECT_CARD` قابل للإنهاء ضمن Power Bond + Overdragon، يحسب المسار القرار مرة واحدة: إذا أضاف المرشح القانوني هجومًا إضافيًا وبقيت LP فوق أرضية الأمان، يختار `index=0`؛ وإلا يرسل `index=null` صراحةً لتأكيد المواد الحالية. لا يمر قرار الحفظ إلى الاختيار العام المزعج بالضوضاء. لم يتغير Core أو Adapter العام أو `cpuPolicy.ts`.
+- **تغطية Runtime بعد الإصلاح:** اختبار `Zane's CPU confirms four Overdragon materials when a fifth cannot justify Power Bond's cost` يغطي:
+  1. أربع وحوش مقابلة، حيث لا تضيف المادة الخامسة هجومًا على وحش خامس.
+  2. خمس وحوش مقابلة مع 5000 LP؛ اختيار خمس مواد يسبب 4000 ضرر End Phase ويترك 1000 LP بالضبط، وهو ليس أعلى من أرضية الأمان 1000.
+  وفي الحالتين يلتقط الاختبار استجابة التأكيد `index=null`، ويثبت استدعاء Overdragon بأربع مواد. الاختبار السابق `Zane's CPU takes the fifth Overdragon material when it unlocks an extra attack` ما زال يثبت اختيار المادة الخامسة عندما تكون مفيدة وآمنة.
+- **تطابق نصوص البطاقات المثبّتة:** [Overdragon script](https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c64599569.lua) يحدد 800 ATK لكل مادة و`EFFECT_EXTRA_ATTACK_MONSTER = material_count - 1`. [Power Bond script](https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c37630732.lua) يضيف ATK الأساسي نفسه ويسبب End Phase damage مساويًا له؛ لذا اختبار حد 1000 LP مطابق للحساب الفعلي.
+- **CI #358:** [Run 45512442471 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45512442471)، Commit `f327e24354fa3afdae08cf343f56e07054f4a80c`: Unit **837/837**، OCGCore/Integration **105/105**، Fuzz ناجح، CPU benchmark ناجح، Production build ناجح، Card/Script/Image/Arabic manifest ناجح، OCG Message/Prompt Matrix ناجحة، ورفع Artifact ناجح. Artifact ID: `14976077757`، الحجم 282,005 bytes. Deploy Preview ناجح.
+- **نطاق التغيير:** `src/ocgcore/duel.ts` فقط لمسار قرار Overdragon (6 إضافات / 5 حذف)، و`tests/integration/ocgcore.test.ts` (116 إضافة). لا تغييرات في Core أو Protocol أو `main`.
+- **حالة الدمج:** PR #2 مفتوح Draft وغير مدمج. HEAD الحالي `f327e24354fa3afdae08cf343f56e07054f4a80c`، ولا تغيير في `main`.
+
