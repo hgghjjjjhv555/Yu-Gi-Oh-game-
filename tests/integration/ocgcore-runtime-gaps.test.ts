@@ -4243,7 +4243,10 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
     if (prompt.t === 'option') return 0;
     if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
-    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'yesno') {
+      dandylionActivated = true;
+      return true;
+    }
     throw new Error('Unexpected prompt ' + prompt.t);
   }, event => {
     events.push(event);
