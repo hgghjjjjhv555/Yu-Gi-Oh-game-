@@ -2401,6 +2401,176 @@ test('simultaneous triggers reverse SEGOC seat priority when player 1 is the tur
   }
 });
 
+test('a Quick Effect with an LP cost can negate an opponent Trigger Effect after Raigeki resolves', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const raigeki = id('Raigeki');
+  const raigekiCode = codeFor(raigeki);
+  const sangan = id('Sangan');
+  const sanganCode = codeFor(sangan);
+  const battleOx = id('Battle Ox');
+  const battleOxCode = codeFor(battleOx);
+  const triggerHint = 91201n;
+
+  bundle.scripts['c' + sanganCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_F)',
+    '  e:SetCode(EVENT_TO_GRAVE)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetProperty(EFFECT_FLAG_DELAY)',
+    '  e:SetOperation(s.resolve)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.resolve(e,tp,eg,ep,ev,re,r,rp)',
+    '  Duel.Hint(HINT_MESSAGE,tp,' + triggerHint.toString() + ')',
+    'end',
+  ].join('\n');
+
+  // Fixture Quick Effect: respond to a negatable monster-effect activation,
+  // pay 1000 LP, and negate that activation.
+  bundle.scripts['c' + battleOxCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_QUICK_O)',
+    '  e:SetCode(EVENT_CHAINING)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetCondition(s.condition)',
+    '  e:SetCost(s.cost)',
+    '  e:SetOperation(s.activate)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.condition(e,tp,eg,ep,ev,re,r,rp)',
+    '  return re:IsMonsterEffect() and Duel.IsChainNegatable(ev)',
+    'end',
+    'function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)',
+    '  if chk==0 then return Duel.CheckLPCost(tp,1000) end',
+    '  Duel.PayLPCost(tp,1000)',
+    'end',
+    'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
+    '  Duel.NegateActivation(ev)',
+    'end',
+  ].join('\n');
+
+  const core = await createCore({ sync: true });
+  const filler = codeFor(blueEyes());
+  const session = openDuel(core, bundle,
+    [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
+    [BigInt('20261124'), 431n, 433n, 439n], {
+      hand: [], opponentHand: [raigeki],
+      monsters: [sangan], opponentMonsters: [battleOx],
+      traps: [], extra: [], codeFor,
+    });
+  const messages: any[] = [];
+  const prompts: { player: number; type: string; selected: string }[] = [];
+  const playerTurns = [0, 0];
+  let raigekiActivated = false;
+  let quickEffectActivated = false;
+  let retries = 0;
+  let iterations = 0;
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+
+  try {
+    for (let guard = 0; guard < 120; guard++) {
+      iterations = guard + 1;
+      const next = session.advance();
+      messages.push(...next.messages);
+      if (next.retry) retries++;
+      for (const message of next.messages) {
+        if (message.type === OcgMessageType.NEW_TURN) playerTurns[message.player]++;
+      }
+      if (next.ended) break;
+      const chainEnds = messages.filter(message => message.type === OcgMessageType.CHAIN_END).length;
+      if (raigekiActivated && quickEffectActivated && chainEnds >= 2) break;
+
+      const prompt = next.prompt;
+      if (!prompt) continue;
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+      let selected = '';
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const action = mapped.choices.find(choice =>
+          choice.label.startsWith('Activate · ') && choice.label.includes('Raigeki'));
+        if (prompt.player === 1 && playerTurns[1] >= 1 && action && !raigekiActivated) {
+          response = action.response;
+          selected = action.label;
+          raigekiActivated = true;
+        } else {
+          const endTurn = mapped.choices.find(choice => choice.label === 'End turn');
+          assert.ok(endTurn, 'player 0 must be able to end the opening turn before player 1 activates Raigeki');
+          response = endTurn.response;
+          selected = endTurn.label;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+        if (quickIndex >= 0) {
+          assert.equal(prompt.player, 1, 'the Quick Effect must be offered to its controller, player 1');
+          assert.equal(quickEffectActivated, false, 'the fixture Quick Effect must activate only once');
+          response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
+          selected = 'Battle Ox Quick Effect';
+          quickEffectActivated = true;
+        } else {
+          const pass = mapped.choices.find(choice => choice.label === 'Pass');
+          assert.ok(pass && !prompt.forced, 'an unrelated chain window must be optional; player=' + prompt.player
+            + '; choices=' + mapped.choices.map(choice => choice.label).join(','));
+          response = pass.response;
+          selected = pass.label;
+        }
+      } else if (mapped.selection) {
+        const count = Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'ancillary selection must satisfy the live Core prompt');
+        response = mapped.selection.response(indices);
+        selected = indices.map(index => mapped.selection!.labels[index]).join(', ');
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'the live Core prompt must expose a supported response');
+        response = choice.response;
+        selected = choice.label;
+      }
+      prompts.push({ player: prompt.player, type: OcgMessageType[prompt.type] ?? String(prompt.type), selected });
+      session.respond(response);
+    }
+
+    const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
+    const chained = messages.filter(message => message.type === OcgMessageType.CHAINED);
+    const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    const negated = messages.filter(message => message.type === OcgMessageType.CHAIN_NEGATED);
+    const costs = messages.filter(message => message.type === OcgMessageType.PAY_LPCOST);
+    const chainEnds = messages.filter(message => message.type === OcgMessageType.CHAIN_END);
+    const triggerResolved = messages.some(message => message.type === OcgMessageType.HINT && message.hint === triggerHint);
+    const p0Grave = session.cards(0, OcgLocation.GRAVE);
+    const p1Monsters = session.cards(1, OcgLocation.MZONE);
+
+    assert.ok(raigekiActivated && quickEffectActivated && chainEnds.length === 2,
+      'Raigeki and the triggered Quick Effect response must both finish; prompts=' + JSON.stringify(prompts)
+        + '; iterations=' + iterations + '; links=' + chaining.map(message => nameForCode(message.code)).join(' -> '));
+    assert.equal(retries, 0, 'Core must accept every response without retrying a prompt');
+    assert.deepEqual(chaining.map(message => nameForCode(message.code)), ['Raigeki', 'Sangan', 'Battle Ox'],
+      'Raigeki must resolve first, then Sangan triggers, then Battle Ox chains to the Trigger Effect');
+    assert.deepEqual(chaining.map(message => message.triggering_controller), [1, 0, 1],
+      'the chain must preserve the Spell controller, Trigger controller and Quick Effect controller');
+    assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
+      'each link must receive a CHAINED marker with the corresponding chain size');
+    assert.deepEqual(solved.map(message => message.chain_size), [1, 2, 1],
+      'Raigeki resolves in its own chain; the Quick Effect then resolves before the negated Trigger Effect');
+    assert.deepEqual(negated.map(message => message.chain_size), [1],
+      'the Quick Effect must negate the Sangan Trigger link, not the Raigeki Spell');
+    assert.deepEqual(costs.map(message => ({ player: message.player, amount: message.amount })), [
+      { player: 1, amount: 1000 },
+    ], 'Battle Ox must pay its 1000 LP activation cost');
+    assert.equal(triggerResolved, false, 'the negated Sangan Trigger operation must not emit its unique Hint');
+    assert.ok(p0Grave.some(card => card?.code === sanganCode), 'Raigeki must still send Sangan to player 0 Graveyard');
+    assert.ok(p1Monsters.some(card => card?.code === battleOxCode),
+      'the responding monster must remain on player 1 field after the chain resolves');
+  } finally {
+    session.close();
+  }
+});
+
 test('PLAYER_HINT add/remove messages preserve both player ranges and the 64-bit description', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const bundle = readBundle();
