@@ -2077,3 +2077,81 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
     session.close();
   }
 });
+
+test('PLAYER_HINT add/remove messages preserve both player ranges and the 64-bit description', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const battleOx = id('Battle Ox');
+  const battleOxCode = codeFor(battleOx);
+  const description = 91001n;
+
+  bundle.scripts['c' + battleOxCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_IGNITION)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetCountLimit(1)',
+    '  e:SetOperation(s.add_player_hint)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.add_player_hint(e,tp,eg,ep,ev,re,r,rp)',
+    '  local hint=Effect.CreateEffect(e:GetHandler())',
+    '  hint:SetType(EFFECT_TYPE_FIELD)',
+    '  hint:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)',
+    '  hint:SetProperty(EFFECT_FLAG_FIELD_ONLY+EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_CLIENT_HINT)',
+    '  hint:SetDescription(91001)',
+    '  hint:SetTargetRange(1,1)',
+    '  hint:SetReset(RESET_CHAIN)',
+    '  Duel.RegisterEffect(hint,tp)',
+    'end',
+  ].join('\n');
+
+  let activated = false;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Battle Ox');
+      if (action) {
+        activated = true;
+        return action;
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(prompt.min, 1));
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, bundle, {
+      hand: [], monsters: [battleOx], traps: [], opponentMonsters: [], opponentTraps: [], extra: [],
+    }, 0, seeded('20261124', '353', '359', '367') as any);
+
+    const hints = trace.messages.filter(message => message.type === OcgMessageType.PLAYER_HINT);
+    assert.ok(activated, 'the Battle Ox ignition effect must register a real field player-hint effect');
+    assert.equal(hints.length, 4, 'both target players must receive one ADD and one REMOVE message');
+    assert.deepEqual(hints.map(message => ({
+      player: message.player, player_hint: message.player_hint, description: message.description,
+    })), [
+      { player: 0, player_hint: 6, description },
+      { player: 1, player_hint: 6, description },
+      { player: 0, player_hint: 7, description },
+      { player: 1, player_hint: 7, description },
+    ], 'PLAYER_HINT must retain each target player, ADD/REMOVE kind, and full 64-bit description');
+    const chainedIndex = trace.timeline.indexOf('message:CHAINED');
+    const firstHintIndex = trace.timeline.indexOf('message:PLAYER_HINT');
+    const solvedIndex = trace.timeline.indexOf('message:CHAIN_SOLVED');
+    assert.ok(chainedIndex >= 0 && firstHintIndex > chainedIndex && solvedIndex > firstHintIndex,
+      'PLAYER_HINT ADD messages must be emitted during the resolving chain link');
+    assert.deepEqual(rejected, [], 'OCGCore must accept the real PLAYER_HINT fixture and all responses');
+  } finally {
+    duel.stop();
+  }
+});
