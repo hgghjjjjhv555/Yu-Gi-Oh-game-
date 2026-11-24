@@ -4188,7 +4188,7 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
       'function s.resolve(e,tp,eg,ep,ev,re,r,rp)',
       '  Duel.Hint(HINT_MESSAGE,tp,' + trigger.hint + ')',
       'end',
-    ].join('\\n');
+    ].join('\n');
   }
   bundle.scripts['c' + darkHoleCode + '.lua'] = [
     'local s,id=GetID()',
@@ -4208,7 +4208,7 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
     '  if c then Duel.SendtoHand(c,1-tp,REASON_EFFECT) end',
     '  Duel.BreakEffect()',
     'end',
-  ].join('\\n');
+  ].join('\n');
 
   const events: any[] = [];
   const logs: string[] = [];
