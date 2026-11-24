@@ -4335,8 +4335,8 @@ test('AI_NAME and SHOW_HINT Core messages preserve their Lua text payloads', { t
     '  c:RegisterEffect(e)',
     'end',
     'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
-    '  Duel.SetAIName("' + aiName + '")',
-    '  Duel.ShowHint("' + hintText + '")',
+    '  Debug.SetAIName("' + aiName + '")',
+    '  Debug.ShowHint("' + hintText + '")',
     'end',
   ].join('\n');
 
