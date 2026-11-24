@@ -5676,7 +5676,7 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
     '  e:SetValue(500)',
     '  c:RegisterEffect(e)',
     'end',
-  ].join('\\n');
+  ].join('\n');
 
   const core = await createCore({ sync: true });
   const session = openDuel(core, bundle,
