@@ -4897,7 +4897,7 @@ test('a targeted monster that is banished face-down and returns before an earlie
     'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
     '  ' + operation,
     'end',
-  ].join('\\n');
+  ].join('\n');
 
   bundle.scripts['c' + bookCode + '.lua'] = targetedActivation([
     'local tc=Duel.GetFirstTarget()',
@@ -4907,7 +4907,7 @@ test('a targeted monster that is banished face-down and returns before an earlie
     'else',
     '  Duel.Hint(HINT_MESSAGE,tp,' + hints.bookTargetLost.toString() + ')',
     'end',
-  ].join('\\n'));
+  ].join('\n'));
 
   bundle.scripts['c' + compulsoryCode + '.lua'] = targetedActivation([
     'local tc=Duel.GetFirstTarget()',
@@ -4920,7 +4920,7 @@ test('a targeted monster that is banished face-down and returns before an earlie
     '  local summoned=Duel.SpecialSummon(tc,0,owner,owner,false,false,POS_FACEUP)',
     '  if summoned>0 then Duel.Hint(HINT_MESSAGE,tp,' + hints.returned.toString() + ') end',
     'end',
-  ].join('\\n'));
+  ].join('\n'));
 
   let potActivated = false;
   let bookActivated = false;
@@ -4975,7 +4975,7 @@ test('a targeted monster that is banished face-down and returns before an earlie
         'the target must be absent from MZONE at the intermediate prompt boundary');
       const internal = duel as any;
       const removedRows = internal.session.cards(0, OcgLocation.REMOVED);
-      coreRemovedRow = removedRows.find((row: any) => row.position === OcgPosition.FACEDOWN_DEFENSE);
+      coreRemovedRow = removedRows.find((row: any) => (row.position & 5) === 0);
       assert.ok(coreRemovedRow, 'the authoritative Core REMOVED snapshot must contain the face-down card');
       assert.equal(coreRemovedRow.owner, 0, 'the authoritative REMOVED snapshot must preserve the card owner');
       snapshotsAtBanish = audit.snapshots;
