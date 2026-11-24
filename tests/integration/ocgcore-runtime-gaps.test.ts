@@ -1854,7 +1854,7 @@ test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque fac
     '  local second=Duel.GetFieldCard(1-tp,LOCATION_SZONE,1)',
     '  Group.FromCards(first,second):RandomSelect(1-tp,1)',
     'end',
-  ].join('\\n');
+  ].join('\n');
 
   let activated = false;
   const rejected: string[] = [];
