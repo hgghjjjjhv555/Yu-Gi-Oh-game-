@@ -947,6 +947,48 @@ test("Zane's CPU chooses Cyber Twin Dragon for its stronger Power Bond Fusion", 
 });
 
 
+
+test('CPU uses Time Wizard when the opposing field clearly outweighs the coin-flip risk', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const timeWizard = CARDS.find(card => card.name === 'Time Wizard')!;
+  const bundle = readBundle();
+  const timeWizardCode = cardCatalog(bundle).codeFor(timeWizard.id);
+  const core = await createCore({ sync: true });
+  const deck = { main: Array(20).fill(id('Mirror Force')), extra: [] };
+  let offered = false;
+  const activations: string[] = [];
+  const turns: number[] = [];
+  const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async () => SURRENDER, event => {
+    if (event.t === 'turn') turns.push(event.player);
+    if (event.t === 'activate') activations.push(event.card.def.name);
+  }, 8000, 0, 0);
+  await duel.run(core, bundle, {
+    hand: [],
+    monsters: [id('Time Wizard'), id('Blue-Eyes White Dragon')],
+    opponentMonsters: [
+      id('Blue-Eyes White Dragon'), id('Blue-Eyes White Dragon'),
+      id('Blue-Eyes White Dragon'), id('Battle Ox'),
+    ],
+    traps: [], extra: [],
+  }, 1, {
+    seed: ['20261125', '19', '23', '29'],
+    exchange: async (message, _local, answer) => {
+      if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 0) {
+        offered ||= message.activates.some(card => String(card.code) === String(timeWizardCode));
+      }
+      return answer();
+    },
+  });
+  assert.equal(turns[0], 1, 'the CPU must receive the first turn');
+  assert.ok(offered, 'the raw OCGCore prompt must offer Time Wizard against the stronger opposing field');
+  assert.ok(activations.includes('Time Wizard'),
+    'the CPU must retain the option to use Time Wizard when expected opposing-field value exceeds the risk');
+  assert.deepEqual(activations, ['Time Wizard']);
+  duel.stop();
+});
+
+
 test('CPU preserves Time Wizard when a coin flip risks its stronger field for one weak target', { timeout: 15000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
