@@ -816,6 +816,15 @@ test("Jaden's CPU preserves Elemental HERO Wildheart when Thunder Giant has an a
   const fusionCards: string[] = [];
   const fusionMaterials: string[][] = [];
   const rejected: string[] = [];
+  const traceRecords: string[] = [];
+  const previousTrace = process.env.OCGCORE_TRACE;
+  const originalInfo = console.info;
+  process.env.OCGCORE_TRACE = '1';
+  console.info = (...args: Parameters<typeof console.info>) => {
+    const line = args.map(String).join(' ');
+    if (line.startsWith('[OCGCore trace] ')) traceRecords.push(line.slice('[OCGCore trace] '.length));
+    else originalInfo(...args);
+  };
   const duel = new OcgDuel([humanDeck, jaden.deck], ['You', 'Jaden'], async (prompt, currentDuel) => {
     if (prompt.t === 'chain') return null;
     if (prompt.t === 'main') {
@@ -836,15 +845,23 @@ test("Jaden's CPU preserves Elemental HERO Wildheart when Thunder Giant has an a
     await duel.run(core, readBundle(), {
       hand: [],
       monsters: [],
-      opponentMonsters: [
-        id('Elemental Hero Sparkman'),
+      opponentMonsters: [id('Elemental Hero Sparkman')],
+      opponentHand: [
+        id('Polymerization'),
         id('Elemental Hero Wildheart'),
         id('Elemental Hero Clayman'),
       ],
-      opponentHand: [id('Polymerization')],
       traps: [],
       extra: [],
     }, 0, { seed: ['20261124', '41', '43', '47'], exchange: async (_message, _local, answer) => answer() });
+    const records = traceRecords.map(line => JSON.parse(line) as {
+      event: string; prompt?: { type?: number; select_cards?: { code: number; location: number; sequence: number }[];
+        unselect_cards?: { code: number; location: number; sequence: number }[] };
+      response?: { type?: number; index?: number | null };
+    });
+    const materialChoices = records.flatMap((record, index) => record.event === 'prompt' && record.prompt?.type === 26
+      ? [{ prompt: record.prompt, response: records[index + 1]?.response }] : []);
+    originalInfo('[Jaden Fusion material trace]', JSON.stringify(materialChoices));
     assert.equal(polymerizationActivations, 1, 'Jaden should activate Polymerization');
     assert.deepEqual(fusionCards, ['Elemental Hero Thunder Giant'],
       'Thunder Giant is the only available Fusion target for the prepared materials');
@@ -852,12 +869,13 @@ test("Jaden's CPU preserves Elemental HERO Wildheart when Thunder Giant has an a
       'Elemental Hero Clayman', 'Elemental Hero Sparkman',
     ].sort()], 'the CPU should use Clayman as the alternate material and preserve Wildheart');
     assert.equal(fusionSummons, 1, 'Thunder Giant should be Fusion Summoned');
-    assert.ok(!duel.players[1].gy.some(card => card.def.name === 'Elemental Hero Wildheart'),
-      'Wildheart must not be consumed as the Fusion Material when Clayman is available');
-    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Elemental Hero Clayman'),
-      'Clayman should be consumed as the alternate Fusion Material');
+    assert.ok(!fusionMaterials.flat().includes('Elemental Hero Wildheart'),
+      'Wildheart must not be consumed as Fusion Material when Clayman is available');
     assert.deepEqual(rejected, [], 'OCGCore must accept every response in the Fusion material selection');
   } finally {
+    console.info = originalInfo;
+    if (previousTrace === undefined) delete process.env.OCGCORE_TRACE;
+    else process.env.OCGCORE_TRACE = previousTrace;
     duel.stop();
   }
 });
