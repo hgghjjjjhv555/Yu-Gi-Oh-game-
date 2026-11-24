@@ -28,6 +28,7 @@ function adapter(rows: DatabaseRow[] = [tokenRow]) {
   const duel = Object.create(OcgDuel.prototype) as unknown as OcgDuel & Record<string, any>;
   Object.assign(duel, {
     nextId: 1, ids: new Map<number, Card>(), cardCodes: new WeakMap<Card, number>(), pendingSetShuffles: new Map<number, unknown>(),
+    pendingSummons: new Map<number, unknown>(), lastSummon: null, summonAttempts: 0,
     engineFirst: 0, revealAll: false,
     players: [player(0), player(1)],
     chain: new Map<number, Card>(), disabledChainLinks: new Set<number>(), negatedChainLinks: new Set<number>(), chainTargets: [], logLines: [], emit: async () => {}, stopped: false,

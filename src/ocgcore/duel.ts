@@ -130,7 +130,7 @@ export class OcgDuel {
   private pendingSummons = new Map<number, PendingSummon>();
   /** Chain windows already shown to the human this turn, so Smart chain prompts ask once per moment. */
   private shownWindows = new Set<string>();
-  private summons = 0;
+  private summonAttempts = 0;
   /** The card the CPU is activating, so its target choices can follow what the card does. */
   private cpuEffect?: CardDef;
   constructor(private decks: [DeckList, DeckList], names: [string, string], private ask: Ask | null,
@@ -458,7 +458,6 @@ export class OcgDuel {
           : '{player} Special Summons {card}.',
       { player: this.name(card.ctrl), card: cardName(card.def) }), 'play');
       this.lastSummon = card.ctrl;
-      this.summons++;
       if (how === 'ritual') await this.emit({ t: 'ritual', card });
       if (how === 'fusion') {
         const delayed = !materials.length && this.solving ? this.delayedMaterials.get(this.solving.uid) : undefined;
@@ -641,6 +640,7 @@ export class OcgDuel {
           this.pendingSummons.set(card.uid, { card, kind, how, materials: [...this.materials] });
           // Keep the pending side available to CPU chain policy while the summon can still be negated.
           this.lastSummon = card.ctrl;
+          this.summonAttempts++;
           this.materials = [];
         }
         break;
@@ -1089,7 +1089,7 @@ export class OcgDuel {
     const foe = opp(side);
     if (this.activeAttack) return this.activeAttack.attacker.ctrl === side || once(`attack:${this.activeAttack.attacker.uid}:${this.activeAttack.target?.uid ?? 0}`);
     if (this.tp !== foe) return true;
-    if (this.lastSummon === foe) return once(`summon:${this.summons}`);
+    if (this.lastSummon === foe) return once(`summon:${this.summonAttempts}`);
     if (this.phase === 'BP') return once('bp');
     if (this.phase === 'EP') return once('ep');
     return true;
