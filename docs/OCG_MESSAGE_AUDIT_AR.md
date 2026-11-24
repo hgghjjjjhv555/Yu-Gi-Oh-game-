@@ -308,3 +308,23 @@ Artifact: `card-coverage-manifest`، ID `14865798625`.
 - `SORT_CHAIN` المستقلة ما زالت غير مثبتة في Runtime، وTransmission Gear ما زالت ممثلة بLua fixture لا ببطاقتها الإنتاجية.
 
 راجع [تقرير المرحلة 60](AUDIT_PHASE60_AR.md) للتفاصيل والأرقام وArtifact. 
+
+
+## تحديث المرحلة 61 — SORT_CHAIN وMarkers والسلاسل والعلاقات
+
+**CI #167:** [نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45294576817) — Commit `dcd8edf80ab03f38d53d7013e7aee9f72fa0b770`.
+
+- `SORT_CHAIN`: أصبح مثبتاً برسالة Runtime مستقلة من OCGCore المثبت، في اختبار تأثيري `EFFECT_ATTACK_COST` متزامنين على Blue-Eyes وBattle Ox، مع إرسال الترتيب القانوني والتحقق من ترتيب Marker.
+- `DAMAGE_STEP_START`: توجد أدلة Runtime عبر Honest وShrink وRush Recklessly.
+- السلاسل: اختبار حي من خمسة روابط يجمع Quick-Play Spell وDiscard و1000 LP ونصف LP وإبطال تفعيلين، مع الحل العكسي الصحيح.
+- التزامن: Sangan وWitch of the Black Forest وDandylion تتحول إلى ثلاثة روابط Trigger بعد تدمير واحد.
+- Equip/Target/UID: Snatch Steal تنقل Battle Ox إلى تحكم اللاعب الآخر ثم تعيده بعد تدمير Equip بواسطة MST، مع بقاء UID نفسه ورصد علاقة Equip.
+
+### بوابات التحقق
+- Unit 834/834؛ Self-check 60/60؛ OCGCore Integration 73/73.
+- Fuzz 100/100؛ 70,629 Prompt/إجابة؛ صفر رفض؛ صفر اختلاف ملعب؛ 7,112 فحص UID عبر MOVE واضح بلا اختلاف.
+- 2,308 Chain Link activations؛ 2,267 جلسة بدأت؛ 2,259 `CHAIN_END`. الحالات الثماني الباقية انتهت كلها بفوز نهائي من Core، وصفر جلسات غير نهائية معلقة.
+- CPU 50/50 زوجاً صالحاً؛ Hard 80 فوزاً وNormal 20 في العينة. لا تعمم النتيجة إلى مقارنة خارجية أو أداء Android.
+- مصفوفة الرسائل: 94 نوعاً، 20 ما زالت تتطلب مراجعة/تصنيفاً؛ ليست 20 Bug مثبتة.
+
+راجع [تقرير المرحلة 61](AUDIT_PHASE61_AR.md) للتفاصيل والأدلة وحدود التغطية. ويصحح هذا التحديث الاستنتاج التاريخي السابق بأن `SORT_CHAIN` لم يظهر مستقلاً: أصبح الآن مثبتاً في Runtime بإصدار OCGCore المثبت.
