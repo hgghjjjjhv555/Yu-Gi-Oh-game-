@@ -960,7 +960,7 @@ test('CPU preserves Time Wizard when a coin flip risks its stronger field for on
     if (event.t === 'activate') activations.push(event.card.def.name);
   }, 8000, 0, 0);
   await duel.run(core, readBundle(), {
-    hand: [], monsters: [id('Time Wizard'), id('Blue-Eyes White Dragon')], opponentMonsters: [id('Battle Ox')], traps: [], extra: [],
+    hand: [], monsters: [id('Battle Ox')], opponentMonsters: [id('Time Wizard'), id('Blue-Eyes White Dragon')], traps: [], extra: [],
   }, 1, {
     seed: ['20261125', '11', '13', '17'],
     exchange: async (message, _local, answer) => {
