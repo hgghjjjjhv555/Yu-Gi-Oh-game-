@@ -241,3 +241,81 @@ CI #190: Unit 834/834 وIntegration 78/78، بما فيها الاختباران
 - لا تستنتج عمقاً استراتيجياً إضافياً؛ Hard وNormal يشتركان في one-ply heuristic، والفارق الحالي هو إزالة الضوضاء العشوائية في Normal. هذه ليست مقارنة خارجية أو قياس Android.
 
 **الحكم:** اختبارا نجاح/إبطال Summon markers وإصلاح Adapter مثبتة الآن في Runtime حقيقي تحت CI #190. لا تزال 17 رسالة تحتاج تصنيفاً نهائياً، ولا يعني ذلك وجود 17 خللاً.
+
+
+---
+
+## متابعة المرحلة 61 — إثبات Payload رسائل CHAINED وHAND_RES ومطابقة إصدار WASM
+
+**Commit الاختبارات:** `3be81139b41d5b80d5607d6006f0dc16966de0dd`  
+**CI #195:** [45389205923 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45389205923)  
+**Artifact:** [14917267936](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45389205923/artifacts/14917267936) — 282,099 bytes.
+
+### بوابات CI #195
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 78/78 |
+| Fuzz | 100/100 مبارزة مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| Field state mismatches | 0 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| Fuzz Guard surrender | 0 |
+| CPU benchmark | Hard 80 wins / Normal 20 wins |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+بدأت 2,267 جلسة سلسلة؛ أصدرت 2,259 منها `CHAIN_END`. الجلسات الثماني الأخرى انتهت جميعها بـ`WIN` نهائي من Core، وصفر جلسات غير نهائية بقيت مفتوحة.
+
+### CHAINED — Payload وعدد الرابط
+
+في Core المطابق لحزمة WASM، `processor.cpp` يكتب `uint8_t chain_count` في `MSG_CHAINED` بعد `MSG_CHAINING`. أضيفت assertions في اختبار السلسلة ذات الخمس روابط:
+- عدد رسائل `CHAINED` يساوي خمسة.
+- كل `CHAINED.chain_size` يطابق قيمة `CHAINING.chain_size` المقابلة وبالترتيب نفسه.
+
+هذا يثبت Payload والترتيب على Runtime حقيقي، ولا يستلزم state handler مستقلاً لأن الرسالة Marker لتأكيد الرابط المقبول.
+
+### HAND_RES — جولات RPS المتكررة وخصوصية النتيجة
+
+Core يكتب اختيارَي اللاعبين في byte واحد: `hand0 + (hand1 << 2)`. Parser الحزمة يفكهما إلى tuple من قيمتي `OcgRPS`. عند التعادل مع خيار التكرار، يصدر Core `HAND_RES` ثم يعيد Prompt للاعبين؛ لذلك قد تظهر عدة رسائل نتيجة داخل مبارزة واحدة.
+
+اختبار Transmission Gear/Lua/WASM أصبح يتحقق من:
+- وجود نتيجة واحدة على الأقل.
+- وجود Promptين من نوع `ROCK_PAPER_SCISSORS` لكل نتيجة `HAND_RES` (اختيار لكل لاعب).
+- أن كل نتيجة تحمل اختيارين، وكل قيمة ضمن 1–3.
+- أن آخر `HAND_RES` يأتي بعد آخر Prompt RPS.
+
+الفشل السابق كان في افتراض الاختبار أن هناك نتيجة واحدة فقط، واستخدام مجال قيم يبدأ من صفر؛ لم يكن خللاً في Core. بعد تصحيح assertion، نجح الاختبار في CI #195.
+
+### تثبيت مصدر Core الذي بنيت منه الحزمة
+
+- Lockfile: `ocgcore-wasm@0.1.6`.
+- Wrapper repository commit: `n1xx1/ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`.
+- Gitlink `cpp/ygo` داخل شجرة هذا الإصدار: `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`.
+- المرجع `1e3bcfd95560eea7bddd00ef79a13b247d9a6585` الذي استُخدم في مراجعة سابقة متقدم بخمسة Commits عن Gitlink المعبأ. مقارنة الـCommits لا تظهر تغييراً في Writers الرسائل محل هذا التدقيق؛ وتم التحقق مباشرة من مواضع الكتابة في Gitlink الدقيق.
+
+بهذا أصبح تدقيق Writer inventory مرتبطاً بإصدار Core الموجود داخل WASM، بدلاً من افتراض أن فرع Core الأحدث هو نفسه المصدر المعبأ.
+
+### تصحيح CI #193
+
+CI #193 فشل في اختبارين بسبب assertions:
+1. `HAND_RES`: افتراض نتيجة واحدة فقط وقيم 0–2، بينما Core يكرر جولات التعادل ويستخدم قيم 1–3.
+2. `CHAINED`: assertion في اختبار خمس روابط كان يشير إلى متغير عُرّف بالخطأ في نطاق اختبار الأربع روابط.
+
+تم تصحيح الاختبارات دون حذف assertions أو تخفيف بوابات القواعد. CI #195 أعاد Unit وSelf-check وIntegration وFuzz وCPU وBuild وManifest وMatrix بنجاح.
+
+### ما بقي
+
+- `CARD_SELECTED`: اختبار Payload والخصوصية، خصوصاً الفرق بين Marker تحديد بطاقة ومواقع البطاقات المكشوفة.
+- `PLAYER_HINT`: اختبار اللاعب المستهدف ونوع الإضافة/الإزالة وdescription.
+- `RANDOM_SELECTED`: اختبار نطاق اللاعب وعدم تسريب مواقع/هوية بطاقات مخفية.
+- `MATCH_KILL`: البحث عن سيناريو بطاقة/حالة Runtime يمكنها إنتاج الرسالة فعلياً.
+- الاستمرار في Trigger permutations والسلاسل المتقاطعة، ثم سيناريو `MISSED_EFFECT` حيّ.
+
+**الحكم:** CI #195 يثبت أن assertions الجديدة متوافقة مع دلالات Core الفعلية. تم إغلاق فحص Payload لـ`CHAINED` و`HAND_RES`، كما تم تثبيت مرجع Core المطابق لحزمة WASM. لا تزال قائمة Matrix الساكنة 17 نوعاً للمراجعة؛ هذا العدد ليس عدد Bugs.
