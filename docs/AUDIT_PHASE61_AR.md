@@ -173,10 +173,71 @@ Fuzz أظهر 2,308 تفعيل روابط و2,267 جلسة سلسلة بدأت �
 - ظهر تحذير Vite بشأن JSON import بلا import attributes وتحذير chunks أكبر من 500KB؛ البناء مكتمل بنجاح.
 
 ### ما لم يغلق بعد
-1. تصنيف الأنواع العشرين التي تتطلب مراجعة في Matrix الحالية، مع فصلها عن القوائم التاريخية 23/21 في بدايات تقرير الرسائل.
+1. تصنيف الأنواع السبعة عشر التي تتطلب مراجعة في Matrix الحالية، مع فصلها عن القوائم التاريخية 23/21 في بدايات تقرير الرسائل.
 2. توسيع إثبات ترتيب روابط Triggers عند مزج الإجباري والاختياري، دون تكرار اختبار الاجتماع الحالي (2 اختياري + 1 إجباري).
 3. المزيد من سلاسل Quick Effects والتكاليف والإبطال المتعدد والأهداف التي تتغير قبل الحل.
 4. Prompts `ANNOUNCE_ATTRIB` و`ROCK_PAPER_SCISSORS` و`MISSED_EFFECT` تحتاج أدلة Runtime مناسبة.
 5. Android وAPK وOffline ما زالت مؤجلة؛ لا توجد قياسات جهاز حقيقي.
 
-**الحكم:** اختبارات السلسلة الخماسية وTrigger concurrency وSORT_CHAIN وخروج الهدف وEquip/Target/UID عبر SWAP مثبتة الآن في OCGCore/WASM/Lua Runtime تحت CI #180. لا يعني ذلك اكتمال المرحلة 61 بجميع جوانبها أو إغلاق قائمة مراجعة الرسائل العشرين.
+**الحكم:** اختبارات السلسلة الخماسية وTrigger concurrency وSORT_CHAIN وخروج الهدف وEquip/Target/UID عبر SWAP مثبتة الآن في OCGCore/WASM/Lua Runtime تحت CI #180. لا يعني ذلك اكتمال المرحلة 61 بجميع جوانبها أو إغلاق قائمة مراجعة الرسائل السبعة عشر.
+
+
+---
+
+## متابعة المرحلة 61 — نجاح علامات Summon وتصنيف Matrix CI #190
+
+**Commit الكود:** `a58ffbcbf302a97809de5b82b32e66ac28a7478d`  
+**CI #190:** [45386219976 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976)  
+**Artifact:** [14916276923](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976/artifacts/14916276923) — 282,060 bytes.
+
+### بوابات CI #190
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 78/78 |
+| Fuzz duels | 100/100 مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| Field state mismatches | 0 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected | 0 / 0 |
+| CPU benchmark | Hard 80 wins / Normal 20 wins |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+الجلسات الثماني التي لم يظهر لها `CHAIN_END` انتهت جميعها بفوز نهائي من Core؛ لا توجد جلسة غير نهائية معلقة.
+
+### اكتشاف وتصحيح دلالة Summon markers
+في مصدر Core المثبت `edo9300/ygopro-core` commit `1e3bcfd95560eea7bddd00ef79a13b247d9a6585`:
+- `operations.cpp:2239`: يصدر `MSG_SUMMONING` قبل انتهاء نافذة إبطال الاستدعاء.
+- `operations.cpp:2309`: يصدر `MSG_SUMMONED` بعد نجاح Normal Summon.
+- `operations.cpp:2373/2408`: `FLIPSUMMONING` يسبق `FLIPSUMMONED`.
+- Special Summon له ثلاثة مسارات مصدرية تصدر `SPSUMMONING` ثم `SPSUMMONED` عند النجاح (الأسطر 3143/3223، 3360/3454، 3625/3722).
+
+كان Adapter يعامل رسالة المحاولة كنجاح، فيسجل استدعاءً ناجحاً حتى لو أبطله الخصم. أصلحنا ذلك دون تغيير Core أو قواعده:
+- الاحتفاظ بالمحاولات في `pendingSummons`.
+- إصدار UI event وسجل نجاح فقط عند `SUMMONED` أو `SPSUMMONED` أو `FLIPSUMMONED`.
+- إلغاء المحاولة المعلقة عند خروج البطاقة من MZONE أو إزالتها؛ وإلغاء Flip pending إذا عادت البطاقة مقلوبة.
+- إبقاء `summonAttempts` منفصلاً عن أحداث النجاح كي لا تتكرر/تُسقط نوافذ CPU chain بعد محاولة ملغاة.
+
+اختبارا Runtime جديدان يثبتان:
+1. Solemn Judgment يلغي Normal Summon لـBattle Ox: تظهر `SUMMONING` ولا تظهر `SUMMONED`، لا يصل UI حدث `summon` ولا سجل نجاح، وتصل البطاقة إلى Graveyard.
+2. Normal Summon ناجح: يصدر Core `SUMMONED` ويصل UI حدث نجاح واحد فقط بعده.
+
+CI #190: Unit 834/834 وIntegration 78/78، بما فيها الاختباران.
+
+### تصنيف Matrix الحالية
+- انخفض `review_required` من 20 في CI #180 إلى **17** في CI #190 لأن `SUMMONED` و`SPSUMMONED` و`FLIPSUMMONED` أصبحت لها معالجة Adapter صريحة.
+- الـ17 الحالية ليست 17 Bug. يوجد 10 أنواع لها Writer في مصدر Core المثبت، و7 لم يُعثر لها على Writer في الملفات المصدرية التي تمت مراجعتها. راجع جدول كل رسالة ومصدرها وحدود الحكم في `OCG_MESSAGE_AUDIT_AR.md`.
+- لا تضع handler للأنواع التي لا يرسلها Core، ولا تعرض بيانات رسائل ذات خصوصية دون اختبار payload واللاعب المستهدف.
+- `ANNOUNCE_ATTRIB` و`ROCK_PAPER_SCISSORS` أصبح لهما Runtime tests حقيقية؛ بقي `MISSED_EFFECT` بحاجة إلى سيناريو توقيت فعلي.
+
+### CPU
+- Hard: 80/100 فوزاً، متوسط القرار 0.3198ms، p95=1.1203ms، p99=1.16ms.
+- Normal: 20/100 فوزاً، متوسط القرار 0.2762ms، p95=1.1194ms، p99=1.1615ms.
+- لا تستنتج عمقاً استراتيجياً إضافياً؛ Hard وNormal يشتركان في one-ply heuristic، والفارق الحالي هو إزالة الضوضاء العشوائية في Normal. هذه ليست مقارنة خارجية أو قياس Android.
+
+**الحكم:** اختبارا نجاح/إبطال Summon markers وإصلاح Adapter مثبتة الآن في Runtime حقيقي تحت CI #190. لا تزال 17 رسالة تحتاج تصنيفاً نهائياً، ولا يعني ذلك وجود 17 خللاً.

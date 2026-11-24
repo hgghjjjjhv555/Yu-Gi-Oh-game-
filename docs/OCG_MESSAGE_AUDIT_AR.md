@@ -1,15 +1,59 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #180 (2026-11-24)
+## الحالة الأحدث — Matrix CI #190 (2026-11-24)
 
-- CI: [45301816546 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45301816546).
-- المصفوفة المولدة من المصدر: **94** نوع رسالة، **20** تتطلب مراجعة Handler.
-- العدد 20 هو `review_required` الذي حسبه `scripts/ocgMessageMatrix.ts` من غياب مرجع Runtime صريح في ملفات Adapter الحالية؛ لا يثبت وحده أن 20 رسالة تُرسل في Runtime أو أنها أخطاء.
-- القائمتان التاريخيتان 23 و21 في بداية هذا الملف ترجعان إلى مرحلة 51 ومقاييس مختلفة (قائمة مرشحين أولية / أنواع بلا مرجع Adapter في ذلك الأساس). لا تُعامل الأرقام الثلاثة كأنها قائمة واحدة أو كأن العدد انخفض آلياً من 23 إلى 20.
-- مرجع الأرقام الحالية هو Artifact `card-coverage-manifest` المرفوع مع CI #180، وفيه أيضاً `ocg-message-matrix.md/json`: [Artifact 14879591227](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45301816546/artifacts/14879591227).
-- `SORT_CHAIN` لم تعد فجوة: توجد لها أدلة Runtime حقيقية، كما هو موثق في `AUDIT_PHASE61_AR.md`.
+- CI: [45386219976 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976) على Commit `a58ffbcbf302a97809de5b82b32e66ac28a7478d`.
+- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler.
+- انخفض العدد من 20 في CI #180 لأن Adapter أصبح يعالج صراحة علامات نجاح Summon الثلاث: `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED`.
+- قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
+- العدد 17 هو `review_required` في فحص ساكن يقيس وجود مراجع Adapter، وليس 17 Bug مثبتاً.
+- Artifact المصفوفة والـFuzz والـCPU: [14916276923](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976/artifacts/14916276923).
+- الأرقام التاريخية 23 و21 في السجل أدناه تخص مرحلة 51 ومقاييسها القديمة؛ لا تُخلط مع 20 في CI #180 أو 17 في CI #190.
 
-> يجب تصنيف كل نوع من قائمة المراجعة الحالية بفحص كاتب الرسالة في Core المثبت وParser/Adapter والـRuntime؛ لا تضف Handler أو UI لمجرد وجود enum.
+## تدقيق مصدر Core للأنواع التي كانت ضمن 20 في CI #180
+
+مصدر المقارنة: `edo9300/ygopro-core` commit `1e3bcfd95560eea7bddd00ef79a13b247d9a6585`. الروابط أدناه إلى مواضع كتابة الرسائل في المصدر.
+
+| الرسالة | موضع المصدر / الدليل | التصنيف الحالي |
+|---|---|---|
+| `AI_NAME` | [libdebug.cpp:212](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/libdebug.cpp#L212) — Lua `SetAIName` | Writer موجود؛ رسالة Debug/تعريف اسم، لا دليل بعد على حاجة UI المبارزة |
+| `CARD_SELECTED` | [libduel.cpp:3073](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/libduel.cpp#L3073)، [processor.cpp:2031](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/processor.cpp#L2031) | Writer موجود؛ Marker اختيار/تحديد بطاقة، يحتاج اختبار payload والخصوصية قبل UI |
+| `CHAINED` | [processor.cpp:3893](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/processor.cpp#L3893) | Writer موجود؛ يرسل chain count بعد `CHAINING`، Marker لا يضيف رابطاً جديداً مستقلاً |
+| `CREATE_RELATION` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط في المصدر المراجع؛ لا تضف handler. علاقات Equip/Target الحالية تُراجع عبر Query Snapshot ورسائلها الفعلية |
+| `CUSTOM_MSG` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط؛ لا دليل Runtime على أن Core الحالي يرسلها |
+| `DAMAGE_STEP_START` | [processor.cpp:2296](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/processor.cpp#L2296)، [processor.cpp:2894](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/processor.cpp#L2894) | Writer موجود؛ Marker دخول Damage Step بلا payload. توجد سيناريوهات Damage Step Runtime، لكن لا يوجد state/UI substep مستقل |
+| `HAND_RES` | [playerop.cpp:1151](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/playerop.cpp#L1151) | Writer موجود؛ يحمل نتيجة Rock-Paper-Scissors المعبأة في byte. Prompt حي مثبت، لكن payload النتيجة يحتاج assertion صريحاً |
+| `MATCH_KILL` | [operations.cpp:609](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/operations.cpp#L609) | Writer موجود في حالة `EFFECT_MATCH_KILL` خاصة؛ لا يوجد بعد اختبار Runtime مخصص لهذا الحدث |
+| `PLAYER_HINT` | [field.cpp:1335](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/field.cpp#L1335)، [field.cpp:1396](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/field.cpp#L1396) | Writer موجود؛ يضيف/يزيل وصفاً للاعب مع player وhint kind وdescription. يحتاج اختبار نطاق اللاعب والخصوصية |
+| `RANDOM_SELECTED` | [libgroup.cpp:326](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/libgroup.cpp#L326) | Writer موجود؛ `Group.RandomSelect` يرسل player/count/locations. يحتاج اختبار payload وعدم كشف معلومات غير مسموحة |
+| `REFRESH_DECK` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط؛ لا تضف handler لمجرد وجود الثابت |
+| `RELEASE_RELATION` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط في المصدر المراجع؛ لا دليل Runtime على رسالة مستقلة |
+| `REQUEST_DECK` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط؛ طلب Deck لا يصدره Core في مسار المبارزة الحالي الذي تم تدقيقه |
+| `SHOW_HINT` | [libdebug.cpp:213](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/libdebug.cpp#L213) — Lua `ShowHint` | Writer موجود؛ رسالة Debug/Hint نصية، لا دليل بعد على استدعائها من سكربتات اللعب الحالية |
+| `START` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط؛ بدء المبارزة عبر API/تهيئة الجلسة، لا رسالة Runtime مرصودة |
+| `TAG_SWAP` | [field.cpp:1164](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/field.cpp#L1164)، [field.cpp:1224](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/field.cpp#L1224) | Writer موجود؛ Tag Duel list swap. Tag Duel غير مدعوم في UI الحالية؛ لا تخلطه بمبارزة 1v1 |
+| `WAITING` | لا يوجد Writer كـmessage في Core؛ حالة الانتظار جزء من OCG Duel API | حالة API/Session وليست رسالة OCG wire؛ تعالج في state machine لا كـmessage handler |
+
+## علامات Summon التي أُغلقت في CI #190
+
+- المصدر يفرق بين `*_SUMMONING` (محاولة قبل اكتمال نافذة الإبطال) و`*_SUMMONED` (نجاح بعد حسم الاستدعاء).
+- `SUMMONED`: [operations.cpp:2309](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/operations.cpp#L2309).
+- `FLIPSUMMONED`: [operations.cpp:2408](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/operations.cpp#L2408).
+- `SPSUMMONED`: [operations.cpp:3223](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/operations.cpp#L3223)، [3454](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/operations.cpp#L3454)، [3722](https://github.com/edo9300/ygopro-core/blob/1e3bcfd95560eea7bddd00ef79a13b247d9a6585/operations.cpp#L3722).
+- Adapter الآن يحتفظ بمحاولات الاستدعاء مؤقتاً، ويصدر حدث UI/سجل النجاح فقط عند علامة النجاح المقابلة. تُلغى المحاولة إذا خرجت البطاقة من MZONE أو أزيلت قبل النجاح.
+- Runtime Integration يثبت Normal Summon ملغى بواسطة Solemn Judgment: `SUMMONING` حاضر و`SUMMONED` غائب، لا حدث UI ناجح، والبطاقة في المقبرة.
+- Runtime Integration يثبت Normal Summon ناجحاً: `SUMMONED` حاضر وحدث UI واحد بعده.
+- CI #190: Unit 834/834، Integration 78/78.
+
+## ما بقي مفتوحاً في Matrix الحالية
+- 10 من الـ17 لها Writer في المصدر، و7 لا يظهر لها Writer في الملفات المصدرية التي تمت مراجعتها. هذا تصنيف مصدر أولي؛ لا يعني أن كل Writer يحتاج UI handler.
+- أولويات Runtime المتبقية: payload/خصوصية `CARD_SELECTED`, `HAND_RES`, `PLAYER_HINT`, `RANDOM_SELECTED`; وتحديد أثر `CHAINED`, `DAMAGE_STEP_START`, `MATCH_KILL`.
+- `AI_NAME/SHOW_HINT` رسائل Lua Debug؛ لا تضف عرضاً لها دون استدعاء حقيقي أو مطلب واجهة.
+- `TAG_SWAP` خاص بـTag Duel غير المدعوم.
+- الأنواع السبعة التي لم يظهر لها Writer لا تضف لها handlers قبل إثبات مصدر WASM wrapper أو إصدار Core مختلف.
+- `SORT_CHAIN` مثبتة في Runtime وليست ضمن فجوات Prompt.
+
+---
 
 ---
 

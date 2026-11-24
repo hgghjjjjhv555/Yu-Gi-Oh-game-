@@ -5,78 +5,77 @@
 ## المستودع والفرع
 - المستودع: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-
 - فرع العمل: `audit/engine-quality-roadmap-20261123`
-- آخر Commit لتغيير كود اللعبة اجتاز CI بالكامل: `d09bae019280ee277565d3fea50bab0eef3d8eda` (CI #180).
-- Commit التوثيق الذي تلاه: `e92f04a91b91c69b916fa892fc9d6eac8c1313ed`، وهو توثيق فقط دون تغييرات كود؛ اجتاز CI #181 بالكامل.
-- تحديث هذا الملف توثيقي فقط فوق `e92f04a...`؛ لا يغير ملفات التطبيق أو المحرك.
-- رسالة Commit HEAD: `test: remove duplicate SWAP diagnostic declaration`
-- Commit إصلاح دلالة SWAP: `07959f08e63fa11963645960450db4f86b7f4ae6`
-- PR #2: مفتوح بوضع Draft، غير مدمج إلى `main`.
+- آخر Commit كود اجتاز CI الكامل: `a58ffbcbf302a97809de5b82b32e66ac28a7478d`.
+- Commit هذا التحديث التوثيقي سيأتي فوق ذلك؛ لا يغيّر كود التطبيق أو المحرك.
+- PR #2 مفتوح بوضع Draft وغير مدمج إلى `main`.
 - لم تُجرَ أي تغييرات على `main` ولم يُدمج PR.
 
-## تسلسل التحقق الحالي
-- CI #180 اختبر آخر تغييرات كود اللعبة على `d09bae019280ee277565d3fea50bab0eef3d8eda` ونجح بالكامل.
-- CI #181 اختبر تحديث التقارير على `e92f04a91b91c69b916fa892fc9d6eac8c1313ed` ونجح بالكامل؛ لم تتغير ملفات التطبيق بين Commit الكود وCommit التوثيق.
-- يظل آخر كود مختبر هو `d09bae...`، وآخر مجموعة تقارير مختبرة هي التي في `e92f04a...`.
-
-## آخر تحقق كامل
-- CI #180: [Run 45301816546 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45301816546).
-- Commit الذي اختُبر: `d09bae019280ee277565d3fea50bab0eef3d8eda`.
-- جميع خطوات الوظيفة الـ14 مكتملة بنجاح: تجهيز OCGCore المثبّت، Unit، Self-check، Integration، Fuzz، CPU benchmark، Production build، Card manifest، Message matrix ورفع Artifact.
-- Unit tests: **834/834**، صفر إخفاق.
-- Self-check: **60/60** مبارزة؛ P0 فاز 34، P1 فاز 26، تعادل 0، متوسط 12.7 دور.
-- OCGCore Integration: **75/75**، صفر إخفاق. يتضمن اختبار Runtime الجديد لـ`Duel.SwapSequence`.
-- Production build: نجاح. ظهرت تحذيرات Vite لاستيراد JSON بلا import attributes وتحذير حجم بعض chunks؛ لم تمنع البناء.
+## آخر تحقق كامل — CI #190
+- [Run 45386219976 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976).
+- Commit المختبر: `a58ffbcbf302a97809de5b82b32e66ac28a7478d`.
+- جميع خطوات CI اكتملت بنجاح: Unit، Self-check، OCGCore Integration، Fuzz، CPU benchmark، Production build، Card manifest، Message matrix ورفع Artifact.
+- Unit: **834/834**.
+- Self-check: **60/60** مبارزة.
+- OCGCore Integration: **78/78**، صفر إخفاق. يتضمن اختبارين جديدين لعلامات نجاح Normal Summon.
+- Production build: نجاح. بقيت تحذيرات Vite الخاصة بـJSON import وchunks، وتحذيرات deprecation في بعض GitHub Actions؛ لم تمنع البناء.
 
 ## Fuzz — تطابق الحالة والهوية
-- 100/100 مبارزة مكتملة، ولا مبارزة غير مكتملة.
-- 70,729 لقطة ملعب؛ 2,867,898 بطاقة/موضع مفحوص.
-- 7,112 فحص UID عبر انتقالات MOVE واضحة؛ صفر اختلاف.
-- صفر اختلاف في حالة Projection.
-- 70,629 Prompt وإجابة؛ صفر Prompt بلا إجابة وصفر رد مرفوض.
-- صفر Fuzz Guard surrender.
-- 11,520 حدث سلسلة؛ 2,308 تفعيل روابط؛ 2,267 جلسة بدأت؛ 2,259 أصدرت `CHAIN_END`.
-- الجلسات الثماني التي لم يظهر لها `CHAIN_END` انتهت جميعها بفوز نهائي من Core؛ لا توجد جلسة غير نهائية معلقة.
+- 100/100 مبارزة مكتملة، و0 غير مكتملة.
+- 70,729 لقطة ملعب.
+- 2,867,898 مقارنة بطاقة/موضع.
+- 7,112 فحص UID عبر انتقالات MOVE واضحة؛ 0 اختلاف.
+- 0 اختلاف Projection.
+- 70,629 Prompt و70,629 رد؛ 0 رد مرفوض و0 Prompt بلا إجابة.
+- 0 Fuzz Guard surrender.
+- 11,520 حدث سلسلة؛ 2,308 تفعيل روابط؛ 2,267 جلسة سلسلة بدأت؛ 2,259 أصدرت `CHAIN_END`.
+- الجلسات الثماني المتبقية انتهت جميعها بفوز نهائي من Core؛ 0 جلسات غير نهائية معلقة.
 
-## CPU benchmark
-- عينة CI الداخلية: Hard حقق 80 فوزاً، Normal حقق 20، والتعادل صفر.
-- متوسط زمن القرار: Hard ‏0.3325ms، Normal ‏0.2886ms.
-- p95: Hard ‏1.1332ms، Normal ‏1.1315ms.
-- هذه نتيجة مقارنة إعداد CI الحالي فقط، وليست دليلاً على تفوق عام على محركات أخرى أو أداء Android.
+## CPU benchmark — CI #190
+- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3198ms، p95=1.1203ms، p99=1.16ms.
+- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2762ms، p95=1.1194ms، p99=1.1615ms.
+- هذه مقارنة داخلية بين إعدادَي CPU الحاليين على أزواج Decks متوازنة في اللاعب الأول. Hard وNormal يشتركان في Heuristic من خطوة واحدة، وHard يزيل ضوضاء الحكم العشوائي في Normal؛ لا تثبت النتيجة بحثاً أعمق أو تفوقاً على Bots خارجية أو أداء Android.
 
-## تغطية البيانات والرسائل
+## Card manifest وMatrix
 - Card manifest: **3,208** معرف بطاقة فريد.
-- OCGCore message matrix: **94** نوع رسالة؛ **20** تتطلب مراجعة Handler وتصنيفاً. لا يعني ذلك 20 Bug مثبتاً.
-- Artifact: [card-coverage-manifest — ID 14879591227](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45301816546/artifacts/14879591227)، الحجم 282,129 bytes.
-- الأعداد التاريخية 23 و21 في بداية `OCG_MESSAGE_AUDIT_AR.md` تخص قوائم ومقاييس مرحلة 51، وليست العدد الحالي الصادر عن Matrix في CI #180. جرى توضيح اختلاف القياسات داخل التقرير.
+- OCGCore message matrix: **94** نوعاً؛ **17** تتطلب مراجعة Handler بعد إضافة معالجة صريحة لثلاث علامات نجاح الاستدعاء.
+- Artifact CI #190: [ID 14916276923](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976/artifacts/14916276923)، الحجم 282,060 bytes.
+- قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
+- العدد 17 هو `review_required` في Matrix CI #190، وليس 17 Bug مثبتاً. تقرير `OCG_MESSAGE_AUDIT_AR.md` يصنفها حسب وجود Writer في مصدر Core المثبت أو كونها حالة API/Legacy.
 
-## مثبت بأدلة OCGCore/WASM/Lua Runtime
-1. `SORT_CHAIN`: رسالة Runtime فعلية عند تزامن تأثيري `EFFECT_ATTACK_COST`، مع رد ترتيب قانوني والتحقق من ترتيب التنفيذ.
-2. سلسلة خمسة روابط تضم Quick-Play Spell وDiscard وتكلفة 1000 LP ونصف LP وإبطال تفعيل رابطين، مع حل عكسي صحيح.
-3. Sangan وWitch of the Black Forest وDandylion تتزامن بعد تدمير واحد؛ يقدّم Core آثارها الثلاثة في اختيار السلسلة الإجباري ثم تتحول إلى روابط فعلية. يتضمن السيناريو تأثيرين اختياريين وواحداً إجبارياً.
-4. Damage Step: Honest وShrink وRush Recklessly عبر سكربتات المحرك.
-5. Snatch Steal: نقل سيطرة Battle Ox ثم إعادته بعد تدمير Equip، مع بقاء UID ومراجعة Snapshot.
-6. Quick-Play target departure: Book of Moon يستهدف Battle Ox، ثم Compulsory Evacuation Device يعيده إلى اليد قبل حل Book؛ يثبت ترتيب الحل وعدم تطبيق Book على الهدف الذي غادر الملعب.
-7. Equip/Target و`Duel.SwapSequence`: اختبار WASM/Lua يفعّل Black Pendant على Blue-Eyes ثم ينفذ Lua `Duel.SwapSequence` بينه وبين Battle Ox. Snapshot بعد SWAP يثبت تسلسل الموضعين، استمرار UID الفيزيائي لكل وحش، وبقاء علاقة Equip على UID الصحيح. بعد تدمير Equip بـMST يبقى الوحش في موضعه وUID نفسه وتُزال علاقة Equip المنتهية.
+## أدلة Runtime للمحرك
+1. `SORT_CHAIN`: رسالة Runtime فعلية عند تزامن تأثيري `EFFECT_ATTACK_COST`، مع اختيار ترتيب قانوني والتحقق من Marker التنفيذ.
+2. سلسلة متعددة الروابط تشمل Quick-Play وDiscard وتكاليف LP وإبطال تفعيلين، مع الحل العكسي الصحيح.
+3. Sangan وWitch of the Black Forest وDandylion تتزامن بعد تدمير واحد؛ يعرض Core التأثيرات الثلاثة في اختيار إجباري ثم تتحول إلى روابط.
+4. Damage Step: Honest وShrink وRush Recklessly عبر سكربتات Core/Lua.
+5. Snatch Steal: نقل سيطرة Battle Ox ثم إعادته بعد تدمير Equip، مع بقاء UID ومراجعة علاقة Equip.
+6. Book of Moon + Compulsory Evacuation Device: يغادر الهدف MZONE قبل حل Book، ويثبت الحل العكسي وعدم تطبيق التأثير على هدف خرج من الملعب.
+7. `Duel.SwapSequence`: تبادل موضعي Blue-Eyes وBattle Ox مع استمرار UID الفيزيائي وعلاقة Equip الصحيحة، ثم تدمير Equip دون فقد UID.
+8. `ANNOUNCE_ATTRIB`: Earthshaker Lua الحقيقي يصدر Prompt ويقبل إجابة الطرفين.
+9. `ROCK_PAPER_SCISSORS`: Transmission Gear يصل إلى Prompt داخل Damage Step في WASM الحقيقي.
+10. علامات الاستدعاء: Core يصدر `SUMMONING` قبل حسم نجاح Normal Summon، ولا يصدر `SUMMONED` عند إبطال الاستدعاء. يصدر `SUMMONED` بعد النجاح. Adapter الآن يؤخر حدث UI والسجل حتى علامة النجاح، ويلغي المحاولة المعلقة عند خروج البطاقة من MZONE.
 
-## سبب إصلاح SWAP
-- مصدر OCGCore المثبت: `edo9300/ygopro-core` commit `1e3bcfd95560eea7bddd00ef79a13b247d9a6585`.
-- `Duel.SwapSequence` يستدعي `field::swap_card`. تحفظ الدالة `info1/info2` من المواقع القديمة قبل تحديث مواقع البطاقتين، ثم تصدر `MSG_SWAP` بالمواقع الأصلية.
-- كان Adapter يعكس دلالتي تطابق المواقع القديمة وتطابق المواقع بعد التبديل. أصلح `applySwap` بحيث يبدّل كائني البطاقة عند تطابق الرسالة مع الحالة القديمة، ولا يبدّل ثانية إذا كان الإسقاط يعكس التبديل بالفعل.
-- بقي مسار إبطال UID للهوية المخفية أو الناقصة أو المتكررة أو غير المتسقة كما هو؛ لا يُفترض حفظ UID عند غياب هوية موثوقة من البروتوكول.
-- CI #180 أثبت الإصلاح باختبارات Projection وRuntime معاً.
+## إصلاح علامات Summon في Adapter
+- مصدر Core المثبت: `edo9300/ygopro-core` commit `1e3bcfd95560eea7bddd00ef79a13b247d9a6585`.
+- `operations.cpp`: `MSG_SUMMONING` عند السطر 2239 يسبق نافذة إبطال الاستدعاء، بينما `MSG_SUMMONED` عند 2309 يصدر بعد النجاح. النمط نفسه في Flip وSpecial Summon.
+- كان Adapter يسجل `SUMMONING` كأنه استدعاء ناجح، فيمكن أن يصدر UI event وسجل نجاح لاستدعاء تم إبطاله.
+- أضيف `pendingSummons` مع إكمال الحدث فقط عند `SUMMONED` أو `SPSUMMONED` أو `FLIPSUMMONED`. تزال المحاولة المعلقة إذا غادرت البطاقة MZONE أو أزيلت، أو عاد Flip Summon إلى وضع مقلوب.
+- بقي عداد `summonAttempts` مستقلاً حتى لا تتغير مفاتيح نوافذ استجابة CPU عند فشل محاولة الاستدعاء.
+- اختبار Runtime يثبت حالتي الإبطال والنجاح، واختبار Projection يهيئ الحالة الجديدة. CI #190: 834/834 Unit و78/78 Integration.
 
 ## ما لا يزال مفتوحاً
-- تصنيف كل نوع من أنواع المراجعة العشرين الحالية بمصدره وسلوكه في Core المثبت: Runtime، Marker، Snapshot-derived، غير مستخدم، أو معالجة ناقصة. لا تضف UI handler اعتماداً على enum فقط.
-- توحيد الأسماء والقوائم بين المصفوفة المولدة والتاريخ الموجود في `OCG_MESSAGE_AUDIT_AR.md`، مع إبقاء القوائم التاريخية مؤرخة وواضحة.
-- تعميق قواعد ترتيب Triggers الإجباري والاختياري وتوسيع الاختبارات إلى حالات تزامن وترتيب أكثر، مع عدم تكرار سيناريو التدمير المشترك المغطى.
-- مزيد من سلاسل Quick Effects والتكاليف المتقاطعة والإبطال، وأهداف تغادر الملعب أو تتغير حالتها قبل حل الرابط.
-- `ANNOUNCE_ATTRIB` و`ROCK_PAPER_SCISSORS` و`MISSED_EFFECT`: تحتاج أدلة Runtime المناسبة؛ لا تساوي تغطية Parser/Unit دليلاً حياً.
+- تدقيق الـ17 رسالة في Matrix الحالية: 10 لها Writers في Core المثبت و7 لم يُعثر لها على Writer في الملفات المصدرية التي تمت مراجعتها؛ راجع جدول التصنيف وحدود الإثبات في `OCG_MESSAGE_AUDIT_AR.md`.
+- رسائل Writer التي تحتاج Runtime assertions إضافية أو قرار UI موثق: `CARD_SELECTED`, `CHAINED`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`، ورسائل Lua debug `AI_NAME/SHOW_HINT`. `DAMAGE_STEP_START` تظهر في اختبارات Damage Step لكن لا توجد حالة UI مستقلة لها حتى الآن.
+- `TAG_SWAP` موجود في Core لمسار Tag Duel، لكن Tag Duel غير مدعوم في واجهة اللعبة الحالية.
+- `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ علاقات Equip/Target الفعلية تتم مزامنتها من Query Snapshot. لا تضف handlers تخمينية.
+- `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
+- مزيد من permutations لترتيب Trigger Effects الإجباري والاختياري، وسلاسل Quick Effects بتكاليف وإبطال متقاطعة، وهدف يتغير أثناء حل سلسلة متعددة الروابط.
+- `MISSED_EFFECT` ما زال يحتاج سيناريو بطاقة/توقيت Runtime صريحاً. لا تخلط وجود Prompt في Parser مع إثباته حياً.
 - لا يوجد اختبار Android فعلي موثق، ولا APK نهائي أو Offline package. يظل ذلك مؤجلاً حتى استقرار المحرك والموارد وقياس WebView على جهاز حقيقي.
-- الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة؛ راجع التقرير/Artifact عند استئناف مورد الصور.
+- الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.
 
 ## ملفات المتابعة
 - `docs/AUDIT_PHASE61_AR.md`
 - `docs/OCG_MESSAGE_AUDIT_AR.md`
 - `docs/ENGINE_QUALITY_ROADMAP_AR.md`
-- CI #180: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45301816546
-- Artifact #180: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45301816546/artifacts/14879591227
+- CI #190: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976
+- Artifact #190: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976/artifacts/14916276923
