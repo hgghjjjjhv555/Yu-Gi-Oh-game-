@@ -90,8 +90,8 @@
 - `TAG_SWAP` موجود في Core لمسار Tag Duel، لكن Tag Duel غير مدعوم في واجهة اللعبة الحالية.
 - `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ علاقات Equip/Target الفعلية تتم مزامنتها من Query Snapshot. لا تضف handlers تخمينية.
 - `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
-- اختُبر عكس SEGOC في CI #239، ومجموعات Mandatory عابرة للاعبين في CI #251/#253، وكلفة Discard + LP مركبة في CI #256. Book/Compulsory لديه Query snapshots عند كل `advance()` ويثبت MOVE قبل `CHAIN_SOLVED` مع snapshot في أول دفعة خارجية متاحة. الفرق بين `CHAIN_DISABLED` و`CHAIN_NEGATED` مثبت مسبقاً. المتبقي: Quick Effect ثانٍ أو نافذة رد تالية من المتحكم المقابل، مع Discard + LP متتابعين، ثم UID/Equip/Target snapshots بعد التحركات.
-- `MISSED_EFFECT` ما زال يحتاج سيناريو بطاقة/توقيت Runtime صريحاً. لا تخلط وجود Prompt في Parser مع إثباته حياً.
+- اختُبر عكس SEGOC في CI #239، ومجموعات Mandatory/Optional عبر الطرفين في CI #223، وكلفة Discard + LP في CI #256، وQuick Effect ثانٍ عابر للاعبين في CI #259، وQuick Effect ضد Optional Trigger في CI #265. Book/Compulsory لديه Query snapshots عند كل `advance()` ويثبت MOVE قبل `CHAIN_SOLVED` مع Snapshot في أول دفعة خارجية متاحة. الفرق بين `CHAIN_DISABLED` و`CHAIN_NEGATED` مثبت مسبقاً. المتبقي: permutations أعمق لتكاليف متتابعة وأكثر من Quick Effect بعد Optional Trigger، ثم UID/Equip/Target snapshots بعد التحركات.
+- `MISSED_EFFECT`: Core writer مثبت وAdapter لديه بالفعل Duel Log مع حارس خصوصية؛ المتبقي اختبار Lua/WASM حي يثبت التوقيت والـPayload وبقاء Trigger المؤجل وعدم كشف بطاقة الخصم المخفية.
 - لا يوجد اختبار Android فعلي موثق، ولا APK نهائي أو Offline package. يظل ذلك مؤجلاً حتى استقرار المحرك والموارد وقياس WebView على جهاز حقيقي.
 - الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.
 
