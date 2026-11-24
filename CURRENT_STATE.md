@@ -1,20 +1,19 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — Run 45457275384 ناجح على Commit الكود 10ed1b202d8954a649566d2dbcf805b075e91842؛ توثيق نتيجة الاختبار في هذا التحديث.
+آخر تحديث: 2026-11-24 — Run 45462890345 ناجح بالكامل على Commit الكود `8583585e4742c6be2195ff78df1640cfb3642628`؛ تقرير المرحلة 62 يوثق تحسين اختيار Fusion Target في CPU.
 
-## أحدث تحقق كامل — Run 45457275384 (24 نوفمبر 2026)
+## أحدث تحقق كامل — Run 45462890345 (24 نوفمبر 2026)
 
-- [Run 45457275384 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384) على Commit الكود `10ed1b202d8954a649566d2dbcf805b075e91842`. نجحت جميع خطوات CI على Node 24، بما فيها `npm ci` وتهيئة OCGCore من المصادر المثبتة.
-- Unit **834/834**؛ Self-check **60 مبارزة مكتملة** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **99/99**.
-- Fuzz: **100/100** مبارزة مكتملة؛ **70,729** Field snapshots؛ **2,867,898** مقارنة بطاقة/موضع؛ **7,112** UID MOVE checks؛ صفر اختلاف UID وصفر اختلاف حالة ملعب؛ **70,629/70,629** Prompt/response؛ صفر رد مرفوض وصفر Prompt بلا إجابة.
-- CPU benchmark: **50/50** زوجاً صالحاً (100 مبارزة مكتملة)، 30 Hard sweeps و20 split و0 Normal sweeps؛ Hard 80 فوزاً/20 خسارة، متوسط القرار 0.3243ms وp95=1.1151ms؛ Normal 20 فوزاً/80 خسارة، متوسط القرار 0.2797ms وp95=1.1146ms. هذا قياس داخلي للسياسات الحالية ذات عمق بحث 1، وليس مقارنة خارجية أو دليلاً على ذكاء أعمق.
-- Production build نجح؛ Card Manifest **3,208**؛ Message Matrix **94** نوعاً / **17** `review_required`. Artifact [14950488455](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384/artifacts/14950488455) — **282,129 bytes**.
-- الاختبار الجديد `an equipped monster keeps its Equip UID through an opposing Enemy Controller move before an earlier MST link destroys the Equip` نجح في OCGCore Integration. P1 يجهّز Black Pendant على Battle Ox الذي يملكه P0؛ يفعّل P0 MST على الـEquip، ثم يرد P1 بـEnemy Controller ويختار أخذ السيطرة.
-- يثبت Core ترتيب الحل `[2,1]`: ينتقل Battle Ox من MZONE لدى P0 إلى MZONE لدى P1 قبل أن يدمّر رابط MST الأقدم Black Pendant. يبقى UID الفيزيائي للوحش كما هو، وتبقى علاقة `equipTo` وظهور الـEquip في `equipsOf` خلال انتقال السيطرة؛ وعند انتقال Black Pendant من SZONE إلى GY فقط تُزال العلاقة، بينما يبقى الوحش لدى P1 ومالكه P0.
-- الاختبار يستخدم سكربت Enemy Controller الرسمي المثبت؛ Fixture Black Pendant يحتفظ بـ`aux.AddEquipProcedure` ومسار Equip الفعلي ويستبعد Trigger الضرر الجانبي غير المتعلق بالاختبار. لذلك هو إثبات Runtime للـCore/Adapter وعقد Equip/Move، وليس ادعاءً بإعادة تنفيذ كل النص المطبوع لـBlack Pendant.
-- التغيير Test-only في `tests/integration/ocgcore-runtime-gaps.test.ts`؛ لم يتغير Core أو Adapter أو قواعد اللعبة. بقيت اختبارات mixed SEGOC ذات أولوية P0 وP1 محفوظة.
-- Matrix ما زالت **94/17**؛ لم يُضف Handler تخميني. بقي تحذيرا Vite غير المانعين (JSON import بلا import attributes وchunks أكبر من 500 kB).
-- PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ `main` لم يتغير.
+- [Run 45462890345 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45462890345) على Commit `8583585e4742c6be2195ff78df1640cfb3642628`. نجحت جميع مراحل CI على Node 24: تثبيت lockfile، إعداد OCGCore المثبت، Unit، Self-check، Integration، Fuzz، CPU benchmark، Production build، Manifest، Message Matrix ورفع Artifact.
+- Unit **835/835**؛ Self-check **60 مبارزة مكتملة** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **100/100**.
+- Fuzz: **100/100** مبارزة مكتملة؛ **69,538** Field snapshots؛ **2,789,295** مقارنة بطاقة/موضع؛ **7,002** UID MOVE checks؛ صفر اختلاف UID وصفر اختلاف حالة ملعب؛ **69,438/69,438** Prompt/response؛ صفر رد مرفوض وصفر Prompt بلا إجابة وصفر Fuzz guard surrender.
+- CPU benchmark: **50/50** زوجاً صالحاً (100 مبارزة مكتملة)؛ Hard **79 فوزاً/21 خسارة**، متوسط القرار **0.3247ms** وp95 **1.1131ms**؛ Normal **21 فوزاً/79 خسارة**، متوسط القرار **0.2807ms**. هذا اختبار داخلي لسياسات المشروع وليس مقارنة خارجية؛ Hard وNormal ما زالا على heuristic من طبقة واحدة، ولا يعني التحسين أن Hard يجري بحثاً أعمق.
+- Production build نجح؛ Card Manifest **3,208** معرفاً فريداً؛ Message Matrix **94** نوعاً / **17** `review_required`. Artifact [14954506381](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45462890345/artifacts/14954506381) — **281,992 bytes**.
+- [تقرير المرحلة 62](docs/AUDIT_PHASE62_AR.md): كشف تتبع OCGCore الخام أن CPU كان يختار أول Fusion Monster في SELECT_CARD، أي Chimeratech Overdragon، دون مقارنة قيمة الأهداف. التغيير يقيّم ضغط الهجوم المتوقع، ويتعامل مع Power Bond ×2 والهجوم المزدوج وATK المتغير المرتبط بعدد المواد؛ في الحالة المثبتة اختار Cyber Twin Dragon بدلاً من Chimeratech Overdragon.
+- Regression حقيقي على Deck زين وOCGCore/WASM: Power Bond يُفعّل مرة واحدة؛ Fusion Target هو Cyber Twin Dragon؛ المواد الفعلية Cyber Dragon ×2؛ Cyberdark Edge لا يظهر ضمن مواد Fusion أو GY؛ Power Bond ينتقل إلى GY بعد الحل؛ صفر ردود مرفوضة. أضيف اختبار وحدة مستقل لتقييم درجات Fusion.
+- التغيير الإنتاجي محدود في `src/ocgcore/cpuPolicy.ts` و`src/ocgcore/duel.ts` مع تغطية في `tests/engine/cpuPolicy.test.ts` و`tests/integration/ocgcore.test.ts`. لا تغيير في Core أو Adapter أو Parser أو قواعد البطاقات.
+- Matrix بقيت **94/17**؛ لم يُضف Handler تخميني. بقيت تحذيرات البناء غير المانعة المعروفة إن ظهرت في Vite.
+- PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ `main` بقي على `dea523b07dc69c222358606f8c5887d98094d956`.
 
 ## سجل تحقق سابق — Run 45451988071 (24 نوفمبر 2026)
 
@@ -170,15 +169,18 @@
 - `TAG_SWAP` موجود في Core لمسار Tag Duel، لكن Tag Duel غير مدعوم في واجهة اللعبة الحالية.
 - `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ علاقات Equip/Target الفعلية تتم مزامنتها من Query Snapshot. لا تضف handlers تخمينية.
 - `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
-- اختُبر عكس SEGOC الأساسي في CI #239، ومزج تسعة Triggers مع Quick Effect عند أولوية P0 في CI #454462، ثم الأولوية المعكوسة P1 في CI #454519؛ لا تكرر تلك الحالات. CI #283 يثبت Quick Effectين متقاطعين بعد mixed SEGOC، والفرق بين `CHAIN_DISABLED` و`CHAIN_NEGATED` مثبت. CI #454572 يغلق الآن حالة Equip/Target: السيطرة تنتقل عبر Enemy Controller في سلسلة يكون رابط MST الأقدم فيها يستهدف الـEquip؛ بقاء UID وعلاقة Equip مثبت أثناء MZONE→MZONE، ثم إزالة العلاقة عند SZONE→GY. لا تكرر Snatch Steal/SWAP/Equip destruction أو هذه الحالة الجديدة.
+- اختُبر عكس SEGOC الأساسي في CI #239، ومزج تسعة Triggers مع Quick Effect عند أولوية P0 في CI #454462، ثم الأولوية المعكوسة P1 في CI #454519؛ لا تكرر تلك الحالات. CI #283 يثبت Quick Effectين متقاطعين بعد mixed SEGOC، والفرق بين `CHAIN_DISABLED` و`CHAIN_NEGATED` مثبت. CI #454572 يغلق الآن حالة Equip/Target: السيطرة تنتقل عبر Enemy Controller في سلسلة يكون رابط MST الأقدم فيها يستهدف الـEquip؛ بقاء UID وعلاقة Equip مثبت أثناء MZONE→MZONE، ثم إزالة العلاقة عند SZONE→GY. لا تكرر Snatch Steal/SWAP/Equip destruction أو هذه الحالة الجديدة. CI #454628 يغلق أيضاً اختيار Fusion Target في حالة Zane/Power Bond: بدلاً من أخذ أول Extra Deck candidate، يقيّم CPU ضغط الهجوم المتوقع ويختار Cyber Twin Dragon بالمواد الصحيحة. لا تكرر هذا السيناريو كاختبار جديد؛ وسّع التغطية فقط بحالة Deck-specific مختلفة.
 - `MISSED_EFFECT` أُغلق Runtime في CI #277: رسالتا non-DELAY حقيقيتان، Trigger DELAY يبقى قابلاً للتفعيل والحل، والبطاقة في يد الخصم تبقى مجهولة في Adapter/Duel Log. لا يوجد تعديل Core أو Adapter.
 - لا يوجد اختبار Android فعلي موثق، ولا APK نهائي أو Offline package. يظل ذلك مؤجلاً حتى استقرار المحرك والموارد وقياس WebView على جهاز حقيقي.
 - الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.
 
 ## ملفات المتابعة
+- `docs/AUDIT_PHASE62_AR.md`
 - `docs/AUDIT_PHASE61_AR.md`
 - `docs/OCG_MESSAGE_AUDIT_AR.md`
 - `docs/ENGINE_QUALITY_ROADMAP_AR.md`
+- CI #454628: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45462890345
+- Artifact #454628: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45462890345/artifacts/14954506381
 - CI #454572: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384
 - Artifact #454572: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384/artifacts/14950488455
 - CI #454519: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071

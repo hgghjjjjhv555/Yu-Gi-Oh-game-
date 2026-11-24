@@ -1,24 +1,24 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — Run 45457275384 ناجح على Commit الكود 10ed1b202d8954a649566d2dbcf805b075e91842.
+آخر تحديث: 2026-11-24 — Run 45462890345 ناجح على Commit الكود `8583585e4742c6be2195ff78df1640cfb3642628`.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحديث مثبت — Run 45457275384
+## أحدث تحديث مثبت — Run 45462890345
 
-- Commit الكود: `10ed1b202d8954a649566d2dbcf805b075e91842`؛ [CI ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384)، وPR #2 ما زال Draft وغير مدمج.
-- Unit **834/834**؛ Self-check **60 مبارزة**؛ OCGCore Integration **99/99**؛ Fuzz **100/100**؛ CPU **50/50** زوجاً؛ Production build وCard Manifest وMessage Matrix كلها ناجحة.
-- أُغلق اختبار Equip/Target جديد: Black Pendant مجهز على وحش الخصم؛ MST يستهدف الـEquip، ثم Enemy Controller يغيّر السيطرة أثناء السلسلة. الحل `[2,1]`؛ UID الهدف وعلاقة Equip يبقيان عبر MZONE→MZONE، وتُزال العلاقة عند انتقال Equip من SZONE إلى GY. اختبار Runtime يستخدم Enemy Controller الرسمي المثبت وEquip procedure حقيقياً؛ لا تغيير Core/Adapter.
-- مصفوفة الرسائل لم تتغير: 94 نوعاً / 17 `review_required`. لا Bugs جديدة مثبتة ولا حاجة إلى Handler تخميني.
+- Commit الكود: `8583585e4742c6be2195ff78df1640cfb3642628`؛ [CI ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45462890345)، وجميع خطوات الجودة اجتازت.
+- Unit **835/835**؛ Self-check **60 مبارزة**؛ OCGCore Integration **100/100**؛ Fuzz **100/100**؛ CPU benchmark **50/50** زوجاً؛ Production build وCard Manifest وMessage Matrix كلها ناجحة.
+- أُغلقت حالة CPU Deck-specific من Deck زين: تتبع Core أثبت أن الاختيار القديم يأخذ أول Fusion candidate من Extra Deck؛ أصبح CPU يقيّم القيمة الهجومية بعد Power Bond ويختار Cyber Twin Dragon مع Cyber Dragon ×2. اختبار OCGCore يثبت مواد Fusion الصحيحة وغياب الردود المرفوضة.
+- التغيير شمل `cpuPolicy.ts` و`duel.ts` واختبارات Unit/Integration فقط. لم يتغير Core أو Adapter أو Parser أو Rules. تفاصيله في [تقرير المرحلة 62](docs/AUDIT_PHASE62_AR.md).
+- Matrix بقيت **94/17**؛ لا Bugs جديدة مثبتة ولا حاجة إلى Handler تخميني. PR #2 ما زال Draft وغير مدمج و`main` لم يتغير.
 
 ## الخطوة التالية حسب خارطة المشروع
 
-- لا تكرر mixed SEGOC ذات أولوية P0/P1، ولا Quick Effects المتقاطعة CI #283، ولا Equip control-transfer/MST الجديدة CI #454572، ولا سيناريوهات Snatch Steal/SWAP/Equip destruction السابقة.
-- انتقل إلى مسار CPU في خارطة الجودة: نفّذ تدقيقاً محدوداً لخط أساس `src/ocgcore/cpuPolicy.ts` مقابل اختبارات `tests/engine/cpuPolicy.test.ts` وBenchmark `tests/ocgCpuBenchmark.ts`. أكّد بدليل الاختبارات أن Hard وNormal يستخدمان نفس heuristic بعمق 1 وأن الاختلاف الحالي هو judgement noise فقط؛ لا تصف Hard بأنه بحث أعمق.
-- بعد خط الأساس، اختر حالة Deck-specific واحدة قابلة للقياس (مثل اختيار تهديد/هدف أو حفظ مورد/once-per-turn) وأضف Regression test على OCGCore/WASM الفعلي قبل أي توسع للسياسة. حافظ على قانونية الردود، zero RETRY/rejected، وحالة اللعب Offline.
+- لا تكرر اختبارات SEGOC ذات أولوية P0/P1، ولا Quick Effects المتقاطعة، ولا Equip control-transfer/MST، ولا Power Bond/Cyber Twin Fusion-target regression، ولا سيناريوهات Snatch Steal/SWAP/Equip destruction السابقة.
+- مسار CPU: أُغلقت أول حالة Fusion target بقياس فعلي على OCGCore. الخطوة التالية هي اختيار حالة Deck-specific مختلفة تكشف قراراً محدداً (مثل اختيار مواد Fusion متعددة الخيارات، أو حفظ/استخدام مورد مرة واحدة في الدور)؛ افحص نص البطاقة وPrompt Core والخيارات القانونية قبل كتابة الاختبار. لا توسّع السياسة العامة بلا Regression reproducible.
+- حافظ على أن Hard وNormal يستخدمان نفس طبقة heuristic من خطوة واحدة حالياً؛ لا تصف Hard بأنه بحث أعمق. Benchmark الحالي داخلي بين Decks/سياسات المشروع، وليس مقارنة خارجية.
 - بالتوازي، استمر في مراقبة Matrix: 94/17 ثابتة؛ 17 تصنيف مراجعة وليست 17 Bug. لا تضف Adapter handlers إلا إذا أثبت Core Writer وParser وRuntime أن معالجة الحالة أو العرض مطلوبة فعلاً.
 - لا تبدأ APK/Offline النهائي ولا تعلن Android performance قبل قياس جهاز فعلي ومراجعة التراخيص/حجم الموارد. لا تدمج PR #2 إلى `main`.
-
 
 ## ما أُغلق قبل المتابعة
 - `SORT_CHAIN` مثبتة كرسالة Runtime من OCGCore/WASM.
