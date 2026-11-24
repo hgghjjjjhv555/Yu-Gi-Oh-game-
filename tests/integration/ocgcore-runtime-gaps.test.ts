@@ -1651,6 +1651,7 @@ test('a chained Compulsory Evacuation Device removes Book of Moon target before 
       opponentMonsters: [battleOx], opponentHand: [], opponentTraps: [book], extra: [], codeFor,
     });
   const messages: any[] = [];
+  const transitions: { messageTypes: string[]; solvedLinks: number[]; p1Mzone: number[]; p1Hand: number[] }[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
   let potActivated = false;
   let bookActivated = false;
@@ -1664,6 +1665,13 @@ test('a chained Compulsory Evacuation Device removes Book of Moon target before 
     for (let guard = 0; guard < 100 && !chainEnded; guard++) {
       const next = session.advance();
       messages.push(...next.messages);
+      transitions.push({
+        messageTypes: next.messages.map(message => OcgMessageType[message.type] ?? String(message.type)),
+        solvedLinks: next.messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED)
+          .map(message => message.chain_size),
+        p1Mzone: session.cards(1, OcgLocation.MZONE).map(card => Number(card?.code)).filter(Number.isFinite),
+        p1Hand: session.cards(1, OcgLocation.HAND).map(card => Number(card?.code)).filter(Number.isFinite),
+      });
       chainEnded = next.messages.some(message => message.type === OcgMessageType.CHAIN_END);
       if (chainEnded || next.ended) break;
       const prompt = next.prompt;
@@ -1744,6 +1752,23 @@ test('a chained Compulsory Evacuation Device removes Book of Moon target before 
     assert.ok(messages.some(message => message.type === OcgMessageType.MOVE
       && message.card === battleOxCode && message.to?.location === OcgLocation.HAND),
       'Compulsory must move Battle Ox from the field to its owner hand');
+    const targetMoveIndex = messages.findIndex(message => message.type === OcgMessageType.MOVE
+      && message.card === battleOxCode && message.to?.location === OcgLocation.HAND);
+    const bookSolvedIndex = messages.findIndex(message => message.type === OcgMessageType.CHAIN_SOLVED
+      && message.chain_size === 2);
+    assert.ok(targetMoveIndex >= 0 && targetMoveIndex < bookSolvedIndex,
+      'Compulsory MOVE must occur before Book of Moon link 2 reaches CHAIN_SOLVED');
+    assert.ok(transitions.length >= 5, 'capture Core query state at each prompt/advance boundary');
+    const departedBeforeBookSolve = transitions.find(snapshot =>
+      snapshot.messageTypes.includes('MOVE') && snapshot.p1Hand.includes(battleOxCode)
+      && !snapshot.p1Mzone.includes(battleOxCode) && !snapshot.solvedLinks.includes(2));
+    assert.ok(departedBeforeBookSolve,
+      'a Query Snapshot must capture Battle Ox in hand after MOVE but before Book link 2 solves');
+    for (const [index, snapshot] of transitions.entries()) {
+      assert.equal((snapshot.p1Mzone.includes(battleOxCode) ? 1 : 0)
+        + (snapshot.p1Hand.includes(battleOxCode) ? 1 : 0), 1,
+      'Battle Ox must exist in exactly one of MZONE/Hand at transition ' + index);
+    }
     assert.ok(p1Hand.some(card => card?.code === battleOxCode), 'Battle Ox must end in its owner hand');
     assert.ok(!p1Monsters.some(card => card?.code === battleOxCode), 'Battle Ox must no longer occupy a monster zone');
     assert.ok(p0Grave.some(card => card?.code === compulsoryCode), 'Compulsory must finish in player 0 Graveyard');
