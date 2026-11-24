@@ -3935,7 +3935,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
       'function s.resolve(e,tp,eg,ep,ev,re,r,rp)',
       '  Duel.Hint(HINT_MESSAGE,tp,' + trigger.hint + ')',
       'end',
-    ].join('\\n');
+    ].join('\n');
   }
 
   const mysticTomatoCode = triggerCodes.get('Mystic Tomato')!;
@@ -3967,7 +3967,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
     'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
     '  Duel.NegateActivation(ev)',
     'end',
-  ].join('\\n');
+  ].join('\n');
 
   const preferred = new Map<string, string[]>([
     ['0:true', ['Sangan']],
