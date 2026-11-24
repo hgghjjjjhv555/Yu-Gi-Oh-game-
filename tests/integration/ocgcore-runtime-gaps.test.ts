@@ -1948,6 +1948,7 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
   ]);
   const chosenTriggers: string[] = [];
   const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
+  const promptTrace: string[] = [];
   const messages: any[] = [];
   const core = await createCore({ sync: true });
   const filler = codeFor(blueEyes());
@@ -1973,6 +1974,7 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
       }
       const prompt = next.prompt;
       if (!prompt) continue;
+      promptTrace.push(`${OcgMessageType[prompt.type]}:P${'player' in prompt ? prompt.player : '?'}${'forced' in prompt ? ':forced=' + prompt.forced : ''}`);
       let response: any;
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -2040,7 +2042,9 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
       .map(prompt => prompt.player + ':' + String(prompt.forced))
       .filter((stage, index, rows) => index === 0 || stage !== rows[index - 1]);
 
-    assert.ok(finalChainEnded, 'Raigeki and the complete simultaneous trigger chain must reach CHAIN_END');
+    assert.ok(finalChainEnded, 'Raigeki and the complete simultaneous trigger chain must reach CHAIN_END; chosen=' + chosenTriggers.join(',')
+      + '; triggerPrompts=' + JSON.stringify(triggerPromptOrder) + '; promptTrace=' + promptTrace.join(' | ')
+      + '; messages=' + messages.map(message => OcgMessageType[message.type] + (message.code ? ':' + message.code : '')).join(','));
     assert.equal(chaining.length, 9, 'Raigeki plus eight simultaneous Trigger Effects must form nine links across their chains');
     assert.equal(chaining[0].code, raigekiCode, 'Raigeki must be the first chain before the simultaneous triggers');
     assert.deepEqual(triggerChain.map(message => names.get(message.code)), expectedTriggerOrder,
