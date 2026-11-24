@@ -1022,8 +1022,11 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
     const discardMoves = messages.filter(message => message.type === OcgMessageType.MOVE)
       .map(message => ({ card: message.card, from: message.from, to: message.to }));
     const selectedCardPrompts = prompts.filter(prompt => prompt.type === 'SELECT_CARD');
-    assert.deepEqual(selectedCardPrompts.map(prompt => prompt.player), [0],
-      'Magic Jammer must request its discard from the player who activated it');
+    const discardPrompts = selectedCardPrompts.filter(prompt => prompt.selected.includes('Blue-Eyes White Dragon'));
+    assert.deepEqual(discardPrompts.map(prompt => prompt.player), [0],
+      'Magic Jammer must request its Blue-Eyes discard from the player who activated it');
+    assert.ok(selectedCardPrompts.some(prompt => prompt.player === 1 && prompt.selected.includes('Battle Ox')),
+      'Book of Moon must request its target from the player controlling the targeted monster');
     assert.ok(messages.some(message => message.type === OcgMessageType.MOVE
       && message.card === discardCode && message.to?.location === OcgLocation.GRAVE),
       'Magic Jammer must move Blue-Eyes to the Graveyard as its activation cost; discardCode=' + discardCode
