@@ -1779,7 +1779,7 @@ test('CARD_SELECTED from real Duel.HintSelection carries locations without expos
     '  local hidden=Duel.GetFieldCard(1-tp,LOCATION_SZONE,0)',
     '  Duel.HintSelection(Group.FromCards(e:GetHandler(),hidden))',
     'end',
-  ].join('\\n');
+  ].join('\n');
 
   let effectActivated = false;
   const rejected: string[] = [];
