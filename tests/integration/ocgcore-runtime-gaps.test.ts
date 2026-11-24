@@ -1982,7 +1982,7 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         const mapped = decision(prompt, code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code), session.describe);
-        const raigekiAction = mapped.choices.find(choice => choice.label.includes('Raigeki'));
+        const raigekiAction = mapped.choices.find(choice => choice.label.startsWith('Activate · ') && choice.label.includes('Raigeki'));
         if (prompt.player === 0 && raigekiAction) {
           response = raigekiAction.response;
         } else {
