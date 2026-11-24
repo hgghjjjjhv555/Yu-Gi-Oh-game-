@@ -4167,7 +4167,7 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
   const darkHoleCode = codeFor(darkHole);
   const triggerDefinitions = [
     { name: 'Sangan', event: 'EVENT_TO_GRAVE', delay: false, hint: 91701 },
-    { name: 'Dandylion', event: 'EVENT_TO_GRAVE', delay: true, range: 'LOCATION_GRAVE', hint: 91702 },
+    { name: 'Dandylion', event: 'EVENT_TO_GRAVE', delay: true, range: 'LOCATION_MZONE+LOCATION_GRAVE', hint: 91702 },
     { name: 'Witch of the Black Forest', event: 'EVENT_TO_HAND', delay: false, hint: 91703 },
   ];
   const triggerCodes = new Map<string, number>();
