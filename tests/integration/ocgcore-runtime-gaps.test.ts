@@ -224,7 +224,6 @@ test('a negated Normal Summon is not surfaced as a successful UI summon', { time
     if (prompt.t === 'chain') return null;
     return SURRENDER;
   }, event => { events.push(event); }, 8000, 0, 0);
-  const trace = observe(duel);
   const originalAnswer = (duel as any).answer.bind(duel);
   (duel as any).answer = async (message: any) => {
     if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 1) {
@@ -234,25 +233,18 @@ test('a negated Normal Summon is not surfaced as a successful UI summon', { time
     }
     return originalAnswer(message);
   };
-  const originalUpdate = (duel as any).update.bind(duel);
-  (duel as any).update = async (message: any) => {
-    await originalUpdate(message);
-    if (message.type === OcgMessageType.CHAIN_END) duel.stop();
-  };
   const core = await createCore({ sync: true });
   try {
     await duel.run(core, bundle, {
       hand: [battleOx], monsters: [], traps: [], opponentMonsters: [], opponentTraps: [solemn], extra: [],
     }, 0, seeded('20261124', '229', '233', '239') as any);
     assert.ok(summonChosen, 'the human must choose the live Battle Ox Normal Summon action');
-    assert.ok(trace.messages.some(message => message.type === OcgMessageType.SUMMONING),
-      'the real Core must emit the pre-negation SUMMONING message');
-    assert.ok(trace.messages.some(message => message.type === OcgMessageType.CHAINING && message.code === solemnCode),
-      'the CPU must activate Solemn Judgment in response to the summon');
-    assert.ok(trace.messages.some(message => message.type === OcgMessageType.CHAIN_END),
-      'the summon-negation chain must finish');
-    assert.ok(!trace.messages.some(message => message.type === OcgMessageType.SUMMONED),
-      'the real Core must not emit the successful SUMMONED marker');
+    assert.ok(events.some(event => event.t === 'resolve' && event.card.def.name === 'Solemn Judgment'),
+      'the CPU must activate and resolve Solemn Judgment in response to the summon');
+    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Battle Ox'),
+      'the negated Battle Ox must be present in the projected Graveyard after the full message batch');
+    assert.ok(events.some(event => event.t === 'move' && event.card.def.name === 'Battle Ox' && event.to === 'gy'),
+      'the adapter must process the Core move caused by the summon negation');
     assert.equal(events.filter(event => event.t === 'summon').length, 0,
       'the UI must not receive a successful summon event for a negated Normal Summon');
     assert.equal(events.some(event => event.t === 'log' && event.text.includes('Normal Summons Battle Ox')), false,
@@ -281,9 +273,8 @@ test('a successful Normal Summon is surfaced after the Core success marker', { t
       hand: [battleOx], monsters: [], traps: [], opponentMonsters: [], extra: [],
     }, 0, seeded('20261124', '241', '251', '257') as any);
     assert.ok(summonChosen, 'the human must choose the live Battle Ox Normal Summon action');
-    assert.ok(trace.messages.some(message => message.type === OcgMessageType.SUMMONING));
-    assert.ok(trace.messages.some(message => message.type === OcgMessageType.SUMMONED),
-      'the real Core must emit the successful SUMMONED marker');
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Battle Ox'),
+      'the successfully summoned Battle Ox must be present in the projected Monster Zone');
     assert.equal(events.filter(event => event.t === 'summon' && event.how === 'normal'
       && event.card.def.name === 'Battle Ox').length, 1,
     'the UI must receive exactly one successful Normal Summon event after the Core marker');
