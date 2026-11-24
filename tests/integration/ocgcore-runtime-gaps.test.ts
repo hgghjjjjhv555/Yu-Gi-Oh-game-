@@ -2483,6 +2483,7 @@ test('a Quick Effect with an LP cost can negate one of multiple simultaneous Tri
       traps: [], extra: [], codeFor,
     });
   const messages: any[] = [];
+  const transitions: { messageTypes: string[]; p0Mzone: number[]; p0Grave: number[]; p1Mzone: number[] }[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
   const playerTurns = [0, 0];
   let raigekiActivated = false;
@@ -2497,6 +2498,12 @@ test('a Quick Effect with an LP cost can negate one of multiple simultaneous Tri
       iterations = guard + 1;
       const next = session.advance();
       messages.push(...next.messages);
+      transitions.push({
+        messageTypes: next.messages.map(message => OcgMessageType[message.type] ?? String(message.type)),
+        p0Mzone: session.cards(0, OcgLocation.MZONE).map(card => Number(card?.code)).filter(Number.isFinite),
+        p0Grave: session.cards(0, OcgLocation.GRAVE).map(card => Number(card?.code)).filter(Number.isFinite),
+        p1Mzone: session.cards(1, OcgLocation.MZONE).map(card => Number(card?.code)).filter(Number.isFinite),
+      });
       if (next.retry) retries++;
       for (const message of next.messages) {
         if (message.type === OcgMessageType.NEW_TURN) playerTurns[message.player]++;
@@ -2579,6 +2586,22 @@ test('a Quick Effect with an LP cost can negate one of multiple simultaneous Tri
     assert.ok(raigekiActivated && quickEffectActivated && chainEnds.length === 2,
       'Raigeki and the triggered Quick Effect response must both finish; prompts=' + JSON.stringify(prompts)
         + '; iterations=' + iterations + '; links=' + chaining.map(message => nameForCode(message.code)).join(' -> '));
+    assert.equal(transitions.length, iterations,
+      'capture one Core query snapshot at every externally observable advance boundary');
+    assert.ok(transitions.length >= 4, 'the duel must expose multiple state transitions before and during both chains');
+    assert.ok(transitions.some(snapshot => snapshot.messageTypes.includes('CHAIN_END')
+      && snapshot.p0Grave.includes(sanganCode) && snapshot.p0Grave.includes(witchCode)),
+    'after Raigeki CHAIN_END, both Trigger monsters must already be in player 0 Graveyard');
+    for (const [index, snapshot] of transitions.entries()) {
+      assert.equal(snapshot.p0Mzone.includes(sanganCode) ? 1 : 0
+        + (snapshot.p0Grave.includes(sanganCode) ? 1 : 0), 1,
+      'Sangan must exist in exactly one of MZONE/Graveyard at transition ' + index);
+      assert.equal((snapshot.p0Mzone.includes(witchCode) ? 1 : 0)
+        + (snapshot.p0Grave.includes(witchCode) ? 1 : 0), 1,
+      'Witch must exist in exactly one of MZONE/Graveyard at transition ' + index);
+      assert.ok(snapshot.p1Mzone.includes(battleOxCode),
+        'Battle Ox must remain in player 1 MZONE at transition ' + index);
+    }
     assert.equal(retries, 0, 'Core must accept every response without retrying a prompt');
     assert.deepEqual(chaining.map(message => nameForCode(message.code)), ['Raigeki', 'Sangan', 'Witch of the Black Forest', 'Battle Ox'],
       'Raigeki must resolve first, both simultaneous Trigger Effects must chain in the selected order, then Battle Ox responds');
