@@ -800,7 +800,7 @@ test('CPU negates a Spell activation with Solemn Judgment, distinct from disabli
 });
 
 
-test("Jaden's CPU preserves Elemental HERO Avian for Flame Wingman when Thunder Giant has an alternate material", { timeout: 15000 }, async () => {
+test("Jaden's CPU preserves Avian and Burstinatrix when Wildedge has expendable Fusion materials", { timeout: 15000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => {
     const card = CARDS.find(item => item.name === name);
@@ -811,6 +811,7 @@ test("Jaden's CPU preserves Elemental HERO Avian for Flame Wingman when Thunder 
   assert.ok(jaden, 'the Jaden premade Deck must be present');
   const core = await createCore({ sync: true });
   const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  const jadenDeck = { main: jaden.deck.main, extra: [id('Elemental Hero Wildedge')] };
   let polymerizationActivations = 0;
   let fusionSummons = 0;
   const fusionCards: string[] = [];
@@ -825,7 +826,7 @@ test("Jaden's CPU preserves Elemental HERO Avian for Flame Wingman when Thunder 
     if (line.startsWith('[OCGCore trace] ')) traceRecords.push(line.slice('[OCGCore trace] '.length));
     else originalInfo(...args);
   };
-  const duel = new OcgDuel([humanDeck, jaden.deck], ['You', 'Jaden'], async (prompt, currentDuel) => {
+  const duel = new OcgDuel([humanDeck, jadenDeck], ['You', 'Jaden'], async (prompt, currentDuel) => {
     if (prompt.t === 'chain') return null;
     if (prompt.t === 'main') {
       if (fusionSummons > 0 || currentDuel.turn > 2) return SURRENDER;
@@ -838,40 +839,44 @@ test("Jaden's CPU preserves Elemental HERO Avian for Flame Wingman when Thunder 
       fusionCards.push(event.card.def.name);
       fusionMaterials.push(event.materials.map(card => card.def.name));
     }
-    if (event.t === 'summon' && event.card.def.name === 'Elemental Hero Thunder Giant') fusionSummons++;
+    if (event.t === 'summon' && event.card.def.name === 'Elemental Hero Wildedge') fusionSummons++;
   }, 8000, 0, 0, () => {}, ['hard', 'hard']);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   try {
     await duel.run(core, readBundle(), {
       hand: [],
       monsters: [],
-      opponentMonsters: [id('Elemental Hero Sparkman')],
-      opponentHand: [
-        id('Polymerization'),
-        id('Elemental Hero Avian'),
+      opponentMonsters: [
+        id('Elemental Hero Bladedge'),
         id('Elemental Hero Clayman'),
+        id('Elemental Hero Wildheart'),
+        id('Elemental Hero Avian'),
+        id('Elemental Hero Burstinatrix'),
       ],
+      opponentHand: [id('Polymerization')],
       traps: [],
       extra: [],
-    }, 0, { seed: ['20261124', '41', '43', '47'], exchange: async (_message, _local, answer) => answer() });
+    }, 0, { seed: ['20261124', '53', '59', '61'], exchange: async (_message, _local, answer) => answer() });
     const records = traceRecords.map(line => JSON.parse(line) as {
-      event: string; prompt?: { type?: number; select_cards?: { code: number; location: number; sequence: number }[];
-        unselect_cards?: { code: number; location: number; sequence: number }[] };
+      event: string; prompt?: { type?: number; select_cards?: { code: number; controller: number; location: number; sequence: number }[];
+        unselect_cards?: { code: number; controller: number; location: number; sequence: number }[] };
       response?: { type?: number; index?: number | null };
     });
     const materialChoices = records.flatMap((record, index) => record.event === 'prompt' && record.prompt?.type === 26
       ? [{ prompt: record.prompt, response: records[index + 1]?.response }] : []);
-    originalInfo('[Jaden Fusion material trace]', JSON.stringify(materialChoices));
+    originalInfo('[Jaden Wildedge material trace]', JSON.stringify(materialChoices));
     assert.equal(polymerizationActivations, 1, 'Jaden should activate Polymerization');
-    assert.deepEqual(fusionCards, ['Elemental Hero Thunder Giant'],
-      'Thunder Giant is the only available Fusion target for the prepared materials');
+    assert.deepEqual(fusionCards, ['Elemental Hero Wildedge'],
+      'Wildedge is the only available Fusion target in the prepared Extra Deck');
     assert.deepEqual(fusionMaterials.map(materials => [...materials].sort()), [[
-      'Elemental Hero Clayman', 'Elemental Hero Sparkman',
-    ].sort()], 'the CPU should use Clayman as the alternate material and preserve Avian for Flame Wingman');
-    assert.equal(fusionSummons, 1, 'Thunder Giant should be Fusion Summoned');
+      'Elemental Hero Bladedge', 'Elemental Hero Clayman', 'Elemental Hero Wildheart',
+    ].sort()], 'the CPU should use the expendable Clayman and Wildheart, keeping Avian plus Burstinatrix for Flame Wingman');
+    assert.equal(fusionSummons, 1, 'Wildedge should be Fusion Summoned');
     assert.ok(!fusionMaterials.flat().includes('Elemental Hero Avian'),
-      'Avian must not be consumed as Fusion Material when Clayman is available, so Flame Wingman remains possible');
-    assert.deepEqual(rejected, [], 'OCGCore must accept every response in the Fusion material selection');
+      'Avian should be conserved for the Flame Wingman material pair');
+    assert.ok(!fusionMaterials.flat().includes('Elemental Hero Burstinatrix'),
+      'Burstinatrix should be conserved for the Flame Wingman material pair');
+    assert.deepEqual(rejected, [], 'OCGCore must accept every response in the multi-choice Fusion material selection');
   } finally {
     console.info = originalInfo;
     if (previousTrace === undefined) delete process.env.OCGCORE_TRACE;
