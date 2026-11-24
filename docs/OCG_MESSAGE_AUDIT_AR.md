@@ -1,11 +1,11 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #203 (2026-11-24)
+## الحالة الأحدث — Matrix CI #209 (2026-11-24)
 
-- CI: [45391384635 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45391384635) على Commit `771c0b1a5640c4887019fbd494be994dd0a03c52`.
-- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **79/79**، Fuzz: **100/100**، Production build: نجاح.
+- CI: [45392483785 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45392483785) على Commit `54353a6f8f5ef7670666cb357fd867dfe60c7d26`.
+- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **80/80**، Fuzz: **100/100**، Production build: نجاح.
 - Fuzz: 70,729 Snapshot، 2,867,898 مقارنة بطاقة/موضع، 7,112 فحص UID و0 اختلاف، 70,629 Prompt/رد، 0 رفض، و0 Prompt بلا إجابة.
-- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #203: [14919196327](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45391384635/artifacts/14919196327) — 282,078 bytes.
+- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #209: [14918938144](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45392483785/artifacts/14918938144) — 282,111 bytes.
 - انخفض العدد من 20 في CI #180 لأن Adapter أصبح يعالج صراحة علامات نجاح Summon الثلاث: `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED`.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 - العدد 17 هو `review_required` في فحص ساكن يقيس وجود مراجع Adapter، وليس 17 Bug مثبتاً.
@@ -29,7 +29,7 @@
 | `HAND_RES` | [playerop.cpp:1151](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp#L1151) | Writer يعبئ اختيارَي اللاعبين في byte (`hand0 + (hand1 << 2)`)، والـParser يفكهما إلى tuple؛ CI #195 يثبت كل نتيجة Runtime بالقيم 1–3، مع نتيجة مستقلة لكل جولة تعادل متكررة |
 | `MATCH_KILL` | [operations.cpp:609](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/operations.cpp#L609) | Writer موجود في حالة `EFFECT_MATCH_KILL` خاصة؛ لا يوجد بعد اختبار Runtime مخصص لهذا الحدث |
 | `PLAYER_HINT` | [field.cpp:1335](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1335)، [field.cpp:1396](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1396) | Writer موجود؛ يضيف/يزيل وصفاً للاعب مع player وhint kind وdescription. يحتاج اختبار نطاق اللاعب والخصوصية |
-| `RANDOM_SELECTED` | [libgroup.cpp:326](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libgroup.cpp#L326) | Writer موجود؛ `Group.RandomSelect` يرسل player/count/locations. يحتاج اختبار payload وعدم كشف معلومات غير مسموحة |
+| `RANDOM_SELECTED` | [libgroup.cpp:326](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libgroup.cpp#L326) | CI #209 يثبت Runtime: `Group.RandomSelect(1-tp,1)` يحافظ على player=1 ويرسل موقع Set عشوائي واحد في SZONE مع position مقلوب ودون Passcode. يجب أن تحترم أي واجهة مستقبلية recipient field؛ الاختبار لا يدعي أن UI الحالية تخفي الرسالة عن الطرف الآخر |
 | `REFRESH_DECK` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط؛ لا تضف handler لمجرد وجود الثابت |
 | `RELEASE_RELATION` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط في المصدر المراجع؛ لا دليل Runtime على رسالة مستقلة |
 | `REQUEST_DECK` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط؛ طلب Deck لا يصدره Core في مسار المبارزة الحالي الذي تم تدقيقه |
@@ -52,7 +52,7 @@
 ## ما بقي مفتوحاً في Matrix الحالية
 - 10 من الـ17 لها Writer في Core المطابق لحزمة WASM، و7 لا يظهر لها Writer في الملفات المصدرية التي تمت مراجعتها. هذا تصنيف مصدر أولي؛ لا يعني أن كل Writer يحتاج UI handler.
 - `CHAINED` و`HAND_RES` أُغلق فحص Payload/الترتيب لهما في CI #195، دون إضافة state handler لأنهما لا يغيران حالة اللوحة.
-- أولويات Runtime المتبقية: مسار Processor الثاني لـ`CARD_SELECTED` (اختيار هدف الهجوم)، ثم payload/نطاق اللاعب لـ`PLAYER_HINT`, خصوصية `RANDOM_SELECTED`، وسيناريو فعلي لـ`MATCH_KILL`. `DAMAGE_STEP_START` مثبت كـMarker توقيت في اختبارات Damage Step ولا يحتاج state مستقل حالياً.
+- أولويات Runtime المتبقية: مسار Processor الثاني لـ`CARD_SELECTED` (اختيار هدف الهجوم)، ثم payload/نطاق اللاعب لـ`PLAYER_HINT`، وسيناريو فعلي لـ`MATCH_KILL`. `RANDOM_SELECTED` Payload مثبت، ويبقى أي قرار UI لاحق ملزماً باحترام recipient field. `DAMAGE_STEP_START` مثبت كـMarker توقيت في اختبارات Damage Step ولا يحتاج state مستقل حالياً.
 - `AI_NAME/SHOW_HINT` رسائل Lua Debug؛ لا تضف عرضاً لها دون استدعاء حقيقي أو مطلب واجهة.
 - `TAG_SWAP` خاص بـTag Duel غير المدعوم.
 - الأنواع السبعة التي لم يظهر لها Writer لا تضف لها handlers قبل إثبات مصدر WASM wrapper أو إصدار Core مختلف.
