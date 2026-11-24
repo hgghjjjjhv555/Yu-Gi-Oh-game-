@@ -5726,11 +5726,12 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
       await originalUpdate(message);
       const equipCard = internal.lookup(message.card);
       const targetCard = internal.lookup(message.target);
-      if (equipCard?.def.name === 'Black Pendant' && targetCard?.def.name === 'Battle Ox') {
+      if (targetUid !== undefined && targetCard?.uid === targetUid && message.card.location === OcgLocation.SZONE) {
+        assert.ok(equipCard, 'the Core EQUIP location must resolve to the projected Black Pendant');
         equipUid = equipCard.uid;
-        targetUid = targetCard.uid;
-        assert.equal(equipCard.equipTo, targetCard.uid,
-          'the Core EQUIP message must create the relation from Black Pendant to the opposing Battle Ox');
+        assert.equal(equipCard.def.name, 'Black Pendant', 'the linked Equip card must be Black Pendant');
+        assert.equal(equipCard.equipTo, targetUid,
+          'the Core EQUIP message must create the relation from Black Pendant to the pre-identified opposing Battle Ox');
       }
       return;
     }
@@ -5741,10 +5742,11 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
       && message.from?.location === OcgLocation.MZONE && message.to?.location === OcgLocation.MZONE
       && message.from?.controller === 0 && message.to?.controller === 1) {
       controlMoveIndex = processed;
-      const movedTarget = internal.byUid(targetUid);
-      const equippedSpell = internal.byUid(equipUid);
-      assert.ok(movedTarget, 'the control-moved Battle Ox must retain its physical UID');
-      assert.equal(movedTarget.uid, targetUid);
+      const movedTarget = internal.lookup(message.to);
+      const equippedSpell = equipUid === undefined ? undefined : internal.byUid(equipUid);
+      assert.ok(targetUid !== undefined, 'the physical Battle Ox UID must be captured from its initial authoritative projection');
+      assert.ok(movedTarget, 'the control-moved Battle Ox must exist at the MOVE destination');
+      assert.equal(movedTarget.uid, targetUid, 'the control move must preserve the initially captured physical UID');
       assert.equal(movedTarget.ctrl, 1, 'Enemy Controller must transfer the monster to P1');
       assert.equal(movedTarget.zone, 'mzone');
       assert.ok(equippedSpell, 'Black Pendant must remain projected while the target changes controller');
@@ -5786,6 +5788,9 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
         await internal.update(message);
       }
       internal.sync();
+      if (targetUid === undefined) {
+        targetUid = adapter.players[0].m.find((card: any) => card?.def.name === 'Battle Ox')?.uid;
+      }
       if (next.ended) break;
 
       const solvedAfterMst = mstChainIndex < 0 ? [] : messages.slice(mstChainIndex)
