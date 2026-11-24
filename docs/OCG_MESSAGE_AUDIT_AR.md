@@ -1,12 +1,12 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #246 (2026-11-24)
+## الحالة الأحدث — Matrix CI #251 (2026-11-24)
 
-- CI: [45406960891 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406960891) على Commit `f5190ff2dd9da611f0f62a26ff68be74e5d66786`.
-- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **86/86**، Fuzz: **100/100**، Production build: نجاح.
+- CI: [45409429623 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45409429623) على Commit `52490fb0e42bec9d8afc6cf6f265540d56f2fd16`.
+- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **87/87**، Fuzz: **100/100**، Production build: نجاح.
 - Fuzz: 70,729 Snapshot، 2,867,898 مقارنة بطاقة/موضع، 7,112 فحص UID و0 اختلاف، 70,629 Prompt/رد، 0 رفض، و0 Prompt بلا إجابة.
-- Benchmark: 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 تعادل؛ متوسط القرار 0.3231ms/0.2785ms على التوالي.
-- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #246: [14926890890](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406960891/artifacts/14926890890) — 282,111 bytes.
+- Benchmark: 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 تعادل؛ متوسط القرار 0.3320ms/0.2866ms على التوالي.
+- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #251: [14927137175](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45409429623/artifacts/14927137175) — 282,136 bytes.
 - انخفض العدد من 20 في CI #180 لأن Adapter أصبح يعالج صراحة علامات نجاح Summon الثلاث: `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED`.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 - العدد 17 هو `review_required` في فحص ساكن يقيس وجود مراجع Adapter، وليس 17 Bug مثبتاً.
@@ -444,3 +444,26 @@ Artifact: `card-coverage-manifest`، ID `14865798625`.
 - `tests/integration/ocgcore.test.ts` — `a chain link disabled during resolution is distinct from an activation negation`: Skill Drain emits `CHAIN_DISABLED` for Card Trooper link 1 and no `CHAIN_NEGATED`.
 - `tests/integration/ocgcore.test.ts` — `CPU negates a Spell activation with Solemn Judgment, distinct from disabling its effect`: `CHAIN_NEGATED` for Pot of Greed link 1 and no `CHAIN_DISABLED`.
 - `tests/integration/ocgcore-runtime-gaps.test.ts` — `a chained Compulsory Evacuation Device removes Book of Moon target before the Quick-Play effect resolves`: Book and Compulsory select the same Battle Ox, Compulsory returns it to hand first, and Book resolves without changing the departed target.
+
+## Runtime evidence: Trigger effects عبر متحكمين مختلفين — CI #251
+
+- Commit: `52490fb0e42bec9d8afc6cf6f265540d56f2fd16` — [CI #251 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45409429623)، Integration **87/87**.
+- P0 ينهي دوره؛ P1 يفعّل Dark Hole. Sangan لدى P0 وWitch of the Black Forest لدى P1 يطلقان Triggerين إجباريين متزامنين، بينما Battle Ox لدى P1 محمي من Dark Hole ويحمل Quick Effect.
+- Core auto-chains Trigger اللاعب صاحب الدور ثم Trigger اللاعب الخصم؛ لا يظهر sort prompt لأن كل متحكم لديه Trigger إجباري واحد فقط. الاختبار يتأكد من الترتيب عبر `CHAINING` لا عبر Prompt مصطنع.
+- ترتيب الروابط: `Dark Hole → Witch of the Black Forest → Sangan → Battle Ox`؛ `triggering_controller=[1,1,0,1]`؛ `CHAIN_SOLVED=[1,3,2,1]`؛ `CHAIN_NEGATED=[2]` على Sangan (Trigger P0).
+- Battle Ox يدفع 1000 LP ويبطل تفعيل Trigger Sangan فقط؛ Witch Trigger يحل ويصدر Hint، بينما Hint Sangan غائب. Sangan في P0 Graveyard، Witch في P1 Graveyard، وBattle Ox يبقى في P1 MZONE.
+- Lua fixtures مخصصة للسيناريو؛ الاختبار يثبت ترتيب Runtime والـchain، ولا يدعي اختبار النص الإنتاجي لهذه البطاقات.
+- Snapshot queries عند كل `session.advance()` تؤكد عدم اختفاء أو تكرار البطاقات: كل Trigger card في واحد فقط من MZONE/GY، وBattle Ox يبقى على الملعب.
+- CI #251: Unit 834/834، Self-check 60/60، Integration 87/87، Fuzz 100/100؛ 70,729 Field snapshots، 2,867,898 card/position checks، 7,112 UID MOVE checks، 0 mismatch، 70,629 Prompt/Response، 0 unanswered/0 rejected؛ 50/50 CPU pairs valid؛ manifest 3,208؛ Matrix 94/17. Artifact [14927137175](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45409429623/artifacts/14927137175).
+
+### Target departure snapshot — CI #249
+
+- Commit: `3e329897ea332e735de36258600abe63b73e0059` — [CI #249 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45408295265)، Integration 86/86.
+- اختبار Book of Moon + Compulsory يسجل Query snapshot عند كل `session.advance()`، ويفحص أن MOVE إلى اليد يسبق `CHAIN_SOLVED` لرابط Book.
+- OCGCore يعيد MOVE وCHAIN_SOLVED داخل دفعة رسائل خارجية واحدة؛ لذلك لا توجد snapshot مستقلة بينهما عبر API. الاختبار يثبت ترتيب wire messages ثم يثبت أن أول snapshot متاح عند/بعد دفعة MOVE يظهر Battle Ox في اليد وخارج MZONE. لا يدعي Snapshot بين حدثين لم يفصل Core بينهما.
+- CI #248 السابق فشل على assertion طلب Snapshot قبل Book solve داخل نفس الدفعة؛ عُدّل إلى أول حد خارجي متاح دون حذف ترتيب الرسائل أو cardinality assertions، ثم نجح CI #249.
+
+### Cross-controller Prompt driver correction — CI #250/#251
+
+- CI #250 فشل لأن الاختبار توقع sort prompts للـMandatory triggers مع أن Core auto-chains trigger منفرداً لكل لاعب ولا يفتح sort window.
+- CI #251 يصنف السلوك الصحيح صراحةً: لا يوجد trigger sort prompt (`triggerPromptOrder=[]`)، ويثبت أولوية turn-player/opponent من تسلسل `CHAINING` و`triggering_controller`. لم تُخفف assertions الخاصة بترتيب الروابط أو الإبطال أو الكلفة.

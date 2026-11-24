@@ -711,3 +711,59 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 - خروج الهدف قبل الحل: Book of Moon + Compulsory Evacuation Device يختاران Battle Ox نفسه، ثم يعيده Compulsory إلى اليد قبل حل Book؛ الاختبار في `ocgcore-runtime-gaps.test.ts`.
 
 **الحكم:** اكتمل إثبات Trigger chain متعددة الروابط مع Quick Effect بكلفة وإبطال رابط محدد، وأضيفت Snapshot checkpoints عند كل حد خارجي للمحرك. الأولوية التالية هي إضافة Snapshot checkpoints إلى اختبار Book/Compulsory بين MOVE وCHAIN_SOLVED، ثم تركيب Triggers من كلا اللاعبين ضمن نفس سلسلة Quick Effect، دون إعادة SEGOC CI #223/#239 أو Cross-chain CI #241/#246.
+
+---
+
+## متابعة المرحلة 61 — Trigger عابر للاعبين وSnapshot هدف مغادر
+
+### CI #249 — Query Snapshot عند خروج الهدف قبل حل Book
+
+**Commit:** `3e329897ea332e735de36258600abe63b73e0059`  
+**CI:** [45408295265 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45408295265)  
+**Integration:** 86/86.
+
+- أضيف Query Snapshot عند كل `session.advance()` لاختبار Book of Moon + Compulsory Evacuation Device.
+- الرسائل تثبت `MOVE` إلى اليد قبل `CHAIN_SOLVED` لرابط Book size 2.
+- Core يضع MOVE وCHAIN_SOLVED في نفس الدفعة الخارجية؛ لا يمكن أخذ Snapshot بينهما عبر API. الاختبار يثبت أول Snapshot متاح عند/بعد MOVE، وتظهر فيه البطاقة في Hand وخارج MZONE، مع إثبات أنها لا تختفي أو تتكرر بين MZONE/Hand عند كل حد advance.
+- CI #248 فشل مع توقع Snapshot وسيطة قبل حل Book؛ هذا الحد غير متاح في API. تم ضبط الاختبار ليحافظ على wire-order Assertion ويأخذ Snapshot عند أول حد خارجي متاح؛ CI #249 نجح.
+
+### CI #251 — Trigger من كل لاعب مع Quick Effect يرد على Trigger الخصم
+
+**Commit:** `52490fb0e42bec9d8afc6cf6f265540d56f2fd16`  
+**CI:** [45409429623 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45409429623)  
+**Artifact:** [14927137175](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45409429623/artifacts/14927137175) — 282,136 bytes.
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 87/87 |
+| Fuzz | 100/100 مبارزة مكتملة؛ 0 غير مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| CPU benchmark | 50/50 أزواج صالحة؛ Hard 80-20، Normal 20-80 |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+#### سيناريو Core
+
+1. P0 ينهي الدور؛ P1 صاحب الدور يفعّل Dark Hole.
+2. Sangan لدى P0 وWitch of the Black Forest لدى P1 ينتقلان إلى Graveyard ويطلق كل منهما Mandatory Trigger. Battle Ox لدى P1 يحمل حماية من Dark Hole وQuick Effect.
+3. لأن لدى كل متحكم Trigger إجباري واحد فقط، Core يضيفهما تلقائياً دون sort prompt؛ ترتيب `CHAINING` هو Witch (turn player) ثم Sangan (opponent).
+4. Battle Ox يفعّل Quick Effect رداً على Sangan تحديداً، يدفع 1000 LP، وينفذ `Duel.NegateActivation(ev)`.
+
+#### Assertions وحدود الإثبات
+
+- ترتيب الروابط `Dark Hole → Witch → Sangan → Battle Ox`، و`triggering_controller=[1,1,0,1]`.
+- `CHAIN_SOLVED=[1,3,2,1]`؛ `CHAIN_NEGATED=[2]`؛ `PAY_LPCOST` للاعب 1 بمقدار 1000.
+- Witch Hint موجود وSangan Hint غائب؛ Sangan في P0 Graveyard، Witch في P1 Graveyard، Battle Ox يبقى في P1 MZONE.
+- Query snapshot عند كل `advance()`، مع cardinality assertions لموضع Trigger cards وعدم اختفاء Battle Ox.
+- الاختبار يستخدم Lua fixtures للآثار، فيثبت Core/Chain/Cost/Negation، ولا يدعي تغطية النص الإنتاجي لتأثيرات البطاقات.
+- CI #250 فشل في harness فقط لأن الاختبار توقع sort prompts غير موجودة عندما يكون لدى كل لاعب Mandatory trigger منفرد. CI #251 صحح التوقع إلى auto-chain، وأثبت الترتيب من رسائل `CHAINING` و`triggering_controller` مع إبقاء Assertions الخاصة بالسلوك.
+
+**الحكم:** أضيفت تغطية حقيقية لتداخل Trigger controllers في السلسلة نفسها وQuick Effect يستهدف Trigger الخصم، وأضيفت snapshots عند حدود Core المتاحة لاختبار الهدف المغادر. التالي هو توسيع الحالة إلى أكثر من Trigger لكل متحكم، أو أكثر من Quick response window وتكاليف متتابعة (Discard + LP)، من دون إعادة SEGOC أو trigger/quick الحالات المثبتة في CI #239/#246/#251.
