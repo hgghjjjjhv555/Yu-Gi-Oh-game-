@@ -17,7 +17,7 @@
 - CI #259: Unit 834/834؛ Self-check 60/60؛ OCGCore Integration **90/90**؛ Fuzz 100/100؛ Production build وManifest وMatrix نجحت.
 - Unit: **834/834**.
 - Self-check: **60/60**.
-- OCGCore Integration: **90/90**.
+- OCGCore Integration: **89/89**.
 - Fuzz: **100/100** مبارزة مكتملة، 0 غير مكتملة.
 - Production build: نجاح؛ بقي تحذير Vite بشأن JSON import دون import attributes وتحذيرات حجم chunks، ولم تمنع البناء.
 
@@ -41,7 +41,7 @@
 ## Card manifest وMatrix — CI #259
 - Card manifest: **3,208** معرف بطاقة فريد.
 - OCGCore message matrix: **94** نوعاً؛ **17** تتطلب مراجعة Handler.
-- Artifact: [14931189806](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45417266833/artifacts/14931189806)، الحجم 282,128 bytes.
+- Artifact: [14931870360](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864/artifacts/14931870360)، الحجم 282,107 bytes.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 `CHAINED` و`HAND_RES` لهما Runtime assertions على Payload والترتيب من CI #195. مسارا `CARD_SELECTED` (Lua وAttack Processor) مثبتان في CI #203 و#237. `RANDOM_SELECTED` يثبت recipient وموقع Set دون Passcode في CI #209؛ و`PLAYER_HINT` مثبت في CI #225؛ و`MATCH_KILL` في CI #232. CI #239 يثبت عكس أولوية SEGOC؛ CI #241 يثبت Quick Effect ضد Trigger واحد؛ CI #246 يثبت Quick Effect ينتقي رابطاً محدداً من عدة Trigger links للاعب واحد؛ وCI #251 يثبت Triggerين من متحكمين مختلفين في السلسلة نفسها، مع إبطال Trigger الخصم فقط. CI #256 يضيف Quick Effect بكلفة مركبة Discard ثم PAY_LPCOST=1000؛ CI #259 يضيف Quick Effect ثانياً من المتحكم المقابل يرد على Battle Ox، ويدفع 500 LP، ويبطل تفعيل Battle Ox فقط. Matrix تبقى 17 لأن الفحص الساكن يقيس مراجع Adapter لا تغطية السلوك.
 - العدد 17 ليس 17 Bug مثبتاً.

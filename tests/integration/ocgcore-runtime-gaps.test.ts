@@ -3904,3 +3904,257 @@ test('MATCH_KILL is emitted for a lethal direct attack by a match-kill monster',
     session.close();
   }
 });
+
+
+test('SEGOC optional Triggers from both controllers precede a Quick Effect negating the opponent optional Trigger', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const raigeki = id('Raigeki');
+  const raigekiCode = codeFor(raigeki);
+  const triggerDefinitions = [
+    { player: 0, name: 'Sangan', forced: true, hint: 91501 },
+    { player: 0, name: 'Witch of the Black Forest', forced: true, hint: 91502 },
+    { player: 1, name: 'UFO Turtle', forced: false, hint: 91503 },
+    { player: 0, name: 'Mystic Tomato', forced: false, hint: 91504 },
+  ];
+  const triggerCodes = new Map<string, number>();
+  for (const trigger of triggerDefinitions) {
+    const code = codeFor(id(trigger.name));
+    triggerCodes.set(trigger.name, code);
+    bundle.scripts['c' + code + '.lua'] = [
+      'local s,id=GetID()',
+      'function s.initial_effect(c)',
+      '  local e=Effect.CreateEffect(c)',
+      '  e:SetType(EFFECT_TYPE_SINGLE+' + (trigger.forced ? 'EFFECT_TYPE_TRIGGER_F' : 'EFFECT_TYPE_TRIGGER_O') + ')',
+      '  e:SetCode(EVENT_TO_GRAVE)',
+      '  e:SetRange(LOCATION_MZONE)',
+      '  e:SetProperty(EFFECT_FLAG_DELAY)',
+      '  e:SetOperation(s.resolve)',
+      '  c:RegisterEffect(e)',
+      'end',
+      'function s.resolve(e,tp,eg,ep,ev,re,r,rp)',
+      '  Duel.Hint(HINT_MESSAGE,tp,' + trigger.hint + ')',
+      'end',
+    ].join('\\n');
+  }
+
+  const mysticTomatoCode = triggerCodes.get('Mystic Tomato')!;
+  const battleOxCode = codeFor(id('Battle Ox'));
+  bundle.scripts['c' + battleOxCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local ind=Effect.CreateEffect(c)',
+    '  ind:SetType(EFFECT_TYPE_SINGLE)',
+    '  ind:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)',
+    '  ind:SetValue(1)',
+    '  c:RegisterEffect(ind)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_QUICK_O)',
+    '  e:SetCode(EVENT_CHAINING)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetCondition(s.condition)',
+    '  e:SetCost(s.cost)',
+    '  e:SetOperation(s.activate)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.condition(e,tp,eg,ep,ev,re,r,rp)',
+    '  return re:IsMonsterEffect() and re:GetHandler():IsCode(' + mysticTomatoCode + ') and Duel.IsChainNegatable(ev)',
+    'end',
+    'function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)',
+    '  if chk==0 then return Duel.CheckLPCost(tp,500) end',
+    '  Duel.PayLPCost(tp,500)',
+    'end',
+    'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
+    '  Duel.NegateActivation(ev)',
+    'end',
+  ].join('\\n');
+
+  const preferred = new Map<string, string[]>([
+    ['0:true', ['Sangan']],
+    ['1:false', ['UFO Turtle']],
+    ['0:false', ['Mystic Tomato']],
+  ]);
+  const chosenTriggers: string[] = [];
+  const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
+  const messages: any[] = [];
+  const transitions: {
+    messageTypes: string[];
+    p0Mzone: number[];
+    p0Grave: number[];
+    p1Mzone: number[];
+    p1Grave: number[];
+  }[] = [];
+  const prompts: { player: number; type: string; selected: string }[] = [];
+  const playerTurns = [0, 0];
+  let raigekiActivated = false;
+  let quickEffectActivated = false;
+  let retries = 0;
+  let iterations = 0;
+  const core = await createCore({ sync: true });
+  const filler = codeFor(blueEyes());
+  const session = openDuel(core, bundle,
+    [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
+    [BigInt('20261124'), 479n, 487n, 491n], {
+      hand: [], opponentHand: [raigeki],
+      monsters: ['Sangan', 'Witch of the Black Forest', 'Mystic Tomato'].map(id),
+      opponentMonsters: ['UFO Turtle', 'Battle Ox'].map(id),
+      traps: [], extra: [], codeFor,
+    });
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+
+  try {
+    for (let guard = 0; guard < 160; guard++) {
+      iterations = guard + 1;
+      const next = session.advance();
+      messages.push(...next.messages);
+      transitions.push({
+        messageTypes: next.messages.map(message => OcgMessageType[message.type] ?? String(message.type)),
+        p0Mzone: session.cards(0, OcgLocation.MZONE).map(card => Number(card?.code)).filter(Number.isFinite),
+        p0Grave: session.cards(0, OcgLocation.GRAVE).map(card => Number(card?.code)).filter(Number.isFinite),
+        p1Mzone: session.cards(1, OcgLocation.MZONE).map(card => Number(card?.code)).filter(Number.isFinite),
+        p1Grave: session.cards(1, OcgLocation.GRAVE).map(card => Number(card?.code)).filter(Number.isFinite),
+      });
+      if (next.retry) retries++;
+      for (const message of next.messages) {
+        if (message.type === OcgMessageType.NEW_TURN) playerTurns[message.player]++;
+      }
+      if (next.ended) break;
+      const chainEnds = messages.filter(message => message.type === OcgMessageType.CHAIN_END).length;
+      if (raigekiActivated && quickEffectActivated && chainEnds >= 2) break;
+
+      const prompt = next.prompt;
+      if (!prompt) continue;
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+      let selected = '';
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const action = mapped.choices.find(choice =>
+          choice.label.startsWith('Activate · ') && choice.label.includes('Raigeki'));
+        if (prompt.player === 1 && playerTurns[1] >= 1 && action && !raigekiActivated) {
+          response = action.response;
+          selected = action.label;
+          raigekiActivated = true;
+        } else {
+          const endTurn = mapped.choices.find(choice => choice.label === 'End turn');
+          assert.ok(endTurn, 'player 0 must end its opening turn before player 1 activates Raigeki');
+          response = endTurn.response;
+          selected = endTurn.label;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const candidateNames = prompt.selects.map((select: any) =>
+          triggerDefinitions.find(trigger => triggerCodes.get(trigger.name) === select.code)?.name ?? String(select.code));
+        const triggerChoices = candidateNames.filter(name => triggerCodes.has(name));
+        if (triggerChoices.length > 0) {
+          const key = prompt.player + ':' + String(prompt.forced);
+          triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
+          const queue = preferred.get(key) ?? [];
+          const wanted = queue.find(name => prompt.selects.some((select: any) => triggerCodes.get(name) === select.code));
+          if (wanted) {
+            const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+            assert.ok(index >= 0, 'the expected Trigger must be selectable: ' + wanted);
+            response = { type: OcgResponseType.SELECT_CHAIN, index };
+            queue.splice(queue.indexOf(wanted), 1);
+            preferred.set(key, queue);
+            chosenTriggers.push(wanted);
+            selected = wanted;
+          } else {
+            assert.ok(!prompt.forced, 'the forced mandatory ordering prompt must contain Sangan; candidates='
+              + candidateNames.join(',') + '; player=' + prompt.player);
+            const pass = mapped.choices.find(choice => choice.label === 'Pass');
+            assert.ok(pass, 'an optional Trigger window must expose Pass');
+            response = pass.response;
+            selected = pass.label;
+          }
+        } else {
+          const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+          if (quickIndex >= 0 && !quickEffectActivated) {
+            assert.equal(prompt.player, 1, 'Battle Ox Quick Effect must be offered to player 1');
+            response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
+            quickEffectActivated = true;
+            selected = 'Battle Ox negates Mystic Tomato optional Trigger';
+          } else {
+            const pass = mapped.choices.find(choice => choice.label === 'Pass');
+            assert.ok(pass && !prompt.forced, 'unrelated chain windows must be optional; player='
+              + prompt.player + '; forced=' + prompt.forced);
+            response = pass.response;
+            selected = pass.label;
+          }
+        }
+      } else if (mapped.selection) {
+        const count = Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'ancillary selection must satisfy the live Core prompt');
+        response = mapped.selection.response(indices);
+        selected = indices.map(index => mapped.selection!.labels[index]).join(', ');
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'the live Core prompt must expose a supported response');
+        response = choice.response;
+        selected = choice.label;
+      }
+      prompts.push({ player: prompt.player, type: OcgMessageType[prompt.type] ?? String(prompt.type), selected });
+      session.respond(response);
+    }
+
+    const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
+    const chained = messages.filter(message => message.type === OcgMessageType.CHAINED);
+    const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    const negated = messages.filter(message => message.type === OcgMessageType.CHAIN_NEGATED);
+    const costs = messages.filter(message => message.type === OcgMessageType.PAY_LPCOST);
+    const chainEnds = messages.filter(message => message.type === OcgMessageType.CHAIN_END);
+    const hintByCode = new Map(triggerDefinitions.map(trigger => [triggerCodes.get(trigger.name)!, BigInt(trigger.hint)]));
+    const resolvedHints = messages.filter(message => message.type === OcgMessageType.HINT).map(message => message.hint);
+    const p0Grave = session.cards(0, OcgLocation.GRAVE);
+    const p1Grave = session.cards(1, OcgLocation.GRAVE);
+    const p1Monsters = session.cards(1, OcgLocation.MZONE);
+    const names = chaining.map(message => nameForCode(message.code));
+    const hintFor = (name: string) => resolvedHints.includes(hintByCode.get(triggerCodes.get(name)!)!);
+
+    assert.ok(raigekiActivated && quickEffectActivated && chainEnds.length === 2,
+      'Raigeki, mixed SEGOC Trigger chain and Quick Effect response must finish; prompts=' + JSON.stringify(prompts)
+        + '; iterations=' + iterations + '; links=' + names.join(' -> '));
+    assert.equal(retries, 0, 'Core must accept every response without retrying a prompt');
+    assert.deepEqual(names, [
+      'Raigeki', 'Sangan', 'Witch of the Black Forest', 'UFO Turtle', 'Mystic Tomato', 'Battle Ox',
+    ], 'mandatory opponent Triggers must precede turn-player optional and opponent optional Triggers, then Battle Ox responds');
+    assert.deepEqual(chaining.map(message => message.triggering_controller), [1, 0, 0, 1, 0, 1],
+      'each mandatory, optional and Quick Effect link must retain its controller');
+    assert.deepEqual(triggerPromptOrder.map(prompt => prompt.player + ':' + String(prompt.forced)),
+      ['0:true', '1:false', '0:false'],
+      'Core must order opponent mandatory Triggers, turn-player optional Triggers, then opponent optional Triggers');
+    assert.deepEqual(chosenTriggers, ['Sangan', 'UFO Turtle', 'Mystic Tomato'],
+      'the test must explicitly choose each Trigger in the expected SEGOC group');
+    assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
+      'CHAINED markers must match all accepted chain links');
+    assert.deepEqual(solved.map(message => message.chain_size), [1, 5, 4, 3, 2, 1],
+      'Raigeki resolves in its own chain; then Battle Ox resolves before the negated optional Trigger');
+    assert.deepEqual(negated.map(message => message.chain_size), [4],
+      'Battle Ox must negate Mystic Tomato optional Trigger link 4 only');
+    assert.deepEqual(costs.map(message => ({ player: message.player, amount: message.amount })), [
+      { player: 1, amount: 500 },
+    ], 'Battle Ox must pay its 500 LP cost exactly once');
+    assert.equal(hintFor('Sangan'), true, 'the mandatory Sangan Trigger must resolve');
+    assert.equal(hintFor('Witch of the Black Forest'), true, 'the mandatory Witch Trigger must resolve');
+    assert.equal(hintFor('UFO Turtle'), true, 'the turn-player optional UFO Turtle Trigger must resolve');
+    assert.equal(hintFor('Mystic Tomato'), false, 'the negated opponent optional Trigger must not resolve');
+    assert.ok(p0Grave.some(card => card?.code === triggerCodes.get('Sangan')), 'Sangan must remain in player 0 Graveyard');
+    assert.ok(p0Grave.some(card => card?.code === triggerCodes.get('Witch of the Black Forest')), 'Witch must remain in player 0 Graveyard');
+    assert.ok(p0Grave.some(card => card?.code === triggerCodes.get('Mystic Tomato')), 'Mystic Tomato must remain in player 0 Graveyard');
+    assert.ok(p1Grave.some(card => card?.code === triggerCodes.get('UFO Turtle')), 'UFO Turtle must remain in player 1 Graveyard');
+    assert.ok(p1Monsters.some(card => card?.code === battleOxCode), 'Battle Ox must survive Raigeki and remain in MZONE');
+    for (const [index, snapshot] of transitions.entries()) {
+      for (const trigger of triggerDefinitions) {
+        const code = triggerCodes.get(trigger.name)!;
+        const mzone = trigger.player === 0 ? snapshot.p0Mzone : snapshot.p1Mzone;
+        const grave = trigger.player === 0 ? snapshot.p0Grave : snapshot.p1Grave;
+        assert.equal((mzone.includes(code) ? 1 : 0) + (grave.includes(code) ? 1 : 0), 1,
+          trigger.name + ' must exist in exactly one of its controller MZONE/Graveyard at transition ' + index);
+      }
+      assert.ok(snapshot.p1Mzone.includes(battleOxCode),
+        'Battle Ox must remain in player 1 MZONE at transition ' + index);
+    }
+  } finally {
+    session.close();
+  }
+});
