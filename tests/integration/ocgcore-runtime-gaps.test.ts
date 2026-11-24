@@ -4338,7 +4338,7 @@ test('AI_NAME and SHOW_HINT Core messages preserve their Lua text payloads', { t
     '  Duel.SetAIName("' + aiName + '")',
     '  Duel.ShowHint("' + hintText + '")',
     'end',
-  ].join('\\n');
+  ].join('\n');
 
   const events: any[] = [];
   let darkHoleActivated = false;
