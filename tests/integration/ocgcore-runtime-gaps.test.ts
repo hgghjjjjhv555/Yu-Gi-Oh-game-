@@ -1195,6 +1195,147 @@ test('Snatch Steal preserves the equipped monster UID through control transfer a
 
 
 
+
+test('real OCGCore SWAP preserves equipped target UID through sequence exchange and later Equip destruction', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const blue = blueEyes();
+  const blueCode = codeFor(blue);
+  const battleOx = id('Battle Ox');
+  const pendant = id('Black Pendant');
+  const mst = id('Mystical Space Typhoon');
+
+  // Add a deterministic ignition effect to the fixture Blue-Eyes. The pinned WASM Lua runtime
+  // must execute Duel.SwapSequence on two face-up MZONE cards controlled by the same player.
+  bundle.scripts['c' + blueCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_IGNITION)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetCountLimit(1)',
+    '  e:SetOperation(s.swap)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.swap(e,tp,eg,ep,ev,re,r,rp)',
+    '  local c=e:GetHandler()',
+    '  local tc=Duel.GetFieldCard(tp,LOCATION_MZONE,1)',
+    '  if tc and tc~=c then Duel.SwapSequence(c,tc) end',
+    'end',
+  ].join('\n');
+
+  let stage = 0;
+  let blueUid: number | undefined;
+  let battleOxUid: number | undefined;
+  let swapSnapshotObserved = false;
+  let destroyedEquipSnapshotObserved = false;
+  const targetSelections: string[] = [];
+  const wire: string[] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      blueUid ??= duel.players[0].m.find(card => card?.def.name === 'Blue-Eyes White Dragon')?.uid;
+      battleOxUid ??= duel.players[0].m.find(card => card?.def.name === 'Battle Ox')?.uid;
+      if (stage === 0) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Black Pendant');
+        if (action) { stage = 1; return action; }
+      }
+      if (stage === 1) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Blue-Eyes White Dragon');
+        if (action) { stage = 2; return action; }
+      }
+      if (stage === 2) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Mystical Space Typhoon');
+        if (action) { stage = 3; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select') {
+      const wanted = stage === 1 ? 'Blue-Eyes White Dragon' : stage === 3 ? 'Black Pendant' : undefined;
+      assert.ok(wanted, 'only the Equip target and the later Equip destruction target should be selected');
+      const target = prompt.cards.find(card => card.def.name === wanted);
+      assert.ok(target, 'the live target prompt must include ' + wanted);
+      targetSelections.push(target.def.name);
+      return [target];
+    }
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+
+  const audit = attachProjectionAudit(duel);
+  const internal = duel as any;
+  const originalUpdate = internal.update.bind(duel);
+  internal.update = async (message: any) => {
+    wire.push(OcgMessageType[message.type] ?? String(message.type));
+    return originalUpdate(message);
+  };
+  const originalSync = internal.sync.bind(duel);
+  internal.sync = () => {
+    originalSync();
+    const blueCard = duel.players[0].m.find(card => card?.def.name === 'Blue-Eyes White Dragon');
+    const oxCard = duel.players[0].m.find(card => card?.def.name === 'Battle Ox');
+    const equipCard = duel.players[0].s.find(card => card?.def.name === 'Black Pendant');
+
+    if (wire.includes('SWAP') && !swapSnapshotObserved) {
+      assert.ok(blueCard && oxCard && equipCard, 'the authoritative post-SWAP snapshot must contain both monsters and Black Pendant');
+      assert.equal(blueCard.slot, 1, 'Blue-Eyes must occupy Battle Ox original sequence after SWAP');
+      assert.equal(oxCard.slot, 0, 'Battle Ox must occupy Blue-Eyes original sequence after SWAP');
+      assert.equal(blueCard.uid, blueUid, 'SWAP must preserve Blue-Eyes physical Card UID');
+      assert.equal(oxCard.uid, battleOxUid, 'SWAP must preserve Battle Ox physical Card UID');
+      assert.equal(equipCard.equipTo, blueCard.uid, 'the Equip relation must continue to point to Blue-Eyes UID after SWAP');
+      swapSnapshotObserved = true;
+    }
+
+    if (swapSnapshotObserved && duel.players[0].gy.some(card => card.def.name === 'Black Pendant')
+      && !destroyedEquipSnapshotObserved) {
+      assert.ok(blueCard, 'the equipped monster must remain projected after Equip destruction');
+      assert.equal(blueCard.slot, 1, 'destroying Black Pendant must not move the swapped monster back');
+      assert.equal(blueCard.uid, blueUid, 'destroying the Equip must not replace the target monster UID');
+      assert.equal(blueCard.equipTo, undefined, 'the destroyed Equip must not leave a stale outgoing Equip UID');
+      destroyedEquipSnapshotObserved = true;
+    }
+  };
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, bundle, {
+      hand: [pendant, mst],
+      monsters: [blue, battleOx],
+      opponentMonsters: [],
+      traps: [],
+      extra: [],
+    }, 0, seeded('20261124', '271', '277', '281') as any);
+
+    const blueCard = duel.players[0].m.find(card => card?.def.name === 'Blue-Eyes White Dragon');
+    const oxCard = duel.players[0].m.find(card => card?.def.name === 'Battle Ox');
+    assert.equal(stage, 3, 'Black Pendant, Blue-Eyes SwapSequence effect and MST must all resolve');
+    assert.deepEqual(targetSelections, ['Blue-Eyes White Dragon', 'Black Pendant']);
+    assert.ok(wire.includes('BECOME_TARGET'), 'OCGCore must announce the real Equip and destruction target');
+    assert.ok(wire.includes('EQUIP'), 'OCGCore must create the Equip relation');
+    assert.ok(wire.includes('SWAP'), 'Duel.SwapSequence must emit the real SWAP message');
+    assert.ok(wire.includes('MOVE'), 'the destroyed Equip must leave its field zone through MOVE');
+    assert.ok(swapSnapshotObserved, 'the post-SWAP field snapshot must be checked before the later destruction');
+    assert.ok(destroyedEquipSnapshotObserved, 'the post-destruction field snapshot must be checked');
+    assert.ok(blueCard && oxCard);
+    assert.equal(blueCard.uid, blueUid);
+    assert.equal(blueCard.slot, 1);
+    assert.equal(oxCard.uid, battleOxUid);
+    assert.equal(oxCard.slot, 0);
+    assert.equal(blueCard.equipTo, undefined);
+    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Black Pendant'));
+    assert.ok(audit.snapshots >= 6, 'each transition batch must reconcile against an authoritative OCGCore snapshot');
+    assert.ok(audit.uidMoveChecks > 0, 'public-zone MOVE transitions must preserve provable Card UIDs');
+    assert.ok(audit.equipRelationsSeen > 0, 'the snapshot audit must observe the active Equip UID relation');
+    assert.deepEqual(rejected, [], 'OCGCore must accept all target, activation and chain responses');
+  } finally {
+    duel.stop();
+  }
+});
+
 test('a chained Compulsory Evacuation Device removes Book of Moon target before the Quick-Play effect resolves', { timeout: 20000 }, async () => {
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
