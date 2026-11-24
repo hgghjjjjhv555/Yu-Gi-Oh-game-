@@ -370,3 +370,16 @@
 - أضيفت 10 حالات تقريبًا في ملف إسقاط OCGCore (الاختبارات الإجمالية **38/38 PASS**): MZONE/SZONE/Field Zone، hidden UID invalidation، swap بين المتحكمين وحالة already-projected وحالة ambiguous hidden، owner/counters/Target/Equip، SWAP_GRAVE_DECK مع/بدون flags، Deck-only placeholders، وRELOAD_FIELD. استخدم Node test runner مع TypeScript transpile وstubs؛ لا يثبت تشغيل WASM/Lua/CDB الحقيقي.
 - TypeScript/TSX syntax parser: **199 ملفًا، 0 أخطاء تحليل**؛ JavaScript: **8/8**؛ JSON: **13/13**. `npm test` لم يبدأ بسبب `tsx: not found` (exit 127)، `node_modules` و`assets/ocgcore/duel.json.gz` غير موجودين، وNode الفعلي v22.16.0 بينما المطلوب 24.x. محاولة semantic `tsc` تجاوزت حد 120 ثانية ولا تُسجل نجاحًا.
 - **حالة الإغلاق:** رسائل التبديل/الخلط والـsnapshot مغلقة مرحليًا على مستوى المصدر وharness فقط. P1-01 وP1-02 باقيان جزئيًا حتى اختبار OCGCore/WASM/Lua/CDB الحقيقية ومباريات فعلية. P1-03/P1-04 وP2-02/P2-10/P2-12 تبقى مفتوحة. أضيف P2-13 بشأن عرض `DECK_TOP` المكشوف.
+
+
+## 28. تحديث تدقيق Mixed Triggers في Standby Phase — CI #355 (2026-11-25)
+
+- **الحالة:** أُغلق Regression الخاص بـMarie the Fallen One الإجباري وSinister Serpent الاختياري في Standby Phase. لا يوجد عيب مثبت في Core أو Adapter ضمن هذا السيناريو؛ الخلل كان في افتراض الاختبار أن التأثيرين يجب أن يكونا رابطين في سلسلة واحدة.
+- **مصدر Core المثبّت:** `edo9300/ygopro-core` عند Gitlink `baa3881d0bae48e9994f915f5c931be53c1ba8ef`. في مسار `PhaseEvent` يجمع Core مرشحي Trigger الإجباري والاختياري، ويجعل Prompt إجباريًا إذا وُجد Mandatory/Continuous Trigger. بعد اختيار مرشح واحد ينقله إلى `new_chains` ويمسح قائمة الاختيارات، ثم يضيف الرابط ويحل السلسلة ويعيد فحص تأثيرات المرحلة. هذا يختلف عن `PointEvent` الذي يدير مجموعات SEGOC الإلزامية والاختيارية ويجمع الروابط قبل الحل.
+- **دلالة `forced`:** في `playerop.cpp::SelectChain` يمنع Core اختيار `-1`/Pass عندما يكون Prompt إجباريًا، لكنه يقبل أي index صالح من المرشحين. ترتيب Prompt الحي في هذا السيناريو كان Marie أولاً ثم Sinister Serpent، فاختار Adapter المرشح الإجباري ذي index 0.
+- **التتابع المثبت Runtime:** حُلّت Marie أولاً كسلسلة من رابط واحد؛ ثم، دون رسالة `NEW_PHASE` بينهما، ظهر تأكيد التفعيل الاختياري الوحيد لـSinister Serpent عبر `SELECT_EFFECTYN` وأُجيب عنه بـYes، ثم حُلّ Serpent في سلسلة مستقلة من رابط واحد. بقيت Marie في GY، وعاد Serpent إلى اليد، واستعاد اللاعب 200 LP.
+- **تعديل Regression:** في `tests/integration/ocgcore-runtime-gaps.test.ts` استُبدل التوقع غير الصحيح `[Marie, Serpent]` داخل سلسلة واحدة بتأكيد ترتيب المرشحين، واختيار Marie الإجباري، وانتهاء سلسلتها قبل Serpent، واستمرار نفس Standby Phase، ومسار `SELECT_EFFECTYN` والنتائج النهائية. اختبارات SEGOC الحقيقية لمسار `PointEvent` بقيت دون تغيير.
+- **نطاق التغيير:** Test-only؛ لم يتغير `src/ocgcore/duel.ts` أو Adapter/Core أو `main`. مصفوفة الرسائل لم تحتج Handler جديدًا.
+- **CI #355:** [Run 45511191701 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45511191701)، Commit `e8697336f7a3bea81db09bb8feb8173f56d5eb2c`: Unit **837/837**، OCGCore/Integration **104/104**، Fuzz ناجح، CPU benchmark ناجح، Production build ناجح، وتقارير Card/Script/Image/Arabic وتوليد OCG Message Matrix نجحت.
+- **حالة الدمج:** PR #2 ما زال Draft ومفتوحًا وغير مدمج. هذه النتيجة تخص فرع التدقيق ولا تُنقل إلى `main`.
+
