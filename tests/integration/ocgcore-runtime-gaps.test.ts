@@ -5856,9 +5856,11 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
           selected = endTurn.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
-        const chainIndex = prompt.player === 1 && !enemyControllerChained
+        const chainIndex = prompt.player === 1 && enemyControllerSet && mstActivated && !enemyControllerChained
           ? prompt.selects.findIndex((select: any) => select.code === enemyControllerCode) : -1;
         if (chainIndex >= 0) {
+          assert.ok(enemyControllerSet && mstActivated,
+            'Enemy Controller may chain only after it is Set and only in response to the later MST activation');
           response = { type: OcgResponseType.SELECT_CHAIN, index: chainIndex };
           selected = 'Enemy Controller';
           enemyControllerChained = true;
