@@ -2427,7 +2427,7 @@ test('a Quick Effect with an LP cost can negate one of multiple simultaneous Tri
     '  c:RegisterEffect(e)',
     'end',
     'function s.resolve(e,tp,eg,ep,ev,re,r,rp)',
-    '  Duel.Hint(HINT_MESSAGE,tp,' + triggerHint.toString() + ')',
+    '  Duel.Hint(HINT_MESSAGE,tp,' + sanganHint.toString() + ')',
     'end',
   ].join('\n');
   bundle.scripts['c' + witchCode + '.lua'] = [
