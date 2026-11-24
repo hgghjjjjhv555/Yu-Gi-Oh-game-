@@ -113,6 +113,96 @@ function attachProjectionAudit(duel: object) {
   return stats;
 }
 
+
+test('a negated Normal Summon emits SUMMONING but not the successful SUMMONED marker', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const battleOx = id('Battle Ox');
+  const solemn = id('Solemn Judgment');
+  const battleOxCode = codeFor(battleOx);
+  const solemnCode = codeFor(solemn);
+  assert.ok(bundle.scripts[`c${solemnCode}.lua`], 'the pinned Solemn Judgment Lua script must be present');
+
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle, [Array(20).fill(codeFor(blueEyes())), Array(20).fill(codeFor(blueEyes()))],
+    [[], []], 8000, [BigInt('20261124'), 211n, 223n, 227n], {
+      hand: [battleOx], monsters: [], traps: [], opponentMonsters: [], opponentTraps: [solemn], extra: [], codeFor,
+    });
+  const messages: any[] = [];
+  const prompts: { player: number; type: string; selected: string }[] = [];
+  let solemnActivated = false;
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+  const chooseNamed = (choices: ReturnType<typeof decision>['choices'], name: string) =>
+    choices.find(choice => choice.label.includes(name));
+
+  try {
+    let chainEnded = false;
+    for (let guard = 0; guard < 80 && !chainEnded; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      if (next.ended) break;
+      chainEnded = next.messages.some(message => message.type === OcgMessageType.CHAIN_END);
+      if (chainEnded) break;
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the live core must either end or provide its next prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+      let selected = '';
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD && prompt.player === 0) {
+        const action = chooseNamed(mapped.choices, 'Summon · Battle Ox');
+        assert.ok(action, 'player 0 must receive a legal Normal Summon action for Battle Ox');
+        response = action.response;
+        selected = action.label;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        if (prompt.player === 1 && !solemnActivated) {
+          const action = chooseNamed(mapped.choices, 'Solemn Judgment');
+          if (action) {
+            response = action.response;
+            selected = action.label;
+            solemnActivated = true;
+          }
+        }
+        if (!response) {
+          const pass = mapped.choices.find(choice => choice.label === 'Pass');
+          assert.ok(pass && !prompt.forced, 'only an optional chain window may be passed');
+          response = pass.response;
+          selected = pass.label;
+        }
+      } else if (mapped.selection) {
+        const count = Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'the scripted selection must satisfy live Core constraints');
+        response = mapped.selection.response(indices);
+        selected = indices.map(index => mapped.selection!.labels[index]).join(', ');
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'the runtime prompt must have a supported legal response: ' + OcgMessageType[prompt.type]);
+        response = choice.response;
+        selected = choice.label;
+      }
+      prompts.push({ player: prompt.player, type: OcgMessageType[prompt.type] ?? String(prompt.type), selected });
+      session.respond(response);
+    }
+
+    const normalSummoning = messages.filter(message => message.type === OcgMessageType.SUMMONING);
+    const normalSummoned = messages.filter(message => message.type === OcgMessageType.SUMMONED);
+    const solemnLinks = messages.filter(message => message.type === OcgMessageType.CHAINING && message.code === solemnCode);
+    const battleOxToGrave = messages.some(message => message.type === OcgMessageType.MOVE
+      && message.card === battleOxCode && message.to?.location === OcgLocation.GRAVE);
+    assert.ok(chainEnded, 'the summon-negation chain must reach CHAIN_END; prompts=' + JSON.stringify(prompts));
+    assert.equal(normalSummoning.length, 1, 'Core must emit the pre-negation SUMMONING marker once');
+    assert.equal(solemnLinks.length, 1, 'Solemn Judgment must become a real chain link in response to the summon');
+    assert.equal(normalSummoned.length, 0, 'a negated summon must not emit the successful SUMMONED marker');
+    assert.ok(solemnActivated, 'the opponent must choose Solemn Judgment in the live SELECT_CHAIN prompt');
+    assert.ok(battleOxToGrave, 'the negated Battle Ox must be sent from MZONE to the Graveyard');
+    assert.ok(session.cards(0, OcgLocation.GRAVE).some(card => card?.code === battleOxCode),
+      'the authoritative Core Graveyard snapshot must contain Battle Ox');
+  } finally {
+    session.close();
+  }
+});
+
 test('ANNOUNCE_ATTRIB is emitted by the real Earthshaker Lua script and accepted for both players', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const bundle = readBundle();
