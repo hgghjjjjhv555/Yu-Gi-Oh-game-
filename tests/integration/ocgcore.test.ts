@@ -952,6 +952,8 @@ test('CPU preserves Time Wizard when a coin flip risks its stronger field for on
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
   const timeWizard = CARDS.find(card => card.name === 'Time Wizard')!;
   assert.match(timeWizard.text, /once per turn/i, 'the selected card has a once-per-turn effect');
+  const bundle = readBundle();
+  const timeWizardCode = cardCatalog(bundle).codeFor(timeWizard.id);
   const core = await createCore({ sync: true });
   const deck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
   const activations: string[] = [];
@@ -962,7 +964,7 @@ test('CPU preserves Time Wizard when a coin flip risks its stronger field for on
     if (event.t === 'activate') activations.push(event.card.def.name);
     if (event.t === 'turn') turns.push(event.player);
   }, 8000, 0, 0);
-  await duel.run(core, readBundle(), {
+  await duel.run(core, bundle, {
     hand: [], monsters: [id('Time Wizard'), id('Blue-Eyes White Dragon')], opponentMonsters: [id('Battle Ox')], traps: [], extra: [],
   }, 1, {
     seed: ['20261125', '11', '13', '17'],
@@ -973,7 +975,7 @@ test('CPU preserves Time Wizard when a coin flip risks its stronger field for on
       if (message.type === OcgMessageType.SELECT_IDLECMD) {
         entry.activates = message.activates.map(card => String(card.code));
         entry.summons = message.summons.map(card => String(card.code));
-        offeredTimeWizard ||= message.activates.some(card => String(card.code) === timeWizard.id);
+        offeredTimeWizard ||= message.activates.some(card => String(card.code) === String(timeWizardCode));
       }
       promptTrace.push(entry);
       return answer();
@@ -986,7 +988,7 @@ test('CPU preserves Time Wizard when a coin flip risks its stronger field for on
   });
   assert.ok(offeredTimeWizard, 'the raw OCGCore SELECT_IDLECMD prompt must offer Time Wizard against the opposing Battle Ox; ' + diagnostic);
   assert.ok(!activations.includes('Time Wizard'),
-    'do not risk the CPU\'s stronger field and 1750 LP to destroy only one weaker opposing monster; preserve the once-per-turn effect');
+    'do not risk the CPU\'s stronger field and 1750 LP to destroy only one weaker opposing monster; preserve the once-per-turn effect; ' + diagnostic);
   assert.ok(duel.players[1].m.some(card => card?.def.name === 'Time Wizard'),
     'Time Wizard should remain available for a later turn with a more valuable opposing field');
   assert.deepEqual(activations, [], 'the low-value board state should not consume an effect activation');
