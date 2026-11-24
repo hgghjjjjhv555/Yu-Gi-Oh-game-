@@ -520,7 +520,10 @@ test('the pinned OCGCore orders simultaneous Sangan and Witch triggers with forc
     if (prompt.t === 'option') return 0;
     if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
-    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'yesno') {
+      if (!dandylionActivated) dandylionActivated = true;
+      return true;
+    }
     throw new Error('Unexpected prompt ' + prompt.t);
   }, event => {
     if (event.t === 'activate' && ['Sangan', 'Witch of the Black Forest'].includes(event.card.def.name)) {
@@ -4279,7 +4282,7 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
     assert.ok(hiddenHandCard && hiddenHandCard.zone === 'hand' && !hiddenHandCard.faceUp
       && hiddenHandCard.def.id === '' && hiddenHandCard.def.name === 'Face-down card',
       'the opponent hand slot referenced by MISSED_EFFECT must be projected as an anonymous face-down card');
-    assert.ok(dandylionActivated, 'the delayed Dandylion Trigger must remain available after Duel.BreakEffect; p1Gy='
+    assert.ok(dandylionActivated, 'the delayed Dandylion Trigger must remain available through SELECT_EFFECTYN after Duel.BreakEffect; p1Gy='
       + JSON.stringify(duel.players[1].gy.map(card => ({ name: card.def.name, zone: card.zone, faceUp: card.faceUp, slot: card.slot })))
       + '; p1M=' + JSON.stringify(duel.players[1].m.map(card => card && card.def.name))
       + '; p1Hand=' + JSON.stringify(duel.players[1].hand.map(card => ({ name: card.def.name, zone: card.zone, faceUp: card.faceUp, slot: card.slot })))
@@ -4287,6 +4290,8 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
         type: OcgMessageType[prompt.type] ?? String(prompt.type), player: prompt.player, forced: prompt.forced,
         selects: (prompt.selects ?? []).map((loc: any) => nameForCode(Number(loc.code))),
       }))));
+    assert.ok(trace.prompts.some(prompt => prompt.type === OcgMessageType.SELECT_EFFECTYN && prompt.player === 1),
+      'Core must expose the delayed Dandylion activation as SELECT_EFFECTYN to its controller');
     assert.ok(trace.messages.some(message => message.type === OcgMessageType.CHAINING && Number(message.code) === dandylionCode),
       'the delayed Dandylion effect must become a real chain link');
     assert.ok(trace.messages.some(message => message.type === OcgMessageType.HINT && message.hint === dandylionHint),
