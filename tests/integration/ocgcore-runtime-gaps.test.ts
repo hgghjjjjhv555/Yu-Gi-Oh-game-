@@ -3152,8 +3152,8 @@ test('a second controller Quick Effect can negate the first Quick Effect in the 
       'CHAINED markers must preserve each corresponding link size');
     assert.deepEqual(solved.map(message => message.chain_size), [1, 4, 3, 2, 1],
       'Dark Hole resolves first; Kuriboh negates Battle Ox, then Sangan and Witch resolve normally');
-    assert.deepEqual(negated.map(message => message.chain_size), [4],
-      'the second controller Quick Effect must negate only Battle Ox link 4');
+    assert.deepEqual(negated.map(message => message.chain_size), [3],
+      'within the Trigger chain after Dark Hole, Battle Ox is link 3 and must be the only negated link');
     assert.deepEqual(costs.map(message => ({ player: message.player, amount: message.amount })), [
       { player: 1, amount: 1000 },
       { player: 0, amount: 500 },
