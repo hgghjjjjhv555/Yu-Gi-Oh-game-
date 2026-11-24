@@ -380,31 +380,10 @@ test('equip/target UIDs stay synchronized through activation and destruction aft
   }, () => {}, 8000, 0, 0);
   const audit = attachProjectionAudit(duel);
   const internal = duel as any;
-  const swapDiagnostics: any[] = [];
   const originalUpdate = internal.update.bind(duel);
   internal.update = async (message: any) => {
-    const name = OcgMessageType[message.type] ?? String(message.type);
-    wire.push(name);
-    let diagnostic: any;
-    if (name === 'SWAP') {
-      const first = internal.lookup(message.card1);
-      const second = internal.lookup(message.card2);
-      diagnostic = {
-        card1: { ...message.card1, current: first && { uid: first.uid, code: internal.cardCodes.get(first), name: first.def.name, slot: first.slot } },
-        card2: { ...message.card2, current: second && { uid: second.uid, code: internal.cardCodes.get(second), name: second.def.name, slot: second.slot } },
-      };
-      swapDiagnostics.push(diagnostic);
-    }
-    const result = await originalUpdate(message);
-    if (diagnostic) {
-      const first = internal.lookup(message.card1);
-      const second = internal.lookup(message.card2);
-      Object.assign(diagnostic, {
-        afterCard1: first && { uid: first.uid, code: internal.cardCodes.get(first), name: first.def.name, slot: first.slot },
-        afterCard2: second && { uid: second.uid, code: internal.cardCodes.get(second), name: second.def.name, slot: second.slot },
-      });
-    }
-    return result;
+    wire.push(OcgMessageType[message.type] ?? String(message.type));
+    return originalUpdate(message);
   };
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
@@ -1289,10 +1268,32 @@ test('real OCGCore SWAP preserves equipped target UID through sequence exchange 
 
   const audit = attachProjectionAudit(duel);
   const internal = duel as any;
+  const swapDiagnostics: any[] = [];
+  const swapDiagnostics: any[] = [];
   const originalUpdate = internal.update.bind(duel);
   internal.update = async (message: any) => {
-    wire.push(OcgMessageType[message.type] ?? String(message.type));
-    return originalUpdate(message);
+    const name = OcgMessageType[message.type] ?? String(message.type);
+    wire.push(name);
+    let diagnostic: any;
+    if (name === 'SWAP') {
+      const first = internal.lookup(message.card1);
+      const second = internal.lookup(message.card2);
+      diagnostic = {
+        card1: { ...message.card1, current: first && { uid: first.uid, code: internal.cardCodes.get(first), name: first.def.name, slot: first.slot } },
+        card2: { ...message.card2, current: second && { uid: second.uid, code: internal.cardCodes.get(second), name: second.def.name, slot: second.slot } },
+      };
+      swapDiagnostics.push(diagnostic);
+    }
+    const result = await originalUpdate(message);
+    if (diagnostic) {
+      const first = internal.lookup(message.card1);
+      const second = internal.lookup(message.card2);
+      Object.assign(diagnostic, {
+        afterCard1: first && { uid: first.uid, code: internal.cardCodes.get(first), name: first.def.name, slot: first.slot },
+        afterCard2: second && { uid: second.uid, code: internal.cardCodes.get(second), name: second.def.name, slot: second.slot },
+      });
+    }
+    return result;
   };
   const originalSync = internal.sync.bind(duel);
   internal.sync = () => {
