@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { t } from '../i18n';
@@ -941,6 +941,12 @@ export class OcgDuel {
           choice.score = card.kind === 'spell' && card.stype !== 'quick' ? 24 : card.kind === 'monster' ? 14 : -2;
           const source = this.lookup(loc);
           const newCopy = !source || !source.faceUp || !this.onField(source);
+          if (card.name === 'Time Wizard') {
+            const fieldIsKnown = monsters.every(monster => monster.faceUp) && defenders.every(monster => monster.faceUp);
+            const ownAtk = monsters.reduce((sum, monster) => sum + Math.max(0, this.atk(monster)), 0);
+            const opposingAtk = defenders.reduce((sum, monster) => sum + Math.max(0, this.atk(monster)), 0);
+            if (!fieldIsKnown || shouldPreserveTimeWizard(ownAtk, opposingAtk)) choice.score = -1000;
+          }
           // a second copy of a face-up Continuous or Field Spell (Toon World) only costs a card, and often LP
           const lasting = card.kind === 'spell' && (card.stype === 'continuous' || card.stype === 'field');
           if (lasting && newCopy && [...player.s, player.f].some(other => other?.faceUp && other !== source && other.def.name === card.name)) choice.score = -1000;
