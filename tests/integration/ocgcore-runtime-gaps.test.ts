@@ -1908,8 +1908,8 @@ test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque fac
 test('simultaneous triggers respect turn-player mandatory/opponent mandatory/optional ordering across both controllers', { timeout: 20000 }, async () => {
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
-  const raigeki = id('Raigeki');
-  const raigekiCode = codeFor(raigeki);
+  const darkHole = id('Dark Hole');
+  const darkHoleCode = codeFor(darkHole);
   const triggerDefinitions = [
     { player: 0, name: 'Sangan', forced: true, hint: 91011 },
     { player: 0, name: 'Witch of the Black Forest', forced: true, hint: 91012 },
@@ -1956,7 +1956,7 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
   const filler = codeFor(blueEyes());
   const session = openDuel(core, bundle, [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
     [BigInt('20261124'), 331n, 337n, 349n], {
-      hand: [raigeki],
+      hand: [darkHole],
       monsters: ['Sangan', 'Witch of the Black Forest', 'Mystic Tomato', 'Giant Rat'].map(id),
       opponentMonsters: ['Shining Angel', 'Dandylion', 'UFO Turtle', 'Mother Grizzly'].map(id),
       traps: [], extra: [], codeFor,
@@ -1982,12 +1982,12 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         const mapped = decision(prompt, code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code), session.describe);
-        const raigekiAction = mapped.choices.find(choice => choice.label.startsWith('Activate · ') && choice.label.includes('Raigeki'));
-        if (prompt.player === 0 && raigekiAction) {
-          response = raigekiAction.response;
+        const darkHoleAction = mapped.choices.find(choice => choice.label.startsWith('Activate · ') && choice.label.includes('Dark Hole'));
+        if (prompt.player === 0 && darkHoleAction) {
+          response = darkHoleAction.response;
         } else {
           const endTurn = mapped.choices.find(choice => choice.label === 'End turn');
-          assert.ok(endTurn, 'a player without Raigeki must be able to pass the Main Phase');
+          assert.ok(endTurn, 'a player without Dark Hole must be able to pass the Main Phase');
           response = endTurn.response;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
@@ -2045,12 +2045,12 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
       .map(prompt => prompt.player + ':' + String(prompt.forced))
       .filter((stage, index, rows) => index === 0 || stage !== rows[index - 1]);
 
-    assert.ok(finalChainEnded, 'Raigeki and the complete simultaneous trigger chain must reach CHAIN_END; chosen=' + chosenTriggers.join(',')
+    assert.ok(finalChainEnded, 'Dark Hole and the complete simultaneous trigger chain must reach CHAIN_END; chosen=' + chosenTriggers.join(',')
       + '; triggerPrompts=' + JSON.stringify(triggerPromptOrder) + '; promptTrace=' + promptTrace.join(' | ')
       + '; iterations=' + iterations + '; endedEarly=' + endedEarly
       + '; messages=' + messages.map(message => OcgMessageType[message.type] + (message.code ? ':' + message.code : '')).join(','));
-    assert.equal(chaining.length, 9, 'Raigeki plus eight simultaneous Trigger Effects must form nine links across their chains');
-    assert.equal(chaining[0].code, raigekiCode, 'Raigeki must be the first chain before the simultaneous triggers');
+    assert.equal(chaining.length, 9, 'Dark Hole plus eight simultaneous Trigger Effects must form nine links across their chains');
+    assert.equal(chaining[0].code, darkHoleCode, 'Dark Hole must be the first chain before the simultaneous triggers');
     assert.deepEqual(triggerChain.map(message => names.get(message.code)), expectedTriggerOrder,
       'the trigger links must follow turn-player mandatory, opponent mandatory, turn-player optional, then opponent optional ordering');
     assert.deepEqual(triggerChain.map(message => message.triggering_controller), [0, 0, 1, 1, 0, 0, 1, 1],
@@ -2067,8 +2067,8 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
     assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
       'CHAINED chain_size must remain aligned with CHAINING across both chains');
     assert.deepEqual(solved.map(message => message.chain_size), [1, 8, 7, 6, 5, 4, 3, 2, 1],
-      'Raigeki resolves first, then the eight trigger links resolve in reverse activation order');
-    assert.equal(chainEnds.length, 2, 'Raigeki and the triggered effects must each close their own chain');
+      'Dark Hole resolves first, then the eight trigger links resolve in reverse activation order');
+    assert.equal(chainEnds.length, 2, 'Dark Hole and the triggered effects must each close their own chain');
   } finally {
     session.close();
   }
