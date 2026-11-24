@@ -214,6 +214,8 @@ test('a negated Normal Summon is not surfaced as a successful UI summon', { time
   let summonChosen = false;
   const events: any[] = [];
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+  const chooseNamed = (choices: ReturnType<typeof decision>['choices'], name: string) =>
+    choices.find(choice => choice.label.includes(name));
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main' && !summonChosen) {
       const action = prompt.actions.find(item => item.a === 'summon' && item.card.def.name === 'Battle Ox');
