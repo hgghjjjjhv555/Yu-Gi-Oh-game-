@@ -2401,16 +2401,19 @@ test('simultaneous triggers reverse SEGOC seat priority when player 1 is the tur
   }
 });
 
-test('a Quick Effect with an LP cost can negate an opponent Trigger Effect after Raigeki resolves', { timeout: 20000 }, async () => {
+test('a Quick Effect with an LP cost can negate one of multiple simultaneous Trigger Effects after Raigeki resolves', { timeout: 20000 }, async () => {
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
   const raigeki = id('Raigeki');
   const raigekiCode = codeFor(raigeki);
   const sangan = id('Sangan');
   const sanganCode = codeFor(sangan);
+  const witch = id('Witch of the Black Forest');
+  const witchCode = codeFor(witch);
   const battleOx = id('Battle Ox');
   const battleOxCode = codeFor(battleOx);
-  const triggerHint = 91201n;
+  const sanganHint = 91201n;
+  const witchHint = 91202n;
 
   bundle.scripts['c' + sanganCode + '.lua'] = [
     'local s,id=GetID()',
@@ -2427,8 +2430,24 @@ test('a Quick Effect with an LP cost can negate an opponent Trigger Effect after
     '  Duel.Hint(HINT_MESSAGE,tp,' + triggerHint.toString() + ')',
     'end',
   ].join('\n');
+  bundle.scripts['c' + witchCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_F)',
+    '  e:SetCode(EVENT_TO_GRAVE)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetProperty(EFFECT_FLAG_DELAY)',
+    '  e:SetOperation(s.resolve)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.resolve(e,tp,eg,ep,ev,re,r,rp)',
+    '  Duel.Hint(HINT_MESSAGE,tp,' + witchHint.toString() + ')',
+    'end',
+  ].join('\n');
 
-  // Fixture Quick Effect: respond to a negatable monster-effect activation,
+  // Fixture Quick Effect: respond only to Witch of the Black Forest, so the
+  // second simultaneous Trigger link is the one whose activation is negated.
   // pay 1000 LP, and negate that activation.
   bundle.scripts['c' + battleOxCode + '.lua'] = [
     'local s,id=GetID()',
@@ -2443,7 +2462,7 @@ test('a Quick Effect with an LP cost can negate an opponent Trigger Effect after
     '  c:RegisterEffect(e)',
     'end',
     'function s.condition(e,tp,eg,ep,ev,re,r,rp)',
-    '  return re:IsMonsterEffect() and Duel.IsChainNegatable(ev)',
+    '  return re:IsMonsterEffect() and re:GetHandler():IsCode(' + witchCode + ') and Duel.IsChainNegatable(ev)',
     'end',
     'function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)',
     '  if chk==0 then return Duel.CheckLPCost(tp,1000) end',
@@ -2460,7 +2479,7 @@ test('a Quick Effect with an LP cost can negate an opponent Trigger Effect after
     [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
     [BigInt('20261124'), 431n, 433n, 439n], {
       hand: [], opponentHand: [raigeki],
-      monsters: [sangan], opponentMonsters: [battleOx],
+      monsters: [sangan, witch], opponentMonsters: [battleOx],
       traps: [], extra: [], codeFor,
     });
   const messages: any[] = [];
@@ -2468,6 +2487,7 @@ test('a Quick Effect with an LP cost can negate an opponent Trigger Effect after
   const playerTurns = [0, 0];
   let raigekiActivated = false;
   let quickEffectActivated = false;
+  let sanganTriggerOrdered = false;
   let retries = 0;
   let iterations = 0;
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
@@ -2505,18 +2525,29 @@ test('a Quick Effect with an LP cost can negate an opponent Trigger Effect after
           selected = endTurn.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
-        const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
-        if (quickIndex >= 0 && !quickEffectActivated) {
-          assert.equal(prompt.player, 1, 'the Quick Effect must be offered to its controller, player 1');
-          response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
-          selected = 'Battle Ox Quick Effect';
-          quickEffectActivated = true;
+        const triggerChoices = prompt.selects.filter((select: any) =>
+          select.code === sanganCode || select.code === witchCode);
+        if (prompt.forced && triggerChoices.length > 0) {
+          assert.equal(prompt.player, 0, 'player 0 must order its simultaneous mandatory Trigger Effects');
+          const triggerIndex = prompt.selects.findIndex((select: any) => select.code === sanganCode);
+          assert.ok(triggerIndex >= 0, 'Sangan must be selectable as the first simultaneous Trigger link');
+          response = { type: OcgResponseType.SELECT_CHAIN, index: triggerIndex };
+          selected = 'Sangan before Witch of the Black Forest';
+          sanganTriggerOrdered = true;
         } else {
-          const pass = mapped.choices.find(choice => choice.label === 'Pass');
-          assert.ok(pass && !prompt.forced, 'a later or unrelated chain window must be optional; player=' + prompt.player
-            + '; choices=' + mapped.choices.map(choice => choice.label).join(','));
-          response = pass.response;
-          selected = pass.label;
+          const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+          if (quickIndex >= 0 && !quickEffectActivated) {
+            assert.equal(prompt.player, 1, 'the Quick Effect must be offered to its controller, player 1');
+            response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
+            selected = 'Battle Ox Quick Effect';
+            quickEffectActivated = true;
+          } else {
+            const pass = mapped.choices.find(choice => choice.label === 'Pass');
+            assert.ok(pass && !prompt.forced, 'a later or unrelated chain window must be optional; player=' + prompt.player
+              + '; choices=' + mapped.choices.map(choice => choice.label).join(','));
+            response = pass.response;
+            selected = pass.label;
+          }
         }
       } else if (mapped.selection) {
         const count = Math.max(prompt.min ?? 1, 1);
@@ -2540,7 +2571,8 @@ test('a Quick Effect with an LP cost can negate an opponent Trigger Effect after
     const negated = messages.filter(message => message.type === OcgMessageType.CHAIN_NEGATED);
     const costs = messages.filter(message => message.type === OcgMessageType.PAY_LPCOST);
     const chainEnds = messages.filter(message => message.type === OcgMessageType.CHAIN_END);
-    const triggerResolved = messages.some(message => message.type === OcgMessageType.HINT && message.hint === triggerHint);
+    const sanganTriggerResolved = messages.some(message => message.type === OcgMessageType.HINT && message.hint === sanganHint);
+    const witchTriggerResolved = messages.some(message => message.type === OcgMessageType.HINT && message.hint === witchHint);
     const p0Grave = session.cards(0, OcgLocation.GRAVE);
     const p1Monsters = session.cards(1, OcgLocation.MZONE);
 
@@ -2548,23 +2580,26 @@ test('a Quick Effect with an LP cost can negate an opponent Trigger Effect after
       'Raigeki and the triggered Quick Effect response must both finish; prompts=' + JSON.stringify(prompts)
         + '; iterations=' + iterations + '; links=' + chaining.map(message => nameForCode(message.code)).join(' -> '));
     assert.equal(retries, 0, 'Core must accept every response without retrying a prompt');
-    assert.deepEqual(chaining.map(message => nameForCode(message.code)), ['Raigeki', 'Sangan', 'Battle Ox'],
-      'Raigeki must resolve first, then Sangan triggers, then Battle Ox chains to the Trigger Effect');
-    assert.deepEqual(chaining.map(message => message.triggering_controller), [1, 0, 1],
-      'the chain must preserve the Spell controller, Trigger controller and Quick Effect controller');
+    assert.deepEqual(chaining.map(message => nameForCode(message.code)), ['Raigeki', 'Sangan', 'Witch of the Black Forest', 'Battle Ox'],
+      'Raigeki must resolve first, both simultaneous Trigger Effects must chain in the selected order, then Battle Ox responds');
+    assert.deepEqual(chaining.map(message => message.triggering_controller), [1, 0, 0, 1],
+      'the chain must preserve the Spell controller, both Trigger controllers and Quick Effect controller');
+    assert.equal(sanganTriggerOrdered, true, 'the mandatory trigger-order prompt must select Sangan before Witch');
     assert.equal(chaining.filter(message => message.code === battleOxCode).length, 1,
       'the fixture Quick Effect must create exactly one accepted chain link');
     assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
       'each link must receive a CHAINED marker with the corresponding chain size');
-    assert.deepEqual(solved.map(message => message.chain_size), [1, 2, 1],
-      'Raigeki resolves in its own chain; the Quick Effect then resolves before the negated Trigger Effect');
-    assert.deepEqual(negated.map(message => message.chain_size), [1],
-      'the Quick Effect must negate the Sangan Trigger link, not the Raigeki Spell');
+    assert.deepEqual(solved.map(message => message.chain_size), [1, 3, 2, 1],
+      'Raigeki resolves first; then Battle Ox resolves before the negated Witch link and the remaining Sangan link');
+    assert.deepEqual(negated.map(message => message.chain_size), [2],
+      'the Quick Effect must negate Witch of the Black Forest link 2, not Sangan link 1 or Raigeki');
     assert.deepEqual(costs.map(message => ({ player: message.player, amount: message.amount })), [
       { player: 1, amount: 1000 },
     ], 'Battle Ox must pay its 1000 LP activation cost');
-    assert.equal(triggerResolved, false, 'the negated Sangan Trigger operation must not emit its unique Hint');
+    assert.equal(sanganTriggerResolved, true, 'the non-negated Sangan Trigger operation must resolve and emit its unique Hint');
+    assert.equal(witchTriggerResolved, false, 'the negated Witch Trigger operation must not emit its unique Hint');
     assert.ok(p0Grave.some(card => card?.code === sanganCode), 'Raigeki must still send Sangan to player 0 Graveyard');
+    assert.ok(p0Grave.some(card => card?.code === witchCode), 'Raigeki must still send Witch of the Black Forest to player 0 Graveyard');
     assert.ok(p1Monsters.some(card => card?.code === battleOxCode),
       'the responding monster must remain on player 1 field after the chain resolves');
   } finally {
