@@ -47,7 +47,9 @@ async function runAxelVolcanicShellCostDecision(
       return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     }
     if (prompt.t === 'chain') return null;
-    throw new Error('Unexpected human prompt: ' + prompt.t + '; turn=' + currentDuel.turn);
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected human prompt: ' + prompt.t + '; turn=' + currentDuel.turn
+      + '; prompt=' + JSON.stringify(prompt));
   }, event => {
     if (event.t === 'turn' && event.player === 1) cpuTurnStarted = true;
     if (event.t === 'activate' && event.card.def.name === 'Volcanic Shell') shellActivations++;
