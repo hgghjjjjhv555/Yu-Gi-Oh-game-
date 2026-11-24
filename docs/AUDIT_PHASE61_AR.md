@@ -110,3 +110,73 @@
 5. إبقاء Android وAPK وOffline مؤجلة حتى استقرار المحرك والموارد؛ لا توجد قياسات هاتف فعلية بعد.
 
 **الخلاصة:** نجحت المرحلة 61 على OCGCore/WASM الحقيقي، وأثبتت `SORT_CHAIN`، وسلسلة خماسية بتكاليف وإبطالين، وثلاثة Triggers متزامنة، واستمرارية UID لعلاقة Equip أثناء نقل التحكم وتدمير Equip. مراجعة الرسائل العشرين ما زالت مستمرة.
+
+
+---
+
+## متابعة المرحلة 61 بعد CI #167 — SWAP وخروج الهدف أثناء السلسلة
+
+**Commit الذي اجتاز التحقق:** `d09bae019280ee277565d3fea50bab0eef3d8eda`  
+**إصلاح Adapter الأساسي:** `07959f08e63fa11963645960450db4f86b7f4ae6`  
+**CI #180:** [Run 45301816546 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45301816546)  
+**PR #2:** Draft، مفتوح وغير مدمج.
+
+### بوابات CI #180
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60 مبارزة؛ P0=34، P1=26، تعادل=0؛ متوسط 12.7 دور |
+| OCGCore Integration | 75/75 |
+| Fuzz | 100/100 مبارزة مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| اختلافات حالة الملعب | 0 |
+| UID checks عبر MOVE واضح | 7,112 |
+| UID mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| CPU benchmark | Hard 80 فوزاً، Normal 20، تعادل 0 |
+| Production build | نجاح |
+| Card manifest | 3,208 معرف بطاقة فريد |
+| OCGCore message matrix | 94 نوعاً؛ 20 تتطلب Handler review |
+
+Fuzz أظهر 2,308 تفعيل روابط و2,267 جلسة سلسلة بدأت و2,259 `CHAIN_END`. الجلسات الثماني الباقية انتهت بفوز نهائي من Core؛ لا توجد جلسة غير نهائية معلقة.
+
+### اختبار الهدف الذي يغادر الملعب
+اختبار `a chained Compulsory Evacuation Device removes Book of Moon target before the Quick-Play effect resolves` يقود الطرفين عبر OCGCore الحقيقي:
+- CL1 Pot of Greed، CL2 Book of Moon على Battle Ox، CL3 Compulsory Evacuation Device على Battle Ox نفسه.
+- يثبت الاختبار ثلاثة روابط وحلها العكسي [3،2،1].
+- يعود Battle Ox إلى يد مالكه قبل حل Book of Moon؛ لا يُطبّق تغيير الوضع على هدف غادر MZONE.
+- يؤكد حالة اليد/الملعب والمقبرتين وعدم وجود ردود مرفوضة.
+- CI #180 أعاد تشغيله ضمن Integration 75/75.
+
+### SWAP: من خلل UID إلى إصلاح مثبت
+أضيف اختبار `real OCGCore SWAP preserves equipped target UID through sequence exchange and later Equip destruction`. ينشئ الاختبار تأثير Lua للاختبار يستدعي `Duel.SwapSequence` على Blue-Eyes وBattle Ox داخل MZONE، مع Black Pendant مجهز على Blue-Eyes وMST لتدمير Equip لاحقاً.
+
+مصدر الدلالة هو OCGCore المثبت `edo9300/ygopro-core` commit `1e3bcfd95560eea7bddd00ef79a13b247d9a6585`:
+- `libduel.cpp`: `Duel.SwapSequence` يستدعي `field::swap_card`.
+- `field.cpp`: تحفظ الدالة مواقع البطاقتين القديمة في `info1/info2` قبل تحديث `current.sequence`، ثم تكتب `MSG_SWAP` بهذه المواقع الأصلية.
+- لذلك يجب على Adapter تبديل كائني البطاقة عندما يطابق Payload الإسقاط القديم. أما إذا كانت الحالة معكوسة بالفعل في الإسقاط، فلا يكرر التبديل.
+- أبقينا إبطال UID عند غياب تعريف موثوق (بطاقات مخفية/رموز مكررة/مواقع غير متسقة).
+
+قبل الإصلاح، كشف Runtime اختلاف UID عند التبديل. وبعد تصحيح ترتيب الفرعين في `applySwap` وتعديل اختباري Projection لحالتي ما قبل التبديل وما بعد انعكاسه مسبقاً:
+- Integration في CI #180 نجح 75/75.
+- Snapshot بعد SWAP يثبت الموضعين المتبادلين مع UID الأصلي لكل وحش.
+- علاقة Equip ما زالت تشير إلى UID الخاص بـBlue-Eyes بعد التبديل.
+- بعد تدمير Black Pendant، يبقى Blue-Eyes في موضعه وبـUID نفسه وتختفي علاقة Equip المنتهية.
+
+### CPU والبيانات
+- Hard: متوسط القرار 0.3325ms، p95=1.1332ms، 80 فوزاً/20 خسارة.
+- Normal: متوسط القرار 0.2886ms، p95=1.1315ms، 20 فوزاً/80 خسارة.
+- هذه عينة CI داخلية وليست مقارنة خارجية أو قياس Android.
+- Artifact التغطية: [ID 14879591227](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45301816546/artifacts/14879591227)، الحجم 282,129 bytes.
+- ظهر تحذير Vite بشأن JSON import بلا import attributes وتحذير chunks أكبر من 500KB؛ البناء مكتمل بنجاح.
+
+### ما لم يغلق بعد
+1. تصنيف الأنواع العشرين التي تتطلب مراجعة في Matrix الحالية، مع فصلها عن القوائم التاريخية 23/21 في بدايات تقرير الرسائل.
+2. توسيع إثبات ترتيب روابط Triggers عند مزج الإجباري والاختياري، دون تكرار اختبار الاجتماع الحالي (2 اختياري + 1 إجباري).
+3. المزيد من سلاسل Quick Effects والتكاليف والإبطال المتعدد والأهداف التي تتغير قبل الحل.
+4. Prompts `ANNOUNCE_ATTRIB` و`ROCK_PAPER_SCISSORS` و`MISSED_EFFECT` تحتاج أدلة Runtime مناسبة.
+5. Android وAPK وOffline ما زالت مؤجلة؛ لا توجد قياسات جهاز حقيقي.
+
+**الحكم:** اختبارات السلسلة الخماسية وTrigger concurrency وSORT_CHAIN وخروج الهدف وEquip/Target/UID عبر SWAP مثبتة الآن في OCGCore/WASM/Lua Runtime تحت CI #180. لا يعني ذلك اكتمال المرحلة 61 بجميع جوانبها أو إغلاق قائمة مراجعة الرسائل العشرين.
