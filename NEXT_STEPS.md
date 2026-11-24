@@ -1,6 +1,6 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — بعد CI #190 الناجح على Commit `a58ffbcbf302a97809de5b82b32e66ac28a7478d`.
+آخر تحديث: 2026-11-24 — بعد CI #195 الناجح على Commit `3be81139b41d5b80d5607d6006f0dc16966de0dd`.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
@@ -12,19 +12,22 @@
 - Equip/Target/UID مثبت عبر النقل والتدمير والتبديل و`Duel.SwapSequence`.
 - `ANNOUNCE_ATTRIB` و`ROCK_PAPER_SCISSORS` مثبتان عبر Lua/WASM Runtime.
 - `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED` أصبحت معالجة صراحة بعد نجاح الاستدعاء؛ لا يسجل Adapter محاولة ملغاة كنجاح. CI #190 هو الدليل.
+- `CHAINED`: اختبار خمس روابط يثبت Payload `chain_size` ومطابقته لترتيب `CHAINING` في Runtime.
+- `HAND_RES`: اختبار Transmission Gear/RPS يثبت نتائج الجولات المتكررة، tuple اللاعبين، ومجال القيم 1–3 في Runtime.
+- إصدار Core الفعلي داخل WASM مثبت: `ocgcore-wasm@0.1.6` → Wrapper commit `21c26abd...` → Gitlink Core `baa3881d...`؛ لا تستخدم Core HEAD المتحرك بدلاً منه.
 
 ## الأولوية 1 — إغلاق تصنيف 17 رسالة حالية
-Matrix CI #190: 94 نوعاً إجمالاً، و17 `review_required`:
+Matrix CI #195: 94 نوعاً إجمالاً، و17 `review_required`:
 `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 
-1. ابدأ من جدول المصدر في `OCG_MESSAGE_AUDIT_AR.md` ولا تعِد جرد الرسائل العشرين القديمة؛ ثلاثة منها أُغلقت بمعالجة علامات نجاح Summon.
-2. 10 من الـ17 لها Writers في Core المثبت، و7 لم يُعثر لها على Writer في الملفات المصدرية التي تمت مراجعتها. تحقق من أي اختلاف بين إصدار WASM المعبأ ومصدر Core قبل تصنيفها نهائياً.
-3. للرسائل ذات Writer: حدد هل هي Marker بلا حالة، أم UI hint، أم نتيجة Prompt، أم Tag Duel، ثم أضف Runtime assertion للـPayload والخصوصية والترتيب فقط إذا كان لها أثر فعلي في وضع اللعبة المدعوم.
-4. `AI_NAME/SHOW_HINT` رسائل Lua debug؛ لا تضفها إلى واجهة المبارزة العادية دون وجود استدعاء من سكربتات اللعبة أو متطلب UI.
-5. `CARD_SELECTED` و`CHAINED` و`DAMAGE_STEP_START` لا تُحوّل إلى state handlers لمجرد وجود Writer؛ أثبت أثرها أو وثّق أنها Markers لا تغير الحالة.
-6. `HAND_RES` نتيجة RPS، و`PLAYER_HINT` يضيف/يزيل وصفاً للاعب، و`RANDOM_SELECTED` يحمل قائمة مواقع بطاقات؛ افحص خصوصية البيانات قبل أي عرض UI.
-7. `MATCH_KILL` حدث خاص عند تأثير Match Kill، و`TAG_SWAP` لمسار Tag Duel غير المدعوم حالياً.
-8. `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ راجع Query Snapshot قبل أي handler. `WAITING` حالة API وليست رسالة. لا تضف handlers تخمينية للأنواع التي لا يرسلها Core.
+1. اعتمد Gitlink Core المعبأ `baa3881d0bae48e9994f915f5c931be53c1ba8ef` كمرجع أساسي، وراجع جدول `OCG_MESSAGE_AUDIT_AR.md`؛ لا تستخدم `master` أو Commit أحدث دون مقارنة.
+2. 10 من الـ17 لها Writers في Core المعبأ، و7 لم يُعثر لها على Writer. العدد 17 يظل تصنيف `review_required` ساكناً، وليس عدد Bugs.
+3. أُغلق Runtime Payload لـ`CHAINED` و`HAND_RES` في CI #195؛ لا تضف state handlers لهما ما داما Markers/نتائج لا تغير حالة اللوحة.
+4. الأولوية الآن: `CARD_SELECTED` (شكل القائمة والخصوصية)، `PLAYER_HINT` (اللاعب المستهدف وADD/REMOVE)، `RANDOM_SELECTED` (الخصوصية/المواقع)، و`MATCH_KILL` (سيناريو Runtime فعلي إن أمكن).
+5. `DAMAGE_STEP_START` مثبت كـMarker توقيت في اختبارات Damage Step؛ لا تنشئ state مستقل بلا حاجة UI مثبتة.
+6. `AI_NAME/SHOW_HINT` رسائل Lua debug؛ لا تضفها إلى واجهة المبارزة العادية دون وجود استدعاء من سكربتات اللعبة أو متطلب UI.
+7. `TAG_SWAP` لمسار Tag Duel غير المدعوم حالياً. `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer؛ علاقات Equip/Target تتم مصالحتها عبر Query Snapshot.
+8. `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المعبأ؛ `WAITING` حالة API وليست رسالة. لا تضف handlers تخمينية.
 
 ## الأولوية 2 — تعميق المحرك دون تكرار التغطية الحالية
 - وسّع Trigger ordering إلى أكثر من تركيبة، مع تمييز ترتيب اللاعب الأول والثاني، وسبب الإجباري/الاختياري، وترتيب الروابط النهائي.
