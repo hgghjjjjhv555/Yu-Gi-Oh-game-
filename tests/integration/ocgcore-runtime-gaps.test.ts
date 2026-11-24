@@ -922,6 +922,7 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
   let solemnActivated = false;
   let sevenActivated = false;
   let potActivated = false;
+  let p0HandBeforePot = -1;
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
   const chooseNamed = (choices: ReturnType<typeof decision>['choices'], name: string) =>
     choices.find(choice => choice.label.includes(name));
@@ -946,6 +947,7 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
           assert.equal(prompt.player, 0, 'only player 0 owns the fixture Pot of Greed');
           response = action.response;
           selected = action.label;
+          p0HandBeforePot = session.cards(0, OcgLocation.HAND).length;
           potActivated = true;
         } else {
           const end = mapped.choices.find(choice => choice.label === 'End turn');
@@ -1035,7 +1037,9 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
       'the selected Blue-Eyes discard must no longer be in player 0 hand');
     assert.ok(p0Hand.every(card => card.code !== potCode && card.code !== discardCode),
       'Pot of Greed and the discarded Blue-Eyes must both leave player 0 hand');
-    assert.equal(p0Hand.length, 2, 'Pot of Greed must draw two cards after the discard cost');
+    assert.ok(p0HandBeforePot >= 2, 'the fixture must have a known opening hand before Pot resolves');
+    assert.equal(p0Hand.length, p0HandBeforePot,
+      'Pot of Greed must replace its activation card and Magic Jammer discard with exactly two drawn cards');
     assert.equal(p1Hand.length, 0, 'player 1 starts with no cards in hand');
     assert.ok(p1Monster && p1Monster.position === OcgPosition.FACEUP_ATTACK,
       'Book of Moon activation must be negated, leaving Battle Ox face-up');
