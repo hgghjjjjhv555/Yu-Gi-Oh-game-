@@ -646,7 +646,11 @@ test('equip/target UIDs stay synchronized through activation and destruction aft
       assert.ok(target, 'the effect must present ' + wanted + ' as its target');
       return [target];
     }
-    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'yesno') {
+      const rawPrompt = trace.prompts[trace.prompts.length - 1] as any;
+      if (rawPrompt?.type === OcgMessageType.SELECT_EFFECTYN && rawPrompt.code === serpentCode) sinisterChosen = true;
+      return true;
+    }
     if (prompt.t === 'option') return 0;
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected prompt ' + prompt.t);
@@ -2155,6 +2159,11 @@ test('pinned phase triggers resolve mandatory Marie before optional Sinister Ser
     const serpentChainEnd = trace.messages.findIndex((message, index) => index > serpentStart
       && message.type === OcgMessageType.CHAIN_END);
 
+    const serpentEffectPromptIndex = trace.prompts.findIndex(message => message.type === OcgMessageType.SELECT_EFFECTYN
+      && message.code === serpentCode);
+    const serpentEffectResponse = serpentEffectPromptIndex >= 0
+      ? trace.answers[serpentEffectPromptIndex]?.response as any : undefined;
+
     // The pinned Core handles Standby Phase effects through PhaseEvent, not PointEvent:
     // it selects and resolves one phase trigger, then re-checks the phase for the next one.
     // The mandatory and optional effects therefore resolve as consecutive one-link chains.
@@ -2205,7 +2214,11 @@ test('pinned phase triggers resolve mandatory Marie before optional Sinister Ser
       'the adapter must surface the mandatory phase trigger before the optional phase trigger');
     assert.deepEqual(triggerOrder.slice(0, 2).map(item => item.link), [1, 1],
       'each phase trigger must occupy link one of its separately resolved chain');
-    assert.ok(sinisterChosen, 'the human must choose the optional Sinister Serpent trigger');
+    assert.ok(serpentEffectPromptIndex >= 0,
+      'the sole remaining optional Sinister Serpent phase trigger must use SELECT_EFFECTYN');
+    assert.deepEqual(serpentEffectResponse, { type: OcgResponseType.SELECT_EFFECTYN, yes: true },
+      'the human must confirm the original optional Sinister Serpent effect');
+    assert.ok(sinisterChosen, 'the human must confirm Sinister Serpent through its effect-confirmation prompt');
     assert.ok(duel.players[0].gy.some(card => card.def.name === 'Marie the Fallen One'),
       'Marie must remain in the Graveyard after its mandatory recovery effect');
     assert.ok(duel.players[0].hand.some(card => card.def.name === 'Sinister Serpent'),
