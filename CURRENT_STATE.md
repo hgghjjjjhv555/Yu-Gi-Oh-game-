@@ -10,17 +10,16 @@
 - PR #2 مفتوح بوضع Draft وغير مدمج إلى `main`.
 - لم تُجرَ أي تغييرات على `main` ولم يُدمج PR.
 
-## آخر تحقق كامل — CI #190
-- [Run 45386219976 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976).
-- Commit المختبر: `a58ffbcbf302a97809de5b82b32e66ac28a7478d`.
-- جميع خطوات CI اكتملت بنجاح: Unit، Self-check، OCGCore Integration، Fuzz، CPU benchmark، Production build، Card manifest، Message matrix ورفع Artifact.
+## آخر تحقق كامل للكود — CI #195
+- [Run 45389205923 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45389205923).
+- Commit المختبر: `3be81139b41d5b80d5607d6006f0dc16966de0dd` (اختبارات Runtime لـ`CHAINED` و`HAND_RES`).
 - Unit: **834/834**.
-- Self-check: **60/60** مبارزة.
-- OCGCore Integration: **78/78**، صفر إخفاق. يتضمن اختبارين جديدين لعلامات نجاح Normal Summon.
-- Production build: نجاح. بقيت تحذيرات Vite الخاصة بـJSON import وchunks، وتحذيرات deprecation في بعض GitHub Actions؛ لم تمنع البناء.
+- Self-check: **60/60**.
+- OCGCore Integration: **78/78**.
+- Fuzz: **100/100** مبارزة مكتملة، 0 غير مكتملة.
+- Production build: نجاح؛ بقيت تحذيرات Vite الخاصة بـJSON import وchunks وتحذيرات deprecation لبعض GitHub Actions، ولم تمنع البناء.
 
-## Fuzz — تطابق الحالة والهوية
-- 100/100 مبارزة مكتملة، و0 غير مكتملة.
+## Fuzz — تطابق الحالة والهوية — CI #195
 - 70,729 لقطة ملعب.
 - 2,867,898 مقارنة بطاقة/موضع.
 - 7,112 فحص UID عبر انتقالات MOVE واضحة؛ 0 اختلاف.
@@ -29,18 +28,28 @@
 - 0 Fuzz Guard surrender.
 - 11,520 حدث سلسلة؛ 2,308 تفعيل روابط؛ 2,267 جلسة سلسلة بدأت؛ 2,259 أصدرت `CHAIN_END`.
 - الجلسات الثماني المتبقية انتهت جميعها بفوز نهائي من Core؛ 0 جلسات غير نهائية معلقة.
+- 71 لقطة LP سالبة رُصدت في المقياس التشخيصي؛ لم تُنتج إخفاقاً أو اختلاف حالة في بوابة Fuzz. لا تُفسر وحدها كعيب دون فحص سياق كل لقطة.
 
-## CPU benchmark — CI #190
-- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3198ms، p95=1.1203ms، p99=1.16ms.
-- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2762ms، p95=1.1194ms، p99=1.1615ms.
-- هذه مقارنة داخلية بين إعدادَي CPU الحاليين على أزواج Decks متوازنة في اللاعب الأول. Hard وNormal يشتركان في Heuristic من خطوة واحدة، وHard يزيل ضوضاء الحكم العشوائي في Normal؛ لا تثبت النتيجة بحثاً أعمق أو تفوقاً على Bots خارجية أو أداء Android.
+## CPU benchmark — CI #195
+- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3139ms، p95=1.0978ms، p99=1.1523ms.
+- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2700ms، p95=1.0971ms، p99=1.1452ms.
+- 50 زوجاً صالحاً، Hard بدأ أولاً في 50 وNormal في 50؛ 30 Hard sweep و20 split و0 Normal sweep.
+- هذه مقارنة داخلية بين إعدادَي CPU الحاليين؛ Hard وNormal يشتركان في Heuristic من خطوة واحدة. لا تثبت بحثاً أعمق أو تفوقاً على Bots خارجية أو أداء Android.
 
-## Card manifest وMatrix
+## Card manifest وMatrix — CI #195
 - Card manifest: **3,208** معرف بطاقة فريد.
-- OCGCore message matrix: **94** نوعاً؛ **17** تتطلب مراجعة Handler بعد إضافة معالجة صريحة لثلاث علامات نجاح الاستدعاء.
-- Artifact CI #190: [ID 14916276923](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976/artifacts/14916276923)، الحجم 282,060 bytes.
+- OCGCore message matrix: **94** نوعاً؛ **17** تتطلب مراجعة Handler.
+- Artifact: [14917267936](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45389205923/artifacts/14917267936)، الحجم 282,099 bytes.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
-- العدد 17 هو `review_required` في Matrix CI #190، وليس 17 Bug مثبتاً. تقرير `OCG_MESSAGE_AUDIT_AR.md` يصنفها حسب وجود Writer في مصدر Core المثبت أو كونها حالة API/Legacy.
+- `CHAINED` و`HAND_RES` لهما الآن Runtime assertions على Payload والترتيب؛ بقاؤهما ضمن 17 سببه أن Matrix الساكنة تقيس مراجع Adapter، لا تغطية الاختبار.
+- العدد 17 ليس 17 Bug مثبتاً.
+
+## إصدار Core الفعلي داخل WASM
+- Lockfile يثبت `ocgcore-wasm@0.1.6`.
+- Wrapper: `n1xx1/ocgcore-wasm` commit `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`.
+- Gitlink `cpp/ygo` داخل شجرة الحزمة: `edo9300/ygopro-core` commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef`.
+- المرجع السابق `1e3bcfd...` متقدم بخمسة Commits؛ المقارنة لم تظهر تغيير Writers الرسائل المدققة، وتم التحقق مباشرة من Writers في Gitlink المطابق للحزمة.
+- تفاصيل الرسائل والمواضع الدقيقة في `docs/OCG_MESSAGE_AUDIT_AR.md`.
 
 ## أدلة Runtime للمحرك
 1. `SORT_CHAIN`: رسالة Runtime فعلية عند تزامن تأثيري `EFFECT_ATTACK_COST`، مع اختيار ترتيب قانوني والتحقق من Marker التنفيذ.
@@ -63,8 +72,8 @@
 - اختبار Runtime يثبت حالتي الإبطال والنجاح، واختبار Projection يهيئ الحالة الجديدة. CI #190: 834/834 Unit و78/78 Integration.
 
 ## ما لا يزال مفتوحاً
-- تدقيق الـ17 رسالة في Matrix الحالية: 10 لها Writers في Core المثبت و7 لم يُعثر لها على Writer في الملفات المصدرية التي تمت مراجعتها؛ راجع جدول التصنيف وحدود الإثبات في `OCG_MESSAGE_AUDIT_AR.md`.
-- رسائل Writer التي تحتاج Runtime assertions إضافية أو قرار UI موثق: `CARD_SELECTED`, `CHAINED`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`، ورسائل Lua debug `AI_NAME/SHOW_HINT`. `DAMAGE_STEP_START` تظهر في اختبارات Damage Step لكن لا توجد حالة UI مستقلة لها حتى الآن.
+- تدقيق الـ17 رسالة في Matrix الحالية: 10 لها Writers في Core المعبأ و7 لم يُعثر لها على Writer؛ `CHAINED` و`HAND_RES` أُغلق Payload لهما في Runtime CI #195. راجع `OCG_MESSAGE_AUDIT_AR.md`.
+- رسائل Writer التي تحتاج Runtime assertions إضافية أو قرار UI موثق: `CARD_SELECTED`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`، ورسائل Lua debug `AI_NAME/SHOW_HINT`. `DAMAGE_STEP_START` مثبتة كـMarker توقيت في اختبارات Damage Step ولا تحتاج state مستقلاً حالياً.
 - `TAG_SWAP` موجود في Core لمسار Tag Duel، لكن Tag Duel غير مدعوم في واجهة اللعبة الحالية.
 - `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ علاقات Equip/Target الفعلية تتم مزامنتها من Query Snapshot. لا تضف handlers تخمينية.
 - `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
@@ -77,5 +86,5 @@
 - `docs/AUDIT_PHASE61_AR.md`
 - `docs/OCG_MESSAGE_AUDIT_AR.md`
 - `docs/ENGINE_QUALITY_ROADMAP_AR.md`
-- CI #190: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976
-- Artifact #190: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976/artifacts/14916276923
+- CI #195: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45389205923
+- Artifact #195: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45389205923/artifacts/14917267936
