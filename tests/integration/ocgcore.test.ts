@@ -45,7 +45,7 @@ async function runAxelVolcanicShellCostDecision(
   let shellHandBefore = 0;
   const promptTrace: { type: string; player: number; activates?: number[] }[] = [];
   const rejected: string[] = [];
-  const duel = new OcgDuel([humanDeck, axel.deck], ['You', 'Axel'], async (prompt, currentDuel) => {
+  const duel = new OcgDuel([humanDeck, controlledAxelDeck], ['You', 'Axel'], async (prompt, currentDuel) => {
     if (prompt.t === 'main') {
       if (!darkHoleActivated) {
         const darkHole = prompt.actions.find(action => action.a === 'act' && action.card.def.name === 'Dark Hole');
