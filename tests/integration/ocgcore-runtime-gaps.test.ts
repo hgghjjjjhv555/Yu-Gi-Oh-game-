@@ -2075,6 +2075,85 @@ test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque fac
   }
 });
 
+
+test('pinned original scripts order Marie mandatory before Sinister Serpent optional in the same Standby Phase', { timeout: 25000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const gracefulCharity = id('Graceful Charity');
+  const marie = id('Marie the Fallen One');
+  const sinisterSerpent = id('Sinister Serpent');
+  const marieCode = codeFor(marie);
+  const serpentCode = codeFor(sinisterSerpent);
+  const core = await createCore({ sync: true });
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      const charity = prompt.actions.find(action => action.a === 'act' && action.card.def.name === 'Graceful Charity');
+      if (charity) return charity;
+      if (sinisterChosen) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const serpent = prompt.actions.find(action => action.a === 'act' && action.card.def.name === 'Sinister Serpent');
+      if (serpent) { sinisterChosen = true; return serpent; }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const wanted = prompt.cards.filter(card => card.def.name === 'Marie the Fallen One'
+        || card.def.name === 'Sinister Serpent');
+      if (wanted.length === prompt.min && wanted.length === 2) {
+        discarded = wanted.map(card => card.def.name).sort();
+        return wanted;
+      }
+      return prompt.cards.slice(0, prompt.min);
+    }
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected original-script mixed Trigger prompt: ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  let sinisterChosen = false;
+  let discarded: string[] = [];
+  const trace = observe(duel);
+  try {
+    await duel.run(core, bundle, {
+      hand: [gracefulCharity, marie, sinisterSerpent],
+      monsters: [], opponentMonsters: [], traps: [], extra: [],
+    }, 0, {
+      seed: ['20261125', '31', '37', '41'],
+      exchange: async (_message, _local, answer) => answer(),
+    });
+
+    const triggerStart = trace.messages.findIndex(message => message.type === OcgMessageType.CHAINING
+      && message.code === marieCode);
+    const triggerMessages = trace.messages.slice(Math.max(0, triggerStart));
+    const triggerLinks = triggerMessages.filter(message => message.type === OcgMessageType.CHAINING
+      && (message.code === marieCode || message.code === serpentCode));
+    const solved = triggerMessages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    const standbyPrompt = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
+      && message.selects?.some((card: any) => card.code === serpentCode));
+
+    assert.deepEqual(discarded, ['Marie the Fallen One', 'Sinister Serpent'],
+      'Graceful Charity must put both original-script Trigger cards into the Graveyard');
+    assert.ok(triggerStart >= 0, 'the original mandatory Marie trigger must form a real chain link');
+    assert.ok(standbyPrompt, 'the raw Core SELECT_CHAIN must offer original optional Sinister Serpent');
+    assert.deepEqual(triggerLinks.map(message => message.code), [marieCode, serpentCode],
+      'SEGOC must place the mandatory Marie trigger before optional Sinister Serpent');
+    assert.deepEqual(triggerLinks.map(message => message.chain_size), [1, 2],
+      'both original-script effects must enter one two-link chain in mandatory/optional order');
+    assert.deepEqual(solved.map(message => message.chain_size), [2, 1],
+      'the mixed Trigger chain must resolve in reverse link order');
+    assert.ok(sinisterChosen, 'the human must choose the optional Sinister Serpent trigger');
+    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Marie the Fallen One'),
+      'Marie must remain in the Graveyard after its mandatory recovery effect');
+    assert.ok(duel.players[0].hand.some(card => card.def.name === 'Sinister Serpent'),
+      'Sinister Serpent must return to the hand after its optional effect resolves');
+    assert.equal(duel.players[0].lp, 8200, 'Marie must resolve its mandatory 200 LP recovery');
+    assert.deepEqual([], trace.answers.filter(answer => answer.response?.type === OcgResponseType.RETRY),
+      'OCGCore must accept the real-script mixed Trigger responses');
+  } finally {
+    duel.stop();
+  }
+});
+
 test('simultaneous triggers respect turn-player mandatory/opponent mandatory/optional ordering across both controllers', { timeout: 20000 }, async () => {
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
