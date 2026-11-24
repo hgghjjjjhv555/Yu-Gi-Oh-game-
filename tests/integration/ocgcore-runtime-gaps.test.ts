@@ -2076,7 +2076,7 @@ test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque fac
 });
 
 
-test('pinned original scripts order Marie mandatory before Sinister Serpent optional in the same Standby Phase', { timeout: 25000 }, async () => {
+test('pinned phase triggers resolve mandatory Marie before optional Sinister Serpent in one Standby Phase', { timeout: 25000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
@@ -2148,67 +2148,63 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
 
     const triggerStart = trace.messages.findIndex(message => message.type === OcgMessageType.CHAINING
       && message.code === marieCode);
-    const triggerMessages = trace.messages.slice(Math.max(0, triggerStart));
-    // Marie's original mandatory effect can trigger again in later Standby Phases.
-    // Bound the assertion to the first completed mixed chain, not the whole duel.
-    const firstChainEnd = triggerMessages.findIndex(message => message.type === OcgMessageType.CHAIN_SOLVED
-      && message.chain_size === 1);
-    const firstMixedChain = firstChainEnd >= 0 ? triggerMessages.slice(0, firstChainEnd + 1) : triggerMessages;
-    const triggerLinks = firstMixedChain.filter(message => message.type === OcgMessageType.CHAINING
-      && (message.code === marieCode || message.code === serpentCode));
-    const solved = firstMixedChain.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
-    const standbyPrompt = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
+    const marieChainEnd = trace.messages.findIndex((message, index) => index > triggerStart
+      && message.type === OcgMessageType.CHAIN_END);
+    const serpentStart = trace.messages.findIndex((message, index) => index > marieChainEnd
+      && message.type === OcgMessageType.CHAINING && message.code === serpentCode);
+    const serpentChainEnd = trace.messages.findIndex((message, index) => index > serpentStart
+      && message.type === OcgMessageType.CHAIN_END);
+
+    // The pinned Core handles Standby Phase effects through PhaseEvent, not PointEvent:
+    // it selects and resolves one phase trigger, then re-checks the phase for the next one.
+    // The mandatory and optional effects therefore resolve as consecutive one-link chains.
+    const standbyPromptIndex = trace.prompts.findIndex(message => message.type === OcgMessageType.SELECT_CHAIN
+      && message.selects?.some((card: any) => card.code === marieCode)
       && message.selects?.some((card: any) => card.code === serpentCode));
-
-    const chainPromptTrace = trace.prompts.flatMap((message, index) => {
-      if (message.type !== OcgMessageType.SELECT_CHAIN) return [];
-      const response = trace.answers[index]?.response as any;
-      const selected = response?.type === OcgResponseType.SELECT_CHAIN && response.index !== null
-        ? message.selects?.[response.index] : undefined;
-      return [{
-        promptIndex: index,
-        player: message.player,
-        forced: !!message.forced,
-        candidates: (message.selects ?? []).map((card: any) => ({
-          code: card.code, controller: card.controller, location: card.location, sequence: card.sequence,
-        })),
-        response: response ? { type: response.type, index: response.index ?? null } : null,
-        selectedCode: selected?.code ?? null,
-      }];
+    const standbyPrompt = standbyPromptIndex >= 0 ? trace.prompts[standbyPromptIndex] : undefined;
+    const standbyResponse = standbyPromptIndex >= 0 ? trace.answers[standbyPromptIndex]?.response as any : undefined;
+    const marieChain = trace.messages.slice(Math.max(0, triggerStart), marieChainEnd + 1);
+    const serpentChain = trace.messages.slice(Math.max(0, serpentStart), serpentChainEnd + 1);
+    const triggerDiagnostic = JSON.stringify({
+      marieChainEnd, serpentStart, serpentChainEnd,
+      standbyCandidates: standbyPrompt?.selects?.map((card: any) => card.code) ?? [],
+      standbyResponse: standbyResponse ? { type: standbyResponse.type, index: standbyResponse.index ?? null } : null,
+      triggerMessages: trace.messages.flatMap((message, index) => {
+        if (![OcgMessageType.CHAINING, OcgMessageType.CHAIN_SOLVED, OcgMessageType.CHAIN_END].includes(message.type)) return [];
+        return [{ index, type: OcgMessageType[message.type], code: message.code ?? null, chain_size: message.chain_size ?? null }];
+      }),
+      adapterTriggerEvents: triggerOrder.slice(0, 4),
     });
-    const chainMessageTrace = trace.messages.flatMap((message, index) => {
-      const type = OcgMessageType[message.type] ?? String(message.type);
-      if (!['NEW_TURN', 'NEW_PHASE', 'CHAINING', 'CHAINED', 'CHAIN_SOLVED', 'CHAIN_END'].includes(type)) return [];
-      return [{
-        messageIndex: index,
-        type,
-        player: message.player ?? null,
-        phase: message.phase ?? null,
-        code: message.code ?? null,
-        chain_size: message.chain_size ?? null,
-      }];
-    });
-    const mixedTriggerDiagnostic = JSON.stringify({
-      firstChainEnd,
-      timeline: trace.timeline,
-      chainPromptTrace,
-      chainMessageTrace,
-      adapterTriggerEvents: triggerOrder,
-    });
-
 
     assert.deepEqual(discarded, ['Marie the Fallen One', 'Sinister Serpent'],
       'Graceful Charity must put both original-script Trigger cards into the Graveyard');
     assert.ok(triggerStart >= 0, 'the original mandatory Marie trigger must form a real chain link');
-    assert.ok(standbyPrompt, 'the raw Core SELECT_CHAIN must offer original optional Sinister Serpent');
-    assert.deepEqual(triggerLinks.map(message => message.code), [marieCode, serpentCode],
-      'SEGOC must place the mandatory Marie trigger before optional Sinister Serpent; trace=' + mixedTriggerDiagnostic);
+    assert.ok(marieChainEnd > triggerStart, 'the mandatory Marie chain must finish before the optional phase trigger');
+    assert.ok(standbyPrompt, 'the raw Core SELECT_CHAIN must offer both original-script phase triggers together');
+    assert.deepEqual(standbyPrompt.selects.map((card: any) => card.code), [marieCode, serpentCode],
+      'the pinned Core must order the mandatory Marie candidate before optional Sinister Serpent');
+    assert.deepEqual(standbyResponse, { type: OcgResponseType.SELECT_CHAIN, index: 0 },
+      'the adapter must select the mandatory candidate while the Core marks this phase prompt forced');
+    assert.ok(serpentStart > marieChainEnd,
+      'the optional Sinister Serpent chain must start after the mandatory Marie chain ends; trace=' + triggerDiagnostic);
+    assert.equal(trace.messages.slice(marieChainEnd + 1, serpentStart)
+      .some(message => message.type === OcgMessageType.NEW_PHASE), false,
+    'Marie and Sinister Serpent must both resolve during the same Standby Phase');
+    assert.ok(serpentChainEnd > serpentStart, 'the optional Sinister Serpent chain must complete');
+    assert.deepEqual(marieChain.filter(message => message.type === OcgMessageType.CHAINING
+      && message.code === marieCode).map(message => message.chain_size), [1],
+    'Marie must resolve as the first one-link phase-trigger chain');
+    assert.deepEqual(serpentChain.filter(message => message.type === OcgMessageType.CHAINING
+      && message.code === serpentCode).map(message => message.chain_size), [1],
+    'Sinister Serpent must resolve in the following one-link phase-trigger chain');
+    assert.deepEqual(marieChain.filter(message => message.type === OcgMessageType.CHAIN_SOLVED)
+      .map(message => message.chain_size), [1], 'the mandatory Marie link must resolve before the optional chain begins');
+    assert.deepEqual(serpentChain.filter(message => message.type === OcgMessageType.CHAIN_SOLVED)
+      .map(message => message.chain_size), [1], 'the optional Sinister Serpent link must resolve in its own chain');
     assert.deepEqual(triggerOrder.slice(0, 2).map(item => item.card), ['Marie the Fallen One', 'Sinister Serpent'],
-      'the adapter must surface the mandatory trigger before the optional trigger');
-    assert.deepEqual(triggerOrder.slice(0, 2).map(item => item.link), [1, 2],
-      'the mandatory and optional effects must occupy links one and two of the same chain');
-    assert.deepEqual(solved.map(message => message.chain_size), [2, 1],
-      'the mixed Trigger chain must resolve in reverse link order');
+      'the adapter must surface the mandatory phase trigger before the optional phase trigger');
+    assert.deepEqual(triggerOrder.slice(0, 2).map(item => item.link), [1, 1],
+      'each phase trigger must occupy link one of its separately resolved chain');
     assert.ok(sinisterChosen, 'the human must choose the optional Sinister Serpent trigger');
     assert.ok(duel.players[0].gy.some(card => card.def.name === 'Marie the Fallen One'),
       'Marie must remain in the Graveyard after its mandatory recovery effect');
