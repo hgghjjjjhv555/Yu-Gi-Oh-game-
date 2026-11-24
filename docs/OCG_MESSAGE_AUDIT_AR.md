@@ -148,7 +148,7 @@
 | `REMOVE_CARDS` | `Duel.RemoveCards` يرسل مواقع البطاقات التي تُزال من المبارزة | **معالج في المرحلة 52:** تزال المواقع بترتيب sequence تنازلي، وتُمسح العلاقات وUIDs المؤقتة؛ اختبار Projection يغطي إزالة موقعين من اليد |
 | `CONFIRM_EXTRATOP` | `Duel.ConfirmExtratop` يرسل اللاعب المشاهد والبطاقات المكشوفة من Extra Deck | **معالج في المرحلة 53:** عرض خاص باللاعب المستهدف، مع إبقاء كشف Extra Deck خاصاً وعدم كشفه للخصم؛ اختبار Adapter اصطناعي لأن البطاقة المستعملة غير موجودة في الكتالوج الحالي |
 | `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED` | Markers بلا Payload بعد رسائل محاولة الاستدعاء | Adapter يستخدم رسائل `SUMMONING` لنوافذ الرد والرسوم، ويصالح الحالة عبر Snapshot؛ يلزم اختبار الاستدعاء الناجح والمُبطَل |
-| `MISSED_EFFECT` | يرسل موقع البطاقة ورقمها عندما يفوت توقيت تأثير Trigger | لا يوجد إشعار واضح للاعب؛ مرشح لإضافة سطر Duel Log بعد اختبار Lua حقيقي |
+| `MISSED_EFFECT` | يرسله `field::break_effect` للـTrigger غير الموسوم `EFFECT_FLAG_DELAY` عند كسر التوقيت؛ Payload يتضمن موقع البطاقة وPasscode | Adapter في `src/ocgcore/duel.ts` يسجل `{card} missed its timing.` فقط إذا كانت البطاقة للاعب المحلي أو مكشوفة أو في وضع spectator كامل؛ Runtime test حي مع `Duel.BreakEffect` وفحص عدم كشف بطاقة الخصم المخفية ما زالا مطلوبين |
 | `CUSTOM_MSG` | ثابت بروتوكولي؛ لم يُعثر على كاتب له في مصدر Core المثبت | يصنف غير مستخدم في هذا الإصدار إلى أن يظهر دليل Runtime مخالف |
 
 **مرجع المصدر:** Project Ignis OCGCore commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef`، مع Parser الرسائل في `ocgcore-wasm`. يجب إعادة تثبيت هذا المرجع عند ترقية الحزمة.
@@ -176,7 +176,7 @@
 
 1. بناء اختبار OCGCore حقيقي لـ`CONFIRM_EXTRATOP` متى توفرت بطاقة/صيغة ضمن الكتالوج تستخدمه، أو اختبار Parser/Adapter موثق مع بيان عدم توفر السيناريو الحي.
 2. اختبار `REMOVE_CARDS` مع عدة مواقع في Piles وحقول مختلفة، وإثبات سلامة UIDs والعلاقات بعد Snapshot.
-3. إضافة تغذية راجعة لـ`MISSED_EFFECT` مع الحفاظ على دقة توقيت Trigger.
+3. التحقق Runtime من `MISSED_EFFECT`؛ فرع Duel Log موجود بالفعل في `src/ocgcore/duel.ts` مع حارس خصوصية، لكن يلزم اختبار Lua/WASM حي لتأكيد Payload والتوقيت وعدم كشف بطاقة الخصم المخفية.
 4. اختبار Damage Step وChain markers مع رسائل فعلية وترتيبها.
 5. توثيق رسائل العلاقات والرسائل المحجوزة التي لا يرسلها Core المثبت.
 6. عدم إضافة معالج UI لرسالة قبل إثبات أن المحرك يرسلها وأن لها أثراً مطلوباً.

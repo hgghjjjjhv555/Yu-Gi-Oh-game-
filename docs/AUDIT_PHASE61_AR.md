@@ -899,3 +899,62 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 **الحكم:** أصبح لدينا Runtime proof لرد Quick Effect ثانٍ من المتحكم المقابل داخل السلسلة المتقاطعة، مع كلفة مستقلة وإبطال تفعيل Quick Effect الأول. لا يثبت ذلك وحده كل أشكال تعدد Quick Effects أو كل cost prompts.
 
 **الخطوة التالية:** مزج Optional Trigger مع Mandatory Trigger لدى كلا المتحكمين، والتحقق من SEGOC وترتيب نوافذ الاختيار والـPass والروابط الناتجة، دون إعادة سيناريوهات Mandatory-only المثبتة في CI #253 أو Quick-response scenario في CI #259.
+
+
+---
+
+## متابعة المرحلة 61 — Quick Effect يرد على Optional Trigger — CI #265
+
+**Commit:** `5285a32031c2f47f55af25fb8377fef2010080a5`  
+**CI #265:** [45419798576 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45419798576)  
+**Artifact:** [14932864324](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45419798576/artifacts/14932864324) — 282,101 bytes.
+
+### السيناريو
+
+اختبار Lua fixtures على OCGCore/WASM الحقيقي:
+- P1 يفعّل Dark Hole؛ تُنشأ سلسلة Trigger مستقلة بعد حل Spell.
+- P0 يختار Sangan وWitch كـMandatory Triggers.
+- P1 يختار UFO Turtle كـOptional Trigger، ثم P0 يختار Mystic Tomato كـOptional Trigger.
+- Battle Ox لدى P1 يرد بـQuick Effect على Mystic Tomato، يدفع 500 LP، ويبطل تفعيل الرابط الاختياري الرابع.
+- Battle Ox محمي من Dark Hole لأغراض الاختبار؛ هذا Script fixture وليس ادعاءً عن نص البطاقة المطبوعة.
+
+### ما يثبته الاختبار
+
+- ترتيب الروابط: `Dark Hole → Sangan → Witch of the Black Forest → UFO Turtle → Mystic Tomato → Battle Ox`.
+- `triggering_controller=[1,0,0,1,0,1]`.
+- ترتيب نوافذ الاختيار: `P0 mandatory → P1 optional → P0 optional`، بعد غياب Mandatory لـP1.
+- `CHAIN_NEGATED=[4]`؛ Mystic Tomato وحده لا يحل. Sangan وWitch وUFO Turtle تصدر Hints الحل.
+- Battle Ox يدفع 500 LP مرة واحدة، وكل رد مقبول دون RETRY.
+- Query snapshots عند كل حد `advance()` تثبت أن Triggers الأربعة توجد في MZONE أو Graveyard مرة واحدة فقط، وأن Battle Ox يبقى في MZONE.
+
+### بوابات CI #265
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 91/91 |
+| Fuzz | 100/100 مبارزة مكتملة؛ 0 غير مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| Chain link activations | 2,308 |
+| Chain sessions started / ended | 2,267 / 2,259 |
+| CPU benchmark pairs | 50/50 صالحة |
+| Production build | نجاح |
+| Card manifest / Message matrix | 3,208 بطاقة؛ 94 نوع رسالة / 17 review_required |
+
+الجلسات الثماني التي لم تصدر `CHAIN_END` انتهت جميعها بفوز نهائي من Core؛ لا توجد جلسات غير نهائية معلقة. 71 لقطة LP سالبة بقيت ضمن القياس التشخيصي دون mismatch؛ لا تصنف وحدها كخلل.
+
+### سجل إصلاح الاختبار قبل النجاح
+
+- CI #262 كشف أن Lua fixtures كانت تستخدم literal `\\n` بدلاً من فواصل أسطر فعلية؛ صُحح بناء السكربتات.
+- CI #263 كشف خطأ في السيناريو: Raigeki لا يدمّر وحوش اللاعب الذي فعّله، لذلك لم يكن UFO Turtle سيتلقى EVENT_TO_GRAVE. استُبدل بـDark Hole حتى يتلقى وحوش الطرفين الحدث.
+- لم يتطلب أي من الفشلين تغييراً في Core أو تخفيف Assertions؛ CI #265 اجتاز جميع البوابات.
+
+**الحكم:** أصبحت لدينا تغطية Runtime لترتيب Mandatory/Optional SEGOC عبر الطرفين (CI #223)، ولرد Quick Effect على Optional Trigger للخصم بكلفة مستقلة وإبطال رابط محدد (CI #265). لا يثبت هذا جميع permutations أو كل أنواع كلفة/نافذة Quick Effect.
+
+**الخطوة التالية:** اختبار `MISSED_EFFECT` من Lua/WASM الحقيقي. مصدر Core يرسلها من `field::break_effect` عند إسقاط Trigger بلا `EFFECT_FLAG_DELAY`؛ وAdapter لديه بالفعل Duel Log مع حارس خصوصية. المطلوب إثبات الرسالة والتوقيت وبقاء Trigger المؤجل، وعدم كشف اسم بطاقة الخصم المخفية.

@@ -5,23 +5,23 @@
 ## المستودع والفرع
 - المستودع: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-
 - فرع العمل: `audit/engine-quality-roadmap-20261123`
-- آخر Commit كود اجتاز CI الكامل: `03aa85669bc27f471b2b3bb994d740819ab0eb37` عبر CI #259.
-- CI #259 يثبت اختبار Quick Effect ثانٍ من المتحكم المقابل يرد على Quick Effect أول بكلفة مستقلة وإبطال تفعيل محدد.
-- بعد Commit الكود هذا، لم تتغير ملفات الكود؛ تحديثات التوثيق الحالية توثق نتيجة CI #259.
+- آخر Commit كود اجتاز CI الكامل: `5285a32031c2f47f55af25fb8377fef2010080a5` عبر CI #265.
+- CI #259 يثبت Quick Effect ثانياً من المتحكم المقابل بكلفة مستقلة؛ CI #265 يثبت Quick Effect يرد على Trigger اختياري من الخصم بعد اكتمال SEGOC.
+- Commit `5285a32` يضيف اختباراً تكاملياً فقط؛ لا يتضمن تغييراً في Core. تحديثات التوثيق الحالية تسجل نتيجة CI #265.
 - PR #2 مفتوح بوضع Draft وغير مدمج إلى `main`.
 - لم تُجرَ أي تغييرات على `main` ولم يُدمج PR.
 
-## آخر تحقق كامل للكود — CI #259
-- [Run 45417266833 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45417266833).
-- Commit المختبر: `03aa85669bc27f471b2b3bb994d740819ab0eb37` (Quick Effect ثانٍ من المتحكم المقابل يرد على Quick Effect الأول بكلفة مستقلة).
-- CI #259: Unit 834/834؛ Self-check 60/60؛ OCGCore Integration **90/90**؛ Fuzz 100/100؛ Production build وManifest وMatrix نجحت.
+## آخر تحقق كامل للكود — CI #265
+- [Run 45419798576 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45419798576).
+- Commit المختبر: `5285a32031c2f47f55af25fb8377fef2010080a5` (Optional Trigger من كل متحكم، ثم Quick Effect يرد على Optional Trigger الخصم ويدفع 500 LP لإبطال link 4).
+- CI #265: Unit 834/834؛ Self-check 60/60؛ OCGCore Integration **91/91**؛ Fuzz 100/100؛ Production build وManifest وMatrix نجحت.
 - Unit: **834/834**.
 - Self-check: **60/60**.
-- OCGCore Integration: **90/90**.
+- OCGCore Integration: **91/91**.
 - Fuzz: **100/100** مبارزة مكتملة، 0 غير مكتملة.
 - Production build: نجاح؛ بقي تحذير Vite بشأن JSON import دون import attributes وتحذيرات حجم chunks، ولم تمنع البناء.
 
-## Fuzz — تطابق الحالة والهوية — CI #259
+## Fuzz — تطابق الحالة والهوية — CI #265
 - 70,729 لقطة ملعب.
 - 2,867,898 مقارنة بطاقة/موضع.
 - 7,112 فحص UID عبر انتقالات MOVE واضحة؛ 0 اختلاف.
@@ -32,18 +32,18 @@
 - الجلسات الثماني المتبقية انتهت جميعها بفوز نهائي من Core؛ 0 جلسات غير نهائية معلقة.
 - 71 لقطة LP سالبة رُصدت في المقياس التشخيصي؛ لم تُنتج إخفاقاً أو اختلاف حالة في بوابة Fuzz. لا تُفسر وحدها كعيب دون فحص سياق كل لقطة.
 
-## CPU benchmark — CI #259
-- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3205ms، p95=1.1113ms، p99=1.1436ms.
-- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2767ms، p95=1.1112ms، p99=1.1404ms.
+## CPU benchmark — CI #265
+- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3309ms، p50=0.0269ms، p95=1.1299ms، p99=1.1715ms.
+- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2861ms، p50=0.0257ms، p95=1.1293ms، p99=1.1682ms.
 - 50 زوجاً صالحاً، Hard بدأ أولاً في 50 وNormal في 50؛ 30 Hard sweep و20 split و0 Normal sweep.
 - هذه مقارنة داخلية بين إعدادَي CPU الحاليين؛ Hard وNormal يشتركان في Heuristic من خطوة واحدة. لا تثبت بحثاً أعمق أو تفوقاً على Bots خارجية أو أداء Android.
 
-## Card manifest وMatrix — CI #259
+## Card manifest وMatrix — CI #265
 - Card manifest: **3,208** معرف بطاقة فريد.
 - OCGCore message matrix: **94** نوعاً؛ **17** تتطلب مراجعة Handler.
-- Artifact: [14931189806](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45417266833/artifacts/14931189806)، الحجم 282,128 bytes.
+- Artifact: [14932864324](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45419798576/artifacts/14932864324)، الحجم 282,101 bytes.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
-`CHAINED` و`HAND_RES` لهما Runtime assertions على Payload والترتيب من CI #195. مسارا `CARD_SELECTED` (Lua وAttack Processor) مثبتان في CI #203 و#237. `RANDOM_SELECTED` يثبت recipient وموقع Set دون Passcode في CI #209؛ و`PLAYER_HINT` مثبت في CI #225؛ و`MATCH_KILL` في CI #232. CI #239 يثبت عكس أولوية SEGOC؛ CI #241 يثبت Quick Effect ضد Trigger واحد؛ CI #246 يثبت Quick Effect ينتقي رابطاً محدداً من عدة Trigger links للاعب واحد؛ وCI #251 يثبت Triggerين من متحكمين مختلفين في السلسلة نفسها، مع إبطال Trigger الخصم فقط. CI #256 يضيف Quick Effect بكلفة مركبة Discard ثم PAY_LPCOST=1000؛ CI #259 يضيف Quick Effect ثانياً من المتحكم المقابل يرد على Battle Ox، ويدفع 500 LP، ويبطل تفعيل Battle Ox فقط. Matrix تبقى 17 لأن الفحص الساكن يقيس مراجع Adapter لا تغطية السلوك.
+`CHAINED` و`HAND_RES` لهما Runtime assertions على Payload والترتيب من CI #195. مسارا `CARD_SELECTED` (Lua وAttack Processor) مثبتان في CI #203 و#237. `RANDOM_SELECTED` يثبت recipient وموقع Set دون Passcode في CI #209؛ و`PLAYER_HINT` مثبت في CI #225؛ و`MATCH_KILL` في CI #232. CI #239 يثبت عكس أولوية SEGOC؛ CI #241 يثبت Quick Effect ضد Trigger واحد؛ CI #246 يثبت Quick Effect ينتقي رابطاً محدداً من عدة Trigger links للاعب واحد؛ وCI #251 يثبت Triggerين من متحكمين مختلفين في السلسلة نفسها، مع إبطال Trigger الخصم فقط. CI #256 يضيف Quick Effect بكلفة مركبة Discard ثم PAY_LPCOST=1000؛ CI #259 يضيف Quick Effect ثانياً من المتحكم المقابل يرد على Battle Ox ويدفع 500 LP؛ CI #265 يثبت Quick Effect يرد على Mystic Tomato optional Trigger بعد ترتيب SEGOC، ويدفع 500 LP ويبطل link 4 فقط. Matrix تبقى 17 لأن الفحص الساكن يقيس مراجع Adapter لا تغطية السلوك.
 - العدد 17 ليس 17 Bug مثبتاً.
 
 ## إصدار Core الفعلي داخل WASM
@@ -74,6 +74,7 @@
 18. مجموعتا Mandatory Triggers من متحكمين مختلفين: CI #253 يثبت `Dark Hole → Witch → UFO Turtle → Shining Angel → Sangan → Battle Ox`؛ ترتيب Prompt المجموعتين P1 ثم P0، والاختيار Witch ثم Shining Angel، ثم auto-chain للباقي. `triggering_controller=[1,1,1,0,0,1]`، `CHAIN_NEGATED=[4]` على Sangan، كلفة 1000 LP.
 19. كلفة Quick Effect مركبة: CI #256 يثبت Prompt Discard للاعب 1، وانتقال Blue-Eyes إلى مقبرة P1 ككلفة، ثم دفع 1000 LP، ثم إبطال Trigger Sangan link 4 فقط؛ ترتيب MOVE قبل PAY_LPCOST وقبول جميع الردود دون RETRY.
 20. Quick Effect ثانٍ عابر للاعبين: CI #259 يثبت Kuriboh لدى P0 يرد على Quick Effect Battle Ox لدى P1 بكلفة 500 LP ويبطل تفعيله وحده؛ Battle Ox دفع 1000 LP، وتستمر Trigger effects الأخرى بالحل. Integration 90/90.
+21. Quick Effect ضد Optional Trigger: CI #265 يثبت `Dark Hole → Sangan → Witch → UFO Turtle → Mystic Tomato → Battle Ox`؛ ترتيب الفئات Mandatory opponent ثم Optional turn player ثم Optional opponent. Battle Ox يدفع 500 LP ويبطل Mystic Tomato link 4 فقط؛ Sangan وWitch وUFO Turtle تحل. Integration 91/91.
 
 ## إصلاح علامات Summon في Adapter
 - مصدر Core المطابق لحزمة WASM: `edo9300/ygopro-core` commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef` (ضمن `ocgcore-wasm@0.1.6`).
