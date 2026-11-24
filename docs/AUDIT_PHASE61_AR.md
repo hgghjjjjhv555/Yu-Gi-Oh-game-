@@ -319,3 +319,53 @@ CI #193 فشل في اختبارين بسبب assertions:
 - الاستمرار في Trigger permutations والسلاسل المتقاطعة، ثم سيناريو `MISSED_EFFECT` حيّ.
 
 **الحكم:** CI #195 يثبت أن assertions الجديدة متوافقة مع دلالات Core الفعلية. تم إغلاق فحص Payload لـ`CHAINED` و`HAND_RES`، كما تم تثبيت مرجع Core المطابق لحزمة WASM. لا تزال قائمة Matrix الساكنة 17 نوعاً للمراجعة؛ هذا العدد ليس عدد Bugs.
+
+
+---
+
+## متابعة المرحلة 61 — CARD_SELECTED من Lua Runtime والتحقق من خصوصية البطاقة المخفية
+
+**Commit الاختبار:** 771c0b1a5640c4887019fbd494be994dd0a03c52  
+**CI #203:** [45391384635 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45391384635)  
+**Artifact:** [14919196327](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45391384635/artifacts/14919196327) — 282,078 bytes.
+
+### بوابات CI #203
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 79/79 |
+| Fuzz | 100/100 مبارزة مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| Field state mismatches | 0 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| Fuzz Guard surrender | 0 |
+| CPU benchmark | Hard 80 wins / Normal 20 wins |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+### السيناريو المثبت
+
+أضيف اختبار Runtime جديد يبدّل سكربت Battle Ox داخل Fixture Lua ليضيف Ignition Effect يستدعي:
+
+- Duel.GetFieldCard للحصول على بطاقة Set لدى الخصم.
+- Group.FromCards لتجميع بطاقة Battle Ox المكشوفة مع بطاقة Spell/Trap المقلوبة.
+- Duel.HintSelection لإجبار Core الحقيقي على إصدار CARD_SELECTED.
+
+يثبت الاختبار أن:
+1. Core/WASM أصدر رسالة CARD_SELECTED فعلية واحدة من استدعاء Lua.
+2. Parser أعاد موقعَي البطاقتين: MZONE للاعب 0 وSZONE للاعب 1، مع الموضع المقلوب للبطاقة المخفية.
+3. Payload لا يحتوي code أو Passcode؛ لذلك لا يكشف هوية البطاقة Set.
+4. الرسالة ظهرت أثناء حل رابط السلسلة، بعد CHAINED وقبل CHAIN_SOLVED.
+5. لم يرفض Core أي رد.
+
+### حدود الإثبات
+
+للرسالة Writer آخر في processor.cpp:2031 عند اختيار هدف الهجوم، حيث يرسل موقع المهاجم قبل Prompt اختيار هدف من اللاعب المدافع. هذا المسار لم يُختبر بعد؛ لذلك لا نصنف كل استخدامات CARD_SELECTED مكتملة. كذلك لا نضيف Adapter state handler لمجرد وجود Marker؛ نحتاج أولاً تحديد أثر العرض المطلوب.
+
+**الحكم:** فحص Payload والخصوصية لمسار Lua Duel.HintSelection مثبت في Runtime تحت CI #203. يبقى مسار Processor/Patrician واختيار هدف الهجوم مفتوحاً، وكذلك PLAYER_HINT وRANDOM_SELECTED وMATCH_KILL.
