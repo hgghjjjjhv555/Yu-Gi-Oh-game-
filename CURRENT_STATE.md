@@ -5,21 +5,21 @@
 ## المستودع والفرع
 - المستودع: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-
 - فرع العمل: `audit/engine-quality-roadmap-20261123`
-- آخر Commit كود اجتاز CI الكامل: `1c5905d30727cb13280b3dfab6e949071ca4b96e` عبر CI #237.
+- آخر Commit كود اجتاز CI الكامل: `31cb29ddb9e008e69c514feb1bbad0c471ca5adb` عبر CI #241.
 - بعد Commit الكود هذا، التحديثات التالية توثيقية فقط؛ لم تتغير ملفات الكود.
 - PR #2 مفتوح بوضع Draft وغير مدمج إلى `main`.
 - لم تُجرَ أي تغييرات على `main` ولم يُدمج PR.
 
-## آخر تحقق كامل للكود — CI #237
-- [Run 45399486148 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148).
-- Commit المختبر: `1c5905d30727cb13280b3dfab6e949071ca4b96e` (اختبار Runtime لمسار `CARD_SELECTED` في Attack Processor).
+## آخر تحقق كامل للكود — CI #241
+- [Run 45402319458 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458).
+- Commit المختبر: `31cb29ddb9e008e69c514feb1bbad0c471ca5adb` (SEGOC مع اللاعب الثاني صاحب الدور، وQuick Effect يرد على Trigger Effect بكلفة LP وإبطال التفعيل).
 - Unit: **834/834**.
 - Self-check: **60/60**.
-- OCGCore Integration: **84/84**.
+- OCGCore Integration: **86/86**.
 - Fuzz: **100/100** مبارزة مكتملة، 0 غير مكتملة.
 - Production build: نجاح؛ بقي تحذير Vite بشأن JSON import دون import attributes وتحذيرات حجم chunks، ولم تمنع البناء.
 
-## Fuzz — تطابق الحالة والهوية — CI #232
+## Fuzz — تطابق الحالة والهوية — CI #241
 - 70,729 لقطة ملعب.
 - 2,867,898 مقارنة بطاقة/موضع.
 - 7,112 فحص UID عبر انتقالات MOVE واضحة؛ 0 اختلاف.
@@ -30,18 +30,18 @@
 - الجلسات الثماني المتبقية انتهت جميعها بفوز نهائي من Core؛ 0 جلسات غير نهائية معلقة.
 - 71 لقطة LP سالبة رُصدت في المقياس التشخيصي؛ لم تُنتج إخفاقاً أو اختلاف حالة في بوابة Fuzz. لا تُفسر وحدها كعيب دون فحص سياق كل لقطة.
 
-## CPU benchmark — CI #232
-- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3393ms، p95=1.1503ms، p99=1.2084ms.
-- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2950ms، p95=1.1491ms، p99=1.2036ms.
+## CPU benchmark — CI #241
+- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3337ms، p95=1.1378ms، p99=1.1920ms.
+- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2889ms، p95=1.1368ms، p99=1.1897ms.
 - 50 زوجاً صالحاً، Hard بدأ أولاً في 50 وNormal في 50؛ 30 Hard sweep و20 split و0 Normal sweep.
 - هذه مقارنة داخلية بين إعدادَي CPU الحاليين؛ Hard وNormal يشتركان في Heuristic من خطوة واحدة. لا تثبت بحثاً أعمق أو تفوقاً على Bots خارجية أو أداء Android.
 
-## Card manifest وMatrix — CI #232
+## Card manifest وMatrix — CI #241
 - Card manifest: **3,208** معرف بطاقة فريد.
 - OCGCore message matrix: **94** نوعاً؛ **17** تتطلب مراجعة Handler.
-- Artifact: [14921073463](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45397373589/artifacts/14921073463)، الحجم 282,129 bytes.
+- Artifact: [14924656732](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458/artifacts/14924656732)، الحجم 282,121 bytes.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
-- `CHAINED` و`HAND_RES` لهما Runtime assertions على Payload والترتيب من CI #195. `CARD_SELECTED` له اختبار Lua Runtime لمسار `Duel.HintSelection` مع التحقق من عدم كشف Passcodes؛ مسار Processor لا يزال مفتوحاً. `RANDOM_SELECTED` له اختبار Runtime يثبت recipient field وموقع Set العشوائي دون Passcode. `PLAYER_HINT` له اختبار Runtime يثبت ADD/REMOVE للاعبين ووصف 64-bit من CI #225، و`MATCH_KILL` مثبت في CI #232 عند الضرر المباشر القاتل. بقاؤها ضمن 17 سببه أن Matrix الساكنة تقيس مراجع Adapter، لا تغطية الاختبار.
+`CHAINED` و`HAND_RES` لهما Runtime assertions على Payload والترتيب من CI #195. مسارا `CARD_SELECTED` (Lua وAttack Processor) مثبتان في CI #203 و#237. `RANDOM_SELECTED` يثبت recipient وموقع Set دون Passcode في CI #209؛ و`PLAYER_HINT` مثبت في CI #225؛ و`MATCH_KILL` في CI #232. CI #239 يثبت ترتيب SEGOC عندما يكون اللاعب 1 هو turn-player، وCI #241 يثبت Quick Effect بكلفة LP يرد على Trigger Effect ويبطل تفعيله. بقاؤها ضمن 17 سببه أن Matrix الساكنة تقيس مراجع Adapter، لا التغطية السلوكية.
 - العدد 17 ليس 17 Bug مثبتاً.
 
 ## إصدار Core الفعلي داخل WASM
@@ -82,7 +82,7 @@
 - `TAG_SWAP` موجود في Core لمسار Tag Duel، لكن Tag Duel غير مدعوم في واجهة اللعبة الحالية.
 - `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ علاقات Equip/Target الفعلية تتم مزامنتها من Query Snapshot. لا تضف handlers تخمينية.
 - `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
-- توسيع SEGOC بحالة يبدأ فيها اللاعب الثاني، ثم اختبار متقاطع يجمع Trigger Effects مع Quick Effect وكلفة/إبطال أثناء السلسلة، دون تكرار تغطية CI #223 أو السلسلة الخماسية القائمة.
+- اختُبر عكس SEGOC مع اللاعب 1 في CI #239، واختُبر تداخل Trigger + Quick Effect بكلفة 1000 LP وإبطال التفعيل في CI #241. المتبقي: توسيع عدد Trigger links المتزامنة، واختبار هدف يغادر/يتغير قبل حل Quick Effect، ثم مصالحة Snapshot/UID بعد كل انتقال دون إعادة حالات CI #223 أو #241.
 - `MISSED_EFFECT` ما زال يحتاج سيناريو بطاقة/توقيت Runtime صريحاً. لا تخلط وجود Prompt في Parser مع إثباته حياً.
 - لا يوجد اختبار Android فعلي موثق، ولا APK نهائي أو Offline package. يظل ذلك مؤجلاً حتى استقرار المحرك والموارد وقياس WebView على جهاز حقيقي.
 - الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.
@@ -91,6 +91,7 @@
 - `docs/AUDIT_PHASE61_AR.md`
 - `docs/OCG_MESSAGE_AUDIT_AR.md`
 - `docs/ENGINE_QUALITY_ROADMAP_AR.md`
-- CI #237: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148
-- Artifact #237: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148/artifacts/14923136569
-- CI #232: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45397373589 (آخر تحقق سابق قبل إضافة اختبار CARD_SELECTED).
+- CI #241: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458
+- Artifact #241: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458/artifacts/14924656732
+- CI #239: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45401116422
+- CI #237: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148 (CARD_SELECTED Processor proof).

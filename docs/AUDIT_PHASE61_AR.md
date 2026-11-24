@@ -605,3 +605,59 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 6. الرسالة لا تغير حالة الملعب؛ لذلك لا يضيف الاختبار Adapter state أو Snapshot mutation. التمييز البصري المؤقت خيار UI منفصل ولم يُنفذ هنا.
 
 **الحكم:** اكتمل إثبات مساري `CARD_SELECTED`: Lua `Duel.HintSelection` في CI #203، ومسار Attack Processor في CI #237. يُصنف كإشارة Runtime عابرة location-only؛ لا يوجد دليل على خلل دائم في Projection أو UID. تبقى أي إضافة لوميض/تمييز مؤقت قرار واجهة، لا إصلاحاً لحالة المحرك.
+
+---
+
+## متابعة المرحلة 61 — توسيع SEGOC والتداخل مع Quick Effect
+
+### CI #239 — اللاعب الثاني هو turn-player
+
+**Commit:** `43feff85416ccb0c1ba443d698dae6462fb79438`  
+**CI:** [45401116422 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45401116422)  
+**Integration:** 85/85، 0 فشل. **Artifact:** 14924600418.
+
+- يبدأ P0 ثم ينهي الدور؛ P1 يتلقى `NEW_TURN` ويستخدم Dark Hole لتفعيل ثمانية Triggers متزامنة من اللاعبين.
+- يثبت الاختبار أن ترتيب الفئات انعكس إلى P1 mandatory ثم P0 mandatory ثم P1 optional ثم P0 optional.
+- `triggering_controller` للروابط الثمانية: `[1,1,0,0,1,1,0,0]`؛ وتطابق CHAINING/CHAINED/CHAIN_SOLVED محفوظة.
+- هذا اختبار عكسي مكمل لثمانية Triggers في CI #223، لا إعادة له.
+
+### CI #241 — Quick Effect بكلفة LP يبطل Trigger Effect
+
+**Commit:** `31cb29ddb9e008e69c514feb1bbad0c471ca5adb`  
+**CI:** [45402319458 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458)  
+**Artifact:** [14924656732](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458/artifacts/14924656732) — 282,121 bytes.
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 86/86 |
+| Fuzz | 100/100 مبارزة مكتملة؛ 0 غير مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| CPU benchmark | 50/50 أزواج صالحة؛ Hard 80-20، Normal 20-80 |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+#### مسار Runtime
+
+1. P0 ينهي الدور؛ P1 يفعّل Raigeki.
+2. Sangan لدى P0 ينتقل إلى المقبرة ويصدر Trigger Effect.
+3. Battle Ox لدى P1 يفعّل Quick Effect رداً على Trigger.
+4. Quick Effect يدفع 1000 LP ثم ينفذ `Duel.NegateActivation(ev)`.
+5. Core يقبل الردود ويصدر `CHAIN_NEGATED` لرابط Sangan؛ عملية Trigger لا ترسل Hint الفريد الذي كان سيصدر عند حلها.
+
+#### Assertions وحدود الإثبات
+
+- ترتيب الروابط: `Raigeki → Sangan → Battle Ox`، و`triggering_controller=[1,0,1]`.
+- CHAINED aligns with CHAINING؛ حل الروابط `[1,2,1]` عبر سلسلتين؛ `CHAIN_NEGATED` للرابط ذي `chain_size=1` داخل سلسلة Trigger.
+- `PAY_LPCOST`: player 1 دفع 1000 LP؛ Sangan في Graveyard وBattle Ox يبقى في MZONE؛ لا Retry.
+- يستخدم الاختبار Lua fixtures لآثاري Sangan وBattle Ox. يثبت تفاعل Core الحقيقي وChain/Costs/Negation، لكنه لا يدعي التحقق من النص الإنتاجي لتأثير بطاقة بعينها.
+- فشل CI #240 السابق كان Assertion في Harness افترض أن Quick Effect لن يظهر مرة أخرى في نافذة اختيار اختيارية لاحقة. CI #241 يمرر النوافذ الاختيارية التالية، مع Assertion أن رابط Quick Effect قُبل مرة واحدة بالضبط؛ لم تُخفف Assertions.
+
+**النتيجة:** أصبحت صورة SEGOC المعكوسة والتداخل الأساسي بين Trigger وQuick Effect بكلفة وإبطال مثبتة Runtime. الأولوية التالية هي تعدد Trigger links في السلسلة الثانية، وتغيير/إزالة الهدف بين الاختيار والحل، وفحص Projection/UID بعد كل انتقال، دون إعادة اختبارات CI #223 أو #239 أو #241.

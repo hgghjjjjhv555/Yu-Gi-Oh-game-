@@ -1,6 +1,6 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — بعد CI #237 الناجح على Commit `1c5905d30727cb13280b3dfab6e949071ca4b96e`.
+آخر تحديث: 2026-11-24 — بعد CI #241 الناجح على Commit `31cb29ddb9e008e69c514feb1bbad0c471ca5adb`.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
@@ -16,10 +16,12 @@
 - `HAND_RES`: اختبار Transmission Gear/RPS يثبت نتائج الجولات المتكررة، tuple اللاعبين، ومجال القيم 1–3 في Runtime.
 - إصدار Core الفعلي داخل WASM مثبت: `ocgcore-wasm@0.1.6` → Wrapper commit `21c26abd...` → Gitlink Core `baa3881d...`؛ لا تستخدم Core HEAD المتحرك بدلاً منه.
 - `CARD_SELECTED`: كلا المسارين مثبتان Runtime؛ Lua `Duel.HintSelection` في CI #203، وAttack Processor/Patrician في CI #237. الرسالة location-only ولا تغير حالة الملعب؛ لا تضف state handler تخمينياً. يمكن بحث temporary highlight كقرار UI مستقل.
+- SEGOC: ترتيب الفئات الأربع مثبت عندما يكون P0 صاحب الدور (CI #223) وعندما يكون P1 صاحب الدور (CI #239)، مع انعكاس ترتيب turn-player/opponent.
+- Cross-chain: CI #241 يثبت Raigeki → Sangan Trigger → Battle Ox Quick Effect، مع كلفة 1000 LP، `CHAIN_NEGATED` للرابط الأول من Trigger Chain، وغياب تنفيذ عملية Trigger بعد إبطال تفعيلها؛ Integration 86/86.
 - `RANDOM_SELECTED`: CI #209 يثبت recipient field وموضع Set العشوائي في Runtime، دون Passcode. لا يوجد UI handler؛ أي عرض مستقبلي يجب أن يحترم player recipient.
 
 ## الأولوية 1 — تثبيت تصنيف 17 رسالة Matrix الحالية
-Matrix CI #237: 94 نوعاً إجمالاً، و17 `review_required` (فحص ساكن لمراجع Adapter، وليس عدد Bugs):
+Matrix CI #241: 94 نوعاً إجمالاً، و17 `review_required` (فحص ساكن لمراجع Adapter، وليس عدد Bugs). جميع الأنواع السبعة عشر لها تصنيف مصدر/Runtime في `OCG_MESSAGE_AUDIT_AR.md`؛ لا يوجد بينها Bug Adapter مثبت حتى الآن:
 `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 
 1. اعتمد Gitlink Core المعبأ `baa3881d0bae48e9994f915f5c931be53c1ba8ef` كمرجع أساسي، وراجع جدول `OCG_MESSAGE_AUDIT_AR.md`؛ لا تستخدم `master` أو Commit أحدث دون مقارنة.
@@ -32,9 +34,10 @@ Matrix CI #237: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 8. `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المعبأ؛ `WAITING` حالة API وليست رسالة. لا تضف handlers تخمينية.
 
 ## الأولوية 2 — تعميق المحرك دون تكرار التغطية الحالية
-- أضف حالة SEGOC يكون فيها اللاعب الثاني هو صاحب الدور، مع عكس دور turn-player/opponent والتحقق من ترتيب Mandatory/Optional؛ لا تكرر سيناريو الثمانية Triggers المثبت في CI #223.
-- أضف اختباراً متقاطعاً يضع Quick Effect رداً على Trigger Link بعد تكوين Trigger Chain، مع كلفة فعلية وإبطال تفعيل أو تأثير، وتحقق من ترتيب CHAINING/CHAIN_SOLVED وحالة الهدف بعد الحل.
-- وسّع سلاسل Quick Effects بتكاليف مختلفة وإبطال تفعيل وإبطال تأثير مستقل، مع أهداف تتغير أو تغادر الملعب قبل الحل؛ لا تكرر سلسلة الخمس روابط المثبتة.
+- وسّع اختبار التداخل إلى عدة Trigger links من كلا اللاعبين، ثم نافذة Quick Effect اختيارية؛ حافظ على ترتيب SEGOC المثبت في CI #223 و#239 ولا تكرر نفس ترتيب الثمانية.
+- اختبر هدفاً يُزال أو يتغير موقعه بعد اختيار Quick Effect وقبل حله، مع التحقق من `IsRelateToEffect`، الرسائل، Snapshot، وUID بعد كل انتقال.
+- أضف حالة تميز إبطال التفعيل عن تعطيل التأثير بعد تفعيل ناجح؛ استخدم `CHAIN_NEGATED` مقابل `CHAIN_DISABLED`، ولا تكرر تكاليف/إبطال سلسلة الخمس روابط المثبتة.
+- اختبر عدة تكاليف متتابعة (Discard + LP) مع عودة اللاعب إلى نافذة اختيار أخرى بعد استجابة Quick Effect؛ يجب أن تبقى كل استجابة مقبولة دون قبول تأثير مكرر.
 - اختبر Equip/Target/UID بعد النقل والتدمير والإزالة والإرجاع والتبديل؛ أضف Shuffle فقط عندما يقدم Core هوية موثوقة.
 - أضف Snapshot assertions بعد كل انتقال Core في سيناريوهات العلاقات والسلاسل، لا في الحالة النهائية فقط.
 

@@ -1,11 +1,12 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #237 (2026-11-24)
+## الحالة الأحدث — Matrix CI #241 (2026-11-24)
 
-- CI: [45399486148 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148) على Commit `1c5905d30727cb13280b3dfab6e949071ca4b96e`.
-- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **84/84**، Fuzz: **100/100**، Production build: نجاح.
+- CI: [45402319458 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458) على Commit `31cb29ddb9e008e69c514feb1bbad0c471ca5adb`.
+- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **86/86**، Fuzz: **100/100**، Production build: نجاح.
 - Fuzz: 70,729 Snapshot، 2,867,898 مقارنة بطاقة/موضع، 7,112 فحص UID و0 اختلاف، 70,629 Prompt/رد، 0 رفض، و0 Prompt بلا إجابة.
-- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #237: [14923136569](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148/artifacts/14923136569) — 282,157 bytes.
+- Benchmark: 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 تعادل؛ متوسط القرار 0.3337ms/0.2889ms على التوالي.
+- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #241: [14924656732](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458/artifacts/14924656732) — 282,121 bytes.
 - انخفض العدد من 20 في CI #180 لأن Adapter أصبح يعالج صراحة علامات نجاح Summon الثلاث: `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED`.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 - العدد 17 هو `review_required` في فحص ساكن يقيس وجود مراجع Adapter، وليس 17 Bug مثبتاً.
@@ -52,10 +53,10 @@
 ## ما بقي مفتوحاً في Matrix الحالية
 - 10 من الـ17 لها Writer في Core المطابق لحزمة WASM، و7 لا يظهر لها Writer في الملفات المصدرية التي تمت مراجعتها. هذا تصنيف مصدر أولي؛ لا يعني أن كل Writer يحتاج UI handler.
 - `CHAINED` و`HAND_RES` أُغلق فحص Payload/الترتيب لهما في CI #195، دون إضافة state handler لأنهما لا يغيران حالة اللوحة.
-- أولوية Runtime المتبقية في هذه المجموعة: مسار Processor الثاني لـ`CARD_SELECTED` عند اختيار هدف الهجوم. `MATCH_KILL` مثبت في CI #232؛ `PLAYER_HINT` Payload ونطاق اللاعب وADD/REMOVE مثبتة في CI #225؛ `RANDOM_SELECTED` Payload وrecipient مثبتان في CI #209. أي UI مستقبلي لـRANDOM_SELECTED ملزم باحترام recipient field. `DAMAGE_STEP_START` مثبت كـMarker توقيت في اختبارات Damage Step ولا يحتاج state مستقل حالياً.
+- مسار Processor الثاني لـ`CARD_SELECTED` أُغلق في CI #237 إلى جانب مسار Lua في CI #203. `MATCH_KILL` مثبت في CI #232؛ `PLAYER_HINT` في CI #225؛ و`RANDOM_SELECTED` في CI #209. `DAMAGE_STEP_START` Marker توقيت. هذه الأنواع تبقى `review_required` لأن المصفوفة تقيس مراجع Adapter الساكنة، لا لأن Payloadاتها أو سلوكها ناقص مثبتاً.
 - `AI_NAME/SHOW_HINT` رسائل Lua Debug؛ لا تضف عرضاً لها دون استدعاء حقيقي أو مطلب واجهة.
 - `TAG_SWAP` خاص بـTag Duel غير المدعوم.
-- الأنواع السبعة التي لم يظهر لها Writer لا تضف لها handlers قبل إثبات مصدر WASM wrapper أو إصدار Core مختلف.
+- الأنواع السبعة التي لم يظهر لها Writer في Core المثبت: `CREATE_RELATION`, `CUSTOM_MSG`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `START`, `WAITING`. الأولى/الرابعة تُعوض حالة Equip/Target الحالية عنها عبر Query Snapshot؛ `WAITING` حالة API لا wire message؛ والبقية لا يظهر لها Writer في مسار Core المثبت. لا تضف handlers تخمينية.
 - `SORT_CHAIN` مثبتة في Runtime وليست ضمن فجوات Prompt.
 
 ---
@@ -403,3 +404,26 @@ Artifact: `card-coverage-manifest`، ID `14865798625`.
 - Parser في `ocgcore-wasm@0.1.6` يفك الرسالة إلى locations فقط؛ لا يوجد `code`/Passcode في payload. الرسالة تسبق Prompt اختيار الهدف.
 - **التصنيف:** Runtime signal عابر مرتبط بالاختيار/العرض، وليس تغيير حالة دائم. لا يلزم منه تعديل Projection أو UID أو Snapshot. لا يضيف الاختبار temporary highlight إلى UI؛ هذا قرار عرض مستقل إن طُلب.
 - CI #237: Unit 834/834، Self-check 60/60، Integration 84/84، Fuzz 100/100، 0 رد مرفوض، 0 Prompt بلا إجابة، Production build ناجح، Matrix 94/17. Artifact #237: [14923136569](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148/artifacts/14923136569).
+
+## إغلاق SEGOC المعكوس والتداخل بين Trigger وQuick Effect — CI #239 و#241
+
+### عكس هوية turn-player — CI #239
+- Commit: `43feff85416ccb0c1ba443d698dae6462fb79438` — [CI #239 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45401116422)، Integration **85/85**.
+- يبدأ اللاعب 0 المبارزة وينهي دوره؛ ثم يصبح اللاعب 1 صاحب الدور ويفعل Dark Hole لتدمير ثمانية وحوش ذات Triggers من الجانبين.
+- ترتيب Core المثبت: لاعب 1 إجباري، لاعب 0 إجباري، لاعب 1 اختياري، لاعب 0 اختياري. وتتحول `triggering_controller` إلى `[1,1,0,0,1,1,0,0]`.
+- يثبت الاختبار أن الترتيب يتبع turn-player فعلياً ولا يفترض أن اللاعب 0 هو الأول في SEGOC. لا يعيد اختبار CI #223؛ بل يختبر صورة المقاعد المعكوسة.
+
+### Quick Effect يرد على Trigger Effect بكلفة وإبطال — CI #241
+- Commit: `31cb29ddb9e008e69c514feb1bbad0c471ca5adb` — [CI #241 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458)، Integration **86/86**.
+- التسلسل: P0 ينهي دوره، P1 يفعّل Raigeki، Sangan يذهب إلى المقبرة ويصدر Trigger إجباري، ثم Battle Ox يفعّل Quick Effect رداً على الرابط.
+- Quick Effect fixture يدفع 1000 LP (`CheckLPCost`/`PayLPCost`) ثم يستدعي `Duel.NegateActivation(ev)`.
+- Assertions: ترتيب الروابط `Raigeki → Sangan → Battle Ox`؛ Controllers `[1,0,1]`؛ حل السلسلة `1` لرايجكي ثم `2,1` للسلسلة الثانية؛ `CHAIN_NEGATED` على Trigger link؛ `PAY_LPCOST` للاعب 1 بمقدار 1000؛ Hint الفريد لعملية Sangan غائب لأن العملية أُبطلت؛ Sangan باقٍ في المقبرة وBattle Ox باقٍ في MZONE؛ لا توجد استجابة Retry.
+- حدود الإثبات: الاختبار يستخدم Lua fixtures لتوليد Trigger Sangan وQuick Effect Battle Ox، ولا يزعم اختبار النص الإنتاجي لهذين الأثرين. يثبت Processor/Chain Runtime الحقيقي، ترتيب الأولويات، كلفة LP، وإبطال التفعيل والـParser/Adapter message sequence.
+- حصل CI #240 على فشل واحد في Harness لأنه افترض خطأً أن Quick Effect لن يظهر ثانية في نافذة اختيارية لاحقة. عُدّل السائق ليمرر النوافذ اللاحقة، وأضاف Assertion على وجود رابط Battle Ox مرة واحدة؛ CI #241 اجتاز الاختبار دون تخفيف Assertion.
+
+### نتيجة CI #241
+- Unit 834/834، Self-check 60/60، Integration 86/86، Fuzz 100/100 مبارزة مكتملة.
+- Fuzz: 70,729 Field snapshots، 2,867,898 projected card/position checks، 7,112 UID MOVE checks، 0 mismatch، 70,629 Prompts/Responses، 0 unanswered، 0 rejected.
+- Benchmark: 50/50 paired duels valid، Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 incomplete/invalid pairs.
+- Build ناجح؛ Card manifest 3,208 cards؛ Matrix 94 message types / 17 `review_required`.
+- Artifact: [14924656732](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458/artifacts/14924656732).
