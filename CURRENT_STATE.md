@@ -5,11 +5,18 @@
 ## المستودع والفرع
 - المستودع: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-
 - فرع العمل: `audit/engine-quality-roadmap-20261123`
-- HEAD المتحقق منه: `d09bae019280ee277565d3fea50bab0eef3d8eda`
+- آخر Commit لتغيير كود اللعبة اجتاز CI بالكامل: `d09bae019280ee277565d3fea50bab0eef3d8eda` (CI #180).
+- Commit التوثيق الذي تلاه: `e92f04a91b91c69b916fa892fc9d6eac8c1313ed`، وهو توثيق فقط دون تغييرات كود؛ اجتاز CI #181 بالكامل.
+- تحديث هذا الملف توثيقي فقط فوق `e92f04a...`؛ لا يغير ملفات التطبيق أو المحرك.
 - رسالة Commit HEAD: `test: remove duplicate SWAP diagnostic declaration`
 - Commit إصلاح دلالة SWAP: `07959f08e63fa11963645960450db4f86b7f4ae6`
 - PR #2: مفتوح بوضع Draft، غير مدمج إلى `main`.
 - لم تُجرَ أي تغييرات على `main` ولم يُدمج PR.
+
+## تسلسل التحقق الحالي
+- CI #180 اختبر آخر تغييرات كود اللعبة على `d09bae019280ee277565d3fea50bab0eef3d8eda` ونجح بالكامل.
+- CI #181 اختبر تحديث التقارير على `e92f04a91b91c69b916fa892fc9d6eac8c1313ed` ونجح بالكامل؛ لم تتغير ملفات التطبيق بين Commit الكود وCommit التوثيق.
+- يظل آخر كود مختبر هو `d09bae...`، وآخر مجموعة تقارير مختبرة هي التي في `e92f04a...`.
 
 ## آخر تحقق كامل
 - CI #180: [Run 45301816546 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45301816546).
