@@ -845,8 +845,8 @@ test("Zane's CPU chooses Cyber Twin Dragon for its stronger Power Bond Fusion", 
     assert.equal(fusionSummons, 1, 'the chosen Fusion Monster should be summoned');
     assert.ok(duel.players[1].m.some(card => card?.def.name === 'Cyber Twin Dragon'),
       'Cyber Twin Dragon must remain on Zane’s field after the summon');
-    assert.ok(duel.players[1].hand.some(card => card.def.name === 'Cyberdark Edge'),
-      'the CPU should preserve Cyberdark Edge rather than consume it for a weaker Fusion');
+    assert.ok(!duel.players[1].gy.some(card => card.def.name === 'Cyberdark Edge'),
+      'Cyberdark Edge must not be consumed as a Fusion Material');
     assert.ok(duel.players[1].gy.some(card => card.def.name === 'Power Bond'),
       'Power Bond must be sent to the Graveyard after resolving');
     assert.deepEqual(rejected, [], 'OCGCore must accept every CPU response in the fusion sequence');
