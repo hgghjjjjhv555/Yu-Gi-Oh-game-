@@ -4780,6 +4780,7 @@ test('a target that leaves MZONE and returns before resolution keeps its UID but
       return [target];
     }
     if (prompt.t === 'option') return 0;
+    if (prompt.t === 'position') return 'atk';
     if (prompt.t === 'yesno') return true;
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected target-reentry prompt ' + prompt.t);
