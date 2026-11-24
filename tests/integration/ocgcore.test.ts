@@ -870,10 +870,10 @@ test("Zane's CPU takes the fifth Overdragon material when it unlocks an extra at
       'the previous four legal materials should remain selected');
     assert.equal(lastLegalMaterial.response?.index, 0,
       'CPU should add the fifth material rather than confirm early while five opposing monsters make the extra attack useful');
-    assert.ok(materialChoices.some(({ prompt, response }) =>
-      prompt.can_finish && prompt.select_cards?.length === 0
-      && prompt.unselect_cards?.length === 5 && response?.index === null),
-    'CPU should confirm only after all five legal materials are selected');
+    assert.equal(materialChoices.filter(({ prompt }) =>
+      prompt.can_finish && prompt.select_cards?.length === 1 && prompt.unselect_cards?.length === 4).length, 1,
+    'the fifth-material decision should occur once, at the precise Core prompt where finishing is already legal');
+
     originalInfo('[Chimeratech Overdragon material trace]', JSON.stringify(materialChoices));
     assert.equal(powerBondActivations, 1, 'Zane should activate Power Bond');
     assert.deepEqual(fusionMaterials.map(materials => [...materials].sort()), [[
