@@ -1,12 +1,12 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #251 (2026-11-24)
+## الحالة الأحدث — Matrix CI #253 (2026-11-24)
 
-- CI: [45409429623 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45409429623) على Commit `52490fb0e42bec9d8afc6cf6f265540d56f2fd16`.
-- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **87/87**، Fuzz: **100/100**، Production build: نجاح.
+- CI: [45411504528 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45411504528) على Commit `a82110f5eb844912c1f6f2d203690ddd7826f1b8`.
+- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **88/88**، Fuzz: **100/100**، Production build: نجاح.
 - Fuzz: 70,729 Snapshot، 2,867,898 مقارنة بطاقة/موضع، 7,112 فحص UID و0 اختلاف، 70,629 Prompt/رد، 0 رفض، و0 Prompt بلا إجابة.
-- Benchmark: 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 تعادل؛ متوسط القرار 0.3320ms/0.2866ms على التوالي.
-- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #251: [14927137175](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45409429623/artifacts/14927137175) — 282,136 bytes.
+- Benchmark: 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 تعادل؛ متوسط القرار 0.3372ms/0.2942ms على التوالي.
+- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #253: [14927843098](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45411504528/artifacts/14927843098) — 282,133 bytes.
 - انخفض العدد من 20 في CI #180 لأن Adapter أصبح يعالج صراحة علامات نجاح Summon الثلاث: `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED`.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 - العدد 17 هو `review_required` في فحص ساكن يقيس وجود مراجع Adapter، وليس 17 Bug مثبتاً.
@@ -467,3 +467,14 @@ Artifact: `card-coverage-manifest`، ID `14865798625`.
 
 - CI #250 فشل لأن الاختبار توقع sort prompts للـMandatory triggers مع أن Core auto-chains trigger منفرداً لكل لاعب ولا يفتح sort window.
 - CI #251 يصنف السلوك الصحيح صراحةً: لا يوجد trigger sort prompt (`triggerPromptOrder=[]`)، ويثبت أولوية turn-player/opponent من تسلسل `CHAINING` و`triggering_controller`. لم تُخفف assertions الخاصة بترتيب الروابط أو الإبطال أو الكلفة.
+
+## Runtime evidence: مجموعتا Mandatory Triggers من متحكمين مختلفين — CI #253
+
+- Commit: `a82110f5eb844912c1f6f2d203690ddd7826f1b8` — [CI #253 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45411504528)، Integration **88/88**.
+- P0 ينهي دوره؛ P1 يفعّل Dark Hole. P1 لديه Witch of the Black Forest وUFO Turtle؛ P0 لديه Shining Angel وSangan؛ Battle Ox لدى P1 محمي من Dark Hole ويحمل Quick Effect.
+- CORE يقدم Prompt Mandatory ordering لمجموعة P1 أولاً ثم مجموعة P0. يختار الاختبار Witch قبل UFO Turtle، وShining Angel قبل Sangan؛ الباقيان يضافان تلقائياً.
+- ترتيب الروابط: `Dark Hole → Witch of the Black Forest → UFO Turtle → Shining Angel → Sangan → Battle Ox`؛ `triggering_controller=[1,1,1,0,0,1]`؛ `CHAIN_SOLVED=[1,5,4,3,2,1]`؛ `CHAIN_NEGATED=[4]` على Sangan (آخر Trigger P0).
+- Battle Ox يدفع 1000 LP ويبطل Sangan فقط؛ Hints Witch وUFO Turtle وShining Angel موجودة، Hint Sangan غائب. Sangan/Shining Angel في P0 Graveyard، Witch/UFO Turtle في P1 Graveyard، وBattle Ox يبقى P1 MZONE.
+- Snapshots عند كل `session.advance()` مع cardinality assertions لكل Trigger card بين MZONE/Graveyard، والتحقق من بقاء Battle Ox في MZONE.
+- Lua fixtures للـTriggers وQuick Effect؛ الاختبار يثبت ترتيب SEGOC، sort prompts لكل متحكم، chain semantics، الكلفة، والإبطال على OCGCore الحقيقي، ولا يزعم تغطية النص الإنتاجي لهذه البطاقات.
+- CI #253: Unit 834/834، Self-check 60/60، Integration 88/88، Fuzz 100/100؛ 70,729 Field snapshots، 2,867,898 card/position checks، 7,112 UID MOVE checks، 0 mismatch، 70,629 Prompt/Response، 0 unanswered/0 rejected؛ 50/50 CPU pairs valid؛ manifest 3,208؛ Matrix 94/17. Artifact [14927843098](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45411504528/artifacts/14927843098).

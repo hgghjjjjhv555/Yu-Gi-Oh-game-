@@ -1,6 +1,6 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — بعد CI #251 الناجح على Commit `52490fb0e42bec9d8afc6cf6f265540d56f2fd16`.
+آخر تحديث: 2026-11-24 — بعد CI #253 الناجح على Commit `a82110f5eb844912c1f6f2d203690ddd7826f1b8`.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
@@ -17,15 +17,15 @@
 - إصدار Core الفعلي داخل WASM مثبت: `ocgcore-wasm@0.1.6` → Wrapper commit `21c26abd...` → Gitlink Core `baa3881d...`؛ لا تستخدم Core HEAD المتحرك بدلاً منه.
 - `CARD_SELECTED`: كلا المسارين مثبتان Runtime؛ Lua `Duel.HintSelection` في CI #203، وAttack Processor/Patrician في CI #237. الرسالة location-only ولا تغير حالة الملعب؛ لا تضف state handler تخمينياً. يمكن بحث temporary highlight كقرار UI مستقل.
 - SEGOC: ترتيب الفئات الأربع مثبت عندما يكون P0 صاحب الدور (CI #223) وعندما يكون P1 صاحب الدور (CI #239)، مع انعكاس ترتيب turn-player/opponent.
-- Cross-chain: CI #241 أثبت Quick Effect بكلفة 1000 LP ضد Trigger واحد؛ CI #246 وسّعها إلى Triggerين للاعب نفسه؛ CI #251 أثبت Trigger من كل لاعب في السلسلة نفسها: `Dark Hole → Witch → Sangan → Battle Ox`، وإبطال Sangan link 2 فقط مع كلفة 1000 LP. Integration 87/87.
+- Cross-chain: CI #241 أثبت Quick Effect بكلفة 1000 LP ضد Trigger واحد؛ CI #246 وسّعها إلى Triggerين للاعب نفسه؛ CI #251 أثبت Trigger من كل لاعب؛ وCI #253 أثبت Triggerين Mandatory لكل لاعب مع Quick Effect يختار Sangan link 4 من مجموعة P0. Integration 88/88.
 - CI #246 يلتقط Query Snapshot عند كل `advance()` في multi-trigger chain؛ CI #249 يضيف snapshots لاختبار Book/Compulsory عند حدود Core الخارجية، ويثبت أن MOVE يسبق `CHAIN_SOLVED`، وأن أول Snapshot بعد دفعة MOVE يظهر Battle Ox في اليد وخارج MZONE. Core يجمع MOVE وCHAIN_SOLVED في دفعة خارجية واحدة، فلا توجد لقطة وسيطة منفصلة بينهما.
 - التمييز بين `CHAIN_DISABLED` و`CHAIN_NEGATED` مثبت مسبقاً: Skill Drain يصدر `CHAIN_DISABLED` وحده، وSolemn Judgment يصدر `CHAIN_NEGATED` وحده. لا تعِد هذه السيناريوهات.
 - `RANDOM_SELECTED`: CI #209 يثبت recipient field وموضع Set العشوائي في Runtime، دون Passcode. لا يوجد UI handler؛ أي عرض مستقبلي يجب أن يحترم player recipient.
 - CI #249 يثبت Query Snapshot لاختبار الهدف المغادر قبل حل Book، مع MOVE قبل `CHAIN_SOLVED` وحالة اليد عند أول حدّ `advance()` متاح.
-- CI #251 يثبت تفاعل Trigger عابر للاعبين، Quick Effect يختار Trigger الخصم، وauto-chain لترتيب turn-player قبل opponent عندما يكون لكل منهما Trigger إجباري واحد.
+- CI #251 يثبت تفاعل Trigger عابر للاعبين مع Trigger واحد لكل جهة؛ CI #253 يثبت Triggerين لكل جهة مع sort prompts لكلا المجموعتين، واختيار Trigger الخصم الأخير للإبطال عبر Quick Effect.
 
 ## الأولوية 1 — تثبيت تصنيف 17 رسالة Matrix الحالية
-Matrix CI #251: 94 نوعاً إجمالاً، و17 `review_required` (فحص ساكن لمراجع Adapter، وليس عدد Bugs). جميع الأنواع السبعة عشر لها تصنيف مصدر/Runtime في `OCG_MESSAGE_AUDIT_AR.md`؛ لا يوجد بينها Bug Adapter مثبت حتى الآن:
+Matrix CI #253: 94 نوعاً إجمالاً، و17 `review_required` (فحص ساكن لمراجع Adapter، وليس عدد Bugs). جميع الأنواع السبعة عشر لها تصنيف مصدر/Runtime في `OCG_MESSAGE_AUDIT_AR.md`؛ لا يوجد بينها Bug Adapter مثبت حتى الآن:
 `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 
 1. اعتمد Gitlink Core المعبأ `baa3881d0bae48e9994f915f5c931be53c1ba8ef` كمرجع أساسي، وراجع جدول `OCG_MESSAGE_AUDIT_AR.md`؛ لا تستخدم `master` أو Commit أحدث دون مقارنة.
@@ -38,11 +38,11 @@ Matrix CI #251: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 8. `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المعبأ؛ `WAITING` حالة API وليست رسالة. لا تضف handlers تخمينية.
 
 ## الأولوية 2 — تعميق المحرك دون تكرار التغطية الحالية
-- CI #251 غطى Trigger واحداً لكل لاعب في السلسلة نفسها؛ وسّع الحالة إلى أكثر من Trigger لكل لاعب (مع مراعاة auto-chain عندما لا توجد حاجة إلى sort prompt)، ثم Quick Effect يختار رابطاً محدداً من متحكم الخصم.
-- أضف Quick Effect ثانياً أو نافذة اختيارية تالية بكلفة مختلفة (Discard + LP)، وتأكد أن كل رابط مقبول مرة واحدة ولا يتكرر في النوافذ اللاحقة.
-- اختبار Book/Compulsory لديه الآن snapshots عند كل `advance()`؛ Core جمع MOVE وCHAIN_SOLVED في نفس batch، لذلك assertion يرتكز إلى ترتيب الرسائل وSnapshot أول دفعة متاحة. لا تطلب Snapshot داخلية لا يعرضها Core.
-- لا تعِد `CHAIN_DISABLED` مقابل `CHAIN_NEGATED`؛ Skill Drain وSolemn Judgment يثبتان الفرق. ركّز على تفاعلاتهما مع روابط متعددة وQuick windows جديدة.
-- تابع Equip/Target/UID بعد النقل والتدمير والإزالة والإرجاع والتبديل، مع Snapshot assertions عند كل حدّ خارجي للمحرك.
+- CI #253 غطى مجموعتين Mandatory فيهما Triggerان لكل لاعب مع Quick Effect يختار رابطاً محدداً من مجموعة الخصم. الخطوة التالية إضافة Quick Effect ثانٍ (من اللاعب المقابل أو من نفس اللاعب في نافذة تالية) يستهدف رابطاً مختلفاً، وقياس ترتيب `CHAINING`/`CHAIN_SOLVED` و`CHAIN_NEGATED`.
+- أضف تكلفة متتابعة (Discard + LP) للرد الثاني، وتأكد أن كل استجابة تقبل مرة واحدة فقط ولا يعاد فتح نفس Quick Effect في نافذة اختيارية لاحقة.
+- وسّع الاختبار ليضم Optional Trigger إلى جانب Mandatory Trigger من كل متحكم، مع الحفاظ على ترتيب SEGOC وعدم تكرار مجموعات Mandatory الأربع الحالية.
+- اختبار Book/Compulsory لديه snapshots عند كل `advance()`؛ Core يجمع MOVE وCHAIN_SOLVED في batch واحدة، لذلك لا تطلب Snapshot داخلية بينهما.
+- لا تعِد `CHAIN_DISABLED` مقابل `CHAIN_NEGATED`؛ Skill Drain وSolemn Judgment يثبتان الفرق. تابع Equip/Target/UID بعد النقل والتدمير والإزالة والإرجاع والتبديل، مع Snapshots عند كل حد خارجي.
 
 ## الأولوية 3 — فجوات Prompts
 - `MISSED_EFFECT`: أنشئ سيناريو بطاقة/توقيت يثبت الرسالة من Lua/WASM الحقيقي، مع التحقق من عدم كشف بطاقة مخفية.

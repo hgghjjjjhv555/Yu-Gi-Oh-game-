@@ -767,3 +767,47 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 - CI #250 فشل في harness فقط لأن الاختبار توقع sort prompts غير موجودة عندما يكون لدى كل لاعب Mandatory trigger منفرد. CI #251 صحح التوقع إلى auto-chain، وأثبت الترتيب من رسائل `CHAINING` و`triggering_controller` مع إبقاء Assertions الخاصة بالسلوك.
 
 **الحكم:** أضيفت تغطية حقيقية لتداخل Trigger controllers في السلسلة نفسها وQuick Effect يستهدف Trigger الخصم، وأضيفت snapshots عند حدود Core المتاحة لاختبار الهدف المغادر. التالي هو توسيع الحالة إلى أكثر من Trigger لكل متحكم، أو أكثر من Quick response window وتكاليف متتابعة (Discard + LP)، من دون إعادة SEGOC أو trigger/quick الحالات المثبتة في CI #239/#246/#251.
+
+---
+
+## متابعة المرحلة 61 — مجموعتا Mandatory Triggers عابرتان للاعبين
+
+**Commit:** `a82110f5eb844912c1f6f2d203690ddd7826f1b8`  
+**CI #253:** [45411504528 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45411504528)  
+**Artifact:** [14927843098](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45411504528/artifacts/14927843098) — 282,133 bytes.
+
+### بوابات التحقق
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 88/88 |
+| Fuzz | 100/100 مبارزة مكتملة؛ 0 غير مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| CPU benchmark | 50/50 أزواج صالحة؛ Hard 80-20، Normal 20-80 |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+### السيناريو
+
+1. P0 ينهي الدور؛ P1 صاحب الدور يفعّل Dark Hole.
+2. P1 لديه Witch of the Black Forest وUFO Turtle؛ P0 لديه Shining Angel وSangan؛ وBattle Ox على ميدان P1 محمي من Dark Hole.
+3. Core يطلب ترتيب المجموعة الإلزامية لصاحب الدور P1 أولاً ثم المجموعة الإلزامية للخصم P0. يختار الاختبار Witch ثم Shining Angel؛ وتضاف UFO Turtle وSangan بعدهما.
+4. Battle Ox يفعّل Quick Effect رداً على Sangan، يدفع 1000 LP، وينفذ `Duel.NegateActivation(ev)`.
+
+### Assertions
+
+- الروابط: `Dark Hole → Witch → UFO Turtle → Shining Angel → Sangan → Battle Ox`؛ `triggering_controller=[1,1,1,0,0,1]`.
+- `CHAIN_SOLVED=[1,5,4,3,2,1]`؛ `CHAIN_NEGATED=[4]`؛ `PAY_LPCOST` للاعب 1 بقيمة 1000.
+- Hints Witch/UFO Turtle/Shining Angel موجودة، وHint Sangan غائب؛ البطاقات في مقابر متحكميها، Battle Ox يبقى MZONE.
+- Query snapshots عند كل `advance()`؛ كل Trigger card موجودة في MZONE أو Graveyard بالضبط، وBattle Ox يبقى على الميدان.
+- الاختبار يستخدم Lua fixtures؛ يثبت Runtime behavior وSEGOC sort prompts والـQuick response ولا يدعي التحقق من نصوص البطاقات الإنتاجية.
+
+**الحكم:** أصبحت لدينا صورة عابرة للاعبين مع Triggerين Mandatory لكل متحكم وترتيب داخلي لكل مجموعة، ثم Quick Effect يبطل Trigger الخصم الأخير. التالي توسيع Quick responses إلى أكثر من رد وتكاليف متتابعة (Discard + LP)، أو مزج Mandatory/Optional Trigger windows، دون إعادة اختبارات CI #239/#251/#253.
