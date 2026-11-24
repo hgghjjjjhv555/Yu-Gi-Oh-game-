@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial } from '../../src/ocgcore/cpuPolicy';
 
 test('Hard keeps the strongest legal scored response', () => {
   const result = chooseScoredCpuChoice([
@@ -157,4 +157,18 @@ test('Power Bond prefers the stronger Fusion target over a variable-ATK alternat
   assert.equal(cpuFusionTargetScore(cyberTwin, true, 3), 11200);
   assert.equal(cpuFusionTargetScore(chimeratechOverdragon, true, 3), 4800);
   assert.ok(cpuFusionTargetScore(cyberTwin, true, 3) > cpuFusionTargetScore(chimeratechOverdragon, true, 3));
+});
+
+ 
+test('Overdragon adds a Fusion Material only for another attack and a safe Power Bond LP total', () => {
+  assert.equal(shouldAddOverdragonMaterial(4, 1, 5, 8000, true), true,
+    'the fifth material unlocks an attack against the fifth opposing monster');
+  assert.equal(shouldAddOverdragonMaterial(4, 1, 4, 8000, true), false,
+    'do not pay another 800 LP-equivalent burn when no additional opposing monster can be attacked');
+  assert.equal(shouldAddOverdragonMaterial(4, 1, 5, 5000, true), false,
+    'Power Bond must leave the CPU above its 1000 LP safety floor after the projected 4000 damage');
+  assert.equal(shouldAddOverdragonMaterial(4, 0, 5, 8000, true), false,
+    'never select a material Core did not offer');
+  assert.equal(shouldAddOverdragonMaterial(4, 1, 5, 8000, false), true,
+    'without Power Bond there is no incremental burn cost');
 });
