@@ -800,6 +800,86 @@ test('CPU negates a Spell activation with Solemn Judgment, distinct from disabli
 });
 
 
+test("Zane's Power Bond uses all field Machine materials for Chimeratech Overdragon", { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, `missing card definition: ${name}`);
+    return card.id;
+  };
+  const zane = OPPONENTS.find(opponent => opponent.id === 'zane');
+  assert.ok(zane, 'the Zane premade Deck must be present');
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  const zaneDeck = { main: zane.deck.main, extra: [id('Chimeratech Overdragon')] };
+  let powerBondActivations = 0;
+  let fusionSummons = 0;
+  const fusionMaterials: string[][] = [];
+  const traceRecords: string[] = [];
+  const rejected: string[] = [];
+  const previousTrace = process.env.OCGCORE_TRACE;
+  const originalInfo = console.info;
+  process.env.OCGCORE_TRACE = '1';
+  console.info = (...args: Parameters<typeof console.info>) => {
+    const line = args.map(String).join(' ');
+    if (line.startsWith('[OCGCore trace] ')) traceRecords.push(line.slice('[OCGCore trace] '.length));
+    else originalInfo(...args);
+  };
+  const duel = new OcgDuel([humanDeck, zaneDeck], ['You', 'Zane'], async (prompt, currentDuel) => {
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'main') {
+      if (fusionSummons > 0 || currentDuel.turn > 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, event => {
+    if (event.t === 'activate' && event.card.def.name === 'Power Bond') powerBondActivations++;
+    if (event.t === 'fusion' && event.card.def.name === 'Chimeratech Overdragon') {
+      fusionMaterials.push(event.materials.map(card => card.def.name));
+    }
+    if (event.t === 'summon' && event.card.def.name === 'Chimeratech Overdragon') fusionSummons++;
+  }, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [],
+      monsters: [],
+      opponentMonsters: [
+        id('Cyber Dragon'),
+        id('Cyberdark Edge'),
+        id('Cyberdark Horn'),
+        id('Cyberdark Keel'),
+      ],
+      opponentHand: [id('Power Bond')],
+      traps: [],
+      extra: [],
+    }, 0, { seed: ['20261124', '67', '71', '73'], exchange: async (_message, _local, answer) => answer() });
+    const records = traceRecords.map(line => JSON.parse(line) as {
+      event: string;
+      prompt?: { type?: number; min?: number; max?: number; can_finish?: boolean;
+        select_cards?: { code: number; controller: number; location: number; sequence: number }[];
+        unselect_cards?: { code: number; controller: number; location: number; sequence: number }[] };
+      response?: { type?: number; index?: number | null };
+    });
+    const materialChoices = records.flatMap((record, index) => record.event === 'prompt' && record.prompt?.type === 26
+      ? [{ prompt: record.prompt, response: records[index + 1]?.response }] : []);
+    originalInfo('[Chimeratech Overdragon material trace]', JSON.stringify(materialChoices));
+    assert.equal(powerBondActivations, 1, 'Zane should activate Power Bond');
+    assert.deepEqual(fusionMaterials, [[
+      'Cyber Dragon', 'Cyberdark Edge', 'Cyberdark Horn', 'Cyberdark Keel',
+    ]], 'all four field Machine monsters should be used as Fusion Materials because Overdragon sends any unused cards to the GY anyway');
+    assert.equal(fusionSummons, 1, 'Chimeratech Overdragon should be Fusion Summoned');
+    assert.ok(duel.players[1].m.some(card => card?.def.name === 'Chimeratech Overdragon'),
+      'Chimeratech Overdragon must remain on Zane’s field');
+    assert.deepEqual(rejected, [], 'OCGCore must accept every response during Fusion material selection');
+  } finally {
+    console.info = originalInfo;
+    if (previousTrace === undefined) delete process.env.OCGCORE_TRACE;
+    else process.env.OCGCORE_TRACE = previousTrace;
+    duel.stop();
+  }
+});
+
 test("Zane's CPU chooses Cyber Twin Dragon for its stronger Power Bond Fusion", { timeout: 15000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
