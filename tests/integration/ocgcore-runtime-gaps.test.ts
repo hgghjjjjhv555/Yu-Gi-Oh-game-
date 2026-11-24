@@ -2110,6 +2110,13 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
       }
       return prompt.cards.slice(0, prompt.min);
     }
+    if (prompt.t === 'option') {
+      const confirm = prompt.options.findIndex(option => option === 'Confirm');
+      if (confirm >= 0) return confirm;
+      const next = prompt.options.findIndex(option => !option.startsWith('✓ '));
+      return Math.max(0, next);
+    }
+    if (prompt.t === 'yesno') return true;
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected original-script mixed Trigger prompt: ' + prompt.t);
   }, event => {
