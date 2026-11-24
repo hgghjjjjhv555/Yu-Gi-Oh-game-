@@ -4279,7 +4279,14 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
     assert.ok(hiddenHandCard && hiddenHandCard.zone === 'hand' && !hiddenHandCard.faceUp
       && hiddenHandCard.def.id === '' && hiddenHandCard.def.name === 'Face-down card',
       'the opponent hand slot referenced by MISSED_EFFECT must be projected as an anonymous face-down card');
-    assert.ok(dandylionActivated, 'the delayed Dandylion Trigger must remain available after Duel.BreakEffect');
+    assert.ok(dandylionActivated, 'the delayed Dandylion Trigger must remain available after Duel.BreakEffect; p1Gy='
+      + JSON.stringify(duel.players[1].gy.map(card => ({ name: card.def.name, zone: card.zone, faceUp: card.faceUp, slot: card.slot })))
+      + '; p1M=' + JSON.stringify(duel.players[1].m.map(card => card && card.def.name))
+      + '; p1Hand=' + JSON.stringify(duel.players[1].hand.map(card => ({ name: card.def.name, zone: card.zone, faceUp: card.faceUp, slot: card.slot })))
+      + '; prompts=' + JSON.stringify(trace.prompts.map(prompt => ({
+        type: OcgMessageType[prompt.type] ?? String(prompt.type), player: prompt.player, forced: prompt.forced,
+        selects: (prompt.selects ?? []).map((loc: any) => nameForCode(Number(loc.code))),
+      }))));
     assert.ok(trace.messages.some(message => message.type === OcgMessageType.CHAINING && Number(message.code) === dandylionCode),
       'the delayed Dandylion effect must become a real chain link');
     assert.ok(trace.messages.some(message => message.type === OcgMessageType.HINT && message.hint === dandylionHint),
