@@ -1236,3 +1236,56 @@ Assertions الأساسية:
 
 **الحكم:** اختُبر الآن مزج Mandatory/Optional عبر الفئات الأربع مع صاحب الدور P0 ومع صاحب الدور P1، مع Quick Effect بعد آخر Optional Trigger في كل صورة. لا تعِد هذين السيناريوهين. الخطوة التالية ذات القيمة هي علاقة Equip/Target تتغير بعد نقل السيطرة وقبل حل رابط سابق، مع Snapshots، بشرط عدم تكرار انتقالات Equip/UID المثبتة.
 
+
+
+---
+
+## متابعة المرحلة 61 — Equip/Target أثناء نقل السيطرة داخل سلسلة — 24 نوفمبر 2026
+
+**Commit الكود:** `10ed1b202d8954a649566d2dbcf805b075e91842`  
+**CI:** [Run 45457275384 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384)  
+**Artifact:** [14950488455](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384/artifacts/14950488455) — 282,129 bytes  
+**PR #2:** Draft، مفتوح وغير مدمج.
+
+### بوابات CI
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60 مبارزة؛ P0=34 وP1=26 و0 تعادل؛ متوسط 12.7 دور |
+| OCGCore Integration | **99/99** |
+| OCGCore Fuzz | 100/100 مبارزة مكتملة؛ 0 غير مكتملة |
+| Field snapshots | 70,729 |
+| Card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| CPU benchmark | 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses؛ Normal 20 wins/80 losses |
+| Production build | نجاح |
+| Card manifest / Matrix | 3,208 بطاقة؛ 94 نوعاً / 17 review_required |
+
+### السيناريو وسبب أهميته
+
+- P0 يمرر دوره الافتتاحي؛ P1 يفعّل Black Pendant من يده على Battle Ox الذي يملكه P0، ثم يضع Enemy Controller.
+- في دور P0 التالي، يفعّل Mystical Space Typhoon على Black Pendant. بعد فتح السلسلة يرد P1 بـEnemy Controller، ويختار وضع أخذ السيطرة ويقدم Blue-Eyes الخاص به كـTribute.
+- يغيّر Core السيطرة على Battle Ox من P0 إلى P1 داخل سلسلة MST، ثم يحل MST كرابط أقدم ويدمر Black Pendant.
+
+### Assertions المثبتة
+
+- Core يحل الرابطين بترتيب `[2,1]`: Enemy Controller أولاً ثم MST.
+- رسالة EQUIP الفعلية تربط Black Pendant بـBattle Ox وتنتج UID لكل منهما.
+- انتقال Battle Ox من MZONE/P0 إلى MZONE/P1 يحافظ على UID الفيزيائي نفسه.
+- Black Pendant يبقى في SZONE، ويحافظ على `equipTo` الذي يشير إلى UID الهدف، وتظل `equipsOf(target)` تعثر عليه بعد نقل السيطرة.
+- عند انتقال Black Pendant من SZONE إلى GY، يحتفظ الـEquip بـUID الخاص به لكن تصبح `equipTo` غير معرفة، ولا يعود ضمن `equipsOf(target)`.
+- Battle Ox يبقى تحت تحكم P1 بعد تدمير Equip، مع بقاء مالكه P0.
+- Query/Projection snapshots وUID MOVE audits تغطي الحالات الوسيطة والنهائية؛ لا RETRY ولا ردود مرفوضة.
+
+### حدود الإثبات
+
+- Enemy Controller يستخدم سكربت Project Ignis الرسمي المثبت الذي يستدعي `Duel.GetControl`.
+- Fixture Black Pendant يحتفظ بـ`aux.AddEquipProcedure` وبمسار Equip الحقيقي من Core، ويضيف Equip ATK effect بسيطاً؛ يستبعد Trigger الضرر الجانبي الأصلي كي يعزل اختبار السيطرة/العلاقة. لا يدعي أن Fixture هو النص المطبوع الكامل للبطاقة.
+- الاختبار Runtime على OCGCore/WASM المثبت؛ التغيير Test-only في `tests/integration/ocgcore-runtime-gaps.test.ts`. لم يتغير Core أو Adapter أو قواعد اللعبة.
+
+**الحكم:** أُغلقت حالة تغيّر السيطرة على وحش مجهز بينما رابط MST الأقدم يستهدف الـEquip؛ العلاقة وUID يستمران عبر MZONE→MZONE، وينتهي الارتباط فقط عندما يغادر الـEquip SZONE. لا تكرر هذه الحالة أو الاختبارات السابقة لـSnatch Steal/SWAP/تدمير Equip.
+

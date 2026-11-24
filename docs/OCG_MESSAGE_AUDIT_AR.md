@@ -1,6 +1,14 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## أحدث حالة — CI 45451988071 (2026-11-24)
+## أحدث تحقق — CI 45457275384 (2026-11-24)
+
+- [Run 45457275384 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384) على Commit `10ed1b202d8954a649566d2dbcf805b075e91842`.
+- Unit 834/834؛ Self-check 60/60؛ OCGCore Integration **99/99**؛ Fuzz 100/100؛ CPU 50/50؛ Production build ناجح.
+- Fuzz: 70,729 Snapshot؛ 2,867,898 مقارنة؛ 7,112 UID MOVE checks و0 mismatch؛ 70,629/70,629 Prompt/response و0 rejected/unanswered.
+- Matrix **94/17**؛ Artifact [14950488455](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384/artifacts/14950488455) — 282,129 bytes.
+- أُضيف إثبات Runtime لعلاقة Equip/UID خلال نقل السيطرة داخل سلسلة MST؛ لا يغيّر Matrix ولا يثبت الحاجة إلى Handler جديد.
+
+## سجل سابق — CI 45451988071 (2026-11-24)
 
 - [Run 45451988071 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071) على Commit `cf5401bfb9e67eef21121fca379db39fadc6a551`.
 - Unit 834/834؛ Self-check 60/60؛ Integration **98/98**؛ Fuzz 100/100؛ CPU 50/50؛ Build ناجح.
@@ -542,4 +550,15 @@ Artifact: `card-coverage-manifest`، ID `14865798625`.
 - يثبت الاختبار P1 صاحب الدور الفعلي، أربع مجموعات SEGOC بالترتيب P1 mandatory ثم P0 mandatory ثم P1 optional ثم P0 optional، تسعة Trigger links، ثم Quick Effect من P1 ينفي UFO Turtle لدى P0.
 - الاختبار يثبت Controllers لكل الروابط، CHAINED/CHAINING، الحل العكسي، CHAIN_NEGATED للرابط 9 وحده، Snapshots حسب مالك كل Trigger، و0 RETRY. الاختبار السابق لصورة P0 محفوظ ولا يعاد.
 - Lua fixtures تختبر Core/Parser/chain behavior ولا تدعي نصوص بطاقات مطبوعة. Matrix لا تتغير: **94/17**.
+
+
+
+## Runtime evidence — Equip/Target UID عبر control transfer ضمن سلسلة MST — Run 45457275384
+
+- Commit الكود: `10ed1b202d8954a649566d2dbcf805b075e91842` — [CI ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384)، Integration **99/99**.
+- يثبت الاختبار أن رسالة EQUIP تربط Black Pendant بـBattle Ox؛ وعندما يغيّر Enemy Controller السيطرة على الوحش عبر MOVE من MZONE/P0 إلى MZONE/P1، يبقى UID الهدف نفسه وUID الـEquip نفسه وعلاقة `equipTo` قائمة، ويظل الـEquip قابلاً للوصول عبر `equipsOf(target)`.
+- يستهدف MST بطاقة Equip كرابط 1، ويرد Enemy Controller كرابط 2؛ الحل `[2,1]`. بعد حل MST، تنتقل Black Pendant من SZONE إلى GY، تحتفظ بـUID، لكن تُزال علاقة Equip. يستمر Battle Ox تحت تحكم P1 وملكيّة P0.
+- الاختبار يستخدم سكربت Enemy Controller الرسمي المثبت وBlack Pendant fixture مخصصاً يستخدم `aux.AddEquipProcedure` الحقيقي مع حذف Trigger ضرر جانبي لا يخص السيناريو. لا يدعي fixture النص الكامل المطبوع للبطاقة.
+- Snapshots وUID move audit تثبت الانتقالين؛ لا RETRY ولا ردود مرفوضة. التغيير Test-only؛ لا تغيير Adapter/Core.
+- لا يؤثر السيناريو في Matrix؛ لا تزال **94** نوعاً / **17** `review_required`. لا يوجد سبب لإضافة Handler للرسائل بناءً على هذا الاختبار وحده.
 

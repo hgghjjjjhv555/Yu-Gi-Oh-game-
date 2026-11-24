@@ -1,22 +1,23 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — Run 45451988071 ناجح على Commit الكود cf5401bfb9e67eef21121fca379db39fadc6a551.
+آخر تحديث: 2026-11-24 — Run 45457275384 ناجح على Commit الكود 10ed1b202d8954a649566d2dbcf805b075e91842.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحديث مثبت — Run 45451988071
+## أحدث تحديث مثبت — Run 45457275384
 
-- Commit الكود: `cf5401bfb9e67eef21121fca379db39fadc6a551`؛ [CI ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071)، وPR #2 ما زال Draft وغير مدمج.
-- Unit 834/834؛ Self-check 60 مبارزة؛ OCGCore Integration **98/98**؛ Fuzz 100/100؛ CPU benchmark 50/50 زوجاً؛ Production build وManifest وMatrix كلها ناجحة.
-- اكتمل السيناريو الموسع عند أولوية P1: تسعة Triggers عبر المجموعات الأربع بترتيب P1 mandatory → P0 mandatory → P1 optional → P0 optional، ثم Quick Effect من Battle Ox/P1 ينفي UFO Turtle/P0. يثبت الاختبار NEW_TURN الفعلي لـP1 قبل Dark Hole، Controllers لكل الروابط، CHAINED/CHAINING، الحل والإبطال والـSnapshots. اختبار P0 السابق محفوظ.
-- لم يتغير Matrix: 94 نوعاً و17 review_required؛ لا دليل على Bug جديد أو حاجة إلى Handler تخميني.
+- Commit الكود: `10ed1b202d8954a649566d2dbcf805b075e91842`؛ [CI ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384)، وPR #2 ما زال Draft وغير مدمج.
+- Unit **834/834**؛ Self-check **60 مبارزة**؛ OCGCore Integration **99/99**؛ Fuzz **100/100**؛ CPU **50/50** زوجاً؛ Production build وCard Manifest وMessage Matrix كلها ناجحة.
+- أُغلق اختبار Equip/Target جديد: Black Pendant مجهز على وحش الخصم؛ MST يستهدف الـEquip، ثم Enemy Controller يغيّر السيطرة أثناء السلسلة. الحل `[2,1]`؛ UID الهدف وعلاقة Equip يبقيان عبر MZONE→MZONE، وتُزال العلاقة عند انتقال Equip من SZONE إلى GY. اختبار Runtime يستخدم Enemy Controller الرسمي المثبت وEquip procedure حقيقياً؛ لا تغيير Core/Adapter.
+- مصفوفة الرسائل لم تتغير: 94 نوعاً / 17 `review_required`. لا Bugs جديدة مثبتة ولا حاجة إلى Handler تخميني.
 
-## الخطوة التالية بعد هذا التحقق
+## الخطوة التالية حسب خارطة المشروع
 
-- لا تعِد مزج P0 أو P1 ذي التسعة Triggers، ولا تعِد عكس SEGOC الأساسي CI #239 أو Quick Effects المتقاطعة CI #283.
-- واصل إغلاق تدقيق الرسائل من جهة Parser: تم الآن ربط Payload في Wrapper المثبت مع Writer في Core المثبت والتصنيف Runtime لكل من الأنواع الـ17. وجود Parser case لا يثبت أن Core يرسل الرسالة، ووجود Writer لا يعني تلقائياً الحاجة إلى Adapter handler. التفاصيل في `docs/OCG_MESSAGE_AUDIT_AR.md`.
-- المتابعة العملية التالية في دقة المحرك: اختبار علاقة Equip/Target تتغير بعد نقل السيطرة وقبل حل رابط سابق، مع أخذ Query snapshots عند كل `session.advance()`. يجب أن يكون انتقالاً مختلفاً عن Snatch Steal/SWAP/تدمير Equip المثبتة، وألا يكرر Banish facedown أو خروج/عودة الهدف.
-- أي نقص يغير الكود فقط بعد إثبات Writer/Parser/Adapter/Runtime والحاجة الفعلية؛ حافظ على كل Assertions والاختبارات الحالية.
+- لا تكرر mixed SEGOC ذات أولوية P0/P1، ولا Quick Effects المتقاطعة CI #283، ولا Equip control-transfer/MST الجديدة CI #454572، ولا سيناريوهات Snatch Steal/SWAP/Equip destruction السابقة.
+- انتقل إلى مسار CPU في خارطة الجودة: نفّذ تدقيقاً محدوداً لخط أساس `src/ocgcore/cpuPolicy.ts` مقابل اختبارات `tests/engine/cpuPolicy.test.ts` وBenchmark `tests/ocgCpuBenchmark.ts`. أكّد بدليل الاختبارات أن Hard وNormal يستخدمان نفس heuristic بعمق 1 وأن الاختلاف الحالي هو judgement noise فقط؛ لا تصف Hard بأنه بحث أعمق.
+- بعد خط الأساس، اختر حالة Deck-specific واحدة قابلة للقياس (مثل اختيار تهديد/هدف أو حفظ مورد/once-per-turn) وأضف Regression test على OCGCore/WASM الفعلي قبل أي توسع للسياسة. حافظ على قانونية الردود، zero RETRY/rejected، وحالة اللعب Offline.
+- بالتوازي، استمر في مراقبة Matrix: 94/17 ثابتة؛ 17 تصنيف مراجعة وليست 17 Bug. لا تضف Adapter handlers إلا إذا أثبت Core Writer وParser وRuntime أن معالجة الحالة أو العرض مطلوبة فعلاً.
+- لا تبدأ APK/Offline النهائي ولا تعلن Android performance قبل قياس جهاز فعلي ومراجعة التراخيص/حجم الموارد. لا تدمج PR #2 إلى `main`.
 
 
 ## ما أُغلق قبل المتابعة
@@ -56,7 +57,7 @@ Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 ## الأولوية 2 — تعميق المحرك دون تكرار التغطية الحالية
 - CI #223 يثبت SEGOC عند اجتماع Mandatory وOptional من كلا المتحكمين (ثمانية Triggers)، وCI #239 يثبت عكس أولوية صاحب الدور؛ لا تكرر هذه التغطية.
 - CI #265 يضيف Quick Effect بعد Optional Trigger للخصم، مع كلفة 500 LP وإبطال الرابط الاختياري الرابع فقط. لا تعِد هذا السيناريو أو Mandatory-only في CI #253.
-- CI #283 أغلق Quick Effectين متقاطعين بعد mixed Optional SEGOC؛ وCI #454462/454519 أثبتا مزج التسعة Triggers مع Quick Effect عند أولوية P0 ثم P1. لا تكرر هذين الترتيبين. التالي ذو القيمة هو تغيير علاقة Equip/Target بعد control transfer وقبل حل رابط سابق مع Snapshots، فقط إن ظل مختلفاً عن Snatch Steal/SWAP/Equip destruction المثبتة.
+- CI #283 أغلق Quick Effectين متقاطعين بعد mixed Optional SEGOC؛ وCI #454462/454519 أثبتا مزج التسعة Triggers مع Quick Effect عند أولوية P0 ثم P1. CI #454572 أغلق أيضاً علاقة Equip/Target أثناء نقل السيطرة قبل حل MST الأقدم. لا تكرر هذه التغطيات أو Snatch Steal/SWAP/Equip destruction السابقة.
 - CI #288 يغلق target re-entry: انتقال MZONE→HAND→MZONE داخل رابط Compulsory قبل حل Book؛ العلاقة القديمة تنتهي، UID يبقى. لا تكرر هذا السيناريو أو مغادرة Book/Compulsory البسيطة في CI #249.
 - Core يجمع MOVE وCHAIN_SOLVED في batch خارجية واحدة؛ في CI #288 تم التحقق من HINT داخل حل Book بعد العودة وقبل CHAIN_SOLVED، ومن Snapshot/UID عند حدود advance()، دون الادعاء بوجود Snapshot داخلية بين MOVE وCHAIN_SOLVED.
 - المتابعة ذات القيمة: اختبر انتقالاً مختلفاً فعلاً مثل banish facedown ثم إعادة الاستدعاء، أو هدفاً متعلقاً بـEquip يتغير بعد control transfer وقبل الحل؛ لا تكرر Snatch Steal/SWAP/Equip destruction المثبتة. لا تعِد `CHAIN_DISABLED` مقابل `CHAIN_NEGATED`؛ Skill Drain وSolemn Judgment يثبتان الفرق.
