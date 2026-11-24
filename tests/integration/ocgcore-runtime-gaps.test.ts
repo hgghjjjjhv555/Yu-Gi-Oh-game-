@@ -2217,6 +2217,190 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
   }
 });
 
+test('simultaneous triggers reverse SEGOC seat priority when player 1 is the turn player', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const darkHole = id('Dark Hole');
+  const darkHoleCode = codeFor(darkHole);
+  const triggerDefinitions = [
+    { player: 1, name: 'Sangan', forced: true, hint: 91111 },
+    { player: 1, name: 'Witch of the Black Forest', forced: true, hint: 91112 },
+    { player: 1, name: 'Mystic Tomato', forced: false, hint: 91113 },
+    { player: 1, name: 'Giant Rat', forced: false, hint: 91114 },
+    { player: 0, name: 'Shining Angel', forced: true, hint: 91121 },
+    { player: 0, name: 'Dandylion', forced: true, hint: 91122 },
+    { player: 0, name: 'UFO Turtle', forced: false, hint: 91123 },
+    { player: 0, name: 'Mother Grizzly', forced: false, hint: 91124 },
+  ];
+  const triggerCodes = new Map<string, number>();
+  for (const trigger of triggerDefinitions) {
+    const code = codeFor(id(trigger.name));
+    triggerCodes.set(trigger.name, code);
+    bundle.scripts['c' + code + '.lua'] = [
+      'local s,id=GetID()',
+      'function s.initial_effect(c)',
+      '  local e=Effect.CreateEffect(c)',
+      '  e:SetType(EFFECT_TYPE_SINGLE+' + (trigger.forced ? 'EFFECT_TYPE_TRIGGER_F' : 'EFFECT_TYPE_TRIGGER_O') + ')',
+      '  e:SetCode(EVENT_TO_GRAVE)',
+      '  e:SetRange(LOCATION_MZONE)',
+      '  e:SetProperty(EFFECT_FLAG_DELAY)',
+      '  e:SetOperation(s.resolve)',
+      '  c:RegisterEffect(e)',
+      'end',
+      'function s.resolve(e,tp,eg,ep,ev,re,r,rp)',
+      '  Duel.Hint(HINT_MESSAGE,tp,' + trigger.hint + ')',
+      'end',
+    ].join('\n');
+  }
+
+  const preferred = new Map<string, string[]>([
+    ['1:true', ['Witch of the Black Forest']],
+    ['0:true', ['Dandylion']],
+    ['1:false', ['Giant Rat', 'Mystic Tomato']],
+    ['0:false', ['Mother Grizzly', 'UFO Turtle']],
+  ]);
+  const chosenTriggers: string[] = [];
+  const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
+  const promptTrace: string[] = [];
+  const messages: any[] = [];
+  const playerTurns = [0, 0];
+  let iterations = 0;
+  let darkHoleActivated = false;
+  let finalChainEnded = false;
+  const core = await createCore({ sync: true });
+  const filler = codeFor(blueEyes());
+  const session = openDuel(core, bundle, [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
+    [BigInt('20261124'), 409n, 419n, 421n], {
+      hand: [], opponentHand: [darkHole],
+      monsters: ['Shining Angel', 'Dandylion', 'UFO Turtle', 'Mother Grizzly'].map(id),
+      opponentMonsters: ['Sangan', 'Witch of the Black Forest', 'Mystic Tomato', 'Giant Rat'].map(id),
+      traps: [], extra: [], codeFor,
+    });
+
+  try {
+    for (let guard = 0; guard < 220 && !finalChainEnded; guard++) {
+      iterations = guard + 1;
+      const next = session.advance();
+      messages.push(...next.messages);
+      for (const message of next.messages) {
+        if (message.type === OcgMessageType.NEW_TURN) playerTurns[message.player]++;
+      }
+      if (next.ended) break;
+      const allTriggersChained = triggerDefinitions.every(trigger =>
+        messages.some(message => message.type === OcgMessageType.CHAINING && message.code === triggerCodes.get(trigger.name)));
+      if (next.messages.some(message => message.type === OcgMessageType.CHAIN_END) && allTriggersChained) {
+        finalChainEnded = true;
+        break;
+      }
+
+      const prompt = next.prompt;
+      if (!prompt) continue;
+      promptTrace.push(OcgMessageType[prompt.type] + ':P' + ('player' in prompt ? prompt.player : '?')
+        + ('forced' in prompt ? ':forced=' + prompt.forced : ''));
+      let response: any;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const mapped = decision(prompt,
+          code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code), session.describe);
+        const darkHoleAction = mapped.choices.find(choice =>
+          choice.label.startsWith('Activate · ') && choice.label.includes('Dark Hole'));
+        if (prompt.player === 1 && playerTurns[1] >= 1 && darkHoleAction && !darkHoleActivated) {
+          response = darkHoleAction.response;
+          darkHoleActivated = true;
+        } else {
+          const endTurn = mapped.choices.find(choice => choice.label === 'End turn');
+          assert.ok(endTurn, 'the other seat must be able to end its turn before player 1 starts');
+          response = endTurn.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const key = prompt.player + ':' + String(prompt.forced);
+        const queue = preferred.get(key) ?? [];
+        const candidateNames = prompt.selects.map((select: any) =>
+          triggerDefinitions.find(trigger => triggerCodes.get(trigger.name) === select.code)?.name ?? String(select.code));
+        if (candidateNames.some(name => triggerCodes.has(name))) {
+          triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
+        }
+        const wanted = queue.find(name => prompt.selects.some((select: any) => triggerCodes.get(name) === select.code));
+        if (wanted) {
+          const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+          assert.ok(index >= 0, 'the expected simultaneous trigger must be selectable: ' + wanted);
+          response = { type: OcgResponseType.SELECT_CHAIN, index };
+          queue.splice(queue.indexOf(wanted), 1);
+          preferred.set(key, queue);
+          chosenTriggers.push(wanted);
+        } else {
+          assert.ok(!prompt.forced, 'a forced trigger prompt must contain an expected trigger; candidates='
+            + candidateNames.join(',') + '; player=' + prompt.player);
+          response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+        }
+      } else {
+        const mapped = decision(prompt,
+          code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code), session.describe);
+        if (mapped.selection) {
+          const count = prompt.type === OcgMessageType.SELECT_PLACE || prompt.type === OcgMessageType.SELECT_DISFIELD
+            ? prompt.count : Math.max(prompt.min ?? 1, 1);
+          const indices = Array.from({ length: count }, (_value, index) => index);
+          assert.ok(mapped.selection.valid(indices), 'the deterministic ancillary selection must satisfy '
+            + OcgMessageType[prompt.type] + '; choices=' + mapped.selection.labels.join(','));
+          response = mapped.selection.response(indices);
+        } else {
+          const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+          assert.ok(choice, 'a supported response must exist for ancillary prompt ' + OcgMessageType[prompt.type]);
+          response = choice.response;
+        }
+      }
+      session.respond(response);
+    }
+
+    const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
+    const chained = messages.filter(message => message.type === OcgMessageType.CHAINED);
+    const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    const chainEnds = messages.filter(message => message.type === OcgMessageType.CHAIN_END);
+    const expectedTriggerOrder = [
+      'Witch of the Black Forest', 'Sangan',
+      'Dandylion', 'Shining Angel',
+      'Giant Rat', 'Mystic Tomato',
+      'Mother Grizzly', 'UFO Turtle',
+    ];
+    const triggerChain = chaining.filter(message => [...triggerCodes.values()].includes(message.code));
+    const names = new Map([...triggerCodes.entries()].map(([name, code]) => [code, name]));
+    const stageOrder = triggerPromptOrder
+      .map(prompt => prompt.player + ':' + String(prompt.forced))
+      .filter((stage, index, rows) => index === 0 || stage !== rows[index - 1]);
+
+    assert.ok(finalChainEnded, 'player 1 turn and the complete simultaneous trigger chain must reach CHAIN_END; chosen='
+      + chosenTriggers.join(',') + '; triggerPrompts=' + JSON.stringify(triggerPromptOrder)
+      + '; promptTrace=' + promptTrace.join(' | ') + '; iterations=' + iterations);
+    assert.equal(darkHoleActivated, true, 'player 1 must activate Dark Hole during its own turn');
+    assert.ok(playerTurns[1] >= 1, 'player 1 must have received a real NEW_TURN before activating Dark Hole');
+    assert.equal(chaining.length, 9, 'Dark Hole plus eight triggers must form nine links across two chains');
+    assert.equal(chaining[0].code, darkHoleCode, 'player 1 Dark Hole must form the first chain');
+    assert.deepEqual(triggerChain.map(message => names.get(message.code)), expectedTriggerOrder,
+      'the trigger links must follow player-1 mandatory, player-0 mandatory, player-1 optional, player-0 optional');
+    assert.deepEqual(triggerChain.map(message => message.triggering_controller), [1, 1, 0, 0, 1, 1, 0, 0],
+      'triggering_controller must follow the active turn player rather than fixed seat 0');
+    assert.deepEqual(chosenTriggers, [
+      'Witch of the Black Forest', 'Dandylion',
+      'Giant Rat', 'Mystic Tomato',
+      'Mother Grizzly', 'UFO Turtle',
+    ], 'each category must preserve its selected internal order with the final mandatory trigger auto-chained');
+    assert.deepEqual(stageOrder, ['1:true', '0:true', '1:false', '0:false'],
+      'Core must reverse the seat-based prompt order when player 1 is the turn player');
+    assert.deepEqual(preferred.get('1:true'), [], 'both player-1 mandatory triggers must be ordered');
+    assert.deepEqual(preferred.get('0:true'), [], 'both player-0 mandatory triggers must be ordered');
+    assert.deepEqual(preferred.get('1:false'), [], 'both player-1 optional triggers must be ordered');
+    assert.deepEqual(preferred.get('0:false'), [], 'both player-0 optional triggers must be ordered');
+    assert.equal(chained.length, 9, 'each accepted effect must receive a CHAINED marker');
+    assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
+      'CHAINED chain_size must remain aligned with CHAINING in the mirrored SEGOC case');
+    assert.deepEqual(solved.map(message => message.chain_size), [1, 8, 7, 6, 5, 4, 3, 2, 1],
+      'Dark Hole must resolve first, followed by the eight trigger links in reverse order');
+    assert.equal(chainEnds.length, 2, 'Dark Hole and the trigger chain must each close');
+  } finally {
+    session.close();
+  }
+});
+
 test('PLAYER_HINT add/remove messages preserve both player ranges and the 64-bit description', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const bundle = readBundle();
