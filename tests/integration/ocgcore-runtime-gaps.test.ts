@@ -4686,3 +4686,167 @@ test('AI_NAME and SHOW_HINT Core messages preserve their Lua text payloads', { t
     duel.stop();
   }
 });
+
+
+
+test('a target that leaves MZONE and returns before resolution keeps its UID but loses the old chain relation', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const pot = id('Pot of Greed');
+  const book = id('Book of Moon');
+  const compulsory = id('Compulsory Evacuation Device');
+  const battleOx = id('Battle Ox');
+  const potCode = Number(cardCatalog(bundle).codeFor(pot));
+  const bookCode = Number(cardCatalog(bundle).codeFor(book));
+  const compulsoryCode = Number(cardCatalog(bundle).codeFor(compulsory));
+  const battleOxCode = Number(cardCatalog(bundle).codeFor(battleOx));
+  const hints = { compulsoryTargeted: 98101n, returned: 98102n, bookTargetLost: 98103n, bookApplied: 98104n };
+
+  const targetedActivation = (operation: string) => [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_ACTIVATE)',
+    '  e:SetCode(EVENT_FREE_CHAIN)',
+    '  e:SetTarget(s.target)',
+    '  e:SetOperation(s.activate)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.target(e,tp,eg,ep,ev,re,r,rp,chk)',
+    '  if chk==0 then return true end',
+    '  Duel.SelectTarget(tp,aux.TRUE,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)',
+    'end',
+    'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
+    '  ' + operation,
+    'end',
+  ].join('\n');
+
+  bundle.scripts['c' + bookCode + '.lua'] = targetedActivation([
+    'local tc=Duel.GetFirstTarget()',
+    'if tc and tc:IsRelateToEffect(e) then',
+    '  Duel.ChangePosition(tc,POS_FACEDOWN_DEFENSE)',
+    '  Duel.Hint(HINT_MESSAGE,tp,' + hints.bookApplied.toString() + ')',
+    'else',
+    '  Duel.Hint(HINT_MESSAGE,tp,' + hints.bookTargetLost.toString() + ')',
+    'end',
+  ].join('\n'));
+
+  bundle.scripts['c' + compulsoryCode + '.lua'] = targetedActivation([
+    'local tc=Duel.GetFirstTarget()',
+    'if not tc or not tc:IsRelateToEffect(e) then return end',
+    'Duel.Hint(HINT_MESSAGE,tp,' + hints.compulsoryTargeted.toString() + ')',
+    'local owner=tc:GetOwner()',
+    'local sent=Duel.SendtoHand(tc,owner,REASON_EFFECT)',
+    'if sent>0 then',
+    '  local summoned=Duel.SpecialSummon(tc,0,owner,owner,false,false,POS_FACEUP)',
+    '  if summoned>0 then Duel.Hint(HINT_MESSAGE,tp,' + hints.returned.toString() + ') end',
+    'end',
+  ].join('\n'));
+
+  let potActivated = false;
+  let bookActivated = false;
+  let compulsoryActivated = false;
+  let battleOxUid: number | undefined;
+  const events: any[] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      const monster = duel.players[1].m.find(card => card?.def.name === 'Battle Ox');
+      battleOxUid ??= monster?.uid;
+      if (!potActivated && prompt.player === 0) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Pot of Greed');
+        if (action) {
+          potActivated = true;
+          return action;
+        }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const wanted = prompt.player === 1 && !bookActivated ? 'Book of Moon'
+        : prompt.player === 0 && bookActivated && !compulsoryActivated ? 'Compulsory Evacuation Device'
+          : undefined;
+      const action = wanted ? prompt.actions.find(item => item.a === 'act' && item.card.def.name === wanted) : undefined;
+      if (action) {
+        if (wanted === 'Book of Moon') bookActivated = true;
+        if (wanted === 'Compulsory Evacuation Device') compulsoryActivated = true;
+        return action;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Battle Ox');
+      assert.ok(target, 'both targeted activations must select the same Battle Ox object');
+      return [target];
+    }
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected target-reentry prompt ' + prompt.t);
+  }, event => events.push(event), 8000, 0, 0);
+  const trace = observe(duel);
+  const audit = attachProjectionAudit(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [pot],
+      monsters: [],
+      opponentMonsters: [battleOx],
+      traps: [compulsory],
+      opponentTraps: [book],
+      extra: [],
+    }, 0, seeded('20261124', '521', '523', '541') as any);
+
+    const finalBattleOx = duel.players[1].m.find(card => card?.def.name === 'Battle Ox');
+    const chaining = trace.messages.filter(message => message.type === OcgMessageType.CHAINING);
+    const solved = trace.messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    const moves = trace.messages.filter(message => message.type === OcgMessageType.MOVE && message.card === battleOxCode);
+    const hintValues = trace.messages.filter(message => message.type === OcgMessageType.HINT).map(message => Number(message.hint));
+    const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+    const chainNames = chaining.map(message => nameForCode(Number(message.code)));
+    const outToHand = moves.findIndex(message => message.from?.location === OcgLocation.MZONE
+      && message.to?.location === OcgLocation.HAND);
+    const backToField = moves.findIndex(message => message.from?.location === OcgLocation.HAND
+      && message.to?.location === OcgLocation.MZONE);
+    const bookSolved = trace.messages.findIndex(message => message.type === OcgMessageType.CHAIN_SOLVED
+      && message.chain_size === 2);
+    const targetLostHint = trace.messages.findIndex(message => message.type === OcgMessageType.HINT
+      && Number(message.hint) === Number(hints.bookTargetLost));
+
+    assert.ok(potActivated && bookActivated && compulsoryActivated,
+      'Pot, Book and Compulsory must all activate; prompts=' + JSON.stringify(trace.prompts.map(message => ({
+        type: OcgMessageType[message.type] ?? String(message.type), player: message.player,
+      }))));
+    assert.deepEqual(chainNames, ['Pot of Greed', 'Book of Moon', 'Compulsory Evacuation Device'],
+      'the target must leave and return during the third link before the second link resolves');
+    assert.deepEqual(solved.map(message => message.chain_size), [3, 2, 1],
+      'the Core must resolve Compulsory, then Book, then Pot');
+    assert.ok(hintValues.includes(Number(hints.compulsoryTargeted)),
+      'Compulsory must still relate to the target at the start of its resolution');
+    assert.ok(hintValues.includes(Number(hints.returned)),
+      'the same Battle Ox object must be returned to its owner MZONE by Special Summon');
+    assert.ok(hintValues.includes(Number(hints.bookTargetLost)),
+      'Book of Moon must observe that its old target relation was cleared after leaving and returning');
+    assert.ok(!hintValues.includes(Number(hints.bookApplied)),
+      'Book of Moon must not apply its old target to the re-entered Battle Ox');
+    assert.ok(outToHand >= 0 && backToField > outToHand,
+      'Core MOVE order must show Battle Ox MZONE -> Hand -> MZONE; moves=' + JSON.stringify(moves));
+    assert.ok(targetLostHint > backToField && targetLostHint < bookSolved,
+      'the Book target relation check must happen after the return MOVE and before CHAIN_SOLVED');
+    assert.ok(finalBattleOx, 'Battle Ox must be back in player 1 MZONE');
+    assert.equal(finalBattleOx.uid, battleOxUid,
+      'the physical Card UID must remain stable across MZONE -> Hand -> MZONE');
+    assert.equal(finalBattleOx.faceUp, true,
+      'the re-entered Battle Ox must remain face-up because the old Book target relation is no longer valid');
+    assert.ok(audit.snapshots >= 4, 'projection snapshots must reconcile each externally visible transition batch');
+    assert.ok(audit.uidMoveChecks > 0, 'the return MOVE to MZONE must preserve the existing UID');
+    assert.deepEqual(rejected, [], 'the live Core and Adapter must accept all target/chain responses');
+    assert.equal(events.some(event => event.t === 'summon' && event.card.def.name === 'Battle Ox'), true,
+      'the adapter must surface the Special Summon success for the re-entered target');
+  } finally {
+    duel.stop();
+  }
+});
+
