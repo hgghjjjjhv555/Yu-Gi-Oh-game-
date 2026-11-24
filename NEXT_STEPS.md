@@ -25,7 +25,7 @@ Matrix CI #209: 94 نوعاً إجمالاً، و17 `review_required`:
 1. اعتمد Gitlink Core المعبأ `baa3881d0bae48e9994f915f5c931be53c1ba8ef` كمرجع أساسي، وراجع جدول `OCG_MESSAGE_AUDIT_AR.md`؛ لا تستخدم `master` أو Commit أحدث دون مقارنة.
 2. 10 من الـ17 لها Writers في Core المعبأ، و7 لم يُعثر لها على Writer. العدد 17 يظل تصنيف `review_required` ساكناً، وليس عدد Bugs.
 3. أُغلق Runtime Payload لـ`CHAINED` و`HAND_RES` في CI #195؛ لا تضف state handlers لهما ما داما Markers/نتائج لا تغير حالة اللوحة.
-4. الأولوية الآن: مسار Processor الثاني لـ`CARD_SELECTED` عند اختيار هدف الهجوم/Patrician، ثم `MATCH_KILL` (سيناريو Runtime فعلي إن أمكن). `PLAYER_HINT` Payload ونطاق اللاعب وADD/REMOVE مثبتة؛ `RANDOM_SELECTED` Payload وrecipient مثبتان. لا تضف UI handlers قبل تحديد سلوك العرض والخصوصية المطلوب.
+4. الأولوية الآن: مسار Processor الثاني لـ`CARD_SELECTED` عند اختيار هدف الهجوم/Patrician. `MATCH_KILL` و`PLAYER_HINT` و`RANDOM_SELECTED` لها الآن أدلة Runtime للـPayload والترتيب/recipient؛ لا تضف UI handlers قبل تحديد سلوك العرض والخصوصية المطلوب.
 5. `DAMAGE_STEP_START` مثبت كـMarker توقيت في اختبارات Damage Step؛ لا تنشئ state مستقل بلا حاجة UI مثبتة.
 6. `AI_NAME/SHOW_HINT` رسائل Lua debug؛ لا تضفها إلى واجهة المبارزة العادية دون وجود استدعاء من سكربتات اللعبة أو متطلب UI.
 7. `TAG_SWAP` لمسار Tag Duel غير المدعوم حالياً. `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer؛ علاقات Equip/Target تتم مصالحتها عبر Query Snapshot.
