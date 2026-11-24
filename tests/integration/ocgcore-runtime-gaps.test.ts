@@ -1950,7 +1950,6 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
   const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
   const promptTrace: string[] = [];
   const messages: any[] = [];
-  const promptTrace: string[] = [];
   let iterations = 0;
   let endedEarly = false;
   const core = await createCore({ sync: true });
@@ -2048,6 +2047,7 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
 
     assert.ok(finalChainEnded, 'Raigeki and the complete simultaneous trigger chain must reach CHAIN_END; chosen=' + chosenTriggers.join(',')
       + '; triggerPrompts=' + JSON.stringify(triggerPromptOrder) + '; promptTrace=' + promptTrace.join(' | ')
+      + '; iterations=' + iterations + '; endedEarly=' + endedEarly
       + '; messages=' + messages.map(message => OcgMessageType[message.type] + (message.code ? ':' + message.code : '')).join(','));
     assert.equal(chaining.length, 9, 'Raigeki plus eight simultaneous Trigger Effects must form nine links across their chains');
     assert.equal(chaining[0].code, raigekiCode, 'Raigeki must be the first chain before the simultaneous triggers');
