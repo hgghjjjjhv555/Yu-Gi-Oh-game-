@@ -204,81 +204,169 @@ test('a negated Normal Summon emits SUMMONING but not the successful SUMMONED ma
 });
 
 
+
 test('a negated Normal Summon is not surfaced as a successful UI summon', { timeout: 20000 }, async () => {
-  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const { OcgDuel } = await import('../../src/ocgcore/duel');
   const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
   const battleOx = id('Battle Ox');
   const solemn = id('Solemn Judgment');
-  const { codeFor } = cardCatalog(bundle);
+  const battleOxCode = codeFor(battleOx);
   const solemnCode = codeFor(solemn);
-  let summonChosen = false;
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle, [Array(20).fill(codeFor(blueEyes())), Array(20).fill(codeFor(blueEyes()))],
+    [[], []], 8000, [BigInt('20261124'), 229n, 233n, 239n], {
+      hand: [battleOx], monsters: [], traps: [], opponentMonsters: [], opponentTraps: [solemn], extra: [], codeFor,
+    });
   const events: any[] = [];
+  const adapter = new OcgDuel([deck(), deck()], ['You', 'CPU'], null, event => { events.push(event); }, 8000, 0, 0);
+  (adapter as any).engineFirst = 0;
+  (adapter as any).session = session;
+  const messages: any[] = [];
+  const prompts: { player: number; type: string; selected: string }[] = [];
+  let solemnActivated = false;
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
   const chooseNamed = (choices: ReturnType<typeof decision>['choices'], name: string) =>
     choices.find(choice => choice.label.includes(name));
-  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
-    if (prompt.t === 'main' && !summonChosen) {
-      const action = prompt.actions.find(item => item.a === 'summon' && item.card.def.name === 'Battle Ox');
-      if (action) { summonChosen = true; return action; }
-    }
-    if (prompt.t === 'chain') return null;
-    return SURRENDER;
-  }, event => { events.push(event); }, 8000, 0, 0);
-  const originalAnswer = (duel as any).answer.bind(duel);
-  (duel as any).answer = async (message: any) => {
-    if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 1) {
-      const mapped = decision(message, nameForCode);
-      const action = chooseNamed(mapped.choices, 'Solemn Judgment');
-      if (action) return action.response;
-    }
-    return originalAnswer(message);
-  };
-  const core = await createCore({ sync: true });
+
   try {
-    await duel.run(core, bundle, {
-      hand: [battleOx], monsters: [], traps: [], opponentMonsters: [], opponentTraps: [solemn], extra: [],
-    }, 0, seeded('20261124', '229', '233', '239') as any);
-    assert.ok(summonChosen, 'the human must choose the live Battle Ox Normal Summon action');
-    assert.ok(events.some(event => event.t === 'resolve' && event.card.def.name === 'Solemn Judgment'),
-      'the CPU must activate and resolve Solemn Judgment in response to the summon');
-    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Battle Ox'),
-      'the negated Battle Ox must be present in the projected Graveyard after the full message batch');
-    assert.ok(events.some(event => event.t === 'move' && event.card.def.name === 'Battle Ox' && event.to === 'gy'),
-      'the adapter must process the Core move caused by the summon negation');
+    let chainEnded = false;
+    for (let guard = 0; guard < 80 && !chainEnded; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      for (const message of next.messages) await (adapter as any).update(message);
+      (adapter as any).sync();
+      if (next.ended) break;
+      chainEnded = next.messages.some(message => message.type === OcgMessageType.CHAIN_END);
+      if (chainEnded) break;
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the live core must either end or provide its next prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+      let selected = '';
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD && prompt.player === 0) {
+        const action = chooseNamed(mapped.choices, 'Summon · Battle Ox');
+        assert.ok(action, 'player 0 must receive a legal Normal Summon action for Battle Ox');
+        response = action.response;
+        selected = action.label;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        if (prompt.player === 1 && !solemnActivated) {
+          const action = chooseNamed(mapped.choices, 'Solemn Judgment');
+          if (action) {
+            response = action.response;
+            selected = action.label;
+            solemnActivated = true;
+          }
+        }
+        if (!response) {
+          const pass = mapped.choices.find(choice => choice.label === 'Pass');
+          assert.ok(pass && !prompt.forced, 'only an optional chain window may be passed');
+          response = pass.response;
+          selected = pass.label;
+        }
+      } else if (mapped.selection) {
+        const count = Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'the scripted selection must satisfy live Core constraints');
+        response = mapped.selection.response(indices);
+        selected = indices.map(index => mapped.selection!.labels[index]).join(', ');
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'the runtime prompt must have a supported legal response: ' + OcgMessageType[prompt.type]);
+        response = choice.response;
+        selected = choice.label;
+      }
+      prompts.push({ player: prompt.player, type: OcgMessageType[prompt.type] ?? String(prompt.type), selected });
+      session.respond(response);
+    }
+
+    const normalSummoning = messages.filter(message => message.type === OcgMessageType.SUMMONING);
+    const normalSummoned = messages.filter(message => message.type === OcgMessageType.SUMMONED);
+    const solemnLinks = messages.filter(message => message.type === OcgMessageType.CHAINING && message.code === solemnCode);
+    const battleOxToGrave = messages.some(message => message.type === OcgMessageType.MOVE
+      && message.card === battleOxCode && message.to?.location === OcgLocation.GRAVE);
+    assert.ok(chainEnded, 'the summon-negation chain must reach CHAIN_END; prompts=' + JSON.stringify(prompts));
+    assert.equal(normalSummoning.length, 1, 'Core must emit the pre-negation SUMMONING marker once');
+    assert.equal(solemnLinks.length, 1, 'Solemn Judgment must become a real chain link in response to the summon');
+    assert.equal(normalSummoned.length, 0, 'a negated summon must not emit the successful SUMMONED marker');
+    assert.ok(solemnActivated, 'the opponent must choose Solemn Judgment in the live SELECT_CHAIN prompt');
+    assert.ok(battleOxToGrave, 'the negated Battle Ox must be sent from MZONE to the Graveyard');
+    assert.ok(adapter.players[0].gy.some(card => card.def.name === 'Battle Ox'),
+      'the authoritative Core transition must project Battle Ox into the Graveyard');
     assert.equal(events.filter(event => event.t === 'summon').length, 0,
       'the UI must not receive a successful summon event for a negated Normal Summon');
     assert.equal(events.some(event => event.t === 'log' && event.text.includes('Normal Summons Battle Ox')), false,
       'the duel log must not claim Battle Ox was successfully Normal Summoned');
-  } finally { duel.stop(); }
+  } finally {
+    session.close();
+  }
 });
 
 test('a successful Normal Summon is surfaced after the Core success marker', { timeout: 20000 }, async () => {
-  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const { OcgDuel } = await import('../../src/ocgcore/duel');
   const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
   const battleOx = id('Battle Ox');
-  let summonChosen = false;
-  const events: any[] = [];
-  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
-    if (prompt.t === 'main' && !summonChosen) {
-      const action = prompt.actions.find(item => item.a === 'summon' && item.card.def.name === 'Battle Ox');
-      if (action) { summonChosen = true; return action; }
-    }
-    if (prompt.t === 'chain') return null;
-    return SURRENDER;
-  }, event => { events.push(event); }, 8000, 0, 0);
-  const trace = observe(duel);
+  const battleOxCode = codeFor(battleOx);
   const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle, [Array(20).fill(codeFor(blueEyes())), Array(20).fill(codeFor(blueEyes()))],
+    [[], []], 8000, [BigInt('20261124'), 241n, 251n, 257n], {
+      hand: [battleOx], monsters: [], traps: [], opponentMonsters: [], extra: [], codeFor,
+    });
+  const events: any[] = [];
+  const adapter = new OcgDuel([deck(), deck()], ['You', 'CPU'], null, event => { events.push(event); }, 8000, 0, 0);
+  (adapter as any).engineFirst = 0;
+  (adapter as any).session = session;
+  const messages: any[] = [];
+  let summonChosen = false;
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+
   try {
-    await duel.run(core, bundle, {
-      hand: [battleOx], monsters: [], traps: [], opponentMonsters: [], extra: [],
-    }, 0, seeded('20261124', '241', '251', '257') as any);
+    for (let guard = 0; guard < 40; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      for (const message of next.messages) await (adapter as any).update(message);
+      (adapter as any).sync();
+      if (next.ended || messages.some(message => message.type === OcgMessageType.SUMMONED)) break;
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the live core must either end or provide its next prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD && prompt.player === 0) {
+        const action = mapped.choices.find(choice => choice.label.includes('Summon · Battle Ox'));
+        assert.ok(action, 'player 0 must receive a legal Normal Summon action for Battle Ox');
+        summonChosen = true;
+        response = action.response;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const pass = mapped.choices.find(choice => choice.label === 'Pass');
+        assert.ok(pass && !prompt.forced, 'only an optional chain window may be passed');
+        response = pass.response;
+      } else if (mapped.selection) {
+        const count = Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices));
+        response = mapped.selection.response(indices);
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'the runtime prompt must have a supported legal response: ' + OcgMessageType[prompt.type]);
+        response = choice.response;
+      }
+      session.respond(response);
+    }
+
     assert.ok(summonChosen, 'the human must choose the live Battle Ox Normal Summon action');
-    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Battle Ox'),
+    assert.ok(messages.some(message => message.type === OcgMessageType.SUMMONING));
+    assert.ok(messages.some(message => message.type === OcgMessageType.SUMMONED),
+      'the real Core must emit the successful SUMMONED marker');
+    assert.ok(adapter.players[0].m.some(card => card?.def.name === 'Battle Ox'),
       'the successfully summoned Battle Ox must be present in the projected Monster Zone');
     assert.equal(events.filter(event => event.t === 'summon' && event.how === 'normal'
       && event.card.def.name === 'Battle Ox').length, 1,
     'the UI must receive exactly one successful Normal Summon event after the Core marker');
-  } finally { duel.stop(); }
+  } finally {
+    session.close();
+  }
 });
 
 test('ANNOUNCE_ATTRIB is emitted by the real Earthshaker Lua script and accepted for both players', { timeout: 20000 }, async () => {
