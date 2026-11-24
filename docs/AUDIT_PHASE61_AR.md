@@ -514,3 +514,49 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 6. لا توجد ردود مرفوضة.
 
 **الحكم:** Payload، نطاق اللاعب، ADD/REMOVE، الوصف 64-bit، والترتيب مثبتة في Runtime. لا يحتاج هذا النوع إلى UI handler جديد لمجرد أن الرسالة موجودة؛ المطلوب لاحقاً فقط قرار عرض واضح إذا احتاج المنتج إظهار وصف اللاعب.
+
+
+---
+
+## متابعة المرحلة 61 — MATCH_KILL عند الضرر المباشر القاتل
+
+**Commit الاختبار:** 8f5724ff957ce7870a2a4171a5642a465def5c8f  
+**CI #232:** [45397373589 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45397373589)  
+**Artifact:** [14921073463](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45397373589/artifacts/14921073463) — 282,129 bytes.
+
+### بوابات CI #232
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 83/83 |
+| Fuzz | 100/100 مبارزة مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| Field state mismatches | 0 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| Fuzz Guard surrender | 0 |
+| CPU benchmark | Hard 80 wins / Normal 20 wins |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+### السيناريو المثبت
+
+- Fixture Lua يضيف EFFECT_MATCH_KILL إلى Blue-Eyes White Dragon.
+- يبدأ كل لاعب عند 1000 LP، وتُقاد الأدوار حتى دور اللاعب الأول الثاني لتجنب الاعتماد على هجوم غير قانوني في أول دور.
+- Blue-Eyes يعلن هجوماً مباشراً على اللاعب الذي بقي دون وحوش.
+- الضرر المباشر يخفض LP إلى الصفر أو أقل.
+
+### Assertions
+
+1. Core يصدر MATCH_KILL مرة واحدة فقط.
+2. الرسالة تحمل Passcode المهاجم الصحيح.
+3. DAMAGE يثبت أن الضرر المباشر قاتل.
+4. ترتيب الرسائل: DAMAGE ثم MATCH_KILL ثم WIN.
+5. اللاعب المهاجم هو الفائز، ولا توجد ردود مرفوضة.
+
+**الحكم:** Writer في operations.cpp:609 وسياق تفعيله أصبحا مثبتين على Runtime الحقيقي. هذا يغلق فجوة MATCH_KILL؛ لا يثبت وحده أن واجهة اللعبة تحتاج عرضاً خاصاً لهذه الرسالة، ولا يضيف Adapter handler بلا متطلب منتج.
