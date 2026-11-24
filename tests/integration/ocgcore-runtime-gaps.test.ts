@@ -1950,6 +1950,9 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
   const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
   const promptTrace: string[] = [];
   const messages: any[] = [];
+  const promptTrace: string[] = [];
+  let iterations = 0;
+  let endedEarly = false;
   const core = await createCore({ sync: true });
   const filler = codeFor(blueEyes());
   const session = openDuel(core, bundle, [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
@@ -1963,9 +1966,10 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
   try {
     let finalChainEnded = false;
     for (let guard = 0; guard < 180 && !finalChainEnded; guard++) {
+      iterations = guard + 1;
       const next = session.advance();
       messages.push(...next.messages);
-      if (next.ended) break;
+      if (next.ended) { endedEarly = true; break; }
       const allTriggersChained = triggerDefinitions.every(trigger =>
         messages.some(message => message.type === OcgMessageType.CHAINING && message.code === triggerCodes.get(trigger.name)));
       if (next.messages.some(message => message.type === OcgMessageType.CHAIN_END) && allTriggersChained) {
