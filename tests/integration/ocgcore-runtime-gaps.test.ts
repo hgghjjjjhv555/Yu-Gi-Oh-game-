@@ -2202,7 +2202,7 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
     assert.ok(triggerStart >= 0, 'the original mandatory Marie trigger must form a real chain link');
     assert.ok(standbyPrompt, 'the raw Core SELECT_CHAIN must offer original optional Sinister Serpent');
     assert.deepEqual(triggerLinks.map(message => message.code), [marieCode, serpentCode],
-      'SEGOC must place the mandatory Marie trigger before optional Sinister Serpent');
+      'SEGOC must place the mandatory Marie trigger before optional Sinister Serpent; trace=' + mixedTriggerDiagnostic);
     assert.deepEqual(triggerOrder.slice(0, 2).map(item => item.card), ['Marie the Fallen One', 'Sinister Serpent'],
       'the adapter must surface the mandatory trigger before the optional trigger');
     assert.deepEqual(triggerOrder.slice(0, 2).map(item => item.link), [1, 2],
