@@ -3245,7 +3245,7 @@ test('a cross-controller Quick Effect pays a discard and LP cost before negating
   let retries = 0;
   let iterations = 0;
   const core = await createCore({ sync: true });
-  const filler = codeFor(blueEyes());
+  const filler = codeFor(id('Gene-Warped Warwolf'));
   const session = openDuel(core, bundle,
     [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
     [BigInt('20261124'), 461n, 463n, 467n], {
