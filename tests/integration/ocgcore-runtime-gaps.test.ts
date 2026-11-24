@@ -2593,7 +2593,7 @@ test('a Quick Effect with an LP cost can negate one of multiple simultaneous Tri
       && snapshot.p0Grave.includes(sanganCode) && snapshot.p0Grave.includes(witchCode)),
     'after Raigeki CHAIN_END, both Trigger monsters must already be in player 0 Graveyard');
     for (const [index, snapshot] of transitions.entries()) {
-      assert.equal(snapshot.p0Mzone.includes(sanganCode) ? 1 : 0
+      assert.equal((snapshot.p0Mzone.includes(sanganCode) ? 1 : 0)
         + (snapshot.p0Grave.includes(sanganCode) ? 1 : 0), 1,
       'Sangan must exist in exactly one of MZONE/Graveyard at transition ' + index);
       assert.equal((snapshot.p0Mzone.includes(witchCode) ? 1 : 0)
