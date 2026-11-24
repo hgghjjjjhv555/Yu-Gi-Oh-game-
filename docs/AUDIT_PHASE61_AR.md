@@ -958,3 +958,58 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 **الحكم:** أصبحت لدينا تغطية Runtime لترتيب Mandatory/Optional SEGOC عبر الطرفين (CI #223)، ولرد Quick Effect على Optional Trigger للخصم بكلفة مستقلة وإبطال رابط محدد (CI #265). لا يثبت هذا جميع permutations أو كل أنواع كلفة/نافذة Quick Effect.
 
 **الخطوة التالية:** اختبار `MISSED_EFFECT` من Lua/WASM الحقيقي. مصدر Core يرسلها من `field::break_effect` عند إسقاط Trigger بلا `EFFECT_FLAG_DELAY`؛ وAdapter لديه بالفعل Duel Log مع حارس خصوصية. المطلوب إثبات الرسالة والتوقيت وبقاء Trigger المؤجل، وعدم كشف اسم بطاقة الخصم المخفية.
+
+
+---
+
+## متابعة المرحلة 61 — MISSED_EFFECT وخصوصية اليد — CI #277
+
+**Commit:** `f266d99844c8da565c13c8d12a47b502fafc9801`  
+**CI #277:** [45425389761 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761)  
+**Artifact:** [14935003830](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761/artifacts/14935003830) — 282,088 bytes.
+
+### سيناريو Runtime
+
+اختبار Lua/WASM يستخدم Core المثبت `ocgcore-wasm@0.1.6` وGitlink `baa3881d0bae48e9994f915f5c931be53c1ba8ef`:
+- Dark Hole fixture يرسل Sangan لدى الخصم إلى Graveyard، وWitch of the Black Forest إلى يد الخصم، وDandylion لدى اللاعب المحلي إلى Graveyard.
+- سكربتات Sangan وWitch تستخدم Trigger اختياري بلا `EFFECT_FLAG_DELAY`؛ عند `Duel.BreakEffect()` يصدر Core رسالتي `MISSED_EFFECT` مع Controller/Location/Sequence/Position/Passcode.
+- Dandylion يستخدم `EFFECT_FLAG_DELAY`؛ لا يصدر له `MISSED_EFFECT`. يظهر Prompt `SELECT_EFFECTYN` للاعب المتحكم، ثم `CHAINING` ورابط يحل ويرسل Hint.
+- الرسالة الخاصة بـSangan (مقبرة عامة) تنتج سطر Duel Log. Witch في يد الخصم لا تكشف اسمها: Adapter يعرض خانتها كـ`Face-down card` مع معرف فارغ، ولا يضيف اسمها إلى Duel Log.
+- التحقق يغطي الرسائل الخام، المواقع، هوية البطاقة في Projection، قرار SELECT_EFFECTYN، Chain Link، وحل Trigger المؤجل.
+
+### النتيجة
+
+- `MISSED_EFFECT` رسالة Runtime فعلية في Core المثبت، وليست Enum فقط.
+- Writer موجود في `processor.cpp` ضمن `field::break_effect`؛ يرسل الرسالة للـTrigger غير الموسوم `EFFECT_FLAG_DELAY` عند كسر التوقيت.
+- Adapter لديه بالفعل Duel Log مع حارس خصوصية؛ لا حاجة إلى تعديل Core أو Adapter.
+- هذه الرسالة كانت ضمن قائمة العشرين التاريخية، وليست ضمن Matrix الحالية ذات 17 `review_required`؛ لذلك بقيت المصفوفة **94/17**.
+
+### بوابات CI #277
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 92/92 |
+| Fuzz | 100/100 مبارزة مكتملة؛ 0 غير مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| Chain link activations | 2,308 |
+| Chain sessions started / ended | 2,267 / 2,259 |
+| CPU benchmark pairs | 50/50 صالحة |
+| Production build | نجاح |
+| Card manifest / Message matrix | 3,208 بطاقة؛ 94 نوع رسالة / 17 review_required |
+
+الجلسات الثماني التي لم تصدر `CHAIN_END` انتهت جميعها بفوز نهائي من Core؛ لا توجد جلسات غير نهائية معلقة. 71 لقطة LP سالبة بقيت ضمن القياس التشخيصي دون mismatch.
+
+### سجل ضبط الاختبار
+
+- ثبت أن `SELECT_EFFECTYN` هو Prompt قبول Trigger المؤجل؛ لم يكن `SELECT_CHAIN` في هذا المسار. لذلك يجيب سائق الاختبار بنعم/لا ويتحقق بعد ذلك من `CHAINING` والحل.
+- يجب أن يكون Trigger المؤجل تحت تحكم اللاعب الذي يدير callback في الاختبار؛ أبقينا بطاقات الخصم غير المؤجلة في الطرف الآخر لاختبار حارس الخصوصية.
+- لم يتطلب هذا السيناريو تغييراً في Core أو Adapter أو تخفيف Assertions.
+
+**الخطوة التالية:** تدقيق `AI_NAME` و`SHOW_HINT` من Writers في `libdebug.cpp` عبر Lua/WASM fixture؛ التحقق من النص وترتيب الرسالتين، ثم تصنيفهما Debug-only إن لم توجد حاجة UI فعلية. لا تضف handlers تخمينية.

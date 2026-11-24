@@ -1,16 +1,17 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #256 (2026-11-24)
+## الحالة الأحدث — Matrix CI #277 (2026-11-24)
 
-- CI: [45413514864 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864) على Commit `6a33ae50976b8c40ce2674be18f329d7f18ed3d7`.
-- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **89/89**، Fuzz: **100/100**، Production build: نجاح.
+- CI: [45425389761 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761) على Commit `f266d99844c8da565c13c8d12a47b502fafc9801`.
+- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **92/92**، Fuzz: **100/100**، Production build: نجاح.
 - Fuzz: 70,729 Snapshot، 2,867,898 مقارنة بطاقة/موضع، 7,112 فحص UID و0 اختلاف، 70,629 Prompt/رد، 0 رفض، و0 Prompt بلا إجابة.
-- Benchmark: 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 تعادل؛ متوسط القرار 0.3205ms/0.2767ms على التوالي.
-- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #256: [14931870360](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864/artifacts/14931870360) — 282,107 bytes.
+- Benchmark: 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 تعادل؛ متوسط القرار 0.3209ms/0.2769ms على التوالي (p50: 0.0199/0.0192ms؛ p95: 1.1112/1.1106ms؛ p99: 1.1447/1.1422ms).
+- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #277: [14935003830](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761/artifacts/14935003830) — 282,088 bytes.
 - انخفض العدد من 20 في CI #180 لأن Adapter أصبح يعالج صراحة علامات نجاح Summon الثلاث: `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED`.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 - العدد 17 هو `review_required` في فحص ساكن يقيس وجود مراجع Adapter، وليس 17 Bug مثبتاً.
 - Artifact الأقدم CI #190: [14916276923](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976/artifacts/14916276923)؛ Artifact الأحدث CI #195 موضح أعلاه.
+- `MISSED_EFFECT` من قائمة العشرين التاريخية اجتازت Runtime في CI #277؛ لا تدخل ضمن قائمة الـ17 الحالية.
 - الأرقام التاريخية 23 و21 في السجل أدناه تخص مرحلة 51 ومقاييسها القديمة؛ لا تُخلط مع 20 في CI #180 أو 17 في CI #190.
 
 ## تدقيق مصدر Core للأنواع التي كانت ضمن 20 في CI #180
@@ -148,7 +149,7 @@
 | `REMOVE_CARDS` | `Duel.RemoveCards` يرسل مواقع البطاقات التي تُزال من المبارزة | **معالج في المرحلة 52:** تزال المواقع بترتيب sequence تنازلي، وتُمسح العلاقات وUIDs المؤقتة؛ اختبار Projection يغطي إزالة موقعين من اليد |
 | `CONFIRM_EXTRATOP` | `Duel.ConfirmExtratop` يرسل اللاعب المشاهد والبطاقات المكشوفة من Extra Deck | **معالج في المرحلة 53:** عرض خاص باللاعب المستهدف، مع إبقاء كشف Extra Deck خاصاً وعدم كشفه للخصم؛ اختبار Adapter اصطناعي لأن البطاقة المستعملة غير موجودة في الكتالوج الحالي |
 | `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED` | Markers بلا Payload بعد رسائل محاولة الاستدعاء | Adapter يستخدم رسائل `SUMMONING` لنوافذ الرد والرسوم، ويصالح الحالة عبر Snapshot؛ يلزم اختبار الاستدعاء الناجح والمُبطَل |
-| `MISSED_EFFECT` | يرسله `field::break_effect` للـTrigger غير الموسوم `EFFECT_FLAG_DELAY` عند كسر التوقيت؛ Payload يتضمن موقع البطاقة وPasscode | Adapter في `src/ocgcore/duel.ts` يسجل `{card} missed its timing.` فقط إذا كانت البطاقة للاعب المحلي أو مكشوفة أو في وضع spectator كامل؛ Runtime test حي مع `Duel.BreakEffect` وفحص عدم كشف بطاقة الخصم المخفية ما زالا مطلوبين |
+| `MISSED_EFFECT` | `field::break_effect` يرسلها للـTrigger غير الموسوم `EFFECT_FLAG_DELAY` عند `Duel.BreakEffect`؛ Payload يتضمن الموقع وPasscode | Runtime CI #277: Sangan (GY الخصم) وWitch (يد الخصم) أصدرتا الرسالة؛ Duel Log يعرض Sangan العامة فقط، وAdapter يحوّل Witch إلى `Face-down card` مجهولة؛ Dandylion ذات DELAY بقيت متاحة عبر `SELECT_EFFECTYN` ثم `CHAINING` وحلّت. لا تعديل Core/Adapter مطلوب |
 | `CUSTOM_MSG` | ثابت بروتوكولي؛ لم يُعثر على كاتب له في مصدر Core المثبت | يصنف غير مستخدم في هذا الإصدار إلى أن يظهر دليل Runtime مخالف |
 
 **مرجع المصدر:** Project Ignis OCGCore commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef`، مع Parser الرسائل في `ocgcore-wasm`. يجب إعادة تثبيت هذا المرجع عند ترقية الحزمة.
@@ -176,7 +177,7 @@
 
 1. بناء اختبار OCGCore حقيقي لـ`CONFIRM_EXTRATOP` متى توفرت بطاقة/صيغة ضمن الكتالوج تستخدمه، أو اختبار Parser/Adapter موثق مع بيان عدم توفر السيناريو الحي.
 2. اختبار `REMOVE_CARDS` مع عدة مواقع في Piles وحقول مختلفة، وإثبات سلامة UIDs والعلاقات بعد Snapshot.
-3. التحقق Runtime من `MISSED_EFFECT`؛ فرع Duel Log موجود بالفعل في `src/ocgcore/duel.ts` مع حارس خصوصية، لكن يلزم اختبار Lua/WASM حي لتأكيد Payload والتوقيت وعدم كشف بطاقة الخصم المخفية.
+3. `MISSED_EFFECT` مثبتة Runtime في CI #277؛ فرع Duel Log الموجود في `src/ocgcore/duel.ts` يحترم خصوصية اليد المخفية، والـTrigger المؤجل بقي قابلاً للتفعيل. لا تغيّر Adapter لهذه الرسالة.
 4. اختبار Damage Step وChain markers مع رسائل فعلية وترتيبها.
 5. توثيق رسائل العلاقات والرسائل المحجوزة التي لا يرسلها Core المثبت.
 6. عدم إضافة معالج UI لرسالة قبل إثبات أن المحرك يرسلها وأن لها أثراً مطلوباً.

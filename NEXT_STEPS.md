@@ -1,6 +1,6 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — بعد CI #265 الناجح على Commit `5285a32031c2f47f55af25fb8377fef2010080a5`.
+آخر تحديث: 2026-11-24 — بعد CI #277 الناجح على Commit `f266d99844c8da565c13c8d12a47b502fafc9801`.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
@@ -17,7 +17,7 @@
 - إصدار Core الفعلي داخل WASM مثبت: `ocgcore-wasm@0.1.6` → Wrapper commit `21c26abd...` → Gitlink Core `baa3881d...`؛ لا تستخدم Core HEAD المتحرك بدلاً منه.
 - `CARD_SELECTED`: كلا المسارين مثبتان Runtime؛ Lua `Duel.HintSelection` في CI #203، وAttack Processor/Patrician في CI #237. الرسالة location-only ولا تغير حالة الملعب؛ لا تضف state handler تخمينياً. يمكن بحث temporary highlight كقرار UI مستقل.
 - SEGOC: ترتيب الفئات الأربع مثبت عندما يكون P0 صاحب الدور (CI #223) وعندما يكون P1 صاحب الدور (CI #239)، مع انعكاس ترتيب turn-player/opponent.
-- Cross-chain: CI #241 أثبت Quick Effect بكلفة 1000 LP؛ CI #246 وسّعها إلى Triggerين للاعب واحد؛ CI #251 أثبت Trigger من كل لاعب؛ CI #253 أثبت Triggerين Mandatory لكل لاعب؛ CI #256 يضيف Discard ثم LP cost في Quick Effect عابر للاعبين؛ CI #259 يضيف Quick Effect ثانياً من المتحكم المقابل بكلفة 500 LP يرد على Battle Ox؛ CI #265 يثبت Quick Effect يرد على Mystic Tomato optional Trigger ويبطل link 4 فقط. Integration 91/91.
+- Cross-chain: CI #241 أثبت Quick Effect بكلفة 1000 LP؛ CI #246 وسّعها إلى Triggerين للاعب واحد؛ CI #251 أثبت Trigger من كل لاعب؛ CI #253 أثبت Triggerين Mandatory لكل لاعب؛ CI #256 يضيف Discard ثم LP cost؛ CI #259 يضيف Quick Effect ثانياً من المتحكم المقابل؛ CI #265 يثبت Quick Effect ضد Optional Trigger؛ CI #277 يثبت `MISSED_EFFECT` مع DELAY والخصوصية. Integration 92/92.
 - CI #255 فشل في Assertion لأن Blue-Eyes كان مستخدماً أيضاً كـDeck filler، فبقيت نسخ أخرى باليد بعد Discard؛ استُبدل filler بـGene-Warped Warwolf في CI #256، دون حذف Assertions على حركة نسخة الكلفة أو ترتيب MOVE/PAY_LPCOST.
 - CI #246 يلتقط Query Snapshot عند كل `advance()` في multi-trigger chain؛ CI #249 يضيف snapshots لاختبار Book/Compulsory عند حدود Core الخارجية، ويثبت أن MOVE يسبق `CHAIN_SOLVED`، وأن أول Snapshot بعد دفعة MOVE يظهر Battle Ox في اليد وخارج MZONE. Core يجمع MOVE وCHAIN_SOLVED في دفعة خارجية واحدة، فلا توجد لقطة وسيطة منفصلة بينهما.
 - التمييز بين `CHAIN_DISABLED` و`CHAIN_NEGATED` مثبت مسبقاً: Skill Drain يصدر `CHAIN_DISABLED` وحده، وSolemn Judgment يصدر `CHAIN_NEGATED` وحده. لا تعِد هذه السيناريوهات.
@@ -26,7 +26,7 @@
 - CI #251 يثبت Trigger واحداً لكل جهة؛ CI #253 يثبت Triggerين Mandatory لكل لاعب؛ CI #223 يثبت Mandatory/Optional عبر الطرفين؛ CI #256 يضيف Discard + LP cost؛ CI #259 يثبت Quick Effect ثانياً عابراً للاعبين؛ CI #265 يثبت Quick Effect ضد Optional Trigger للخصم مع 500 LP وإبطال link 4.
 
 ## الأولوية 1 — تثبيت تصنيف 17 رسالة Matrix الحالية
-Matrix CI #265: 94 نوعاً إجمالاً، و17 `review_required` (فحص ساكن لمراجع Adapter، وليس عدد Bugs). جميع الأنواع السبعة عشر لها تصنيف مصدر/Runtime في `OCG_MESSAGE_AUDIT_AR.md`؛ لا يوجد بينها Bug Adapter مثبت حتى الآن:
+Matrix CI #277: 94 نوعاً إجمالاً، و17 `review_required` (فحص ساكن لمراجع Adapter، وليس عدد Bugs). جميع الأنواع السبعة عشر لها تصنيف مصدر/Runtime في `OCG_MESSAGE_AUDIT_AR.md`؛ لا يوجد بينها Bug Adapter مثبت حتى الآن:
 `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 
 1. اعتمد Gitlink Core المعبأ `baa3881d0bae48e9994f915f5c931be53c1ba8ef` كمرجع أساسي، وراجع جدول `OCG_MESSAGE_AUDIT_AR.md`؛ لا تستخدم `master` أو Commit أحدث دون مقارنة.
@@ -45,10 +45,10 @@ Matrix CI #265: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 - اختبار Book/Compulsory يلتقط snapshots عند كل `advance()`؛ Core يجمع MOVE وCHAIN_SOLVED في batch واحدة، لذلك لا تطلب Snapshot داخلية بينهما.
 - لا تعِد `CHAIN_DISABLED` مقابل `CHAIN_NEGATED`؛ Skill Drain وSolemn Judgment يثبتان الفرق. تابع Equip/Target/UID بعد النقل والتدمير والإزالة والإرجاع والتبديل.
 
-## الأولوية 3 — فجوات Prompts ورسائل التوقيت
-- `MISSED_EFFECT`: Core يرسلها من `field::break_effect` عند إسقاط Trigger غير موسوم `EFFECT_FLAG_DELAY`، بعد `Duel.BreakEffect`. Adapter لديه بالفعل فرع Duel Log في `src/ocgcore/duel.ts` يحجب اسم بطاقة الخصم إذا كانت مخفية. المطلوب الآن اختبار Lua/WASM حي يثبت رسالة الـno-delay، وبقاء Trigger ذي DELAY، وعدم كشف بطاقة الخصم المخفية.
-- بعد الاختبار حدّث تصنيف `OCG_MESSAGE_AUDIT_AR.md`؛ لا ترفع عدد الأنواع المغلقة ولا تغير Matrix قبل دليل Runtime.
-- راجع أي Prompt آخر لا يملك إلا Unit/Parser evidence، وصنّفه بوضوح. لا تعِد فتح `ANNOUNCE_ATTRIB` أو `ROCK_PAPER_SCISSORS`؛ لهما أدلة Runtime حقيقية.
+## الأولوية 3 — استكمال رسائل Debug ذات Writer في Core
+- `AI_NAME` و`SHOW_HINT`: Writers موجودة في `libdebug.cpp` (`SetAIName` و`ShowHint`) وتكتب نصاً محدود الطول. أنشئ Lua/WASM fixture يستدعي `Duel.SetAIName` و`Duel.ShowHint`، ثم تحقق من Payload النصي وترتيب الرسائل. إذا ثبت أنها Debug-only ولا تستخدمها سكربتات اللعب، صنّفها كذلك ولا تضف UI handler تخمينياً.
+- `MISSED_EFFECT` أُغلق Runtime في CI #277؛ لا تعِد اختباره إلا عند تغيير Parser/Adapter/Core.
+- بعد AI_NAME/SHOW_HINT، واصل مراجعة `TAG_SWAP` (Tag Duel غير مدعوم) والأنواع التي لا Writer لها، دون إنشاء handlers تخمينية. لا تعِد فتح `ANNOUNCE_ATTRIB` أو `ROCK_PAPER_SCISSORS`؛ لهما أدلة Runtime حقيقية.
 
 ## الأولوية 4 — الموارد والصور
 - راجع مصادر 775 مرجع صورة قديم، التراخيص، قابلية الجلب وبدائل فشل الشبكة.

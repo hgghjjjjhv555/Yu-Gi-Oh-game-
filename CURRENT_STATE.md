@@ -5,23 +5,23 @@
 ## المستودع والفرع
 - المستودع: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-
 - فرع العمل: `audit/engine-quality-roadmap-20261123`
-- آخر Commit كود اجتاز CI الكامل: `5285a32031c2f47f55af25fb8377fef2010080a5` عبر CI #265.
-- CI #259 يثبت Quick Effect ثانياً من المتحكم المقابل بكلفة مستقلة؛ CI #265 يثبت Quick Effect يرد على Trigger اختياري من الخصم بعد اكتمال SEGOC.
-- Commit `5285a32` يضيف اختباراً تكاملياً فقط؛ لا يتضمن تغييراً في Core. تحديثات التوثيق الحالية تسجل نتيجة CI #265.
+- آخر Commit كود اجتاز CI الكامل: `f266d99844c8da565c13c8d12a47b502fafc9801` عبر CI #277.
+- CI #259 يثبت Quick Effect ثانياً من المتحكم المقابل بكلفة مستقلة؛ CI #265 يثبت Quick Effect ضد Optional Trigger؛ CI #277 يثبت `MISSED_EFFECT` من Core مع حفظ Trigger المؤجل وحارس خصوصية اليد.
+- Commit `f266d99` يضيف اختبار Runtime لـ`MISSED_EFFECT` فقط؛ لا يتضمن تغييراً في Core أو Adapter. تحديثات التوثيق الحالية تسجل نتيجة CI #277.
 - PR #2 مفتوح بوضع Draft وغير مدمج إلى `main`.
 - لم تُجرَ أي تغييرات على `main` ولم يُدمج PR.
 
-## آخر تحقق كامل للكود — CI #265
-- [Run 45419798576 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45419798576).
-- Commit المختبر: `5285a32031c2f47f55af25fb8377fef2010080a5` (Optional Trigger من كل متحكم، ثم Quick Effect يرد على Optional Trigger الخصم ويدفع 500 LP لإبطال link 4).
-- CI #265: Unit 834/834؛ Self-check 60/60؛ OCGCore Integration **91/91**؛ Fuzz 100/100؛ Production build وManifest وMatrix نجحت.
+## آخر تحقق كامل للكود — CI #277
+- [Run 45425389761 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761).
+- Commit المختبر: `f266d99844c8da565c13c8d12a47b502fafc9801` (اختبار `MISSED_EFFECT` مع Trigger مؤجل وخصوصية يد الخصم).
+- CI #277: Unit 834/834؛ Self-check 60/60؛ OCGCore Integration **92/92**؛ Fuzz 100/100؛ Production build وManifest وMatrix نجحت.
 - Unit: **834/834**.
 - Self-check: **60/60**.
-- OCGCore Integration: **91/91**.
+- OCGCore Integration: **92/92**.
 - Fuzz: **100/100** مبارزة مكتملة، 0 غير مكتملة.
 - Production build: نجاح؛ بقي تحذير Vite بشأن JSON import دون import attributes وتحذيرات حجم chunks، ولم تمنع البناء.
 
-## Fuzz — تطابق الحالة والهوية — CI #265
+## Fuzz — تطابق الحالة والهوية — CI #277
 - 70,729 لقطة ملعب.
 - 2,867,898 مقارنة بطاقة/موضع.
 - 7,112 فحص UID عبر انتقالات MOVE واضحة؛ 0 اختلاف.
@@ -32,18 +32,18 @@
 - الجلسات الثماني المتبقية انتهت جميعها بفوز نهائي من Core؛ 0 جلسات غير نهائية معلقة.
 - 71 لقطة LP سالبة رُصدت في المقياس التشخيصي؛ لم تُنتج إخفاقاً أو اختلاف حالة في بوابة Fuzz. لا تُفسر وحدها كعيب دون فحص سياق كل لقطة.
 
-## CPU benchmark — CI #265
-- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3309ms، p50=0.0269ms، p95=1.1299ms، p99=1.1715ms.
-- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2861ms، p50=0.0257ms، p95=1.1293ms، p99=1.1682ms.
+## CPU benchmark — CI #277
+- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3209ms، p50=0.0199ms، p95=1.1112ms، p99=1.1447ms.
+- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2769ms، p50=0.0192ms، p95=1.1106ms، p99=1.1422ms.
 - 50 زوجاً صالحاً، Hard بدأ أولاً في 50 وNormal في 50؛ 30 Hard sweep و20 split و0 Normal sweep.
 - هذه مقارنة داخلية بين إعدادَي CPU الحاليين؛ Hard وNormal يشتركان في Heuristic من خطوة واحدة. لا تثبت بحثاً أعمق أو تفوقاً على Bots خارجية أو أداء Android.
 
-## Card manifest وMatrix — CI #265
+## Card manifest وMatrix — CI #277
 - Card manifest: **3,208** معرف بطاقة فريد.
 - OCGCore message matrix: **94** نوعاً؛ **17** تتطلب مراجعة Handler.
-- Artifact: [14932864324](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45419798576/artifacts/14932864324)، الحجم 282,101 bytes.
+- Artifact: [14935003830](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761/artifacts/14935003830)، الحجم 282,088 bytes.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
-`CHAINED` و`HAND_RES` لهما Runtime assertions على Payload والترتيب من CI #195. مسارا `CARD_SELECTED` (Lua وAttack Processor) مثبتان في CI #203 و#237. `RANDOM_SELECTED` يثبت recipient وموقع Set دون Passcode في CI #209؛ و`PLAYER_HINT` مثبت في CI #225؛ و`MATCH_KILL` في CI #232. CI #239 يثبت عكس أولوية SEGOC؛ CI #241 يثبت Quick Effect ضد Trigger واحد؛ CI #246 يثبت Quick Effect ينتقي رابطاً محدداً من عدة Trigger links للاعب واحد؛ وCI #251 يثبت Triggerين من متحكمين مختلفين في السلسلة نفسها، مع إبطال Trigger الخصم فقط. CI #256 يضيف Quick Effect بكلفة مركبة Discard ثم PAY_LPCOST=1000؛ CI #259 يضيف Quick Effect ثانياً من المتحكم المقابل يرد على Battle Ox ويدفع 500 LP؛ CI #265 يثبت Quick Effect يرد على Mystic Tomato optional Trigger بعد ترتيب SEGOC، ويدفع 500 LP ويبطل link 4 فقط. Matrix تبقى 17 لأن الفحص الساكن يقيس مراجع Adapter لا تغطية السلوك.
+`CHAINED` و`HAND_RES` لهما Runtime assertions على Payload والترتيب من CI #195. مسارا `CARD_SELECTED` (Lua وAttack Processor) مثبتان في CI #203 و#237. `RANDOM_SELECTED` يثبت recipient وموقع Set دون Passcode في CI #209؛ و`PLAYER_HINT` مثبت في CI #225؛ و`MATCH_KILL` في CI #232. CI #239 يثبت عكس أولوية SEGOC؛ CI #241 يثبت Quick Effect ضد Trigger واحد؛ CI #246 يثبت Quick Effect ينتقي رابطاً محدداً من عدة Trigger links للاعب واحد؛ وCI #251 يثبت Triggerين من متحكمين مختلفين في السلسلة نفسها، مع إبطال Trigger الخصم فقط. CI #256 يضيف Quick Effect بكلفة مركبة Discard ثم PAY_LPCOST=1000؛ CI #259 يضيف Quick Effect ثانياً من المتحكم المقابل يرد على Battle Ox ويدفع 500 LP؛ CI #265 يثبت Quick Effect يرد على Mystic Tomato optional Trigger بعد ترتيب SEGOC؛ CI #277 يثبت `MISSED_EFFECT` عند `Duel.BreakEffect` مع بقاء Dandylion المؤجل ومنع كشف Witch في يد الخصم. Matrix تبقى 17 لأن الفحص الساكن يقيس مراجع Adapter لا تغطية السلوك.
 - العدد 17 ليس 17 Bug مثبتاً.
 
 ## إصدار Core الفعلي داخل WASM
@@ -75,6 +75,7 @@
 19. كلفة Quick Effect مركبة: CI #256 يثبت Prompt Discard للاعب 1، وانتقال Blue-Eyes إلى مقبرة P1 ككلفة، ثم دفع 1000 LP، ثم إبطال Trigger Sangan link 4 فقط؛ ترتيب MOVE قبل PAY_LPCOST وقبول جميع الردود دون RETRY.
 20. Quick Effect ثانٍ عابر للاعبين: CI #259 يثبت Kuriboh لدى P0 يرد على Quick Effect Battle Ox لدى P1 بكلفة 500 LP ويبطل تفعيله وحده؛ Battle Ox دفع 1000 LP، وتستمر Trigger effects الأخرى بالحل. Integration 90/90.
 21. Quick Effect ضد Optional Trigger: CI #265 يثبت `Dark Hole → Sangan → Witch → UFO Turtle → Mystic Tomato → Battle Ox`؛ ترتيب الفئات Mandatory opponent ثم Optional turn player ثم Optional opponent. Battle Ox يدفع 500 LP ويبطل Mystic Tomato link 4 فقط؛ Sangan وWitch وUFO Turtle تحل. Integration 91/91.
+22. `MISSED_EFFECT`: CI #277 يثبت رسالتين لTrigger غير مؤجل (Sangan في GY وWitch في يد الخصم) بعد `Duel.BreakEffect`؛ يظهر في Duel Log اسم Sangan العام فقط، وتُسقط هوية Witch إلى `Face-down card`، بينما Dandylion ذي `EFFECT_FLAG_DELAY` يُعرض عبر `SELECT_EFFECTYN` ثم `CHAINING` ويحل. Integration 92/92.
 
 ## إصلاح علامات Summon في Adapter
 - مصدر Core المطابق لحزمة WASM: `edo9300/ygopro-core` commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef` (ضمن `ocgcore-wasm@0.1.6`).
@@ -91,7 +92,7 @@
 - `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ علاقات Equip/Target الفعلية تتم مزامنتها من Query Snapshot. لا تضف handlers تخمينية.
 - `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
 - اختُبر عكس SEGOC في CI #239، ومجموعات Mandatory/Optional عبر الطرفين في CI #223، وكلفة Discard + LP في CI #256، وQuick Effect ثانٍ عابر للاعبين في CI #259، وQuick Effect ضد Optional Trigger في CI #265. Book/Compulsory لديه Query snapshots عند كل `advance()` ويثبت MOVE قبل `CHAIN_SOLVED` مع Snapshot في أول دفعة خارجية متاحة. الفرق بين `CHAIN_DISABLED` و`CHAIN_NEGATED` مثبت مسبقاً. المتبقي: permutations أعمق لتكاليف متتابعة وأكثر من Quick Effect بعد Optional Trigger، ثم UID/Equip/Target snapshots بعد التحركات.
-- `MISSED_EFFECT`: Core writer مثبت وAdapter لديه بالفعل Duel Log مع حارس خصوصية؛ المتبقي اختبار Lua/WASM حي يثبت التوقيت والـPayload وبقاء Trigger المؤجل وعدم كشف بطاقة الخصم المخفية.
+- `MISSED_EFFECT` أُغلق Runtime في CI #277: رسالتا non-DELAY حقيقيتان، Trigger DELAY يبقى قابلاً للتفعيل والحل، والبطاقة في يد الخصم تبقى مجهولة في Adapter/Duel Log. لا يوجد تعديل Core أو Adapter.
 - لا يوجد اختبار Android فعلي موثق، ولا APK نهائي أو Offline package. يظل ذلك مؤجلاً حتى استقرار المحرك والموارد وقياس WebView على جهاز حقيقي.
 - الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.
 
@@ -99,6 +100,8 @@
 - `docs/AUDIT_PHASE61_AR.md`
 - `docs/OCG_MESSAGE_AUDIT_AR.md`
 - `docs/ENGINE_QUALITY_ROADMAP_AR.md`
+- CI #277: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761
+- Artifact #277: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761/artifacts/14935003830
 - CI #256: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864
 - Artifact #256: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864/artifacts/14931870360
 - CI #253: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45411504528
