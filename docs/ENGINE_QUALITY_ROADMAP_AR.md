@@ -354,3 +354,18 @@
 - فئات Prompt الخمس التي لم تظهر عشوائياً في Fuzz لها أدلة مختلفة المستوى: ANNOUNCE_CARD وSORT_CARD اختباران Runtime؛ ANNOUNCE_ATTRIB وROCK_PAPER_SCISSORS وSORT_CHAIN اختبارات Unit/Adapter، وما زال Runtime موجهاً لها مطلوباً.
 - ما زالت فجوة الصور المحلية كبيرة: 3 صور وجوه بطاقات محلية، و775 مرجعاً مصدرياً، و0 runtime art refs صريحة. لا توجد قياسات هاتف فعلية أو APK.
 - PR #2 ما زال Draft وغير مدمج. `main` عند `dea523b`؛ لا تنقل نتائج فرع التدقيق على أنها نتائج main.
+
+
+## تحديث التنفيذ — المرحلة 61 (2026-11-24)
+
+**[تقرير المرحلة 61](AUDIT_PHASE61_AR.md)** — [CI #167 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45294576817)، Commit `dcd8edf80ab03f38d53d7013e7aee9f72fa0b770`.
+
+أضيفت أدلة Runtime جديدة:
+1. `SORT_CHAIN` ظهر فعلياً من OCGCore في مبارزة بها تأثيرا Attack Cost متزامنان، وتم إرسال الترتيب القانوني.
+2. سلسلة خماسية تضم Pot of Greed وBook of Moon وMagic Jammer وSeven Tools وSolemn Judgment، مع discard وتكاليف 1000 ونصف LP وإبطال تفعيلين وحل عكسي.
+3. ثلاثة Triggers متزامنة (Sangan وWitch وDandylion) تتحول إلى روابط حقيقية بعد تدمير واحد.
+4. Snatch Steal تنقل Battle Ox ثم تعيده بعد تدمير Equip، مع الحفاظ على UID ورصد العلاقة.
+
+اجتازت البوابات: Unit 834/834، Self-check 60/60، Integration 73/73، Fuzz 100/100 و70,629 إجابة مقبولة بلا رفض أو اختلاف Projection، 7,112 فحص UID بلا اختلاف، CPU 50/50 زوجاً، والبناء والجرد ومصفوفة الرسائل.
+
+**ما لم يُغلق:** لا تزال 20 رسالة في المصفوفة تتطلب تصنيفاً/مراجعة، وليست عيوباً مثبتة. تظل `MISSED_EFFECT` والعلاقات التي لا يثبت Core إرسالها والرسائل المحجوزة بحاجة إلى أدلة مصدر أو Runtime قبل كتابة معالجات. كما تبقى اختبارات Android وAPK وOffline مؤجلة. لا تُنقل نتائج فرع التدقيق إلى `main`؛ PR #2 ما زال Draft وغير مدمج.
