@@ -466,3 +466,51 @@ Fixture Lua على Battle Ox يستدعي Group.RandomSelect على مجموعة
 ### الحكم
 
 أُثبت ترتيب Mandatory/Optional Trigger Effects المتزامنة عبر الطرفين على Runtime حقيقي. لا يُعد هذا إثباتاً لكل تفاعلات التوقيت الممكنة؛ تبقى permutations إضافية لتأثيرات ذات شروط/تكاليف/Quick Effects مختلفة، لكنها تغلق فجوة ترتيب SEGOC الأساسية التي كانت في NEXT_STEPS.
+
+
+---
+
+## متابعة المرحلة 61 — PLAYER_HINT Runtime ADD/REMOVE ونطاق اللاعبين
+
+**Commit الاختبار:** 3cdd9fd79aa7bf024e1a442f34fbff1f066e3769  
+**CI #225:** [45396072454 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45396072454)  
+**Artifact:** [14920373421](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45396072454/artifacts/14920373421) — 282,138 bytes.
+
+### بوابات CI #225
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 82/82 |
+| Fuzz | 100/100 مبارزة مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| Field state mismatches | 0 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| Fuzz Guard surrender | 0 |
+| CPU benchmark | Hard 80 wins / Normal 20 wins |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+### السيناريو المثبت
+
+Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Effect عبر Duel.RegisterEffect مع:
+- EFFECT_FLAG_FIELD_ONLY + EFFECT_FLAG_PLAYER_TARGET + EFFECT_FLAG_CLIENT_HINT.
+- TargetRange(1,1) لاستهداف كلا اللاعبين.
+- Description بقيمة 64-bit مقدارها 91001.
+- Reset(RESET_CHAIN) لإزالة الأثر بعد انتهاء السلسلة.
+
+### النتائج المثبتة
+
+1. Core أصدر أربع رسائل PLAYER_HINT فعلية.
+2. رسالتا ADD: player 0 ثم player 1، وكلتاهما تحملان الوصف 91001n.
+3. رسالتا REMOVE: player 0 ثم player 1، مع نفس الوصف 64-bit.
+4. الرسائل تحمل قيم PHINT_DESC_ADD=6 وPHINT_DESC_REMOVE=7 كما يفكها Parser.
+5. رسائل ADD تقع أثناء حل الرابط، قبل CHAIN_SOLVED.
+6. لا توجد ردود مرفوضة.
+
+**الحكم:** Payload، نطاق اللاعب، ADD/REMOVE، الوصف 64-bit، والترتيب مثبتة في Runtime. لا يحتاج هذا النوع إلى UI handler جديد لمجرد أن الرسالة موجودة؛ المطلوب لاحقاً فقط قرار عرض واضح إذا احتاج المنتج إظهار وصف اللاعب.
