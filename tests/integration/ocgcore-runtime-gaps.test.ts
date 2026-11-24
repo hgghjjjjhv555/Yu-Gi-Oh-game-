@@ -3909,8 +3909,7 @@ test('MATCH_KILL is emitted for a lethal direct attack by a match-kill monster',
 test('SEGOC optional Triggers from both controllers precede a Quick Effect negating the opponent optional Trigger', { timeout: 20000 }, async () => {
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
-  const raigeki = id('Raigeki');
-  const raigekiCode = codeFor(raigeki);
+  const darkHole = id('Dark Hole');
   const triggerDefinitions = [
     { player: 0, name: 'Sangan', forced: true, hint: 91501 },
     { player: 0, name: 'Witch of the Black Forest', forced: true, hint: 91502 },
@@ -3986,7 +3985,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
   }[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
   const playerTurns = [0, 0];
-  let raigekiActivated = false;
+  let darkHoleActivated = false;
   let quickEffectActivated = false;
   let retries = 0;
   let iterations = 0;
@@ -3995,7 +3994,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
   const session = openDuel(core, bundle,
     [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
     [BigInt('20261124'), 479n, 487n, 491n], {
-      hand: [], opponentHand: [raigeki],
+      hand: [], opponentHand: [darkHole],
       monsters: ['Sangan', 'Witch of the Black Forest', 'Mystic Tomato'].map(id),
       opponentMonsters: ['UFO Turtle', 'Battle Ox'].map(id),
       traps: [], extra: [], codeFor,
@@ -4020,7 +4019,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
       }
       if (next.ended) break;
       const chainEnds = messages.filter(message => message.type === OcgMessageType.CHAIN_END).length;
-      if (raigekiActivated && quickEffectActivated && chainEnds >= 2) break;
+      if (darkHoleActivated && quickEffectActivated && chainEnds >= 2) break;
 
       const prompt = next.prompt;
       if (!prompt) continue;
@@ -4030,14 +4029,14 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         const action = mapped.choices.find(choice =>
-          choice.label.startsWith('Activate · ') && choice.label.includes('Raigeki'));
-        if (prompt.player === 1 && playerTurns[1] >= 1 && action && !raigekiActivated) {
+          choice.label.startsWith('Activate · ') && choice.label.includes('Dark Hole'));
+        if (prompt.player === 1 && playerTurns[1] >= 1 && action && !darkHoleActivated) {
           response = action.response;
           selected = action.label;
-          raigekiActivated = true;
+          darkHoleActivated = true;
         } else {
           const endTurn = mapped.choices.find(choice => choice.label === 'End turn');
-          assert.ok(endTurn, 'player 0 must end its opening turn before player 1 activates Raigeki');
+          assert.ok(endTurn, 'player 0 must end its opening turn before player 1 activates Dark Hole');
           response = endTurn.response;
           selected = endTurn.label;
         }
@@ -4111,12 +4110,12 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
     const names = chaining.map(message => nameForCode(message.code));
     const hintFor = (name: string) => resolvedHints.includes(hintByCode.get(triggerCodes.get(name)!)!);
 
-    assert.ok(raigekiActivated && quickEffectActivated && chainEnds.length === 2,
-      'Raigeki, mixed SEGOC Trigger chain and Quick Effect response must finish; prompts=' + JSON.stringify(prompts)
+    assert.ok(darkHoleActivated && quickEffectActivated && chainEnds.length === 2,
+      'Dark Hole, mixed SEGOC Trigger chain and Quick Effect response must finish; prompts=' + JSON.stringify(prompts)
         + '; iterations=' + iterations + '; links=' + names.join(' -> '));
     assert.equal(retries, 0, 'Core must accept every response without retrying a prompt');
     assert.deepEqual(names, [
-      'Raigeki', 'Sangan', 'Witch of the Black Forest', 'UFO Turtle', 'Mystic Tomato', 'Battle Ox',
+      'Dark Hole', 'Sangan', 'Witch of the Black Forest', 'UFO Turtle', 'Mystic Tomato', 'Battle Ox',
     ], 'mandatory opponent Triggers must precede turn-player optional and opponent optional Triggers, then Battle Ox responds');
     assert.deepEqual(chaining.map(message => message.triggering_controller), [1, 0, 0, 1, 0, 1],
       'each mandatory, optional and Quick Effect link must retain its controller');
@@ -4128,7 +4127,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
     assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
       'CHAINED markers must match all accepted chain links');
     assert.deepEqual(solved.map(message => message.chain_size), [1, 5, 4, 3, 2, 1],
-      'Raigeki resolves in its own chain; then Battle Ox resolves before the negated optional Trigger');
+      'Dark Hole resolves in its own chain; then Battle Ox resolves before the negated optional Trigger');
     assert.deepEqual(negated.map(message => message.chain_size), [4],
       'Battle Ox must negate Mystic Tomato optional Trigger link 4 only');
     assert.deepEqual(costs.map(message => ({ player: message.player, amount: message.amount })), [
@@ -4142,7 +4141,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
     assert.ok(p0Grave.some(card => card?.code === triggerCodes.get('Witch of the Black Forest')), 'Witch must remain in player 0 Graveyard');
     assert.ok(p0Grave.some(card => card?.code === triggerCodes.get('Mystic Tomato')), 'Mystic Tomato must remain in player 0 Graveyard');
     assert.ok(p1Grave.some(card => card?.code === triggerCodes.get('UFO Turtle')), 'UFO Turtle must remain in player 1 Graveyard');
-    assert.ok(p1Monsters.some(card => card?.code === battleOxCode), 'Battle Ox must survive Raigeki and remain in MZONE');
+    assert.ok(p1Monsters.some(card => card?.code === battleOxCode), 'Battle Ox must survive Dark Hole and remain in MZONE');
     for (const [index, snapshot] of transitions.entries()) {
       for (const trigger of triggerDefinitions) {
         const code = triggerCodes.get(trigger.name)!;
