@@ -486,12 +486,16 @@ test('ROCK_PAPER_SCISSORS is reached through Transmission Gear Lua inside the li
     assert.ok(rpsPrompts.length >= 1, 'the Lua Duel.RockPaperScissors call must produce a core prompt');
     assert.ok(rpsPrompt > damageStepStart, 'the RPS prompt must occur after Damage Step start');
     const handResults = trace.messages.filter(message => message.type === OcgMessageType.HAND_RES);
-    assert.equal(handResults.length, 1, 'the real Core must emit one HAND_RES result after both RPS responses');
-    assert.equal(handResults[0].results.length, 2, 'HAND_RES must carry both players\' choices');
-    assert.ok(handResults[0].results.every(result => Number.isInteger(result) && result >= 0 && result <= 2),
-      'the decoded RPS result tuple must contain only Rock/Paper/Scissors values');
-    assert.ok(trace.timeline.indexOf('message:HAND_RES') > rpsPrompt,
-      'HAND_RES must follow the live Rock/Paper/Scissors prompt');
+    assert.ok(handResults.length >= 1, 'the real Core must emit at least one HAND_RES result after RPS responses');
+    assert.equal(rpsPrompts.length, handResults.length * 2,
+      'each RPS round must request one choice from each player and then emit one HAND_RES result');
+    for (const result of handResults) {
+      assert.equal(result.results.length, 2, 'HAND_RES must carry both players\\' choices');
+      assert.ok(result.results.every(choice => Number.isInteger(choice) && choice >= 1 && choice <= 3),
+        'the decoded RPS result tuple must contain only the Core Rock/Paper/Scissors values 1 through 3');
+    }
+    assert.ok(trace.timeline.lastIndexOf('message:HAND_RES') > trace.timeline.lastIndexOf('prompt:ROCK_PAPER_SCISSORS'),
+      'the final HAND_RES must follow the final live Rock/Paper/Scissors prompt');
     assert.equal(duel.players.flatMap(player => player.banished).length, 1,
       'Transmission Gear must remove exactly one battling monster face-down');
     assert.deepEqual(rejected, [], 'OCGCore must accept the live Rock/Paper/Scissors response');
@@ -1267,6 +1271,7 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
     }
 
     const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
+    const chained = messages.filter(message => message.type === OcgMessageType.CHAINED);
     const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
     const negated = messages.filter(message => message.type === OcgMessageType.CHAIN_NEGATED);
     const costs = messages.filter(message => message.type === OcgMessageType.PAY_LPCOST);
