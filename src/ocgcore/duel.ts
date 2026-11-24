@@ -648,8 +648,6 @@ export class OcgDuel {
       case M.SUMMONED: await this.completeSummons('normal'); break;
       case M.SPSUMMONED: await this.completeSummons('special'); break;
       case M.FLIPSUMMONED: await this.completeSummons('flip'); break;
-        break;
-      }
       case M.CARD_TARGET: case M.CANCEL_TARGET: {
         // These messages mutate a persistent, directed relation: source card -> target card.
         // Keep it separate from BECOME_TARGET, which is only the temporary active-chain overlay.
