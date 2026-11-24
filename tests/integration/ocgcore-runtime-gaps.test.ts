@@ -922,7 +922,7 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
   let solemnActivated = false;
   let sevenActivated = false;
   let potActivated = false;
-  let potActivationMessageIndex = -1;
+  let deckCountBeforePot = -1;
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
   const chooseNamed = (choices: ReturnType<typeof decision>['choices'], name: string) =>
     choices.find(choice => choice.label.includes(name));
@@ -947,7 +947,7 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
           assert.equal(prompt.player, 0, 'only player 0 owns the fixture Pot of Greed');
           response = action.response;
           selected = action.label;
-          potActivationMessageIndex = messages.length;
+          deckCountBeforePot = session.cards(0, OcgLocation.DECK).length;
           potActivated = true;
         } else {
           const end = mapped.choices.find(choice => choice.label === 'End turn');
@@ -1037,12 +1037,11 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
       'the selected Blue-Eyes discard must no longer be in player 0 hand');
     assert.ok(p0Hand.every(card => card.code !== potCode && card.code !== discardCode),
       'Pot of Greed and the discarded Blue-Eyes must both leave player 0 hand');
-    const potDrawMoves = messages.slice(potActivationMessageIndex).filter(message =>
-      message.type === OcgMessageType.MOVE
-      && message.from?.location === OcgLocation.DECK && message.to?.location === OcgLocation.HAND);
-    assert.equal(potDrawMoves.length, 2,
-      'Pot of Greed must produce exactly two Deck-to-Hand moves after its activation; hand='
-        + JSON.stringify(p0Hand.map(card => card.code)) + '; draws=' + JSON.stringify(potDrawMoves));
+    const deckCountAfterPot = session.cards(0, OcgLocation.DECK).length;
+    assert.ok(deckCountBeforePot >= 2, 'the deck count must be captured before Pot resolves');
+    assert.equal(deckCountBeforePot - deckCountAfterPot, 2,
+      'Pot of Greed must remove exactly two cards from the Deck after its activation; hand='
+        + JSON.stringify(p0Hand.map(card => card.code)));
     assert.equal(p1Hand.length, 0, 'player 1 starts with no cards in hand');
     assert.ok(p1Monster && p1Monster.position === OcgPosition.FACEUP_ATTACK,
       'Book of Moon activation must be negated, leaving Battle Ox face-up');
