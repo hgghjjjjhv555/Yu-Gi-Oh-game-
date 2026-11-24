@@ -1,8 +1,22 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — CI #288 على Commit الكود `c0d09b22545cfe4b9e580c87fa5175fdcbde7687`؛ توثيق الحالة في Commit `2f7f5ff12240d087026e98c47867429617e67baf`.
+## أحدث تحقق كامل — Run 45446276622 (24 نوفمبر 2026)
 
-## أحدث تحقق كامل — CI #288
+- [Run 45446276622 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45446276622) على HEAD 2f9a62f9620988b68fd05dfc787365d9e7a039c9؛ جميع خطوات Job الجودة نجحت على Node 24، بما فيها npm ci وتهيئة بيانات OCGCore المثبتة.
+- Unit **834/834**؛ Self-check **60 مبارزة مكتملة** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **97/97**.
+- Fuzz: **100/100** مبارزة مكتملة؛ **70,729** Field snapshots؛ **2,867,898** مقارنة بطاقة/موضع؛ **7,112** UID MOVE checks؛ صفر اختلاف UID وصفر اختلاف حالة ملعب؛ **70,629/70,629** Prompt/response، و0 rejected و0 unanswered.
+- CPU benchmark: **50/50** زوجاً صالحاً (100 مبارزة مكتملة)، 30 Hard sweeps و20 split؛ Hard 80 فوزاً و20 خسارة، Normal 20 فوزاً و80 خسارة. هذا Benchmark داخلي لإعدادَي CPU الحاليين وليس مقارنة خارجية أو دليلاً على عمق بحث أكبر.
+- Production build وCard Manifest وMessage Matrix نجحت؛ manifest **3,208** بطاقة، والمصفوفة **94** نوعاً / **17** review_required.
+- Artifact: [14943904770](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45446276622/artifacts/14943904770) — **282,116 bytes**.
+- أُضيف اختبارا Runtime إلى Integration بعد CI #288: (1) Book of Moon + Compulsory مع Banish facedown ثم Special Summon للبطاقة نفسها قبل حل Book؛ يثبت إخفاء Passcode في الإسقاط الوسيط، وMOVE إلى REMOVED ثم MZONE بنفس UID، وانتهاء علاقة Book القديمة. (2) تسعة Trigger Effects متزامنة عبر مجموعات SEGOC الأربع، ثم Quick Effect يعطل آخر Optional link.
+- الاختبار الثاني يثبت ترتيب المجموعات P0 mandatory → P1 mandatory → P0 optional → P1 optional، وتسعة Trigger links ثم Battle Ox Quick Effect؛ CHAINED aligned مع كل CHAINING، والحل [1,10,9,8,7,6,5,4,3,2,1]، وCHAIN_NEGATED=[9] على UFO Turtle، و0 RETRY، و2 CHAIN_END.
+- كلا الاختبارين يستخدم Lua fixtures لاختبار سلوك Core/Parser/Adapter الفعلي، ولا يدعي تمثيل النص المطبوع للبطاقات المعدلة. الـCommit الأخير Test-only: غيّر tests/integration/ocgcore-runtime-gaps.test.ts فقط (+271 سطراً)، دون تغيير Core أو Adapter أو قواعد اللعبة.
+- تحذيرات البناء بقيت غير مانعة: JSON import في Vite بلا import attributes، وتحذير chunks أكبر من 500 kB. لم تفشل أي بوابة.
+- PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ main لم يتغير.
+
+آخر تحديث: 2026-11-24 — Run 45446276622 ناجح على HEAD 2f9a62f9620988b68fd05dfc787365d9e7a039c9؛ توثيق الحالة في هذا التحديث.
+
+## سجل تحقق سابق — CI #288
 
 - [Run 45436233885 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45436233885) على Commit `c0d09b22545cfe4b9e580c87fa5175fdcbde7687`.
 - Unit **834/834**؛ Self-check **60/60**؛ OCGCore Integration **95/95**؛ Fuzz **100/100** مبارزة مكتملة؛ CPU benchmark **50/50** زوجاً صالحاً.

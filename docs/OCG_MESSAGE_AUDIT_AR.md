@@ -11,6 +11,17 @@
 - `review_required` لا يساوي Bugs مثبتة.
 
 
+## Runtime evidence — تسعة Trigger links عبر مجموعات SEGOC الأربع — Run 45446276622
+
+- HEAD: 2f9a62f9620988b68fd05dfc787365d9e7a039c9؛ [CI ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45446276622)، Integration **97/97**.
+- يثبت الاختبار "nine simultaneous Trigger links are ordered across all SEGOC groups before a Quick Effect negates the final optional link" على OCGCore/WASM الفعلي أربع مجموعات متتابعة: P0 mandatory ثم P1 mandatory ثم P0 optional ثم P1 optional.
+- تسعة Trigger links تسبق Quick Effect من Battle Ox؛ الرابط الأخير UFO Turtle هو الذي يتلقى CHAIN_NEGATED، بينما تحل التأثيرات الثمانية الأخرى. يطابق CHAINED كل CHAINING بما فيها قيم chain_size، وتتحقق Assertions من ترتيب CHAIN_SOLVED، واثنين CHAIN_END، وعدم حدوث RETRY.
+- Snapshots عند حدود session.advance() تثبت بقاء كل Trigger card مرة واحدة في MZONE أو Graveyard ووجود Battle Ox في MZONE.
+- الاختبار يستخدم Lua fixtures لتوليد تسعة Triggers وQuick Effect، ويثبت chain/SEGOC/Parser behavior على Core الحقيقي، لا النصوص المطبوعة للبطاقات المعدلة.
+- المصفوفة لا تتغير: **94** نوعاً / **17** review_required. هذا الاختبار دليل Runtime لسلوك رسائل السلسلة، وليس إغلاقاً آلياً لكل عناصر Matrix ولا سبباً لإضافة UI handlers.
+
+
+
 ## تدقيق مصدر Core للأنواع التي كانت ضمن 20 في CI #180
 
 مصدر Core المطابق لحزمة التشغيل: `package-lock.json` يثبت `ocgcore-wasm@0.1.6`؛ مصدر Wrapper هو `n1xx1/ocgcore-wasm` commit `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`، وملف `.gitmodules` يربط `cpp/ygo` بمستودع `edo9300/ygopro-core`، بينما Git tree لحزمة 0.1.6 يثبت Gitlink الدقيق `baa3881d0bae48e9994f915f5c931be53c1ba8ef`. هذا هو مرجع Core الأساسي لهذا التدقيق، لا فرع `master` المتحرك.

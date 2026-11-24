@@ -1117,3 +1117,67 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 
 **الحكم:** ثبت على Core الفعلي أن خروج الهدف إلى اليد ثم عودته إلى MZONE قبل حل رابط الاستهداف يفصل علاقة الهدف القديمة، حتى مع بقاء UID نفسه للبطاقة الفيزيائية. يبقى اختبار انتقال مختلف، مثل banish facedown ثم العودة، خارج هذه الحالة؛ لا تكرر CI #249 أو السيناريو الجديد.
 
+
+
+---
+
+## متابعة المرحلة 61 — Banish facedown/عودة الهدف ومزج تسعة Triggers — 24 نوفمبر 2026
+
+**HEAD الذي اجتاز التحقق:** 2f9a62f9620988b68fd05dfc787365d9e7a039c9  
+**CI:** [Run 45446276622 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45446276622)  
+**Artifact:** [14943904770](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45446276622/artifacts/14943904770) — 282,116 bytes  
+**PR #2:** Draft، مفتوح وغير مدمج.
+
+### بوابات CI
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60 مبارزة مكتملة؛ P0=34 وP1=26 و0 تعادل؛ متوسط 12.7 دور |
+| OCGCore Integration | 97/97 |
+| OCGCore Fuzz | 100/100 مبارزة مكتملة؛ 0 غير مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| CPU benchmark | 50/50 زوجاً صالحاً؛ 100 مبارزة مكتملة |
+| Production build | نجاح |
+| Card manifest | 3,208 بطاقة |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+### اختبار Banish facedown ثم العودة قبل حل Book
+
+- يبدأ الاختبار بـPot of Greed ثم Book of Moon على Battle Ox ثم Compulsory Evacuation Device على الهدف نفسه.
+- أثناء حل Compulsory، ينتقل Battle Ox من MZONE إلى REMOVED بوضع facedown. يتوقف Lua fixture عند Prompt وسيط؛ يثبت Adapter أن البطاقة مجهولة (Face-down card) ولا يكشف Passcode أو def.id، وأنها غائبة عن MZONE.
+- Query Snapshot من Core يثبت وجود البطاقة في REMOVED وبقاء المالك؛ ثم يعيد الاختبار Special Summon للبطاقة الفيزيائية نفسها إلى MZONE.
+- يثبت MOVE order MZONE → REMOVED → MZONE، وبقاء UID نفسه عند كل Move، وظهور البطاقة في MZONE النهائية واختفائها من REMOVED.
+- عند حل Book، تصبح علاقة الهدف القديمة غير صالحة؛ يظهر HINT فقدان العلاقة بعد MOVE العودة وقبل CHAIN_SOLVED، ولا يظهر HINT تطبيق Book. لا توجد ردود مرفوضة، ويصل حدث Special Summon بعد علامة النجاح.
+
+**حدود الإثبات:** Lua fixtures مخصصة لاختبار قواعد Core والعلاقة والخصوصية والتوقيت؛ لا تدعي أن النص المطبوع لـBook أوCompulsory ينفذ بهذه الصورة. الاختبار Runtime على OCGCore/WASM، ولا يغيّر Core أو Adapter.
+
+### اختبار تسعة Triggers عبر مجموعات SEGOC الأربع ثم Quick Effect
+
+الاختبار "nine simultaneous Trigger links are ordered across all SEGOC groups before a Quick Effect negates the final optional link" يضع تسعة Trigger Effects على وحوش تدمرها Dark Hole:
+- P0 Mandatory: Witch of the Black Forest ثم Sangan.
+- P1 Mandatory: Dandylion ثم Shining Angel ثم Card Trooper.
+- P0 Optional: Giant Rat ثم Mystic Tomato.
+- P1 Optional: Mother Grizzly ثم UFO Turtle.
+- بعد اكتمال المجموعات الأربع، يفعّل Battle Ox Quick Effect وينفي تفعيل UFO Turtle الأخير.
+
+Assertions الأساسية:
+- ترتيب المجموعات P0 mandatory → P1 mandatory → P0 optional → P1 optional وعدد Trigger links يساوي تسعة.
+- ترتيب الروابط الكلي يتضمن Dark Hole، ثم التسعة، ثم Battle Ox؛ وtriggering_controller يطابق كل متحكم بالترتيب.
+- كل Trigger وQuick Effect يحصل على CHAINED مقابل CHAINING، وتتطابق قيم chain_size.
+- الحل [1,10,9,8,7,6,5,4,3,2,1]؛ CHAIN_NEGATED=[9] على UFO Turtle فقط؛ جميع التأثيرات الأخرى تصدر HINT التنفيذ المتوقع.
+- لا RETRY؛ سلسلتان تنتهيان بـCHAIN_END؛ Snapshots عند كل session.advance() تحافظ على وجود كل Trigger card في واحد فقط من MZONE/Graveyard، وبقاء Battle Ox في MZONE.
+
+**حدود الإثبات:** Lua fixtures تولد Triggers وQuick Effect لاختبار SEGOC/chain/negation على Core الحقيقي؛ ليست اختباراً للنصوص المطبوعة لهذه البطاقات. Commit الاختبار الأخير Test-only، عدّل tests/integration/ocgcore-runtime-gaps.test.ts فقط، دون تغيير Core أو Adapter أو قواعد اللعبة.
+
+### الحكم والخطوة التالية
+
+نجح مزج Mandatory وOptional عبر مجموعات SEGOC الأربع في هذا الترتيب، مع تسعة Triggers ثم Quick Effect ينفي آخر Optional link. لا تعِد هذه الحالة. كما أن عكس صاحب الدور للترتيب الأساسي مثبت سابقاً في CI #239، وQuick Effects المتقاطعة بعد mixed SEGOC مثبتة في CI #283.
+
+الخطوة الجديدة ذات القيمة هي اختبار التركيبة المشتركة غير المغطاة: صاحب الدور P1 مع المجموعات الأربع وتسعة Triggers ثم نافذة Quick Effect ذات أثر واضح، دون إعادة اختبار SEGOC المعكوس وحده أو سيناريو Quick Effects المتقاطعة السابق.
+

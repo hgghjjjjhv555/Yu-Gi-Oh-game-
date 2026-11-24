@@ -1,10 +1,24 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — بعد CI #288 الناجح على Commit `c0d09b22545cfe4b9e580c87fa5175fdcbde7687`.
+آخر تحديث: 2026-11-24 — Run 45446276622 ناجح على HEAD 2f9a62f9620988b68fd05dfc787365d9e7a039c9.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
 ## ما أُغلق قبل المتابعة
+## أحدث تحديث مثبت — Run 45446276622
+
+- HEAD: 2f9a62f9620988b68fd05dfc787365d9e7a039c9؛ PR #2 ما زال Draft وغير مدمج.
+- نجحت بوابات CI كلها على Node 24: Unit 834/834، Self-check 60 مبارزة، Integration 97/97، Fuzz 100/100، CPU 50/50 زوجاً، build، manifest، وMatrix.
+- أضيف اختبار Banish facedown ثم العودة إلى MZONE قبل حل Book، مع اختبار الخصوصية وUID والعلاقة القديمة.
+- أضيف اختبار تسعة Triggers متزامنة عبر مجموعات SEGOC الأربع ثم Quick Effect ينفي آخر Optional link. التغطية مثبتة للترتيب P0 mandatory → P1 mandatory → P0 optional → P1 optional ولنافذة Quick Effect التالية؛ لا تُعد هذه الحالة.
+
+## الخطوة التالية بعد توثيق النتيجة
+
+- مزج Mandatory وOptional لم يعد فجوة عامة: الحالة ذات تسعة Triggers والمجموعات الأربع مع Quick Effect بعد آخر Optional Trigger نجحت. لا تكرر ترتيب P0 الحالي.
+- المتابعة ذات القيمة هي permutation جديدة تقلب صاحب الدور إلى P1 داخل السيناريو الموسع نفسه، مع الحفاظ على المجموعات الأربع ثم اختبار نافذة Quick Effect ذات أثر قابل للتمييز. CI #239 يثبت انعكاس SEGOC الأساسي، وCI #283 يثبت Quick Effectين متقاطعين بعد mixed SEGOC؛ المطلوب هنا اختبار التركيبة المشتركة الجديدة فقط، لا إعادة أي منهما.
+- يستمر تدقيق Matrix بالتوازي: 94 نوعاً و17 review_required فقط. لكل نوع، ابدأ من تصنيفه ودليله الموجود في docs/OCG_MESSAGE_AUDIT_AR.md، ثم تحقق من Writer/Core المثبت وParser وAdapter وRuntime، وصنّفه دون handlers تخمينية. review_required ليس Bug.
+- أي نقص لا يغير الكود إلا بعد إثباته واختبار السيناريو الفعلي؛ أبقِ Assertions والاختبارات السابقة.
+
 - `SORT_CHAIN` مثبتة كرسالة Runtime من OCGCore/WASM.
 - سلسلة Quick Effects متعددة الروابط تجمع تكاليف Discard وLP وإبطال تفعيلين.
 - ترتيب Mandatory/Optional Trigger Effects مثبت عبر الطرفين بثمانية Triggers في CI #223؛ Quick Effect ضد Optional Trigger في CI #265، وتتابع Quick Effectين عابرين للمتحكمين بكلفتين مستقلتين بعد mixed SEGOC في CI #283.
