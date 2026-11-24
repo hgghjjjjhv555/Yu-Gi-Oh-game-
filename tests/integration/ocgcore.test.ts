@@ -13,6 +13,80 @@ import { CARDS } from '../../src/ocgcore/catalog';
 const readBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
 
 
+async function runAxelVolcanicShellCostDecision(
+  lifePoints: number, seed: [string, string, string, string],
+) {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const axel = OPPONENTS.find(opponent => opponent.id === 'axel');
+  assert.ok(axel, 'the Axel premade Deck must be present');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const shellCode = codeFor(id('Volcanic Shell'));
+  assert.ok(bundle.scripts['c' + shellCode + '.lua'], 'the pinned Volcanic Shell script must be present');
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] as string[] };
+  let darkHoleActivated = false;
+  let cpuTurnStarted = false;
+  let shellWasOffered = false;
+  let shellActivations = 0;
+  let shellHandBefore = 0;
+  const promptTrace: { type: string; player: number; activates?: number[] }[] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([humanDeck, axel.deck], ['You', 'Axel'], async (prompt, currentDuel) => {
+    if (prompt.t === 'main') {
+      if (!darkHoleActivated) {
+        const darkHole = prompt.actions.find(action => action.a === 'act' && action.card.def.name === 'Dark Hole');
+        if (darkHole) { darkHoleActivated = true; return darkHole; }
+      }
+      if (cpuTurnStarted) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    throw new Error('Unexpected human prompt: ' + prompt.t + '; turn=' + currentDuel.turn);
+  }, event => {
+    if (event.t === 'turn' && event.player === 1) cpuTurnStarted = true;
+    if (event.t === 'activate' && event.card.def.name === 'Volcanic Shell') shellActivations++;
+  }, lifePoints, 0, 0);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await duel.run(core, bundle, {
+      hand: [id('Dark Hole')],
+      monsters: [],
+      opponentMonsters: [id('Volcanic Shell')],
+      traps: [],
+      extra: [],
+    }, 0, {
+      seed,
+      exchange: async (message, _local, answer) => {
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1) {
+          const activates = message.activates.map(card => card.code);
+          promptTrace.push({ type: 'SELECT_IDLECMD', player: message.player, activates });
+          if (activates.includes(shellCode)) {
+            shellWasOffered = true;
+            shellHandBefore = duel.players[1].hand.filter(card => card.def.name === 'Volcanic Shell').length;
+          }
+        }
+        return answer();
+      },
+    });
+    return {
+      darkHoleActivated, cpuTurnStarted, shellWasOffered, shellActivations,
+      lifePointsAfter: duel.players[1].lp,
+      shellHandBefore,
+      shellHandAfter: duel.players[1].hand.filter(card => card.def.name === 'Volcanic Shell').length,
+      shellInGraveyard: duel.players[1].gy.some(card => card.def.name === 'Volcanic Shell'),
+      promptTrace, rejected,
+    };
+  } finally {
+    duel.stop();
+  }
+}
+
 async function runZaneOverdragonMaterialDecision(opposingMonsters: number, lifePoints: number, seed: [string, string, string, string]) {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => {
@@ -1063,6 +1137,32 @@ test("Zane's CPU chooses Cyber Twin Dragon for its stronger Power Bond Fusion", 
 });
 
 
+
+test('Axel CPU preserves Volcanic Shell when its 500 LP cost would reach the safety floor', { timeout: 30000 }, async () => {
+  const low = await runAxelVolcanicShellCostDecision(1500, ['20261125', '107', '109', '113']);
+  const high = await runAxelVolcanicShellCostDecision(2000, ['20261125', '127', '131', '137']);
+  const diagnostic = JSON.stringify({ low, high });
+
+  for (const result of [low, high]) {
+    assert.ok(result.darkHoleActivated && result.cpuTurnStarted && result.shellInGraveyard,
+      'the human must send Volcanic Shell to the CPU Graveyard before its turn; ' + diagnostic);
+    assert.ok(result.shellWasOffered,
+      'Core must offer the optional once-per-turn Volcanic Shell effect from the Graveyard; ' + diagnostic);
+    assert.deepEqual(result.rejected, [], 'all live Core responses must be accepted; ' + diagnostic);
+  }
+
+  assert.equal(low.shellActivations, 0,
+    'preserve the once-per-turn 500 LP search when paying would leave exactly 1000 LP; ' + diagnostic);
+  assert.equal(low.lifePointsAfter, 1500, 'the low-LP CPU must retain its 1500 LP; ' + diagnostic);
+  assert.equal(low.shellHandAfter, low.shellHandBefore,
+    'preserving the effect must not add a Volcanic Shell from the Deck; ' + diagnostic);
+
+  assert.equal(high.shellActivations, 1,
+    'use the once-per-turn search when paying leaves the CPU safely above 1000 LP; ' + diagnostic);
+  assert.equal(high.lifePointsAfter, 1500, 'the high-LP CPU may pay 500 and retain 1500 LP; ' + diagnostic);
+  assert.equal(high.shellHandAfter, high.shellHandBefore + 1,
+    'the safe activation must add exactly one Volcanic Shell from the Deck; ' + diagnostic);
+});
 
 test('CPU uses Time Wizard when the opposing field clearly outweighs the coin-flip risk', { timeout: 15000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
