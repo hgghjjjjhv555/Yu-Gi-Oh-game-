@@ -5094,3 +5094,274 @@ test('a targeted monster that is banished face-down and returns before an earlie
     duel.stop();
   }
 });
+
+
+test('nine simultaneous Trigger links are ordered across all SEGOC groups before a Quick Effect negates the final optional link', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const darkHole = id('Dark Hole');
+  const darkHoleCode = codeFor(darkHole);
+  const triggerDefinitions = [
+    { player: 0, name: 'Sangan', forced: true, hint: 91611 },
+    { player: 0, name: 'Witch of the Black Forest', forced: true, hint: 91612 },
+    { player: 0, name: 'Mystic Tomato', forced: false, hint: 91613 },
+    { player: 0, name: 'Giant Rat', forced: false, hint: 91614 },
+    { player: 1, name: 'Shining Angel', forced: true, hint: 91615 },
+    { player: 1, name: 'Dandylion', forced: true, hint: 91616 },
+    { player: 1, name: 'Card Trooper', forced: true, hint: 91617 },
+    { player: 1, name: 'UFO Turtle', forced: false, hint: 91618 },
+    { player: 1, name: 'Mother Grizzly', forced: false, hint: 91619 },
+  ];
+  const triggerCodes = new Map<string, number>();
+  for (const trigger of triggerDefinitions) {
+    const code = codeFor(id(trigger.name));
+    triggerCodes.set(trigger.name, code);
+    bundle.scripts['c' + code + '.lua'] = [
+      'local s,id=GetID()',
+      'function s.initial_effect(c)',
+      '  local e=Effect.CreateEffect(c)',
+      '  e:SetType(EFFECT_TYPE_SINGLE+' + (trigger.forced ? 'EFFECT_TYPE_TRIGGER_F' : 'EFFECT_TYPE_TRIGGER_O') + ')',
+      '  e:SetCode(EVENT_TO_GRAVE)',
+      '  e:SetRange(LOCATION_MZONE)',
+      '  e:SetProperty(EFFECT_FLAG_DELAY)',
+      '  e:SetOperation(s.resolve)',
+      '  c:RegisterEffect(e)',
+      'end',
+      'function s.resolve(e,tp,eg,ep,ev,re,r,rp)',
+      '  Duel.Hint(HINT_MESSAGE,tp,' + trigger.hint + ')',
+      'end',
+    ].join('\n');
+  }
+
+  const battleOxCode = codeFor(id('Battle Ox'));
+  const ufoTurtleCode = triggerCodes.get('UFO Turtle')!;
+  const quickHint = 91621;
+  bundle.scripts['c' + battleOxCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local ind=Effect.CreateEffect(c)',
+    '  ind:SetType(EFFECT_TYPE_SINGLE)',
+    '  ind:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)',
+    '  ind:SetValue(1)',
+    '  c:RegisterEffect(ind)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_QUICK_O)',
+    '  e:SetCode(EVENT_CHAINING)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetCondition(s.condition)',
+    '  e:SetOperation(s.activate)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.condition(e,tp,eg,ep,ev,re,r,rp)',
+    '  return re:IsMonsterEffect() and re:GetHandler():IsCode(' + ufoTurtleCode + ') and Duel.IsChainNegatable(ev)',
+    'end',
+    'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
+    '  Duel.NegateActivation(ev)',
+    '  Duel.Hint(HINT_MESSAGE,tp,' + quickHint + ')',
+    'end',
+  ].join('\n');
+
+  const preferred = new Map<string, string[]>([
+    ['0:true', ['Witch of the Black Forest']],
+    ['1:true', ['Dandylion', 'Shining Angel']],
+    ['0:false', ['Giant Rat', 'Mystic Tomato']],
+    ['1:false', ['Mother Grizzly', 'UFO Turtle']],
+  ]);
+  const chosenTriggers: string[] = [];
+  const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
+  const messages: any[] = [];
+  const transitions: {
+    messageTypes: string[];
+    p0Mzone: number[];
+    p0Grave: number[];
+    p1Mzone: number[];
+    p1Grave: number[];
+  }[] = [];
+  const prompts: { player: number; type: string; selected: string }[] = [];
+  let darkHoleActivated = false;
+  let quickEffectActivated = false;
+  let retries = 0;
+  let iterations = 0;
+  const core = await createCore({ sync: true });
+  const filler = codeFor(blueEyes());
+  const session = openDuel(core, bundle,
+    [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
+    [BigInt('20261124'), 577n, 587n, 593n], {
+      hand: [darkHole],
+      monsters: ['Sangan', 'Witch of the Black Forest', 'Mystic Tomato', 'Giant Rat', 'Battle Ox'].map(id),
+      opponentMonsters: ['Shining Angel', 'Dandylion', 'Card Trooper', 'UFO Turtle', 'Mother Grizzly'].map(id),
+      traps: [], extra: [], codeFor,
+    });
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+  const zoneCodes = (cards: any[]) => cards.map(card => Number(card?.code)).filter(code => Number.isFinite(code) && code > 0);
+
+  try {
+    for (let guard = 0; guard < 180; guard++) {
+      iterations = guard + 1;
+      const next = session.advance();
+      messages.push(...next.messages);
+      transitions.push({
+        messageTypes: next.messages.map(message => OcgMessageType[message.type] ?? String(message.type)),
+        p0Mzone: zoneCodes(session.cards(0, OcgLocation.MZONE)),
+        p0Grave: zoneCodes(session.cards(0, OcgLocation.GRAVE)),
+        p1Mzone: zoneCodes(session.cards(1, OcgLocation.MZONE)),
+        p1Grave: zoneCodes(session.cards(1, OcgLocation.GRAVE)),
+      });
+      if (next.retry) retries++;
+      if (next.ended) break;
+      const chainEnds = messages.filter(message => message.type === OcgMessageType.CHAIN_END).length;
+      const allTriggersChained = triggerDefinitions.every(trigger =>
+        messages.some(message => message.type === OcgMessageType.CHAINING && message.code === triggerCodes.get(trigger.name)));
+      if (darkHoleActivated && quickEffectActivated && allTriggersChained && chainEnds >= 2) break;
+
+      const prompt = next.prompt;
+      if (!prompt) continue;
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+      let selected = '';
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const action = mapped.choices.find(choice =>
+          choice.label.startsWith('Activate · ') && choice.label.includes('Dark Hole'));
+        if (prompt.player === 0 && action && !darkHoleActivated) {
+          response = action.response;
+          selected = action.label;
+          darkHoleActivated = true;
+        } else {
+          const endTurn = mapped.choices.find(choice => choice.label === 'End turn');
+          assert.ok(endTurn, 'the player without Dark Hole must be able to pass the Main Phase');
+          response = endTurn.response;
+          selected = endTurn.label;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const candidateNames = prompt.selects.map((select: any) =>
+          triggerDefinitions.find(trigger => triggerCodes.get(trigger.name) === select.code)?.name ?? String(select.code));
+        const triggerChoices = candidateNames.filter(name => triggerCodes.has(name));
+        if (triggerChoices.length > 0) {
+          const key = prompt.player + ':' + String(prompt.forced);
+          triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
+          const queue = preferred.get(key) ?? [];
+          const wanted = queue.find(name => prompt.selects.some((select: any) => triggerCodes.get(name) === select.code));
+          if (wanted) {
+            const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+            assert.ok(index >= 0, 'the expected Trigger must be selectable: ' + wanted);
+            response = { type: OcgResponseType.SELECT_CHAIN, index };
+            queue.splice(queue.indexOf(wanted), 1);
+            preferred.set(key, queue);
+            chosenTriggers.push(wanted);
+            selected = wanted;
+          } else {
+            assert.ok(!prompt.forced, 'a forced Trigger prompt must contain an expected mandatory effect; candidates='
+              + candidateNames.join(',') + '; player=' + prompt.player);
+            response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+            selected = 'Pass remaining optional Triggers';
+          }
+        } else {
+          const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+          if (quickIndex >= 0 && !quickEffectActivated) {
+            assert.equal(prompt.player, 0, 'Battle Ox Quick Effect must be offered to the controller after the final opponent Trigger group');
+            response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
+            quickEffectActivated = true;
+            selected = 'Battle Ox negates the final UFO Turtle Trigger';
+          } else {
+            assert.ok(!prompt.forced, 'an unrelated chain window must be optional; player=' + prompt.player
+              + '; forced=' + prompt.forced + '; candidates=' + candidateNames.join(','));
+            response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+            selected = 'Pass Quick Effect window';
+          }
+        }
+      } else if (mapped.selection) {
+        const count = prompt.type === OcgMessageType.SELECT_PLACE || prompt.type === OcgMessageType.SELECT_DISFIELD
+          ? prompt.count : Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'the deterministic ancillary selection must satisfy '
+          + OcgMessageType[prompt.type] + '; choices=' + mapped.selection.labels.join(','));
+        response = mapped.selection.response(indices);
+        selected = indices.map(index => mapped.selection!.labels[index]).join(', ');
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'a supported response must exist for ancillary prompt ' + OcgMessageType[prompt.type]);
+        response = choice.response;
+        selected = choice.label;
+      }
+      prompts.push({ player: prompt.player, type: OcgMessageType[prompt.type] ?? String(prompt.type), selected });
+      session.respond(response);
+    }
+
+    const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
+    const chained = messages.filter(message => message.type === OcgMessageType.CHAINED);
+    const triggerChain = chaining.filter(message => [...triggerCodes.values()].includes(message.code));
+    const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    const negated = messages.filter(message => message.type === OcgMessageType.CHAIN_NEGATED);
+    const chainEnds = messages.filter(message => message.type === OcgMessageType.CHAIN_END);
+    const names = chaining.map(message => nameForCode(Number(message.code)));
+    const triggerNames = triggerChain.map(message => nameForCode(Number(message.code)));
+    const resolvedHints = messages.filter(message => message.type === OcgMessageType.HINT).map(message => message.hint);
+    const p0Grave = session.cards(0, OcgLocation.GRAVE);
+    const p1Grave = session.cards(1, OcgLocation.GRAVE);
+    const p0Monsters = session.cards(0, OcgLocation.MZONE);
+    const hintFor = (name: string) => resolvedHints.includes(BigInt(triggerDefinitions.find(trigger => trigger.name === name)!.hint));
+    const stageOrder = triggerPromptOrder
+      .map(prompt => prompt.player + ':' + String(prompt.forced))
+      .filter((stage, index, rows) => index === 0 || stage !== rows[index - 1]);
+
+    assert.ok(darkHoleActivated && quickEffectActivated && chainEnds.length === 2,
+      'Dark Hole, nine simultaneous Triggers and the following Quick Effect must complete; prompts='
+        + JSON.stringify(prompts) + '; iterations=' + iterations + '; links=' + names.join(' -> '));
+    assert.equal(retries, 0, 'the live Core must accept every response without RETRY');
+    assert.deepEqual(names, [
+      'Dark Hole', 'Witch of the Black Forest', 'Sangan',
+      'Dandylion', 'Shining Angel', 'Card Trooper',
+      'Giant Rat', 'Mystic Tomato', 'Mother Grizzly', 'UFO Turtle', 'Battle Ox',
+    ], 'the nine Trigger links must follow all four SEGOC groups before Battle Ox chains as a Quick Effect');
+    assert.equal(triggerChain.length, 9, 'nine simultaneous Trigger Effects must form nine distinct chain links');
+    assert.deepEqual(triggerNames, [
+      'Witch of the Black Forest', 'Sangan',
+      'Dandylion', 'Shining Angel', 'Card Trooper',
+      'Giant Rat', 'Mystic Tomato', 'Mother Grizzly', 'UFO Turtle',
+    ], 'the trigger links must follow turn-player mandatory, opponent mandatory, turn-player optional, opponent optional ordering');
+    assert.deepEqual(triggerChain.map(message => message.triggering_controller), [0, 0, 1, 1, 1, 0, 0, 1, 1],
+      'all nine Trigger links must retain the correct controller through SEGOC ordering');
+    assert.deepEqual(stageOrder, ['0:true', '1:true', '0:false', '1:false'],
+      'the Core must present all four SEGOC prompt groups before opening the Quick Effect window');
+    assert.deepEqual(chosenTriggers, [
+      'Witch of the Black Forest', 'Dandylion', 'Shining Angel',
+      'Giant Rat', 'Mystic Tomato', 'Mother Grizzly', 'UFO Turtle',
+    ], 'the selected Trigger order must be explicit while the final forced link in each mandatory group auto-chains');
+    assert.deepEqual([...preferred.values()].flat(), [], 'every intended Trigger ordering choice must be consumed');
+    assert.equal(chained.length, chaining.length, 'every activated Trigger and Quick Effect must receive CHAINED');
+    assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
+      'CHAINED markers must remain aligned with every CHAINING link');
+    assert.deepEqual(solved.map(message => message.chain_size), [1, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      'Dark Hole resolves separately, then the ten-link Trigger/Quick Effect chain resolves in reverse order');
+    assert.deepEqual(negated.map(message => message.chain_size), [9],
+      'Battle Ox must negate the final UFO Turtle Trigger activation, not another link');
+    assert.ok(resolvedHints.includes(BigInt(quickHint)), 'Battle Ox Quick Effect must resolve after the SEGOC Trigger groups');
+    for (const trigger of triggerDefinitions) {
+      if (trigger.name === 'UFO Turtle') {
+        assert.equal(hintFor(trigger.name), false, 'the negated final Trigger must not run its operation');
+      } else {
+        assert.equal(hintFor(trigger.name), true, trigger.name + ' must resolve after the Quick Effect response');
+      }
+    }
+    assert.ok(p0Grave.some(card => card?.code === triggerCodes.get('Sangan')), 'Sangan must remain in player 0 Graveyard');
+    assert.ok(p0Grave.some(card => card?.code === triggerCodes.get('Witch of the Black Forest')), 'Witch must remain in player 0 Graveyard');
+    assert.ok(p0Grave.some(card => card?.code === triggerCodes.get('Mystic Tomato')), 'Mystic Tomato must remain in player 0 Graveyard');
+    assert.ok(p1Grave.some(card => card?.code === triggerCodes.get('Card Trooper')), 'Card Trooper must remain in player 1 Graveyard');
+    assert.ok(p1Grave.some(card => card?.code === triggerCodes.get('UFO Turtle')), 'UFO Turtle must remain in player 1 Graveyard after its activation is negated');
+    assert.ok(p0Monsters.some(card => card?.code === battleOxCode), 'Battle Ox must remain in player 0 MZONE and survive Dark Hole');
+    for (const [index, snapshot] of transitions.entries()) {
+      for (const trigger of triggerDefinitions) {
+        const code = triggerCodes.get(trigger.name)!;
+        const mzone = trigger.player === 0 ? snapshot.p0Mzone : snapshot.p1Mzone;
+        const grave = trigger.player === 0 ? snapshot.p0Grave : snapshot.p1Grave;
+        assert.equal((mzone.includes(code) ? 1 : 0) + (grave.includes(code) ? 1 : 0), 1,
+          trigger.name + ' must exist in exactly one of its controller MZONE/Graveyard at transition ' + index);
+      }
+      assert.ok(snapshot.p0Mzone.includes(battleOxCode),
+        'Battle Ox must stay in player 0 MZONE at transition ' + index);
+    }
+  } finally {
+    session.close();
+  }
+});
