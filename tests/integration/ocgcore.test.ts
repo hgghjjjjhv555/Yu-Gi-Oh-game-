@@ -945,3 +945,35 @@ test("Zane's CPU chooses Cyber Twin Dragon for its stronger Power Bond Fusion", 
     duel.stop();
   }
 });
+
+
+test('CPU saves Time Wizard while there are no opposing monsters to destroy', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const timeWizard = CARDS.find(card => card.name === 'Time Wizard')!;
+  assert.match(timeWizard.text, /once per turn/i, 'the selected card has a once-per-turn effect');
+  const core = await createCore({ sync: true });
+  const deck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  const activations: string[] = [];
+  let offeredTimeWizard = false;
+  const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async () => SURRENDER, event => {
+    if (event.t === 'activate') activations.push(event.card.def.name);
+  }, 8000, 0, 0);
+  await duel.run(core, readBundle(), {
+    hand: [], monsters: [id('Time Wizard'), id('Battle Ox')], opponentMonsters: [], traps: [], extra: [],
+  }, 1, {
+    seed: ['20261125', '11', '13', '17'],
+    exchange: async (message, _local, answer) => {
+      if (message.type === OcgMessageType.SELECT_IDLECMD) {
+        offeredTimeWizard ||= message.activates.some(card => String(card.code) === timeWizard.id);
+      }
+      return answer();
+    },
+  });
+  assert.ok(offeredTimeWizard, 'the raw OCGCore SELECT_IDLECMD prompt must offer Time Wizard');
+  assert.ok(!activations.includes('Time Wizard'),
+    'with no opposing monsters, activating risks the CPU field and has no immediate upside; preserve the once-per-turn effect');
+  assert.ok(duel.players[1].m.some(card => card?.def.name === 'Time Wizard'),
+    'Time Wizard should remain available for a later turn with a worthwhile opposing field');
+  assert.deepEqual(activations, [], 'the low-value board state should not consume an effect activation');
+});
