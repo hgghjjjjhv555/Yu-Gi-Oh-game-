@@ -1192,3 +1192,82 @@ test('Snatch Steal preserves the equipped monster UID through control transfer a
     assert.deepEqual(rejected, [], 'the core must accept Snatch Steal, target and MST responses');
   } finally { duel.stop(); }
 });
+
+
+test('a chained Compulsory Evacuation Device removes Book of Moon target before the Quick-Play effect resolves', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const pot = id('Pot of Greed');
+  const book = id('Book of Moon');
+  const compulsory = id('Compulsory Evacuation Device');
+  const battleOx = id('Battle Ox');
+  let potActivated = false;
+  let bookActivated = false;
+  let compulsoryActivated = false;
+  const activationLinks: { card: string; link: number }[] = [];
+  const resolutions: { card: string; link: number; negated: boolean }[] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!potActivated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Pot of Greed');
+        if (action) { potActivated = true; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      if (!bookActivated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Book of Moon');
+        if (action) { bookActivated = true; return action; }
+      }
+      if (bookActivated && !compulsoryActivated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Compulsory Evacuation Device');
+        if (action) { compulsoryActivated = true; return action; }
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Battle Ox');
+      assert.ok(target, 'both Quick-Play and Trap must be able to select the same live Battle Ox target');
+      return [target];
+    }
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, event => {
+    if (event.t === 'activate') activationLinks.push({ card: event.card.def.name, link: event.link });
+    if (event.t === 'resolve') resolutions.push({ card: event.card.def.name, link: event.link, negated: event.negated });
+  }, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [pot], monsters: [], opponentMonsters: [battleOx],
+      traps: [compulsory], opponentTraps: [book], extra: [],
+    }, 0, seeded('20261124', '137', '139', '149') as any);
+
+    assert.ok(potActivated && bookActivated && compulsoryActivated,
+      'Pot must open the chain, Book must target Battle Ox, and Compulsory must chain to the same target');
+    assert.deepEqual(activationLinks, [
+      { card: 'Pot of Greed', link: 1 },
+      { card: 'Book of Moon', link: 2 },
+      { card: 'Compulsory Evacuation Device', link: 3 },
+    ], 'the Quick-Play Spell and removal Trap must form the expected three-link chain');
+    assert.deepEqual(resolutions.map(link => [link.card, link.link]), [
+      ['Compulsory Evacuation Device', 3],
+      ['Book of Moon', 2],
+      ['Pot of Greed', 1],
+    ], 'the chain must resolve in reverse order even after the shared target leaves the field');
+    assert.equal(resolutions.find(link => link.card === 'Book of Moon')?.negated, false,
+      'Book of Moon is not activation-negated; its target simply left the field before resolution');
+    assert.ok(duel.players[1].hand.some(card => card.def.name === 'Battle Ox'),
+      'Compulsory must return the targeted monster to its owner hand');
+    assert.ok(!duel.players[1].m.some(card => card?.def.name === 'Battle Ox'),
+      'the returned target must no longer occupy a monster zone');
+    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Compulsory Evacuation Device'));
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Book of Moon'));
+    assert.deepEqual(rejected, [], 'OCGCore must accept both target selections and all chain responses');
+    assert.ok(trace.timeline.includes('message:CHAIN_END'), 'the real core must close the completed chain');
+  } finally { duel.stop(); }
+});
