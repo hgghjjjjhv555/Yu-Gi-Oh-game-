@@ -959,6 +959,7 @@ test('CPU uses Time Wizard when the opposing field clearly outweighs the coin-fl
   let offered = false;
   const activations: string[] = [];
   const turns: number[] = [];
+  const prompts: { type: string; player: number; activates?: string[]; cpuField?: string[]; opponentField?: string[] }[] = [];
   const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async () => SURRENDER, event => {
     if (event.t === 'turn') turns.push(event.player);
     if (event.t === 'activate') activations.push(event.card.def.name);
@@ -974,16 +975,27 @@ test('CPU uses Time Wizard when the opposing field clearly outweighs the coin-fl
   }, 1, {
     seed: ['20261125', '19', '23', '29'],
     exchange: async (message, _local, answer) => {
-      if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 0) {
-        offered ||= message.activates.some(card => String(card.code) === String(timeWizardCode));
+      const entry: { type: string; player: number; activates?: string[]; cpuField?: string[]; opponentField?: string[] } = {
+        type: OcgMessageType[message.type] ?? String(message.type),
+        player: message.player,
+        cpuField: duel.players[1].m.filter((card): card is NonNullable<typeof card> => card !== null)
+          .map(card => `${card.def.name}:${card.data.atk ?? card.def.atk ?? '?'}:${card.faceUp ? 'up' : 'down'}`),
+        opponentField: duel.players[0].m.filter((card): card is NonNullable<typeof card> => card !== null)
+          .map(card => `${card.def.name}:${card.data.atk ?? card.def.atk ?? '?'}:${card.faceUp ? 'up' : 'down'}`),
+      };
+      if (message.type === OcgMessageType.SELECT_IDLECMD) {
+        entry.activates = message.activates.map(card => String(card.code));
+        if (message.player === 0) offered ||= message.activates.some(card => String(card.code) === String(timeWizardCode));
       }
+      prompts.push(entry);
       return answer();
     },
   });
   assert.equal(turns[0], 1, 'the CPU must receive the first turn');
   assert.ok(offered, 'the raw OCGCore prompt must offer Time Wizard against the stronger opposing field');
+  const diagnostic = JSON.stringify({ turns, prompts, activations });
   assert.ok(activations.includes('Time Wizard'),
-    'the CPU must retain the option to use Time Wizard when expected opposing-field value exceeds the risk');
+    'the CPU must retain the option to use Time Wizard when expected opposing-field value exceeds the risk; ' + diagnostic);
   assert.deepEqual(activations, ['Time Wizard']);
   duel.stop();
 });
