@@ -2149,9 +2149,14 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
     const triggerStart = trace.messages.findIndex(message => message.type === OcgMessageType.CHAINING
       && message.code === marieCode);
     const triggerMessages = trace.messages.slice(Math.max(0, triggerStart));
-    const triggerLinks = triggerMessages.filter(message => message.type === OcgMessageType.CHAINING
+    // Marie's original mandatory effect can trigger again in later Standby Phases.
+    // Bound the assertion to the first completed mixed chain, not the whole duel.
+    const firstChainEnd = triggerMessages.findIndex(message => message.type === OcgMessageType.CHAIN_SOLVED
+      && message.chain_size === 1);
+    const firstMixedChain = firstChainEnd >= 0 ? triggerMessages.slice(0, firstChainEnd + 1) : triggerMessages;
+    const triggerLinks = firstMixedChain.filter(message => message.type === OcgMessageType.CHAINING
       && (message.code === marieCode || message.code === serpentCode));
-    const solved = triggerMessages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    const solved = firstMixedChain.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
     const standbyPrompt = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
       && message.selects?.some((card: any) => card.code === serpentCode));
 
@@ -2161,9 +2166,9 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
     assert.ok(standbyPrompt, 'the raw Core SELECT_CHAIN must offer original optional Sinister Serpent');
     assert.deepEqual(triggerLinks.map(message => message.code), [marieCode, serpentCode],
       'SEGOC must place the mandatory Marie trigger before optional Sinister Serpent');
-    assert.deepEqual(triggerOrder.map(item => item.card), ['Marie the Fallen One', 'Sinister Serpent'],
+    assert.deepEqual(triggerOrder.slice(0, 2).map(item => item.card), ['Marie the Fallen One', 'Sinister Serpent'],
       'the adapter must surface the mandatory trigger before the optional trigger');
-    assert.deepEqual(triggerOrder.map(item => item.link), [1, 2],
+    assert.deepEqual(triggerOrder.slice(0, 2).map(item => item.link), [1, 2],
       'the mandatory and optional effects must occupy links one and two of the same chain');
     assert.deepEqual(solved.map(message => message.chain_size), [2, 1],
       'the mixed Trigger chain must resolve in reverse link order');
