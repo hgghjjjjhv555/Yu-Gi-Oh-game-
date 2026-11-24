@@ -24,9 +24,17 @@ async function runAxelVolcanicShellCostDecision(
   };
   const axel = OPPONENTS.find(opponent => opponent.id === 'axel');
   assert.ok(axel, 'the Axel premade Deck must be present');
+  const shellId = id('Volcanic Shell');
+  const trapHoleId = id('Trap Hole');
+  // Keep Axel's three once-per-turn resource copies, but replace competing plays with inert traps
+  // so the test isolates the Graveyard activation rather than deck-specific summon sequencing.
+  const controlledAxelDeck = {
+    ...axel.deck,
+    main: [...Array(Math.max(0, axel.deck.main.length - 3)).fill(trapHoleId), shellId, shellId, shellId],
+  };
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
-  const shellCode = codeFor(id('Volcanic Shell'));
+  const shellCode = codeFor(shellId);
   assert.ok(bundle.scripts['c' + shellCode + '.lua'], 'the pinned Volcanic Shell script must be present');
   const core = await createCore({ sync: true });
   const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] as string[] };
