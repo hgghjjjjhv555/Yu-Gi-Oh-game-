@@ -800,6 +800,68 @@ test('CPU negates a Spell activation with Solemn Judgment, distinct from disabli
 });
 
 
+test("Jaden's CPU preserves Elemental HERO Wildheart when Thunder Giant has an alternate material", { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, `missing card definition: ${name}`);
+    return card.id;
+  };
+  const jaden = OPPONENTS.find(opponent => opponent.id === 'jaden');
+  assert.ok(jaden, 'the Jaden premade Deck must be present');
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  let polymerizationActivations = 0;
+  let fusionSummons = 0;
+  const fusionCards: string[] = [];
+  const fusionMaterials: string[][] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([humanDeck, jaden.deck], ['You', 'Jaden'], async (prompt, currentDuel) => {
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'main') {
+      if (fusionSummons > 0 || currentDuel.turn > 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, event => {
+    if (event.t === 'activate' && event.card.def.name === 'Polymerization') polymerizationActivations++;
+    if (event.t === 'fusion') {
+      fusionCards.push(event.card.def.name);
+      fusionMaterials.push(event.materials.map(card => card.def.name));
+    }
+    if (event.t === 'summon' && event.card.def.name === 'Elemental Hero Thunder Giant') fusionSummons++;
+  }, 8000, 0, 0, () => {}, ['hard', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [],
+      monsters: [],
+      opponentMonsters: [
+        id('Elemental Hero Sparkman'),
+        id('Elemental Hero Wildheart'),
+        id('Elemental Hero Clayman'),
+      ],
+      opponentHand: [id('Polymerization')],
+      traps: [],
+      extra: [],
+    }, 0, { seed: ['20261124', '41', '43', '47'], exchange: async (_message, _local, answer) => answer() });
+    assert.equal(polymerizationActivations, 1, 'Jaden should activate Polymerization');
+    assert.deepEqual(fusionCards, ['Elemental Hero Thunder Giant'],
+      'Thunder Giant is the only available Fusion target for the prepared materials');
+    assert.deepEqual(fusionMaterials.map(materials => [...materials].sort()), [[
+      'Elemental Hero Clayman', 'Elemental Hero Sparkman',
+    ].sort()], 'the CPU should use Clayman as the alternate material and preserve Wildheart');
+    assert.equal(fusionSummons, 1, 'Thunder Giant should be Fusion Summoned');
+    assert.ok(!duel.players[1].gy.some(card => card.def.name === 'Elemental Hero Wildheart'),
+      'Wildheart must not be consumed as the Fusion Material when Clayman is available');
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Elemental Hero Clayman'),
+      'Clayman should be consumed as the alternate Fusion Material');
+    assert.deepEqual(rejected, [], 'OCGCore must accept every response in the Fusion material selection');
+  } finally {
+    duel.stop();
+  }
+});
+
 test("Zane's CPU chooses Cyber Twin Dragon for its stronger Power Bond Fusion", { timeout: 15000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
