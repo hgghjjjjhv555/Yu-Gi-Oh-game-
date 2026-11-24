@@ -1,9 +1,11 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #190 (2026-11-24)
+## الحالة الأحدث — Matrix CI #195 (2026-11-24)
 
-- CI: [45386219976 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976) على Commit `a58ffbcbf302a97809de5b82b32e66ac28a7478d`.
-- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler.
+- CI: [45389205923 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45389205923) على Commit `3be81139b41d5b80d5607d6006f0dc16966de0dd`.
+- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **78/78**، Fuzz: **100/100**، Production build: نجاح.
+- Fuzz: 70,729 Snapshot، 2,867,898 مقارنة بطاقة/موضع، 7,112 فحص UID و0 اختلاف، 70,629 Prompt/رد، 0 رفض، و0 Prompt بلا إجابة.
+- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact: [14917267936](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45389205923/artifacts/14917267936).
 - انخفض العدد من 20 في CI #180 لأن Adapter أصبح يعالج صراحة علامات نجاح Summon الثلاث: `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED`.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 - العدد 17 هو `review_required` في فحص ساكن يقيس وجود مراجع Adapter، وليس 17 Bug مثبتاً.
@@ -12,7 +14,9 @@
 
 ## تدقيق مصدر Core للأنواع التي كانت ضمن 20 في CI #180
 
-مصدر المقارنة: `edo9300/ygopro-core` commit `1e3bcfd95560eea7bddd00ef79a13b247d9a6585`. الروابط أدناه إلى مواضع كتابة الرسائل في المصدر.
+مصدر Core المطابق لحزمة التشغيل: `package-lock.json` يثبت `ocgcore-wasm@0.1.6`؛ مصدر Wrapper هو `n1xx1/ocgcore-wasm` commit `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`، وملف `.gitmodules` يربط `cpp/ygo` بمستودع `edo9300/ygopro-core`، بينما Git tree لحزمة 0.1.6 يثبت Gitlink الدقيق `baa3881d0bae48e9994f915f5c931be53c1ba8ef`. هذا هو مرجع Core الأساسي لهذا التدقيق، لا فرع `master` المتحرك.
+
+مقارنة `baa3881...` مع `1e3bcfd...` تثبت أن الأخير متقدم بخمسة Commits. الملفات المتغيرة بينهما لا تغيّر مواضع/دلالات Writers التي نراجعها هنا؛ وقد تحققنا مباشرة من وجود Writers أدناه في `baa3881...`. الروابط أدناه إلى مواضع الكتابة في الـCore المطابق لحزمة WASM.
 
 | الرسالة | موضع المصدر / الدليل | التصنيف الحالي |
 |---|---|---|
@@ -46,8 +50,9 @@
 - CI #190: Unit 834/834، Integration 78/78.
 
 ## ما بقي مفتوحاً في Matrix الحالية
-- 10 من الـ17 لها Writer في المصدر، و7 لا يظهر لها Writer في الملفات المصدرية التي تمت مراجعتها. هذا تصنيف مصدر أولي؛ لا يعني أن كل Writer يحتاج UI handler.
-- أولويات Runtime المتبقية: payload/خصوصية `CARD_SELECTED`, `HAND_RES`, `PLAYER_HINT`, `RANDOM_SELECTED`; وتحديد أثر `CHAINED`, `DAMAGE_STEP_START`, `MATCH_KILL`.
+- 10 من الـ17 لها Writer في Core المطابق لحزمة WASM، و7 لا يظهر لها Writer في الملفات المصدرية التي تمت مراجعتها. هذا تصنيف مصدر أولي؛ لا يعني أن كل Writer يحتاج UI handler.
+- `CHAINED` و`HAND_RES` أُغلق فحص Payload/الترتيب لهما في CI #195، دون إضافة state handler لأنهما لا يغيران حالة اللوحة.
+- أولويات Runtime المتبقية: payload/خصوصية `CARD_SELECTED`, `PLAYER_HINT`, `RANDOM_SELECTED`; وسيناريو فعلي لـ`MATCH_KILL`. `DAMAGE_STEP_START` مثبت كـMarker توقيت في اختبارات Damage Step ولا يحتاج state مستقل حالياً.
 - `AI_NAME/SHOW_HINT` رسائل Lua Debug؛ لا تضف عرضاً لها دون استدعاء حقيقي أو مطلب واجهة.
 - `TAG_SWAP` خاص بـTag Duel غير المدعوم.
 - الأنواع السبعة التي لم يظهر لها Writer لا تضف لها handlers قبل إثبات مصدر WASM wrapper أو إصدار Core مختلف.
