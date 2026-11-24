@@ -1,5 +1,7 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
+آخر تحديث: 2026-11-24 — Run 45451988071 ناجح على Commit الكود cf5401bfb9e67eef21121fca379db39fadc6a551؛ توثيق النتيجة في هذا التحديث.
+
 ## أحدث تحقق كامل — Run 45451988071 (24 نوفمبر 2026)
 
 - [Run 45451988071 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071) على Commit الكود `cf5401bfb9e67eef21121fca379db39fadc6a551`. نجحت جميع خطوات Job على Node 24، بما فيها تثبيت lockfile وتجهيز OCGCore المثبت.
@@ -13,8 +15,6 @@
 - Matrix بقيت **94/17**؛ لم يُضف Handler تخميني. تمت مراجعة Parser المثبت وتوثيق شكل Payload والفصل بين وجود Parser branch وبين وجود Writer/رسالة Runtime.
 - بقي تحذيرا Vite غير المانعين: JSON import بلا import attributes وchunks أكبر من 500 kB. لم تفشل أي بوابة.
 - PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ `main` لم يتغير.
-
-آخر تحديث: 2026-11-24 — Run 45451988071 ناجح على Commit الكود cf5401bfb9e67eef21121fca379db39fadc6a551؛ توثيق النتيجة في هذا التحديث.
 
 ## سجل تحقق سابق — Run 45446276622 (24 نوفمبر 2026)
 
@@ -167,7 +167,7 @@
 - `docs/ENGINE_QUALITY_ROADMAP_AR.md`
 - CI #454519: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071
 - Artifact #454519: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071/artifacts/14947008801
-- CI #277: https://github.com/hgghghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761
+- CI #277: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761
 - Artifact #277: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761/artifacts/14935003830
 - CI #256: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864
 - Artifact #256: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864/artifacts/14931870360
