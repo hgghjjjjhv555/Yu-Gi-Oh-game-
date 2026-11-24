@@ -5,21 +5,21 @@
 ## المستودع والفرع
 - المستودع: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-
 - فرع العمل: `audit/engine-quality-roadmap-20261123`
-- آخر Commit كود اجتاز CI الكامل: `3be81139b41d5b80d5607d6006f0dc16966de0dd` عبر CI #195.
-- توجد بعده Commits توثيقية فقط لتحديث هذا الملف وتقارير المرحلة؛ لم تتغير ملفات الكود بعد CI #195.
+- آخر Commit كود اجتاز CI الكامل: `771c0b1a5640c4887019fbd494be994dd0a03c52` عبر CI #203.
+- توجد بعده Commits توثيقية فقط لتحديث هذا الملف وتقارير المرحلة؛ لم تتغير ملفات الكود بعد CI #203.
 - PR #2 مفتوح بوضع Draft وغير مدمج إلى `main`.
 - لم تُجرَ أي تغييرات على `main` ولم يُدمج PR.
 
-## آخر تحقق كامل للكود — CI #195
-- [Run 45389205923 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45389205923).
-- Commit المختبر: `3be81139b41d5b80d5607d6006f0dc16966de0dd` (اختبارات Runtime لـ`CHAINED` و`HAND_RES`).
+## آخر تحقق كامل للكود — CI #203
+- [Run 45391384635 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45391384635).
+- Commit المختبر: `771c0b1a5640c4887019fbd494be994dd0a03c52` (اختبار Runtime لـ`CARD_SELECTED` عبر Lua `Duel.HintSelection`).
 - Unit: **834/834**.
 - Self-check: **60/60**.
-- OCGCore Integration: **78/78**.
+- OCGCore Integration: **79/79**.
 - Fuzz: **100/100** مبارزة مكتملة، 0 غير مكتملة.
 - Production build: نجاح؛ بقيت تحذيرات Vite الخاصة بـJSON import وchunks وتحذيرات deprecation لبعض GitHub Actions، ولم تمنع البناء.
 
-## Fuzz — تطابق الحالة والهوية — CI #195
+## Fuzz — تطابق الحالة والهوية — CI #203
 - 70,729 لقطة ملعب.
 - 2,867,898 مقارنة بطاقة/موضع.
 - 7,112 فحص UID عبر انتقالات MOVE واضحة؛ 0 اختلاف.
@@ -30,18 +30,18 @@
 - الجلسات الثماني المتبقية انتهت جميعها بفوز نهائي من Core؛ 0 جلسات غير نهائية معلقة.
 - 71 لقطة LP سالبة رُصدت في المقياس التشخيصي؛ لم تُنتج إخفاقاً أو اختلاف حالة في بوابة Fuzz. لا تُفسر وحدها كعيب دون فحص سياق كل لقطة.
 
-## CPU benchmark — CI #195
-- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3139ms، p95=1.0978ms، p99=1.1523ms.
-- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2700ms، p95=1.0971ms، p99=1.1452ms.
+## CPU benchmark — CI #203
+- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3228ms، p95=1.1139ms، p99=1.1536ms.
+- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2784ms، p95=1.1135ms، p99=1.1503ms.
 - 50 زوجاً صالحاً، Hard بدأ أولاً في 50 وNormal في 50؛ 30 Hard sweep و20 split و0 Normal sweep.
 - هذه مقارنة داخلية بين إعدادَي CPU الحاليين؛ Hard وNormal يشتركان في Heuristic من خطوة واحدة. لا تثبت بحثاً أعمق أو تفوقاً على Bots خارجية أو أداء Android.
 
-## Card manifest وMatrix — CI #195
+## Card manifest وMatrix — CI #203
 - Card manifest: **3,208** معرف بطاقة فريد.
 - OCGCore message matrix: **94** نوعاً؛ **17** تتطلب مراجعة Handler.
-- Artifact: [14917267936](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45389205923/artifacts/14917267936)، الحجم 282,099 bytes.
+- Artifact: [14919196327](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45391384635/artifacts/14919196327)، الحجم 282,078 bytes.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
-- `CHAINED` و`HAND_RES` لهما الآن Runtime assertions على Payload والترتيب؛ بقاؤهما ضمن 17 سببه أن Matrix الساكنة تقيس مراجع Adapter، لا تغطية الاختبار.
+- `CHAINED` و`HAND_RES` لهما Runtime assertions على Payload والترتيب من CI #195. `CARD_SELECTED` له اختبار Lua Runtime لمسار `Duel.HintSelection` مع التحقق من عدم كشف Passcodes؛ مسار Processor لا يزال مفتوحاً. بقاؤها ضمن 17 سببه أن Matrix الساكنة تقيس مراجع Adapter، لا تغطية الاختبار.
 - العدد 17 ليس 17 Bug مثبتاً.
 
 ## إصدار Core الفعلي داخل WASM
@@ -61,8 +61,9 @@
 7. `Duel.SwapSequence`: تبادل موضعي Blue-Eyes وBattle Ox مع استمرار UID الفيزيائي وعلاقة Equip الصحيحة، ثم تدمير Equip دون فقد UID.
 8. `ANNOUNCE_ATTRIB`: Earthshaker Lua الحقيقي يصدر Prompt ويقبل إجابة الطرفين.
 9. `ROCK_PAPER_SCISSORS`: Transmission Gear يصل إلى Prompt داخل Damage Step في WASM الحقيقي؛ CI #195 يثبت كذلك `HAND_RES` لكل جولة، tuple اللاعبين، والقيم 1–3 مع تكرار التعادل.
-11. `CHAINED`: CI #195 يثبت Payload `chain_size` ومطابقته لترتيب `CHAINING` في سلسلة خمس روابط.
-10. علامات الاستدعاء: Core يصدر `SUMMONING` قبل حسم نجاح Normal Summon، ولا يصدر `SUMMONED` عند إبطال الاستدعاء. يصدر `SUMMONED` بعد النجاح. Adapter الآن يؤخر حدث UI والسجل حتى علامة النجاح، ويلغي المحاولة المعلقة عند خروج البطاقة من MZONE.
+10. `CHAINED`: CI #195 يثبت Payload `chain_size` ومطابقته لترتيب `CHAINING` في سلسلة خمس روابط.
+11. `CARD_SELECTED`: CI #203 يثبت مسار Lua `Duel.HintSelection` على بطاقة مكشوفة وبطاقة Set؛ parser يعيد المواقع والموضع المقلوب دون Passcodes. مسار Processor لاختيار هدف الهجوم لم يثبت بعد.
+12. علامات الاستدعاء: Core يصدر `SUMMONING` قبل حسم نجاح Normal Summon، ولا يصدر `SUMMONED` عند إبطال الاستدعاء. يصدر `SUMMONED` بعد النجاح. Adapter الآن يؤخر حدث UI والسجل حتى علامة النجاح، ويلغي المحاولة المعلقة عند خروج البطاقة من MZONE.
 
 ## إصلاح علامات Summon في Adapter
 - مصدر Core المطابق لحزمة WASM: `edo9300/ygopro-core` commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef` (ضمن `ocgcore-wasm@0.1.6`).
@@ -74,7 +75,7 @@
 
 ## ما لا يزال مفتوحاً
 - تدقيق الـ17 رسالة في Matrix الحالية: 10 لها Writers في Core المعبأ و7 لم يُعثر لها على Writer؛ `CHAINED` و`HAND_RES` أُغلق Payload لهما في Runtime CI #195. راجع `OCG_MESSAGE_AUDIT_AR.md`.
-- رسائل Writer التي تحتاج Runtime assertions إضافية أو قرار UI موثق: `CARD_SELECTED`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`، ورسائل Lua debug `AI_NAME/SHOW_HINT`. `DAMAGE_STEP_START` مثبتة كـMarker توقيت في اختبارات Damage Step ولا تحتاج state مستقلاً حالياً.
+- رسائل Writer التي تحتاج Runtime assertions إضافية أو قرار UI موثق: مسار Processor لـ`CARD_SELECTED`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`، ورسائل Lua debug `AI_NAME/SHOW_HINT`. `DAMAGE_STEP_START` مثبتة كـMarker توقيت في اختبارات Damage Step ولا تحتاج state مستقلاً حالياً.
 - `TAG_SWAP` موجود في Core لمسار Tag Duel، لكن Tag Duel غير مدعوم في واجهة اللعبة الحالية.
 - `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ علاقات Equip/Target الفعلية تتم مزامنتها من Query Snapshot. لا تضف handlers تخمينية.
 - `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
@@ -87,5 +88,5 @@
 - `docs/AUDIT_PHASE61_AR.md`
 - `docs/OCG_MESSAGE_AUDIT_AR.md`
 - `docs/ENGINE_QUALITY_ROADMAP_AR.md`
-- CI #195: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45389205923
-- Artifact #195: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45389205923/artifacts/14917267936
+- CI #203: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45391384635
+- Artifact #203: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45391384635/artifacts/14919196327
