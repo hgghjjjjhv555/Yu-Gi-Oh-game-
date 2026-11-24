@@ -1,12 +1,12 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #241 (2026-11-24)
+## الحالة الأحدث — Matrix CI #246 (2026-11-24)
 
-- CI: [45402319458 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458) على Commit `31cb29ddb9e008e69c514feb1bbad0c471ca5adb`.
+- CI: [45406960891 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406960891) على Commit `f5190ff2dd9da611f0f62a26ff68be74e5d66786`.
 - Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **86/86**، Fuzz: **100/100**، Production build: نجاح.
 - Fuzz: 70,729 Snapshot، 2,867,898 مقارنة بطاقة/موضع، 7,112 فحص UID و0 اختلاف، 70,629 Prompt/رد، 0 رفض، و0 Prompt بلا إجابة.
-- Benchmark: 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 تعادل؛ متوسط القرار 0.3337ms/0.2889ms على التوالي.
-- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #241: [14924656732](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458/artifacts/14924656732) — 282,121 bytes.
+- Benchmark: 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 تعادل؛ متوسط القرار 0.3231ms/0.2785ms على التوالي.
+- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #246: [14926890890](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406960891/artifacts/14926890890) — 282,111 bytes.
 - انخفض العدد من 20 في CI #180 لأن Adapter أصبح يعالج صراحة علامات نجاح Summon الثلاث: `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED`.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 - العدد 17 هو `review_required` في فحص ساكن يقيس وجود مراجع Adapter، وليس 17 Bug مثبتاً.
@@ -54,6 +54,7 @@
 - 10 من الـ17 لها Writer في Core المطابق لحزمة WASM، و7 لا يظهر لها Writer في الملفات المصدرية التي تمت مراجعتها. هذا تصنيف مصدر أولي؛ لا يعني أن كل Writer يحتاج UI handler.
 - `CHAINED` و`HAND_RES` أُغلق فحص Payload/الترتيب لهما في CI #195، دون إضافة state handler لأنهما لا يغيران حالة اللوحة.
 - مسار Processor الثاني لـ`CARD_SELECTED` أُغلق في CI #237 إلى جانب مسار Lua في CI #203. `MATCH_KILL` مثبت في CI #232؛ `PLAYER_HINT` في CI #225؛ و`RANDOM_SELECTED` في CI #209. `DAMAGE_STEP_START` Marker توقيت. هذه الأنواع تبقى `review_required` لأن المصفوفة تقيس مراجع Adapter الساكنة، لا لأن Payloadاتها أو سلوكها ناقص مثبتاً.
+- اختبار التداخل المتعدد في CI #246 لا يضيف Handler إلى Matrix؛ يثبت Runtime chain semantics وSnapshot checkpoints، بينما تبقى الـ17 قائمة فحص ثابتة.
 - `AI_NAME/SHOW_HINT` رسائل Lua Debug؛ لا تضف عرضاً لها دون استدعاء حقيقي أو مطلب واجهة.
 - `TAG_SWAP` خاص بـTag Duel غير المدعوم.
 - الأنواع السبعة التي لم يظهر لها Writer في Core المثبت: `CREATE_RELATION`, `CUSTOM_MSG`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `START`, `WAITING`. الأولى/الرابعة تُعوض حالة Equip/Target الحالية عنها عبر Query Snapshot؛ `WAITING` حالة API لا wire message؛ والبقية لا يظهر لها Writer في مسار Core المثبت. لا تضف handlers تخمينية.
@@ -427,3 +428,19 @@ Artifact: `card-coverage-manifest`، ID `14865798625`.
 - Benchmark: 50/50 paired duels valid، Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 incomplete/invalid pairs.
 - Build ناجح؛ Card manifest 3,208 cards؛ Matrix 94 message types / 17 `review_required`.
 - Artifact: [14924656732](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458/artifacts/14924656732).
+
+## Runtime evidence: Trigger chain متعددة الروابط وSnapshots — CI #246
+
+- Commit: `f5190ff2dd9da611f0f62a26ff68be74e5d66786` — [CI #246 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406960891).
+- التسلسل: P0 ينهي دوره، P1 يفعل Raigeki، وSangan + Witch of the Black Forest من P0 يطلقان Triggerين إجباريين متزامنين. يختار ترتيب Sangan ثم Witch؛ Battle Ox لدى P1 يفعّل Quick Effect فقط عندما يكون Witch هو الرابط الجاري.
+- ترتيب الروابط: `Raigeki → Sangan → Witch of the Black Forest → Battle Ox`؛ Controllers `[1,0,0,1]`؛ حل الروابط `[1,3,2,1]` عبر سلسلتي Raigeki وTriggers.
+- `CHAIN_NEGATED` يحمل link 2 فقط؛ دفع P1 مقدار 1000 LP؛ Hint Sangan يظهر بعد الحل، Hint Witch لا يظهر لأنها أُبطلت؛ Sangan وWitch كلاهما في Graveyard وBattle Ox يبقى في MZONE.
+- Snapshot assertions: Query snapshot عند كل `session.advance()`؛ عند كل نقطة يجب أن يوجد كل من Sangan/Witch في واحد فقط من MZONE أو Graveyard، وبعد أول `CHAIN_END` تكون البطاقتان في Graveyard، ويبقى Battle Ox في MZONE.
+- الاختبار يستخدم Lua fixtures للـTrigger/Quick Effect، ولذلك يثبت chain Processor/Quick windows/LP costs/activation negation وSnapshot consistency على Core الحقيقي، لا النص الإنتاجي لهاتين البطاقتين.
+- CI #246: Unit 834/834، Self-check 60/60، Integration 86/86، Fuzz 100/100؛ 70,729 Field snapshots، 2,867,898 card/position checks، 7,112 UID MOVE checks، 0 mismatch، 70,629 Prompt/Response، 0 unanswered/0 rejected؛ 50/50 CPU pairs valid؛ manifest 3,208 cards؛ Matrix 94/17. Artifact [14926890890](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406960891/artifacts/14926890890).
+
+### Evidence that is already covered; do not duplicate
+
+- `tests/integration/ocgcore.test.ts` — `a chain link disabled during resolution is distinct from an activation negation`: Skill Drain emits `CHAIN_DISABLED` for Card Trooper link 1 and no `CHAIN_NEGATED`.
+- `tests/integration/ocgcore.test.ts` — `CPU negates a Spell activation with Solemn Judgment, distinct from disabling its effect`: `CHAIN_NEGATED` for Pot of Greed link 1 and no `CHAIN_DISABLED`.
+- `tests/integration/ocgcore-runtime-gaps.test.ts` — `a chained Compulsory Evacuation Device removes Book of Moon target before the Quick-Play effect resolves`: Book and Compulsory select the same Battle Ox, Compulsory returns it to hand first, and Book resolves without changing the departed target.

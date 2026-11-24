@@ -1,6 +1,6 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — بعد CI #241 الناجح على Commit `31cb29ddb9e008e69c514feb1bbad0c471ca5adb`.
+آخر تحديث: 2026-11-24 — بعد CI #246 الناجح على Commit `f5190ff2dd9da611f0f62a26ff68be74e5d66786`.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
@@ -17,11 +17,13 @@
 - إصدار Core الفعلي داخل WASM مثبت: `ocgcore-wasm@0.1.6` → Wrapper commit `21c26abd...` → Gitlink Core `baa3881d...`؛ لا تستخدم Core HEAD المتحرك بدلاً منه.
 - `CARD_SELECTED`: كلا المسارين مثبتان Runtime؛ Lua `Duel.HintSelection` في CI #203، وAttack Processor/Patrician في CI #237. الرسالة location-only ولا تغير حالة الملعب؛ لا تضف state handler تخمينياً. يمكن بحث temporary highlight كقرار UI مستقل.
 - SEGOC: ترتيب الفئات الأربع مثبت عندما يكون P0 صاحب الدور (CI #223) وعندما يكون P1 صاحب الدور (CI #239)، مع انعكاس ترتيب turn-player/opponent.
-- Cross-chain: CI #241 يثبت Raigeki → Sangan Trigger → Battle Ox Quick Effect، مع كلفة 1000 LP، `CHAIN_NEGATED` للرابط الأول من Trigger Chain، وغياب تنفيذ عملية Trigger بعد إبطال تفعيلها؛ Integration 86/86.
+- Cross-chain: CI #241 أثبت Quick Effect بكلفة 1000 LP ضد Trigger واحد. CI #246 وسّع الحالة إلى Triggerين متزامنين: Raigeki → Sangan → Witch of the Black Forest → Battle Ox؛ يُبطل Quick Effect رابط Witch link 2، يدفع 1000 LP، ويُحل Sangan وحده. Integration 86/86.
+- CI #246 يلتقط Query Snapshot عند كل `advance()` في السيناريو المتعدد؛ يثبت أن Sangan وWitch في منطقة واحدة فقط (MZONE أو Graveyard) خلال كل انتقال، ثم كلاهما في Graveyard بعد Raigeki CHAIN_END، وBattle Ox يبقى في MZONE.
+- التمييز بين `CHAIN_DISABLED` و`CHAIN_NEGATED` مثبت مسبقاً في `tests/integration/ocgcore.test.ts`: Skill Drain يصدر `CHAIN_DISABLED` للرابط ولا يصدر `CHAIN_NEGATED`، وSolemn Judgment يصدر `CHAIN_NEGATED` ولا يصدر `CHAIN_DISABLED`. خروج الهدف قبل الحل مثبت في Book of Moon + Compulsory Evacuation Device؛ لا تكرر هذه السيناريوهات.
 - `RANDOM_SELECTED`: CI #209 يثبت recipient field وموضع Set العشوائي في Runtime، دون Passcode. لا يوجد UI handler؛ أي عرض مستقبلي يجب أن يحترم player recipient.
 
 ## الأولوية 1 — تثبيت تصنيف 17 رسالة Matrix الحالية
-Matrix CI #241: 94 نوعاً إجمالاً، و17 `review_required` (فحص ساكن لمراجع Adapter، وليس عدد Bugs). جميع الأنواع السبعة عشر لها تصنيف مصدر/Runtime في `OCG_MESSAGE_AUDIT_AR.md`؛ لا يوجد بينها Bug Adapter مثبت حتى الآن:
+Matrix CI #246: 94 نوعاً إجمالاً، و17 `review_required` (فحص ساكن لمراجع Adapter، وليس عدد Bugs). جميع الأنواع السبعة عشر لها تصنيف مصدر/Runtime في `OCG_MESSAGE_AUDIT_AR.md`؛ لا يوجد بينها Bug Adapter مثبت حتى الآن:
 `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 
 1. اعتمد Gitlink Core المعبأ `baa3881d0bae48e9994f915f5c931be53c1ba8ef` كمرجع أساسي، وراجع جدول `OCG_MESSAGE_AUDIT_AR.md`؛ لا تستخدم `master` أو Commit أحدث دون مقارنة.
@@ -34,12 +36,11 @@ Matrix CI #241: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 8. `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المعبأ؛ `WAITING` حالة API وليست رسالة. لا تضف handlers تخمينية.
 
 ## الأولوية 2 — تعميق المحرك دون تكرار التغطية الحالية
-- وسّع اختبار التداخل إلى عدة Trigger links من كلا اللاعبين، ثم نافذة Quick Effect اختيارية؛ حافظ على ترتيب SEGOC المثبت في CI #223 و#239 ولا تكرر نفس ترتيب الثمانية.
-- اختبر هدفاً يُزال أو يتغير موقعه بعد اختيار Quick Effect وقبل حله، مع التحقق من `IsRelateToEffect`، الرسائل، Snapshot، وUID بعد كل انتقال.
-- أضف حالة تميز إبطال التفعيل عن تعطيل التأثير بعد تفعيل ناجح؛ استخدم `CHAIN_NEGATED` مقابل `CHAIN_DISABLED`، ولا تكرر تكاليف/إبطال سلسلة الخمس روابط المثبتة.
-- اختبر عدة تكاليف متتابعة (Discard + LP) مع عودة اللاعب إلى نافذة اختيار أخرى بعد استجابة Quick Effect؛ يجب أن تبقى كل استجابة مقبولة دون قبول تأثير مكرر.
-- اختبر Equip/Target/UID بعد النقل والتدمير والإزالة والإرجاع والتبديل؛ أضف Shuffle فقط عندما يقدم Core هوية موثوقة.
-- أضف Snapshot assertions بعد كل انتقال Core في سيناريوهات العلاقات والسلاسل، لا في الحالة النهائية فقط.
+- CI #246 غطى عدة Trigger links من لاعب واحد مع Quick Effect يختار رابطاً محدداً؛ الخطوة التالية أن يكون Triggerان من لاعبين مختلفين ضمن نفس السلسلة الثانية، مع بقاء ترتيب SEGOC والـQuick response windows صحيحاً.
+- اختبار Book of Moon + Compulsory Evacuation Device يثبت خروج الهدف قبل الحل، لكن أضف Query Snapshot عند كل `advance()` في ذلك الاختبار لتثبيت اللحظة بين MOVE وCHAIN_SOLVED، دون إعادة اختيار/إرجاع الهدف نفسه كسيناريو جديد.
+- لا تعِد اختبار `CHAIN_DISABLED` مقابل `CHAIN_NEGATED`؛ Skill Drain وSolemn Judgment يثبتان الفرق. ركّز بدلاً من ذلك على تفاعل أحدهما مع عدة روابط ونافذة Quick Effect ثانية.
+- وسّع سلسلة تكاليف متعددة (Discard + LP) من خلال Trigger Chain متعدد الروابط، مع التحقق من أن Quick Effect لا يقبل رابطاً مكرراً في نافذة لاحقة.
+- تابع Equip/Target/UID بعد النقل والتدمير والإزالة والإرجاع والتبديل، وأضف Snapshot assertions في نقاط الانتقال لا في الحالة النهائية فقط.
 
 ## الأولوية 3 — فجوات Prompts
 - `MISSED_EFFECT`: أنشئ سيناريو بطاقة/توقيت يثبت الرسالة من Lua/WASM الحقيقي، مع التحقق من عدم كشف بطاقة مخفية.

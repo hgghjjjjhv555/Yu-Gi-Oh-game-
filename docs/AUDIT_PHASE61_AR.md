@@ -661,3 +661,53 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 - فشل CI #240 السابق كان Assertion في Harness افترض أن Quick Effect لن يظهر مرة أخرى في نافذة اختيار اختيارية لاحقة. CI #241 يمرر النوافذ الاختيارية التالية، مع Assertion أن رابط Quick Effect قُبل مرة واحدة بالضبط؛ لم تُخفف Assertions.
 
 **النتيجة:** أصبحت صورة SEGOC المعكوسة والتداخل الأساسي بين Trigger وQuick Effect بكلفة وإبطال مثبتة Runtime. الأولوية التالية هي تعدد Trigger links في السلسلة الثانية، وتغيير/إزالة الهدف بين الاختيار والحل، وفحص Projection/UID بعد كل انتقال، دون إعادة اختبارات CI #223 أو #239 أو #241.
+
+---
+
+## متابعة المرحلة 61 — Trigger chain متعددة الروابط وSnapshot checkpoints
+
+**Commit:** `f5190ff2dd9da611f0f62a26ff68be74e5d66786`  
+**CI #246:** [45406960891 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406960891)  
+**Artifact:** [14926890890](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406960891/artifacts/14926890890) — 282,111 bytes.
+
+### بوابات التحقق
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 86/86 |
+| Fuzz | 100/100 مبارزة مكتملة؛ 0 غير مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| CPU benchmark | 50/50 زوجاً صالحاً؛ Hard 80-20، Normal 20-80 |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+### السيناريو
+
+1. P0 ينهي دوره؛ P1 يفعّل Raigeki.
+2. Raigeki يرسل Sangan وWitch of the Black Forest من ميدان P0 إلى Graveyard، فيطلقان Triggerين إجباريين متزامنين.
+3. Prompt ترتيب Trigger يختار Sangan أولاً ثم يضاف Witch كرابط ثانٍ.
+4. Battle Ox لدى P1 يفعّل Quick Effect مقيداً بالاستجابة إلى Witch تحديداً؛ يدفع 1000 LP ثم ينفذ `Duel.NegateActivation(ev)`.
+5. يثبت Core أن `CHAIN_NEGATED` يخص Witch link 2، بينما يحل Sangan بصورة طبيعية.
+
+### Assertions وSnapshots
+
+- ترتيب الروابط `Raigeki → Sangan → Witch of the Black Forest → Battle Ox` و`triggering_controller=[1,0,0,1]`.
+- `CHAIN_SOLVED=[1,3,2,1]`؛ `CHAIN_NEGATED=[2]`؛ `PAY_LPCOST` للاعب 1 بمقدار 1000.
+- Hint Sangan موجود؛ Hint Witch غائب؛ البطاقتان في Graveyard وBattle Ox في MZONE.
+- Query snapshot تسجل عند كل `session.advance()`؛ في كل نقطة يجب أن تكون كل Trigger card موجودة في واحدة فقط من MZONE/Graveyard، وبعد `CHAIN_END` الأول تكونان في Graveyard، ويبقى Battle Ox على ميدانه.
+- هذا الاختبار يستخدم Lua fixtures للآثار، ويثبت المحرك والـwire/runtime behavior لا سكربتات البطاقات الإنتاجية.
+
+### ما كان مثبتاً سابقاً ولا يعاد
+
+- `CHAIN_DISABLED` مقابل `CHAIN_NEGATED`: اختبار Skill Drain مقابل Card Trooper، واختبار Solemn Judgment مقابل Pot of Greed في `tests/integration/ocgcore.test.ts`.
+- خروج الهدف قبل الحل: Book of Moon + Compulsory Evacuation Device يختاران Battle Ox نفسه، ثم يعيده Compulsory إلى اليد قبل حل Book؛ الاختبار في `ocgcore-runtime-gaps.test.ts`.
+
+**الحكم:** اكتمل إثبات Trigger chain متعددة الروابط مع Quick Effect بكلفة وإبطال رابط محدد، وأضيفت Snapshot checkpoints عند كل حد خارجي للمحرك. الأولوية التالية هي إضافة Snapshot checkpoints إلى اختبار Book/Compulsory بين MOVE وCHAIN_SOLVED، ثم تركيب Triggers من كلا اللاعبين ضمن نفس سلسلة Quick Effect، دون إعادة SEGOC CI #223/#239 أو Cross-chain CI #241/#246.

@@ -5,21 +5,21 @@
 ## المستودع والفرع
 - المستودع: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-
 - فرع العمل: `audit/engine-quality-roadmap-20261123`
-- آخر Commit كود اجتاز CI الكامل: `31cb29ddb9e008e69c514feb1bbad0c471ca5adb` عبر CI #241.
+- آخر Commit كود اجتاز CI الكامل: `f5190ff2dd9da611f0f62a26ff68be74e5d66786` عبر CI #246.
 - بعد Commit الكود هذا، التحديثات التالية توثيقية فقط؛ لم تتغير ملفات الكود.
 - PR #2 مفتوح بوضع Draft وغير مدمج إلى `main`.
 - لم تُجرَ أي تغييرات على `main` ولم يُدمج PR.
 
-## آخر تحقق كامل للكود — CI #241
-- [Run 45402319458 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458).
-- Commit المختبر: `31cb29ddb9e008e69c514feb1bbad0c471ca5adb` (SEGOC مع اللاعب الثاني صاحب الدور، وQuick Effect يرد على Trigger Effect بكلفة LP وإبطال التفعيل).
+## آخر تحقق كامل للكود — CI #246
+- [Run 45406960891 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406960891).
+- Commit المختبر: `f5190ff2dd9da611f0f62a26ff68be74e5d66786` (عدة Trigger Effects متزامنة، Quick Effect يختار إبطال الرابط الثاني، ولقطات Query Snapshot بعد كل حدّ advance).
 - Unit: **834/834**.
 - Self-check: **60/60**.
 - OCGCore Integration: **86/86**.
 - Fuzz: **100/100** مبارزة مكتملة، 0 غير مكتملة.
 - Production build: نجاح؛ بقي تحذير Vite بشأن JSON import دون import attributes وتحذيرات حجم chunks، ولم تمنع البناء.
 
-## Fuzz — تطابق الحالة والهوية — CI #241
+## Fuzz — تطابق الحالة والهوية — CI #246
 - 70,729 لقطة ملعب.
 - 2,867,898 مقارنة بطاقة/موضع.
 - 7,112 فحص UID عبر انتقالات MOVE واضحة؛ 0 اختلاف.
@@ -30,18 +30,18 @@
 - الجلسات الثماني المتبقية انتهت جميعها بفوز نهائي من Core؛ 0 جلسات غير نهائية معلقة.
 - 71 لقطة LP سالبة رُصدت في المقياس التشخيصي؛ لم تُنتج إخفاقاً أو اختلاف حالة في بوابة Fuzz. لا تُفسر وحدها كعيب دون فحص سياق كل لقطة.
 
-## CPU benchmark — CI #241
-- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3337ms، p95=1.1378ms، p99=1.1920ms.
-- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2889ms، p95=1.1368ms، p99=1.1897ms.
+## CPU benchmark — CI #246
+- Hard: 80 فوزاً، 20 خسارة، 0 تعادل؛ متوسط القرار 0.3231ms، p95=1.1135ms، p99=1.1598ms.
+- Normal: 20 فوزاً، 80 خسارة، 0 تعادل؛ متوسط القرار 0.2785ms، p95=1.1126ms، p99=1.1537ms.
 - 50 زوجاً صالحاً، Hard بدأ أولاً في 50 وNormal في 50؛ 30 Hard sweep و20 split و0 Normal sweep.
 - هذه مقارنة داخلية بين إعدادَي CPU الحاليين؛ Hard وNormal يشتركان في Heuristic من خطوة واحدة. لا تثبت بحثاً أعمق أو تفوقاً على Bots خارجية أو أداء Android.
 
-## Card manifest وMatrix — CI #241
+## Card manifest وMatrix — CI #246
 - Card manifest: **3,208** معرف بطاقة فريد.
 - OCGCore message matrix: **94** نوعاً؛ **17** تتطلب مراجعة Handler.
-- Artifact: [14924656732](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458/artifacts/14924656732)، الحجم 282,121 bytes.
+- Artifact: [14926890890](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406960891/artifacts/14926890890)، الحجم 282,111 bytes.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
-`CHAINED` و`HAND_RES` لهما Runtime assertions على Payload والترتيب من CI #195. مسارا `CARD_SELECTED` (Lua وAttack Processor) مثبتان في CI #203 و#237. `RANDOM_SELECTED` يثبت recipient وموقع Set دون Passcode في CI #209؛ و`PLAYER_HINT` مثبت في CI #225؛ و`MATCH_KILL` في CI #232. CI #239 يثبت ترتيب SEGOC عندما يكون اللاعب 1 هو turn-player، وCI #241 يثبت Quick Effect بكلفة LP يرد على Trigger Effect ويبطل تفعيله. بقاؤها ضمن 17 سببه أن Matrix الساكنة تقيس مراجع Adapter، لا التغطية السلوكية.
+`CHAINED` و`HAND_RES` لهما Runtime assertions على Payload والترتيب من CI #195. مسارا `CARD_SELECTED` (Lua وAttack Processor) مثبتان في CI #203 و#237. `RANDOM_SELECTED` يثبت recipient وموقع Set دون Passcode في CI #209؛ و`PLAYER_HINT` مثبت في CI #225؛ و`MATCH_KILL` في CI #232. CI #239 يثبت عكس أولوية SEGOC؛ CI #241 يثبت Quick Effect مع كلفة LP ضد Trigger واحد؛ وCI #246 يثبت Triggerين متزامنين مع Quick Effect يستهدف رابطاً محدداً، Snapshot عند كل حدّ advance، وعدم اختفاء/تكرار بطاقات Trigger في MZONE/Graveyard. بقاؤها ضمن 17 سببه أن Matrix الساكنة تقيس مراجع Adapter، لا التغطية السلوكية.
 - العدد 17 ليس 17 Bug مثبتاً.
 
 ## إصدار Core الفعلي داخل WASM
@@ -67,6 +67,7 @@
 13. علامات الاستدعاء: Core يصدر `SUMMONING` قبل حسم نجاح Normal Summon، ولا يصدر `SUMMONED` عند إبطال الاستدعاء. يصدر `SUMMONED` بعد النجاح. Adapter الآن يؤخر حدث UI والسجل حتى علامة النجاح، ويلغي المحاولة المعلقة عند خروج البطاقة من MZONE.
 14. `PLAYER_HINT`: CI #225 يثبت أربع رسائل ADD/REMOVE للاعبين 0 و1، مع وصف 64-bit ثابت وترتيب صحيح أثناء حل السلسلة.
 15. `MATCH_KILL`: CI #232 يثبت رسالة واحدة بعد DAMAGE المباشر القاتل وقبل WIN، مع Passcode المهاجم.
+16. التداخل متعدد الروابط: CI #246 يثبت `Raigeki → Sangan → Witch of the Black Forest → Battle Ox`، و`CHAIN_NEGATED` على Witch link 2 فقط، كلفة 1000 LP، وحل Sangan وحده من Triggerين. تُسجل Query snapshots عند كل `session.advance()`؛ كلا Trigger card يظهر في موضع واحد فقط من MZONE/Graveyard، ويبقى Battle Ox في MZONE.
 
 ## إصلاح علامات Summon في Adapter
 - مصدر Core المطابق لحزمة WASM: `edo9300/ygopro-core` commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef` (ضمن `ocgcore-wasm@0.1.6`).
@@ -82,7 +83,7 @@
 - `TAG_SWAP` موجود في Core لمسار Tag Duel، لكن Tag Duel غير مدعوم في واجهة اللعبة الحالية.
 - `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ علاقات Equip/Target الفعلية تتم مزامنتها من Query Snapshot. لا تضف handlers تخمينية.
 - `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
-- اختُبر عكس SEGOC مع اللاعب 1 في CI #239، واختُبر تداخل Trigger + Quick Effect بكلفة 1000 LP وإبطال التفعيل في CI #241. المتبقي: توسيع عدد Trigger links المتزامنة، واختبار هدف يغادر/يتغير قبل حل Quick Effect، ثم مصالحة Snapshot/UID بعد كل انتقال دون إعادة حالات CI #223 أو #241.
+- اختُبر عكس SEGOC مع اللاعب 1 في CI #239، واختُبر Triggerان متزامنان مع Quick Effect بكلفة 1000 LP وإبطال رابط محدد مع Query Snapshot عند كل advance في CI #246. التغطية القائمة تميز `CHAIN_DISABLED` (Skill Drain، بلا `CHAIN_NEGATED`) عن `CHAIN_NEGATED` (Solemn Judgment، بلا `CHAIN_DISABLED`) في `tests/integration/ocgcore.test.ts`. كما يثبت Book of Moon + Compulsory Evacuation Device خروج الهدف قبل حل Book. المتبقي: إضافة transition snapshots دقيقة لاختبار خروج الهدف نفسه، ثم توسيع التداخل إلى عدة ردود وتكاليف من دون تكرار الحالات المثبتة.
 - `MISSED_EFFECT` ما زال يحتاج سيناريو بطاقة/توقيت Runtime صريحاً. لا تخلط وجود Prompt في Parser مع إثباته حياً.
 - لا يوجد اختبار Android فعلي موثق، ولا APK نهائي أو Offline package. يظل ذلك مؤجلاً حتى استقرار المحرك والموارد وقياس WebView على جهاز حقيقي.
 - الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.
@@ -91,7 +92,9 @@
 - `docs/AUDIT_PHASE61_AR.md`
 - `docs/OCG_MESSAGE_AUDIT_AR.md`
 - `docs/ENGINE_QUALITY_ROADMAP_AR.md`
+- CI #246: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406960891
+- Artifact #246: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406960891/artifacts/14926890890
+- CI #244: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45406301198 (multi-trigger + quick negate before snapshots)
 - CI #241: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458
-- Artifact #241: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458/artifacts/14924656732
 - CI #239: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45401116422
 - CI #237: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148 (CARD_SELECTED Processor proof).
