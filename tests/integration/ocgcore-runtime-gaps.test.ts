@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
-import createCore, { OcgLocation, OcgMessageType, OcgPosition, OcgResponseType } from 'ocgcore-wasm';
+import createCore, { OcgLocation, OcgMessageType, OcgPosition, OcgResponseType, SelectIdleCMDAction } from 'ocgcore-wasm';
 import type { Bundle } from '../../src/ocgcore/data';
 import { cardCatalog } from '../../src/ocgcore/data';
 import { decision } from '../../src/ocgcore/choices';
@@ -1930,6 +1930,7 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
       '  local e=Effect.CreateEffect(c)',
       '  e:SetType(EFFECT_TYPE_SINGLE+' + (trigger.forced ? 'EFFECT_TYPE_TRIGGER_F' : 'EFFECT_TYPE_TRIGGER_O') + ')',
       '  e:SetCode(EVENT_TO_GRAVE)',
+      '  e:SetRange(LOCATION_MZONE)',
       '  e:SetProperty(EFFECT_FLAG_DELAY)',
       '  e:SetOperation(s.resolve)',
       '  c:RegisterEffect(e)',
