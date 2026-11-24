@@ -4264,7 +4264,7 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
     const dandylionCode = triggerCodes.get('Dandylion')!;
     const dandylionHint = BigInt(triggerDefinitions.find(trigger => trigger.name === 'Dandylion')!.hint);
     const missedLogs = logs.filter(line => line.includes('missed its timing.'));
-    const hiddenHandCard = duel.players[1].hand.find(card => card.def.name === 'Witch of the Black Forest');
+    const hiddenHandCard = witchMissed && duel.players[1].hand.find(card => card.slot === witchMissed.sequence);
 
     assert.ok(darkHoleActivated, 'Dark Hole must resolve its scripted send and break-effect sequence');
     assert.deepEqual(rejected, [], 'all real Core prompts must accept their selected responses');
@@ -4276,8 +4276,9 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
     assert.ok(witchMissed, 'the opponent hand Trigger must have a MISSED_EFFECT message');
     assert.equal(witchMissed.controller, 1, 'Witch remains owned by the opponent');
     assert.equal(witchMissed.location, OcgLocation.HAND, 'Witch must be in the opponent hand when timing is reported');
-    assert.ok(hiddenHandCard && !hiddenHandCard.faceUp,
-      'the opponent card referenced by MISSED_EFFECT must be in a hidden hand zone');
+    assert.ok(hiddenHandCard && hiddenHandCard.zone === 'hand' && !hiddenHandCard.faceUp
+      && hiddenHandCard.def.id === '' && hiddenHandCard.def.name === 'Face-down card',
+      'the opponent hand slot referenced by MISSED_EFFECT must be projected as an anonymous face-down card');
     assert.ok(dandylionActivated, 'the delayed Dandylion Trigger must remain available after Duel.BreakEffect');
     assert.ok(trace.messages.some(message => message.type === OcgMessageType.CHAINING && Number(message.code) === dandylionCode),
       'the delayed Dandylion effect must become a real chain link');
