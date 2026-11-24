@@ -1,6 +1,6 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — بعد CI #209 الناجح على Commit `54353a6f8f5ef7670666cb357fd867dfe60c7d26`.
+آخر تحديث: 2026-11-24 — بعد CI #237 الناجح على Commit `1c5905d30727cb13280b3dfab6e949071ca4b96e`.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
@@ -15,25 +15,26 @@
 - `CHAINED`: اختبار خمس روابط يثبت Payload `chain_size` ومطابقته لترتيب `CHAINING` في Runtime.
 - `HAND_RES`: اختبار Transmission Gear/RPS يثبت نتائج الجولات المتكررة، tuple اللاعبين، ومجال القيم 1–3 في Runtime.
 - إصدار Core الفعلي داخل WASM مثبت: `ocgcore-wasm@0.1.6` → Wrapper commit `21c26abd...` → Gitlink Core `baa3881d...`؛ لا تستخدم Core HEAD المتحرك بدلاً منه.
-- `CARD_SELECTED`: مسار Lua `Duel.HintSelection` مثبت في CI #203، بما يشمل locations وموضع Set وعدم كشف Passcodes. مسار Processor/Patrician لا يزال مفتوحاً.
+- `CARD_SELECTED`: كلا المسارين مثبتان Runtime؛ Lua `Duel.HintSelection` في CI #203، وAttack Processor/Patrician في CI #237. الرسالة location-only ولا تغير حالة الملعب؛ لا تضف state handler تخمينياً. يمكن بحث temporary highlight كقرار UI مستقل.
 - `RANDOM_SELECTED`: CI #209 يثبت recipient field وموضع Set العشوائي في Runtime، دون Passcode. لا يوجد UI handler؛ أي عرض مستقبلي يجب أن يحترم player recipient.
 
-## الأولوية 1 — إغلاق تصنيف 17 رسالة حالية
-Matrix CI #209: 94 نوعاً إجمالاً، و17 `review_required`:
+## الأولوية 1 — تثبيت تصنيف 17 رسالة Matrix الحالية
+Matrix CI #237: 94 نوعاً إجمالاً، و17 `review_required` (فحص ساكن لمراجع Adapter، وليس عدد Bugs):
 `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 
 1. اعتمد Gitlink Core المعبأ `baa3881d0bae48e9994f915f5c931be53c1ba8ef` كمرجع أساسي، وراجع جدول `OCG_MESSAGE_AUDIT_AR.md`؛ لا تستخدم `master` أو Commit أحدث دون مقارنة.
 2. 10 من الـ17 لها Writers في Core المعبأ، و7 لم يُعثر لها على Writer. العدد 17 يظل تصنيف `review_required` ساكناً، وليس عدد Bugs.
 3. أُغلق Runtime Payload لـ`CHAINED` و`HAND_RES` في CI #195؛ لا تضف state handlers لهما ما داما Markers/نتائج لا تغير حالة اللوحة.
-4. الأولوية الآن: مسار Processor الثاني لـ`CARD_SELECTED` عند اختيار هدف الهجوم/Patrician. `MATCH_KILL` و`PLAYER_HINT` و`RANDOM_SELECTED` لها الآن أدلة Runtime للـPayload والترتيب/recipient؛ لا تضف UI handlers قبل تحديد سلوك العرض والخصوصية المطلوب.
+4. مسارا `CARD_SELECTED` الآن مثبتان (CI #203 و#237): Lua `Duel.HintSelection` وAttack Processor. لا حاجة إلى state handler؛ قرار temporary highlight إن لزم فهو قرار واجهة. `MATCH_KILL` و`PLAYER_HINT` و`RANDOM_SELECTED` لها أدلة Runtime للـPayload والترتيب/recipient؛ لا تضف UI handlers بلا متطلب عرض وخصوصية واضح.
 5. `DAMAGE_STEP_START` مثبت كـMarker توقيت في اختبارات Damage Step؛ لا تنشئ state مستقل بلا حاجة UI مثبتة.
 6. `AI_NAME/SHOW_HINT` رسائل Lua debug؛ لا تضفها إلى واجهة المبارزة العادية دون وجود استدعاء من سكربتات اللعبة أو متطلب UI.
 7. `TAG_SWAP` لمسار Tag Duel غير المدعوم حالياً. `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer؛ علاقات Equip/Target تتم مصالحتها عبر Query Snapshot.
 8. `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المعبأ؛ `WAITING` حالة API وليست رسالة. لا تضف handlers تخمينية.
 
 ## الأولوية 2 — تعميق المحرك دون تكرار التغطية الحالية
-- وسّع Trigger ordering إلى أكثر من تركيبة، مع تمييز ترتيب اللاعب الأول والثاني، وسبب الإجباري/الاختياري، وترتيب الروابط النهائي.
-- اختبر سلاسل Quick Effects بتكاليف مختلفة وإبطال تفعيل وإبطال تأثير مستقل، مع عدة أهداف تتغير أو تغادر الملعب قبل الحل.
+- أضف حالة SEGOC يكون فيها اللاعب الثاني هو صاحب الدور، مع عكس دور turn-player/opponent والتحقق من ترتيب Mandatory/Optional؛ لا تكرر سيناريو الثمانية Triggers المثبت في CI #223.
+- أضف اختباراً متقاطعاً يضع Quick Effect رداً على Trigger Link بعد تكوين Trigger Chain، مع كلفة فعلية وإبطال تفعيل أو تأثير، وتحقق من ترتيب CHAINING/CHAIN_SOLVED وحالة الهدف بعد الحل.
+- وسّع سلاسل Quick Effects بتكاليف مختلفة وإبطال تفعيل وإبطال تأثير مستقل، مع أهداف تتغير أو تغادر الملعب قبل الحل؛ لا تكرر سلسلة الخمس روابط المثبتة.
 - اختبر Equip/Target/UID بعد النقل والتدمير والإزالة والإرجاع والتبديل؛ أضف Shuffle فقط عندما يقدم Core هوية موثوقة.
 - أضف Snapshot assertions بعد كل انتقال Core في سيناريوهات العلاقات والسلاسل، لا في الحالة النهائية فقط.
 

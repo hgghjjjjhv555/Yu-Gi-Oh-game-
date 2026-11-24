@@ -1,11 +1,11 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #232 (2026-11-24)
+## الحالة الأحدث — Matrix CI #237 (2026-11-24)
 
-- CI: [45397373589 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45397373589) على Commit `8f5724ff957ce7870a2a4171a5642a465def5c8f`.
-- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **83/83**، Fuzz: **100/100**، Production build: نجاح.
+- CI: [45399486148 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148) على Commit `1c5905d30727cb13280b3dfab6e949071ca4b96e`.
+- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **84/84**، Fuzz: **100/100**، Production build: نجاح.
 - Fuzz: 70,729 Snapshot، 2,867,898 مقارنة بطاقة/موضع، 7,112 فحص UID و0 اختلاف، 70,629 Prompt/رد، 0 رفض، و0 Prompt بلا إجابة.
-- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #232: [14921073463](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45397373589/artifacts/14921073463) — 282,129 bytes.
+- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #237: [14923136569](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148/artifacts/14923136569) — 282,157 bytes.
 - انخفض العدد من 20 في CI #180 لأن Adapter أصبح يعالج صراحة علامات نجاح Summon الثلاث: `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED`.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 - العدد 17 هو `review_required` في فحص ساكن يقيس وجود مراجع Adapter، وليس 17 Bug مثبتاً.
@@ -21,14 +21,14 @@
 | الرسالة | موضع المصدر / الدليل | التصنيف الحالي |
 |---|---|---|
 | `AI_NAME` | [libdebug.cpp:212](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libdebug.cpp#L212) — Lua `SetAIName` | Writer موجود؛ رسالة Debug/تعريف اسم، لا دليل بعد على حاجة UI المبارزة |
-| `CARD_SELECTED` | [libduel.cpp:3073](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libduel.cpp#L3073)، [processor.cpp:2031](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L2031) | مساران: Lua `Duel.HintSelection` واختيار هدف الهجوم في Processor. CI #203 يثبت مسار Lua: locations فقط بلا Passcodes، مع حفظ موضع البطاقة Set؛ مسار Processor/Patrician ما زال يحتاج Runtime test منفصلاً |
+| `CARD_SELECTED` | [libduel.cpp:3073](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libduel.cpp#L3073)، [processor.cpp:2031](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L2031) | مساران مثبتان Runtime: CI #203 لـLua `Duel.HintSelection` وCI #237 لمسار Attack Processor/Patrician؛ كلاهما يرسل count + locations من دون Passcodes. إشارة عرض عابرة، لا تغير حالة اللوحة ولا تتطلب state/Snapshot handler؛ قد يضاف تمييز بصري مؤقت بقرار UI منفصل |
 | `CHAINED` | [processor.cpp:3893](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L3893) | Writer يرسل `uint8 chain_count` بعد `CHAINING`؛ اختبار الخمس روابط في CI #195 يطابق كل `chain_size` في `CHAINED` مع `CHAINING`، لذا Payload والترتيب مثبتان Runtime |
 | `CREATE_RELATION` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط في المصدر المراجع؛ لا تضف handler. علاقات Equip/Target الحالية تُراجع عبر Query Snapshot ورسائلها الفعلية |
 | `CUSTOM_MSG` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط؛ لا دليل Runtime على أن Core الحالي يرسلها |
 | `DAMAGE_STEP_START` | [processor.cpp:2296](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L2296)، [processor.cpp:2894](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L2894) | Writer موجود؛ Marker دخول Damage Step بلا payload. توجد سيناريوهات Damage Step Runtime، لكن لا يوجد state/UI substep مستقل |
 | `HAND_RES` | [playerop.cpp:1151](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp#L1151) | Writer يعبئ اختيارَي اللاعبين في byte (`hand0 + (hand1 << 2)`)، والـParser يفكهما إلى tuple؛ CI #195 يثبت كل نتيجة Runtime بالقيم 1–3، مع نتيجة مستقلة لكل جولة تعادل متكررة |
-| `MATCH_KILL` | [operations.cpp:609](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/operations.cpp#L609) | Writer موجود في حالة `EFFECT_MATCH_KILL` خاصة؛ لا يوجد بعد اختبار Runtime مخصص لهذا الحدث |
-| `PLAYER_HINT` | [field.cpp:1335](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1335)، [field.cpp:1396](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1396) | Writer موجود؛ يضيف/يزيل وصفاً للاعب مع player وhint kind وdescription. يحتاج اختبار نطاق اللاعب والخصوصية |
+| `MATCH_KILL` | [operations.cpp:609](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/operations.cpp#L609) | Writer في حالة `EFFECT_MATCH_KILL`؛ CI #232 يثبت الرسالة بعد الضرر المباشر القاتل وقبل `WIN`، مع Passcode المهاجم |
+| `PLAYER_HINT` | [field.cpp:1335](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1335)، [field.cpp:1396](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1396) | Writer ADD/REMOVE؛ CI #225 يثبت player 0/1، نوعي الرسالة، ووصف 64-bit كاملاً. أي عرض مستقبلي يجب أن يحترم نطاق اللاعب |
 | `RANDOM_SELECTED` | [libgroup.cpp:326](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libgroup.cpp#L326) | CI #209 يثبت Runtime: `Group.RandomSelect(1-tp,1)` يحافظ على player=1 ويرسل موقع Set عشوائي واحد في SZONE مع position مقلوب ودون Passcode. يجب أن تحترم أي واجهة مستقبلية recipient field؛ الاختبار لا يدعي أن UI الحالية تخفي الرسالة عن الطرف الآخر |
 | `REFRESH_DECK` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط؛ لا تضف handler لمجرد وجود الثابت |
 | `RELEASE_RELATION` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط في المصدر المراجع؛ لا دليل Runtime على رسالة مستقلة |
@@ -393,3 +393,13 @@ Artifact: `card-coverage-manifest`، ID `14865798625`.
 - مصفوفة الرسائل: 94 نوعاً، 20 ما زالت تتطلب مراجعة/تصنيفاً؛ ليست 20 Bug مثبتة.
 
 راجع [تقرير المرحلة 61](AUDIT_PHASE61_AR.md) للتفاصيل والأدلة وحدود التغطية. ويصحح هذا التحديث الاستنتاج التاريخي السابق بأن `SORT_CHAIN` لم يظهر مستقلاً: أصبح الآن مثبتاً في Runtime بإصدار OCGCore المثبت.
+
+## إغلاق المسار الثاني لـCARD_SELECTED — CI #237
+
+- Commit: `1c5905d30727cb13280b3dfab6e949071ca4b96e` — [CI #237 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148).
+- اختبار Runtime جديد: `CARD_SELECTED from the attack Processor identifies the attacker before the opponent chooses a target`.
+- يستخدم الاختبار Lua fixture يسجل `EFFECT_PATRICIAN_OF_DARKNESS` على Battle Ox لقيادة Core إلى فرع Attack Processor في `processor.cpp:2031`. هذا يختبر فرع Core نفسه، وليس سكربت بطاقة Patrician of Darkness الإنتاجي.
+- يثبت الاختبار أن Core يصدر `CARD_SELECTED` بموقع المهاجم وحده، ثم يرسل `SELECT_CARD` للاعب المدافع لاختيار هدف الهجوم؛ استجابة الهدف مقبولة ولا ينتج `RETRY`.
+- Parser في `ocgcore-wasm@0.1.6` يفك الرسالة إلى locations فقط؛ لا يوجد `code`/Passcode في payload. الرسالة تسبق Prompt اختيار الهدف.
+- **التصنيف:** Runtime signal عابر مرتبط بالاختيار/العرض، وليس تغيير حالة دائم. لا يلزم منه تعديل Projection أو UID أو Snapshot. لا يضيف الاختبار temporary highlight إلى UI؛ هذا قرار عرض مستقل إن طُلب.
+- CI #237: Unit 834/834، Self-check 60/60، Integration 84/84، Fuzz 100/100، 0 رد مرفوض، 0 Prompt بلا إجابة، Production build ناجح، Matrix 94/17. Artifact #237: [14923136569](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148/artifacts/14923136569).

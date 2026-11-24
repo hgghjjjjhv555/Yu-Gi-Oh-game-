@@ -560,3 +560,48 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 5. اللاعب المهاجم هو الفائز، ولا توجد ردود مرفوضة.
 
 **الحكم:** Writer في operations.cpp:609 وسياق تفعيله أصبحا مثبتين على Runtime الحقيقي. هذا يغلق فجوة MATCH_KILL؛ لا يثبت وحده أن واجهة اللعبة تحتاج عرضاً خاصاً لهذه الرسالة، ولا يضيف Adapter handler بلا متطلب منتج.
+
+---
+
+## متابعة المرحلة 61 — CARD_SELECTED في مسار Attack Processor
+
+**Commit الاختبار:** `1c5905d30727cb13280b3dfab6e949071ca4b96e`  
+**CI #237:** [45399486148 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148)  
+**Artifact:** [14923136569](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148/artifacts/14923136569) — 282,157 bytes.
+
+### بوابات CI #237
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 84/84 |
+| Fuzz | 100/100 مبارزة مكتملة؛ 0 غير مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| Field state mismatches | 0 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| CPU benchmark | 50/50 زوجاً صالحاً؛ Hard 80 wins / Normal 20 wins |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+### السيناريو المثبت
+
+- أضيف اختبار `CARD_SELECTED from the attack Processor identifies the attacker before the opponent chooses a target` إلى `tests/integration/ocgcore-runtime-gaps.test.ts`.
+- يستخدم الاختبار Battle Ox كـfixture ويسجل عليه `EFFECT_PATRICIAN_OF_DARKNESS` عبر Lua للوصول إلى فرع اختيار هدف الهجوم في Processor المثبت.
+- يعلن اللاعب 0 هجوماً، ويصدر Core رسالة `CARD_SELECTED` واحدة تحتوي موقع المهاجم في MZONE، ثم يطلب من اللاعب 1 اختيار هدفه عبر `SELECT_CARD`.
+- يختار الاختبار Gene-Warped Warwolf من هدفين قانونيين؛ يقبل Core الاستجابة دون Retry.
+
+### Assertions وحدود الإثبات
+
+1. رسالة `CARD_SELECTED` تأتي قبل Prompt `SELECT_CARD`.
+2. Payload يحدد المهاجم فقط: controller=0، MZONE، sequence=0، Face-up Attack.
+3. الـParser لا يضيف Passcode إلى مواقع الرسالة؛ لا يوجد كشف لهوية بطاقة مخفية.
+4. اختيار المدافع يحتوي الهدفين القانونيين، ويُقبل الرد من Core.
+5. هذا الاختبار يصل إلى فرع Processor الحقيقي، لكنه يستخدم Lua fixture للتأثير ولا يختبر سكربت بطاقة Patrician of Darkness الإنتاجي بالكامل.
+6. الرسالة لا تغير حالة الملعب؛ لذلك لا يضيف الاختبار Adapter state أو Snapshot mutation. التمييز البصري المؤقت خيار UI منفصل ولم يُنفذ هنا.
+
+**الحكم:** اكتمل إثبات مساري `CARD_SELECTED`: Lua `Duel.HintSelection` في CI #203، ومسار Attack Processor في CI #237. يُصنف كإشارة Runtime عابرة location-only؛ لا يوجد دليل على خلل دائم في Projection أو UID. تبقى أي إضافة لوميض/تمييز مؤقت قرار واجهة، لا إصلاحاً لحالة المحرك.

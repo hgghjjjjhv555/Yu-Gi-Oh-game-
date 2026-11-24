@@ -5,19 +5,19 @@
 ## المستودع والفرع
 - المستودع: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-
 - فرع العمل: `audit/engine-quality-roadmap-20261123`
-- آخر Commit كود اجتاز CI الكامل: `8f5724ff957ce7870a2a4171a5642a465def5c8f` عبر CI #232.
-- توجد بعده Commits توثيقية فقط لتحديث هذا الملف وتقارير المرحلة؛ لم تتغير ملفات الكود بعد CI #232.
+- آخر Commit كود اجتاز CI الكامل: `1c5905d30727cb13280b3dfab6e949071ca4b96e` عبر CI #237.
+- بعد Commit الكود هذا، التحديثات التالية توثيقية فقط؛ لم تتغير ملفات الكود.
 - PR #2 مفتوح بوضع Draft وغير مدمج إلى `main`.
 - لم تُجرَ أي تغييرات على `main` ولم يُدمج PR.
 
-## آخر تحقق كامل للكود — CI #232
-- [Run 45397373589 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45397373589).
-- Commit المختبر: `8f5724ff957ce7870a2a4171a5642a465def5c8f` (اختبار Runtime لـ`MATCH_KILL` عند الضرر المباشر القاتل).
+## آخر تحقق كامل للكود — CI #237
+- [Run 45399486148 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148).
+- Commit المختبر: `1c5905d30727cb13280b3dfab6e949071ca4b96e` (اختبار Runtime لمسار `CARD_SELECTED` في Attack Processor).
 - Unit: **834/834**.
 - Self-check: **60/60**.
-- OCGCore Integration: **83/83**.
+- OCGCore Integration: **84/84**.
 - Fuzz: **100/100** مبارزة مكتملة، 0 غير مكتملة.
-- Production build: نجاح؛ بقيت تحذيرات Vite الخاصة بـJSON import وchunks وتحذيرات deprecation لبعض GitHub Actions، ولم تمنع البناء.
+- Production build: نجاح؛ بقي تحذير Vite بشأن JSON import دون import attributes وتحذيرات حجم chunks، ولم تمنع البناء.
 
 ## Fuzz — تطابق الحالة والهوية — CI #232
 - 70,729 لقطة ملعب.
@@ -62,7 +62,7 @@
 8. `ANNOUNCE_ATTRIB`: Earthshaker Lua الحقيقي يصدر Prompt ويقبل إجابة الطرفين.
 9. `ROCK_PAPER_SCISSORS`: Transmission Gear يصل إلى Prompt داخل Damage Step في WASM الحقيقي؛ CI #195 يثبت كذلك `HAND_RES` لكل جولة، tuple اللاعبين، والقيم 1–3 مع تكرار التعادل.
 10. `CHAINED`: CI #195 يثبت Payload `chain_size` ومطابقته لترتيب `CHAINING` في سلسلة خمس روابط.
-11. `CARD_SELECTED`: CI #203 يثبت مسار Lua `Duel.HintSelection` على بطاقة مكشوفة وبطاقة Set؛ parser يعيد المواقع والموضع المقلوب دون Passcodes. مسار Processor لاختيار هدف الهجوم لم يثبت بعد.
+11. `CARD_SELECTED`: CI #203 يثبت مسار Lua `Duel.HintSelection`، وCI #237 يثبت مسار Attack Processor/Patrician؛ كلاهما يعيد locations فقط بلا Passcodes. الرسالة إشارة عرض عابرة ولا تغير حالة الملعب؛ قرار التمييز البصري المؤقت منفصل عن مزامنة الحالة.
 12. `RANDOM_SELECTED`: CI #209 يثبت `Group.RandomSelect`، recipient=1، موقع Set عشوائي واحد مع موضع مقلوب ودون Passcode.
 13. علامات الاستدعاء: Core يصدر `SUMMONING` قبل حسم نجاح Normal Summon، ولا يصدر `SUMMONED` عند إبطال الاستدعاء. يصدر `SUMMONED` بعد النجاح. Adapter الآن يؤخر حدث UI والسجل حتى علامة النجاح، ويلغي المحاولة المعلقة عند خروج البطاقة من MZONE.
 14. `PLAYER_HINT`: CI #225 يثبت أربع رسائل ADD/REMOVE للاعبين 0 و1، مع وصف 64-bit ثابت وترتيب صحيح أثناء حل السلسلة.
@@ -77,12 +77,12 @@
 - اختبار Runtime يثبت حالتي الإبطال والنجاح، واختبار Projection يهيئ الحالة الجديدة. CI #190: 834/834 Unit و78/78 Integration.
 
 ## ما لا يزال مفتوحاً
-- تدقيق الـ17 رسالة في Matrix الحالية: 10 لها Writers في Core المعبأ و7 لم يُعثر لها على Writer؛ `CHAINED` و`HAND_RES` أُغلق Payload لهما في Runtime CI #195. راجع `OCG_MESSAGE_AUDIT_AR.md`.
-- رسائل Writer التي تحتاج Runtime assertions إضافية أو قرار UI موثق: مسار Processor لـ`CARD_SELECTED` (اختيار هدف الهجوم)، ورسائل Lua debug `AI_NAME/SHOW_HINT`. `MATCH_KILL`, `PLAYER_HINT` و`RANDOM_SELECTED` Payloads مثبتة؛ أي UI لاحق يجب أن يحترم player recipient في RANDOM_SELECTED. `DAMAGE_STEP_START` مثبتة كـMarker توقيت في اختبارات Damage Step ولا تحتاج state مستقلاً حالياً.
+- Matrix الحالية تسجل 94 نوعاً و17 `review_required`؛ 10 لها Writers في Core و7 لا يظهر لها Writer في المصدر المثبت. التصنيف التفصيلي موجود في `OCG_MESSAGE_AUDIT_AR.md`، والعدد 17 ليس عدد Bugs.
+- `CARD_SELECTED` اكتمل فحص مساري Lua وProcessor في CI #203 و#237؛ لا يوجد تغيير دائم للحالة ليتطلب Adapter state. تبقى فقط مسألة UI اختيارية لعرض تمييز عابر. `CHAINED` و`HAND_RES` Markers/نتائج Payload مثبتة دون حاجة إلى state handler. `MATCH_KILL` و`PLAYER_HINT` و`RANDOM_SELECTED` لها Runtime assertions؛ أي UI مستقبلية لـ`RANDOM_SELECTED` يجب أن تحترم recipient. `DAMAGE_STEP_START` Marker توقيت.
 - `TAG_SWAP` موجود في Core لمسار Tag Duel، لكن Tag Duel غير مدعوم في واجهة اللعبة الحالية.
 - `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ علاقات Equip/Target الفعلية تتم مزامنتها من Query Snapshot. لا تضف handlers تخمينية.
 - `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
-- مزيد من permutations لترتيب Trigger Effects الإجباري والاختياري، وسلاسل Quick Effects بتكاليف وإبطال متقاطعة، وهدف يتغير أثناء حل سلسلة متعددة الروابط.
+- توسيع SEGOC بحالة يبدأ فيها اللاعب الثاني، ثم اختبار متقاطع يجمع Trigger Effects مع Quick Effect وكلفة/إبطال أثناء السلسلة، دون تكرار تغطية CI #223 أو السلسلة الخماسية القائمة.
 - `MISSED_EFFECT` ما زال يحتاج سيناريو بطاقة/توقيت Runtime صريحاً. لا تخلط وجود Prompt في Parser مع إثباته حياً.
 - لا يوجد اختبار Android فعلي موثق، ولا APK نهائي أو Offline package. يظل ذلك مؤجلاً حتى استقرار المحرك والموارد وقياس WebView على جهاز حقيقي.
 - الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.
@@ -91,5 +91,6 @@
 - `docs/AUDIT_PHASE61_AR.md`
 - `docs/OCG_MESSAGE_AUDIT_AR.md`
 - `docs/ENGINE_QUALITY_ROADMAP_AR.md`
-- CI #232: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45397373589
-- Artifact #232: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45397373589/artifacts/14921073463
+- CI #237: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148
+- Artifact #237: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148/artifacts/14923136569
+- CI #232: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45397373589 (آخر تحقق سابق قبل إضافة اختبار CARD_SELECTED).
