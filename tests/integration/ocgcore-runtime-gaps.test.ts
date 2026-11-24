@@ -5644,3 +5644,291 @@ test('nine simultaneous Trigger links reverse SEGOC across all four groups when 
     session.close();
   }
 });
+
+
+
+test('an equipped monster keeps its Equip UID through an opposing Enemy Controller move before an earlier MST link destroys the Equip', { timeout: 20000 }, async () => {
+  const { OcgDuel } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const pendant = id('Black Pendant');
+  const enemyController = id('Enemy Controller');
+  const mst = id('Mystical Space Typhoon');
+  const battleOx = id('Battle Ox');
+  const blue = blueEyes();
+  const pendantCode = codeFor(pendant);
+  const enemyControllerCode = codeFor(enemyController);
+  const mstCode = codeFor(mst);
+  const battleOxCode = codeFor(battleOx);
+  const blueCode = codeFor(blue);
+
+  assert.ok(bundle.scripts['c' + enemyControllerCode + '.lua']?.includes('Duel.GetControl'),
+    'Enemy Controller must use the pinned production Lua script and its real control-change operation');
+  // Keep the Core's real AddEquipProcedure / Equip / Equip UID protocol, but omit Black Pendant's
+  // unrelated leave-field damage Trigger so this test isolates the control-transfer/Equip chain.
+  bundle.scripts['c' + pendantCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  aux.AddEquipProcedure(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_EQUIP)',
+    '  e:SetCode(EFFECT_UPDATE_ATTACK)',
+    '  e:SetValue(500)',
+    '  c:RegisterEffect(e)',
+    'end',
+  ].join('\\n');
+
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle,
+    [Array(20).fill(codeFor(blueEyes())), Array(20).fill(codeFor(blueEyes()))], [[], []], 8000,
+    [BigInt('20261124'), 641n, 653n, 659n], {
+      hand: [mst],
+      monsters: [battleOx],
+      traps: [],
+      extra: [],
+      opponentHand: [pendant, enemyController],
+      opponentMonsters: [blue],
+      opponentTraps: [],
+      opponentExtra: [],
+      codeFor,
+    });
+  const events: any[] = [];
+  const adapter = new OcgDuel([deck(), deck()], ['P0', 'P1'], null, event => { events.push(event); }, 8000, 0, 0);
+  (adapter as any).engineFirst = 0;
+  (adapter as any).session = session;
+  const audit = attachProjectionAudit(adapter);
+  const internal = adapter as any;
+  const originalUpdate = internal.update.bind(adapter);
+  const messages: any[] = [];
+  const wire: string[] = [];
+  const turns = [0, 0];
+  const rejected: string[] = [];
+  let pendantActivated = false;
+  let enemyControllerSet = false;
+  let mstActivated = false;
+  let enemyControllerChained = false;
+  let equipUid: number | undefined;
+  let targetUid: number | undefined;
+  let equipRelationSurvivedControlMove = false;
+  let equipRelationClearedAfterDestruction = false;
+  let controlMoveIndex = -1;
+  let equipDestroyMoveIndex = -1;
+  let processedIndex = 0;
+  let mstChainIndex = -1;
+  let chainCompleted = false;
+  let iterations = 0;
+
+  internal.update = async (message: any) => {
+    const processed = processedIndex++;
+    const name = OcgMessageType[message.type] ?? String(message.type);
+    wire.push(name);
+    if (message.type === OcgMessageType.EQUIP) {
+      await originalUpdate(message);
+      const equipCard = internal.lookup(message.card);
+      const targetCard = internal.lookup(message.target);
+      if (equipCard?.def.name === 'Black Pendant' && targetCard?.def.name === 'Battle Ox') {
+        equipUid = equipCard.uid;
+        targetUid = targetCard.uid;
+        assert.equal(equipCard.equipTo, targetCard.uid,
+          'the Core EQUIP message must create the relation from Black Pendant to the opposing Battle Ox');
+      }
+      return;
+    }
+
+    await originalUpdate(message);
+
+    if (message.type === OcgMessageType.MOVE && message.card === battleOxCode
+      && message.from?.location === OcgLocation.MZONE && message.to?.location === OcgLocation.MZONE
+      && message.from?.controller === 0 && message.to?.controller === 1) {
+      controlMoveIndex = processed;
+      const movedTarget = internal.byUid(targetUid);
+      const equippedSpell = internal.byUid(equipUid);
+      assert.ok(movedTarget, 'the control-moved Battle Ox must retain its physical UID');
+      assert.equal(movedTarget.uid, targetUid);
+      assert.equal(movedTarget.ctrl, 1, 'Enemy Controller must transfer the monster to P1');
+      assert.equal(movedTarget.zone, 'mzone');
+      assert.ok(equippedSpell, 'Black Pendant must remain projected while the target changes controller');
+      assert.equal(equippedSpell.zone, 'szone');
+      assert.equal(equippedSpell.equipTo, targetUid,
+        'a same-zone control transfer must preserve the live Equip UID relation');
+      assert.ok(internal.equipsOf(movedTarget).some((card: any) => card.uid === equipUid),
+        'the adapter must still resolve the equipped card from the target after control moves');
+      equipRelationSurvivedControlMove = true;
+    }
+
+    if (message.type === OcgMessageType.MOVE && message.card === pendantCode
+      && message.from?.location === OcgLocation.SZONE && message.to?.location === OcgLocation.GRAVE) {
+      equipDestroyMoveIndex = processed;
+      const movedEquip = internal.byUid(equipUid);
+      const movedTarget = internal.byUid(targetUid);
+      assert.ok(movedEquip, 'the destroyed Equip card must preserve its UID in the Graveyard');
+      assert.equal(movedEquip.zone, 'gy');
+      assert.equal(movedEquip.equipTo, undefined,
+        'leaving SZONE for the Graveyard must clear the Equip relation');
+      assert.ok(movedTarget, 'the target monster must remain present after Equip destruction');
+      assert.equal(movedTarget.ctrl, 1, 'destroying the independent Equip must not undo Enemy Controller');
+      assert.equal(internal.equipsOf(movedTarget).some((card: any) => card.uid === equipUid), false,
+        'the destroyed Equip must no longer appear as attached to Battle Ox');
+      equipRelationClearedAfterDestruction = true;
+    }
+  };
+
+  try {
+    for (let guard = 0; guard < 180; guard++) {
+      iterations = guard + 1;
+      const next = session.advance();
+      messages.push(...next.messages);
+      if (next.retry) rejected.push('RETRY at iteration ' + iterations);
+      for (const message of next.messages) {
+        if (message.type === OcgMessageType.NEW_TURN && (message.player === 0 || message.player === 1)) {
+          turns[message.player]++;
+        }
+        await internal.update(message);
+      }
+      internal.sync();
+      if (next.ended) break;
+
+      const solvedAfterMst = mstChainIndex < 0 ? [] : messages.slice(mstChainIndex)
+        .filter(message => message.type === OcgMessageType.CHAIN_SOLVED)
+        .map(message => message.chain_size);
+      if (mstActivated && enemyControllerChained && solvedAfterMst.length >= 2
+        && messages.slice(mstChainIndex).some(message => message.type === OcgMessageType.CHAIN_END)) {
+        chainCompleted = true;
+        break;
+      }
+
+      const prompt = next.prompt;
+      if (!prompt) continue;
+      const mapped = decision(prompt, code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code),
+        session.describe);
+      let response: any;
+      let selected = '';
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const idleChoice = (action: SelectIdleCMDAction, cards: any[], code: number) =>
+          mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === action && choice.response.index !== null
+            && cards[choice.response.index]?.code === code);
+        if (prompt.player === 0 && turns[0] < 2) {
+          const endTurn = mapped.choices.find(choice => choice.label === 'End turn');
+          assert.ok(endTurn, 'P0 must pass its opening turn before P1 equips the opposing Battle Ox');
+          response = endTurn.response;
+          selected = endTurn.label;
+        } else if (prompt.player === 1 && !pendantActivated) {
+          const action = idleChoice(SelectIdleCMDAction.SELECT_ACTIVATE, prompt.activates, pendantCode);
+          assert.ok(action, 'P1 must be able to activate Black Pendant targeting the face-up P0 Battle Ox');
+          response = action.response;
+          selected = action.label;
+          pendantActivated = true;
+        } else if (prompt.player === 1 && pendantActivated && !enemyControllerSet) {
+          const action = idleChoice(SelectIdleCMDAction.SELECT_SPELL_SET, prompt.spell_sets, enemyControllerCode);
+          assert.ok(action, 'P1 must be able to Set Enemy Controller after Black Pendant resolves');
+          response = action.response;
+          selected = action.label;
+          enemyControllerSet = true;
+        } else if (prompt.player === 0 && turns[0] >= 2 && !mstActivated) {
+          const action = idleChoice(SelectIdleCMDAction.SELECT_ACTIVATE, prompt.activates, mstCode);
+          assert.ok(action, 'P0 must be able to activate MST against the face-up Equip controlled by P1');
+          response = action.response;
+          selected = action.label;
+          mstActivated = true;
+          mstChainIndex = messages.length;
+        } else {
+          const endTurn = mapped.choices.find(choice => choice.label === 'End turn');
+          assert.ok(endTurn, 'the deterministic turn driver must be able to end the remaining Main Phase');
+          response = endTurn.response;
+          selected = endTurn.label;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const chainIndex = prompt.player === 1 && !enemyControllerChained
+          ? prompt.selects.findIndex((select: any) => select.code === enemyControllerCode) : -1;
+        if (chainIndex >= 0) {
+          response = { type: OcgResponseType.SELECT_CHAIN, index: chainIndex };
+          selected = 'Enemy Controller';
+          enemyControllerChained = true;
+        } else {
+          const pass = mapped.choices.find(choice => choice.label === 'Pass');
+          assert.ok(pass && !prompt.forced,
+            'only an optional chain window unrelated to Enemy Controller may be passed');
+          response = pass.response;
+          selected = pass.label;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_OPTION) {
+        assert.equal(prompt.player, 1, 'P1 must choose Enemy Controller mode 2 (take control)');
+        assert.equal(prompt.options.length, 2, 'the pinned Enemy Controller script must expose its two printed modes');
+        const controlChoice = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_OPTION
+          && choice.response.index === 1);
+        assert.ok(controlChoice, 'Enemy Controller must expose the second option for taking control');
+        response = controlChoice.response;
+        selected = controlChoice.label;
+      } else if (prompt.type === OcgMessageType.SELECT_TRIBUTE) {
+        const index = prompt.selects.findIndex((select: any) => select.code === blueCode && select.controller === 1);
+        assert.ok(index >= 0, 'Enemy Controller must offer P1 Blue-Eyes as its Tribute cost');
+        assert.ok(mapped.selection?.valid([index]), 'the selected Blue-Eyes must satisfy the real Core release cost');
+        response = mapped.selection!.response([index]);
+        selected = 'Tribute P1 Blue-Eyes';
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        const pendantIndex = prompt.selects.findIndex((select: any) => select.code === pendantCode && select.controller === 1);
+        const targetIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode && select.controller === 0);
+        const index = pendantIndex >= 0 ? pendantIndex : targetIndex;
+        assert.ok(index >= 0, 'Equip activation, MST and Enemy Controller must target only the expected cards');
+        assert.ok(mapped.selection?.valid([index]), 'the target selection must satisfy the pinned Core prompt');
+        response = mapped.selection!.response([index]);
+        selected = prompt.selects[index].code === pendantCode ? 'Black Pendant' : 'Battle Ox';
+      } else if (mapped.selection) {
+        const count = Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices),
+          'the deterministic fallback selection must satisfy ' + OcgMessageType[prompt.type]);
+        response = mapped.selection.response(indices);
+        selected = indices.join(',');
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'every live OCGCore prompt must have a supported response: ' + OcgMessageType[prompt.type]);
+        response = choice.response;
+        selected = choice.label;
+      }
+      session.respond(response);
+    }
+
+    const chainStart = messages.findIndex((message, index) => index >= mstChainIndex
+      && message.type === OcgMessageType.CHAINING && message.code === mstCode);
+    const resolved = chainStart < 0 ? [] : messages.slice(chainStart)
+      .filter(message => message.type === OcgMessageType.CHAIN_SOLVED).map(message => message.chain_size);
+    const finalTarget = adapter.players[1].m.find((card: any) => card?.uid === targetUid);
+    const finalEquipOnField = adapter.players[1].s.find((card: any) => card?.uid === equipUid);
+    const finalEquipInGrave = adapter.players[1].gy.find((card: any) => card?.uid === equipUid);
+
+    assert.ok(turns[0] >= 2 && turns[1] >= 1, 'P0 must pass first, P1 must equip/set, then P0 must receive a second turn');
+    assert.ok(pendantActivated && enemyControllerSet && mstActivated && enemyControllerChained && chainCompleted,
+      'Black Pendant, Enemy Controller and the earlier MST link must all complete; iterations='
+        + iterations + '; wire=' + wire.join(','));
+    assert.ok(equipUid !== undefined && targetUid !== undefined, 'the real Core EQUIP message must provide both physical UIDs');
+    assert.ok(wire.includes('EQUIP') && wire.includes('BECOME_TARGET') && wire.includes('MOVE'),
+      'Core must emit Equip, targeting and location transitions; saw ' + wire.join(','));
+    assert.ok(controlMoveIndex >= 0 && equipDestroyMoveIndex > controlMoveIndex,
+      'Enemy Controller must move Battle Ox first, then the earlier MST link must send Black Pendant to the Graveyard');
+    assert.ok(equipRelationSurvivedControlMove,
+      'the Adapter must retain Black Pendant.equipTo across the MZONE-to-MZONE control transfer');
+    assert.ok(equipRelationClearedAfterDestruction,
+      'the Adapter must clear the Equip UID only when Black Pendant leaves SZONE');
+    assert.ok(chainStart >= 0);
+    assert.deepEqual(resolved.slice(0, 2), [2, 1],
+      'Enemy Controller must resolve as link 2 before MST resolves as the earlier link 1');
+    assert.ok(finalTarget, 'Battle Ox must remain on P1 field after Enemy Controller resolves');
+    assert.equal(finalTarget.uid, targetUid, 'the physical Battle Ox UID must survive the control move');
+    assert.equal(finalTarget.ctrl, 1);
+    assert.equal(finalTarget.owner, 0, 'control must change without changing the monster owner');
+    assert.equal(finalEquipOnField, undefined, 'Black Pendant must no longer be on the field after MST resolves');
+    assert.ok(finalEquipInGrave, 'the Equip card itself must end in P1 Graveyard');
+    assert.equal(finalEquipInGrave.equipTo, undefined);
+    assert.equal(internal.equipsOf(finalTarget).some((card: any) => card.uid === equipUid), false,
+      'the destroyed Equip must not remain attached in the projected board');
+    assert.ok(audit.snapshots >= 5, 'initial Equip, turns, control and final destruction must be reconciled');
+    assert.ok(audit.uidMoveChecks >= 2, 'both the MZONE control move and Equip-to-Graveyard move must preserve their UIDs');
+    assert.ok(audit.equipRelationsSeen > 0, 'the Query snapshots must observe the live Equip relation before the control chain');
+    assert.deepEqual(rejected, [], 'all real Equip, MST and Enemy Controller responses must be accepted');
+  } finally {
+    session.close();
+  }
+});
