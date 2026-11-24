@@ -1307,10 +1307,10 @@ test('a chained Compulsory Evacuation Device removes Book of Moon target before 
     assert.ok(messages.some(message => message.type === OcgMessageType.MOVE
       && message.card === battleOxCode && message.to?.location === OcgLocation.HAND),
       'Compulsory must move Battle Ox from the field to its owner hand');
-    assert.ok(p1Hand.some(card => card.code === battleOxCode), 'Battle Ox must end in its owner hand');
-    assert.ok(!p1Monsters.some(card => card.code === battleOxCode), 'Battle Ox must no longer occupy a monster zone');
-    assert.ok(p0Grave.some(card => card.code === compulsoryCode), 'Compulsory must finish in player 0 Graveyard');
-    assert.ok(p1Grave.some(card => card.code === bookCode), 'Book of Moon must finish in player 1 Graveyard');
+    assert.ok(p1Hand.some(card => card?.code === battleOxCode), 'Battle Ox must end in its owner hand');
+    assert.ok(!p1Monsters.some(card => card?.code === battleOxCode), 'Battle Ox must no longer occupy a monster zone');
+    assert.ok(p0Grave.some(card => card?.code === compulsoryCode), 'Compulsory must finish in player 0 Graveyard');
+    assert.ok(p1Grave.some(card => card?.code === bookCode), 'Book of Moon must finish in player 1 Graveyard');
     assert.deepEqual(prompts.filter(prompt => prompt.type === 'SELECT_CARD').map(prompt => prompt.player), [1, 0],
       'Book and Compulsory must each request the target from the controller of the effect');
     assert.deepEqual(prompts.filter(prompt => prompt.type === 'SELECT_CARD').map(prompt => prompt.selected), ['Battle Ox', 'Battle Ox'],
