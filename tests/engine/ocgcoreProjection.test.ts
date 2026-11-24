@@ -829,8 +829,9 @@ test('SWAP moves card objects to the post-swap field locations and updates contr
   };
 
   await (duel as any).update({ type: OcgMessageType.SWAP,
-    card1: { code: 900002, controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK },
-    card2: { code: 900001, controller: 1, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK } });
+    // MSG_SWAP identifies each card at its original location; the authoritative snapshot below is post-swap.
+    card1: { code: 900001, controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK },
+    card2: { code: 900002, controller: 1, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK } });
   assert.equal(duel.players[0].m[0], b);
   assert.equal(duel.players[1].m[0], a);
   assert.equal(b.ctrl, 0);
@@ -860,17 +861,18 @@ test('SWAP preserves already-projected card objects when the snapshot/message or
   const duel = adapter(shuffleRows);
   const first = (duel as any).card(0, 'mzone', (duel as any).definition(900001)) as Card;
   const second = (duel as any).card(1, 'mzone', (duel as any).definition(900002)) as Card;
-  (duel as any).put(first, { controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK }, 900001);
-  (duel as any).put(second, { controller: 1, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK }, 900002);
+  // The projection already reflects the post-swap layout, but MSG_SWAP still carries original locations.
+  (duel as any).put(first, { controller: 1, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK }, 900001);
+  (duel as any).put(second, { controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK }, 900002);
 
   await (duel as any).update({ type: OcgMessageType.SWAP,
     card1: { code: 900001, controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK },
     card2: { code: 900002, controller: 1, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK } });
 
-  assert.equal(duel.players[0].m[0], first);
-  assert.equal(duel.players[1].m[0], second);
-  assert.equal(first.ctrl, 0);
-  assert.equal(second.ctrl, 1);
+  assert.equal(duel.players[0].m[0], second);
+  assert.equal(duel.players[1].m[0], first);
+  assert.equal(first.ctrl, 1);
+  assert.equal(second.ctrl, 0);
 });
 
 test('SWAP invalidates ambiguous hidden identities instead of cross-wiring UIDs', async () => {

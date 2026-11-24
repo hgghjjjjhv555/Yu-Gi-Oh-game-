@@ -384,16 +384,17 @@ export class OcgDuel {
     const firstCode = code(firstLoc), secondCode = code(secondLoc);
     const firstKnown = first ? this.cardCodes.get(first) ?? 0 : 0;
     const secondKnown = second ? this.cardCodes.get(second) ?? 0 : 0;
-    if (first && second && firstCode > 0 && secondCode > 0 && firstCode !== secondCode
-      && firstCode === secondKnown && secondCode === firstKnown) {
-      // Each message location describes the card arriving there; preserve the two objects and all UID relations.
+    if (first && second && firstCode > 0 && secondCode > 0
+      && firstCode === firstKnown && secondCode === secondKnown && firstCode !== secondCode) {
+      // OCGCore serializes the original locations before changing the cards' current sequences.
+      // When the projection still reflects that pre-swap state, exchange the two Card objects.
       this.fieldSlot(firstLoc, second);
       this.fieldSlot(secondLoc, first);
       return;
     }
-    if (first && second && firstCode > 0 && secondCode > 0
-      && firstCode === firstKnown && secondCode === secondKnown && firstCode !== secondCode) {
-      // Some core actions can emit SWAP for positions that are already reflected by preceding moves.
+    if (first && second && firstCode > 0 && secondCode > 0 && firstCode !== secondCode
+      && firstCode === secondKnown && secondCode === firstKnown) {
+      // A preceding MOVE batch may already have reflected this exchange. Do not swap the objects twice.
       this.fieldSlot(firstLoc, first);
       this.fieldSlot(secondLoc, second);
       return;
