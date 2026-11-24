@@ -955,7 +955,7 @@ test('CPU preserves Time Wizard when a coin flip risks its stronger field for on
   const bundle = readBundle();
   const timeWizardCode = cardCatalog(bundle).codeFor(timeWizard.id);
   const core = await createCore({ sync: true });
-  const deck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  const deck = { main: Array(20).fill(id('Mirror Force')), extra: [] };
   const activations: string[] = [];
   const turns: number[] = [];
   const promptTrace: { type: string; player: number; activates?: string[]; summons?: string[]; end?: boolean }[] = [];
@@ -975,7 +975,7 @@ test('CPU preserves Time Wizard when a coin flip risks its stronger field for on
       if (message.type === OcgMessageType.SELECT_IDLECMD) {
         entry.activates = message.activates.map(card => String(card.code));
         entry.summons = message.summons.map(card => String(card.code));
-        offeredTimeWizard ||= message.activates.some(card => String(card.code) === String(timeWizardCode));
+        offeredTimeWizard ||= message.player === 0 && message.activates.some(card => String(card.code) === String(timeWizardCode));
       }
       promptTrace.push(entry);
       return answer();
@@ -986,6 +986,7 @@ test('CPU preserves Time Wizard when a coin flip risks its stronger field for on
     humanField: duel.players[0].m.map(card => card?.def.name ?? null),
     activations,
   });
+  assert.equal(turns[0], 1, 'the CPU (Core player 0) must receive the first turn; ' + diagnostic);
   assert.ok(offeredTimeWizard, 'the raw OCGCore SELECT_IDLECMD prompt must offer Time Wizard against the opposing Battle Ox; ' + diagnostic);
   assert.ok(!activations.includes('Time Wizard'),
     'do not risk the CPU\'s stronger field and 1750 LP to destroy only one weaker opposing monster; preserve the once-per-turn effect; ' + diagnostic);
