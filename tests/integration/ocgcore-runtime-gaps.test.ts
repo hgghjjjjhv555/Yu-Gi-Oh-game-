@@ -485,6 +485,13 @@ test('ROCK_PAPER_SCISSORS is reached through Transmission Gear Lua inside the li
     assert.ok(damageStepStart >= 0, 'the real core must enter the Damage Step');
     assert.ok(rpsPrompts.length >= 1, 'the Lua Duel.RockPaperScissors call must produce a core prompt');
     assert.ok(rpsPrompt > damageStepStart, 'the RPS prompt must occur after Damage Step start');
+    const handResults = trace.messages.filter(message => message.type === OcgMessageType.HAND_RES);
+    assert.equal(handResults.length, 1, 'the real Core must emit one HAND_RES result after both RPS responses');
+    assert.equal(handResults[0].results.length, 2, 'HAND_RES must carry both players\' choices');
+    assert.ok(handResults[0].results.every(result => Number.isInteger(result) && result >= 0 && result <= 2),
+      'the decoded RPS result tuple must contain only Rock/Paper/Scissors values');
+    assert.ok(trace.timeline.indexOf('message:HAND_RES') > rpsPrompt,
+      'HAND_RES must follow the live Rock/Paper/Scissors prompt');
     assert.equal(duel.players.flatMap(player => player.banished).length, 1,
       'Transmission Gear must remove exactly one battling monster face-down');
     assert.deepEqual(rejected, [], 'OCGCore must accept the live Rock/Paper/Scissors response');
@@ -799,6 +806,7 @@ test('four-link counter-trap chain pays discard and LP costs, negates two activa
     }
 
     const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
+    const chained = messages.filter(message => message.type === OcgMessageType.CHAINED);
     const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
     const negated = messages.filter(message => message.type === OcgMessageType.CHAIN_NEGATED);
     const costs = messages.filter(message => message.type === OcgMessageType.PAY_LPCOST);
@@ -1268,6 +1276,9 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
     const p1Monster = session.cards(1, OcgLocation.MZONE)[0];
 
     assert.ok(potActivated && chainEnded, 'the five-link chain must begin with Pot and reach CHAIN_END; prompts=' + JSON.stringify(prompts));
+    assert.equal(chained.length, 5, 'Core must emit one CHAINED marker for each accepted chain link');
+    assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
+      'CHAINED must report the same 1-based chain sizes as the corresponding CHAINING messages');
     assert.deepEqual(codeNames, [
       'Pot of Greed', 'Book of Moon', 'Magic Jammer', 'Seven Tools of the Bandit', 'Solemn Judgment',
     ], 'the Quick-Play Spell must chain before the Counter Trap sequence');
