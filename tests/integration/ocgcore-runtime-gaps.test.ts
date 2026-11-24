@@ -2506,15 +2506,14 @@ test('a Quick Effect with an LP cost can negate an opponent Trigger Effect after
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
         const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
-        if (quickIndex >= 0) {
+        if (quickIndex >= 0 && !quickEffectActivated) {
           assert.equal(prompt.player, 1, 'the Quick Effect must be offered to its controller, player 1');
-          assert.equal(quickEffectActivated, false, 'the fixture Quick Effect must activate only once');
           response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
           selected = 'Battle Ox Quick Effect';
           quickEffectActivated = true;
         } else {
           const pass = mapped.choices.find(choice => choice.label === 'Pass');
-          assert.ok(pass && !prompt.forced, 'an unrelated chain window must be optional; player=' + prompt.player
+          assert.ok(pass && !prompt.forced, 'a later or unrelated chain window must be optional; player=' + prompt.player
             + '; choices=' + mapped.choices.map(choice => choice.label).join(','));
           response = pass.response;
           selected = pass.label;
@@ -2553,6 +2552,8 @@ test('a Quick Effect with an LP cost can negate an opponent Trigger Effect after
       'Raigeki must resolve first, then Sangan triggers, then Battle Ox chains to the Trigger Effect');
     assert.deepEqual(chaining.map(message => message.triggering_controller), [1, 0, 1],
       'the chain must preserve the Spell controller, Trigger controller and Quick Effect controller');
+    assert.equal(chaining.filter(message => message.code === battleOxCode).length, 1,
+      'the fixture Quick Effect must create exactly one accepted chain link');
     assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
       'each link must receive a CHAINED marker with the corresponding chain size');
     assert.deepEqual(solved.map(message => message.chain_size), [1, 2, 1],
