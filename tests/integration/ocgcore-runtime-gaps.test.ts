@@ -1269,7 +1269,6 @@ test('real OCGCore SWAP preserves equipped target UID through sequence exchange 
   const audit = attachProjectionAudit(duel);
   const internal = duel as any;
   const swapDiagnostics: any[] = [];
-  const swapDiagnostics: any[] = [];
   const originalUpdate = internal.update.bind(duel);
   internal.update = async (message: any) => {
     const name = OcgMessageType[message.type] ?? String(message.type);
