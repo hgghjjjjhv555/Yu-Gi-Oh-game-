@@ -4315,3 +4315,79 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
     duel.stop();
   }
 });
+
+
+test('AI_NAME and SHOW_HINT Core messages preserve their Lua text payloads', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const darkHole = id('Dark Hole');
+  const darkHoleCode = codeFor(darkHole);
+  const aiName = 'Runtime Audit CPU';
+  const hintText = 'Runtime debug hint ✓';
+  bundle.scripts['c' + darkHoleCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_ACTIVATE)',
+    '  e:SetCode(EVENT_FREE_CHAIN)',
+    '  e:SetOperation(s.activate)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
+    '  Duel.SetAIName("' + aiName + '")',
+    '  Duel.ShowHint("' + hintText + '")',
+    'end',
+  ].join('\\n');
+
+  const events: any[] = [];
+  let darkHoleActivated = false;
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!darkHoleActivated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Dark Hole');
+        if (action) {
+          darkHoleActivated = true;
+          return action;
+        }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'yesno') return true;
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, event => {
+    events.push(event);
+  }, 8000, 0, 0);
+  const trace = observe(duel);
+  const core = await createCore({ sync: true });
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [darkHole],
+      monsters: [],
+      opponentMonsters: [],
+      traps: [],
+      extra: [],
+    }, 0, seeded('20261124', '109', '113', '127') as any);
+
+    const aiIndex = trace.messages.findIndex(message => message.type === OcgMessageType.AI_NAME);
+    const hintIndex = trace.messages.findIndex(message => message.type === OcgMessageType.SHOW_HINT);
+    const aiMessage = trace.messages[aiIndex];
+    const hintMessage = trace.messages[hintIndex];
+
+    assert.ok(darkHoleActivated, 'the Lua fixture Spell must resolve');
+    assert.ok(aiIndex >= 0, 'Duel.SetAIName must emit the Core AI_NAME message');
+    assert.ok(hintIndex >= 0, 'Duel.ShowHint must emit the Core SHOW_HINT message');
+    assert.equal(aiMessage.name, aiName, 'AI_NAME must preserve the exact Lua string payload');
+    assert.equal(hintMessage.hint, hintText, 'SHOW_HINT must preserve the exact Lua string payload');
+    assert.ok(aiIndex < hintIndex, 'the parser must preserve the Core message order');
+    assert.ok(!events.some(event => event.t === 'ai-name' || event.t === 'show-hint'),
+      'the current Adapter must not fabricate UI events for messages it does not handle');
+  } finally {
+    duel.stop();
+  }
+});
