@@ -800,7 +800,7 @@ test('CPU negates a Spell activation with Solemn Judgment, distinct from disabli
 });
 
 
-test("Jaden's CPU preserves Elemental HERO Wildheart when Thunder Giant has an alternate material", { timeout: 15000 }, async () => {
+test("Jaden's CPU preserves Elemental HERO Avian for Flame Wingman when Thunder Giant has an alternate material", { timeout: 15000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => {
     const card = CARDS.find(item => item.name === name);
@@ -848,7 +848,7 @@ test("Jaden's CPU preserves Elemental HERO Wildheart when Thunder Giant has an a
       opponentMonsters: [id('Elemental Hero Sparkman')],
       opponentHand: [
         id('Polymerization'),
-        id('Elemental Hero Wildheart'),
+        id('Elemental Hero Avian'),
         id('Elemental Hero Clayman'),
       ],
       traps: [],
@@ -867,10 +867,10 @@ test("Jaden's CPU preserves Elemental HERO Wildheart when Thunder Giant has an a
       'Thunder Giant is the only available Fusion target for the prepared materials');
     assert.deepEqual(fusionMaterials.map(materials => [...materials].sort()), [[
       'Elemental Hero Clayman', 'Elemental Hero Sparkman',
-    ].sort()], 'the CPU should use Clayman as the alternate material and preserve Wildheart');
+    ].sort()], 'the CPU should use Clayman as the alternate material and preserve Avian for Flame Wingman');
     assert.equal(fusionSummons, 1, 'Thunder Giant should be Fusion Summoned');
-    assert.ok(!fusionMaterials.flat().includes('Elemental Hero Wildheart'),
-      'Wildheart must not be consumed as Fusion Material when Clayman is available');
+    assert.ok(!fusionMaterials.flat().includes('Elemental Hero Avian'),
+      'Avian must not be consumed as Fusion Material when Clayman is available, so Flame Wingman remains possible');
     assert.deepEqual(rejected, [], 'OCGCore must accept every response in the Fusion material selection');
   } finally {
     console.info = originalInfo;
