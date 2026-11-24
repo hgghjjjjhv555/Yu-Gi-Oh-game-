@@ -415,3 +415,54 @@ Fixture Lua على Battle Ox يستدعي Group.RandomSelect على مجموعة
 اختبار Runtime يثبت recipient field وبيانات الموقع، لكنه لا يثبت أن واجهة المنتج الحالية تخفي الرسالة عن اللاعب غير المستهدف؛ لا يوجد Adapter handler جديد لهذه الرسالة. إذا أُضيف عرض UI لاحقاً، يجب أن يقيّد الرؤية وفق player ولا يحول مواقع البطاقات المخفية إلى أسماء/Passcodes.
 
 **الحكم:** Payload وrecipient semantics لـRANDOM_SELECTED مثبتان على Core/WASM الحقيقي في CI #209. ما زال PLAYER_HINT وMATCH_KILL ومسار Processor الثاني لـCARD_SELECTED مفتوحاً.
+
+
+---
+
+## متابعة المرحلة 61 — ترتيب Trigger Effects المتزامنة بين اللاعبين (SEGOC)
+
+**Commit الاختبار:** ca5555bec96a10c445efdf2f4e4450da588b3345  
+**CI #223:** [45395451468 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45395451468)  
+**Artifact:** [14921590220](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45395451468/artifacts/14921590220) — 282,116 bytes.
+
+### بوابات CI #223
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 81/81 |
+| Fuzz | 100/100 مبارزة مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| Field state mismatches | 0 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| Fuzz Guard surrender | 0 |
+| CPU benchmark | Hard 80 wins / Normal 20 wins |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+### السيناريو
+
+اختبار Runtime واحد يشغّل Core الحقيقي مع Raigeki، وثمانية Trigger Effects مخصصة على وحوش حقيقية من الطرفين:
+- اللاعب صاحب الدور: Sangan وWitch of the Black Forest (إجباريان)، Mystic Tomato وGiant Rat (اختياريان).
+- الخصم: Dandylion وShining Angel (إجباريان)، Mother Grizzly وUFO Turtle (اختياريان).
+
+تُدمّر الوحوش الثمانية بتأثير Raigeki، وتصدر آثارها Trigger Effects عبر EVENT_TO_GRAVE. كل سكربت Lua يرسل Hint مميزاً، بينما يلتقط الاختبار رسائل CHAINING وCHAINED وCHAIN_SOLVED وCHAIN_END ونوافذ SELECT_CHAIN.
+
+### ما يثبته الاختبار
+
+1. ترتيب Core: إجباري لاعب الدور، ثم إجباري الخصم، ثم اختياري لاعب الدور، ثم اختياري الخصم.
+2. ترتيب الروابط الفعلي يطابق ترتيب SEGOC المتوقع عبر اللاعبين الثمانية.
+3. يحتفظ كل رابط بـtriggering_controller الصحيح: [0,0,1,1,0,0,1,1].
+4. اللاعب يختار أول رابط عند وجود عدة Mandatory Effects؛ الرابط الإجباري الأخير في الفئة يُضاف تلقائياً عندما لا يبقى إلا اختيار واحد. لا يطلب Core اختياراً زائداً غير لازم.
+5. الروابط الاختيارية تتطلب اختياراً صريحاً، ويُختبر ترتيبها لكل لاعب.
+6. Raigeki وسلسلة Trigger Effects يغلقان جلستَي Chain منفصلتين؛ CHAINED.chain_size يظل متوافقاً مع CHAINING، وCHAIN_SOLVED يعكس الترتيب الصحيح.
+7. يعالج Harness Prompt SELECT_PLACE باختيار مواقع قانونية من field mask، ويختار تفعيل Raigeki عبر SelectIdleCMDAction.SELECT_ACTIVATE بدلاً من مطابقة نص UI مترجم.
+
+### الحكم
+
+أُثبت ترتيب Mandatory/Optional Trigger Effects المتزامنة عبر الطرفين على Runtime حقيقي. لا يُعد هذا إثباتاً لكل تفاعلات التوقيت الممكنة؛ تبقى permutations إضافية لتأثيرات ذات شروط/تكاليف/Quick Effects مختلفة، لكنها تغلق فجوة ترتيب SEGOC الأساسية التي كانت في NEXT_STEPS.
