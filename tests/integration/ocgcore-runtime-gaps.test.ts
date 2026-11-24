@@ -490,7 +490,7 @@ test('ROCK_PAPER_SCISSORS is reached through Transmission Gear Lua inside the li
     assert.equal(rpsPrompts.length, handResults.length * 2,
       'each RPS round must request one choice from each player and then emit one HAND_RES result');
     for (const result of handResults) {
-      assert.equal(result.results.length, 2, 'HAND_RES must carry both players\\' choices');
+      assert.equal(result.results.length, 2, 'HAND_RES must carry the two player selections');
       assert.ok(result.results.every(choice => Number.isInteger(choice) && choice >= 1 && choice <= 3),
         'the decoded RPS result tuple must contain only the Core Rock/Paper/Scissors values 1 through 3');
     }
