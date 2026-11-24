@@ -2,7 +2,22 @@
 
 آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل Run #326 على Commit الكود `7bf4669faa33dddc1e25471335a1fbe0e40a00ad`؛ المرحلة 63 أغلقت اختيار مواد Overdragon مع Power Bond.
 
-## أحدث تحقق كامل — Run #326 (24 نوفمبر 2026 UTC)
+## أحدث تحقق كامل — CI #340 / المرحلة 64 (24 نوفمبر 2026 UTC)
+
+- [CI #340 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45502743072) على Commit الكود `608c7a1a596eab3b5adcc0e0fda5e1ec741f3379`، على فرع `audit/engine-quality-roadmap-20261123`. جميع خطوات Job على Node 24 نجحت: تثبيت نظيف، إعداد OCGCore المثبّت، Unit، Self-check، OCGCore Integration، Fuzz، CPU Benchmark، Production Build، Card Manifest، OCGCore Message Matrix ورفع Artifact.
+- Unit **837/837**؛ Self-check **60 مبارزة** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **103/103**.
+- Regression Time Wizard: ثبت أولاً أن Core يعرض البطاقة في `SELECT_IDLECMD` باستخدام Passcode الصحيح **71625222**، وأن CPU يفعّلها في موقف منخفض القيمة (Time Wizard + Blue-Eyes مقابل Battle Ox). السياسة الجديدة تحفظ التأثير هناك. اختبار OCGCore ثانٍ يثبت أن CPU يستخدمها في موقف تكون فيه قوة خصومه أعلى بوضوح من كلفة المخاطرة. كلا الاختبارين نجحا في Integration.
+- Fuzz: **100/100** مبارزة مكتملة؛ **70,784** field snapshots؛ **2,882,568** projected-card checks؛ **7,141** UID MOVE identity checks؛ **70,684/70,684** Prompt/response؛ صفر UID mismatch وfield-state mismatch وrejected responses وunanswered prompts وfuzz-guard surrender. سجل التقرير **71** snapshot بقيم LP سالبة لأغراض التشخيص، و**9** chain sessions لم يظهر لها `CHAIN_END` بعد فوز نهائي فقط؛ **0** جلسات مفتوحة بعد إنهاء غير نهائي.
+- CPU Benchmark: **50/50** زوجاً صالحاً (100 مبارزة مكتملة، صفر تعادل)؛ Hard **80 فوزاً/20 خسارة**، متوسط القرار **0.3350ms** وp95 **1.1333ms**؛ Normal **20 فوزاً/80 خسارة**، متوسط القرار **0.2899ms** وp95 **1.1306ms**. هذه أرقام Benchmark داخلي للإعدادين الحاليين، ولا تثبت بحثاً أعمق أو تفوقاً خارجياً.
+- Production build نجح. ظهرت تحذيرات Vite غير المانعة حول استيراد `package.json` دون import attributes وحجم بعض chunks الأكبر من 500 kB.
+- Card Manifest: **3,208** معرفاً فريداً، منها **3,201** ذات Passcode؛ **3,183** تطابق CDB دقيق، و16 مطابقة اسم غير محسومة، و9 سجلات بلا CDB متاح؛ **2,537** سكربت Lua مطابقاً مباشرة، و11 Passcode بلا ترجمة عربية. الجرد يوضح أن المطابقة لا تثبت وحدها صحة السلوك أو جلب الصور.
+- OCGCore Message Matrix بقيت **94** نوعاً، منها **17** `review_required`; هذا تصنيف للمراجعة وليس 17 Bug مثبتاً. لا Handler جديد ولا تغيير Parser.
+- Artifact [14971721659](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45502743072/artifacts/14971721659) — **282,147 bytes**.
+- [تقرير المرحلة 64](docs/AUDIT_PHASE64_AR.md) يوثق Regression وقرار السياسة وحدود الاستنتاج وتتابع CI.
+- التغييرات الإنتاجية محصورة في `src/ocgcore/cpuPolicy.ts` و`src/ocgcore/duel.ts`، مع Unit/Integration coverage في `tests/engine/cpuPolicy.test.ts` و`tests/integration/ocgcore.test.ts`. لا تعديل في Core أو Adapter أو Parser أو card scripts/rules.
+- PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ `main` بقي على `dea523b07dc69c222358606f8c5887d98094d956`.
+
+## سجل تحقق سابق — Run #326 / المرحلة 63 (24 نوفمبر 2026 UTC)
 
 - [Run #326 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45492444806) على Commit الكود `7bf4669faa33dddc1e25471335a1fbe0e40a00ad`. جميع خطوات CI على Node 24 نجحت: npm ci، إعداد OCGCore المثبت، Unit، Self-check، OCGCore Integration، Fuzz، CPU Benchmark، Production Build، Card Manifest، OCGCore Message Matrix ورفع Artifact.
 - Unit **836/836**؛ Self-check **60 مبارزة مكتملة** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **101/101**.

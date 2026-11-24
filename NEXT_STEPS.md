@@ -4,7 +4,19 @@
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحديث مثبت — Run #326 / المرحلة 63
+## أحدث تحديث مثبت — CI #340 / المرحلة 64
+
+- Commit الكود `608c7a1a596eab3b5adcc0e0fda5e1ec741f3379`؛ [CI #340 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45502743072).
+- Unit **837/837**؛ Self-check **60/60**؛ OCGCore Integration **103/103**؛ Fuzz **100/100**؛ CPU Benchmark **50/50** زوجاً صالحاً؛ Production build وCard Manifest وMessage Matrix وArtifact upload كلها ناجحة.
+- أُغلقت حالة حفظ المورد مرة واحدة بالدور باستخدام Time Wizard. اختُبر Raw OCGCore prompt بالـPasscode الصحيح **71625222**، وثبت Regression أحمر على CPU قبل السياسة: كان يفعّل التأثير عند وجود Time Wizard + Blue-Eyes في ملعبه مقابل Battle Ox فقط. بعد السياسة، اختبار OCGCore منخفض القيمة يثبت عدم استهلاك التفعيل، واختبار مرتفع القيمة يثبت أن CPU لا يحظر التأثير دائماً بل يفعّله عندما يكون ملعب الخصم أقوى بوضوح.
+- قاعدة القرار تقريبية: يحسب مجموع ATK للوحوش المكشوفة. لأن نتيجة العملة 50/50، فالنموذج يقارن مكسباً متوقعاً قدره نصف ATK الخصم مع خسارة متوقعة قدرها نصف ATK ملعب CPU مضافاً إليها نصف ضرر ATK المتوقع عند الفشل؛ أي إن شرط الاستخدام هو `opposingATK > 1.5 × ownATK`. عند وجود وحوش مقلوبة/معلومات غير مكتملة أو قيم غير صالحة، يحفظ CPU التأثير احتياطياً.
+- السياسة محصورة في Time Wizard؛ وهي ATK proxy وليست حساب Card Advantage أو محرك تقييم كامل. لا تعممها على مؤثرات أخرى. اختبار السيناريو الإيجابي يستخدم مستوى Hard لتجنب ضجيج الاختيار العشوائي في Normal؛ لم تتغير صعوبة CPU الافتراضية.
+- Fuzz: 100/100 مبارزة، 70,784 snapshots، 2,882,568 projected-card checks، 7,141 UID MOVE checks؛ صفر mismatches أو rejected/unanswered responses. توجد 71 لقطة LP سالبة تشخيصية، و9 جلسات chain لم يظهر لها CHAIN_END بعد WIN نهائي فقط، وصفر بعد إنهاء غير نهائي.
+- Benchmark: Hard 80/20 وNormal 20/80 عبر 50 زوجاً؛ متوسط القرار 0.3350ms/0.2899ms وp95 1.1333ms/1.1306ms على الترتيب. المقارنة داخلية ولا تثبت عمق بحث أعمق.
+- Manifest **3,208**؛ Matrix **94/17**؛ Artifact [14971721659](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45502743072/artifacts/14971721659)، 282,147 bytes.
+- التفاصيل وحدود الاستنتاج في [تقرير المرحلة 64](docs/AUDIT_PHASE64_AR.md). PR #2 يظل Draft وغير مدمج؛ `main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
+
+## سجل سابق — Run #326 / المرحلة 63
 
 - Commit الكود: `7bf4669faa33dddc1e25471335a1fbe0e40a00ad`؛ [CI #326 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45492444806).
 - Unit **836/836**؛ Self-check **60/60**؛ OCGCore Integration **101/101**؛ Fuzz **100/100**؛ CPU benchmark **50/50** زوجاً صالحاً؛ Production build وCard Manifest وMessage Matrix ورفع Artifact كلها ناجحة.
@@ -15,15 +27,33 @@
 - Manifest **3,208** بطاقة؛ Matrix **94/17** (17 مراجعة تصنيف وليست 17 Bug). Artifact [14966207975](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45492444806/artifacts/14966207975)، 282,207 bytes.
 - التفاصيل والأرقام وحدود الاستنتاج في [تقرير المرحلة 63](docs/AUDIT_PHASE63_AR.md). PR #2 لا يزال Draft وغير مدمج؛ `main` ما زال على `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## الخطوة التالية حسب الخطة المحدّثة
+## الخطوة التالية بعد المرحلة 64 — تدقيق Mixed Mandatory/Optional Triggers
 
-- الحالة Deck-specific التالية: **قرار حفظ مورد يُستخدم مرة واحدة في الدور**، لا إعادة اختبار Fusion target أو Overdragon material choice.
-- قبل اختيار البطاقة: افحص Deck/Prompt الفعلي ونص البطاقة وعدد الاستخدامات أو حالة الدور التي يحفظها Core، وتأكد من الخيارات القانونية والموارد المنافسة. لا تفترض أن المورد يجب حفظه دائماً؛ اربط القرار بقيمة حالية ملموسة.
-- اكتب Regression قابلاً للتكرار أولاً، وأثبت بالـPrompt/Response أن السلوك الحالي يهدر المورد أو يستهلكه في توقيت منخفض القيمة. لا تغيّر السياسة قبل رؤية الاختبار الأحمر.
-- بعد ذلك فقط أضف سياسة Deck-specific ضيقة، واختبر حالات: وجود فرصة أفضل لاحقاً، عدم وجود فرصة بديلة، وعدم قانونية/نفاد المورد. لا تؤثر في قرارات Decks أخرى.
-- استمر في مراقبة Matrix: **94/17** ثابتة؛ 17 تصنيف مراجعة وليست 17 Bug. لا تضف Adapter handlers إلا إذا أثبت Core Writer وParser وRuntime أن معالجة الحالة أو العرض مطلوبة فعلاً.
-- حافظ على أن Hard وNormal يستخدمان نفس طبقة heuristic من خطوة واحدة حالياً؛ لا تصف Hard بأنه بحث أعمق. Benchmark الحالي داخلي بين Decks/سياسات المشروع، وليس مقارنة خارجية.
-- لا تبدأ APK/Offline النهائي ولا تعلن Android performance قبل قياس جهاز فعلي ومراجعة التراخيص/حجم الموارد. لا تدمج PR #2 إلى `main`.
+الهدف هو التحقق من اكتمال الأدلة القائمة، لا إضافة نسخ أخرى من الاختبارات نفسها.
+
+### ما تغطيه الاختبارات الحالية بالفعل
+
+- `tests/integration/ocgcore-runtime-gaps.test.ts`: اختبار ترتيب Trigger groups الأربع في الحالتين؛ عندما يكون P0 صاحب الدور، وعندما يكون P1 صاحب الدور. الاختباران ينشئان اثنين Mandatory واثنين Optional لكل متحكم ويثبتان ترتيب Turn Player Mandatory ثم Opponent Mandatory ثم Turn Player Optional ثم Opponent Optional.
+- الاختبار `multiple mandatory triggers from both controllers retain SEGOC ordering before a Quick Effect negates the opponent link` يضيف أكثر من Mandatory Trigger لكل متحكم ثم Quick Effect.
+- الاختبار `SEGOC optional Triggers from both controllers precede a Quick Effect negating the opponent optional Trigger` يثبت Mandatory من جهة، وOptional من الجهتين، ثم Quick Effect يرد على Optional link.
+- الاختبار `two cross-controller Quick Effects with separate LP costs follow mixed SEGOC optional Triggers` يثبت Quick Effectين متقاطعين بكلفتي LP منفصلتين بعد Mandatory/Optional groups.
+- الاختباران `nine simultaneous Trigger links ...` يثبتان تسعة روابط عبر المجموعات الأربع ثم Quick Effect، مع انعكاس أولوية المقاعد عندما يكون P1 صاحب الدور.
+- الأدلة السابقة موثقة في `docs/OCG_MESSAGE_AUDIT_AR.md`، خصوصاً أقسام Run 45446276622 وRun 45451988071 وCI #239/#265/#283. كما أعاد CI #340 تشغيل جميع Integration بنجاح (**103/103**).
+
+### حدود التغطية التي يجب إبقاؤها واضحة
+
+- اختبارات SEGOC الموسعة تستخدم Lua fixtures مع Passcodes بطاقات معروفة؛ هذا يثبت ترتيب Core ورسائل Prompt/Response والسلسلة على OCGCore/WASM المثبت، لكنه لا يثبت أن النصوص الأصلية/السكربتات الإنتاجية لكل بطاقة بعينها تمر بالحالة ذاتها.
+- لا تعتبر 17 نوع رسالة في Matrix أخطاء. لا تضف Adapter Handler ما لم يظهر Writer فعلي في Core المثبت، وParser payload، ورسالة Runtime تتطلب سلوكاً أو عرضاً.
+- لا تكرر اختبارات ترتيب المجموعات الأربع أو عكس P0/P1 أو Quick Effect بعد Optional Triggers أو تسعة روابط؛ هذه حالات مثبتة بالفعل.
+
+### المهمة التالية
+
+1. قم بمراجعة cross-reference بين هذه الاختبارات وملف `OCG_MESSAGE_AUDIT_AR.md`، وسجّل لكل حالة: مصدر Trigger (Core/Script)، نوعه Mandatory/Optional، المتحكم، صاحب الدور، ترتيب Prompt، ترتيب CHAINING/CHAINED، ترتيب الحل، وأي CHAIN_NEGATED/CHAIN_DISABLED.
+2. افصل أدلة Lua fixture عن أدلة البطاقة ذات السكربت الأصلي المثبت. ابحث عن حالة فعلية بالسكربت الأصلي تمزج Mandatory وOptional من المتحكمين دون إعادة بناء السيناريوهات الاصطناعية نفسها.
+3. إذا لم يظهر نقص في ترتيب SEGOC نفسه، لا تضف اختباراً مكرراً؛ اختر فجوة جديدة في تفاعل Trigger الأصلي مع نافذة Quick Effect أو توقيت Trigger/بقاء DELAY، مع إثبات Raw Prompt/Response قبل تغيير أي Handler أو سياسة.
+4. واصل تدقيق الـ17 `review_required` بتتبع كل نوع رسالة إلى Writer في Core المثبت ثم Parser ثم Adapter/Runtime. صنّف كل واحد إلى Runtime message يحتاج معالجة/اختبار، أو Marker، أو حالة API/غير مدعومة، أو نوع لا يوجد له Writer. لا تعتبر العدد Bugs.
+5. لا تدمج PR #2 إلى `main`، ولا تغيّر Core/Adapter إلا بعد إثبات فجوة فعلية وخطة صريحة.
+
 
 ## ما أُغلق قبل المتابعة
 - `SORT_CHAIN` مثبتة كرسالة Runtime من OCGCore/WASM.
