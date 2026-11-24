@@ -369,3 +369,49 @@ CI #193 فشل في اختبارين بسبب assertions:
 للرسالة Writer آخر في processor.cpp:2031 عند اختيار هدف الهجوم، حيث يرسل موقع المهاجم قبل Prompt اختيار هدف من اللاعب المدافع. هذا المسار لم يُختبر بعد؛ لذلك لا نصنف كل استخدامات CARD_SELECTED مكتملة. كذلك لا نضيف Adapter state handler لمجرد وجود Marker؛ نحتاج أولاً تحديد أثر العرض المطلوب.
 
 **الحكم:** فحص Payload والخصوصية لمسار Lua Duel.HintSelection مثبت في Runtime تحت CI #203. يبقى مسار Processor/Patrician واختيار هدف الهجوم مفتوحاً، وكذلك PLAYER_HINT وRANDOM_SELECTED وMATCH_KILL.
+
+
+---
+
+## متابعة المرحلة 61 — RANDOM_SELECTED من Group.RandomSelect في Runtime
+
+**Commit الاختبار:** 54353a6f8f5ef7670666cb357fd867dfe60c7d26  
+**CI #209:** [45392483785 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45392483785)  
+**Artifact:** [14918938144](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45392483785/artifacts/14918938144) — 282,111 bytes.
+
+### بوابات CI #209
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 80/80 |
+| Fuzz | 100/100 مبارزة مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| Field state mismatches | 0 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| Fuzz Guard surrender | 0 |
+| CPU benchmark | Hard 80 wins / Normal 20 wins |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+### السيناريو المثبت
+
+Fixture Lua على Battle Ox يستدعي Group.RandomSelect على مجموعة تحتوي بطاقتي Spell/Trap مقلوبتين لدى الخصم، ويطلب اختياراً عشوائياً واحداً مع recipient=1.
+
+يثبت الاختبار:
+1. Core الحقيقي يصدر RANDOM_SELECTED مرة واحدة.
+2. حقل player يساوي 1، كما أُرسل إلى Group.RandomSelect.
+3. payload يحتوي موقعاً واحداً من SZONE، sequence إما 0 أو 1، مع position=FACEDOWN_DEFENSE.
+4. payload لا يحتوي code/Passcode؛ هوية البطاقة المقلوبة لا تظهر في الرسالة.
+5. الرسالة تقع أثناء حل رابط السلسلة، بعد CHAINED وقبل CHAIN_SOLVED، ولا يرفض Core أي رد.
+
+### حدود الإثبات
+
+اختبار Runtime يثبت recipient field وبيانات الموقع، لكنه لا يثبت أن واجهة المنتج الحالية تخفي الرسالة عن اللاعب غير المستهدف؛ لا يوجد Adapter handler جديد لهذه الرسالة. إذا أُضيف عرض UI لاحقاً، يجب أن يقيّد الرؤية وفق player ولا يحول مواقع البطاقات المخفية إلى أسماء/Passcodes.
+
+**الحكم:** Payload وrecipient semantics لـRANDOM_SELECTED مثبتان على Core/WASM الحقيقي في CI #209. ما زال PLAYER_HINT وMATCH_KILL ومسار Processor الثاني لـCARD_SELECTED مفتوحاً.
