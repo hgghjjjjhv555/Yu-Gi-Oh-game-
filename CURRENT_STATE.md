@@ -1,5 +1,7 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
+آخر تحديث: 2026-11-24 — Run 45446276622 ناجح على HEAD 2f9a62f9620988b68fd05dfc787365d9e7a039c9؛ توثيق الحالة في هذا التحديث.
+
 ## أحدث تحقق كامل — Run 45446276622 (24 نوفمبر 2026)
 
 - [Run 45446276622 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45446276622) على HEAD 2f9a62f9620988b68fd05dfc787365d9e7a039c9؛ جميع خطوات Job الجودة نجحت على Node 24، بما فيها npm ci وتهيئة بيانات OCGCore المثبتة.
@@ -13,8 +15,6 @@
 - كلا الاختبارين يستخدم Lua fixtures لاختبار سلوك Core/Parser/Adapter الفعلي، ولا يدعي تمثيل النص المطبوع للبطاقات المعدلة. الـCommit الأخير Test-only: غيّر tests/integration/ocgcore-runtime-gaps.test.ts فقط (+271 سطراً)، دون تغيير Core أو Adapter أو قواعد اللعبة.
 - تحذيرات البناء بقيت غير مانعة: JSON import في Vite بلا import attributes، وتحذير chunks أكبر من 500 kB. لم تفشل أي بوابة.
 - PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ main لم يتغير.
-
-آخر تحديث: 2026-11-24 — Run 45446276622 ناجح على HEAD 2f9a62f9620988b68fd05dfc787365d9e7a039c9؛ توثيق الحالة في هذا التحديث.
 
 ## سجل تحقق سابق — CI #288
 

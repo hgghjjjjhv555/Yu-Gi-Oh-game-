@@ -4,7 +4,6 @@
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## ما أُغلق قبل المتابعة
 ## أحدث تحديث مثبت — Run 45446276622
 
 - HEAD: 2f9a62f9620988b68fd05dfc787365d9e7a039c9؛ PR #2 ما زال Draft وغير مدمج.
@@ -19,6 +18,7 @@
 - يستمر تدقيق Matrix بالتوازي: 94 نوعاً و17 review_required فقط. لكل نوع، ابدأ من تصنيفه ودليله الموجود في docs/OCG_MESSAGE_AUDIT_AR.md، ثم تحقق من Writer/Core المثبت وParser وAdapter وRuntime، وصنّفه دون handlers تخمينية. review_required ليس Bug.
 - أي نقص لا يغير الكود إلا بعد إثباته واختبار السيناريو الفعلي؛ أبقِ Assertions والاختبارات السابقة.
 
+## ما أُغلق قبل المتابعة
 - `SORT_CHAIN` مثبتة كرسالة Runtime من OCGCore/WASM.
 - سلسلة Quick Effects متعددة الروابط تجمع تكاليف Discard وLP وإبطال تفعيلين.
 - ترتيب Mandatory/Optional Trigger Effects مثبت عبر الطرفين بثمانية Triggers في CI #223؛ Quick Effect ضد Optional Trigger في CI #265، وتتابع Quick Effectين عابرين للمتحكمين بكلفتين مستقلتين بعد mixed SEGOC في CI #283.
