@@ -1068,7 +1068,7 @@ export class OcgDuel {
 
   /** Continue an Overdragon material prompt only when the next Core-offered card adds an attack safely. */
   private cpuOverdragonMaterialResponse(message: OcgMessage, side: Side): OcgResponse | undefined {
-    if (message.type !== M.SELECT_UNSELECT_CARD || !message.can_finish || !message.select_cards.length
+    if (message.type !== M.SELECT_UNSELECT_CARD || !message.can_finish
       || this.cpuEffect?.name !== 'Power Bond') return;
     const implicitTarget = this.cpuFusionMaterialTarget === undefined
       ? this.players[side].extra.filter(card => card.def.mtype === 'fusion' && card.def.race === 'Machine').length === 1
@@ -1077,12 +1077,13 @@ export class OcgDuel {
       : this.cpuFusionMaterialTarget;
     if (implicitTarget?.name !== 'Chimeratech Overdragon') return;
     const opposingMonsters = this.players[opp(side)].m.filter((card): card is Card => card !== null).length;
-    if (!shouldAddOverdragonMaterial(
+    const addMaterial = shouldAddOverdragonMaterial(
       message.unselect_cards.length, message.select_cards.length, opposingMonsters,
       this.players[side].lp, true,
-    )) return;
-    // OCGCore supplied this still-legal candidate. Never synthesize or rewrite a material index.
-    return { type: R.SELECT_UNSELECT_CARD, index: 0 };
+    );
+    // A safe additional attack uses the first still-legal Core candidate. Otherwise explicitly confirm:
+    // the generic Normal CPU choice adds enough noise to accidentally remove an already-selected material.
+    return { type: R.SELECT_UNSELECT_CARD, index: addMaterial ? 0 : null };
   }
 
   private cpuTargets(message: Extract<OcgMessage, { type: M.SELECT_CARD }>, side: Side, hint: bigint | undefined,
