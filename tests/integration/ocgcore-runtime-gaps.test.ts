@@ -658,6 +658,13 @@ test('equip/target UIDs stay synchronized through activation and destruction aft
     wire.push(OcgMessageType[message.type] ?? String(message.type));
     return originalUpdate(message);
   };
+  const originalSync = internal.sync.bind(duel);
+  internal.sync = () => {
+    originalSync();
+    if (!internal.session) return;
+    finalRemovedRows = internal.session.cards(0, OcgLocation.REMOVED);
+    finalMonsterRows = internal.session.cards(0, OcgLocation.MZONE);
+  };
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
   try {
@@ -4930,6 +4937,8 @@ test('a targeted monster that is banished face-down and returns before an earlie
   let snapshotsAtBanish = 0;
   let uidChecksAtBanish = 0;
   let coreRemovedRow: any;
+  let finalRemovedRows: any[] = [];
+  let finalMonsterRows: any[] = [];
   const projectedMoves: { from: number; to: number; uid: number }[] = [];
   const events: any[] = [];
   const rejected: string[] = [];
@@ -5068,8 +5077,10 @@ test('a targeted monster that is banished face-down and returns before an earlie
     assert.ok(finalBattleOx, 'Battle Ox must return to the owner MZONE');
     assert.equal(finalBattleOx.uid, battleOxUid, 'the same physical UID must survive both zone transitions');
     assert.equal(finalBattleOx.faceUp, true, 'the Special Summoned monster must return face-up');
-    assert.equal((duel as any).session.cards(0, OcgLocation.REMOVED).length, 0,
-      'the Core REMOVED zone must no longer contain the returned target');
+    assert.equal(finalRemovedRows.length, 0,
+      'the last live Core REMOVED snapshot must no longer contain the returned target');
+    assert.ok(finalMonsterRows.some((row: any) => row?.code === battleOxCode),
+      'the last live Core MZONE snapshot must contain the returned Battle Ox');
     assert.ok(audit.snapshots > snapshotsAtBanish,
       'a further authoritative projection snapshot must reconcile the return and chain resolution');
     assert.ok(audit.uidMoveChecks >= uidChecksAtBanish + 1,
