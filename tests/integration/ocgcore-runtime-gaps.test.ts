@@ -3912,7 +3912,7 @@ test('MATCH_KILL is emitted for a lethal direct attack by a match-kill monster',
 });
 
 
-test('SEGOC optional Triggers from both controllers precede a Quick Effect negating the opponent optional Trigger', { timeout: 20000 }, async () => {
+test('two cross-controller Quick Effects with separate LP costs follow mixed SEGOC optional Triggers', { timeout: 20000 }, async () => {
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
   const darkHole = id('Dark Hole');
@@ -3945,6 +3945,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
 
   const mysticTomatoCode = triggerCodes.get('Mystic Tomato')!;
   const battleOxCode = codeFor(id('Battle Ox'));
+  const kuribohCode = codeFor(id('Kuriboh'));
   bundle.scripts['c' + battleOxCode + '.lua'] = [
     'local s,id=GetID()',
     'function s.initial_effect(c)',
@@ -3974,6 +3975,35 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
     'end',
   ].join('\n');
 
+  bundle.scripts['c' + kuribohCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local ind=Effect.CreateEffect(c)',
+    '  ind:SetType(EFFECT_TYPE_SINGLE)',
+    '  ind:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)',
+    '  ind:SetValue(1)',
+    '  c:RegisterEffect(ind)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_QUICK_O)',
+    '  e:SetCode(EVENT_CHAINING)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetCondition(s.condition)',
+    '  e:SetCost(s.cost)',
+    '  e:SetOperation(s.activate)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.condition(e,tp,eg,ep,ev,re,r,rp)',
+    '  return re:IsMonsterEffect() and re:GetHandler():IsCode(' + battleOxCode + ') and Duel.IsChainNegatable(ev)',
+    'end',
+    'function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)',
+    '  if chk==0 then return Duel.CheckLPCost(tp,300) end',
+    '  Duel.PayLPCost(tp,300)',
+    'end',
+    'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
+    '  Duel.NegateActivation(ev)',
+    'end',
+  ].join('\n');
+
   const preferred = new Map<string, string[]>([
     ['0:true', ['Sangan']],
     ['1:false', ['UFO Turtle']],
@@ -3993,6 +4023,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
   const playerTurns = [0, 0];
   let darkHoleActivated = false;
   let quickEffectActivated = false;
+  let counterQuickEffectActivated = false;
   let retries = 0;
   let iterations = 0;
   const core = await createCore({ sync: true });
@@ -4001,7 +4032,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
     [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
     [BigInt('20261124'), 479n, 487n, 491n], {
       hand: [], opponentHand: [darkHole],
-      monsters: ['Sangan', 'Witch of the Black Forest', 'Mystic Tomato'].map(id),
+      monsters: ['Sangan', 'Witch of the Black Forest', 'Mystic Tomato', 'Kuriboh'].map(id),
       opponentMonsters: ['UFO Turtle', 'Battle Ox'].map(id),
       traps: [], extra: [], codeFor,
     });
@@ -4025,7 +4056,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
       }
       if (next.ended) break;
       const chainEnds = messages.filter(message => message.type === OcgMessageType.CHAIN_END).length;
-      if (darkHoleActivated && quickEffectActivated && chainEnds >= 2) break;
+      if (darkHoleActivated && quickEffectActivated && counterQuickEffectActivated && chainEnds >= 2) break;
 
       const prompt = next.prompt;
       if (!prompt) continue;
@@ -4072,12 +4103,18 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
             selected = pass.label;
           }
         } else {
+          const kuribohIndex = prompt.selects.findIndex((select: any) => select.code === kuribohCode);
           const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
-          if (quickIndex >= 0 && !quickEffectActivated) {
+          if (kuribohIndex >= 0 && !counterQuickEffectActivated) {
+            assert.equal(prompt.player, 0, 'Kuriboh counter Quick Effect must be offered to player 0');
+            response = { type: OcgResponseType.SELECT_CHAIN, index: kuribohIndex };
+            counterQuickEffectActivated = true;
+            selected = 'Kuriboh negates Battle Ox Quick Effect';
+          } else if (quickIndex >= 0 && !quickEffectActivated) {
             assert.equal(prompt.player, 1, 'Battle Ox Quick Effect must be offered to player 1');
             response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
             quickEffectActivated = true;
-            selected = 'Battle Ox negates Mystic Tomato optional Trigger';
+            selected = 'Battle Ox answers Mystic Tomato optional Trigger';
           } else {
             const pass = mapped.choices.find(choice => choice.label === 'Pass');
             assert.ok(pass && !prompt.forced, 'unrelated chain windows must be optional; player='
@@ -4116,15 +4153,15 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
     const names = chaining.map(message => nameForCode(message.code));
     const hintFor = (name: string) => resolvedHints.includes(hintByCode.get(triggerCodes.get(name)!)!);
 
-    assert.ok(darkHoleActivated && quickEffectActivated && chainEnds.length === 2,
-      'Dark Hole, mixed SEGOC Trigger chain and Quick Effect response must finish; prompts=' + JSON.stringify(prompts)
+    assert.ok(darkHoleActivated && quickEffectActivated && counterQuickEffectActivated && chainEnds.length === 2,
+      'Dark Hole, mixed SEGOC Trigger chain and both cross-controller Quick Effects must finish; prompts=' + JSON.stringify(prompts)
         + '; iterations=' + iterations + '; links=' + names.join(' -> '));
     assert.equal(retries, 0, 'Core must accept every response without retrying a prompt');
     assert.deepEqual(names, [
-      'Dark Hole', 'Sangan', 'Witch of the Black Forest', 'UFO Turtle', 'Mystic Tomato', 'Battle Ox',
-    ], 'mandatory opponent Triggers must precede turn-player optional and opponent optional Triggers, then Battle Ox responds');
-    assert.deepEqual(chaining.map(message => message.triggering_controller), [1, 0, 0, 1, 0, 1],
-      'each mandatory, optional and Quick Effect link must retain its controller');
+      'Dark Hole', 'Sangan', 'Witch of the Black Forest', 'UFO Turtle', 'Mystic Tomato', 'Battle Ox', 'Kuriboh',
+    ], 'mandatory Triggers precede both optional groups, then both controllers add counter-Quick-Effect links');
+    assert.deepEqual(chaining.map(message => message.triggering_controller), [1, 0, 0, 1, 0, 1, 0],
+      'each mandatory, optional and counter-Quick-Effect link must retain its controller');
     assert.deepEqual(triggerPromptOrder.map(prompt => prompt.player + ':' + String(prompt.forced)),
       ['0:true', '1:false', '0:false'],
       'Core must order opponent mandatory Triggers, turn-player optional Triggers, then opponent optional Triggers');
@@ -4132,17 +4169,19 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
       'the test must explicitly choose each Trigger in the expected SEGOC group');
     assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
       'CHAINED markers must match all accepted chain links');
-    assert.deepEqual(solved.map(message => message.chain_size), [1, 5, 4, 3, 2, 1],
-      'Dark Hole resolves in its own chain; then Battle Ox resolves before the negated optional Trigger');
-    assert.deepEqual(negated.map(message => message.chain_size), [4],
-      'Battle Ox must negate Mystic Tomato optional Trigger link 4 only');
+    assert.deepEqual(solved.map(message => message.chain_size), [1, 6, 5, 4, 3, 2, 1],
+      'Dark Hole resolves separately; the counter-Quick-Effect resolves first in the six-link Trigger chain');
+    assert.deepEqual(negated.map(message => message.chain_size), [5],
+      'Kuriboh must negate Battle Ox link 5; the negated Battle Ox cannot negate Mystic Tomato link 4');
     assert.deepEqual(costs.map(message => ({ player: message.player, amount: message.amount })), [
       { player: 1, amount: 500 },
-    ], 'Battle Ox must pay its 500 LP cost exactly once');
+      { player: 0, amount: 300 },
+    ], 'Battle Ox and Kuriboh must each pay their own LP cost once, in activation order');
     assert.equal(hintFor('Sangan'), true, 'the mandatory Sangan Trigger must resolve');
     assert.equal(hintFor('Witch of the Black Forest'), true, 'the mandatory Witch Trigger must resolve');
     assert.equal(hintFor('UFO Turtle'), true, 'the turn-player optional UFO Turtle Trigger must resolve');
-    assert.equal(hintFor('Mystic Tomato'), false, 'the negated opponent optional Trigger must not resolve');
+    assert.equal(hintFor('Mystic Tomato'), true,
+      'Mystic Tomato must resolve because Kuriboh negates Battle Ox before its negation can apply');
     assert.ok(p0Grave.some(card => card?.code === triggerCodes.get('Sangan')), 'Sangan must remain in player 0 Graveyard');
     assert.ok(p0Grave.some(card => card?.code === triggerCodes.get('Witch of the Black Forest')), 'Witch must remain in player 0 Graveyard');
     assert.ok(p0Grave.some(card => card?.code === triggerCodes.get('Mystic Tomato')), 'Mystic Tomato must remain in player 0 Graveyard');
@@ -4158,12 +4197,13 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
       }
       assert.ok(snapshot.p1Mzone.includes(battleOxCode),
         'Battle Ox must remain in player 1 MZONE at transition ' + index);
+      assert.ok(snapshot.p0Mzone.includes(kuribohCode),
+        'Kuriboh must remain in player 0 MZONE at transition ' + index);
     }
   } finally {
     session.close();
   }
 });
-
 
 test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers survive and hidden opponent hand cards stay private', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
