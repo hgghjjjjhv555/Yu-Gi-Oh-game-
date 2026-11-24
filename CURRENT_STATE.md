@@ -1,17 +1,43 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24
+آخر تحديث: 2026-11-24 — CI #283 على Commit `c85cb070b57e71a1f7fb97d4847ba1fab60a4058`.
+
+## أحدث تحقق كامل — CI #283
+
+- [Run 45432581539 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45432581539) على Commit `c85cb070b57e71a1f7fb97d4847ba1fab60a4058`.
+- Unit **834/834**؛ Self-check **60/60**؛ OCGCore Integration **94/94**؛ Fuzz **100/100** مبارزة مكتملة؛ CPU benchmark **50/50** زوجاً صالحاً.
+- Fuzz: **70,729** Field snapshots؛ **2,867,898** مقارنة بطاقة/موضع؛ **7,112** فحص UID عبر MOVE واضح، **0** اختلاف UID و**0** اختلاف Projection.
+- Prompts/responses: **70,629/70,629**؛ **0** رد مرفوض و**0** Prompt بلا إجابة.
+- Production build وCard Manifest وMessage Matrix نجحت؛ manifest **3,208** بطاقة، والمصفوفة **94** نوعاً / **17** `review_required`.
+- Artifact: [14940655167](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45432581539/artifacts/14940655167) — **282,128 bytes**.
+- الاختباران مستقلان ومحفوظان: سيناريو CI #265 الأصلي الذي يبطل Mystic Tomato، واختبار Quick Effectين متقاطعين بعد Mandatory/Optional SEGOC. الأخير يثبت سبعة روابط، وكلفتي 500 ثم 300 LP، وإبطال Battle Ox link 5 بواسطة Kuriboh مع استمرار حل Mystic Tomato.
+- لا يتضمن Commit `c85cb07` تغيير Core أو Adapter؛ أضاف تغطية Runtime عبر Lua fixtures. لا تنسب الآثار المختبرة إلى نصوص البطاقات المطبوعة.
+- CI #281 على Commit `750b5cb` أثبت رسالتي `AI_NAME` و`SHOW_HINT` من Lua Debug مع payload نصي مطابق وترتيب صحيح؛ لم يصدر Adapter أحداث UI لهما، فلا حاجة إلى handler للواجهة العادية.
+- PR #2 ما زال Draft ومفتوحاً وغير مدمج. `main` بقي على `dea523b07dc69c222358606f8c5887d98094d956`.
+
 
 ## المستودع والفرع
 - المستودع: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-
 - فرع العمل: `audit/engine-quality-roadmap-20261123`
-- آخر Commit كود اجتاز CI الكامل: `f266d99844c8da565c13c8d12a47b502fafc9801` عبر CI #277.
-- CI #259 يثبت Quick Effect ثانياً من المتحكم المقابل بكلفة مستقلة؛ CI #265 يثبت Quick Effect ضد Optional Trigger؛ CI #277 يثبت `MISSED_EFFECT` من Core مع حفظ Trigger المؤجل وحارس خصوصية اليد.
-- Commit `f266d99` يضيف اختبار Runtime لـ`MISSED_EFFECT` فقط؛ لا يتضمن تغييراً في Core أو Adapter. تحديثات التوثيق الحالية تسجل نتيجة CI #277.
+- آخر Commit كود اجتاز CI الكامل: `c85cb070b57e71a1f7fb97d4847ba1fab60a4058` عبر CI #283.
+- CI #259 يثبت Quick Effect ثانياً عابراً للمتحكمين؛ CI #265 يثبت Quick Effect ضد Optional Trigger؛ CI #283 يجمع Optional SEGOC مع Quick Effectين متقاطعين بكلفتين مستقلتين؛ CI #277 يثبت `MISSED_EFFECT` وحارس خصوصية اليد؛ CI #281 يثبت `AI_NAME/SHOW_HINT`.
+- Commit `c85cb07` يضيف اختبار Runtime مستقلاً لرد Quick Effect ثانٍ بعد Optional Triggers، مع إبقاء اختبار CI #265 الأصلي؛ لا تغيير Core أو Adapter. CI #281 أضاف قبل ذلك اختباراً لـ`AI_NAME/SHOW_HINT`.
 - PR #2 مفتوح بوضع Draft وغير مدمج إلى `main`.
 - لم تُجرَ أي تغييرات على `main` ولم يُدمج PR.
 
-## آخر تحقق كامل للكود — CI #277
+## Runtime evidence — Optional SEGOC مع Quick Effectين متقاطعين — CI #283
+
+- Commit: `c85cb070b57e71a1f7fb97d4847ba1fab60a4058`.
+- بعد سلسلة Dark Hole المستقلة، يرتب Core Mandatory Sangan/Witch ثم Optional UFO Turtle/Mystic Tomato؛ بعدها Battle Ox لدى P1 يفعّل Quick Effect بكلفة 500 LP، ويرد Kuriboh لدى P0 بكلفة 300 LP وينفي تفعيل Battle Ox.
+- ترتيب الروابط: `Dark Hole → Sangan → Witch → UFO Turtle → Mystic Tomato → Battle Ox → Kuriboh`; المتحكمون `[1,0,0,1,0,1,0]`.
+- `CHAIN_SOLVED=[1,6,5,4,3,2,1]`; `CHAIN_NEGATED=[5]`. Mystic Tomato يحل لأن Kuriboh ألغى Battle Ox قبل أن ينفذ إبطاله؛ الكلفتان تظهران بالترتيب P1=500 ثم P0=300.
+- Snapshots عند كل `session.advance()` تحفظ وجود كل Trigger card مرة واحدة في MZONE أو Graveyard، وبقاء Battle Ox وKuriboh على الملعب.
+- الاختبار الجديد مستقل عن اختبار CI #265 الأصلي، وكلاهما ناجح في Integration **94/94**. يستخدم Lua fixtures لاختبار Core chain/priority/cost/negation؛ لا يدعي أن هذه تأثيرات البطاقات المطبوعة.
+- CI #283: Unit 834/834؛ Self-check 60/60؛ Integration 94/94؛ Fuzz 100/100؛ CPU 50/50؛ build وmanifest وmatrix ناجحة؛ manifest 3,208 وmatrix 94/17.
+- Fuzz: 70,729 snapshots، 2,867,898 card/position comparisons، 7,112 UID MOVE checks، صفر UID/field mismatch، 70,629 prompts/responses، صفر unanswered/rejected.
+- Artifact [14940655167](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45432581539/artifacts/14940655167) — 282,128 bytes.
+
+## التحقق السابق للكود — CI #277 (سجل تاريخي)
 - [Run 45425389761 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761).
 - Commit المختبر: `f266d99844c8da565c13c8d12a47b502fafc9801` (اختبار `MISSED_EFFECT` مع Trigger مؤجل وخصوصية يد الخصم).
 - CI #277: Unit 834/834؛ Self-check 60/60؛ OCGCore Integration **92/92**؛ Fuzz 100/100؛ Production build وManifest وMatrix نجحت.

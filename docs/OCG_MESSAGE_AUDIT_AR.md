@@ -1,18 +1,13 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #277 (2026-11-24)
+## الحالة الأحدث — Matrix CI #283 (2026-11-24)
 
-- CI: [45425389761 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761) على Commit `f266d99844c8da565c13c8d12a47b502fafc9801`.
-- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **92/92**، Fuzz: **100/100**، Production build: نجاح.
-- Fuzz: 70,729 Snapshot، 2,867,898 مقارنة بطاقة/موضع، 7,112 فحص UID و0 اختلاف، 70,629 Prompt/رد، 0 رفض، و0 Prompt بلا إجابة.
-- Benchmark: 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 تعادل؛ متوسط القرار 0.3209ms/0.2769ms على التوالي (p50: 0.0199/0.0192ms؛ p95: 1.1112/1.1106ms؛ p99: 1.1447/1.1422ms).
-- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #277: [14935003830](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761/artifacts/14935003830) — 282,088 bytes.
-- انخفض العدد من 20 في CI #180 لأن Adapter أصبح يعالج صراحة علامات نجاح Summon الثلاث: `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED`.
-- قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
-- العدد 17 هو `review_required` في فحص ساكن يقيس وجود مراجع Adapter، وليس 17 Bug مثبتاً.
-- Artifact الأقدم CI #190: [14916276923](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45386219976/artifacts/14916276923)؛ Artifact الأحدث CI #195 موضح أعلاه.
-- `MISSED_EFFECT` من قائمة العشرين التاريخية اجتازت Runtime في CI #277؛ لا تدخل ضمن قائمة الـ17 الحالية.
-- الأرقام التاريخية 23 و21 في السجل أدناه تخص مرحلة 51 ومقاييسها القديمة؛ لا تُخلط مع 20 في CI #180 أو 17 في CI #190.
+- CI: [45432581539 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45432581539) على Commit `c85cb070b57e71a1f7fb97d4847ba1fab60a4058`.
+- Unit **834/834**؛ Self-check **60/60**؛ OCGCore Integration **94/94**؛ Fuzz **100/100**؛ CPU **50/50**؛ Production build: نجاح.
+- Fuzz: 70,729 Snapshot، 2,867,898 مقارنة بطاقة/موضع، 7,112 UID MOVE checks و0 mismatch، 70,629 Prompt/response، 0 rejected و0 unanswered.
+- المصفوفة المولدة: **94** نوع رسالة، **17** `review_required`. Artifact #283: [14940655167](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45432581539/artifacts/14940655167) — 282,128 bytes.
+- بقي العدد 17؛ CI #281 أثبت `AI_NAME/SHOW_HINT` من Lua Debug من دون إضافة Adapter UI events، وCI #283 وسّع اختبارات السلاسل دون تغيير عدد مراجع Adapter الساكنة.
+- قائمة الـ17 الحالية كما هي أدناه. `review_required` ليس عدد Bugs مثبتة.
 
 ## تدقيق مصدر Core للأنواع التي كانت ضمن 20 في CI #180
 
@@ -22,7 +17,7 @@
 
 | الرسالة | موضع المصدر / الدليل | التصنيف الحالي |
 |---|---|---|
-| `AI_NAME` | [libdebug.cpp:212](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libdebug.cpp#L212) — Lua `SetAIName` | Writer موجود؛ رسالة Debug/تعريف اسم، لا دليل بعد على حاجة UI المبارزة |
+| `AI_NAME` | [libdebug.cpp:212](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libdebug.cpp#L212) — Lua `SetAIName` | Writer يحد النص إلى 100 byte؛ CI #281 يثبت Runtime payload الحرفي والترتيب. Debug-only؛ Adapter لا يصدر UI event ولا يلزم state handler |
 | `CARD_SELECTED` | [libduel.cpp:3073](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libduel.cpp#L3073)، [processor.cpp:2031](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L2031) | مساران مثبتان Runtime: CI #203 لـLua `Duel.HintSelection` وCI #237 لمسار Attack Processor/Patrician؛ كلاهما يرسل count + locations من دون Passcodes. إشارة عرض عابرة، لا تغير حالة اللوحة ولا تتطلب state/Snapshot handler؛ قد يضاف تمييز بصري مؤقت بقرار UI منفصل |
 | `CHAINED` | [processor.cpp:3893](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L3893) | Writer يرسل `uint8 chain_count` بعد `CHAINING`؛ اختبار الخمس روابط في CI #195 يطابق كل `chain_size` في `CHAINED` مع `CHAINING`، لذا Payload والترتيب مثبتان Runtime |
 | `CREATE_RELATION` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط في المصدر المراجع؛ لا تضف handler. علاقات Equip/Target الحالية تُراجع عبر Query Snapshot ورسائلها الفعلية |
@@ -35,9 +30,9 @@
 | `REFRESH_DECK` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط؛ لا تضف handler لمجرد وجود الثابت |
 | `RELEASE_RELATION` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط في المصدر المراجع؛ لا دليل Runtime على رسالة مستقلة |
 | `REQUEST_DECK` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط؛ طلب Deck لا يصدره Core في مسار المبارزة الحالي الذي تم تدقيقه |
-| `SHOW_HINT` | [libdebug.cpp:213](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libdebug.cpp#L213) — Lua `ShowHint` | Writer موجود؛ رسالة Debug/Hint نصية، لا دليل بعد على استدعائها من سكربتات اللعب الحالية |
+| `SHOW_HINT` | [libdebug.cpp:213](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libdebug.cpp#L213) — Lua `ShowHint` | Writer يحد النص إلى 1024 byte؛ CI #281 يثبت Runtime payload الحرفي وترتيبه بعد AI_NAME. Debug-only؛ لا UI event أو state handler مطلوب في المبارزة العادية |
 | `START` | لا يوجد Writer في ملفات Core المصدرية التي تمت مراجعتها عند هذا Commit | Enum فقط؛ بدء المبارزة عبر API/تهيئة الجلسة، لا رسالة Runtime مرصودة |
-| `TAG_SWAP` | [field.cpp:1164](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1164)، [field.cpp:1224](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1224) | Writer موجود؛ Tag Duel list swap. Tag Duel غير مدعوم في UI الحالية؛ لا تخلطه بمبارزة 1v1 |
+| `TAG_SWAP` | [field.cpp:1146-1168](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1146-L1168)، [field.cpp:1224](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1224) | Writer فعلي لمسار Tag Duel: يبدّل قوائم Main/Hand/Extra مع قوائم الشريك ويصدر player/counts. تطبيقنا الحالي 1v1 (`players: [Player, Player]`) ولا يحتوي handler؛ غير قابل للتطبيق على duel mode الحالي، وليس Bug في 1v1. لا تضف handler جزئياً دون دعم Tag Duel كاملاً |
 | `WAITING` | لا يوجد Writer كـmessage في Core؛ حالة الانتظار جزء من OCG Duel API | حالة API/Session وليست رسالة OCG wire؛ تعالج في state machine لا كـmessage handler |
 
 ## علامات Summon التي أُغلقت في CI #190
@@ -56,8 +51,8 @@
 - `CHAINED` و`HAND_RES` أُغلق فحص Payload/الترتيب لهما في CI #195، دون إضافة state handler لأنهما لا يغيران حالة اللوحة.
 - مسار Processor الثاني لـ`CARD_SELECTED` أُغلق في CI #237 إلى جانب مسار Lua في CI #203. `MATCH_KILL` مثبت في CI #232؛ `PLAYER_HINT` في CI #225؛ و`RANDOM_SELECTED` في CI #209. `DAMAGE_STEP_START` Marker توقيت. هذه الأنواع تبقى `review_required` لأن المصفوفة تقيس مراجع Adapter الساكنة، لا لأن Payloadاتها أو سلوكها ناقص مثبتاً.
 - اختبار التداخل المتعدد في CI #246 لا يضيف Handler إلى Matrix؛ يثبت Runtime chain semantics وSnapshot checkpoints، بينما تبقى الـ17 قائمة فحص ثابتة.
-- `AI_NAME/SHOW_HINT` رسائل Lua Debug؛ لا تضف عرضاً لها دون استدعاء حقيقي أو مطلب واجهة.
-- `TAG_SWAP` خاص بـTag Duel غير المدعوم.
+- `AI_NAME/SHOW_HINT` ثبتتا Runtime في CI #281 عبر Debug Lua fixtures؛ النص والترتيب محفوظان، ولا يصدر Adapter UI events. صنّفهما Debug-only في الوضع الحالي ولا تضف handlers تخمينية.
+- `TAG_SWAP` Writer حقيقي في `field::tag_swap`: يبدّل Deck/Hand/Extra بين أعضاء فريق Tag Duel. التطبيق الحالي 1v1 فقط ولا يحمل هذا البروتوكول؛ يصنف غير قابل للتطبيق حالياً، لا كخلل في مبارزة 1v1.
 - الأنواع السبعة التي لم يظهر لها Writer في Core المثبت: `CREATE_RELATION`, `CUSTOM_MSG`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `START`, `WAITING`. الأولى/الرابعة تُعوض حالة Equip/Target الحالية عنها عبر Query Snapshot؛ `WAITING` حالة API لا wire message؛ والبقية لا يظهر لها Writer في مسار Core المثبت. لا تضف handlers تخمينية.
 - `SORT_CHAIN` مثبتة في Runtime وليست ضمن فجوات Prompt.
 

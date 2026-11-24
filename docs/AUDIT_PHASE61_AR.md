@@ -957,7 +957,7 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 
 **الحكم:** أصبحت لدينا تغطية Runtime لترتيب Mandatory/Optional SEGOC عبر الطرفين (CI #223)، ولرد Quick Effect على Optional Trigger للخصم بكلفة مستقلة وإبطال رابط محدد (CI #265). لا يثبت هذا جميع permutations أو كل أنواع كلفة/نافذة Quick Effect.
 
-**الخطوة التالية:** اختبار `MISSED_EFFECT` من Lua/WASM الحقيقي. مصدر Core يرسلها من `field::break_effect` عند إسقاط Trigger بلا `EFFECT_FLAG_DELAY`؛ وAdapter لديه بالفعل Duel Log مع حارس خصوصية. المطلوب إثبات الرسالة والتوقيت وبقاء Trigger المؤجل، وعدم كشف اسم بطاقة الخصم المخفية.
+**الخطوة التالية:** اختبار `MISSED_EFFECT` اكتمل في CI #277؛ المتابعة هي رسائل Debug ثم TAG_SWAP وتصنيف الأنواع التي لا Writer لها.
 
 
 ---
@@ -1012,4 +1012,58 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 - يجب أن يكون Trigger المؤجل تحت تحكم اللاعب الذي يدير callback في الاختبار؛ أبقينا بطاقات الخصم غير المؤجلة في الطرف الآخر لاختبار حارس الخصوصية.
 - لم يتطلب هذا السيناريو تغييراً في Core أو Adapter أو تخفيف Assertions.
 
-**الخطوة التالية:** تدقيق `AI_NAME` و`SHOW_HINT` من Writers في `libdebug.cpp` عبر Lua/WASM fixture؛ التحقق من النص وترتيب الرسالتين، ثم تصنيفهما Debug-only إن لم توجد حاجة UI فعلية. لا تضف handlers تخمينية.
+**الخطوة التالية:** أُغلقت AI_NAME/SHOW_HINT في CI #281؛ انتقل إلى تدقيق قابلية تطبيق TAG_SWAP والأنواع السبعة التي لا Writer لها في Core المثبت، ثم واصل اختبارات UID/Equip/Target التي تضيف انتقالاً جديداً مثبتاً دون تكرار الحالات السابقة.
+
+---
+
+## متابعة المرحلة 61 — AI_NAME وSHOW_HINT Debug messages — CI #281
+
+**Commit:** `750b5cb8f8b42bd35eaac030bf8e798c7093037b`  
+**CI #281:** [45427795617 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45427795617)  
+**Artifact:** [14936779185](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45427795617/artifacts/14936779185) — 282,124 bytes.
+
+- Lua fixture يستدعي `Debug.SetAIName("Runtime Audit CPU")` ثم `Debug.ShowHint("Runtime debug hint ✓")`.
+- `libdebug.cpp` في Core المثبت يربط الدالتين بـ`write_string_message`: AI_NAME بحد أقصى 100 byte وSHOW_HINT بحد أقصى 1024 byte.
+- الاختبار يثبت أن الرسالتين Runtime حقيقيتان، وأن Parser يحفظ النص حرفياً ويحافظ على الترتيب AI_NAME ثم SHOW_HINT.
+- Adapter لا يصدر `ai-name` أو `show-hint` UI event؛ لا يوجد في هذا الدليل ما يبرر عرضهما كجزء من واجهة المبارزة العادية. التصنيف الحالي: Debug-only / لا state handler مطلوب.
+- CI #281: Unit 834/834؛ Self-check 60/60؛ Integration 93/93؛ Fuzz 100/100؛ CPU 50/50؛ Build/Manifest/Matrix ناجحة؛ 3,208 cards و94/17.
+
+## متابعة المرحلة 61 — Quick Effectين بعد mixed Optional SEGOC — CI #283
+
+**Commit:** `c85cb070b57e71a1f7fb97d4847ba1fab60a4058`  
+**CI #283:** [45432581539 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45432581539)  
+**Artifact:** [14940655167](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45432581539/artifacts/14940655167) — 282,128 bytes.
+
+### السيناريو الجديد
+
+اختبار منفصل عن اختبار CI #265 الأصلي، وكلاهما محفوظ:
+- بعد حل Dark Hole في سلسلة مستقلة، Core يرتب Mandatory Triggers من P0 ثم Optional UFO Turtle من P1 وOptional Mystic Tomato من P0.
+- Battle Ox لدى P1 يفعّل Quick Effect على Mystic Tomato بكلفة 500 LP.
+- Kuriboh لدى P0 يرد بQuick Effect بكلفة 300 LP ويلغي تفعيل Battle Ox.
+- الروابط: `Dark Hole → Sangan → Witch → UFO Turtle → Mystic Tomato → Battle Ox → Kuriboh`.
+- Controllers: `[1,0,0,1,0,1,0]`; `CHAIN_SOLVED=[1,6,5,4,3,2,1]`; `CHAIN_NEGATED=[5]`.
+- تكاليف LP بالترتيب: P1=500 ثم P0=300؛ Mystic Tomato يحل لأن Battle Ox أُبطل قبل حله، وتستمر Triggers الأربع.
+- Snapshots عند كل `session.advance()` تؤكد cardinality للـTriggers، وبقاء Battle Ox وKuriboh في MZONE.
+
+### نتائج CI #283
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 94/94 |
+| Fuzz | 100/100 مبارزة مكتملة؛ 0 فشل |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| CPU benchmark pairs | 50/50 صالحة |
+| Production build | نجاح |
+| Card manifest / Message matrix | 3,208 بطاقة؛ 94 نوع رسالة / 17 review_required |
+
+الاختبار الجديد يستخدم Lua fixtures لإثبات Chain/SEGOC/cost/negation behavior على Core الحقيقي، ولا يدعي تغطية النصوص المطبوعة لهذه البطاقات. لا تعديل في Core أو Adapter. الجلسات الثماني التي لم تصدر CHAIN_END بقيت منتهية بفوز نهائي من Core كما في المقياس السابق، و71 لقطة LP سالبة تشخيصية لم ينتج عنها field mismatch؛ لا تصنف وحدها كخلل.
+
+**الحكم:** أصبحت لدينا حالة مثبتة لتتابع Quick Effectين متقاطعين بعد ترتيب Mandatory/Optional SEGOC، بكلفتين مستقلتين وإبطال الرابط الصحيح، مع الاحتفاظ باختبار #265 الأصلي. لا تزال permutations الأخرى لتعدد الردود وتغيّر الهدف/المنطقة خارج هذا الاختبار.
+
