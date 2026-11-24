@@ -1904,3 +1904,152 @@ test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque fac
     duel.stop();
   }
 });
+
+test('simultaneous triggers respect turn-player mandatory/opponent mandatory/optional ordering across both controllers', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const raigeki = id('Raigeki');
+  const raigekiCode = codeFor(raigeki);
+  const triggerDefinitions = [
+    { player: 0, name: 'Sangan', forced: true, hint: 91011 },
+    { player: 0, name: 'Witch of the Black Forest', forced: true, hint: 91012 },
+    { player: 0, name: 'Mystic Tomato', forced: false, hint: 91013 },
+    { player: 0, name: 'Giant Rat', forced: false, hint: 91014 },
+    { player: 1, name: 'Shining Angel', forced: true, hint: 91021 },
+    { player: 1, name: 'Dandylion', forced: true, hint: 91022 },
+    { player: 1, name: 'UFO Turtle', forced: false, hint: 91023 },
+    { player: 1, name: 'Mother Grizzly', forced: false, hint: 91024 },
+  ];
+  const triggerCodes = new Map<string, number>();
+  for (const trigger of triggerDefinitions) {
+    const code = codeFor(id(trigger.name));
+    triggerCodes.set(trigger.name, code);
+    bundle.scripts['c' + code + '.lua'] = [
+      'local s,id=GetID()',
+      'function s.initial_effect(c)',
+      '  local e=Effect.CreateEffect(c)',
+      '  e:SetType(EFFECT_TYPE_SINGLE+' + (trigger.forced ? 'EFFECT_TYPE_TRIGGER_F' : 'EFFECT_TYPE_TRIGGER_O') + ')',
+      '  e:SetCode(EVENT_TO_GRAVE)',
+      '  e:SetProperty(EFFECT_FLAG_DELAY)',
+      '  e:SetOperation(s.resolve)',
+      '  c:RegisterEffect(e)',
+      'end',
+      'function s.resolve(e,tp,eg,ep,ev,re,r,rp)',
+      '  Duel.Hint(HINT_MESSAGE,tp,' + trigger.hint + ')',
+      'end',
+    ].join('\n');
+  }
+
+  const preferred = new Map<string, string[]>([
+    ['0:true', ['Witch of the Black Forest', 'Sangan']],
+    ['1:true', ['Dandylion', 'Shining Angel']],
+    ['0:false', ['Giant Rat', 'Mystic Tomato']],
+    ['1:false', ['Mother Grizzly', 'UFO Turtle']],
+  ]);
+  const chosenTriggers: string[] = [];
+  const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
+  const messages: any[] = [];
+  const core = await createCore({ sync: true });
+  const filler = codeFor(blueEyes());
+  const session = openDuel(core, bundle, [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
+    [BigInt('20261124'), 331n, 337n, 349n], {
+      hand: [raigeki],
+      monsters: ['Sangan', 'Witch of the Black Forest', 'Mystic Tomato', 'Giant Rat'].map(id),
+      opponentMonsters: ['Shining Angel', 'Dandylion', 'UFO Turtle', 'Mother Grizzly'].map(id),
+      traps: [], extra: [], codeFor,
+    });
+
+  try {
+    let finalChainEnded = false;
+    for (let guard = 0; guard < 180 && !finalChainEnded; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      if (next.ended) break;
+      const allTriggersChained = triggerDefinitions.every(trigger =>
+        messages.some(message => message.type === OcgMessageType.CHAINING && message.code === triggerCodes.get(trigger.name)));
+      if (next.messages.some(message => message.type === OcgMessageType.CHAIN_END) && allTriggersChained) {
+        finalChainEnded = true;
+        break;
+      }
+      const prompt = next.prompt;
+      if (!prompt) continue;
+      let response: any;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const mapped = decision(prompt, code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code), session.describe);
+        const raigekiAction = mapped.choices.find(choice => choice.label.includes('Raigeki'));
+        if (prompt.player === 0 && raigekiAction) {
+          response = raigekiAction.response;
+        } else {
+          const endTurn = mapped.choices.find(choice => choice.label === 'End turn');
+          assert.ok(endTurn, 'a player without Raigeki must be able to pass the Main Phase');
+          response = endTurn.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const key = prompt.player + ':' + String(prompt.forced);
+        const queue = preferred.get(key) ?? [];
+        const candidateNames = prompt.selects.map((select: any) =>
+          triggerDefinitions.find(trigger => triggerCodes.get(trigger.name) === select.code)?.name ?? String(select.code));
+        if (candidateNames.some(name => triggerCodes.has(name))) {
+          triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
+        }
+        const wanted = queue.find(name => prompt.selects.some((select: any) => triggerCodes.get(name) === select.code));
+        if (wanted) {
+          const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+          assert.ok(index >= 0, 'the expected simultaneous trigger must be selectable: ' + wanted);
+          response = { type: OcgResponseType.SELECT_CHAIN, index };
+          queue.splice(queue.indexOf(wanted), 1);
+          preferred.set(key, queue);
+          chosenTriggers.push(wanted);
+        } else {
+          assert.ok(!prompt.forced, 'a forced trigger prompt must contain one of the expected trigger effects; candidates='
+            + candidateNames.join(',') + '; player=' + prompt.player);
+          response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+        }
+      } else {
+        throw new Error('Unexpected prompt during simultaneous trigger ordering: ' + OcgMessageType[prompt.type]);
+      }
+      session.respond(response);
+    }
+
+    const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
+    const chained = messages.filter(message => message.type === OcgMessageType.CHAINED);
+    const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    const chainEnds = messages.filter(message => message.type === OcgMessageType.CHAIN_END);
+    const expectedTriggerOrder = [
+      'Witch of the Black Forest', 'Sangan',
+      'Dandylion', 'Shining Angel',
+      'Giant Rat', 'Mystic Tomato',
+      'Mother Grizzly', 'UFO Turtle',
+    ];
+    const triggerChain = chaining.filter(message => [...triggerCodes.values()].includes(message.code));
+    const names = new Map([...triggerCodes.entries()].map(([name, code]) => [code, name]));
+    const stageOrder = triggerPromptOrder
+      .map(prompt => prompt.player + ':' + String(prompt.forced))
+      .filter((stage, index, rows) => index === 0 || stage !== rows[index - 1]);
+
+    assert.ok(finalChainEnded, 'Raigeki and the complete simultaneous trigger chain must reach CHAIN_END');
+    assert.equal(chaining.length, 9, 'Raigeki plus eight simultaneous Trigger Effects must form nine links across their chains');
+    assert.equal(chaining[0].code, raigekiCode, 'Raigeki must be the first chain before the simultaneous triggers');
+    assert.deepEqual(triggerChain.map(message => names.get(message.code)), expectedTriggerOrder,
+      'the trigger links must follow turn-player mandatory, opponent mandatory, turn-player optional, then opponent optional ordering');
+    assert.deepEqual(triggerChain.map(message => message.triggering_controller), [0, 0, 1, 1, 0, 0, 1, 1],
+      'the trigger links must retain the correct controller for each SEGOC category');
+    assert.deepEqual(chosenTriggers, expectedTriggerOrder,
+      'each controller must be able to choose the order of its two effects inside the proper trigger category');
+    assert.deepEqual(stageOrder, ['0:true', '1:true', '0:false', '1:false'],
+      'Core must offer trigger windows in turn-player mandatory, opponent mandatory, turn-player optional, opponent optional order');
+    assert.deepEqual(preferred.get('0:true'), [], 'both turn-player mandatory triggers must be ordered');
+    assert.deepEqual(preferred.get('1:true'), [], 'both opponent mandatory triggers must be ordered');
+    assert.deepEqual(preferred.get('0:false'), [], 'both turn-player optional triggers must be ordered');
+    assert.deepEqual(preferred.get('1:false'), [], 'both opponent optional triggers must be ordered');
+    assert.equal(chained.length, 9, 'each accepted effect must receive a CHAINED marker');
+    assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
+      'CHAINED chain_size must remain aligned with CHAINING across both chains');
+    assert.deepEqual(solved.map(message => message.chain_size), [1, 8, 7, 6, 5, 4, 3, 2, 1],
+      'Raigeki resolves first, then the eight trigger links resolve in reverse activation order');
+    assert.equal(chainEnds.length, 2, 'Raigeki and the triggered effects must each close their own chain');
+  } finally {
+    session.close();
+  }
+});
