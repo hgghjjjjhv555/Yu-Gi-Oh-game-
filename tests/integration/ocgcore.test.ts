@@ -812,9 +812,11 @@ test("Zane's CPU uses Power Bond to fuse two Cyber Dragons into Cyber Twin Drago
   const fusionMaterials: string[][] = [];
   const rejected: string[] = [];
   const duel = new OcgDuel([humanDeck, zane.deck], ['You', 'Zane'], async (prompt, currentDuel) => {
-    if (fusionSummons > 0 || currentDuel.turn > 2) return SURRENDER;
-    if (prompt.t === 'main') return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     if (prompt.t === 'chain') return null;
+    if (prompt.t === 'main') {
+      if (fusionSummons > 0 || currentDuel.turn > 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
     throw new Error(`Unexpected prompt ${prompt.t}`);
   }, event => {
     if (event.t === 'activate' && event.card.def.name === 'Power Bond') powerBondActivations++;
