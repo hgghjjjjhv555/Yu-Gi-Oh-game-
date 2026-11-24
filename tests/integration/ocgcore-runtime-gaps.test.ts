@@ -4204,8 +4204,8 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
     'end',
     'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
     '  local a=Duel.GetFieldCard(1-tp,LOCATION_MZONE,0)',
-    '  local b=Duel.GetFieldCard(1-tp,LOCATION_MZONE,1)',
-    '  local c=Duel.GetFieldCard(1-tp,LOCATION_MZONE,2)',
+    '  local b=Duel.GetFieldCard(tp,LOCATION_MZONE,0)',
+    '  local c=Duel.GetFieldCard(1-tp,LOCATION_MZONE,1)',
     '  if a then Duel.SendtoGrave(a,REASON_EFFECT) end',
     '  if b then Duel.SendtoGrave(b,REASON_EFFECT) end',
     '  if c then Duel.SendtoHand(c,1-tp,REASON_EFFECT) end',
@@ -4254,8 +4254,8 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
   try {
     await duel.run(core, bundle, {
       hand: [darkHole],
-      monsters: [],
-      opponentMonsters: ['Sangan', 'Dandylion', 'Witch of the Black Forest'].map(id),
+      monsters: ['Dandylion'].map(id),
+      opponentMonsters: ['Sangan', 'Witch of the Black Forest'].map(id),
       traps: [],
       extra: [],
     }, 0, seeded('20261124', '89', '97', '101') as any);
@@ -4283,15 +4283,15 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
       && hiddenHandCard.def.id === '' && hiddenHandCard.def.name === 'Face-down card',
       'the opponent hand slot referenced by MISSED_EFFECT must be projected as an anonymous face-down card');
     assert.ok(dandylionActivated, 'the delayed Dandylion Trigger must remain available through SELECT_EFFECTYN after Duel.BreakEffect; p1Gy='
-      + JSON.stringify(duel.players[1].gy.map(card => ({ name: card.def.name, zone: card.zone, faceUp: card.faceUp, slot: card.slot })))
-      + '; p1M=' + JSON.stringify(duel.players[1].m.map(card => card && card.def.name))
+      + JSON.stringify(duel.players[0].gy.map(card => ({ name: card.def.name, zone: card.zone, faceUp: card.faceUp, slot: card.slot })))
+      + '; p1M=' + JSON.stringify(duel.players[0].m.map(card => card && card.def.name))
       + '; p1Hand=' + JSON.stringify(duel.players[1].hand.map(card => ({ name: card.def.name, zone: card.zone, faceUp: card.faceUp, slot: card.slot })))
       + '; prompts=' + JSON.stringify(trace.prompts.map(prompt => ({
         type: OcgMessageType[prompt.type] ?? String(prompt.type), player: prompt.player, forced: prompt.forced,
         selects: (prompt.selects ?? []).map((loc: any) => nameForCode(Number(loc.code))),
       }))));
-    assert.ok(trace.prompts.some(prompt => prompt.type === OcgMessageType.SELECT_EFFECTYN && prompt.player === 1),
-      'Core must expose the delayed Dandylion activation as SELECT_EFFECTYN to its controller');
+    assert.ok(trace.prompts.some(prompt => prompt.type === OcgMessageType.SELECT_EFFECTYN && prompt.player === 0),
+      'Core must expose the delayed Dandylion activation as SELECT_EFFECTYN to the local controller');
     assert.ok(trace.messages.some(message => message.type === OcgMessageType.CHAINING && Number(message.code) === dandylionCode),
       'the delayed Dandylion effect must become a real chain link');
     assert.ok(trace.messages.some(message => message.type === OcgMessageType.HINT && message.hint === dandylionHint),
