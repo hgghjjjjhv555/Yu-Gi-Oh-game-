@@ -1,6 +1,6 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — بعد CI #203 الناجح على Commit `771c0b1a5640c4887019fbd494be994dd0a03c52`.
+آخر تحديث: 2026-11-24 — بعد CI #209 الناجح على Commit `54353a6f8f5ef7670666cb357fd867dfe60c7d26`.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
@@ -16,15 +16,16 @@
 - `HAND_RES`: اختبار Transmission Gear/RPS يثبت نتائج الجولات المتكررة، tuple اللاعبين، ومجال القيم 1–3 في Runtime.
 - إصدار Core الفعلي داخل WASM مثبت: `ocgcore-wasm@0.1.6` → Wrapper commit `21c26abd...` → Gitlink Core `baa3881d...`؛ لا تستخدم Core HEAD المتحرك بدلاً منه.
 - `CARD_SELECTED`: مسار Lua `Duel.HintSelection` مثبت في CI #203، بما يشمل locations وموضع Set وعدم كشف Passcodes. مسار Processor/Patrician لا يزال مفتوحاً.
+- `RANDOM_SELECTED`: CI #209 يثبت recipient field وموضع Set العشوائي في Runtime، دون Passcode. لا يوجد UI handler؛ أي عرض مستقبلي يجب أن يحترم player recipient.
 
 ## الأولوية 1 — إغلاق تصنيف 17 رسالة حالية
-Matrix CI #195: 94 نوعاً إجمالاً، و17 `review_required`:
+Matrix CI #209: 94 نوعاً إجمالاً، و17 `review_required`:
 `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 
 1. اعتمد Gitlink Core المعبأ `baa3881d0bae48e9994f915f5c931be53c1ba8ef` كمرجع أساسي، وراجع جدول `OCG_MESSAGE_AUDIT_AR.md`؛ لا تستخدم `master` أو Commit أحدث دون مقارنة.
 2. 10 من الـ17 لها Writers في Core المعبأ، و7 لم يُعثر لها على Writer. العدد 17 يظل تصنيف `review_required` ساكناً، وليس عدد Bugs.
 3. أُغلق Runtime Payload لـ`CHAINED` و`HAND_RES` في CI #195؛ لا تضف state handlers لهما ما داما Markers/نتائج لا تغير حالة اللوحة.
-4. الأولوية الآن: مسار Processor الثاني لـ`CARD_SELECTED` عند اختيار هدف الهجوم/Patrician؛ ثم `PLAYER_HINT` (اللاعب المستهدف وADD/REMOVE)، `RANDOM_SELECTED` (الخصوصية/المواقع)، و`MATCH_KILL` (سيناريو Runtime فعلي إن أمكن).
+4. الأولوية الآن: مسار Processor الثاني لـ`CARD_SELECTED` عند اختيار هدف الهجوم/Patrician؛ ثم `PLAYER_HINT` (اللاعب المستهدف وADD/REMOVE)، و`MATCH_KILL` (سيناريو Runtime فعلي إن أمكن). `RANDOM_SELECTED` Payload وrecipient مثبتان؛ يبقى قرار UI مستقبلاً ملزماً بحصر العرض في اللاعب المستهدف.
 5. `DAMAGE_STEP_START` مثبت كـMarker توقيت في اختبارات Damage Step؛ لا تنشئ state مستقل بلا حاجة UI مثبتة.
 6. `AI_NAME/SHOW_HINT` رسائل Lua debug؛ لا تضفها إلى واجهة المبارزة العادية دون وجود استدعاء من سكربتات اللعبة أو متطلب UI.
 7. `TAG_SWAP` لمسار Tag Duel غير المدعوم حالياً. `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer؛ علاقات Equip/Target تتم مصالحتها عبر Query Snapshot.
