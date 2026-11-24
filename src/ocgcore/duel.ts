@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldCpuChainOnOpponentEffect } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldCpuChainOnOpponentEffect } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { t } from '../i18n';
@@ -1032,6 +1032,25 @@ export class OcgDuel {
    * CPU card choices for effects whose aim is clear: removal and curses take the opponent's best cards, boosts go on
    * the CPU's own best monster. Returns the chosen indices (best first), or undefined to fall back to the default.
    */
+  /** Choose the best Fusion Monster offered by OCGCore instead of accepting the first Extra Deck entry. */
+  private cpuFusionTarget(message: Extract<OcgMessage, { type: M.SELECT_CARD }>, side: Side,
+    valid: (indices: number[]) => boolean, difficulty: Difficulty): number[] | undefined {
+    const effect = this.cpuEffect;
+    if (!effect || effect.kind !== 'spell' || !/fusion summon/i.test(effect.text)
+      || message.min !== 1 || message.max !== 1 || message.selects.length < 2
+      || !message.selects.every(loc => loc.location === L.EXTRA && this.side(loc.controller) === side)) return;
+    const powerBond = /^Power Bond$/i.test(effect.name);
+    const monsters = [...this.players[side].hand, ...this.players[side].m.filter((card): card is Card => card !== null)]
+      .filter(card => card.def.kind === 'monster');
+    const materialCount = monsters.filter(card => !powerBond || card.def.race === 'Machine').length;
+    const ranked = message.selects.map((loc, index) => ({
+      index,
+      score: cpuScore(cpuFusionTargetScore(this.definition(loc.code), powerBond, materialCount), difficulty, this.cpuRandom),
+    })).sort((a, b) => b.score - a.score);
+    for (const candidate of ranked) if (valid([candidate.index])) return [candidate.index];
+    return undefined;
+  }
+
   private cpuTargets(message: Extract<OcgMessage, { type: M.SELECT_CARD }>, side: Side, hint: bigint | undefined,
     valid: (indices: number[]) => boolean, difficulty: Difficulty) {
     const effect = this.cpuEffect;
@@ -1207,6 +1226,11 @@ export class OcgDuel {
         if (ranked.length) return { type: R.SELECT_CARD, indicies: [ranked[0].index] };
       }
       if (message.type === M.SELECT_CARD && prompt.selection) {
+        const fusionTarget = this.cpuFusionTarget(message, side, prompt.selection.valid, difficulty);
+        if (fusionTarget) {
+          await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
+          return this.stopped ? undefined : prompt.selection.response(fusionTarget);
+        }
         const picked = this.cpuTargets(message, side, hint, prompt.selection.valid, difficulty);
         if (picked) {
           await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));

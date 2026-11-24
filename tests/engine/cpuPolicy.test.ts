@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect } from '../../src/ocgcore/cpuPolicy';
 
 test('Hard keeps the strongest legal scored response', () => {
   const result = chooseScoredCpuChoice([
@@ -142,4 +142,19 @@ test('Easy selection remains validator-safe across deterministic random seeds', 
     assert.equal(new Set(result.indices).size, result.indices.length);
     assert.ok(result.indices.every(index => index >= 0 && index < selection.labels.length));
   }
+});
+
+
+test('Power Bond prefers the stronger Fusion target over a variable-ATK alternative', () => {
+  const cyberTwin = {
+    atk: 2800,
+    text: 'This card can make a second attack during each Battle Phase.',
+  };
+  const chimeratechOverdragon = {
+    atk: undefined,
+    text: "This card's ATK becomes 800 times the number of Fusion Material monsters used for its Fusion Summon.",
+  };
+  assert.equal(cpuFusionTargetScore(cyberTwin, true, 3), 11200);
+  assert.equal(cpuFusionTargetScore(chimeratechOverdragon, true, 3), 4800);
+  assert.ok(cpuFusionTargetScore(cyberTwin, true, 3) > cpuFusionTargetScore(chimeratechOverdragon, true, 3));
 });

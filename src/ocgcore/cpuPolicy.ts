@@ -97,6 +97,26 @@ export function chooseCpuSelection<T>(
   return undefined;
 }
 
+/**
+ * Estimates the immediate battle pressure of an available Fusion target. Power Bond doubles the
+ * summoned monster's ATK; multi-attack effects count both attacks. Cards with Fusion-Material-scaled
+ * ATK are evaluated against the number of currently available materials rather than their printed 0.
+ */
+export function cpuFusionTargetScore(
+  card: { atk?: number; text: string }, powerBond: boolean, availableMaterials: number,
+): number {
+  const materials = Math.max(1, availableMaterials);
+  const text = card.text;
+  const variableFormula = text.match(/(\d{1,4})\s*(?:times|×|x)\s*(?:the )?number of Fusion Material/i);
+  const perMaterialGain = text.match(/(\d{1,4})\s+ATK(?:\s+and\s+DEF)?\s+for each Fusion Material/i);
+  const variableAtk = variableFormula ? Number(variableFormula[1]) * materials : 0;
+  const incrementalAtk = perMaterialGain ? Number(perMaterialGain[1]) * materials : 0;
+  const atk = Math.max(0, card.atk ?? 0, variableAtk, incrementalAtk);
+  const poweredAtk = atk * (powerBond ? 2 : 1);
+  const attacksPerBattle = /second attack|attack twice|two attacks/i.test(text) ? 2 : 1;
+  return poweredAtk * attacksPerBattle;
+}
+
 /** Resolves the selected effect-card index without retaining a previous prompt's card. */
 export function selectedCpuEffect<T>(index: number | null, candidates: readonly T[]): T | undefined {
   if (index === null || !Number.isInteger(index) || index < 0 || index >= candidates.length) return undefined;
