@@ -40,6 +40,21 @@
 - الاختباران `nine simultaneous Trigger links ...` يثبتان تسعة روابط عبر المجموعات الأربع ثم Quick Effect، مع انعكاس أولوية المقاعد عندما يكون P1 صاحب الدور.
 - الأدلة السابقة موثقة في `docs/OCG_MESSAGE_AUDIT_AR.md`، خصوصاً أقسام Run 45446276622 وRun 45451988071 وCI #239/#265/#283. كما أعاد CI #340 تشغيل جميع Integration بنجاح (**103/103**).
 
+### مصفوفة نتيجة تدقيق التغطية الموجودة
+
+| الحالة | الاختبار/الدليل | التقييم |
+|---|---|---|
+| أربع مجموعات SEGOC مع P0 صاحب الدور | `simultaneous triggers respect turn-player mandatory/opponent mandatory/optional ordering across both controllers` | مثبت |
+| عكس صاحب الدور إلى P1 | `simultaneous triggers reverse SEGOC seat priority when player 1 is the turn player` | مثبت |
+| أكثر من Mandatory Trigger لكل متحكم | `multiple mandatory triggers from both controllers retain SEGOC ordering...` | مثبت |
+| Mandatory مع Optional من الطرفين | اختبارات mixed SEGOC في القسمين 2078/2251، واختبار Optional groups | مثبت |
+| Quick Effect بعد Optional Trigger للخصم | `SEGOC optional Triggers from both controllers precede a Quick Effect...` | مثبت |
+| Quick Effects عابرة للمتحكمين بكلفتين منفصلتين | `two cross-controller Quick Effects with separate LP costs...` | مثبت |
+| تسعة Trigger links مع Quick Effect بعد المجموعات الأربع | اختبارات nine-trigger في حالتي P0 وP1 | مثبت |
+| CHAINING/CHAINED والحل والإبطال | Assertions داخل الاختبارات المذكورة، إضافة إلى أدلة Matrix/Runtime | مثبت ضمن السيناريوهات المختبرة |
+
+النتيجة: ترتيب SEGOC العام ومزج المجموعات الأربع مع عكس المقاعد وQuick Effect follow-up ليس فجوة مثبتة حالياً. لا تضف اختبار ترتيب آخر. الحد الذي لم يُثبت بالكامل هو تشغيل **سكربتات البطاقات الإنتاجية الأصلية** نفسها ضمن هذه التركيبات؛ fixtures Lua تعزل Core ordering ولا تمثل بالضرورة النصوص الأصلية للبطاقات.
+
 ### حدود التغطية التي يجب إبقاؤها واضحة
 
 - اختبارات SEGOC الموسعة تستخدم Lua fixtures مع Passcodes بطاقات معروفة؛ هذا يثبت ترتيب Core ورسائل Prompt/Response والسلسلة على OCGCore/WASM المثبت، لكنه لا يثبت أن النصوص الأصلية/السكربتات الإنتاجية لكل بطاقة بعينها تمر بالحالة ذاتها.
