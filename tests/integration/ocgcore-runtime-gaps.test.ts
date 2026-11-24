@@ -646,11 +646,7 @@ test('equip/target UIDs stay synchronized through activation and destruction aft
       assert.ok(target, 'the effect must present ' + wanted + ' as its target');
       return [target];
     }
-    if (prompt.t === 'yesno') {
-      const rawPrompt = trace.prompts[trace.prompts.length - 1] as any;
-      if (rawPrompt?.type === OcgMessageType.SELECT_EFFECTYN && rawPrompt.code === serpentCode) sinisterChosen = true;
-      return true;
-    }
+    if (prompt.t === 'yesno') return true;
     if (prompt.t === 'option') return 0;
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected prompt ' + prompt.t);
@@ -2132,7 +2128,11 @@ test('pinned phase triggers resolve mandatory Marie before optional Sinister Ser
       const fallback = prompt.options.findIndex(option => !option.startsWith('✓ '));
       return Math.max(0, fallback);
     }
-    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'yesno') {
+      const rawPrompt = trace.prompts[trace.prompts.length - 1] as any;
+      if (rawPrompt?.type === OcgMessageType.SELECT_EFFECTYN && rawPrompt.code === serpentCode) sinisterChosen = true;
+      return true;
+    }
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected original-script mixed Trigger prompt: ' + prompt.t);
   }, event => {
