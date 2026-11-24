@@ -1,10 +1,10 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — CI #283 على Commit `c85cb070b57e71a1f7fb97d4847ba1fab60a4058`.
+آخر تحديث: 2026-11-24 — CI #288 على Commit الكود `c0d09b22545cfe4b9e580c87fa5175fdcbde7687`؛ توثيق الحالة في Commit `2f7f5ff12240d087026e98c47867429617e67baf`.
 
 ## أحدث تحقق كامل — CI #288
 
-- [Run 45436233885 — نجاح كامل](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45436233885`) على Commit `c0d09b22545cfe4b9e580c87fa5175fdcbde7687`.
+- [Run 45436233885 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45436233885) على Commit `c0d09b22545cfe4b9e580c87fa5175fdcbde7687`.
 - Unit **834/834**؛ Self-check **60/60**؛ OCGCore Integration **95/95**؛ Fuzz **100/100** مبارزة مكتملة؛ CPU benchmark **50/50** زوجاً صالحاً.
 - Fuzz: **70,729** Field snapshots؛ **2,867,898** مقارنة بطاقة/موضع؛ **7,112** فحص UID عبر MOVE واضح، **0** اختلاف UID و**0** اختلاف Projection/حالة ملعب.
 - Prompts/responses: **70,629/70,629**؛ **0** رد مرفوض و**0** Prompt بلا إجابة؛ **100/100** مبارزة مكتملة و**0** فشل.
