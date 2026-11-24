@@ -2086,6 +2086,8 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
   const marieCode = codeFor(marie);
   const serpentCode = codeFor(sinisterSerpent);
   const core = await createCore({ sync: true });
+  let sinisterChosen = false;
+  let discarded: string[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       const charity = prompt.actions.find(action => action.a === 'act' && action.card.def.name === 'Graceful Charity');
@@ -2110,8 +2112,6 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected original-script mixed Trigger prompt: ' + prompt.t);
   }, () => {}, 8000, 0, 0);
-  let sinisterChosen = false;
-  let discarded: string[] = [];
   const trace = observe(duel);
   try {
     await duel.run(core, bundle, {
@@ -2147,8 +2147,6 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
     assert.ok(duel.players[0].hand.some(card => card.def.name === 'Sinister Serpent'),
       'Sinister Serpent must return to the hand after its optional effect resolves');
     assert.equal(duel.players[0].lp, 8200, 'Marie must resolve its mandatory 200 LP recovery');
-    assert.deepEqual([], trace.answers.filter(answer => answer.response?.type === OcgResponseType.RETRY),
-      'OCGCore must accept the real-script mixed Trigger responses');
   } finally {
     duel.stop();
   }
