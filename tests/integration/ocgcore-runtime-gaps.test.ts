@@ -4157,3 +4157,142 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
     session.close();
   }
 });
+
+
+test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers survive and hidden opponent hand cards stay private', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const darkHole = id('Dark Hole');
+  const darkHoleCode = codeFor(darkHole);
+  const triggerDefinitions = [
+    { name: 'Sangan', event: 'EVENT_TO_GRAVE', delay: false, hint: 91701 },
+    { name: 'Dandylion', event: 'EVENT_TO_GRAVE', delay: true, hint: 91702 },
+    { name: 'Witch of the Black Forest', event: 'EVENT_TO_HAND', delay: false, hint: 91703 },
+  ];
+  const triggerCodes = new Map<string, number>();
+  for (const trigger of triggerDefinitions) {
+    const code = codeFor(id(trigger.name));
+    triggerCodes.set(trigger.name, code);
+    bundle.scripts['c' + code + '.lua'] = [
+      'local s,id=GetID()',
+      'function s.initial_effect(c)',
+      '  local e=Effect.CreateEffect(c)',
+      '  e:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)',
+      '  e:SetCode(' + trigger.event + ')',
+      '  e:SetRange(LOCATION_MZONE)',
+      ...(trigger.delay ? ['  e:SetProperty(EFFECT_FLAG_DELAY)'] : []),
+      '  e:SetOperation(s.resolve)',
+      '  c:RegisterEffect(e)',
+      'end',
+      'function s.resolve(e,tp,eg,ep,ev,re,r,rp)',
+      '  Duel.Hint(HINT_MESSAGE,tp,' + trigger.hint + ')',
+      'end',
+    ].join('\\n');
+  }
+  bundle.scripts['c' + darkHoleCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_ACTIVATE)',
+    '  e:SetCode(EVENT_FREE_CHAIN)',
+    '  e:SetOperation(s.activate)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
+    '  local a=Duel.GetFieldCard(1-tp,LOCATION_MZONE,0)',
+    '  local b=Duel.GetFieldCard(1-tp,LOCATION_MZONE,1)',
+    '  local c=Duel.GetFieldCard(1-tp,LOCATION_MZONE,2)',
+    '  if a then Duel.SendtoGrave(a,REASON_EFFECT) end',
+    '  if b then Duel.SendtoGrave(b,REASON_EFFECT) end',
+    '  if c then Duel.SendtoHand(c,1-tp,REASON_EFFECT) end',
+    '  Duel.BreakEffect()',
+    'end',
+  ].join('\\n');
+
+  const events: any[] = [];
+  const logs: string[] = [];
+  const rejected: string[] = [];
+  let darkHoleActivated = false;
+  let dandylionActivated = false;
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!darkHoleActivated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Dark Hole');
+        if (action) {
+          darkHoleActivated = true;
+          return action;
+        }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Dandylion');
+      if (action && !dandylionActivated) {
+        dandylionActivated = true;
+        return action;
+      }
+      return null;
+    }
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'yesno') return true;
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, event => {
+    events.push(event);
+    if (event.t === 'log') logs.push(event.text);
+  }, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === Number(code))?.name ?? String(code);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [darkHole],
+      monsters: [],
+      opponentMonsters: ['Sangan', 'Dandylion', 'Witch of the Black Forest'].map(id),
+      traps: [],
+      extra: [],
+    }, 0, seeded('20261124', '89', '97', '101') as any);
+
+    const missed = trace.messages.filter(message => message.type === OcgMessageType.MISSED_EFFECT);
+    const missedNames = missed.map(message => nameForCode(Number(message.code))).sort();
+    const sanganMissed = missed.find(message => Number(message.code) === triggerCodes.get('Sangan'));
+    const witchMissed = missed.find(message => Number(message.code) === triggerCodes.get('Witch of the Black Forest'));
+    const dandylionCode = triggerCodes.get('Dandylion')!;
+    const dandylionHint = BigInt(triggerDefinitions.find(trigger => trigger.name === 'Dandylion')!.hint);
+    const missedLogs = logs.filter(line => line.includes('missed its timing.'));
+    const hiddenHandCard = duel.players[1].hand.find(card => card.def.name === 'Witch of the Black Forest');
+
+    assert.ok(darkHoleActivated, 'Dark Hole must resolve its scripted send and break-effect sequence');
+    assert.deepEqual(rejected, [], 'all real Core prompts must accept their selected responses');
+    assert.deepEqual(missedNames, ['Sangan', 'Witch of the Black Forest'].sort(),
+      'only the two non-DELAY Trigger effects must emit MISSED_EFFECT');
+    assert.ok(sanganMissed, 'the public Graveyard Trigger must have a MISSED_EFFECT message');
+    assert.equal(sanganMissed.controller, 1, 'Sangan remains controlled by the opponent');
+    assert.equal(sanganMissed.location, OcgLocation.GRAVE, 'Sangan must be in the public Graveyard when timing is reported');
+    assert.ok(witchMissed, 'the opponent hand Trigger must have a MISSED_EFFECT message');
+    assert.equal(witchMissed.controller, 1, 'Witch remains owned by the opponent');
+    assert.equal(witchMissed.location, OcgLocation.HAND, 'Witch must be in the opponent hand when timing is reported');
+    assert.ok(hiddenHandCard && !hiddenHandCard.faceUp,
+      'the opponent card referenced by MISSED_EFFECT must be in a hidden hand zone');
+    assert.ok(dandylionActivated, 'the delayed Dandylion Trigger must remain available after Duel.BreakEffect');
+    assert.ok(trace.messages.some(message => message.type === OcgMessageType.CHAINING && Number(message.code) === dandylionCode),
+      'the delayed Dandylion effect must become a real chain link');
+    assert.ok(trace.messages.some(message => message.type === OcgMessageType.HINT && message.hint === dandylionHint),
+      'the delayed Dandylion Trigger must resolve after the break-effect interruption');
+    assert.ok(missedLogs.some(line => line.includes('Sangan missed its timing.')),
+      'the local duel log may identify the opponent card once it is public in the Graveyard');
+    assert.equal(missedLogs.length, 1, 'only the public missed Trigger may produce a duel-log line');
+    assert.ok(!missedLogs.some(line => line.includes('Witch of the Black Forest')),
+      'the adapter must not reveal the opponent hand card name from MISSED_EFFECT');
+    assert.ok(events.some(event => event.t === 'activate' && event.card.def.name === 'Dandylion'),
+      'the adapter must project the surviving delayed Trigger activation');
+    assert.ok(trace.timeline.indexOf('message:MISSED_EFFECT') >= 0,
+      'the live OCGCore stream must expose MISSED_EFFECT before the duel completes');
+  } finally {
+    duel.stop();
+  }
+});
