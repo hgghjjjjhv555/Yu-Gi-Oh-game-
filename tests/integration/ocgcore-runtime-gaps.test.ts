@@ -1194,80 +1194,128 @@ test('Snatch Steal preserves the equipped monster UID through control transfer a
 });
 
 
+
 test('a chained Compulsory Evacuation Device removes Book of Moon target before the Quick-Play effect resolves', { timeout: 20000 }, async () => {
-  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
   const pot = id('Pot of Greed');
   const book = id('Book of Moon');
   const compulsory = id('Compulsory Evacuation Device');
   const battleOx = id('Battle Ox');
+  const potCode = codeFor(pot);
+  const bookCode = codeFor(book);
+  const compulsoryCode = codeFor(compulsory);
+  const battleOxCode = codeFor(battleOx);
+  const filler = codeFor(id('Mystic Tomato'));
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle, [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 8000,
+    [BigInt('20261124'), 137n, 139n, 149n], {
+      hand: [pot], monsters: [], traps: [compulsory],
+      opponentMonsters: [battleOx], opponentHand: [], opponentTraps: [book], extra: [], codeFor,
+    });
+  const messages: any[] = [];
+  const prompts: { player: number; type: string; selected: string }[] = [];
   let potActivated = false;
   let bookActivated = false;
   let compulsoryActivated = false;
-  const activationLinks: { card: string; link: number }[] = [];
-  const resolutions: { card: string; link: number; negated: boolean }[] = [];
-  const rejected: string[] = [];
-  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
-    if (prompt.t === 'main') {
-      if (!potActivated) {
-        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Pot of Greed');
-        if (action) { potActivated = true; return action; }
-      }
-      return SURRENDER;
-    }
-    if (prompt.t === 'chain') {
-      if (!bookActivated) {
-        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Book of Moon');
-        if (action) { bookActivated = true; return action; }
-      }
-      if (bookActivated && !compulsoryActivated) {
-        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Compulsory Evacuation Device');
-        if (action) { compulsoryActivated = true; return action; }
-      }
-      return null;
-    }
-    if (prompt.t === 'select') {
-      const target = prompt.cards.find(card => card.def.name === 'Battle Ox');
-      assert.ok(target, 'both Quick-Play and Trap must be able to select the same live Battle Ox target');
-      return [target];
-    }
-    if (prompt.t === 'option') return 0;
-    if (prompt.t === 'yesno') return true;
-    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
-    throw new Error('Unexpected prompt ' + prompt.t);
-  }, event => {
-    if (event.t === 'activate') activationLinks.push({ card: event.card.def.name, link: event.link });
-    if (event.t === 'resolve') resolutions.push({ card: event.card.def.name, link: event.link, negated: event.negated });
-  }, 8000, 0, 0);
-  const trace = observe(duel);
-  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
-  const core = await createCore({ sync: true });
-  try {
-    await duel.run(core, readBundle(), {
-      hand: [pot], monsters: [], opponentMonsters: [battleOx],
-      traps: [compulsory], opponentTraps: [book], extra: [],
-    }, 0, seeded('20261124', '137', '139', '149') as any);
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+  const chooseNamed = (choices: ReturnType<typeof decision>['choices'], name: string) =>
+    choices.find(choice => choice.label.includes(name));
 
-    assert.ok(potActivated && bookActivated && compulsoryActivated,
-      'Pot must open the chain, Book must target Battle Ox, and Compulsory must chain to the same target');
-    assert.deepEqual(activationLinks, [
-      { card: 'Pot of Greed', link: 1 },
-      { card: 'Book of Moon', link: 2 },
-      { card: 'Compulsory Evacuation Device', link: 3 },
-    ], 'the Quick-Play Spell and removal Trap must form the expected three-link chain');
-    assert.deepEqual(resolutions.map(link => [link.card, link.link]), [
-      ['Compulsory Evacuation Device', 3],
-      ['Book of Moon', 2],
-      ['Pot of Greed', 1],
-    ], 'the chain must resolve in reverse order even after the shared target leaves the field');
-    assert.equal(resolutions.find(link => link.card === 'Book of Moon')?.negated, false,
-      'Book of Moon is not activation-negated; its target simply left the field before resolution');
-    assert.ok(duel.players[1].hand.some(card => card.def.name === 'Battle Ox'),
-      'Compulsory must return the targeted monster to its owner hand');
-    assert.ok(!duel.players[1].m.some(card => card?.def.name === 'Battle Ox'),
-      'the returned target must no longer occupy a monster zone');
-    assert.ok(duel.players[0].gy.some(card => card.def.name === 'Compulsory Evacuation Device'));
-    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Book of Moon'));
-    assert.deepEqual(rejected, [], 'OCGCore must accept both target selections and all chain responses');
-    assert.ok(trace.timeline.includes('message:CHAIN_END'), 'the real core must close the completed chain');
-  } finally { duel.stop(); }
+  try {
+    let chainEnded = false;
+    for (let guard = 0; guard < 100 && !chainEnded; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      chainEnded = next.messages.some(message => message.type === OcgMessageType.CHAIN_END);
+      if (chainEnded || next.ended) break;
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the live core must either end or provide its next prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+      let selected = '';
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const action = prompt.player === 0 ? chooseNamed(mapped.choices, 'Pot of Greed') : undefined;
+        if (action) {
+          response = action.response;
+          selected = action.label;
+          potActivated = true;
+        } else {
+          const end = mapped.choices.find(choice => choice.label === 'End turn');
+          assert.ok(end, 'the player without the fixture Pot must be able to end the opening turn');
+          response = end.response;
+          selected = end.label;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const links = messages.filter(message => message.type === OcgMessageType.CHAINING);
+        const wanted = links.length === 0 ? undefined
+          : prompt.player === 1 && !bookActivated ? 'Book of Moon'
+            : prompt.player === 0 && bookActivated && !compulsoryActivated ? 'Compulsory Evacuation Device'
+              : undefined;
+        const action = wanted ? chooseNamed(mapped.choices, wanted) : undefined;
+        if (action) {
+          response = action.response;
+          selected = action.label;
+          if (wanted === 'Book of Moon') bookActivated = true;
+          if (wanted === 'Compulsory Evacuation Device') compulsoryActivated = true;
+        } else {
+          const pass = mapped.choices.find(choice => choice.label === 'Pass');
+          assert.ok(pass, 'every optional chain window must expose Pass; wanted=' + wanted
+            + '; player=' + prompt.player + '; choices=' + mapped.choices.map(choice => choice.label).join(',')
+            + '; links=' + links.map(message => nameForCode(message.code)).join(' -> '));
+          response = pass.response;
+          selected = pass.label;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        const index = prompt.selects.findIndex((location: any) => location.code === battleOxCode);
+        assert.ok(index >= 0, 'both Book of Moon and Compulsory must select the same live Battle Ox');
+        assert.ok(mapped.selection?.valid([index]), 'Battle Ox must be a legal target for the current effect');
+        response = mapped.selection.response([index]);
+        selected = mapped.selection.labels[index];
+      } else if (mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'the deterministic selection must satisfy the live prompt');
+        response = mapped.selection.response(indices);
+        selected = indices.map(index => mapped.selection!.labels[index]).join(', ');
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'the runtime prompt must have a supported legal response');
+        response = choice.response;
+        selected = choice.label;
+      }
+      prompts.push({ player: prompt.player, type: OcgMessageType[prompt.type] ?? String(prompt.type), selected });
+      session.respond(response);
+    }
+
+    const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
+    const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    const negated = messages.filter(message => message.type === OcgMessageType.CHAIN_NEGATED);
+    const codeNames = chaining.map(message => nameForCode(message.code));
+    const p0Grave = session.cards(0, OcgLocation.GRAVE);
+    const p1Grave = session.cards(1, OcgLocation.GRAVE);
+    const p1Hand = session.cards(1, OcgLocation.HAND);
+    const p1Monsters = session.cards(1, OcgLocation.MZONE);
+
+    assert.ok(potActivated && chainEnded, 'Pot must start the chain and the core must emit CHAIN_END; prompts=' + JSON.stringify(prompts));
+    assert.ok(bookActivated && compulsoryActivated, 'the opponent must chain Book and the turn player must chain Compulsory; prompts=' + JSON.stringify(prompts));
+    assert.deepEqual(codeNames, ['Pot of Greed', 'Book of Moon', 'Compulsory Evacuation Device'],
+      'the live core must create the intended three-link chain');
+    assert.deepEqual(solved.map(message => message.chain_size), [3, 2, 1],
+      'all three links must resolve in reverse activation order');
+    assert.equal(negated.length, 0, 'neither activation is negated; Book simply resolves without its departed target');
+    assert.ok(messages.some(message => message.type === OcgMessageType.MOVE
+      && message.card === battleOxCode && message.to?.location === OcgLocation.HAND),
+      'Compulsory must move Battle Ox from the field to its owner hand');
+    assert.ok(p1Hand.some(card => card.code === battleOxCode), 'Battle Ox must end in its owner hand');
+    assert.ok(!p1Monsters.some(card => card.code === battleOxCode), 'Battle Ox must no longer occupy a monster zone');
+    assert.ok(p0Grave.some(card => card.code === compulsoryCode), 'Compulsory must finish in player 0 Graveyard');
+    assert.ok(p1Grave.some(card => card.code === bookCode), 'Book of Moon must finish in player 1 Graveyard');
+    assert.deepEqual(prompts.filter(prompt => prompt.type === 'SELECT_CARD').map(prompt => prompt.player), [1, 0],
+      'Book and Compulsory must each request the target from the controller of the effect');
+    assert.deepEqual(prompts.filter(prompt => prompt.type === 'SELECT_CARD').map(prompt => prompt.selected), ['Battle Ox', 'Battle Ox'],
+      'both chain links must select the same target before it leaves the field');
+  } finally {
+    session.close();
+  }
 });
