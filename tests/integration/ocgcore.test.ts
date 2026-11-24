@@ -962,7 +962,7 @@ test('CPU uses Time Wizard when the opposing field clearly outweighs the coin-fl
   const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async () => SURRENDER, event => {
     if (event.t === 'turn') turns.push(event.player);
     if (event.t === 'activate') activations.push(event.card.def.name);
-  }, 8000, 0, 0);
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
   await duel.run(core, bundle, {
     hand: [],
     monsters: [id('Time Wizard'), id('Blue-Eyes White Dragon')],
