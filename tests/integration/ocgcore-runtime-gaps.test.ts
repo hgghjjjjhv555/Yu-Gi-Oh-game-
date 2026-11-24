@@ -2160,6 +2160,43 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
     const standbyPrompt = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
       && message.selects?.some((card: any) => card.code === serpentCode));
 
+    const chainPromptTrace = trace.prompts.flatMap((message, index) => {
+      if (message.type !== OcgMessageType.SELECT_CHAIN) return [];
+      const response = trace.answers[index]?.response as any;
+      const selected = response?.type === OcgResponseType.SELECT_CHAIN && response.index !== null
+        ? message.selects?.[response.index] : undefined;
+      return [{
+        promptIndex: index,
+        player: message.player,
+        forced: !!message.forced,
+        candidates: (message.selects ?? []).map((card: any) => ({
+          code: card.code, controller: card.controller, location: card.location, sequence: card.sequence,
+        })),
+        response: response ? { type: response.type, index: response.index ?? null } : null,
+        selectedCode: selected?.code ?? null,
+      }];
+    });
+    const chainMessageTrace = trace.messages.flatMap((message, index) => {
+      const type = OcgMessageType[message.type] ?? String(message.type);
+      if (!['NEW_TURN', 'NEW_PHASE', 'CHAINING', 'CHAINED', 'CHAIN_SOLVED', 'CHAIN_END'].includes(type)) return [];
+      return [{
+        messageIndex: index,
+        type,
+        player: message.player ?? null,
+        phase: message.phase ?? null,
+        code: message.code ?? null,
+        chain_size: message.chain_size ?? null,
+      }];
+    });
+    const mixedTriggerDiagnostic = JSON.stringify({
+      firstChainEnd,
+      timeline: trace.timeline,
+      chainPromptTrace,
+      chainMessageTrace,
+      adapterTriggerEvents: triggerOrder,
+    });
+
+
     assert.deepEqual(discarded, ['Marie the Fallen One', 'Sinister Serpent'],
       'Graceful Charity must put both original-script Trigger cards into the Graveyard');
     assert.ok(triggerStart >= 0, 'the original mandatory Marie trigger must form a real chain link');
