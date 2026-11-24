@@ -2293,8 +2293,8 @@ test('MATCH_KILL is emitted by Core only for a lethal direct attack with the eff
   const core = await createCore({ sync: true });
   try {
     await duel.run(core, bundle, {
-      hand: [], monsters: [battleOx], traps: [], opponentMonsters: [], opponentTraps: [], extra: [],
-    }, 0, seeded('20261124', '373', '379', '383') as any);
+      hand: [], monsters: [], traps: [], opponentMonsters: [battleOx], opponentTraps: [], extra: [],
+    }, 1, seeded('20261124', '373', '379', '383') as any);
 
     const matchKills = trace.messages.filter(message => message.type === OcgMessageType.MATCH_KILL);
     const matchKillIndex = trace.timeline.indexOf('message:MATCH_KILL');
