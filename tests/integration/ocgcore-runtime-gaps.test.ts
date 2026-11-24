@@ -1942,8 +1942,8 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
   }
 
   const preferred = new Map<string, string[]>([
-    ['0:true', ['Witch of the Black Forest', 'Sangan']],
-    ['1:true', ['Dandylion', 'Shining Angel']],
+    ['0:true', ['Witch of the Black Forest']],
+    ['1:true', ['Dandylion']],
     ['0:false', ['Giant Rat', 'Mystic Tomato']],
     ['1:false', ['Mother Grizzly', 'UFO Turtle']],
   ]);
@@ -2056,8 +2056,11 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
       'the trigger links must follow turn-player mandatory, opponent mandatory, turn-player optional, then opponent optional ordering');
     assert.deepEqual(triggerChain.map(message => message.triggering_controller), [0, 0, 1, 1, 0, 0, 1, 1],
       'the trigger links must retain the correct controller for each SEGOC category');
-    assert.deepEqual(chosenTriggers, expectedTriggerOrder,
-      'each controller must be able to choose the order of its two effects inside the proper trigger category');
+    assert.deepEqual(chosenTriggers, [
+      'Witch of the Black Forest', 'Dandylion',
+      'Giant Rat', 'Mystic Tomato',
+      'Mother Grizzly', 'UFO Turtle',
+    ], 'explicit order prompts must follow the preferred choice; the final mandatory trigger in each category auto-chains');
     assert.deepEqual(stageOrder, ['0:true', '1:true', '0:false', '1:false'],
       'Core must offer trigger windows in turn-player mandatory, opponent mandatory, turn-player optional, opponent optional order');
     assert.deepEqual(preferred.get('0:true'), [], 'both turn-player mandatory triggers must be ordered');
