@@ -1,23 +1,28 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — Run 45462890345 ناجح على Commit الكود `8583585e4742c6be2195ff78df1640cfb3642628`.
+آخر تحديث: 2026-11-25 (بتوقيت بغداد) — Run #326 ناجح بالكامل على Commit الكود `7bf4669faa33dddc1e25471335a1fbe0e40a00ad`؛ تقرير المرحلة 63 أغلق اختيار مواد Fusion الخاص بـOverdragon.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحديث مثبت — Run 45462890345
+## أحدث تحديث مثبت — Run #326 / المرحلة 63
 
-- Commit الكود: `8583585e4742c6be2195ff78df1640cfb3642628`؛ [CI ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45462890345)، وجميع خطوات الجودة اجتازت.
-- Unit **835/835**؛ Self-check **60 مبارزة**؛ OCGCore Integration **100/100**؛ Fuzz **100/100**؛ CPU benchmark **50/50** زوجاً؛ Production build وCard Manifest وMessage Matrix كلها ناجحة.
-- أُغلقت حالة CPU Deck-specific من Deck زين: تتبع Core أثبت أن الاختيار القديم يأخذ أول Fusion candidate من Extra Deck؛ أصبح CPU يقيّم القيمة الهجومية بعد Power Bond ويختار Cyber Twin Dragon مع Cyber Dragon ×2. اختبار OCGCore يثبت مواد Fusion الصحيحة وغياب الردود المرفوضة.
-- التغيير شمل `cpuPolicy.ts` و`duel.ts` واختبارات Unit/Integration فقط. لم يتغير Core أو Adapter أو Parser أو Rules. تفاصيله في [تقرير المرحلة 62](docs/AUDIT_PHASE62_AR.md).
-- Matrix بقيت **94/17**؛ لا Bugs جديدة مثبتة ولا حاجة إلى Handler تخميني. PR #2 ما زال Draft وغير مدمج و`main` لم يتغير.
+- Commit الكود: `7bf4669faa33dddc1e25471335a1fbe0e40a00ad`؛ [CI #326 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45492444806).
+- Unit **836/836**؛ Self-check **60/60**؛ OCGCore Integration **101/101**؛ Fuzz **100/100**؛ CPU benchmark **50/50** زوجاً صالحاً؛ Production build وCard Manifest وMessage Matrix ورفع Artifact كلها ناجحة.
+- أُغلقت الحالة التي كانت مسجلة تالياً بعد المرحلة 62: اختيار مواد Deck-specific في Deck زين مع Power Bond وChimeratech Overdragon. لا تخلطها مع Fusion-target selection التي أُغلقت في المرحلة 62؛ هذه فجوة مختلفة تخص عدد المواد عندما يسمح Core بالتأكيد مع بقاء مادة قانونية.
+- Regression الأحمر أثبت أن Core يرسل `SELECT_UNSELECT_CARD` مع `can_finish=true` ومادة خامسة متاحة، بينما CPU كان يجيب `index:null`. بعد السياسة، يختار CPU المادة الخامسة عندما تفتح هجمة إضافية ضد وحش خصم وتترك ضرر Power Bond المتوقع فوق حد أمان 1000 LP. اختبار OCGCore يثبت المواد الخمس في Fusion Summon الفعلي.
+- السياسة محصورة بـPower Bond/Overdragon؛ لا تعممها على Fusion monsters أو Decks أخرى. لا تغيير في Core أو Adapter أو Parser.
+- Fuzz: 71,019 field snapshots؛ 2,902,362 projected-card checks؛ 7,173 UID MOVE identity checks؛ صفر UID/field-state mismatch، وصفر rejected/unanswered responses. Benchmark: Hard 79/21 وNormal 21/79، وهي مقارنة داخلية لا تقيس أداءً خارجياً أو عمق بحث إضافياً.
+- Manifest **3,208** بطاقة؛ Matrix **94/17** (17 مراجعة تصنيف وليست 17 Bug). Artifact [14966207975](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45492444806/artifacts/14966207975)، 282,207 bytes.
+- التفاصيل والأرقام وحدود الاستنتاج في [تقرير المرحلة 63](docs/AUDIT_PHASE63_AR.md). PR #2 لا يزال Draft وغير مدمج؛ `main` ما زال على `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## الخطوة التالية حسب خارطة المشروع
+## الخطوة التالية حسب الخطة المحدّثة
 
-- لا تكرر اختبارات SEGOC ذات أولوية P0/P1، ولا Quick Effects المتقاطعة، ولا Equip control-transfer/MST، ولا Power Bond/Cyber Twin Fusion-target regression، ولا سيناريوهات Snatch Steal/SWAP/Equip destruction السابقة.
-- مسار CPU: أُغلقت أول حالة Fusion target بقياس فعلي على OCGCore. الخطوة التالية هي اختيار حالة Deck-specific مختلفة تكشف قراراً محدداً (مثل اختيار مواد Fusion متعددة الخيارات، أو حفظ/استخدام مورد مرة واحدة في الدور)؛ افحص نص البطاقة وPrompt Core والخيارات القانونية قبل كتابة الاختبار. لا توسّع السياسة العامة بلا Regression reproducible.
+- الحالة Deck-specific التالية: **قرار حفظ مورد يُستخدم مرة واحدة في الدور**، لا إعادة اختبار Fusion target أو Overdragon material choice.
+- قبل اختيار البطاقة: افحص Deck/Prompt الفعلي ونص البطاقة وعدد الاستخدامات أو حالة الدور التي يحفظها Core، وتأكد من الخيارات القانونية والموارد المنافسة. لا تفترض أن المورد يجب حفظه دائماً؛ اربط القرار بقيمة حالية ملموسة.
+- اكتب Regression قابلاً للتكرار أولاً، وأثبت بالـPrompt/Response أن السلوك الحالي يهدر المورد أو يستهلكه في توقيت منخفض القيمة. لا تغيّر السياسة قبل رؤية الاختبار الأحمر.
+- بعد ذلك فقط أضف سياسة Deck-specific ضيقة، واختبر حالات: وجود فرصة أفضل لاحقاً، عدم وجود فرصة بديلة، وعدم قانونية/نفاد المورد. لا تؤثر في قرارات Decks أخرى.
+- استمر في مراقبة Matrix: **94/17** ثابتة؛ 17 تصنيف مراجعة وليست 17 Bug. لا تضف Adapter handlers إلا إذا أثبت Core Writer وParser وRuntime أن معالجة الحالة أو العرض مطلوبة فعلاً.
 - حافظ على أن Hard وNormal يستخدمان نفس طبقة heuristic من خطوة واحدة حالياً؛ لا تصف Hard بأنه بحث أعمق. Benchmark الحالي داخلي بين Decks/سياسات المشروع، وليس مقارنة خارجية.
-- بالتوازي، استمر في مراقبة Matrix: 94/17 ثابتة؛ 17 تصنيف مراجعة وليست 17 Bug. لا تضف Adapter handlers إلا إذا أثبت Core Writer وParser وRuntime أن معالجة الحالة أو العرض مطلوبة فعلاً.
 - لا تبدأ APK/Offline النهائي ولا تعلن Android performance قبل قياس جهاز فعلي ومراجعة التراخيص/حجم الموارد. لا تدمج PR #2 إلى `main`.
 
 ## ما أُغلق قبل المتابعة
