@@ -76,7 +76,7 @@
 
 ## ما لا يزال مفتوحاً
 - تدقيق الـ17 رسالة في Matrix الحالية: 10 لها Writers في Core المعبأ و7 لم يُعثر لها على Writer؛ `CHAINED` و`HAND_RES` أُغلق Payload لهما في Runtime CI #195. راجع `OCG_MESSAGE_AUDIT_AR.md`.
-- رسائل Writer التي تحتاج Runtime assertions إضافية أو قرار UI موثق: مسار Processor لـ`CARD_SELECTED`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`، ورسائل Lua debug `AI_NAME/SHOW_HINT`. `DAMAGE_STEP_START` مثبتة كـMarker توقيت في اختبارات Damage Step ولا تحتاج state مستقلاً حالياً.
+- رسائل Writer التي تحتاج Runtime assertions إضافية أو قرار UI موثق: مسار Processor لـ`CARD_SELECTED`, `MATCH_KILL`, `PLAYER_HINT`، ورسائل Lua debug `AI_NAME/SHOW_HINT`. `RANDOM_SELECTED` Payload وrecipient field مثبتان؛ أي UI لاحق يجب أن يحصر العرض في اللاعب المستهدف. `DAMAGE_STEP_START` مثبتة كـMarker توقيت في اختبارات Damage Step ولا تحتاج state مستقلاً حالياً.
 - `TAG_SWAP` موجود في Core لمسار Tag Duel، لكن Tag Duel غير مدعوم في واجهة اللعبة الحالية.
 - `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ علاقات Equip/Target الفعلية تتم مزامنتها من Query Snapshot. لا تضف handlers تخمينية.
 - `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
