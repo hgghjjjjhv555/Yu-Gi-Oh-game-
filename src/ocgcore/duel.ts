@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldCpuChainOnOpponentEffect } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { t } from '../i18n';
@@ -133,6 +133,8 @@ export class OcgDuel {
   private summonAttempts = 0;
   /** The card the CPU is activating, so its target choices can follow what the card does. */
   private cpuEffect?: CardDef;
+  /** Fusion target selected by this CPU for the currently resolving Fusion Spell. */
+  private cpuFusionMaterialTarget?: CardDef;
   constructor(private decks: [DeckList, DeckList], names: [string, string], private ask: Ask | null,
     private emit: (event: UIEvent) => Promise<void> | void, readonly startingLP = 8000,
     public delay = 200, public nearDelay = 200, private refresh = () => {},
@@ -719,6 +721,7 @@ export class OcgDuel {
         this.negatedChainLinks.clear();
         this.solving = undefined;
         this.cpuEffect = undefined;
+        this.cpuFusionMaterialTarget = undefined;
         if (this.chainTargets.length) event = { t: 'chainTargets', cards: [] };
         this.chainTargets = [];
         break;
@@ -1040,6 +1043,7 @@ export class OcgDuel {
       || message.min !== 1 || message.max !== 1 || message.selects.length < 2
       || !message.selects.every(loc => loc.location === L.EXTRA && this.side(loc.controller) === side)) return;
     const powerBond = /^Power Bond$/i.test(effect.name);
+    this.cpuFusionMaterialTarget = undefined;
     const monsters = [...this.players[side].hand, ...this.players[side].m.filter((card): card is Card => card !== null)]
       .filter(card => card.def.kind === 'monster');
     const materialCount = monsters.filter(card => !powerBond || card.def.race === 'Machine').length;
@@ -1047,8 +1051,27 @@ export class OcgDuel {
       index,
       score: cpuScore(cpuFusionTargetScore(this.definition(loc.code), powerBond, materialCount), difficulty, this.cpuRandom),
     })).sort((a, b) => b.score - a.score);
-    for (const candidate of ranked) if (valid([candidate.index])) return [candidate.index];
+    for (const candidate of ranked) {
+      if (!valid([candidate.index])) continue;
+      const target = this.definition(message.selects[candidate.index]!.code);
+      if (powerBond && target.name === 'Chimeratech Overdragon') this.cpuFusionMaterialTarget = target;
+      return [candidate.index];
+    }
     return undefined;
+  }
+
+  /** Continue an Overdragon material prompt only when the next Core-offered card adds an attack safely. */
+  private cpuOverdragonMaterialResponse(message: OcgMessage, side: Side): OcgResponse | undefined {
+    if (message.type !== M.SELECT_UNSELECT_CARD || !message.can_finish || !message.select_cards.length
+      || this.solving?.def.name !== 'Power Bond'
+      || this.cpuFusionMaterialTarget?.name !== 'Chimeratech Overdragon') return;
+    const opposingMonsters = this.players[opp(side)].m.filter((card): card is Card => card !== null).length;
+    if (!shouldAddOverdragonMaterial(
+      message.unselect_cards.length, message.select_cards.length, opposingMonsters,
+      this.players[side].lp, true,
+    )) return;
+    // OCGCore supplied this still-legal candidate. Never synthesize or rewrite a material index.
+    return { type: R.SELECT_UNSELECT_CARD, index: 0 };
   }
 
   private cpuTargets(message: Extract<OcgMessage, { type: M.SELECT_CARD }>, side: Side, hint: bigint | undefined,
@@ -1196,8 +1219,15 @@ export class OcgDuel {
         }
         if (message.to_m2 || message.to_ep) return { type: R.SELECT_BATTLECMD, action: message.to_m2 ? B.TO_M2 : B.TO_EP, index: null };
       }
+      if (message.type === M.SELECT_UNSELECT_CARD) {
+        const materialResponse = this.cpuOverdragonMaterialResponse(message, side);
+        if (materialResponse) {
+          await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
+          return this.stopped ? undefined : materialResponse;
+        }
+      }
       if (message.type === M.SELECT_UNSELECT_CARD && this.choosingAttack && !this.cpuAttackCostPaid
-          && message.select_cards.length && !message.unselect_cards.length && message.min === 1 && message.max === 1) {
+          && message.select_cards.length && !message.unselect_cards.length && message.min === 1 && message.max === 1)
         // Attack-cost scripts can offer cancellation even before the first tribute is paid.
         this.cpuAttackCostPaid = true;
         return { type: R.SELECT_UNSELECT_CARD, index: 0 };
