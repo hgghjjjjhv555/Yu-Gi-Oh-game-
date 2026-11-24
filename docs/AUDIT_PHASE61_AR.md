@@ -853,3 +853,49 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 **ملاحظة CI #255:** الفشل كان في fixture: Blue-Eyes نفسه استُخدم كـDeck filler، فبقيت نسخ أخرى في اليد بعد Discard. لم يكن فشلاً في Core cost semantics. CI #256 استبدل filler بـGene-Warped Warwolf مع إبقاء Assertions كاملة.
 
 **النتيجة:** أصبح Quick Effect العابر للاعبين يثبت كلفة مركبة Discard + LP مع ترتيب رسائل MOVE/LP/Negation. الخطوة التالية إضافة Quick Effect ثانٍ في نافذة أخرى بكلفة مستقلة، أو نافذة رد من المتحكم المقابل، دون إعادة #253/#256.
+
+
+---
+
+## متابعة المرحلة 61 — Quick Effect ثانٍ عابر للاعبين — CI #259
+
+**Commit:** `03aa85669bc27f471b2b3bb994d740819ab0eb37`  
+**CI #259:** [45417266833 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45417266833)  
+**PR #2:** Draft، مفتوح وغير مدمج.
+
+### السيناريو المثبت
+
+- بعد تفعيل Dark Hole وحل سلسلته المستقلة، تُنشأ Trigger chain من Witch of the Black Forest وSangan لدى متحكمين مختلفين.
+- Battle Ox لدى اللاعب 1 يفعّل Quick Effect بكلفة 1000 LP.
+- Kuriboh لدى اللاعب 0 يرد بQuick Effect ثانٍ ويُبطل تفعيل Battle Ox بكلفة 500 LP.
+- الاختبار يتحقق من ترتيب الروابط والمتحكمين، وظهور كل Quick Effect مرة واحدة، ورسائل الكلفة والإبطال، وحالة الوحشين المحميين من Dark Hole وSnapshots عند حدود `advance()`.
+- إبطال Kuriboh يستهدف Battle Ox فقط؛ لا يغيّر حل Triggerَي Witch وSangan.
+
+### نتيجة CI #259
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 90/90 |
+| Fuzz | 100/100 مبارزة مكتملة؛ 0 غير مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| Chain link activations | 2,308 |
+| Chain sessions started / ended | 2,267 / 2,259 |
+| Production build | نجاح |
+| Card manifest / Message matrix | 3,208 بطاقة؛ 94 نوع رسالة / 17 review_required |
+
+الجلسات الثماني التي لم تصدر `CHAIN_END` انتهت جميعها بفوز نهائي من Core؛ لم توجد جلسة غير نهائية معلقة. بقيت 71 لقطة LP سالبة في المقياس التشخيصي، دون اختلاف Projection أو فشل بوابة؛ لا تُصنّف وحدها كخلل دون تحليل سياقها.
+
+### تصحيح Assertion قبل النجاح
+
+فشل CI #258 في Assertion واحد توقع `CHAIN_NEGATED.chain_size=4`. كان Dark Hole قد أنهى سلسلة مستقلة؛ لذلك كان Battle Ox الرابط الثالث في Trigger chain اللاحقة. صُحح موضع الرابط المتوقع إلى 3 في الاختبار فقط، دون تعديل Core أو حذف Assertions. CI #259 اجتاز جميع البوابات.
+
+**الحكم:** أصبح لدينا Runtime proof لرد Quick Effect ثانٍ من المتحكم المقابل داخل السلسلة المتقاطعة، مع كلفة مستقلة وإبطال تفعيل Quick Effect الأول. لا يثبت ذلك وحده كل أشكال تعدد Quick Effects أو كل cost prompts.
+
+**الخطوة التالية:** مزج Optional Trigger مع Mandatory Trigger لدى كلا المتحكمين، والتحقق من SEGOC وترتيب نوافذ الاختيار والـPass والروابط الناتجة، دون إعادة سيناريوهات Mandatory-only المثبتة في CI #253 أو Quick-response scenario في CI #259.
