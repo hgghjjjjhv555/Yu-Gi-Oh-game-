@@ -4751,9 +4751,9 @@ test('a target that leaves MZONE and returns before resolution keeps its UID but
   const rejected: string[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
-      const monster = duel.players[1].m.find(card => card?.def.name === 'Battle Ox');
+      const monster = duel.players[0].m.find(card => card?.def.name === 'Battle Ox');
       battleOxUid ??= monster?.uid;
-      if (!potActivated && prompt.player === 0) {
+      if (!potActivated) {
         const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Pot of Greed');
         if (action) {
           potActivated = true;
@@ -4763,8 +4763,8 @@ test('a target that leaves MZONE and returns before resolution keeps its UID but
       return SURRENDER;
     }
     if (prompt.t === 'chain') {
-      const wanted = prompt.player === 1 && !bookActivated ? 'Book of Moon'
-        : prompt.player === 0 && bookActivated && !compulsoryActivated ? 'Compulsory Evacuation Device'
+      const wanted = !bookActivated ? 'Book of Moon'
+        : !compulsoryActivated ? 'Compulsory Evacuation Device'
           : undefined;
       const action = wanted ? prompt.actions.find(item => item.a === 'act' && item.card.def.name === wanted) : undefined;
       if (action) {
@@ -4792,14 +4792,14 @@ test('a target that leaves MZONE and returns before resolution keeps its UID but
   try {
     await duel.run(core, bundle, {
       hand: [pot],
-      monsters: [],
-      opponentMonsters: [battleOx],
-      traps: [compulsory],
-      opponentTraps: [book],
+      monsters: [battleOx],
+      opponentMonsters: [],
+      traps: [book, compulsory],
+      opponentTraps: [],
       extra: [],
     }, 0, seeded('20261124', '521', '523', '541') as any);
 
-    const finalBattleOx = duel.players[1].m.find(card => card?.def.name === 'Battle Ox');
+    const finalBattleOx = duel.players[0].m.find(card => card?.def.name === 'Battle Ox');
     const chaining = trace.messages.filter(message => message.type === OcgMessageType.CHAINING);
     const solved = trace.messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
     const moves = trace.messages.filter(message => message.type === OcgMessageType.MOVE && message.card === battleOxCode);
