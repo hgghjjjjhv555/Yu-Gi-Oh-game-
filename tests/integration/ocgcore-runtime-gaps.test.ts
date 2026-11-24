@@ -2249,3 +2249,64 @@ test('MATCH_KILL is emitted for a lethal direct attack by a match-kill monster',
     session.close();
   }
 });
+
+
+test('MATCH_KILL is emitted by Core only for a lethal direct attack with the effect', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const battleOx = id('Battle Ox');
+  const battleOxCode = codeFor(battleOx);
+  bundle.scripts['c' + battleOxCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_SINGLE)',
+    '  e:SetCode(EFFECT_MATCH_KILL)',
+    '  c:RegisterEffect(e)',
+    'end',
+  ].join('\\n');
+
+  let attackSelected = false;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      const attack = prompt.actions.find(action => action.a === 'attack'
+        && action.card.def.name === 'Battle Ox' && !action.target);
+      if (attack) {
+        attackSelected = true;
+        return attack;
+      }
+      const battlePhase = prompt.actions.find(action => action.a === 'phase' && action.to === 'BP');
+      if (battlePhase) return battlePhase;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(prompt.min, 1));
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, () => {}, 100, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, bundle, {
+      hand: [], monsters: [battleOx], traps: [], opponentMonsters: [], opponentTraps: [], extra: [],
+    }, 0, seeded('20261124', '373', '379', '383') as any);
+
+    const matchKills = trace.messages.filter(message => message.type === OcgMessageType.MATCH_KILL);
+    const matchKillIndex = trace.timeline.indexOf('message:MATCH_KILL');
+    const winIndex = trace.timeline.indexOf('message:WIN');
+    assert.ok(attackSelected, 'Battle Ox must declare a direct attack against the opponent');
+    assert.equal(duel.players[1].lp <= 0, true, 'the direct battle damage must be lethal at 100 starting LP');
+    assert.equal(matchKills.length, 1, 'the Core must emit exactly one MATCH_KILL for the lethal attacker');
+    assert.equal(matchKills[0].code, battleOxCode, 'MATCH_KILL must identify the card with EFFECT_MATCH_KILL');
+    assert.ok(matchKillIndex >= 0 && (winIndex < 0 || matchKillIndex < winIndex),
+      'MATCH_KILL must be emitted before the duel WIN result');
+    assert.deepEqual(rejected, [], 'OCGCore must accept the direct attack and all live responses');
+  } finally {
+    duel.stop();
+  }
+});
