@@ -116,6 +116,25 @@ export function cpuFusionTargetScore(
   const attacksPerBattle = /second attack|attack twice|two attacks/i.test(text) ? 2 : 1;
   return poweredAtk * attacksPerBattle;
 }
+ 
+/**
+ * Chimeratech Overdragon gains 800 ATK and one additional opponent-monster attack per Fusion Material.
+ * Under Power Bond, each additional material also adds 800 LP of End Phase damage. Take the next material
+ * only when it unlocks another distinct attack and leaves the CPU above its conservative LP floor.
+ */
+export function shouldAddOverdragonMaterial(
+  selectedMaterials: number, remainingCandidates: number, opposingMonsters: number, lifePoints: number,
+  powerBond: boolean, minimumRemainingLifePoints = 1000,
+): boolean {
+  const values = [selectedMaterials, remainingCandidates, opposingMonsters, lifePoints, minimumRemainingLifePoints];
+  if (!values.every(Number.isSafeInteger) || selectedMaterials < 0 || remainingCandidates <= 0
+    || opposingMonsters < 0 || lifePoints < 0 || minimumRemainingLifePoints < 0) return false;
+  const nextMaterials = selectedMaterials + 1;
+  if (opposingMonsters < nextMaterials) return false;
+  const projectedPowerBondDamage = powerBond ? 800 * nextMaterials : 0;
+  return lifePoints - projectedPowerBondDamage > minimumRemainingLifePoints;
+}
+
 
 /** Resolves the selected effect-card index without retaining a previous prompt's card. */
 export function selectedCpuEffect<T>(index: number | null, candidates: readonly T[]): T | undefined {
