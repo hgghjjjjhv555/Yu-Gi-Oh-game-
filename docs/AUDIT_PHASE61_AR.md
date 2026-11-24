@@ -811,3 +811,45 @@ Fixture Lua على Battle Ox يفعّل Ignition Effect، ثم يسجل Field Ef
 - الاختبار يستخدم Lua fixtures؛ يثبت Runtime behavior وSEGOC sort prompts والـQuick response ولا يدعي التحقق من نصوص البطاقات الإنتاجية.
 
 **الحكم:** أصبحت لدينا صورة عابرة للاعبين مع Triggerين Mandatory لكل متحكم وترتيب داخلي لكل مجموعة، ثم Quick Effect يبطل Trigger الخصم الأخير. التالي توسيع Quick responses إلى أكثر من رد وتكاليف متتابعة (Discard + LP)، أو مزج Mandatory/Optional Trigger windows، دون إعادة اختبارات CI #239/#251/#253.
+
+---
+
+## متابعة المرحلة 61 — Quick Effect بكلفة Discard ثم LP
+
+**Commit:** `6a33ae50976b8c40ce2674be18f329d7f18ed3d7`  
+**CI #256:** [45413514864 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864)  
+**Artifact:** [14931870360](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864/artifacts/14931870360) — 282,107 bytes.
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60/60 |
+| OCGCore Integration | 89/89 |
+| Fuzz | 100/100 مبارزة مكتملة؛ 0 غير مكتملة |
+| Field snapshots | 70,729 |
+| Projected card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| CPU benchmark | 50/50 أزواج صالحة؛ Hard 80-20، Normal 20-80 |
+| Production build | نجاح |
+| Card manifest | 3,208 معرفاً فريداً |
+| OCGCore message matrix | 94 نوعاً؛ 17 review_required |
+
+### السيناريو والتسلسل
+
+1. يستخدم الاختبار ترتيب Trigger المجموعتين من CI #253: P1 Witch/UFO Turtle ثم P0 Shining Angel/Sangan.
+2. Quick Effect لـBattle Ox يستهدف Sangan، ويستدعي `Duel.DiscardHand` لإرسال Blue-Eyes من يد P1 إلى Graveyard ككلفة.
+3. بعد قبول Discard، يدفع التأثير 1000 LP بواسطة `Duel.PayLPCost`، ثم ينفذ `Duel.NegateActivation(ev)`.
+
+### Assertions
+
+- Prompt `SELECT_CARD` للكلفة يظهر للاعب 1، ويختار Blue-Eyes White Dragon.
+- `MOVE` الخاص بـBlue-Eyes إلى Graveyard يسبق `PAY_LPCOST` للاعب 1 بمقدار 1000.
+- نسخة Blue-Eyes الخاصة بالكلفة تغادر اليد وتوجد في Graveyard؛ تم فصلها عن Deck filler حتى لا تؤثر نسخ Passcode أخرى على Cardinality.
+- رابط Sangan وحده يُبطل؛ الروابط الأخرى تحل بترتيبها. لا RETRY ولا Quick Effect link مكرر.
+
+**ملاحظة CI #255:** الفشل كان في fixture: Blue-Eyes نفسه استُخدم كـDeck filler، فبقيت نسخ أخرى في اليد بعد Discard. لم يكن فشلاً في Core cost semantics. CI #256 استبدل filler بـGene-Warped Warwolf مع إبقاء Assertions كاملة.
+
+**النتيجة:** أصبح Quick Effect العابر للاعبين يثبت كلفة مركبة Discard + LP مع ترتيب رسائل MOVE/LP/Negation. الخطوة التالية إضافة Quick Effect ثانٍ في نافذة أخرى بكلفة مستقلة، أو نافذة رد من المتحكم المقابل، دون إعادة #253/#256.

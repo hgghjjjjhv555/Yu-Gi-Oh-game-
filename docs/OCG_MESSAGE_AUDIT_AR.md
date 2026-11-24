@@ -1,12 +1,12 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #253 (2026-11-24)
+## الحالة الأحدث — Matrix CI #256 (2026-11-24)
 
-- CI: [45411504528 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45411504528) على Commit `a82110f5eb844912c1f6f2d203690ddd7826f1b8`.
-- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **88/88**، Fuzz: **100/100**، Production build: نجاح.
+- CI: [45413514864 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864) على Commit `6a33ae50976b8c40ce2674be18f329d7f18ed3d7`.
+- Unit: **834/834**، Self-check: **60/60**، OCGCore Integration: **89/89**، Fuzz: **100/100**، Production build: نجاح.
 - Fuzz: 70,729 Snapshot، 2,867,898 مقارنة بطاقة/موضع، 7,112 فحص UID و0 اختلاف، 70,629 Prompt/رد، 0 رفض، و0 Prompt بلا إجابة.
-- Benchmark: 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 تعادل؛ متوسط القرار 0.3372ms/0.2942ms على التوالي.
-- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #253: [14927843098](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45411504528/artifacts/14927843098) — 282,133 bytes.
+- Benchmark: 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses، Normal 20 wins/80 losses، 0 تعادل؛ متوسط القرار 0.3205ms/0.2767ms على التوالي.
+- المصفوفة المولدة: **94** نوع رسالة، **17** تتطلب مراجعة Handler. Artifact #256: [14931870360](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864/artifacts/14931870360) — 282,107 bytes.
 - انخفض العدد من 20 في CI #180 لأن Adapter أصبح يعالج صراحة علامات نجاح Summon الثلاث: `SUMMONED`, `SPSUMMONED`, `FLIPSUMMONED`.
 - قائمة الـ17 الحالية: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 - العدد 17 هو `review_required` في فحص ساكن يقيس وجود مراجع Adapter، وليس 17 Bug مثبتاً.
@@ -478,3 +478,13 @@ Artifact: `card-coverage-manifest`، ID `14865798625`.
 - Snapshots عند كل `session.advance()` مع cardinality assertions لكل Trigger card بين MZONE/Graveyard، والتحقق من بقاء Battle Ox في MZONE.
 - Lua fixtures للـTriggers وQuick Effect؛ الاختبار يثبت ترتيب SEGOC، sort prompts لكل متحكم، chain semantics، الكلفة، والإبطال على OCGCore الحقيقي، ولا يزعم تغطية النص الإنتاجي لهذه البطاقات.
 - CI #253: Unit 834/834، Self-check 60/60، Integration 88/88، Fuzz 100/100؛ 70,729 Field snapshots، 2,867,898 card/position checks، 7,112 UID MOVE checks، 0 mismatch، 70,629 Prompt/Response، 0 unanswered/0 rejected؛ 50/50 CPU pairs valid؛ manifest 3,208؛ Matrix 94/17. Artifact [14927843098](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45411504528/artifacts/14927843098).
+
+## Runtime evidence: Quick Effect عابر للاعبين بكلفتي Discard + LP — CI #256
+
+- Commit: `6a33ae50976b8c40ce2674be18f329d7f18ed3d7` — [CI #256 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864)، Integration **89/89**.
+- يُعاد سيناريو المجموعتين Mandatory من CI #253، مع إضافة Blue-Eyes White Dragon إلى يد P1 ككلفة Discard. Deck filler يستخدم Gene-Warped Warwolf لمنع تكرار Passcode Blue-Eyes في اليد.
+- Battle Ox Quick Effect يختار Sangan (الرابط الأخير للخصم)، ويطلب P1 Discard من اليد ثم يدفع 1000 LP، ثم ينفذ `Duel.NegateActivation(ev)`.
+- Assertions: Prompt `SELECT_CARD` واحد للاعب 1 ويختار Blue-Eyes؛ رسالة `MOVE` إلى P1 Graveyard قبل `PAY_LPCOST(player=1,amount=1000)`؛ Discard واحد، ولا تبقى نسخة الكلفة في اليد؛ `CHAIN_NEGATED=[4]` على Sangan فقط؛ Hints المتوقعة لبقية Triggers دون Hint Sangan؛ لا Retry ولا Quick Effect link مكرر.
+- الاختبار يستخدم Lua fixtures للـTrigger/Quick Effect، فيثبت Core chain/cost/negation behavior وليس نصوص البطاقات الإنتاجية.
+- CI #255 فشل في Assertion أن Blue-Eyes لم يعد في اليد، لأن نسخة Blue-Eyes كانت مستخدمة أيضاً كـDeck filler، فبقيت نسخ أخرى من نفس Passcode في اليد. CI #256 عالج fixture باستخدام Gene-Warped Warwolf كـfiller؛ لم تُحذف Assertions الخاصة بالـDiscard أو MOVE أو PAY_LPCOST.
+- CI #256: Unit 834/834، Self-check 60/60، Integration 89/89، Fuzz 100/100؛ 70,729 Field snapshots، 2,867,898 card/position checks، 7,112 UID MOVE checks، 0 mismatch، 70,629 Prompt/Response، 0 unanswered/0 rejected؛ 50/50 CPU pairs valid؛ manifest 3,208؛ Matrix 94/17. Artifact [14931870360](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864/artifacts/14931870360).
