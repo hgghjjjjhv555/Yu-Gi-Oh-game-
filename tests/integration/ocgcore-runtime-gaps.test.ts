@@ -1830,3 +1830,77 @@ test('CARD_SELECTED from real Duel.HintSelection carries locations without expos
     duel.stop();
   }
 });
+
+test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque facedown locations', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const battleOx = id('Battle Ox');
+  const battleOxCode = cardCatalog(bundle).codeFor(battleOx);
+  const book = id('Book of Moon');
+  const solemn = id('Solemn Judgment');
+
+  bundle.scripts['c' + battleOxCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_IGNITION)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetCountLimit(1)',
+    '  e:SetOperation(s.random_select)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.random_select(e,tp,eg,ep,ev,re,r,rp)',
+    '  local first=Duel.GetFieldCard(1-tp,LOCATION_SZONE,0)',
+    '  local second=Duel.GetFieldCard(1-tp,LOCATION_SZONE,1)',
+    '  Group.FromCards(first,second):RandomSelect(1-tp,1)',
+    'end',
+  ].join('\\n');
+
+  let activated = false;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Battle Ox');
+      if (action) {
+        activated = true;
+        return action;
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(prompt.min, 1));
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, bundle, {
+      hand: [], monsters: [battleOx], traps: [], opponentMonsters: [],
+      opponentTraps: [book, solemn], extra: [],
+    }, 0, seeded('20261124', '311', '313', '317') as any);
+
+    const selected = trace.messages.filter(message => message.type === OcgMessageType.RANDOM_SELECTED);
+    assert.ok(activated, 'the live Battle Ox ignition effect must execute its random group selection');
+    assert.equal(selected.length, 1, 'Group.RandomSelect must emit one real RANDOM_SELECTED message');
+    assert.equal(selected[0].player, 1, 'the message must preserve the player passed to Group.RandomSelect');
+    assert.equal(selected[0].cards.length, 1, 'the message must contain exactly the requested random card');
+    const card = selected[0].cards[0];
+    assert.equal(card.controller, 1, 'the selected location must belong to the opponent');
+    assert.equal(card.location, OcgLocation.SZONE, 'the selected card must remain in the Spell/Trap Zone');
+    assert.ok([0, 1].includes(card.sequence), 'the random result must identify one of the two candidate set slots');
+    assert.equal(card.position, OcgPosition.FACEDOWN_DEFENSE, 'the selected set card position must remain facedown');
+    assert.ok(!Object.hasOwn(card, 'code'), 'RANDOM_SELECTED must not reveal a selected facedown card passcode');
+    const chainedIndex = trace.timeline.indexOf('message:CHAINED');
+    const selectedIndex = trace.timeline.indexOf('message:RANDOM_SELECTED');
+    const solvedIndex = trace.timeline.indexOf('message:CHAIN_SOLVED');
+    assert.ok(chainedIndex >= 0 && selectedIndex > chainedIndex && solvedIndex > selectedIndex,
+      'RANDOM_SELECTED must be emitted while the chain link resolves, after CHAINED and before CHAIN_SOLVED');
+    assert.deepEqual(rejected, [], 'OCGCore must accept the live effect and its responses');
+  } finally {
+    duel.stop();
+  }
+});
