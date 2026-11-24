@@ -1,8 +1,20 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — Run 45462890345 ناجح بالكامل على Commit الكود `8583585e4742c6be2195ff78df1640cfb3642628`؛ تقرير المرحلة 62 يوثق تحسين اختيار Fusion Target في CPU.
+آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل Run #326 على Commit الكود `7bf4669faa33dddc1e25471335a1fbe0e40a00ad`؛ المرحلة 63 أغلقت اختيار مواد Overdragon مع Power Bond.
 
-## أحدث تحقق كامل — Run 45462890345 (24 نوفمبر 2026)
+## أحدث تحقق كامل — Run #326 (24 نوفمبر 2026 UTC)
+
+- [Run #326 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45492444806) على Commit الكود `7bf4669faa33dddc1e25471335a1fbe0e40a00ad`. جميع خطوات CI على Node 24 نجحت: npm ci، إعداد OCGCore المثبت، Unit، Self-check، OCGCore Integration، Fuzz، CPU Benchmark، Production Build، Card Manifest، OCGCore Message Matrix ورفع Artifact.
+- Unit **836/836**؛ Self-check **60 مبارزة مكتملة** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **101/101**.
+- Fuzz: **100/100** مبارزة مكتملة؛ **71,019** field snapshots؛ **2,902,362** projected-card checks؛ **7,173** UID MOVE identity checks؛ صفر UID mismatch وصفر field-state mismatch؛ **70,919/70,919** Prompt/response؛ صفر rejected responses، وصفر unanswered prompts، وصفر fuzz-guard surrender. رُصدت 71 لقطة LP سالبة تشخيصياً؛ لم تنتج اختلاف حالة في البوابة. تسع chain sessions لم تصدر CHAIN_END إلا بعد فوز نهائي؛ صفر جلسات بلا نهاية بعد إنهاء غير نهائي.
+- CPU benchmark: **50/50** زوجاً صالحاً (100 مبارزة مكتملة، صفر تعادل)؛ Hard **79 فوزاً/21 خسارة**، متوسط القرار **0.3328ms** وp95 **1.1305ms**؛ Normal **21 فوزاً/79 خسارة**، متوسط القرار **0.2884ms** وp95 **1.1294ms**. هذا Benchmark داخلي لإعدادَي CPU الحاليين، وليس مقارنة خارجية ولا يثبت بحثاً أعمق.
+- Production build نجح؛ Card Manifest **3,208** بطاقة؛ Message Matrix **94** نوعاً / **17** `review_required`. Artifact [14966207975](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45492444806/artifacts/14966207975) — **282,207 bytes**.
+- [تقرير المرحلة 63](docs/AUDIT_PHASE63_AR.md): أثبت Prompt `SELECT_UNSELECT_CARD` أن Core يسمح بالتأكيد بعد أربع مواد مع بقاء خامسة قانونية؛ CPU كان يرسل `index:null`. Regression الأحمر سبق السياسة، ثم أثبت الاختبار النهائي اختيار `index:0` للخامسة واستخدام المواد الخمس فعلياً في Chimeratech Overdragon.
+- السياسة Deck-specific: Power Bond + Chimeratech Overdragon فقط؛ تختار المادة الإضافية عندما تفتح هجمة على وحش خصم إضافي، ويظل LP بعد ضرر Power Bond المتوقع فوق حد الأمان 1000. تعرّف أيضاً حالة هدف Fusion الوحيد الذي يحسمه Core ضمنياً. أضيفت Unit coverage وRegression Integration.
+- التغيير في `src/ocgcore/cpuPolicy.ts` و`src/ocgcore/duel.ts` واختبارات `tests/engine/cpuPolicy.test.ts` و`tests/integration/ocgcore.test.ts`. لا تغيير في Core أو Adapter أو Parser أو card scripts/rules. لا تعميم على Fusion Decks الأخرى.
+- Matrix بقيت **94/17**؛ لا Handler جديد ولا تعديل Parser. PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ `main` بقي على `dea523b07dc69c222358606f8c5887d98094d956`.
+
+## سجل تحقق سابق — Run 45462890345 (24 نوفمبر 2026)
 
 - [Run 45462890345 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45462890345) على Commit `8583585e4742c6be2195ff78df1640cfb3642628`. نجحت جميع مراحل CI على Node 24: تثبيت lockfile، إعداد OCGCore المثبت، Unit، Self-check، Integration، Fuzz، CPU benchmark، Production build، Manifest، Message Matrix ورفع Artifact.
 - Unit **835/835**؛ Self-check **60 مبارزة مكتملة** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **100/100**.
