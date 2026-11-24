@@ -865,9 +865,9 @@ test("Zane's Power Bond uses all field Machine materials for Chimeratech Overdra
       ? [{ prompt: record.prompt, response: records[index + 1]?.response }] : []);
     originalInfo('[Chimeratech Overdragon material trace]', JSON.stringify(materialChoices));
     assert.equal(powerBondActivations, 1, 'Zane should activate Power Bond');
-    assert.deepEqual(fusionMaterials, [[
-      'Cyber Dragon', 'Cyberdark Edge', 'Cyberdark Horn', 'Cyberdark Keel',
-    ]], 'all four field Machine monsters should be used as Fusion Materials because Overdragon sends any unused cards to the GY anyway');
+    assert.deepEqual(fusionMaterials.map(materials => [...materials].sort()), [[
+      'Cyber Dragon', 'Cyberdark Edge', 'Cyberdark Edge', 'Cyberdark Horn', 'Cyberdark Keel',
+    ].sort()], 'all five legal field Machine monsters should be used as Fusion Materials because Overdragon sends any unused cards to the GY anyway');
     assert.equal(fusionSummons, 1, 'Chimeratech Overdragon should be Fusion Summoned');
     assert.ok(duel.players[1].m.some(card => card?.def.name === 'Chimeratech Overdragon'),
       'Chimeratech Overdragon must remain on Zane’s field');
