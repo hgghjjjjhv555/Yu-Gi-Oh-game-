@@ -1227,7 +1227,7 @@ export class OcgDuel {
         }
       }
       if (message.type === M.SELECT_UNSELECT_CARD && this.choosingAttack && !this.cpuAttackCostPaid
-          && message.select_cards.length && !message.unselect_cards.length && message.min === 1 && message.max === 1)
+          && message.select_cards.length && !message.unselect_cards.length && message.min === 1 && message.max === 1) {
         // Attack-cost scripts can offer cancellation even before the first tribute is paid.
         this.cpuAttackCostPaid = true;
         return { type: R.SELECT_UNSELECT_CARD, index: 0 };
