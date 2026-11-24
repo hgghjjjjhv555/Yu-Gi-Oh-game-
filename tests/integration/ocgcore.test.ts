@@ -800,7 +800,7 @@ test('CPU negates a Spell activation with Solemn Judgment, distinct from disabli
 });
 
 
-test("Zane's Power Bond uses all field Machine materials for Chimeratech Overdragon", { timeout: 15000 }, async () => {
+test("Zane's CPU takes the fifth Overdragon material when it unlocks an extra attack", { timeout: 15000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => {
     const card = CARDS.find(item => item.name === name);
@@ -843,7 +843,7 @@ test("Zane's Power Bond uses all field Machine materials for Chimeratech Overdra
   try {
     await duel.run(core, readBundle(), {
       hand: [],
-      monsters: [],
+      monsters: Array(5).fill(id('Blue-Eyes White Dragon')),
       opponentMonsters: [
         id('Cyber Dragon'),
         id('Cyberdark Edge'),
@@ -861,13 +861,24 @@ test("Zane's Power Bond uses all field Machine materials for Chimeratech Overdra
         unselect_cards?: { code: number; controller: number; location: number; sequence: number }[] };
       response?: { type?: number; index?: number | null };
     });
-    const materialChoices = records.flatMap((record, index) => record.event === 'prompt' && record.prompt?.type === 26
+    const materialChoices = records.flatMap((record, index) => record.event === 'prompt' && record.prompt?.type === OcgMessageType.SELECT_UNSELECT_CARD
       ? [{ prompt: record.prompt, response: records[index + 1]?.response }] : []);
+    const lastLegalMaterial = materialChoices.find(({ prompt }) =>
+      prompt.can_finish && prompt.select_cards?.length === 1);
+    assert.ok(lastLegalMaterial, 'Core should expose the fifth legal Machine material after four are selected');
+    assert.equal(lastLegalMaterial.prompt.unselect_cards?.length, 4,
+      'the previous four legal materials should remain selected');
+    assert.equal(lastLegalMaterial.response?.index, 0,
+      'CPU should add the fifth material rather than confirm early while five opposing monsters make the extra attack useful');
+    assert.ok(materialChoices.some(({ prompt, response }) =>
+      prompt.can_finish && prompt.select_cards?.length === 0
+      && prompt.unselect_cards?.length === 5 && response?.index === null),
+    'CPU should confirm only after all five legal materials are selected');
     originalInfo('[Chimeratech Overdragon material trace]', JSON.stringify(materialChoices));
     assert.equal(powerBondActivations, 1, 'Zane should activate Power Bond');
     assert.deepEqual(fusionMaterials.map(materials => [...materials].sort()), [[
       'Cyber Dragon', 'Cyberdark Edge', 'Cyberdark Edge', 'Cyberdark Horn', 'Cyberdark Keel',
-    ].sort()], 'all five legal field Machine monsters should be used as Fusion Materials because Overdragon sends any unused cards to the GY anyway');
+    ].sort()], 'all five legal field Machine monsters should be used because the fifth material enables an additional attack against the five-monster opposing field; unused own cards are sent to the GY when Overdragon is Fusion Summoned');
     assert.equal(fusionSummons, 1, 'Chimeratech Overdragon should be Fusion Summoned');
     assert.ok(duel.players[1].m.some(card => card?.def.name === 'Chimeratech Overdragon'),
       'Chimeratech Overdragon must remain on Zane’s field');
