@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard } from '../../src/ocgcore/cpuPolicy';
 
 test('Hard keeps the strongest legal scored response', () => {
   const result = chooseScoredCpuChoice([
@@ -68,6 +68,22 @@ test('CPU-versus-CPU watch mode preserves each duelist’s suggested difficulty'
   assert.deepEqual(duelCpuDifficulties('normal', ['hard', 'easy']), ['hard', 'easy']);
 });
 
+
+ 
+test('Time Wizard is preserved when coin-flip self-destruction outweighs the opposing field', () => {
+  assert.equal(shouldPreserveTimeWizard(3500, 1700), true,
+    'a Blue-Eyes plus Time Wizard should not risk itself and 1750 LP to destroy one weaker Battle Ox');
+  assert.equal(shouldPreserveTimeWizard(500, 1700), false,
+    'with only Time Wizard on our side, a stronger opposing monster can justify the risk');
+  assert.equal(shouldPreserveTimeWizard(3500, 5250), true,
+    'an exactly break-even expected-value trade should preserve the once-per-turn effect');
+  assert.equal(shouldPreserveTimeWizard(3500, 5251), false,
+    'a materially stronger opposing field can justify using the effect');
+  assert.equal(shouldPreserveTimeWizard(-1, 9000), true,
+    'invalid own-field estimates must fail safe by preserving the effect');
+  assert.equal(shouldPreserveTimeWizard(3500, Number.NaN), true,
+    'unknown opposing-field estimates must fail safe by preserving the effect');
+});
 
 test('selected CPU effect resolves the selected chain card and clears on pass', () => {
   const cards = ['first effect', 'second effect'];
