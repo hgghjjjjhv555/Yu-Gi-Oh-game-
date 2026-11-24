@@ -2155,3 +2155,97 @@ test('PLAYER_HINT add/remove messages preserve both player ranges and the 64-bit
     duel.stop();
   }
 });
+
+test('MATCH_KILL is emitted for a lethal direct attack by a match-kill monster', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const attacker = blueEyes();
+  const attackerCode = codeFor(attacker);
+  const filler = codeFor(id('Mystic Tomato'));
+
+  bundle.scripts['c' + attackerCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_SINGLE)',
+    '  e:SetCode(EFFECT_MATCH_KILL)',
+    '  c:RegisterEffect(e)',
+    'end',
+  ].join('\n');
+
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle,
+    [Array(20).fill(filler), Array(20).fill(filler)], [[], []], 1000,
+    [BigInt('20261124'), 373n, 379n, 383n], {
+      hand: [], monsters: [attacker], traps: [], opponentMonsters: [], opponentTraps: [], extra: [], codeFor,
+    });
+  const messages: any[] = [];
+  const playerTurns = [0, 0];
+  let attackSelected = false;
+
+  try {
+    for (let guard = 0; guard < 100; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      for (const message of next.messages) {
+        if (message.type === OcgMessageType.NEW_TURN) playerTurns[message.player]++;
+      }
+      if (next.ended) break;
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the real Core must either finish or request a response');
+      const mapped = decision(prompt,
+        code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code),
+        session.describe);
+      let response: any;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const wanted = prompt.player === 0 && playerTurns[0] >= 2 ? 'Battle Phase' : 'End turn';
+        const choice = mapped.choices.find(item => item.label === wanted);
+        assert.ok(choice, 'the deterministic turn driver must be able to select ' + wanted
+          + '; offered=' + mapped.choices.map(item => item.label).join(','));
+        response = choice.response;
+      } else if (prompt.type === OcgMessageType.SELECT_BATTLECMD) {
+        const index = prompt.attacks.findIndex((loc: any) => loc.code === attackerCode);
+        assert.ok(index >= 0, 'Blue-Eyes must receive a legal direct attack command');
+        const attack = mapped.choices.find(choice =>
+          choice.response.type === OcgResponseType.SELECT_BATTLECMD && choice.response.index === index);
+        assert.ok(attack, 'the adapter must map the Blue-Eyes attack command');
+        response = attack.response;
+        attackSelected = true;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const pass = mapped.choices.find(choice => choice.label === 'Pass');
+        assert.ok(pass, 'any optional chain window must expose Pass');
+        response = pass.response;
+      } else if (mapped.selection) {
+        const count = Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'the deterministic selection must satisfy the actual Core prompt');
+        response = mapped.selection.response(indices);
+      } else {
+        const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(choice, 'the prompt must expose a supported legal response');
+        response = choice.response;
+      }
+      session.respond(response);
+    }
+
+    const matchKills = messages.filter(message => message.type === OcgMessageType.MATCH_KILL);
+    const wins = messages.filter(message => message.type === OcgMessageType.WIN);
+    const damage = messages.filter(message => message.type === OcgMessageType.DAMAGE);
+    const matchKillIndex = messages.findIndex(message => message.type === OcgMessageType.MATCH_KILL);
+    const winIndex = messages.findIndex(message => message.type === OcgMessageType.WIN);
+    assert.ok(attackSelected && playerTurns[0] >= 2,
+      'player 0 must perform the lethal direct attack on its second turn');
+    assert.equal(matchKills.length, 1, 'the pinned Core must emit exactly one MATCH_KILL wire message');
+    assert.equal(matchKills[0].card, attackerCode,
+      'MATCH_KILL must identify the match-kill attacker by its passcode');
+    assert.ok(damage.some(message => message.player === 1 && message.amount >= 1000),
+      'the direct battle damage must reduce the opponent to zero LP');
+    assert.equal(wins.length, 1, 'the lethal match-kill attack must also end the current duel');
+    assert.equal(wins[0].player, 0, 'the attacking player must be recorded as the duel winner');
+    assert.ok(matchKillIndex >= 0 && winIndex > matchKillIndex,
+      'MATCH_KILL must be emitted after lethal battle damage and before WIN');
+  } finally {
+    session.close();
+  }
+});
