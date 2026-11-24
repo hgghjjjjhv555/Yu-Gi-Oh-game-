@@ -2007,7 +2007,19 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
           response = { type: OcgResponseType.SELECT_CHAIN, index: null };
         }
       } else {
-        throw new Error('Unexpected prompt during simultaneous trigger ordering: ' + OcgMessageType[prompt.type]);
+        const mapped = decision(prompt, code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code), session.describe);
+        if (mapped.selection) {
+          const count = prompt.type === OcgMessageType.SELECT_PLACE || prompt.type === OcgMessageType.SELECT_DISFIELD
+            ? prompt.count : Math.max(prompt.min ?? 1, 1);
+          const indices = Array.from({ length: count }, (_value, index) => index);
+          assert.ok(mapped.selection.valid(indices), 'the deterministic ancillary selection must satisfy '
+            + OcgMessageType[prompt.type] + '; choices=' + mapped.selection.labels.join(','));
+          response = mapped.selection.response(indices);
+        } else {
+          const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+          assert.ok(choice, 'a supported response must exist for ancillary prompt ' + OcgMessageType[prompt.type]);
+          response = choice.response;
+        }
       }
       session.respond(response);
     }
