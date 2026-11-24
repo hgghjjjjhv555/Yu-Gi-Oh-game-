@@ -947,7 +947,7 @@ test("Zane's CPU chooses Cyber Twin Dragon for its stronger Power Bond Fusion", 
 });
 
 
-test('CPU saves Time Wizard while there are no opposing monsters to destroy', { timeout: 15000 }, async () => {
+test('CPU preserves Time Wizard when a coin flip risks its stronger field for one weak target', { timeout: 15000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
   const timeWizard = CARDS.find(card => card.name === 'Time Wizard')!;
@@ -960,7 +960,7 @@ test('CPU saves Time Wizard while there are no opposing monsters to destroy', { 
     if (event.t === 'activate') activations.push(event.card.def.name);
   }, 8000, 0, 0);
   await duel.run(core, readBundle(), {
-    hand: [], monsters: [id('Time Wizard'), id('Battle Ox')], opponentMonsters: [], traps: [], extra: [],
+    hand: [], monsters: [id('Time Wizard'), id('Blue-Eyes White Dragon')], opponentMonsters: [id('Battle Ox')], traps: [], extra: [],
   }, 1, {
     seed: ['20261125', '11', '13', '17'],
     exchange: async (message, _local, answer) => {
@@ -970,10 +970,10 @@ test('CPU saves Time Wizard while there are no opposing monsters to destroy', { 
       return answer();
     },
   });
-  assert.ok(offeredTimeWizard, 'the raw OCGCore SELECT_IDLECMD prompt must offer Time Wizard');
+  assert.ok(offeredTimeWizard, 'the raw OCGCore SELECT_IDLECMD prompt must offer Time Wizard against the opposing Battle Ox');
   assert.ok(!activations.includes('Time Wizard'),
-    'with no opposing monsters, activating risks the CPU field and has no immediate upside; preserve the once-per-turn effect');
+    'do not risk the CPU\'s stronger field and 1750 LP to destroy only one weaker opposing monster; preserve the once-per-turn effect');
   assert.ok(duel.players[1].m.some(card => card?.def.name === 'Time Wizard'),
-    'Time Wizard should remain available for a later turn with a worthwhile opposing field');
+    'Time Wizard should remain available for a later turn with a more valuable opposing field');
   assert.deepEqual(activations, [], 'the low-value board state should not consume an effect activation');
 });
