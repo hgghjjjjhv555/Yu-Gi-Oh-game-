@@ -12,6 +12,83 @@ import { CARDS } from '../../src/ocgcore/catalog';
 
 const readBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
 
+
+async function runZaneOverdragonMaterialDecision(opposingMonsters: number, lifePoints: number, seed: [string, string, string, string]) {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const zane = OPPONENTS.find(opponent => opponent.id === 'zane');
+  assert.ok(zane, 'the Zane premade Deck must be present');
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  const zaneDeck = { main: zane.deck.main, extra: [id('Chimeratech Overdragon')] };
+  let powerBondActivations = 0;
+  let fusionSummons = 0;
+  const fusionMaterials: string[][] = [];
+  const traceRecords: string[] = [];
+  const rejected: string[] = [];
+  const previousTrace = process.env.OCGCORE_TRACE;
+  const originalInfo = console.info;
+  process.env.OCGCORE_TRACE = '1';
+  console.info = (...args: Parameters<typeof console.info>) => {
+    const line = args.map(String).join(' ');
+    if (line.startsWith('[OCGCore trace] ')) traceRecords.push(line.slice('[OCGCore trace] '.length));
+    else originalInfo(...args);
+  };
+  const duel = new OcgDuel([humanDeck, zaneDeck], ['You', 'Zane'], async (prompt, currentDuel) => {
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'main') {
+      if (fusionSummons > 0 || currentDuel.turn > 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, event => {
+    if (event.t === 'activate' && event.card.def.name === 'Power Bond') powerBondActivations++;
+    if (event.t === 'fusion' && event.card.def.name === 'Chimeratech Overdragon') {
+      fusionMaterials.push(event.materials.map(card => card.def.name));
+    }
+    if (event.t === 'summon' && event.card.def.name === 'Chimeratech Overdragon') fusionSummons++;
+  }, lifePoints, 0, 0);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await duel.run(core, readBundle(), {
+      hand: [],
+      monsters: Array(opposingMonsters).fill(id('Blue-Eyes White Dragon')),
+      opponentMonsters: [
+        id('Cyber Dragon'),
+        id('Cyberdark Edge'),
+        id('Cyberdark Horn'),
+        id('Cyberdark Keel'),
+      ],
+      opponentHand: [id('Power Bond')],
+      traps: [],
+      extra: [],
+    }, 0, { seed, exchange: async (_message, _local, answer) => answer() });
+
+    const records = traceRecords.map(line => JSON.parse(line) as {
+      event: string;
+      prompt?: { type?: number; can_finish?: boolean;
+        select_cards?: { code: number; controller: number; location: number; sequence: number }[];
+        unselect_cards?: { code: number; controller: number; location: number; sequence: number }[] };
+      response?: { type?: number; index?: number | null };
+    });
+    const materialChoices = records.flatMap((record, index) => record.event === 'prompt'
+      && record.prompt?.type === OcgMessageType.SELECT_UNSELECT_CARD
+      ? [{ prompt: record.prompt, response: records[index + 1]?.response }] : []);
+    return {
+      powerBondActivations, fusionSummons, fusionMaterials, materialChoices, rejected,
+    };
+  } finally {
+    console.info = originalInfo;
+    if (previousTrace === undefined) delete process.env.OCGCORE_TRACE;
+    else process.env.OCGCORE_TRACE = previousTrace;
+    duel.stop();
+  }
+}
+
 test('Mirror Force destroys an attacking monster and emits effect destruction', async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
@@ -799,6 +876,45 @@ test('CPU negates a Spell activation with Solemn Judgment, distinct from disabli
   } finally { duel.stop(); }
 });
 
+
+test("Zane's CPU confirms four Overdragon materials when a fifth cannot justify Power Bond's cost", { timeout: 25000 }, async () => {
+  const scenarios = [
+    {
+      name: 'the fifth material cannot attack a fifth opposing monster',
+      opposingMonsters: 4,
+      lifePoints: 8000,
+      seed: ['20261124', '79', '83', '89'] as [string, string, string, string],
+    },
+    {
+      name: 'the fifth material would leave exactly the 1000 LP safety floor',
+      opposingMonsters: 5,
+      lifePoints: 5000,
+      seed: ['20261124', '97', '101', '103'] as [string, string, string, string],
+    },
+  ];
+
+  for (const scenario of scenarios) {
+    const result = await runZaneOverdragonMaterialDecision(
+      scenario.opposingMonsters, scenario.lifePoints, scenario.seed,
+    );
+    const finalMaterialPrompt = result.materialChoices.find(({ prompt }) =>
+      prompt.can_finish && prompt.select_cards?.length === 1 && prompt.unselect_cards?.length === 4);
+    assert.ok(finalMaterialPrompt,
+      'Core must expose the fifth legal material after four selections; scenario=' + scenario.name
+        + '; prompts=' + JSON.stringify(result.materialChoices));
+    assert.equal(finalMaterialPrompt.response?.index, null,
+      'CPU must confirm four materials instead of taking the fifth; scenario=' + scenario.name);
+    assert.equal(result.materialChoices.filter(({ prompt }) =>
+      prompt.can_finish && prompt.select_cards?.length === 1 && prompt.unselect_cards?.length === 4).length, 1,
+    'the final material decision must be observed once; scenario=' + scenario.name);
+    assert.equal(result.powerBondActivations, 1, 'Zane must activate Power Bond; scenario=' + scenario.name);
+    assert.deepEqual(result.fusionMaterials.map(materials => materials.length), [4],
+      'Overdragon must resolve with four materials; scenario=' + scenario.name
+        + '; materials=' + JSON.stringify(result.fusionMaterials));
+    assert.equal(result.fusionSummons, 1, 'Overdragon must be Fusion Summoned; scenario=' + scenario.name);
+    assert.deepEqual(result.rejected, [], 'OCGCore must accept every response; scenario=' + scenario.name);
+  }
+});
 
 test("Zane's CPU takes the fifth Overdragon material when it unlocks an extra attack", { timeout: 15000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
