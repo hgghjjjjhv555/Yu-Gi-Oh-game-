@@ -1,6 +1,15 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## الحالة الأحدث — Matrix CI #288 (2026-11-24)
+## أحدث حالة — CI 45451988071 (2026-11-24)
+
+- [Run 45451988071 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071) على Commit `cf5401bfb9e67eef21121fca379db39fadc6a551`.
+- Unit 834/834؛ Self-check 60/60؛ Integration **98/98**؛ Fuzz 100/100؛ CPU 50/50؛ Build ناجح.
+- Fuzz: 70,729 Snapshot؛ 2,867,898 مقارنة؛ 7,112 UID MOVE checks و0 mismatch؛ 70,629/70,629 Prompt/response و0 rejected/unanswered.
+- Matrix **94 نوعاً / 17 review_required**، Artifact [14947008801](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071/artifacts/14947008801).
+- أضيف اختبار P1 turn player مع تسعة Triggers ومجموعات SEGOC الأربع وQuick Effect بعد آخر Optional link؛ لا يغير Matrix ولا يبرر إضافة Handler.
+- `review_required` ليس عدد Bugs.
+
+## سجل سابق — Matrix CI #288 (2026-11-24)
 
 - CI: [45436233885 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45436233885) على Commit `c0d09b22545cfe4b9e580c87fa5175fdcbde7687`.
 - Unit **834/834**؛ Self-check **60/60**؛ OCGCore Integration **95/95**؛ Fuzz **100/100**؛ CPU **50/50**؛ Production build: نجاح.
@@ -497,3 +506,40 @@ Artifact: `card-coverage-manifest`، ID `14865798625`.
 - الاختبار يستخدم Lua fixtures للـTrigger/Quick Effect، فيثبت Core chain/cost/negation behavior وليس نصوص البطاقات الإنتاجية.
 - CI #255 فشل في Assertion أن Blue-Eyes لم يعد في اليد، لأن نسخة Blue-Eyes كانت مستخدمة أيضاً كـDeck filler، فبقيت نسخ أخرى من نفس Passcode في اليد. CI #256 عالج fixture باستخدام Gene-Warped Warwolf كـfiller؛ لم تُحذف Assertions الخاصة بالـDiscard أو MOVE أو PAY_LPCOST.
 - CI #256: Unit 834/834، Self-check 60/60، Integration 89/89، Fuzz 100/100؛ 70,729 Field snapshots، 2,867,898 card/position checks، 7,112 UID MOVE checks، 0 mismatch، 70,629 Prompt/Response، 0 unanswered/0 rejected؛ 50/50 CPU pairs valid؛ manifest 3,208؛ Matrix 94/17. Artifact [14931870360](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864/artifacts/14931870360).
+
+
+## مطابقة Parser — Wrapper المثبت 21c26abd
+
+تم فحص `src/messages.ts` و`src/type_message.ts` في Wrapper `n1xx1/ocgcore-wasm` commit `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`. المقصود هنا تثبيت عقد فك Payload، وليس استنتاج أن كل Enum يصدره Core. يجب الفصل بين Parser branch وCore Writer وRuntime evidence.
+
+| الرسالة | عقد Parser في Wrapper المثبت | نتيجة المقارنة مع Core/Runtime |
+|---|---|---|
+| `AI_NAME` | طول u16 ثم UTF-8 bytes إلى string | Writer Debug من `SetAIName`؛ CI #281 يثبت النص والترتيب. لا state handler عادي |
+| `CARD_SELECTED` | عدد u32 ثم مواقع `InfoLocation`؛ لا Passcode | المساران Lua وAttack Processor مثبتان في CI #203/#237؛ إشارة عرض عابرة |
+| `CHAINED` | `chain_size` من u8 | CI #195 يطابقه مع كل `CHAINING`؛ Marker |
+| `CREATE_RELATION` | type فقط، بلا Payload | Parser placeholder موجود، لكن لا Core Writer مثبت عند Gitlink `baa3881d...`; الحالة تُصالح من Query Snapshot |
+| `CUSTOM_MSG` | type فقط، بلا Payload | Parser case موجود، لكن لا Core Writer مثبت؛ لا تضف handler تخمينياً |
+| `DAMAGE_STEP_START` | type فقط، بلا Payload | Core Writer Marker؛ اختبارات Honest/Shrink/Rush Recklessly تثبت مسار Damage Step |
+| `HAND_RES` | u8 معبأ؛ يفك قيمتي اللاعبين من البتّين 0–1 و2–3 | CI #195 يثبت tuple والقيم 1–3 عبر Transmission Gear |
+| `MATCH_KILL` | Passcode/Code من u32 | Core Writer فعلي؛ CI #232 يثبت الترتيب قبل WIN |
+| `PLAYER_HINT` | player u8، hint kind u8، description u64 | CI #225 يثبت ADD/REMOVE ونطاق اللاعب والوصف 64-bit |
+| `RANDOM_SELECTED` | player u8، count u32، ثم مواقع فقط | CI #209 يثبت recipient وموقع Set دون Passcode؛ أي عرض مستقبلي يجب احترام recipient |
+| `REFRESH_DECK` | type فقط، بلا Payload | واجهة النوع موسومة deprecated/not used؛ لا Core Writer مثبت |
+| `RELEASE_RELATION` | type فقط، بلا Payload | Parser placeholder، لا Core Writer مثبت؛ العلاقات الحالية من Snapshot |
+| `REQUEST_DECK` | لا يوجد فرع في Parser؛ تعريف النوع موسوم deprecated/not used | لا Core Writer مثبت في مسار المبارزة |
+| `SHOW_HINT` | طول u16 ثم UTF-8 bytes إلى string | Writer Debug من Lua؛ CI #281 يثبت النص؛ لا UI event عادي |
+| `START` | لا يوجد فرع في Parser؛ يوجد تعريف Type فقط | لا Core Writer مثبت؛ بدء الجلسة عبر API/التهيئة |
+| `TAG_SWAP` | player، أحجام Deck/Extra/Hand وبيانات hand/extra | Core Writer فعلي لمسار Tag Duel؛ التطبيق الحالي 1v1 ولا يدعم هذا البروتوكول |
+| `WAITING` | تعريف enum/interface موجود لكن لا فرع wire في Parser | حالة API/Session وليست رسالة Core wire مثبتة |
+
+**الاستنتاج:** دعم Parser يعني معرفة شكل Payload إذا وصلت الرسالة، ولا يثبت وجود Writer أو حدوثها في Runtime. وبالعكس، Writer لا يفرض Handler إذا كانت الرسالة Marker أو Debug-only أو خاصة بنمط غير مدعوم. بقيت Matrix كما هي **94/17** لأن سكربت Matrix يفحص مراجع Adapter الساكنة، وليس اكتمال Parser أو تغطية Runtime. لا توجد حاجة مثبتة لإضافة Handler إلى أي من هذه الحالات في هذا التحديث.
+
+المصادر المثبتة: [Wrapper messages.ts](https://github.com/n1xx1/ocgcore-wasm/blob/21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1/src/messages.ts)، [Wrapper type_message.ts](https://github.com/n1xx1/ocgcore-wasm/blob/21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1/src/type_message.ts)، [Pinned Core Gitlink](https://github.com/edo9300/ygopro-core/tree/baa3881d0bae48e9994f915f5c931be53c1ba8ef).
+
+## Runtime evidence — nine-trigger mixed SEGOC مع P1 turn player — Run 45451988071
+
+- Commit: `cf5401bfb9e67eef21121fca379db39fadc6a551` — [CI ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071)، OCGCore Integration **98/98**.
+- يثبت الاختبار P1 صاحب الدور الفعلي، أربع مجموعات SEGOC بالترتيب P1 mandatory ثم P0 mandatory ثم P1 optional ثم P0 optional، تسعة Trigger links، ثم Quick Effect من P1 ينفي UFO Turtle لدى P0.
+- الاختبار يثبت Controllers لكل الروابط، CHAINED/CHAINING، الحل العكسي، CHAIN_NEGATED للرابط 9 وحده، Snapshots حسب مالك كل Trigger، و0 RETRY. الاختبار السابق لصورة P0 محفوظ ولا يعاد.
+- Lua fixtures تختبر Core/Parser/chain behavior ولا تدعي نصوص بطاقات مطبوعة. Matrix لا تتغير: **94/17**.
+

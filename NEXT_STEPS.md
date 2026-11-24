@@ -1,22 +1,23 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — Run 45446276622 ناجح على HEAD 2f9a62f9620988b68fd05dfc787365d9e7a039c9.
+آخر تحديث: 2026-11-24 — Run 45451988071 ناجح على Commit الكود cf5401bfb9e67eef21121fca379db39fadc6a551.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحديث مثبت — Run 45446276622
+## أحدث تحديث مثبت — Run 45451988071
 
-- HEAD: 2f9a62f9620988b68fd05dfc787365d9e7a039c9؛ PR #2 ما زال Draft وغير مدمج.
-- نجحت بوابات CI كلها على Node 24: Unit 834/834، Self-check 60 مبارزة، Integration 97/97، Fuzz 100/100، CPU 50/50 زوجاً، build، manifest، وMatrix.
-- أضيف اختبار Banish facedown ثم العودة إلى MZONE قبل حل Book، مع اختبار الخصوصية وUID والعلاقة القديمة.
-- أضيف اختبار تسعة Triggers متزامنة عبر مجموعات SEGOC الأربع ثم Quick Effect ينفي آخر Optional link. التغطية مثبتة للترتيب P0 mandatory → P1 mandatory → P0 optional → P1 optional ولنافذة Quick Effect التالية؛ لا تُعد هذه الحالة.
+- Commit الكود: `cf5401bfb9e67eef21121fca379db39fadc6a551`؛ [CI ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071)، وPR #2 ما زال Draft وغير مدمج.
+- Unit 834/834؛ Self-check 60 مبارزة؛ OCGCore Integration **98/98**؛ Fuzz 100/100؛ CPU benchmark 50/50 زوجاً؛ Production build وManifest وMatrix كلها ناجحة.
+- اكتمل السيناريو الموسع عند أولوية P1: تسعة Triggers عبر المجموعات الأربع بترتيب P1 mandatory → P0 mandatory → P1 optional → P0 optional، ثم Quick Effect من Battle Ox/P1 ينفي UFO Turtle/P0. يثبت الاختبار NEW_TURN الفعلي لـP1 قبل Dark Hole، Controllers لكل الروابط، CHAINED/CHAINING، الحل والإبطال والـSnapshots. اختبار P0 السابق محفوظ.
+- لم يتغير Matrix: 94 نوعاً و17 review_required؛ لا دليل على Bug جديد أو حاجة إلى Handler تخميني.
 
-## الخطوة التالية بعد توثيق النتيجة
+## الخطوة التالية بعد هذا التحقق
 
-- مزج Mandatory وOptional لم يعد فجوة عامة: الحالة ذات تسعة Triggers والمجموعات الأربع مع Quick Effect بعد آخر Optional Trigger نجحت. لا تكرر ترتيب P0 الحالي.
-- المتابعة ذات القيمة هي permutation جديدة تقلب صاحب الدور إلى P1 داخل السيناريو الموسع نفسه، مع الحفاظ على المجموعات الأربع ثم اختبار نافذة Quick Effect ذات أثر قابل للتمييز. CI #239 يثبت انعكاس SEGOC الأساسي، وCI #283 يثبت Quick Effectين متقاطعين بعد mixed SEGOC؛ المطلوب هنا اختبار التركيبة المشتركة الجديدة فقط، لا إعادة أي منهما.
-- يستمر تدقيق Matrix بالتوازي: 94 نوعاً و17 review_required فقط. لكل نوع، ابدأ من تصنيفه ودليله الموجود في docs/OCG_MESSAGE_AUDIT_AR.md، ثم تحقق من Writer/Core المثبت وParser وAdapter وRuntime، وصنّفه دون handlers تخمينية. review_required ليس Bug.
-- أي نقص لا يغير الكود إلا بعد إثباته واختبار السيناريو الفعلي؛ أبقِ Assertions والاختبارات السابقة.
+- لا تعِد مزج P0 أو P1 ذي التسعة Triggers، ولا تعِد عكس SEGOC الأساسي CI #239 أو Quick Effects المتقاطعة CI #283.
+- واصل إغلاق تدقيق الرسائل من جهة Parser: تم الآن ربط Payload في Wrapper المثبت مع Writer في Core المثبت والتصنيف Runtime لكل من الأنواع الـ17. وجود Parser case لا يثبت أن Core يرسل الرسالة، ووجود Writer لا يعني تلقائياً الحاجة إلى Adapter handler. التفاصيل في `docs/OCG_MESSAGE_AUDIT_AR.md`.
+- المتابعة العملية التالية في دقة المحرك: اختبار علاقة Equip/Target تتغير بعد نقل السيطرة وقبل حل رابط سابق، مع أخذ Query snapshots عند كل `session.advance()`. يجب أن يكون انتقالاً مختلفاً عن Snatch Steal/SWAP/تدمير Equip المثبتة، وألا يكرر Banish facedown أو خروج/عودة الهدف.
+- أي نقص يغير الكود فقط بعد إثبات Writer/Parser/Adapter/Runtime والحاجة الفعلية؛ حافظ على كل Assertions والاختبارات الحالية.
+
 
 ## ما أُغلق قبل المتابعة
 - `SORT_CHAIN` مثبتة كرسالة Runtime من OCGCore/WASM.
@@ -43,7 +44,7 @@
 Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص ساكن لمراجع Adapter، وليس عدد Bugs). جميع الأنواع السبعة عشر لها تصنيف مصدر/Runtime في `OCG_MESSAGE_AUDIT_AR.md`؛ لا يوجد بينها Bug Adapter مثبت حتى الآن:
 `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 
-1. اعتمد Gitlink Core المعبأ `baa3881d0bae48e9994f915f5c931be53c1ba8ef` كمرجع أساسي، وراجع جدول `OCG_MESSAGE_AUDIT_AR.md`؛ لا تستخدم `master` أو Commit أحدث دون مقارنة.
+1. اعتمد Gitlink Core المعبأ `baa3881d0bae48e9994f915f5c931be53c1ba8ef` وWrapper commit `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1` كمرجعين؛ تمت مطابقة فروع Parser للأنواع الـ17 في `src/messages.ts` و`src/type_message.ts`. لا تستخدم `master` أو Commit أحدث دون مقارنة.
 2. 10 من الـ17 لها Writers في Core المعبأ، و7 لم يُعثر لها على Writer. العدد 17 يظل تصنيف `review_required` ساكناً، وليس عدد Bugs.
 3. أُغلق Runtime Payload لـ`CHAINED` و`HAND_RES` في CI #195؛ لا تضف state handlers لهما ما داما Markers/نتائج لا تغير حالة اللوحة.
 4. مسارا `CARD_SELECTED` الآن مثبتان (CI #203 و#237): Lua `Duel.HintSelection` وAttack Processor. لا حاجة إلى state handler؛ قرار temporary highlight إن لزم فهو قرار واجهة. `MATCH_KILL` و`PLAYER_HINT` و`RANDOM_SELECTED` لها أدلة Runtime للـPayload والترتيب/recipient؛ لا تضف UI handlers بلا متطلب عرض وخصوصية واضح.
@@ -55,7 +56,7 @@ Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 ## الأولوية 2 — تعميق المحرك دون تكرار التغطية الحالية
 - CI #223 يثبت SEGOC عند اجتماع Mandatory وOptional من كلا المتحكمين (ثمانية Triggers)، وCI #239 يثبت عكس أولوية صاحب الدور؛ لا تكرر هذه التغطية.
 - CI #265 يضيف Quick Effect بعد Optional Trigger للخصم، مع كلفة 500 LP وإبطال الرابط الاختياري الرابع فقط. لا تعِد هذا السيناريو أو Mandatory-only في CI #253.
-- CI #283 أغلق حالة Quick Effectين متقاطعين بعد mixed Optional SEGOC مع كلفتي LP مستقلتين؛ لا تكررها. التالي: اختبر permutations إضافية فقط عند اختلاف الأولوية أو نوع التكلفة/الهدف، ثم تغيّر الهدف بين الاختيار والحل مع Snapshots عند حدود `advance()`.
+- CI #283 أغلق Quick Effectين متقاطعين بعد mixed Optional SEGOC؛ وCI #454462/454519 أثبتا مزج التسعة Triggers مع Quick Effect عند أولوية P0 ثم P1. لا تكرر هذين الترتيبين. التالي ذو القيمة هو تغيير علاقة Equip/Target بعد control transfer وقبل حل رابط سابق مع Snapshots، فقط إن ظل مختلفاً عن Snatch Steal/SWAP/Equip destruction المثبتة.
 - CI #288 يغلق target re-entry: انتقال MZONE→HAND→MZONE داخل رابط Compulsory قبل حل Book؛ العلاقة القديمة تنتهي، UID يبقى. لا تكرر هذا السيناريو أو مغادرة Book/Compulsory البسيطة في CI #249.
 - Core يجمع MOVE وCHAIN_SOLVED في batch خارجية واحدة؛ في CI #288 تم التحقق من HINT داخل حل Book بعد العودة وقبل CHAIN_SOLVED، ومن Snapshot/UID عند حدود advance()، دون الادعاء بوجود Snapshot داخلية بين MOVE وCHAIN_SOLVED.
 - المتابعة ذات القيمة: اختبر انتقالاً مختلفاً فعلاً مثل banish facedown ثم إعادة الاستدعاء، أو هدفاً متعلقاً بـEquip يتغير بعد control transfer وقبل الحل؛ لا تكرر Snatch Steal/SWAP/Equip destruction المثبتة. لا تعِد `CHAIN_DISABLED` مقابل `CHAIN_NEGATED`؛ Skill Drain وSolemn Judgment يثبتان الفرق.

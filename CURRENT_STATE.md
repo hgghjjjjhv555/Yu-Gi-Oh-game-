@@ -1,8 +1,22 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-24 — Run 45446276622 ناجح على HEAD 2f9a62f9620988b68fd05dfc787365d9e7a039c9؛ توثيق الحالة في هذا التحديث.
+## أحدث تحقق كامل — Run 45451988071 (24 نوفمبر 2026)
 
-## أحدث تحقق كامل — Run 45446276622 (24 نوفمبر 2026)
+- [Run 45451988071 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071) على Commit الكود `cf5401bfb9e67eef21121fca379db39fadc6a551`. نجحت جميع خطوات Job على Node 24، بما فيها تثبيت lockfile وتجهيز OCGCore المثبت.
+- Unit **834/834**؛ Self-check **60 مبارزة مكتملة** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **98/98**.
+- Fuzz: **100/100** مبارزة مكتملة؛ **70,729** Field snapshots؛ **2,867,898** مقارنة بطاقة/موضع؛ **7,112** UID MOVE checks؛ صفر اختلاف UID وصفر اختلاف Projection/حالة ملعب؛ **70,629/70,629** Prompt/response؛ صفر rejected وصفر unanswered.
+- CPU benchmark: **50/50** زوجاً صالحاً (100 مبارزة مكتملة)، 30 Hard sweeps و20 split؛ Hard 80 فوزاً/20 خسارة، متوسط القرار 0.3328ms وp95=1.1309ms؛ Normal 20 فوزاً/80 خسارة، متوسط القرار 0.2890ms وp95=1.1302ms. هذه مقارنة داخلية لإعدادَي CPU الحاليين، لا تقيس منافسة خارجية أو عمق بحث أكبر.
+- Production build نجح؛ Card Manifest **3,208**؛ Message Matrix **94** نوعاً / **17** `review_required`. Artifact [14947008801](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071/artifacts/14947008801) — **282,106 bytes**.
+- اختبار جديد مستقل يثبت مزج تسعة Trigger Effects مع عكس صاحب الدور إلى P1: ترتيب المجموعات P1 Mandatory ثم P0 Mandatory ثم P1 Optional ثم P0 Optional، يتبعها Quick Effect من Battle Ox التابع لـP1. P1 يستلم `NEW_TURN` حقيقياً قبل Dark Hole.
+- ترتيب المتحكمين لكل روابط السلسلة الإحدى عشرة مطابق؛ `CHAINED` يطابق `CHAINING`، والحل `[1,10,9,8,7,6,5,4,3,2,1]`، و`CHAIN_NEGATED=[9]` على UFO Turtle وحده، و0 RETRY و2 `CHAIN_END`. Snapshots تحفظ Trigger cards في مناطق مالكيها وBattle Ox في MZONE لدى P1.
+- اختبار P0 السابق ما زال موجوداً. اختبار P1 أضاف 279 سطراً إلى `tests/integration/ocgcore-runtime-gaps.test.ts` فقط؛ لا تغيير Core أو Adapter أو سلوك اللعبة. Lua fixtures تختبر Runtime الحقيقي ولا تدعي تمثيل نصوص البطاقات المطبوعة.
+- Matrix بقيت **94/17**؛ لم يُضف Handler تخميني. تمت مراجعة Parser المثبت وتوثيق شكل Payload والفصل بين وجود Parser branch وبين وجود Writer/رسالة Runtime.
+- بقي تحذيرا Vite غير المانعين: JSON import بلا import attributes وchunks أكبر من 500 kB. لم تفشل أي بوابة.
+- PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ `main` لم يتغير.
+
+آخر تحديث: 2026-11-24 — Run 45451988071 ناجح على Commit الكود cf5401bfb9e67eef21121fca379db39fadc6a551؛ توثيق النتيجة في هذا التحديث.
+
+## سجل تحقق سابق — Run 45446276622 (24 نوفمبر 2026)
 
 - [Run 45446276622 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45446276622) على HEAD 2f9a62f9620988b68fd05dfc787365d9e7a039c9؛ جميع خطوات Job الجودة نجحت على Node 24، بما فيها npm ci وتهيئة بيانات OCGCore المثبتة.
 - Unit **834/834**؛ Self-check **60 مبارزة مكتملة** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **97/97**.
@@ -142,7 +156,7 @@
 - `TAG_SWAP` موجود في Core لمسار Tag Duel، لكن Tag Duel غير مدعوم في واجهة اللعبة الحالية.
 - `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ علاقات Equip/Target الفعلية تتم مزامنتها من Query Snapshot. لا تضف handlers تخمينية.
 - `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
-- اختُبر عكس SEGOC في CI #239، ومجموعات Mandatory/Optional عبر الطرفين في CI #223، وكلفة Discard + LP في CI #256، وQuick Effect ثانٍ عابر للاعبين في CI #259، وQuick Effect ضد Optional Trigger في CI #265. Book/Compulsory لديه Query snapshots عند كل `advance()` ويثبت MOVE قبل `CHAIN_SOLVED` مع Snapshot في أول دفعة خارجية متاحة. الفرق بين `CHAIN_DISABLED` و`CHAIN_NEGATED` مثبت مسبقاً. المتبقي: permutations أعمق لتكاليف متتابعة وأكثر من Quick Effect بعد Optional Trigger، ثم UID/Equip/Target snapshots بعد التحركات.
+- اختُبر عكس SEGOC الأساسي في CI #239، ومزج تسعة Triggers مع Quick Effect عند أولوية P0 في CI #454462، ثم الترتيب المعكوس عند أولوية P1 في CI #454519؛ لا تكرر أيّاً منها. CI #283 يثبت Quick Effectين متقاطعين بعد mixed SEGOC، كما ثبت الفرق بين `CHAIN_DISABLED` و`CHAIN_NEGATED`. المتبقي ذو القيمة: علاقة Equip/Target تتغير بعد تبديل السيطرة وقبل حل رابط أقدم، مع Snapshots عند حدود `advance()`؛ دون إعادة Snatch Steal/SWAP/Equip destruction المثبتة.
 - `MISSED_EFFECT` أُغلق Runtime في CI #277: رسالتا non-DELAY حقيقيتان، Trigger DELAY يبقى قابلاً للتفعيل والحل، والبطاقة في يد الخصم تبقى مجهولة في Adapter/Duel Log. لا يوجد تعديل Core أو Adapter.
 - لا يوجد اختبار Android فعلي موثق، ولا APK نهائي أو Offline package. يظل ذلك مؤجلاً حتى استقرار المحرك والموارد وقياس WebView على جهاز حقيقي.
 - الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.
@@ -151,7 +165,9 @@
 - `docs/AUDIT_PHASE61_AR.md`
 - `docs/OCG_MESSAGE_AUDIT_AR.md`
 - `docs/ENGINE_QUALITY_ROADMAP_AR.md`
-- CI #277: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761
+- CI #454519: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071
+- Artifact #454519: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071/artifacts/14947008801
+- CI #277: https://github.com/hgghghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761
 - Artifact #277: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45425389761/artifacts/14935003830
 - CI #256: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864
 - Artifact #256: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45413514864/artifacts/14931870360

@@ -1181,3 +1181,58 @@ Assertions الأساسية:
 
 الخطوة الجديدة ذات القيمة هي اختبار التركيبة المشتركة غير المغطاة: صاحب الدور P1 مع المجموعات الأربع وتسعة Triggers ثم نافذة Quick Effect ذات أثر واضح، دون إعادة اختبار SEGOC المعكوس وحده أو سيناريو Quick Effects المتقاطعة السابق.
 
+
+
+---
+
+## متابعة المرحلة 61 — mixed SEGOC بتسعة Triggers عند أولوية P1 — 24 نوفمبر 2026
+
+**Commit الكود:** `cf5401bfb9e67eef21121fca379db39fadc6a551`  
+**CI:** [Run 45451988071 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071)  
+**Artifact:** [14947008801](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071/artifacts/14947008801) — 282,106 bytes  
+**PR #2:** Draft، مفتوح وغير مدمج.
+
+### بوابات CI
+
+| البوابة | النتيجة |
+|---|---:|
+| Unit | 834/834 |
+| Self-check | 60 مبارزة؛ P0=34 وP1=26 و0 تعادل؛ متوسط 12.7 دور |
+| OCGCore Integration | 98/98 |
+| OCGCore Fuzz | 100/100 مبارزة مكتملة؛ 0 غير مكتملة |
+| Field snapshots | 70,729 |
+| Card/position comparisons | 2,867,898 |
+| UID MOVE checks / mismatches | 7,112 / 0 |
+| Field state mismatches | 0 |
+| Prompts / responses | 70,629 / 70,629 |
+| Unanswered / rejected responses | 0 / 0 |
+| CPU benchmark | 50/50 زوجاً صالحاً؛ Hard 80 wins/20 losses؛ Normal 20 wins/80 losses |
+| Production build | نجاح |
+| Card manifest / Matrix | 3,208 بطاقة؛ 94 نوعاً / 17 review_required |
+
+### السيناريو الجديد — P1 صاحب الدور
+
+الاختبار الجديد مستقل عن اختبار P0 السابق، ويجعل P0 ينهي دوره الافتتاحي ثم ينتظر P1 علامة `NEW_TURN` قبل تفعيل Dark Hole من يده. توجد وحوش Triggers وBattle Ox على ملعب P1، بينما وحوش المجموعات المقابلة على ملعب P0.
+
+ترتيب Core المثبت:
+1. P1 Mandatory: Witch of the Black Forest ثم Sangan.
+2. P0 Mandatory: Dandylion ثم Shining Angel ثم Card Trooper.
+3. P1 Optional: Giant Rat ثم Mystic Tomato.
+4. P0 Optional: Mother Grizzly ثم UFO Turtle.
+5. بعد إتمام المجموعات الأربع، يضيف Battle Ox لدى P1 Quick Effect ينفي تفعيل UFO Turtle الأخير.
+
+### Assertions المثبتة
+
+- الترتيب الكامل للروابط: `Dark Hole → Witch → Sangan → Dandylion → Shining Angel → Card Trooper → Giant Rat → Mystic Tomato → Mother Grizzly → UFO Turtle → Battle Ox`.
+- `triggering_controller` لجميع الروابط الأحد عشر: `[1,1,1,0,0,0,1,1,0,0,1]`.
+- Triggers التسعة وحدها: `[1,1,0,0,0,1,1,0,0]`.
+- ترتيب نوافذ SEGOC: `1:true → 0:true → 1:false → 0:false`.
+- `CHAINED` يطابق كل `CHAINING` بما في ذلك `chain_size`.
+- `CHAIN_SOLVED=[1,10,9,8,7,6,5,4,3,2,1]` و`CHAIN_NEGATED=[9]` على UFO Turtle وحده.
+- جميع Trigger operations عدا UFO Turtle تصدر HINT المتوقع؛ كل Trigger card يبقى في MZONE أو Graveyard لدى مالكه مرة واحدة عند كل Transition Snapshot.
+- Battle Ox يبقى في MZONE لدى P1 في جميع Snapshots؛ لا RETRY، واثنان `CHAIN_END`.
+
+**حدود الإثبات:** Lua fixtures مخصصة لقياس ترتيب SEGOC وسلوك السلسلة والإبطال من OCGCore/WASM الحقيقي؛ لا تدعي أن النصوص المطبوعة للبطاقات المعدّلة مطابقة. التغيير Test-only: +279 سطراً في `tests/integration/ocgcore-runtime-gaps.test.ts`، دون تعديل Core أو Adapter أو قواعد اللعبة.
+
+**الحكم:** اختُبر الآن مزج Mandatory/Optional عبر الفئات الأربع مع صاحب الدور P0 ومع صاحب الدور P1، مع Quick Effect بعد آخر Optional Trigger في كل صورة. لا تعِد هذين السيناريوهين. الخطوة التالية ذات القيمة هي علاقة Equip/Target تتغير بعد نقل السيطرة وقبل حل رابط سابق، مع Snapshots، بشرط عدم تكرار انتقالات Equip/UID المثبتة.
+
