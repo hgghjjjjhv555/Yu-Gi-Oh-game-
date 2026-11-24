@@ -203,6 +203,91 @@ test('a negated Normal Summon emits SUMMONING but not the successful SUMMONED ma
   }
 });
 
+
+test('a negated Normal Summon is not surfaced as a successful UI summon', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const battleOx = id('Battle Ox');
+  const solemn = id('Solemn Judgment');
+  const { codeFor } = cardCatalog(bundle);
+  const solemnCode = codeFor(solemn);
+  let summonChosen = false;
+  const events: any[] = [];
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main' && !summonChosen) {
+      const action = prompt.actions.find(item => item.a === 'summon' && item.card.def.name === 'Battle Ox');
+      if (action) { summonChosen = true; return action; }
+    }
+    if (prompt.t === 'chain') return null;
+    return SURRENDER;
+  }, event => { events.push(event); }, 8000, 0, 0);
+  const trace = observe(duel);
+  const originalAnswer = (duel as any).answer.bind(duel);
+  (duel as any).answer = async (message: any) => {
+    if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 1) {
+      const mapped = decision(message, nameForCode);
+      const action = chooseNamed(mapped.choices, 'Solemn Judgment');
+      if (action) return action.response;
+    }
+    return originalAnswer(message);
+  };
+  const originalUpdate = (duel as any).update.bind(duel);
+  (duel as any).update = async (message: any) => {
+    await originalUpdate(message);
+    if (message.type === OcgMessageType.CHAIN_END) duel.stop();
+  };
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, bundle, {
+      hand: [battleOx], monsters: [], traps: [], opponentMonsters: [], opponentTraps: [solemn], extra: [],
+    }, 0, seeded('20261124', '229', '233', '239') as any);
+    assert.ok(summonChosen, 'the human must choose the live Battle Ox Normal Summon action');
+    assert.ok(trace.messages.some(message => message.type === OcgMessageType.SUMMONING),
+      'the real Core must emit the pre-negation SUMMONING message');
+    assert.ok(trace.messages.some(message => message.type === OcgMessageType.CHAINING && message.code === solemnCode),
+      'the CPU must activate Solemn Judgment in response to the summon');
+    assert.ok(trace.messages.some(message => message.type === OcgMessageType.CHAIN_END),
+      'the summon-negation chain must finish');
+    assert.ok(!trace.messages.some(message => message.type === OcgMessageType.SUMMONED),
+      'the real Core must not emit the successful SUMMONED marker');
+    assert.equal(events.filter(event => event.t === 'summon').length, 0,
+      'the UI must not receive a successful summon event for a negated Normal Summon');
+    assert.equal(events.some(event => event.t === 'log' && event.text.includes('Normal Summons Battle Ox')), false,
+      'the duel log must not claim Battle Ox was successfully Normal Summoned');
+  } finally { duel.stop(); }
+});
+
+test('a successful Normal Summon is surfaced after the Core success marker', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const battleOx = id('Battle Ox');
+  let summonChosen = false;
+  const events: any[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main' && !summonChosen) {
+      const action = prompt.actions.find(item => item.a === 'summon' && item.card.def.name === 'Battle Ox');
+      if (action) { summonChosen = true; return action; }
+    }
+    if (prompt.t === 'chain') return null;
+    return SURRENDER;
+  }, event => { events.push(event); }, 8000, 0, 0);
+  const trace = observe(duel);
+  const core = await createCore({ sync: true });
+  try {
+    await duel.run(core, bundle, {
+      hand: [battleOx], monsters: [], traps: [], opponentMonsters: [], extra: [],
+    }, 0, seeded('20261124', '241', '251', '257') as any);
+    assert.ok(summonChosen, 'the human must choose the live Battle Ox Normal Summon action');
+    assert.ok(trace.messages.some(message => message.type === OcgMessageType.SUMMONING));
+    assert.ok(trace.messages.some(message => message.type === OcgMessageType.SUMMONED),
+      'the real Core must emit the successful SUMMONED marker');
+    assert.equal(events.filter(event => event.t === 'summon' && event.how === 'normal'
+      && event.card.def.name === 'Battle Ox').length, 1,
+    'the UI must receive exactly one successful Normal Summon event after the Core marker');
+  } finally { duel.stop(); }
+});
+
 test('ANNOUNCE_ATTRIB is emitted by the real Earthshaker Lua script and accepted for both players', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const bundle = readBundle();
