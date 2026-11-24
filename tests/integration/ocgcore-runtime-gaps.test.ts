@@ -2089,6 +2089,7 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
   const triggerOrder: { card: string; link: number }[] = [];
   let sinisterChosen = false;
   let discarded: string[] = [];
+  const selectedOptions = new Set<string>();
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       const charity = prompt.actions.find(action => action.a === 'act' && action.card.def.name === 'Graceful Charity');
@@ -2112,9 +2113,20 @@ test('pinned original scripts order Marie mandatory before Sinister Serpent opti
     }
     if (prompt.t === 'option') {
       const confirm = prompt.options.findIndex(option => option === 'Confirm');
-      if (confirm >= 0) return confirm;
-      const next = prompt.options.findIndex(option => !option.startsWith('✓ '));
-      return Math.max(0, next);
+      if (confirm >= 0) {
+        discarded = [...selectedOptions].sort();
+        return confirm;
+      }
+      const wantedNames = ['Marie the Fallen One', 'Sinister Serpent'];
+      const next = prompt.options.findIndex(option => !option.startsWith('✓ ')
+        && wantedNames.some(name => option.includes(name)));
+      if (next >= 0) {
+        const name = wantedNames.find(candidate => prompt.options[next].includes(candidate));
+        if (name) selectedOptions.add(name);
+        return next;
+      }
+      const fallback = prompt.options.findIndex(option => !option.startsWith('✓ '));
+      return Math.max(0, fallback);
     }
     if (prompt.t === 'yesno') return true;
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
