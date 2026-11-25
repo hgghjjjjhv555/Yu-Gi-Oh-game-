@@ -1415,6 +1415,7 @@ async function runMarikLavaGolemDecision(opposingMonsters: string[], seed: [stri
   let offered = false;
   let selected = false;
   const tributeSelections: string[][] = [];
+  const exchangeTrace: { messageType: string; player: number; responseType: string; response: unknown }[] = [];
   const duel = new OcgDuel([humanDeck, controlledMarikDeck], ['You', 'Marik'], async () => SURRENDER, event => {
     if (event.t === 'turn') turns.push(event.player);
   }, 8000, 0, 0, undefined, ['normal', 'hard']);
@@ -1430,8 +1431,13 @@ async function runMarikLavaGolemDecision(opposingMonsters: string[], seed: [stri
       seed,
       exchange: async (message, _local, answer) => {
         const response = await answer();
-        if (message.type === OcgMessageType.SELECT_TRIBUTE && message.player === 1
-          && response.type === OcgResponseType.SELECT_TRIBUTE) {
+        exchangeTrace.push({
+          messageType: OcgMessageType[message.type] ?? String(message.type),
+          player: message.player,
+          responseType: OcgResponseType[response.type] ?? String(response.type),
+          response,
+        });
+        if (message.type === OcgMessageType.SELECT_TRIBUTE && response.type === OcgResponseType.SELECT_TRIBUTE) {
           tributeSelections.push((response.indicies ?? []).map(index => {
             const offeredCard = message.selects[index];
             return offeredCard ? nameForCode.get(offeredCard.code) ?? `code:${offeredCard.code}` : `index:${index}`;
@@ -1453,6 +1459,7 @@ async function runMarikLavaGolemDecision(opposingMonsters: string[], seed: [stri
       offered,
       selected,
       tributeSelections,
+      exchangeTrace,
       rejected,
       humanField: duel.players[0].m
         .filter((card): card is NonNullable<typeof card> => card !== null)
