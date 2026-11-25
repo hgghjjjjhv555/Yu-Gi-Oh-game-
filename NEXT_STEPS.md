@@ -1,32 +1,35 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل [CI #395 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45660065616) على Commit `36b169d9a397ccfa990265fcbfaa94d57d9b6a1f`. أضيف فحص Chain snapshot إلى Fuzz؛ لا تغيير إنتاجي.
+آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل [CI #399 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45682069338) على Commit `16a6ac30dfb6cce177141b7ef018a2eb30eba86c`. Regression DECK_TOP حي باستخدام Convulsion of Nature الأصلي؛ التغيير اختبار فقط، بلا تعديل إنتاجي.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحقق كامل — CI #395
+## أحدث تحقق كامل — CI #399
 
-- Unit **838/838**؛ Self-check **60/60**؛ Integration **109/109**؛ Fuzz **100/100** مبارزة و**70,486/70,486** رد Prompt؛ CPU Benchmark **100/100**؛ Build وManifest وMessage Matrix نجحت.
-- Fuzz: **70,586** snapshots، **7,111** UID checks، **2,856,506** projected-card checks؛ صفر rejected/unanswered وUID/field mismatch.
-- Chain differential: Core **6,991** unresolved links = Projection **6,991** active links؛ **0** mismatch. **35** raw-count differences سببها solved links المحتفظ بها في history حتى `CHAIN_END`.
-- LP: **74** negative snapshots، مع مقارنة ناجحة بعد signed interpretation/clamp؛ ليست فجوة مفتوحة.
+- Unit **838/838**؛ Self-check **60/60**؛ OCGCore Integration **110/110**؛ Fuzz **100/100** و**70,486/70,486** Prompt/response؛ CPU Benchmark **100/100**؛ Production Build وManifest وMessage Matrix وArtifact نجحت.
+- Fuzz: **70,586** snapshots؛ **7,111** UID MOVE checks؛ **2,856,506** projected-card checks؛ صفر rejected/unanswered وUID/field-state mismatch.
+- Chain differential: Core **6,991** unresolved links = Projection **6,991** active links؛ **0** mismatch. **35** raw-count differences تخص solved links المحتفظ بها في history حتى `CHAIN_END`.
+- LP: **74** negative snapshots؛ المقارنة ناجحة بعد signed interpretation/clamp.
+- CPU benchmark داخلي: Hard **81/19** وNormal **19/81**؛ avg **0.3345/0.2874ms** وp95 **1.1327/1.1302ms**. لا يثبت تفوقاً خارجياً أو بحثاً أعمق.
+- Manifest **3,208**؛ Matrix **94/17** (17 نوعاً للمراجعة، لا 17 Bug). Artifact [15053574838](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45682069338/artifacts/15053574838).
 - PR #2 Draft ومفتوح وغير مدمج؛ `main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
 
 ## نتائج مثبتة لا ينبغي تكرارها
 
-- Mixed Triggers أصلي: CI #391، التقرير `docs/AUDIT_PHASE67_AR.md`.
-- Chain active-link snapshot comparison: CI #395؛ تقرير `docs/AUDIT_PHASE68_AR.md`.
-- `DECK_TOP` count-only behavior: اختبار `ocgcoreProjection.test.ts`، ولا يكشف هوية Deck-top.
-- LP snapshot/projection: Fuzz CI #395 يقارنها؛ لا mismatch.
+- Mixed Triggers بأربع مجموعات SEGOC وسكربتات أصلية: CI #391؛ `docs/AUDIT_PHASE67_AR.md`.
+- Chain active-link snapshot comparison: CI #395؛ `docs/AUDIT_PHASE68_AR.md`.
+- **DECK_TOP Runtime في Deck reversed:** CI #399؛ اختبار Convulsion of Nature الأصلي يثبت REVERSE_DECK ورسالتَي DECK_TOP بهوية كل Deck العليا وposition المرسل، وثبات Deck counts. لا تعِد نفس سيناريو الاختبار.
+- LP snapshot/projection وChain active-link count: Fuzz CI #399 لا mismatches.
 - Lava Golem: CI #384 و#389 و#391؛ `docs/AUDIT_PHASE66_AR.md`.
 - MZONE→HAND→MZONE: CI #288؛ MZONE→REMOVED face-down→MZONE: CI #294 (Lua fixtures)؛ Equip/control transfer: CI #305 (Enemy Controller أصلي وBlack Pendant fixture محدود).
 
 ## P1-02 — ما تحقق وما التالي
 
-1. **مغطى/متحقق:** مناطق البطاقات وUID/owner/controller/sequence/position/face-up، Counters، Equip/Target، LP، Deck-top count-only، وChain active-link count بعد كل sync ضمن Fuzz أو اختبارات الإسقاط.
-2. **لا تعِد** حالات #288/#294/#305 أو DECK_TOP/LP؛ لا يوجد دليل حالي على خلل فيها.
-3. **التالي — DECK_TOP:** الاختبار الحالي يثبت no-op فقط، لا صحة السلوك في Deck معكوس أو بطاقة عليا مكشوفة. أنشئ/افحص حالة OCGCore حقيقية (مثل تأثير Deck reversal في GOAT) واطابق الرسالة الخام والـsnapshot والـprojection وما تعرضه الواجهة. لا تغيّر Adapter قبل إثبات الظهور والخصوصية المطلوبة.
-4. لا تعدّل Adapter إلا بعد Raw Core message + snapshot + projection يثبت اختلافاً. بعد أي إصلاح: Unit ثم Integration ثم Fuzz ثم CI كامل.
+1. **مغطى/متحقق:** مناطق البطاقات وUID/owner/controller/sequence/position/face-up، Counters، Equip/Target، LP من snapshot، وChain active-link count بعد كل sync ضمن Fuzz/الاختبارات.
+2. **مغطى Runtime جزئياً:** `DECK_TOP` في حالة Deck reversal باستخدام Convulsion الأصلية. يثبت الاختبار payload والظهور المعلن من Core، ولا يثبت عرض UI؛ Adapter ما زال no-op والواجهة count-only.
+3. **المهمة التالية — P1-02b: Deck-top projection/display.** راجع دلالات `count` وتسلسل رسائل `DECK_TOP` عند DRAW/تغير أعلى Deck، ثم حالة البطاقة العليا face-up بلا reversal ومتى تنتهي صلاحية الكشف. صمّم state مستقلة للبطاقة العليا المعلنة ولا تغيّر placeholders ولا تكشف Deck المخفي.
+4. اختبر عدم الكشف عند غياب رسالة DECK_TOP، وتحديث/إبطال القيمة عند انتقال أعلى Deck، وظهور البطاقة العليا لكل من الطرفين بحسب رسالة Core. لا تعدّل Adapter/UI قبل تثبيت عقد الرسالة والخصوصية.
+5. بعد إصلاح/إضافة عرض مثبتة: Unit ثم Integration ثم Fuzz ثم CI كامل، ثم Browser/Phaser E2E للتحقق البصري. لا تعتبر نجاح CI بديلاً عن اختبار واجهة حي.
 
 ## ما يبقى منفصلاً عن P1-02
 
