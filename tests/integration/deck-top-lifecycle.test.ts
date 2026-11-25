@@ -78,7 +78,7 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
   assert.ok(bundle.scripts[probeScriptName], 'the test fixture must replace an existing, data-backed Spell script');
   bundle.scripts[probeScriptName] = fixtureSpell(`
   Duel.DiscardDeck(1-tp,3,REASON_EFFECT)
-  local fieldSpell=Duel.GetFieldCard(tp,LOCATION_SZONE,5)
+  local fieldSpell=Duel.GetFieldCard(tp,LOCATION_FZONE,0)
   if fieldSpell then Duel.Destroy(fieldSpell,REASON_EFFECT) end
 `);
 
