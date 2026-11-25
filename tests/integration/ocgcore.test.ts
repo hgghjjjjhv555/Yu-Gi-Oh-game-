@@ -1430,7 +1430,7 @@ async function runMarikLavaGolemDecision(opposingMonsters: string[], seed: [stri
       seed,
       exchange: async (message, _local, answer) => {
         const response = await answer();
-        if (message.type === OcgMessageType.SELECT_TRIBUTE && message.player === 0
+        if (message.type === OcgMessageType.SELECT_TRIBUTE && message.player === 1
           && response.type === OcgResponseType.SELECT_TRIBUTE) {
           tributeSelections.push((response.indicies ?? []).map(index => {
             const offeredCard = message.selects[index];
