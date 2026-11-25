@@ -2429,9 +2429,9 @@ test('pinned original Sangan and Witch mandatory triggers combine with Peten opt
     assert.deepEqual(solved.map(message => message.chain_size), [1, 8, 7, 6, 5, 4, 3, 2, 1],
       'Dark Hole resolves first, then the eight original-script Trigger links resolve in reverse order');
     assert.equal(chainEnds.length, 2, 'Dark Hole and the simultaneous trigger chain must each close once');
-    assert.equal(session.cards(0, OcgLocation.MZONE).filter(row => row.code === petenCode).length, 2,
+    assert.equal(session.cards(0, OcgLocation.MZONE).filter(row => row?.code === petenCode).length, 2,
       'P0 original Peten effects must banish the destroyed copies and Special Summon two copies from the Deck');
-    assert.equal(session.cards(1, OcgLocation.MZONE).filter(row => row.code === petenCode).length, 2,
+    assert.equal(session.cards(1, OcgLocation.MZONE).filter(row => row?.code === petenCode).length, 2,
       'P1 original Peten effects must banish the destroyed copies and Special Summon two copies from the Deck');
   } finally {
     session.close();

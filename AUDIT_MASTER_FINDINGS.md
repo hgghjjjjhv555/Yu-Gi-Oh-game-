@@ -1,6 +1,6 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-**آخر تحديث:** 2026-11-25 — مراجعة توثيقية واختبارية على فرع audit/engine-quality-roadmap-20261123، HEAD الأساس **a268ac2ccdcb8a7b506539fb70b90354760c5d6b**، بعد [CI #389 الناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281). أُضيف تقرير Lava Golem، وثُبتت حدود CI #294/#305 وتحسينات الذاكرة. أُضيف Regression ببطاقات أصلية لاختبار Mixed Triggers؛ لا يُعلن نجاحه قبل CI الجديد.
+**آخر تحديث:** 2026-11-25 — مراجعة توثيقية واختبارية على فرع audit/engine-quality-roadmap-20261123، HEAD الأساس **2639a961950668ee28693da2d47ed50a2ac6ab0b**؛ آخر تحقق كامل سابق هو [CI #389 الناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281). أُضيف تقرير Lava Golem، وثُبتت حدود CI #294/#305 وتحسينات الذاكرة. أُضيف Regression ببطاقات أصلية لاختبار Mixed Triggers؛ لا يُعلن نجاحه قبل CI الجديد.
 
 **أحدث تحقق كامل:** [CI #389](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281): Unit 838/838، Self-check 60/60، Integration 108/108، Fuzz 100/100 و70,486/70,486 رد Prompt مقبول، CPU Benchmark 100/100 مبارزة. Fuzz: صفر rejected/unanswered وUID/field mismatches؛ 70,586 snapshots، 7,111 UID checks، 2,856,506 projected-card checks. Benchmark Hard 81/19 وNormal 19/81. 94 نوع رسالة و17 review_required؛ العدد 17 ليس Bugs مثبتة.
 
@@ -470,3 +470,4 @@
 
 - سكربت Sangan الأصلي المثبت يستخدم EFFECT_TYPE_TRIGGER_F مع EVENT_TO_GRAVE، وWitch of the Black Forest كذلك؛ سكربت Peten the Dark Clown يستخدم EFFECT_TYPE_TRIGGER_O مع EVENT_TO_GRAVE وكلفة Cost.SelfBanish. لذلك Dark Hole الذي يرسلها إلى GY معاً يتيح مرشحاً حقيقياً لاجتماع Mandatory/Optional من كلا المتحكمين في PointEvent.
 - أُضيف Regression في tests/integration/ocgcore-runtime-gaps.test.ts ببطاقات وسكربتات أصلية دون replacement. حالته غير متحقق منها حتى CI الناتج عن هذا التحديث؛ لا يُعلن إغلاق Mixed Triggers قبل مراجعة سجلاته ونجاح جميع بوابات CI.
+- **CI #390 — Run 45655006425:** Unit 838/838 وSelf-check 60/60 نجحا؛ Integration 108/109، والفشل TypeError في آخر assertions لأن صفوف `session.cards(MZONE)` تحتوي null placeholders. جميع assertions السابقة في الاختبار، بما فيها ترتيب المجموعات الأربع وروابط السلسلة التسعة، مرت قبل موضع الخطأ. هذا خطأ Driver مثبت، وليس Bug Core مثبتاً. تم إصلاح null guard وإعادة تشغيل CI مطلوبة.

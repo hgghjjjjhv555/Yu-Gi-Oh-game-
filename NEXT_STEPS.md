@@ -24,6 +24,7 @@
 - Marie / Sinister Serpent يثبت PhaseEvent فقط: Marie الإجباري يُحل في سلسلة منفصلة ثم يُعاد فحص Standby Phase ويُعرض Sinister Serpent الاختياري في سلسلة مستقلة.
 - المرشح الإنتاجي الذي تم تحديده: **Dark Hole** يدمر في اللحظة نفسها على كلا الملعبين **Sangan + Witch of the Black Forest + نسختين من Peten the Dark Clown**. السكربتان المثبتان لـSangan وWitch يستخدمان Mandatory Trigger عند EVENT_TO_GRAVE، بينما Peten يستخدم Optional Trigger عند الحدث نفسه. هذا يتيح اختبار Turn-player Mandatory → Opponent Mandatory → Turn-player Optional → Opponent Optional عبر PointEvent دون استبدال السكربتات.
 - أُضيف Regression لهذا السيناريو إلى tests/integration/ocgcore-runtime-gaps.test.ts. حالته **قيد التحقق** إلى أن يمر CI الكامل؛ راجع Raw prompts/CHAINING/CHAINED/CHAIN_SOLVED، وعدد الروابط، وردود اختيار Peten ونتيجة استدعائه.
+- **نتيجة CI #390:** Unit 838/838 وSelf-check 60/60 نجحا؛ Integration 108/109. خطأ الاختبار كان قراءة `row.code` لخانة `null` أرجعها `session.cards()` في MZONE. التأكيدات السابقة لهذا الموضع (Dark Hole، ترتيب أربع المجموعات، CHAINING/CHAINED وحل الروابط التسعة) مرت بالفعل؛ هذا لا يغلق الاختبار بعد. تم تعديل الفحص ليستخدم null-safe filtering، وينتظر CI التالي تأكيد النتائج النهائية.
 - إذا فشل: صنّف السبب أولاً (تهيئة الحالة، script/trigger semantics، ترتيب Core، response contract، Adapter) ولا تعدّل Core/Adapter قبل دليل خلل. وإذا نجح، أغلق هذا السيناريو تحديداً وانتقل إلى P1-02: مطابقة حالة Core مع Projection/اللوحة بعد كل MOVE/Chain، مع إبقاء Matrix 17 مراجعة منفصلة.
 
 ## سجل سابق — Run #326 / المرحلة 63

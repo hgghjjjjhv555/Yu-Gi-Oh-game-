@@ -454,3 +454,4 @@
 - CI #305 يغلق Equip/Target أثناء نقل السيطرة؛ Enemy Controller script أصلي، وBlack Pendant script fixture يحافظ على Equip protocol ويعزل Trigger جانبي غير مطلوب للاختبار.
 - تحسينات تحميل الصور منخفضة الذاكرة منفذة في src/ui/cardLoader.ts وsrc/ui/cardTextureCache.ts، مع حدود تحميل وPinned LRU. لكنها ليست قياس Android؛ لا PSS/RSS/FPS/حرارة فعلية ولا APK/Offline نهائي بعد.
 - أول فجوة Mixed Triggers بالسكربتات الأصلية هي Dark Hole + Sangan/Witch (Mandatory) + Peten (Optional) من الطرفين. أُضيف لها Regression مستقل؛ ينتظر CI الجديد قبل إغلاقها أو تعديل السياسة.
+- CI #390 شغّل Regression: Unit وSelf-check نجحا، Integration 108/109؛ فشل عند final zone count بسبب null placeholders في `session.cards()`, وليس بسبب ترتيب Core. مرّت assertions السابقة للترتيب/السلاسل التسعة؛ صُحح السائق بفلترة null-safe، ويجب إعادة CI الكامل قبل الإغلاق.
