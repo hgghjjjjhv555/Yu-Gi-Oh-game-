@@ -2,7 +2,7 @@
 
 آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل CI #340 على Commit الكود `608c7a1a596eab3b5adcc0e0fda5e1ec741f3379`؛ أُغلقت المرحلة 64 الخاصة بقرار Time Wizard.
 
-## أحدث تحقق كامل — CI #340 / المرحلة 64 (24 نوفمبر 2026 UTC)
+## سجل تحقق سابق — CI #340 / المرحلة 64 (24 نوفمبر 2026 UTC)
 
 - [CI #340 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45502743072) على Commit الكود `608c7a1a596eab3b5adcc0e0fda5e1ec741f3379`، على فرع `audit/engine-quality-roadmap-20261123`. جميع خطوات Job على Node 24 نجحت: تثبيت نظيف، إعداد OCGCore المثبّت، Unit، Self-check، OCGCore Integration، Fuzz، CPU Benchmark، Production Build، Card Manifest، OCGCore Message Matrix ورفع Artifact.
 - Unit **837/837**؛ Self-check **60 مبارزة** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **103/103**.
