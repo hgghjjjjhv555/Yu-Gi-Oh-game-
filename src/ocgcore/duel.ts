@@ -975,6 +975,16 @@ export class OcgDuel {
           const tributes = special ? 0 : normalTributes(message.summons[index].code, card.lv);
           const existingATK = Math.max(0, ...monsters.map(monster => this.atk(monster)));
           choice.score = 8 + atk / 300 + (special ? 3 : 0) - tributes * 3;
+          // Lava Golem is summoned to the opponent's field while tributing two of their monsters.
+          // Only trade two substantial threats for the 3000 ATK body; avoid gifting it for weak targets.
+          if (special && card.name === 'Lava Golem') {
+            const removedThreat = defenders
+              .map(monster => Math.max(0, this.atk(monster)))
+              .sort((a, b) => b - a)
+              .slice(0, 2)
+              .reduce((sum, value) => sum + value, 0);
+            choice.score = defenders.length >= 2 && removedThreat >= 6000 ? 30 : -1000;
+          }
           if (EXODIA_PIECES.has(card.name) && !this.playsNecross(side)) { choice.score = -20; break; }
           if (tributes && existingATK >= atk && monsters.length <= tributes + 1) choice.score = -4;
           if (!special && atk < threat && (card.def ?? 0) >= atk) choice.score -= 6;
