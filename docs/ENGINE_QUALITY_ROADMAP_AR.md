@@ -396,7 +396,7 @@
 - CI #358 نجح بالكامل: Unit 837/837، Integration 105/105، Fuzz، CPU benchmark، Production build، Manifest، OCG Message Matrix، ورفع Artifact. [Run 45512442471](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45512442471).
 - التغيير محصور في مسار Overdragon بالـCPU واختبارات التكامل؛ لا تعديل Core أو Adapter العام أو `main`. PR #2 ما زال Draft وغير مدمج.
 
-**الخطوة التالية:** تدقيق قرار استعمال/حفظ مورد Once-per-Turn من Deck محدد. نراجع أولًا اختبارات Time Wizard الموجودة (الاستعمال عند تفوق قيمة المخاطرة، والحفظ عند وجود هدف ضعيف) لتجنب تكرارها، ثم نختار أثرًا مختلفًا فقط بعد التقاط Prompt حيّ وإثبات توفر الموارد والقيود. أحد مرشحي الفحص هو مورد Cyberdark Chimera الإضافي لمواد Fusion من GY، بشرط ألا تكون حالته مغطاة بالفعل.
+**تحديث اختيار الحالة التالية:** اختبارات Time Wizard موجودة ومغلقة، كما أُغلقت حالة مستقلة لمورد Once-per-Turn في Deck Aster عبر Doom Lord (انظر المرحلة 65). كان Cyberdark Chimera مرشحًا أوليًا، لكن فحص مراجعة CardScripts المثبتة وكتالوج المشروع وDeck Zane أثبت أن البطاقة غير مدرجة في بيانات اللعبة الحالية؛ لذلك لا يمكن اختبارها عبر Runtime الحالي، وتظل مؤجلة حتى تُضاف بيانات البطاقة والـPasscode والـDeck support إلى نطاق اللعبة. لا تُعامل هذه الفجوة كـBug في سياسة CPU.
 
 
 
@@ -426,3 +426,16 @@
 - النتيجة المثبتة: عند 1500 LP لا تفعيل، LP يبقى 1500، ولا بحث (Deck 43). عند 2000 LP تفعيل واحد، LP يصبح 1500، اليد 1 ← 2 عند ما بعد البحث، Deck 43 ← 42. بعد ذلك يجوز للـCPU استخدام البطاقة؛ لذلك ليس متوقعًا أن تبقى في اليد النهائية.
 - [CI #369](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45529114719) نجح بالكامل على Commit d1f9c1b2739b106117b319a0deabef937f544be0: Unit 838/838، Self-check 60 duel، Integration 106/106، Fuzz 100/100 (70,369 استجابة مقبولة، بلا rejected أو unanswered، وصفر اختلافات UID/Projection)، CPU benchmark 50/50، Production build، Card manifest 3,208 بطاقة، وMatrix تضم 94 رسالة منها 17 تحتاج Handler review. Artifact ID 14984091291.
 - لا تغيير في OCGCore المثبّت أو Adapter العام، ولا دمج إلى main. PR #2 ما زال Draft وغير مدمج. تظل مراجعة 17 نوع الرسالة ومهام الجودة الأخرى مفتوحة بشكل مستقل عن إغلاق هذا السيناريو.
+
+
+## 18. حفظ مورد Once-per-Turn — Destiny HERO - Doom Lord — CI #374 (2026-11-25)
+
+**الحالة: Regression مغلق على فرع التدقيق.** [تقرير المرحلة 65](AUDIT_PHASE65_AR.md).
+
+- اختير Doom Lord من Deck Aster بعد استبعاد Cyberdark Chimera من هذه الحالة: السكربت الرسمي لـChimera موجود في مراجعة CardScripts المثبتة، لكن Passcode `05370235` غير موجود في `SOURCE_CARDS`/كتالوج المشروع ولا في Deck Zane الجاهز؛ ولذلك لا تصل البطاقة إلى Runtime bundle الحالي.
+- Doom Lord (`ygo_106658`, Passcode `41613948`) يزيل وحشًا من ملعب الخصم مؤقتًا، لكن تفعيله يمنع كل وحوش CPU من الهجوم في ذلك الدور. كان `rankIdleChoices` يمنح تفعيل Monster Effect درجة عامة `14` دون احتساب خسارة فرصة الهجوم.
+- Regression الحي قبل تعديل السياسة في CI #372 أثبت أن CPU فعّل Doom Lord أمام Kuriboh الضعيف وأمام Blue-Eyes White Dragon القوي معًا. بعد تعديل السياسة، يُخفض تفعيل Doom Lord إلى `-1000` عند تحقق `canPressure` (وجود هجوم رابح متاح)، فيُحفظ المورد؛ وعند غياب الضغط القتالي يبقى التفعيل متاحًا.
+- الاختبار النهائي يثبت أن Raw `SELECT_IDLECMD` يعرض Doom Lord: أمام Kuriboh لا يفعّل CPU الأثر ويبقى الهدف على الملعب؛ وأمام Blue-Eyes يفعّل الأثر ويغادر الهدف الملعب. لا يدّعي الاختبار أن Kuriboh دُمّر بالمعركة في نفس الدور.
+- [CI #374](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45536217937) نجح بالكامل على Commit `fc9d57b2ae78840eb313da578fbd36be7bd7465d`: Unit 838/838، Integration 107/107، Fuzz 100/100 (70,369 Prompt/response، صفر unanswered أو rejected، وصفر UID/field-state mismatch)، CPU benchmark 50/50 زوجًا، Production build، Card manifest، OCG Message Matrix ورفع Artifact [14986544320](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45536217937/artifacts/14986544320).
+- لا تعديل في OCGCore Core أو Adapter أو Parser أو CardScripts؛ التغيير محصور في سياسة CPU الخاصة بـDoom Lord واختبار Regression. PR #2 بقي Draft وغير مدمج، و`main` لم يتغير.
+
