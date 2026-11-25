@@ -4,17 +4,15 @@
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحديث مثبت — CI #340 / المرحلة 64
+## أحدث تحديث مثبت — CI #384
 
-- Commit الكود `608c7a1a596eab3b5adcc0e0fda5e1ec741f3379`؛ [CI #340 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45502743072).
-- Unit **837/837**؛ Self-check **60/60**؛ OCGCore Integration **103/103**؛ Fuzz **100/100**؛ CPU Benchmark **50/50** زوجاً صالحاً؛ Production build وCard Manifest وMessage Matrix وArtifact upload كلها ناجحة.
-- أُغلقت حالة حفظ المورد مرة واحدة بالدور باستخدام Time Wizard. اختُبر Raw OCGCore prompt بالـPasscode الصحيح **71625222**، وثبت Regression أحمر على CPU قبل السياسة: كان يفعّل التأثير عند وجود Time Wizard + Blue-Eyes في ملعبه مقابل Battle Ox فقط. بعد السياسة، اختبار OCGCore منخفض القيمة يثبت عدم استهلاك التفعيل، واختبار مرتفع القيمة يثبت أن CPU لا يحظر التأثير دائماً بل يفعّله عندما يكون ملعب الخصم أقوى بوضوح.
-- قاعدة القرار تقريبية: يحسب مجموع ATK للوحوش المكشوفة. لأن نتيجة العملة 50/50، فالنموذج يقارن مكسباً متوقعاً قدره نصف ATK الخصم مع خسارة متوقعة قدرها نصف ATK ملعب CPU مضافاً إليها نصف ضرر ATK المتوقع عند الفشل؛ أي إن شرط الاستخدام هو `opposingATK > 1.5 × ownATK`. عند وجود وحوش مقلوبة/معلومات غير مكتملة أو قيم غير صالحة، يحفظ CPU التأثير احتياطياً.
-- السياسة محصورة في Time Wizard؛ وهي ATK proxy وليست حساب Card Advantage أو محرك تقييم كامل. لا تعممها على مؤثرات أخرى. اختبار السيناريو الإيجابي يستخدم مستوى Hard لتجنب ضجيج الاختيار العشوائي في Normal؛ لم تتغير صعوبة CPU الافتراضية.
-- Fuzz: 100/100 مبارزة، 70,784 snapshots، 2,882,568 projected-card checks، 7,141 UID MOVE checks؛ صفر mismatches أو rejected/unanswered responses. توجد 71 لقطة LP سالبة تشخيصية، و9 جلسات chain لم يظهر لها CHAIN_END بعد WIN نهائي فقط، وصفر بعد إنهاء غير نهائي.
-- Benchmark: Hard 80/20 وNormal 20/80 عبر 50 زوجاً؛ متوسط القرار 0.3350ms/0.2899ms وp95 1.1333ms/1.1306ms على الترتيب. المقارنة داخلية ولا تثبت عمق بحث أعمق.
-- Manifest **3,208**؛ Matrix **94/17**؛ Artifact [14971721659](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45502743072/artifacts/14971721659)، 282,147 bytes.
-- التفاصيل وحدود الاستنتاج في [تقرير المرحلة 64](docs/AUDIT_PHASE64_AR.md). PR #2 يظل Draft وغير مدمج؛ `main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
+- HEAD: `1ceb1eff3b32fad4b03fd2e9f846df75f190ac81`؛ [CI #384 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45628352839), attempt 2. Unit **838/838**؛ OCGCore Integration **108/108**؛ Fuzz **100/100** duels و**70,486/70,486** Prompt responses مقبولة؛ CPU Benchmark **100/100** duels مكتملة؛ build وmanifest وmessage/prompt matrix وartifact upload نجحت.
+- آخر Commit test-only: تتبّع استجابة `SELECT_UNSELECT_CARD` في Lava Golem. لا تغيير في سياسة CPU أو Core/Adapter/Parser. حد الإثبات محصور بالحالتين المختبرتين، لا تعميم على كل Tribute prompts.
+- Fuzz: صفر rejected/unanswered responses وUID/field-state mismatches. **74** negative-LP snapshots و**9** Chain sessions بلا `CHAIN_END` بعد WIN نهائي فقط سجلات تشخيصية، لا إثبات مستقل على خلل.
+- Message Matrix **94** نوعًا / **17** تحتاج مراجعة Handler؛ ليست 17 عطلًا مثبتًا.
+- Mixed Triggers: ترتيب SEGOC في fixtures Runtime المختبرة مثبت؛ اجتماع Mandatory/Optional من الطرفين في سكربت إنتاجي فعلي في نافذة واحدة غير متحقق منه. لا تعدّل Core/Adapter أو سياسة CPU بلا Regression يثبت الخلل.
+- **أول خطوة:** حدّث/تحقق من ملفات الحالة مقابل HEAD وCI؛ ثم تابع البحث المحدد عن سكربت إنتاجي للحالة المذكورة. إذا لم يوجد، وثّق فجوة التغطية دون اختراع fixture يُعامل كدليل إنتاجي.
+- PR #2 باقٍ Draft ومفتوحًا وغير مدمج؛ `main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
 
 ## سجل سابق — Run #326 / المرحلة 63
 
