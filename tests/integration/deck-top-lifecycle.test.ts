@@ -79,7 +79,8 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
   bundle.scripts[probeScriptName] = fixtureSpell(`
   Duel.DiscardDeck(1-tp,3,REASON_EFFECT)
   local fieldSpell=Duel.GetFieldCard(tp,LOCATION_FZONE,0)
-  if fieldSpell then Duel.Destroy(fieldSpell,REASON_EFFECT) end
+  if not fieldSpell then fieldSpell=Duel.GetFieldCard(tp,LOCATION_SZONE,5) end
+  if fieldSpell then Duel.SendtoGrave(fieldSpell,REASON_EFFECT) end
 `);
 
   const p1DeckIds = CARDS
@@ -140,8 +141,6 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
     assert.equal(rejected.length, 0, 'all Core prompts must accept their answers');
 
     assert.ok(convulsionSelected && probeSelected, 'both real activation prompts must be reached');
-    assert.ok(reverseIndexes.length >= 2, 'Core must publish reversal-on and reversal-off markers');
-    assert.ok(offsetIndex > reverseIndexes[0], 'the non-zero update must follow the reversal-on marker');
     assert.ok(offsetMessage, 'DiscardDeck must publish the card at offset three from the old Deck top');
     assert.equal(offsetMessage.code, expectedNewTopAfterThreeDiscards,
       'count=3 must identify the fourth card from the old top, which becomes top after three removals');
@@ -149,6 +148,10 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
       'the reversed Deck exposes identity without changing the card physical position');
     assert.equal(deckMoves.length, 3, 'the fixture must move exactly three cards from Deck to Graveyard');
     assert.ok(offsetIndex < deckMoves[0].index, 'DECK_TOP must arrive before the MOVE batch that shifts it to the top');
+    assert.ok(reverseIndexes.length >= 2,
+      'Core must publish reversal-on and reversal-off markers; message order: '
+      + messages.map(message => OcgMessageType[message.type] ?? String(message.type)).join(' > '));
+    assert.ok(offsetIndex > reverseIndexes[0], 'the non-zero update must follow the reversal-on marker');
 
     const reverseOffIndex = reverseIndexes[reverseIndexes.length - 1];
     assert.ok(reverseOffIndex > deckMoves[deckMoves.length - 1].index,
