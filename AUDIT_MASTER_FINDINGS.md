@@ -1,8 +1,8 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-**آخر تحديث:** 2026-11-25 — [CI #395 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45660065616) على `36b169d9a397ccfa990265fcbfaa94d57d9b6a1f`؛ أضيفت مقارنة Chain snapshot إلى Fuzz دون تغيير إنتاجي. تحديث التوثيق اللاحق: `48feb78955fe7f18960838fd5f1687f01e4ead13`.
+**آخر تحديث:** 2026-11-25 — [CI #399 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45682069338) على `16a6ac30dfb6cce177141b7ef018a2eb30eba86c`. Regression جديد يثبت رسائل `DECK_TOP` من Convulsion of Nature الأصلي؛ التغيير اختبار فقط، لا تغيير إنتاجي.
 
-**أحدث تحقق كامل:** CI #395 — Unit 838/838، Self-check 60/60، Integration 109/109، Fuzz 100/100 و70,486/70,486 رد Prompt مقبول، CPU Benchmark 100/100؛ صفر ردود مرفوضة/غير مجابة أو UID/field mismatch. Chain: 70,586 مقارنة، 6,991 Core unresolved = 6,991 projected active، صفر اختلاف؛ 35 raw-history differences متوقعة بسبب الروابط المحلولة المحتفظ بها حتى CHAIN_END. `DECK_TOP` بقيت غير محسومة وتحتاج اختبار Runtime حقيقي.
+**أحدث تحقق كامل:** CI #399 — Unit 838/838، Self-check 60/60، Integration 110/110، Fuzz 100/100 و70,486/70,486 رد Prompt مقبول، CPU Benchmark 100/100؛ Build وManifest وMessage Matrix وArtifact نجحت. صفر ردود مرفوضة/غير مجابة أو UID/field mismatch. Chain: 70,586 مقارنة، 6,991 Core unresolved = 6,991 projected active، صفر mismatch؛ 35 raw-history differences متوقعة بسبب solved links المحتفظ بها حتى CHAIN_END. `DECK_TOP` Runtime reversed-deck مثبتة في سيناريو Convulsion؛ projection/display ما زال مفتوحاً.
 
 **قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج فرع التدقيق لا تُنسب إلى `main`.
 ## 1. تم إصلاحه مصدريًا في المراحل 19–28
@@ -46,7 +46,7 @@
 | ID | المشكلة | المطلوب لإغلاقها |
 |---|---|---|
 | P1-01 | تغطية OCGCore/WASM الحقيقية لجميع Prompts والبطاقات — **مُعالج جزئيًا** | المرحلة 33 أضافت تحقق عقدي لـ21 عائلة Prompt في واجهة `choices.ts` واختبارات مصدرية؛ ما زال يلزم تشغيل WASM/Lua الحقيقي ومصفوفة المقبرة واليد والمجموعة وExtra/banished وmulti-select/cancel/retry/chain/order/place/disfield/effects |
-| P1-02 | إثبات صحة القواعد ومصدر الحقيقة — **جزئيًا في المراحل 39–47** | المرحلة 39 أصلحت إسقاط TYPE_TOKEN؛ المرحلة 40 counters؛ المرحلة 41 علاقات Equip/Target من snapshot؛ المرحلة 42 أهداف البطاقات والسلسلة؛ المرحلة 45 الحفاظ على occupied facedown slots؛ والمرحلة 46 مطابقة UID بعد `SHUFFLE_HAND/SHUFFLE_EXTRA`؛ والمرحلة 47 مزامنة `SHUFFLE_SET_CARD` و`SWAP` و`SWAP_GRAVE_DECK` وmetadata للمواقع، مع إبقاء Deck-top rendering غير مكتمل. ما زالت مقارنة LP (غير موجود في OcgFieldPlayer snapshot)، والتغطية الكاملة للمناطق والرسائل الخاصة والحالة الشاملة مع محرك WASM/CDB الحقيقي غير منجزة |
+| P1-02 | إثبات صحة القواعد ومصدر الحقيقة — **جزئيًا** | المراحل 39–47 غطت TYPE_TOKEN وCounters وEquip/Target وUID والـshuffle/swap. Fuzz CI #399 يقارن LP وfield projection وUID وChain active-link count عبر 70,586 Snapshot بلا mismatch. Regression Runtime CI #399 يثبت `DECK_TOP` مع Convulsion الأصلية في Deck reversed، لكن Adapter/UI لا يعرضان هوية أعلى Deck بعد؛ تبقى تغطية كل حقول/توقيتات/انتقالات Core وDeck-top projection/display وBrowser E2E مفتوحة |
 | P1-03 | التحقق الوظيفي لمستويات CPU بعد ربطها | مباريات متكررة على Easy/Normal/Hard، إحصاء الردود المرفوضة، المقارنة بين القرارات القانونية، واختبار Kuriboh/Monster Quick Effects والسلاسل الإلزامية/الأهداف بعد Chain، والتأكد من عدم تجمد CPU |
 | P1-04 | بيئة بناء معتمدة | Node 24.x، `npm ci`، إنتاج حزمة OCGCore، `npm test`، `tsc`، وVite build نظيف |
 | P1-05 | سلامة Bundle قبل دخول OCGCore | **مُعالج مصدريًا في المرحلتين 35–36**: تحقق بنيوي وحقول CDB ذات عرض ثابت؛ 8/8 اختبارات fixture. يلزم تشغيله على `duel.json.gz` الفعلية قبل اعتماد التوافق مع بيانات Project Ignis |
@@ -66,7 +66,7 @@
 | P2-09 | TURN credentials/rate limiting | حد مستخدم/IP ومهلة upstream موجودان واختبارات وحدة ناجحة؛ يلزم Cloudflare Preview واختبار إساءة استخدام حي |
 | P2-10 | OAuth/Discord/D1/Relay/WebRTC/Spectator | المرحلة 30 تضيف توثيق Host المشاهد بتوقيع Nostr وتحدٍّ per-viewer، والمرحلة 31 تغلق الغرفة عند الانقطاع؛ يلزم تحقق حي من relays/WebRTC/TURN وlate/duplicate messages وحالات NAT/disconnect |
 | P2-11 | تطبيق Android مستقل | لا يوجد wrapper في المستودع؛ يحتاج تحديد Capacitor/WebView والصلاحيات وYDK/lifecycle |
-| P2-13 | إظهار البطاقة العليا المكشوفة من Deck عند `DECK_TOP` | الرسالة تحمل code/position، لكن `DuelScene` يعرض العدد/ظهر المجموعة فقط؛ يلزم عرض عام مضبوط حسب position دون كشف بيانات مخفية للطرف الآخر |
+| P2-13 | إسقاط/عرض البطاقة العليا المعلنة عند `DECK_TOP` | **Core Runtime payload مثبت في CI #399** مع Convulsion الأصلية: رسالتان للاعبين تحملان code/position بعد `REVERSE_DECK`. Adapter ما زال no-op و`DuelScene` يعرض العدد فقط؛ يلزم state مستقلة للبطاقة العليا المعلنة وعرضها للطرفين عند إجازة Core، مع احترام `count` والإبطال والخصوصية. لم يُنفذ Browser/Phaser visual E2E بعد |
 
 ## 4. P3 — الأداء وجودة الواجهة والتغطية
 
@@ -483,4 +483,4 @@
 - [CI #391](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566) نجح بالكامل: Integration **109/109**، Unit 838/838، Self-check 60/60، Fuzz 100/100 و70,486/70,486 response، CPU Benchmark 100/100، build/manifest/matrix/artifact ناجحة.
 - CI #390 السابق كان فشل Driver فقط عند عد بطاقات MZONE بسبب null placeholders؛ بعد جعل filter null-safe نجح الاختبار في #391. لا تعديل في Core أو Adapter أو Parser أو قواعد البطاقات أو سياسة CPU.
 - **حد الاستنتاج:** يغلق هذا السيناريو المحدد ويثبت أن مجموعات Mandatory/Optional من الطرفين يمكن أن تجتمع ضمن `PointEvent` بالسكربتات الأصلية. لا يثبت جميع البطاقات أو جميع أنواع Trigger timing/conditions؛ تظل التغطية متزايدة حسب حالات أصلية قابلة للاختبار.
-- **العمل التالي:** الانتقال إلى P1-02 — مطابقة OCGCore state مع projection/اللوحة، مع إعادة استخدام أدلة المراحل 39–47 وCI #288/#294/#305 وعدم إعادة الاختبارات المثبتة.
+- **التحديث بعد CI #399:** أصبح لدينا اختبار Runtime أصلي لـ`DECK_TOP` عبر Convulsion of Nature؛ Core يرسل code/position لكل Deck معكوس، بينما Adapter/UI ما زالا count-only. العمل التالي ليس إعادة تدقيق Writer، بل P1-02b: مراجعة دورة حياة `DECK_TOP` (count، DRAW، تغير أعلى Deck، وانتهاء الكشف) ثم إضافة projection/display عام مضبوط يحافظ على سرية بقية Deck. انظر `docs/AUDIT_PHASE69_AR.md` و`NEXT_STEPS.md`.
