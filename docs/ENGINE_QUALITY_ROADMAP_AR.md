@@ -439,3 +439,18 @@
 - [CI #374](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45536217937) نجح بالكامل على Commit `fc9d57b2ae78840eb313da578fbd36be7bd7465d`: Unit 838/838، Integration 107/107، Fuzz 100/100 (70,369 Prompt/response، صفر unanswered أو rejected، وصفر UID/field-state mismatch)، CPU benchmark 50/50 زوجًا، Production build، Card manifest، OCG Message Matrix ورفع Artifact [14986544320](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45536217937/artifacts/14986544320).
 - لا تعديل في OCGCore Core أو Adapter أو Parser أو CardScripts؛ التغيير محصور في سياسة CPU الخاصة بـDoom Lord واختبار Regression. PR #2 بقي Draft وغير مدمج، و`main` لم يتغير.
 
+
+
+## 19. Lava Golem — قرار CPU مدعوم بالسكربت الأصلي — CI #384 / المرحلة 66
+
+- **الحالة:** Regression مغلق على فرع التدقيق في [CI #384](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45628352839)، وأُعيد تشغيله بنجاح في CI #389. تقرير الحالة التفصيلي: [AUDIT_PHASE66_AR.md](AUDIT_PHASE66_AR.md).
+- يثبت الاختبار أن Raw SELECT_IDLECMD يعرض Lava Golem، وأن Marik CPU يحفظه مقابل Kuriboh ×2 ويستخدمه ضد Blue-Eyes ×2؛ كما يراقب استجابة SELECT_UNSELECT_CARD ويتأكد من اختيار الوحشين الأقوى.
+- السياسة في src/ocgcore/duel.ts تعتمد مجموع أعلى قيمتي ATK للخصم: score=30 عند وجود وحشين ومجموع ≥6000، وإلا score=-1000. هذه عتبة heuristic ثابتة لا تقييم شامل لكل سيناريوهات Lava Golem.
+- لم يتغير OCGCore Core أو Adapter أو Parser أو السكربت الأصلي. لا تعمم القاعدة على بقية بطاقات الاستدعاء إلى ملعب الخصم دون Regression منفصل.
+
+## 20. تثبيت حدود أدلة الانتقالات والذاكرة
+
+- CI #294 يغلق انتقال MZONE→REMOVED face-down→MZONE مع UID مستمر وعلاقة هدف قديمة منتهية؛ يستخدم Lua fixtures مخصصة لـBook/Compulsory، فلا يُنسب له إثبات السكربت الأصلي.
+- CI #305 يغلق Equip/Target أثناء نقل السيطرة؛ Enemy Controller script أصلي، وBlack Pendant script fixture يحافظ على Equip protocol ويعزل Trigger جانبي غير مطلوب للاختبار.
+- تحسينات تحميل الصور منخفضة الذاكرة منفذة في src/ui/cardLoader.ts وsrc/ui/cardTextureCache.ts، مع حدود تحميل وPinned LRU. لكنها ليست قياس Android؛ لا PSS/RSS/FPS/حرارة فعلية ولا APK/Offline نهائي بعد.
+- أول فجوة Mixed Triggers بالسكربتات الأصلية هي Dark Hole + Sangan/Witch (Mandatory) + Peten (Optional) من الطرفين. أُضيف لها Regression مستقل؛ ينتظر CI الجديد قبل إغلاقها أو تعديل السياسة.

@@ -1,8 +1,28 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل CI #387 على Commit `16ce3ef4e1723f88dc2c57d4d756adb60634996b`؛ PR #2 ما زال Draft ومفتوحًا وغير مدمجًا، و`main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
+آخر تحديث: 2026-11-25 (بتوقيت بغداد) — آخر CI كامل مكتمل قبل هذا التحديث هو [CI #389](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281) على Commit **a268ac2ccdcb8a7b506539fb70b90354760c5d6b**. هذا التحديث يضيف تقرير Lava Golem واختباراً جديداً بملفات البطاقات الأصلية؛ يجب انتظار CI الناتج عن هذا Commit قبل إعلان نجاح الاختبار الجديد. PR #2 Draft ومفتوح وغير مدمج؛ main عند **dea523b07dc69c222358606f8c5887d98094d956**.
 
-## أحدث تحقق كامل — CI #387 (25 نوفمبر 2026 UTC)
+## أحدث تحقق كامل قبل هذا التحديث — CI #389
+
+- [CI #389 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281)، على الفرع audit/engine-quality-roadmap-20261123 والـCommit **a268ac2ccdcb8a7b506539fb70b90354760c5d6b**. نجحت جميع خطوات Job: Node 24، تثبيت الاعتماديات، إعداد بيانات OCGCore المثبت، Unit، Self-check، OCGCore Integration، Fuzz، CPU Benchmark، Production Build، Card/Script/Image/Arabic Manifest، OCGCore Message/Prompt Matrix ورفع Artifact.
+- Unit **838/838**؛ Self-check **60/60** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **108/108**.
+- Fuzz: **100/100** مبارزة مكتملة؛ **70,486/70,486** رد Prompt؛ صفر rejected responses وصفر unanswered prompts؛ **70,586** field snapshots، **7,111** UID MOVE identity checks، **2,856,506** projected-card checks، صفر UID mismatch وصفر field-state mismatch.
+- رُصدت **74** لقطة LP سالبة لأغراض التشخيص، و**9** جلسات Chain لم يظهر لها CHAIN_END بعد فوز نهائي فقط؛ صفر بعد إنهاء غير نهائي. هذه سجلات تشخيصية ولا تثبت وحدها خللاً في LP أو تعليقاً.
+- CPU Benchmark: **100/100** مبارزة مكتملة، 50 زوجاً صالحاً؛ Hard **81 فوزاً/19 خسارة**، متوسط القرار **0.3327ms** وp95 **1.1351ms**؛ Normal **19 فوزاً/81 خسارة**، متوسط القرار **0.2862ms** وp95 **1.1348ms**. هذه أرقام داخلية وليست مقارنة خارجية أو دليلاً على بحث أعمق.
+- Production build نجح؛ Card Manifest **3,208** بطاقة؛ OCGCore Message Matrix **94** نوعاً منها **17** تحتاج Handler review، وهذا تصنيف مراجعة لا يعني 17 Bug.
+- Artifact: [card-coverage-manifest — 15036637237](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281/artifacts/15036637237) — **282,119 bytes**.
+- CI #389 أعاد اختبار Lava Golem ونجح ضمن Integration 108/108؛ تقرير المرحلة 66 يوضح دلالة الاختبار وحدوده.
+- هذه النتيجة لا تختبر Android فعلياً، ولا تثبت تغطية كل سكربتات البطاقات أو صحة كل قرارات CPU.
+
+## أحدث نتائج التدقيق المثبتة
+
+- **Lava Golem — المرحلة 66:** إصلاح سياسة Marik واختبار السكربت الأصلي مثبتان في [CI #384](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45628352839)، وأُعيد الاختبار بنجاح في #389. التفاصيل في docs/AUDIT_PHASE66_AR.md.
+- **Mixed Triggers:** الاختبارات السابقة تثبت ترتيب SEGOC تحت Lua fixtures، بينما Marie/Sinister Serpent تثبت PhaseEvent بتأثيرات أصلية متتابعة. أُضيف الآن Regression جديد يستعمل Dark Hole مع Sangan وWitch وPeten من الطرفين دون استبدال سكربتاتهم؛ يظل هذا الاختبار **غير متحقق منه** حتى نتيجة CI الجديد.
+- **انتقال البطاقة المنفية مقلوبة ثم إعادتها:** مثبت في [CI #294](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45445356195)، مع بقاء UID وإزالة علاقة الهدف القديمة. استُخدمت Fixtures مخصصة لـBook/Compulsory؛ الاختبار يثبت Core/Adapter/Projection لهذه الحالة ولا يثبت سكربتات البطاقتين الأصلية.
+- **Equip مع نقل السيطرة:** مثبت في [CI #305](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384). Enemy Controller يستخدم السكربت الأصلي المثبت؛ Black Pendant استُبدل Fixture يحافظ على Equip protocol ويعزل Trigger ضرر المغادرة. بقي UID والعلاقة خلال MZONE→MZONE وانتهت العلاقة عند انتقال Equip من SZONE إلى GY.
+- **ذاكرة الصور:** تحسينات lazy loading وPinned LRU وحدود التوازي موجودة في src/ui/cardLoader.ts وsrc/ui/cardTextureCache.ts. هدف 2 GB RAM و100–300 MB متاحة ما زال هدف اختبار؛ لا توجد قياسات Android حقيقية أو APK/Offline نهائي.
+
+## سجل تحقق سابق — CI #387 (25 نوفمبر 2026 UTC)
 
 - [CI #387 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45639309230)، المحاولة 1، على الفرع `audit/engine-quality-roadmap-20261123` والـCommit `16ce3ef4e1723f88dc2c57d4d756adb60634996b`. كل خطوات Job نجحت: Node 24، تثبيت الاعتماديات، تجهيز OCGCore المثبت، Unit، Self-check، OCGCore Integration، Fuzz، CPU Benchmark، Production Build، Card/Script/Image/Arabic Manifest، OCGCore Message/Prompt Matrix ورفع Artifact.
 - Unit **838/838**؛ Self-check **60/60** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **108/108**.
@@ -75,7 +95,8 @@
 - CPU benchmark: **50/50** زوجاً صالحاً (100 مبارزة مكتملة)، 30 Hard sweeps و20 split؛ Hard 80 فوزاً و20 خسارة، Normal 20 فوزاً و80 خسارة. هذا Benchmark داخلي لإعدادَي CPU الحاليين وليس مقارنة خارجية أو دليلاً على عمق بحث أكبر.
 - Production build وCard Manifest وMessage Matrix نجحت؛ manifest **3,208** بطاقة، والمصفوفة **94** نوعاً / **17** review_required.
 - Artifact: [14943904770](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45446276622/artifacts/14943904770) — **282,116 bytes**.
-- أُضيف اختبارا Runtime إلى Integration بعد CI #288: (1) Book of Moon + Compulsory مع Banish facedown ثم Special Summon للبطاقة نفسها قبل حل Book؛ يثبت إخفاء Passcode في الإسقاط الوسيط، وMOVE إلى REMOVED ثم MZONE بنفس UID، وانتهاء علاقة Book القديمة. (2) تسعة Trigger Effects متزامنة عبر مجموعات SEGOC الأربع، ثم Quick Effect يعطل آخر Optional link.
+- [CI #294](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45445356195): اختبار مستقل لبطاقة مستهدفة تُنفى مقلوبة ثم تعود إلى MZONE قبل حل رابط أقدم؛ يثبت الإخفاء في REMOVED، وملكية البطاقة في Core snapshot، وبقاء UID عبر MOVE، وانتهاء علاقة Book القديمة. استُبدلت سكربتات Book of Moon وCompulsory في الاختبار بـLua fixtures؛ لا يُنسب إليه إثبات سكربتاتهما الأصلية.
+- [CI #295](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45446276622) و[CI #298](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45451988071): مزج تسعة Trigger links عبر مجموعات SEGOC الأربع مع Quick Effect، وعكس أولوية المقاعد. الاختبارات تستخدم Lua fixtures لقياس ترتيب Core ورسائل Prompt/Response.
 - الاختبار الثاني يثبت ترتيب المجموعات P0 mandatory → P1 mandatory → P0 optional → P1 optional، وتسعة Trigger links ثم Battle Ox Quick Effect؛ CHAINED aligned مع كل CHAINING، والحل [1,10,9,8,7,6,5,4,3,2,1]، وCHAIN_NEGATED=[9] على UFO Turtle، و0 RETRY، و2 CHAIN_END.
 - كلا الاختبارين يستخدم Lua fixtures لاختبار سلوك Core/Parser/Adapter الفعلي، ولا يدعي تمثيل النص المطبوع للبطاقات المعدلة. الـCommit الأخير Test-only: غيّر tests/integration/ocgcore-runtime-gaps.test.ts فقط (+271 سطراً)، دون تغيير Core أو Adapter أو قواعد اللعبة.
 - تحذيرات البناء بقيت غير مانعة: JSON import في Vite بلا import attributes، وتحذير chunks أكبر من 500 kB. لم تفشل أي بوابة.
@@ -201,13 +222,21 @@
 - بقي عداد `summonAttempts` مستقلاً حتى لا تتغير مفاتيح نوافذ استجابة CPU عند فشل محاولة الاستدعاء.
 - اختبار Runtime يثبت حالتي الإبطال والنجاح، واختبار Projection يهيئ الحالة الجديدة. CI #190: 834/834 Unit و78/78 Integration.
 
+## تحسينات تحميل صور البطاقات على الأجهزة منخفضة الذاكرة — منفذة مصدرياً، غير مختبرة على هاتف
+
+- src/ui/cardTextureCache.ts: عند deviceMemory <= 2 تُستخدم طلبات متوازية بحد **2** وميزانية **12 MiB** للصور غير المثبتة؛ الفئتان المتوسطة/العالية تستخدمان 3/6 طلبات و32/64 MiB. الـvisible Phaser images تُبقي texture مثبتة؛ لذلك قد يتجاوز الإجمالي حد cache مؤقتاً بعدد الصور المعروضة.
+- src/ui/cardLoader.ts: طلب صور الوجه عند الحاجة، dedup للطلبات الجارية، وتحرير pin عندما تصبح البطاقة مخفية أو تُدمّر صورة Phaser؛ لا يتم prefetch لكامل وجهي الدكتين.
+- BootScene يحمّل صور المبارزين النشطين فقط. توجد Unit tests في tests/engine/cardTextureCache.test.ts.
+- **قيد:** عند غياب navigator.deviceMemory يعتمد fallback على hardwareConcurrency؛ جهاز بثماني أنوية قد يأخذ سياسة Medium. يجب قياس توفر/دقة deviceMemory على Chrome Android المستهدف.
+- لا توجد قياسات PSS/RSS أو JS heap أو FPS أو حرارة على جهاز 2 GB. خطة القياس ومعيار القبول في docs/ANDROID_PERFORMANCE_PLAN_AR.md، ولا يجوز اعتبار حد 12 MiB سقفاً مطلقاً للصور الظاهرة المثبتة.
+
 ## ما لا يزال مفتوحاً
 - Matrix الحالية تسجل 94 نوعاً و17 `review_required`؛ 10 لها Writers في Core و7 لا يظهر لها Writer في المصدر المثبت. التصنيف التفصيلي موجود في `OCG_MESSAGE_AUDIT_AR.md`، والعدد 17 ليس عدد Bugs.
 - `CARD_SELECTED` اكتمل فحص مساري Lua وProcessor في CI #203 و#237؛ لا يوجد تغيير دائم للحالة ليتطلب Adapter state. تبقى فقط مسألة UI اختيارية لعرض تمييز عابر. `CHAINED` و`HAND_RES` Markers/نتائج Payload مثبتة دون حاجة إلى state handler. `MATCH_KILL` و`PLAYER_HINT` و`RANDOM_SELECTED` لها Runtime assertions؛ أي UI مستقبلية لـ`RANDOM_SELECTED` يجب أن تحترم recipient. `DAMAGE_STEP_START` Marker توقيت.
 - `TAG_SWAP` موجود في Core لمسار Tag Duel، لكن Tag Duel غير مدعوم في واجهة اللعبة الحالية.
 - `CREATE_RELATION/RELEASE_RELATION` لا يظهر لهما Writer في Core المصدر المثبت؛ علاقات Equip/Target الفعلية تتم مزامنتها من Query Snapshot. لا تضف handlers تخمينية.
 - `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
-- اختُبر عكس SEGOC الأساسي في CI #239، ومزج تسعة Triggers مع Quick Effect عند أولوية P0 في CI #454462، ثم الأولوية المعكوسة P1 في CI #454519؛ لا تكرر تلك الحالات. CI #283 يثبت Quick Effectين متقاطعين بعد mixed SEGOC، والفرق بين `CHAIN_DISABLED` و`CHAIN_NEGATED` مثبت. CI #454572 يغلق الآن حالة Equip/Target: السيطرة تنتقل عبر Enemy Controller في سلسلة يكون رابط MST الأقدم فيها يستهدف الـEquip؛ بقاء UID وعلاقة Equip مثبت أثناء MZONE→MZONE، ثم إزالة العلاقة عند SZONE→GY. لا تكرر Snatch Steal/SWAP/Equip destruction أو هذه الحالة الجديدة. CI #454628 يغلق أيضاً اختيار Fusion Target في حالة Zane/Power Bond: بدلاً من أخذ أول Extra Deck candidate، يقيّم CPU ضغط الهجوم المتوقع ويختار Cyber Twin Dragon بالمواد الصحيحة. لا تكرر هذا السيناريو كاختبار جديد؛ وسّع التغطية فقط بحالة Deck-specific مختلفة.
+- اختُبر عكس SEGOC الأساسي في CI #239، ومزج تسعة Triggers مع Quick Effect عند أولوية P0 في CI #454462، ثم الأولوية المعكوسة P1 في CI #454519؛ لا تكرر تلك الحالات. CI #283 يثبت Quick Effectين متقاطعين بعد mixed SEGOC، والفرق بين `CHAIN_DISABLED` و`CHAIN_NEGATED` مثبت. [CI #305](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384) يغلق حالة Equip/Target: السيطرة تنتقل عبر Enemy Controller في سلسلة يكون رابط MST الأقدم فيها يستهدف الـEquip؛ بقاء UID وعلاقة Equip مثبت أثناء MZONE→MZONE، ثم إزالة العلاقة عند SZONE→GY. لا تكرر Snatch Steal/SWAP/Equip destruction أو هذه الحالة الجديدة. CI #454628 يغلق أيضاً اختيار Fusion Target في حالة Zane/Power Bond: بدلاً من أخذ أول Extra Deck candidate، يقيّم CPU ضغط الهجوم المتوقع ويختار Cyber Twin Dragon بالمواد الصحيحة. لا تكرر هذا السيناريو كاختبار جديد؛ وسّع التغطية فقط بحالة Deck-specific مختلفة.
 - `MISSED_EFFECT` أُغلق Runtime في CI #277: رسالتا non-DELAY حقيقيتان، Trigger DELAY يبقى قابلاً للتفعيل والحل، والبطاقة في يد الخصم تبقى مجهولة في Adapter/Duel Log. لا يوجد تعديل Core أو Adapter.
 - لا يوجد اختبار Android فعلي موثق، ولا APK نهائي أو Offline package. يظل ذلك مؤجلاً حتى استقرار المحرك والموارد وقياس WebView على جهاز حقيقي.
 - الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.

@@ -2229,6 +2229,215 @@ test('pinned phase triggers resolve mandatory Marie before optional Sinister Ser
   }
 });
 
+
+test('pinned original Sangan and Witch mandatory triggers combine with Peten optional triggers across both controllers in one PointEvent', { timeout: 30000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const darkHole = id('Dark Hole');
+  const sangan = id('Sangan');
+  const witch = id('Witch of the Black Forest');
+  const peten = id('Peten the Dark Clown');
+  const kuriboh = id('Kuriboh');
+  const darkHoleCode = codeFor(darkHole);
+  const sanganCode = codeFor(sangan);
+  const witchCode = codeFor(witch);
+  const petenCode = codeFor(peten);
+
+  const darkHoleScript = bundle.scripts['c' + darkHoleCode + '.lua'] ?? '';
+  const sanganScript = bundle.scripts['c' + sanganCode + '.lua'] ?? '';
+  const witchScript = bundle.scripts['c' + witchCode + '.lua'] ?? '';
+  const petenScript = bundle.scripts['c' + petenCode + '.lua'] ?? '';
+  assert.match(darkHoleScript, /Duel\.Destroy\(sg,REASON_EFFECT\)/,
+    'Dark Hole must use the pinned production script, not a replacement fixture');
+  assert.match(sanganScript, /EFFECT_TYPE_TRIGGER_F[\s\S]*EVENT_TO_GRAVE/,
+    'pinned Sangan must have its original mandatory EVENT_TO_GRAVE trigger');
+  assert.match(witchScript, /EFFECT_TYPE_TRIGGER_F[\s\S]*EVENT_TO_GRAVE/,
+    'pinned Witch of the Black Forest must have its original mandatory EVENT_TO_GRAVE trigger');
+  assert.match(petenScript, /EFFECT_TYPE_TRIGGER_O[\s\S]*EVENT_TO_GRAVE[\s\S]*Cost\.SelfBanish/,
+    'pinned Peten must have its original optional EVENT_TO_GRAVE trigger and self-banish cost');
+
+  const triggerCodes = new Map<string, number>([
+    ['Sangan', sanganCode],
+    ['Witch of the Black Forest', witchCode],
+    ['Peten the Dark Clown', petenCode],
+  ]);
+  const namesByCode = new Map<number, string>([
+    [sanganCode, 'Sangan'],
+    [witchCode, 'Witch of the Black Forest'],
+    [petenCode, 'Peten the Dark Clown'],
+  ]);
+  const preferred = new Map<string, string[]>([
+    ['0:true', ['Witch of the Black Forest']],
+    ['1:true', ['Witch of the Black Forest']],
+    ['0:false', ['Peten the Dark Clown', 'Peten the Dark Clown']],
+    ['1:false', ['Peten the Dark Clown', 'Peten the Dark Clown']],
+  ]);
+  const chosenTriggers: string[] = [];
+  const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
+  const promptTrace: string[] = [];
+  const messages: any[] = [];
+  const playerTurns = [0, 0];
+  let darkHoleActivated = false;
+  let finalChainEnded = false;
+  let endedEarly = false;
+  let iterations = 0;
+
+  const core = await createCore({ sync: true });
+  const filler = codeFor(blueEyes());
+  const kuribohCode = codeFor(kuriboh);
+  const playerDeck = () => [
+    ...Array(16).fill(filler),
+    petenCode, petenCode,
+    kuribohCode, kuribohCode,
+  ];
+  const field = [sangan, witch, peten, peten];
+  const session = openDuel(core, bundle,
+    [playerDeck(), playerDeck()], [[], []], 8000,
+    [BigInt('20261125'), 677n, 691n, 701n], {
+      hand: [darkHole],
+      monsters: field,
+      opponentMonsters: field,
+      traps: [],
+      extra: [],
+      codeFor,
+    });
+
+  try {
+    for (let guard = 0; guard < 240 && !finalChainEnded; guard++) {
+      iterations = guard + 1;
+      const next = session.advance();
+      messages.push(...next.messages);
+      for (const message of next.messages) {
+        if (message.type === OcgMessageType.NEW_TURN && (message.player === 0 || message.player === 1)) {
+          playerTurns[message.player]++;
+        }
+      }
+      if (next.ended) { endedEarly = true; break; }
+
+      const triggerChainCount = messages.filter(message =>
+        message.type === OcgMessageType.CHAINING && namesByCode.has(message.code)).length;
+      if (next.messages.some(message => message.type === OcgMessageType.CHAIN_END) && triggerChainCount >= 8) {
+        finalChainEnded = true;
+        break;
+      }
+
+      const prompt = next.prompt;
+      if (!prompt) continue;
+      promptTrace.push(OcgMessageType[prompt.type] + ':P' + ('player' in prompt ? prompt.player : '?')
+        + ('forced' in prompt ? ':forced=' + prompt.forced : ''));
+      let response: any;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const mapped = decision(prompt,
+          code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code), session.describe);
+        const darkHoleAction = mapped.choices.find(choice =>
+          choice.label.startsWith('Activate · ') && choice.label.includes('Dark Hole'));
+        if (prompt.player === 0 && !darkHoleActivated && darkHoleAction) {
+          response = darkHoleAction.response;
+          darkHoleActivated = true;
+        } else {
+          const endTurn = mapped.choices.find(choice => choice.label === 'End turn');
+          assert.ok(endTurn, 'the other Main Phase must be passed while waiting for the simultaneous trigger event');
+          response = endTurn.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const key = prompt.player + ':' + String(prompt.forced);
+        const queue = preferred.get(key) ?? [];
+        const candidateNames = prompt.selects.map((select: any) => namesByCode.get(select.code) ?? String(select.code));
+        if (candidateNames.some(name => triggerCodes.has(name))) {
+          triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
+        }
+        const wanted = queue.find(name => candidateNames.includes(name));
+        if (wanted) {
+          const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+          assert.ok(index >= 0, 'the original-script trigger must be selectable: ' + wanted);
+          response = { type: OcgResponseType.SELECT_CHAIN, index };
+          queue.splice(queue.indexOf(wanted), 1);
+          preferred.set(key, queue);
+          chosenTriggers.push(wanted);
+        } else {
+          assert.ok(!prompt.forced, 'a forced trigger prompt must contain an original mandatory trigger; candidates='
+            + candidateNames.join(',') + '; player=' + prompt.player);
+          response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+        }
+      } else {
+        const mapped = decision(prompt,
+          code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code), session.describe);
+        if (mapped.selection) {
+          const count = prompt.type === OcgMessageType.SELECT_PLACE || prompt.type === OcgMessageType.SELECT_DISFIELD
+            ? prompt.count : Math.max(prompt.min ?? 1, 1);
+          const indices = Array.from({ length: count }, (_value, index) => index);
+          assert.ok(mapped.selection.valid(indices), 'deterministic selection must satisfy '
+            + OcgMessageType[prompt.type] + '; labels=' + mapped.selection.labels.join(','));
+          response = mapped.selection.response(indices);
+        } else {
+          const choice = mapped.choices.find(item => item.label === 'Yes') ?? mapped.choices[0];
+          assert.ok(choice, 'a supported response must exist for ancillary prompt ' + OcgMessageType[prompt.type]);
+          response = choice.response;
+        }
+      }
+      session.respond(response);
+    }
+
+    const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
+    const triggerChain = chaining.filter(message => namesByCode.has(message.code));
+    const chained = messages.filter(message => message.type === OcgMessageType.CHAINED);
+    const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    const chainEnds = messages.filter(message => message.type === OcgMessageType.CHAIN_END);
+    const expectedTriggerOrder = [
+      'Witch of the Black Forest', 'Sangan',
+      'Witch of the Black Forest', 'Sangan',
+      'Peten the Dark Clown', 'Peten the Dark Clown',
+      'Peten the Dark Clown', 'Peten the Dark Clown',
+    ];
+    const diagnostic = JSON.stringify({
+      chosenTriggers, triggerPromptOrder, promptTrace, iterations, endedEarly,
+      chaining: chaining.map(message => ({
+        name: namesByCode.get(message.code) ?? (message.code === darkHoleCode ? 'Dark Hole' : String(message.code)),
+        controller: message.triggering_controller ?? message.player,
+        chain_size: message.chain_size,
+      })),
+      messages: messages.map(message => OcgMessageType[message.type] ?? String(message.type)),
+    });
+    const stageOrder = triggerPromptOrder
+      .map(prompt => prompt.player + ':' + String(prompt.forced))
+      .filter((stage, index, rows) => index === 0 || stage !== rows[index - 1]);
+
+    assert.ok(darkHoleActivated, 'turn player P0 must activate the original Dark Hole script; ' + diagnostic);
+    assert.ok(finalChainEnded, 'Dark Hole and all original-script trigger links must reach CHAIN_END; ' + diagnostic);
+    assert.deepEqual(playerTurns, [1, 0], 'P0 must be the current turn player for the shared PointEvent');
+    assert.equal(chaining.length, 9, 'Dark Hole plus eight original-script Trigger Effects must form nine links');
+    assert.equal(chaining[0].code, darkHoleCode, 'Dark Hole must be the first chain before the simultaneous triggers');
+    assert.deepEqual(triggerChain.map(message => namesByCode.get(message.code)), expectedTriggerOrder,
+      'the original scripts must follow turn-player mandatory, opponent mandatory, turn-player optional, then opponent optional');
+    assert.deepEqual(triggerChain.map(message => message.triggering_controller), [0, 0, 1, 1, 0, 0, 1, 1],
+      'triggering_controller must preserve each controller through the original-script SEGOC window');
+    assert.deepEqual(chosenTriggers, [
+      'Witch of the Black Forest', 'Witch of the Black Forest',
+      'Peten the Dark Clown', 'Peten the Dark Clown',
+      'Peten the Dark Clown', 'Peten the Dark Clown',
+    ], 'the forced and optional original-script prompts must be answered in the requested order');
+    assert.deepEqual(stageOrder, ['0:true', '1:true', '0:false', '1:false'],
+      'Core must expose the four original-script SEGOC groups in the proper controller order');
+    assert.deepEqual(preferred.get('0:true'), [], 'both turn-player mandatory candidates must be processed');
+    assert.deepEqual(preferred.get('1:true'), [], 'both opponent mandatory candidates must be processed');
+    assert.deepEqual(preferred.get('0:false'), [], 'both turn-player optional candidates must be processed');
+    assert.deepEqual(preferred.get('1:false'), [], 'both opponent optional candidates must be processed');
+    assert.equal(chained.length, 9, 'each accepted chain link must receive a CHAINED marker');
+    assert.deepEqual(chained.map(message => message.chain_size), chaining.map(message => message.chain_size),
+      'CHAINED chain_size must remain aligned with CHAINING');
+    assert.deepEqual(solved.map(message => message.chain_size), [1, 8, 7, 6, 5, 4, 3, 2, 1],
+      'Dark Hole resolves first, then the eight original-script Trigger links resolve in reverse order');
+    assert.equal(chainEnds.length, 2, 'Dark Hole and the simultaneous trigger chain must each close once');
+    assert.equal(session.cards(0, OcgLocation.MZONE).filter(row => row.code === petenCode).length, 2,
+      'P0 original Peten effects must banish the destroyed copies and Special Summon two copies from the Deck');
+    assert.equal(session.cards(1, OcgLocation.MZONE).filter(row => row.code === petenCode).length, 2,
+      'P1 original Peten effects must banish the destroyed copies and Special Summon two copies from the Deck');
+  } finally {
+    session.close();
+  }
+});
+
 test('simultaneous triggers respect turn-player mandatory/opponent mandatory/optional ordering across both controllers', { timeout: 20000 }, async () => {
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);

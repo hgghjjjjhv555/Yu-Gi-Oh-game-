@@ -1,16 +1,30 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-25 (بتوقيت بغداد) — CI #387 ناجح على HEAD `16ce3ef4e1723f88dc2c57d4d756adb60634996b`؛ راجع قسم أحدث تحديث مثبت أدناه.
+آخر تحديث: 2026-11-25 (بتوقيت بغداد) — آخر تحقق كامل قبل تحديث الاختبارات هو [CI #389](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281) على **a268ac2ccdcb8a7b506539fb70b90354760c5d6b**. لا تُسجل الاختبار الجديد الخاص بالسكربتات الأصلية على أنه ناجح حتى يكتمل CI للـCommit الحالي.
 
-ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
+ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع CURRENT_STATE.md وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحديث مثبت — CI #387
+## أحدث تحقق كامل — CI #389
 
-- HEAD: `16ce3ef4e1723f88dc2c57d4d756adb60634996b`؛ [CI #387 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45639309230)، المحاولة 1. Unit **838/838**؛ Self-check **60/60**؛ OCGCore Integration **108/108**؛ Fuzz **100/100** duels و**70,486/70,486** رد Prompt مقبول؛ CPU Benchmark **100/100** duels مكتملة؛ build وmanifest وmessage/prompt matrix وartifact upload نجحت.
-- Fuzz: صفر rejected/unanswered responses وfield-state mismatches؛ 74 negative-LP snapshots و9 جلسات Chain بلا `CHAIN_END` بعد WIN نهائي فقط، وهي سجلات تشخيصية لا تثبت وحدها خللاً.
-- CPU Benchmark: Hard **81/19** وNormal **19/81** (فوز/خسارة)، متوسط القرار **0.3197ms/0.2734ms** وp95 **1.1021ms/1.1006ms**. Benchmark داخلي ولا يثبت تفوقاً خارجياً أو بحثاً أعمق.
-- Message Matrix **94** نوعاً / **17** تحتاج مراجعة Handler؛ ليست 17 عطلًا مثبتًا. PR #2 ما زال Draft ومفتوحًا وغير مدمجًا، و`main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
-- **أول مهمة غير مكتملة:** متابعة Mixed Triggers بالأدلة الأصلية: فصل نتائج Lua fixtures عن سكربتات البطاقات الإنتاجية المثبتة، والبحث عن حالة فعلية تجمع Mandatory وOptional من المتحكمين في نافذة واحدة. لا تضف اختبار ترتيب مكرر؛ إذا لم تتوفر حالة إنتاجية مناسبة، سجّل حدود التغطية بوضوح وانتقل إلى أول فجوة أخرى مثبتة. لا تغيّر Core/Adapter أو سياسة CPU بلا Regression يثبت الخلل.
+- Unit **838/838**؛ Self-check **60/60**؛ OCGCore Integration **108/108**؛ Fuzz **100/100** مبارزة و**70,486/70,486** رد Prompt؛ CPU Benchmark **100/100** مبارزة مكتملة؛ Production build وManifest وMessage Matrix وArtifact upload نجحت.
+- Fuzz: صفر rejected/unanswered responses، صفر UID/field-state mismatches؛ **70,586** snapshots و**7,111** UID MOVE checks و**2,856,506** projected-card checks. 74 negative-LP snapshots و9 سلاسل بلا CHAIN_END بعد WIN نهائي فقط مؤشرات تشخيصية.
+- Benchmark داخلي: Hard **81/19** وNormal **19/81**؛ متوسط القرار **0.3327ms/0.2862ms** وp95 **1.1351ms/1.1348ms**. لا يثبت تفوقاً خارجياً أو بحثاً أعمق.
+- Matrix **94** نوعاً / **17** تحتاج Handler review؛ ليست 17 Bug. PR #2 Draft ومفتوح وغير مدمج؛ main عند **dea523b07dc69c222358606f8c5887d98094d956**.
+
+## آخر ما ثُبّت ولا ينبغي تكراره
+
+- Lava Golem: التقرير docs/AUDIT_PHASE66_AR.md، Regression ناجح في CI #384 وأُعيد بنجاح في #389.
+- Face-down banish ثم إعادة البطاقة المستهدفة مع UID نفسه: CI #294. الاختبار يستخدم Fixtures لـBook/Compulsory، وليس سكربتات أصلية.
+- Equip relation أثناء نقل السيطرة قبل حل MST: CI #305. Enemy Controller أصلي وBlack Pendant fixture محدود؛ لا تكررها.
+- تحسينات الصور للأجهزة الضعيفة موجودة في المصدر وخطة Android، لكن القياس على جهاز حقيقي غير منفذ.
+
+## المهمة التقنية الحالية — Mixed Triggers بالسكربتات الأصلية
+
+- الترتيب العام لمجموعات SEGOC الأربع وعكس P0/P1 وQuick Effect مثبت مسبقاً بالـLua fixtures؛ لا تضف اختبار ترتيب fixture مكرر.
+- Marie / Sinister Serpent يثبت PhaseEvent فقط: Marie الإجباري يُحل في سلسلة منفصلة ثم يُعاد فحص Standby Phase ويُعرض Sinister Serpent الاختياري في سلسلة مستقلة.
+- المرشح الإنتاجي الذي تم تحديده: **Dark Hole** يدمر في اللحظة نفسها على كلا الملعبين **Sangan + Witch of the Black Forest + نسختين من Peten the Dark Clown**. السكربتان المثبتان لـSangan وWitch يستخدمان Mandatory Trigger عند EVENT_TO_GRAVE، بينما Peten يستخدم Optional Trigger عند الحدث نفسه. هذا يتيح اختبار Turn-player Mandatory → Opponent Mandatory → Turn-player Optional → Opponent Optional عبر PointEvent دون استبدال السكربتات.
+- أُضيف Regression لهذا السيناريو إلى tests/integration/ocgcore-runtime-gaps.test.ts. حالته **قيد التحقق** إلى أن يمر CI الكامل؛ راجع Raw prompts/CHAINING/CHAINED/CHAIN_SOLVED، وعدد الروابط، وردود اختيار Peten ونتيجة استدعائه.
+- إذا فشل: صنّف السبب أولاً (تهيئة الحالة، script/trigger semantics، ترتيب Core، response contract، Adapter) ولا تعدّل Core/Adapter قبل دليل خلل. وإذا نجح، أغلق هذا السيناريو تحديداً وانتقل إلى P1-02: مطابقة حالة Core مع Projection/اللوحة بعد كل MOVE/Chain، مع إبقاء Matrix 17 مراجعة منفصلة.
 
 ## سجل سابق — Run #326 / المرحلة 63
 
@@ -61,7 +75,7 @@
 
 1. قم بمراجعة cross-reference بين هذه الاختبارات وملف `OCG_MESSAGE_AUDIT_AR.md`، وسجّل لكل حالة: مصدر Trigger (Core/Script)، نوعه Mandatory/Optional، المتحكم، صاحب الدور، ترتيب Prompt، ترتيب CHAINING/CHAINED، ترتيب الحل، وأي CHAIN_NEGATED/CHAIN_DISABLED.
 2. افصل أدلة Lua fixture عن أدلة البطاقة ذات السكربت الأصلي المثبت. ابحث عن حالة فعلية بالسكربت الأصلي تمزج Mandatory وOptional من المتحكمين دون إعادة بناء السيناريوهات الاصطناعية نفسها.
-3. إذا لم يظهر نقص في ترتيب SEGOC نفسه، لا تضف اختباراً مكرراً؛ اختر فجوة جديدة في تفاعل Trigger الأصلي مع نافذة Quick Effect أو توقيت Trigger/بقاء DELAY، مع إثبات Raw Prompt/Response قبل تغيير أي Handler أو سياسة.
+3. تم تحديد مرشح ببطاقات أصلية: Dark Hole مع Sangan وWitch وPeten على الجانبين؛ Regression جديد يختبر EVENT_TO_GRAVE وPointEvent من دون استبدال Lua scripts. لا يُغلق إلا بعد CI أخضر ومراجعة traces؛ وبعد الإغلاق انتقل إلى P1-02 لمطابقة Core/Projection.
 4. واصل تدقيق الـ17 `review_required` بتتبع كل نوع رسالة إلى Writer في Core المثبت ثم Parser ثم Adapter/Runtime. صنّف كل واحد إلى Runtime message يحتاج معالجة/اختبار، أو Marker، أو حالة API/غير مدعومة، أو نوع لا يوجد له Writer. لا تعتبر العدد Bugs.
 5. لا تدمج PR #2 إلى `main`، ولا تغيّر Core/Adapter إلا بعد إثبات فجوة فعلية وخطة صريحة.
 
@@ -106,7 +120,7 @@ Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 - CI #283 أغلق Quick Effectين متقاطعين بعد mixed Optional SEGOC؛ وCI #454462/454519 أثبتا مزج التسعة Triggers مع Quick Effect عند أولوية P0 ثم P1. CI #454572 أغلق أيضاً علاقة Equip/Target أثناء نقل السيطرة قبل حل MST الأقدم. لا تكرر هذه التغطيات أو Snatch Steal/SWAP/Equip destruction السابقة.
 - CI #288 يغلق target re-entry: انتقال MZONE→HAND→MZONE داخل رابط Compulsory قبل حل Book؛ العلاقة القديمة تنتهي، UID يبقى. لا تكرر هذا السيناريو أو مغادرة Book/Compulsory البسيطة في CI #249.
 - Core يجمع MOVE وCHAIN_SOLVED في batch خارجية واحدة؛ في CI #288 تم التحقق من HINT داخل حل Book بعد العودة وقبل CHAIN_SOLVED، ومن Snapshot/UID عند حدود advance()، دون الادعاء بوجود Snapshot داخلية بين MOVE وCHAIN_SOLVED.
-- المتابعة ذات القيمة: اختبر انتقالاً مختلفاً فعلاً مثل banish facedown ثم إعادة الاستدعاء، أو هدفاً متعلقاً بـEquip يتغير بعد control transfer وقبل الحل؛ لا تكرر Snatch Steal/SWAP/Equip destruction المثبتة. لا تعِد `CHAIN_DISABLED` مقابل `CHAIN_NEGATED`؛ Skill Drain وSolemn Judgment يثبتان الفرق.
+- أُغلقت حالة banish facedown ثم إعادة البطاقة المستهدفة في CI #294، وأُغلقت حالة Equip/Target بعد نقل السيطرة في CI #305. لا تسجل أياً منهما كمهمة مستقبلية ولا تعِد الاختبار. ركّز على Mixed Triggers بالسكربتات الأصلية كما هو موضح في قسم المهمة الحالية؛ Skill Drain وSolemn Judgment يثبتان الفرق بين CHAIN_DISABLED وCHAIN_NEGATED.
 
 ## الأولوية 3 — إغلاق التصنيف دون handlers تخمينية
 - `AI_NAME/SHOW_HINT` أُغلقت Runtime في CI #281: Writers في `libdebug.cpp`، نصوص مطابقة وترتيب صحيح؛ لا UI events في Adapter، لذلك تبقى Debug-only في الوضع الحالي.

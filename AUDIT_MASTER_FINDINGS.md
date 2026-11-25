@@ -1,10 +1,10 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-**آخر تحديث:** 2026-11-25 — تدقيق توثيقي على HEAD `97b0586fc9609bb0992411796ec7b981fb1c8fb6` بعد مراجعة CI #387 وملفات الاختبارات. التغيير في هذا التحديث توثيقي فقط؛ لا يعني إعادة تدقيق جميع البنود التاريخية.
+**آخر تحديث:** 2026-11-25 — مراجعة توثيقية واختبارية على فرع audit/engine-quality-roadmap-20261123، HEAD الأساس **a268ac2ccdcb8a7b506539fb70b90354760c5d6b**، بعد [CI #389 الناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281). أُضيف تقرير Lava Golem، وثُبتت حدود CI #294/#305 وتحسينات الذاكرة. أُضيف Regression ببطاقات أصلية لاختبار Mixed Triggers؛ لا يُعلن نجاحه قبل CI الجديد.
 
-**أحدث تحقق عام:** [CI #387 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45639309230) على commit الكود `16ce3ef4e1723f88dc2c57d4d756adb60634996b`: Unit 838/838، Self-check 60/60، Integration 108/108، Fuzz 100/100 و70,486/70,486 رد Prompt مقبول، CPU Benchmark 100/100 مبارزة مكتملة. Mixed Triggers: اختبارات SEGOC التي تستبدل Lua scripts تثبت سلوك Core/Adapter تحت fixtures فقط؛ حالة سكربت إنتاجي تجمع Mandatory/Optional من الطرفين في نافذة PointEvent واحدة ما زالت غير متحقق منها؛ لا يوجد خلل Core/Adapter مثبت.
+**أحدث تحقق كامل:** [CI #389](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281): Unit 838/838، Self-check 60/60، Integration 108/108، Fuzz 100/100 و70,486/70,486 رد Prompt مقبول، CPU Benchmark 100/100 مبارزة. Fuzz: صفر rejected/unanswered وUID/field mismatches؛ 70,586 snapshots، 7,111 UID checks، 2,856,506 projected-card checks. Benchmark Hard 81/19 وNormal 19/81. 94 نوع رسالة و17 review_required؛ العدد 17 ليس Bugs مثبتة.
 
-**قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. كل بند يبقى مفتوحًا حتى يُختبر في المسار الحقيقي الذي يستخدمه اللاعب. استخدمت تقارير المراحل 16–24 كادعاءات تمت مقارنتها بالمصدر، لا كدليل تلقائي.
+**قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج CI على فرع التدقيق لا تُنسب إلى main.
 
 ## 1. تم إصلاحه مصدريًا في المراحل 19–28
 
@@ -442,3 +442,31 @@
 - **مثبت من المصدر:** اختبار Marie the Fallen One / Sinister Serpent قرب السطر 2079 يستخدم حزمة السكربتات المثبتة دون استبدال سكربت هاتين البطاقتين. لكنه يغطي `PhaseEvent`: Core يعرض المرشحين معًا ثم يحل Marie الإجباري في سلسلة من رابط واحد، ويعيد فحص المرحلة ثم يحل Sinister Serpent الاختياري في سلسلة منفصلة من رابط واحد. هذا لا يثبت اجتماع Mandatory وOptional من الطرفين في نافذة SEGOC واحدة من `PointEvent`.
 - **غير متحقق منه:** سيناريو واحد بسكربتات البطاقات الأصلية المثبتة، يجمع Trigger إجباريًا واختياريًا من المتحكمين في نافذة `PointEvent` واحدة، مع تتبع المرشحين والروابط ونتيجة الحل. لا يُستنتج من ذلك وجود خلل.
 - **القرار:** لا تعديل Core/Adapter/CPU ولا إضافة Regression مكرر اعتمادًا على fixtures الحالية. عند توفر سيناريو إنتاجي مناسب، اختبره من الحزمة المثبتة دون استبدال السكربتات؛ وإلا سجّل حدود التغطية وانتقل إلى فجوة أخرى مثبتة.
+
+
+## 31. تثبيت نتائج التدقيق الإضافية — CI #389 (2026-11-25)
+
+### انتقالات الهوية والعلاقات المثبتة
+
+- **CI #294** — [Run 45445356195](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45445356195): بطاقة مستهدفة تخرج من MZONE إلى REMOVED face-down ثم تعود إلى MZONE قبل حل رابط Book الأقدم. يثبت Core snapshot أن البطاقة المنفية مملوكة للاعب، وأن الإسقاط الوسيط لا يكشف Passcode، وأن UID نفسه يستمر خلال MOVE وأن علاقة Book القديمة لا تطبق على البطاقة العائدة. استُبدلت سكربتات Book وCompulsory بـLua fixtures مخصصة؛ لذلك الدليل يخص Core/Adapter/Projection لهذه الانتقالات لا نصوص البطاقتين الأصلية.
+- **CI #305** — [Run 45457275384](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384): Black Pendant يربط Battle Ox، ثم Enemy Controller ينقل السيطرة في سلسلة بينما MST الأقدم يستهدف Equip. سكربت Enemy Controller أصلي ومثبت ويُتحقق من وجود Duel.GetControl؛ Black Pendant script fixture يحافظ على aux.AddEquipProcedure وEquip relation لكنه يستبعد Trigger ضرر المغادرة. يثبت UID وعلاقة Equip خلال MZONE→MZONE، ثم إزالة العلاقة عند SZONE→GY مع بقاء السيطرة الجديدة.
+- لا تعِد فتح هذه الانتقالات بوصفها مهاماً مستقبلية. كما لا تخلطها مع CI #288 الذي يغطي MZONE→HAND→MZONE؛ هذه انتقالات مختلفة.
+
+### المرحلة 66 — Lava Golem
+
+- [CI #384](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45628352839) على Commit 1ceb1eff3b32fad4b03fd2e9f846df75f190ac81 نجح: Unit 838/838، Self-check 60/60، Integration 108/108، Fuzz 100/100، Benchmark 100/100، Production build وManifest وMatrix وArtifact upload.
+- Regression الأصلي يثبت أن Core يعرض Lava Golem في Raw SELECT_IDLECMD. Marik CPU يحفظه أمام Kuriboh ×2، ويستخدمه أمام Blue-Eyes ×2، مع تتبع رد اختيار المواد في SELECT_UNSELECT_CARD واختيار وحشَي Blue-Eyes بالضبط. الاختبار يؤكد وجود السكربت المثبت في bundle ولا يستبدله.
+- السياسة الإنتاجية في src/ocgcore/duel.ts تحسب مجموع أعلى ATK لوحشين لدى الخصم؛ تمنح Lava Golem درجة 30 إذا كان لدى الخصم وحشان على الأقل وكان المجموع **6000 أو أكثر**، وإلا تخفض القرار إلى -1000. لا تعديل Core/Adapter/Parser أو CardScripts.
+- هذا heuristic ضيق ومثبت فقط في السيناريوهين المذكورين؛ لا يثبت حساباً عاماً للقيمة أو علاجاً لكل بطاقات Tribute/الاستدعاء إلى ملعب الخصم. التفاصيل والقيود في docs/AUDIT_PHASE66_AR.md.
+- CI #389 أعاد هذا Regression ومرّ ضمن Integration 108/108.
+
+### تحسينات ذاكرة صور البطاقات
+
+- التحسينات منفذة مصدرياً في src/ui/cardTextureCache.ts وsrc/ui/cardLoader.ts: lazy load للصور الظاهرة، تحديد التوازي، وPinned LRU للصور غير المثبتة. على سياسة deviceMemory≤2: طلبان متوازيان وميزانية 12 MiB للصور غير المثبتة. الـpinned visible textures قد تتجاوز الميزانية مؤقتاً.
+- tests/engine/cardTextureCache.test.ts يختبر سياسة الجهاز وLRU/pinning؛ لا يُعامل ذلك كقياس Android. لا توجد نتائج فعلية لـPSS/RSS/JS heap/FPS/حرارة على هاتف 2 GB؛ وfallback عند غياب deviceMemory يعتمد على عدد الأنوية وقد يختار Medium على جهاز كثير الأنوية.
+- خطة الاختبار محفوظة في docs/ANDROID_PERFORMANCE_PLAN_AR.md؛ APK وOffline package ما زالا مؤجلين.
+
+### Mixed Triggers — المرشح الأصلي الجديد
+
+- سكربت Sangan الأصلي المثبت يستخدم EFFECT_TYPE_TRIGGER_F مع EVENT_TO_GRAVE، وWitch of the Black Forest كذلك؛ سكربت Peten the Dark Clown يستخدم EFFECT_TYPE_TRIGGER_O مع EVENT_TO_GRAVE وكلفة Cost.SelfBanish. لذلك Dark Hole الذي يرسلها إلى GY معاً يتيح مرشحاً حقيقياً لاجتماع Mandatory/Optional من كلا المتحكمين في PointEvent.
+- أُضيف Regression في tests/integration/ocgcore-runtime-gaps.test.ts ببطاقات وسكربتات أصلية دون replacement. حالته غير متحقق منها حتى CI الناتج عن هذا التحديث؛ لا يُعلن إغلاق Mixed Triggers قبل مراجعة سجلاته ونجاح جميع بوابات CI.
