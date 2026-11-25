@@ -25,7 +25,7 @@
 
 1. **مغطى/متحقق:** مناطق البطاقات وUID/owner/controller/sequence/position/face-up، Counters، Equip/Target، LP، Deck-top count-only، وChain active-link count بعد كل sync ضمن Fuzz أو اختبارات الإسقاط.
 2. **لا تعِد** حالات #288/#294/#305 أو DECK_TOP/LP؛ لا يوجد دليل حالي على خلل فيها.
-3. **التالي:** تدقيق Overlay/Xyz مقابل وضع المبارزة الفعلي `MODE_GOAT` وحزمة Core المثبتة. لا تفترض أن غياب Overlay في الواجهة خلل إذا كان الميكانيك خارج نطاق الوضع. إن لم يكن هناك فجوة فعالة، انتقل إلى أول انتقال Runtime غير مغطى بعد فحص الاختبارات.
+3. **التالي — DECK_TOP:** الاختبار الحالي يثبت no-op فقط، لا صحة السلوك في Deck معكوس أو بطاقة عليا مكشوفة. أنشئ/افحص حالة OCGCore حقيقية (مثل تأثير Deck reversal في GOAT) واطابق الرسالة الخام والـsnapshot والـprojection وما تعرضه الواجهة. لا تغيّر Adapter قبل إثبات الظهور والخصوصية المطلوبة.
 4. لا تعدّل Adapter إلا بعد Raw Core message + snapshot + projection يثبت اختلافاً. بعد أي إصلاح: Unit ثم Integration ثم Fuzz ثم CI كامل.
 
 ## ما يبقى منفصلاً عن P1-02

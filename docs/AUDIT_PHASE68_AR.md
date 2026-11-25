@@ -38,10 +38,10 @@ CI #395 نجح بالكامل:
 
 ## 5. تصحيحات نطاق P1-02
 
-- `DECK_TOP` ليس فجوة مثبتة: اختبار الإسقاط يؤكد أن الرسالة لا تغيّر Deck placeholders، والواجهة تعرض العدد فقط ولا تعرض هوية أعلى Deck.
+- `DECK_TOP` **غير محسوم**: اختبار الإسقاط الحالي يثبت أن الرسالة لا تغيّر placeholders فقط. مصدر OCGCore يرسل code/position عند Deck reversal أو عندما تكون البطاقة العليا face-up؛ يلزم اختبار حقيقي لتحديد ما يجب عرضه ولمن.
 - LP ليست غائبة عن Snapshot: Fuzz يقرأ `OcgFieldState.players[].lp` ويقارنها مع LP المعروضة بعد signed 32-bit interpretation وclamp المقصود؛ **74** لقطة LP سالبة لم تنتج mismatch.
 - حالات MZONE→HAND→MZONE (#288)، MZONE→REMOVED face-down→MZONE (#294)، وEquip/control transfer (#305) لها تغطية قائمة؛ لا تُكرر.
 
 ## 6. الخطوة التالية
 
-مراجعة حدود Overlay/Xyz في الوضع الحالي `MODE_GOAT` وحزمة OCGCore المثبتة. يجب تصنيف الميكانيك كخارج النطاق أو فجوة فعالة قبل كتابة اختبار أو تغيير Adapter.
+اختبار `DECK_TOP` من OCGCore الحقيقي في حالة Deck معكوس/بطاقة عليا face-up، ثم مقارنة Raw message وsnapshot وprojection والواجهة. لا تعديل إنتاجي قبل إثبات ما يجب عرضه ولمن.
