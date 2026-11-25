@@ -1,11 +1,10 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-**آخر تحديث:** 2026-11-25 — مراجعة توثيقية واختبارية على فرع audit/engine-quality-roadmap-20261123، HEAD الأساس **2639a961950668ee28693da2d47ed50a2ac6ab0b**؛ آخر تحقق كامل سابق هو [CI #389 الناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281). أُضيف تقرير Lava Golem، وثُبتت حدود CI #294/#305 وتحسينات الذاكرة. أُضيف Regression ببطاقات أصلية لاختبار Mixed Triggers؛ لا يُعلن نجاحه قبل CI الجديد.
+**آخر تحديث:** 2026-11-25 — تحديث حالة التحقق على فرع `audit/engine-quality-roadmap-20261123` بعد [CI #391 الناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566) على Commit `400f2ddfe16fd91af317b59c014178deb07e0649`. CI #391 أغلق سيناريو Mixed Triggers الأصلي المحدد؛ لا يعني ذلك تغطية جميع تفاعلات Trigger الممكنة.
 
-**أحدث تحقق كامل:** [CI #389](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281): Unit 838/838، Self-check 60/60، Integration 108/108، Fuzz 100/100 و70,486/70,486 رد Prompt مقبول، CPU Benchmark 100/100 مبارزة. Fuzz: صفر rejected/unanswered وUID/field mismatches؛ 70,586 snapshots، 7,111 UID checks، 2,856,506 projected-card checks. Benchmark Hard 81/19 وNormal 19/81. 94 نوع رسالة و17 review_required؛ العدد 17 ليس Bugs مثبتة.
+**أحدث تحقق كامل:** CI #391 — Unit 838/838، Self-check 60/60، Integration 109/109، Fuzz 100/100 و70,486/70,486 رد Prompt مقبول، CPU Benchmark 100/100 مبارزة مكتملة؛ صفر ردود Fuzz مرفوضة/غير مجابة أو UID/field mismatch. Benchmark Hard 81/19 وNormal 19/81. Manifest 3,208؛ Matrix 94/17 (ليست 17 Bugs).
 
-**قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج CI على فرع التدقيق لا تُنسب إلى main.
-
+**قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج فرع التدقيق لا تُنسب إلى `main`.
 ## 1. تم إصلاحه مصدريًا في المراحل 19–28
 
 | المشكلة | آخر مرحلة إصلاح | الحالة الحالية |
@@ -471,3 +470,17 @@
 - سكربت Sangan الأصلي المثبت يستخدم EFFECT_TYPE_TRIGGER_F مع EVENT_TO_GRAVE، وWitch of the Black Forest كذلك؛ سكربت Peten the Dark Clown يستخدم EFFECT_TYPE_TRIGGER_O مع EVENT_TO_GRAVE وكلفة Cost.SelfBanish. لذلك Dark Hole الذي يرسلها إلى GY معاً يتيح مرشحاً حقيقياً لاجتماع Mandatory/Optional من كلا المتحكمين في PointEvent.
 - أُضيف Regression في tests/integration/ocgcore-runtime-gaps.test.ts ببطاقات وسكربتات أصلية دون replacement. حالته غير متحقق منها حتى CI الناتج عن هذا التحديث؛ لا يُعلن إغلاق Mixed Triggers قبل مراجعة سجلاته ونجاح جميع بوابات CI.
 - **CI #390 — Run 45655006425:** Unit 838/838 وSelf-check 60/60 نجحا؛ Integration 108/109، والفشل TypeError في آخر assertions لأن صفوف `session.cards(MZONE)` تحتوي null placeholders. جميع assertions السابقة في الاختبار، بما فيها ترتيب المجموعات الأربع وروابط السلسلة التسعة، مرت قبل موضع الخطأ. هذا خطأ Driver مثبت، وليس Bug Core مثبتاً. تم إصلاح null guard وإعادة تشغيل CI مطلوبة.
+
+## 32. Mixed Mandatory/Optional Triggers بسكربتات البطاقات الأصلية — CI #391 / المرحلة 67
+
+**الحالة: مثبت ومختبر في سيناريو `PointEvent` حي باستخدام السكربتات الأصلية المثبتة.**
+
+- استخدم Regression في `tests/integration/ocgcore-runtime-gaps.test.ts` بطاقات Dark Hole وSangan وWitch of the Black Forest وPeten the Dark Clown من حزمة Project Ignis المثبتة عند revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`؛ لم تُستبدل Lua scripts لأي من هذه البطاقات.
+- السكربتان الأصليان لـSangan وWitch يحتويان `EFFECT_TYPE_TRIGGER_F` مع `EVENT_TO_GRAVE`؛ سكربت Peten الأصلي يحتوي `EFFECT_TYPE_TRIGGER_O` مع `EVENT_TO_GRAVE` وكلفة `Cost.SelfBanish`. Dark Hole يرسل وحوش الطرفين إلى GY في حدث واحد.
+- يبدأ P0 دوره وبيده Dark Hole؛ على كل ملعب Sangan وWitch وPeten×2. Deck كل طرف يتضمن Peten×2 وKuriboh×2 مع بطاقات filler. الاختبار يقرأ Raw Prompts والردود ورسائل CHAINING/CHAINED/CHAIN_SOLVED.
+- ترتيب Trigger links المثبت: P0 Mandatory (Witch ثم Sangan)، P1 Mandatory (Witch ثم Sangan)، P0 Optional (Peten ثم Peten)، P1 Optional (Peten ثم Peten). `triggering_controller=[0,0,1,1,0,0,1,1]`. Dark Hole هو الرابط الأول منفرداً؛ بعدها 8 Trigger links، وتغلق السلسلتان، وحلول السلسلة بأحجام `[1,8,7,6,5,4,3,2,1]`.
+- اختبار النتيجة يؤكد أن نسختَي Peten تعودان إلى MZONE لكل لاعب بعد SelfBanish/حل تأثيراتهما، وأن كل الروابط لديها CHAINED marker موافق.
+- [CI #391](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566) نجح بالكامل: Integration **109/109**، Unit 838/838، Self-check 60/60، Fuzz 100/100 و70,486/70,486 response، CPU Benchmark 100/100، build/manifest/matrix/artifact ناجحة.
+- CI #390 السابق كان فشل Driver فقط عند عد بطاقات MZONE بسبب null placeholders؛ بعد جعل filter null-safe نجح الاختبار في #391. لا تعديل في Core أو Adapter أو Parser أو قواعد البطاقات أو سياسة CPU.
+- **حد الاستنتاج:** يغلق هذا السيناريو المحدد ويثبت أن مجموعات Mandatory/Optional من الطرفين يمكن أن تجتمع ضمن `PointEvent` بالسكربتات الأصلية. لا يثبت جميع البطاقات أو جميع أنواع Trigger timing/conditions؛ تظل التغطية متزايدة حسب حالات أصلية قابلة للاختبار.
+- **العمل التالي:** الانتقال إلى P1-02 — مطابقة OCGCore state مع projection/اللوحة، مع إعادة استخدام أدلة المراحل 39–47 وCI #288/#294/#305 وعدم إعادة الاختبارات المثبتة.

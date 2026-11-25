@@ -1,27 +1,27 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-25 (بتوقيت بغداد) — آخر CI كامل مكتمل قبل هذا التحديث هو [CI #389](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281) على Commit **a268ac2ccdcb8a7b506539fb70b90354760c5d6b**. هذا التحديث يضيف تقرير Lava Golem واختباراً جديداً بملفات البطاقات الأصلية؛ يجب انتظار CI الناتج عن هذا Commit قبل إعلان نجاح الاختبار الجديد. PR #2 Draft ومفتوح وغير مدمج؛ main عند **dea523b07dc69c222358606f8c5887d98094d956**.
+آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل هو [CI #391](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566) على Commit الكود والاختبارات `400f2ddfe16fd91af317b59c014178deb07e0649`. هذا التحديث يوثق نتيجة CI ويضيف تقرير المرحلة 67؛ تغييرات هذا Commit توثيقية فقط. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## أحدث تحقق كامل قبل هذا التحديث — CI #389
+## أحدث تحقق كامل — CI #391 (25 نوفمبر 2026 UTC)
 
-- [CI #389 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281)، على الفرع audit/engine-quality-roadmap-20261123 والـCommit **a268ac2ccdcb8a7b506539fb70b90354760c5d6b**. نجحت جميع خطوات Job: Node 24، تثبيت الاعتماديات، إعداد بيانات OCGCore المثبت، Unit، Self-check، OCGCore Integration، Fuzz، CPU Benchmark، Production Build، Card/Script/Image/Arabic Manifest، OCGCore Message/Prompt Matrix ورفع Artifact.
-- Unit **838/838**؛ Self-check **60/60** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **108/108**.
+- [CI #391 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566) على Commit `400f2ddfe16fd91af317b59c014178deb07e0649` في فرع `audit/engine-quality-roadmap-20261123`. جميع خطوات Job نجحت: Node 24، تثبيت الاعتماديات، تجهيز OCGCore المثبت، Unit، Self-check، OCGCore Integration، Fuzz، CPU Benchmark، Production Build، Card/Script/Image/Arabic Manifest، OCGCore Message/Prompt Matrix ورفع Artifact.
+- Unit **838/838**؛ Self-check **60/60** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **109/109**.
+- Mixed Triggers Regression الجديد نجح في Integration: **Dark Hole + Sangan + Witch of the Black Forest + Peten the Dark Clown** من الطرفين، باستخدام سكربتات Project Ignis المثبتة دون استبدال. ثبتت المجموعات الأربع بالترتيب P0 Mandatory ثم P1 Mandatory ثم P0 Optional ثم P1 Optional؛ Dark Hole رابط أول، ثم 8 Trigger links، وCHAINED/CHAIN_SOLVED وحالة Peten النهائية مرت كل assertions. التفاصيل في `docs/AUDIT_PHASE67_AR.md`.
 - Fuzz: **100/100** مبارزة مكتملة؛ **70,486/70,486** رد Prompt؛ صفر rejected responses وصفر unanswered prompts؛ **70,586** field snapshots، **7,111** UID MOVE identity checks، **2,856,506** projected-card checks، صفر UID mismatch وصفر field-state mismatch.
-- رُصدت **74** لقطة LP سالبة لأغراض التشخيص، و**9** جلسات Chain لم يظهر لها CHAIN_END بعد فوز نهائي فقط؛ صفر بعد إنهاء غير نهائي. هذه سجلات تشخيصية ولا تثبت وحدها خللاً في LP أو تعليقاً.
-- CPU Benchmark: **100/100** مبارزة مكتملة، 50 زوجاً صالحاً؛ Hard **81 فوزاً/19 خسارة**، متوسط القرار **0.3327ms** وp95 **1.1351ms**؛ Normal **19 فوزاً/81 خسارة**، متوسط القرار **0.2862ms** وp95 **1.1348ms**. هذه أرقام داخلية وليست مقارنة خارجية أو دليلاً على بحث أعمق.
-- Production build نجح؛ Card Manifest **3,208** بطاقة؛ OCGCore Message Matrix **94** نوعاً منها **17** تحتاج Handler review، وهذا تصنيف مراجعة لا يعني 17 Bug.
-- Artifact: [card-coverage-manifest — 15036637237](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281/artifacts/15036637237) — **282,119 bytes**.
-- CI #389 أعاد اختبار Lava Golem ونجح ضمن Integration 108/108؛ تقرير المرحلة 66 يوضح دلالة الاختبار وحدوده.
-- هذه النتيجة لا تختبر Android فعلياً، ولا تثبت تغطية كل سكربتات البطاقات أو صحة كل قرارات CPU.
+- سُجلت **74** لقطة LP سالبة للتشخيص و**9** جلسات Chain بلا `CHAIN_END` بعد فوز نهائي فقط؛ **0** بعد إنهاء غير نهائي. هذه سجلات تشخيصية وليست إثباتاً على خلل LP أو تعليق.
+- CPU Benchmark: **100/100** مبارزة مكتملة، **50/50** زوجاً صالحاً؛ Hard **81 فوزاً/19 خسارة**، متوسط القرار **0.3344ms** وp95 **1.1357ms**؛ Normal **19 فوزاً/81 خسارة**، متوسط القرار **0.2876ms** وp95 **1.1332ms**. هذه أرقام داخلية لا تثبت تفوقاً خارجياً أو بحثاً أعمق.
+- Production build نجح؛ Card Manifest **3,208** بطاقة؛ OCGCore Message Matrix **94** نوعاً منها **17** تحتاج Handler review (ليست 17 Bug).
+- Artifact: [card-coverage-manifest — 15042876282](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566/artifacts/15042876282) — **282,114 bytes**.
+- PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ `main` بقي عند `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## أحدث نتائج التدقيق المثبتة
+## خلاصة Mixed Triggers — المرحلة 67
 
-- **Lava Golem — المرحلة 66:** إصلاح سياسة Marik واختبار السكربت الأصلي مثبتان في [CI #384](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45628352839)، وأُعيد الاختبار بنجاح في #389. التفاصيل في docs/AUDIT_PHASE66_AR.md.
-- **Mixed Triggers:** الاختبارات السابقة تثبت ترتيب SEGOC تحت Lua fixtures، بينما Marie/Sinister Serpent تثبت PhaseEvent بتأثيرات أصلية متتابعة. أُضيف الآن Regression جديد يستعمل Dark Hole مع Sangan وWitch وPeten من الطرفين دون استبدال سكربتاتهم؛ يظل هذا الاختبار **غير متحقق منه** حتى نتيجة CI الجديد.
-- **محاولة CI #390 — فشل اختبار سائق جديد فقط:** [Run 45655006425](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655006425) على Commit 2639a961950668ee28693da2d47ed50a2ac6ab0b. Unit **838/838** وSelf-check **60/60** نجحا؛ OCGCore Integration **108/109**. فشل الاختبار الجديد في آخر فحوص الملعب بسبب أن `session.cards()` يتضمن خانات فارغة `null` وقرأ السائق `row.code` دون حارس. قبل موضع الفشل نجحت تأكيدات تفعيل Dark Hole، ترتيب مجموعات SEGOC الأربع، اختيار الروابط، تسعة CHAINING/CHAINED وحل السلسلة. لا يُعد هذا CI ناجحاً، ولا تُغلق الحالة حتى إصلاح السائق وإعادة CI الكامل؛ Fuzz وBenchmark وBuild تم تخطيها بعد فشل Integration.
-- **انتقال البطاقة المنفية مقلوبة ثم إعادتها:** مثبت في [CI #294](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45445356195)، مع بقاء UID وإزالة علاقة الهدف القديمة. استُخدمت Fixtures مخصصة لـBook/Compulsory؛ الاختبار يثبت Core/Adapter/Projection لهذه الحالة ولا يثبت سكربتات البطاقتين الأصلية.
-- **Equip مع نقل السيطرة:** مثبت في [CI #305](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384). Enemy Controller يستخدم السكربت الأصلي المثبت؛ Black Pendant استُبدل Fixture يحافظ على Equip protocol ويعزل Trigger ضرر المغادرة. بقي UID والعلاقة خلال MZONE→MZONE وانتهت العلاقة عند انتقال Equip من SZONE إلى GY.
-- **ذاكرة الصور:** تحسينات lazy loading وPinned LRU وحدود التوازي موجودة في src/ui/cardLoader.ts وsrc/ui/cardTextureCache.ts. هدف 2 GB RAM و100–300 MB متاحة ما زال هدف اختبار؛ لا توجد قياسات Android حقيقية أو APK/Offline نهائي.
+- أُغلق التحقق من اجتماع Mandatory وOptional من المتحكمين في نافذة `PointEvent` حقيقية باستخدام بطاقات وسكربتات أصلية مثبتة. لا يعني هذا أن كل تفاعلات كل البطاقات المختلطة غطيت؛ إنه يغلق الفجوة المحددة التي كانت تبحث عن حالة أصلية واحدة بدلاً من Lua fixtures.
+- فشل CI #390 السابق كان خطأ Driver في قراءة `row.code` من خانة `null` داخل استعلام MZONE بعد أن مرت assertions الخاصة بترتيب المجموعات والسلاسل. أُصلح الحارس إلى `row?.code`، ثم نجح الاختبار وCI الكامل #391. لم يكن هناك تغيير في Core أو Adapter أو Parser أو سياسة CPU.
+- **أول مهمة تالية:** تدقيق P1-02 — مطابقة حالة OCGCore الحقيقية مع Projection/اللوحة بعد MOVE وChain، مع إعادة استخدام أدلة CI #288/#294/#305 ومراحل 39–47 وعدم إعادة الاختبارات المثبتة.
+
+## آخر النتائج السابقة
+
 
 ## سجل تحقق سابق — CI #387 (25 نوفمبر 2026 UTC)
 

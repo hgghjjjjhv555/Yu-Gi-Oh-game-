@@ -455,3 +455,10 @@
 - تحسينات تحميل الصور منخفضة الذاكرة منفذة في src/ui/cardLoader.ts وsrc/ui/cardTextureCache.ts، مع حدود تحميل وPinned LRU. لكنها ليست قياس Android؛ لا PSS/RSS/FPS/حرارة فعلية ولا APK/Offline نهائي بعد.
 - أول فجوة Mixed Triggers بالسكربتات الأصلية هي Dark Hole + Sangan/Witch (Mandatory) + Peten (Optional) من الطرفين. أُضيف لها Regression مستقل؛ ينتظر CI الجديد قبل إغلاقها أو تعديل السياسة.
 - CI #390 شغّل Regression: Unit وSelf-check نجحا، Integration 108/109؛ فشل عند final zone count بسبب null placeholders في `session.cards()`, وليس بسبب ترتيب Core. مرّت assertions السابقة للترتيب/السلاسل التسعة؛ صُحح السائق بفلترة null-safe، ويجب إعادة CI الكامل قبل الإغلاق.
+
+## 21. Mixed Mandatory/Optional Triggers بسكربتات أصلية — المرحلة 67 / CI #391
+
+- **الحالة:** مغلق للسيناريو الأصلي المحدد في `PointEvent`. Regression في `tests/integration/ocgcore-runtime-gaps.test.ts` يستخدم Dark Hole وSangan وWitch وPeten من حزمة Project Ignis المثبتة دون استبدال scripts.
+- Core أصدر مجموعات SEGOC بالترتيب P0 Mandatory ثم P1 Mandatory ثم P0 Optional ثم P1 Optional؛ ثمانية روابط أصلية بعد Dark Hole، مع `CHAINED` و`CHAIN_SOLVED` وحل عكسي صحيح، ورجوع Peten×2 لكل لاعب بعد SelfBanish. [CI #391](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566) نجح بكامل بواباته، Integration 109/109.
+- هذا لا يثبت جميع تركيبات Trigger في كل البطاقات؛ إنه يغلق فجوة وجود مثال أصلي حي عبر المتحكمين بدلاً من fixtures فقط. لا تعديل Core/Adapter/Parser/CPU.
+- **الخطوة التالية:** P1-02 مزامنة OCGCore state مع projection واللوحة؛ ابدأ بتدقيق `DECK_TOP` وLP (المستقلة عن field snapshot) وتتابعات MOVE/Chain غير المغطاة، مع الحفاظ على حدود خصوصية البطاقات المخفية.

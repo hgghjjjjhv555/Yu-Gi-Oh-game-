@@ -56,7 +56,7 @@ Lava Golem يتيح استدعاءه Special Summon إلى ملعب الخصم �
 - Production build نجح؛ Card Manifest **3,208** بطاقة؛ Message Matrix **94** نوعاً منها **17** review_required.
 - Artifact 15031481404 — **282,115 bytes**.
 
-ثم أعاد CI #389 على HEAD a268ac2ccdcb8a7b506539fb70b90354760c5d6b تشغيل اختبار Lava Golem بنجاح ضمن Integration 108/108 ونجحت بقية بوابات CI أيضاً.
+ثم أعاد CI #389 تشغيل اختبار Lava Golem ضمن Integration 108/108، وأعاده CI #391 ضمن Integration 109/109؛ كلا التشغيلين نجحا بالكامل، بما في ذلك بقية بوابات الجودة.
 
 ## 5. الملفات المتأثرة وحدود الاستنتاج
 

@@ -1,31 +1,47 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-25 (بتوقيت بغداد) — آخر تحقق كامل قبل تحديث الاختبارات هو [CI #389](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45643431281) على **a268ac2ccdcb8a7b506539fb70b90354760c5d6b**. لا تُسجل الاختبار الجديد الخاص بالسكربتات الأصلية على أنه ناجح حتى يكتمل CI للـCommit الحالي.
+آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل [CI #391 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566) على Commit `400f2ddfe16fd91af317b59c014178deb07e0649`. هذا التحديث يوثق النتائج ويحدد P1-02 كمهمة تقنية تالية.
 
-ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع CURRENT_STATE.md وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
+ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحقق كامل — CI #389
+## أحدث تحقق كامل — CI #391
 
-- Unit **838/838**؛ Self-check **60/60**؛ OCGCore Integration **108/108**؛ Fuzz **100/100** مبارزة و**70,486/70,486** رد Prompt؛ CPU Benchmark **100/100** مبارزة مكتملة؛ Production build وManifest وMessage Matrix وArtifact upload نجحت.
-- Fuzz: صفر rejected/unanswered responses، صفر UID/field-state mismatches؛ **70,586** snapshots و**7,111** UID MOVE checks و**2,856,506** projected-card checks. 74 negative-LP snapshots و9 سلاسل بلا CHAIN_END بعد WIN نهائي فقط مؤشرات تشخيصية.
-- Benchmark داخلي: Hard **81/19** وNormal **19/81**؛ متوسط القرار **0.3327ms/0.2862ms** وp95 **1.1351ms/1.1348ms**. لا يثبت تفوقاً خارجياً أو بحثاً أعمق.
-- Matrix **94** نوعاً / **17** تحتاج Handler review؛ ليست 17 Bug. PR #2 Draft ومفتوح وغير مدمج؛ main عند **dea523b07dc69c222358606f8c5887d98094d956**.
+- Unit **838/838**؛ Self-check **60/60**؛ OCGCore Integration **109/109**؛ Fuzz **100/100** مبارزة و**70,486/70,486** رد Prompt؛ CPU Benchmark **100/100** مبارزة مكتملة؛ Production build وManifest وMessage Matrix وArtifact upload نجحت.
+- Fuzz: صفر rejected/unanswered، صفر UID/field-state mismatches؛ **70,586** snapshots و**7,111** UID MOVE checks و**2,856,506** projected-card checks. 74 negative-LP snapshots و9 جلسات Chain بلا CHAIN_END بعد WIN نهائي فقط سجلات تشخيصية.
+- Benchmark داخلي: Hard **81/19** وNormal **19/81**؛ متوسط القرار **0.3344ms/0.2876ms** وp95 **1.1357ms/1.1332ms**. لا يثبت تفوقاً خارجياً أو بحثاً أعمق.
+- Manifest **3,208** بطاقة؛ Matrix **94** نوعاً / **17** تحتاج Handler review؛ Artifact [15042876282](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566/artifacts/15042876282)، 282,114 bytes.
+- PR #2 Draft ومفتوح وغير مدمج؛ `main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## آخر ما ثُبّت ولا ينبغي تكراره
+## نتائج مثبتة لا ينبغي تكرارها
 
-- Lava Golem: التقرير docs/AUDIT_PHASE66_AR.md، Regression ناجح في CI #384 وأُعيد بنجاح في #389.
-- Face-down banish ثم إعادة البطاقة المستهدفة مع UID نفسه: CI #294. الاختبار يستخدم Fixtures لـBook/Compulsory، وليس سكربتات أصلية.
-- Equip relation أثناء نقل السيطرة قبل حل MST: CI #305. Enemy Controller أصلي وBlack Pendant fixture محدود؛ لا تكررها.
-- تحسينات الصور للأجهزة الضعيفة موجودة في المصدر وخطة Android، لكن القياس على جهاز حقيقي غير منفذ.
+- Mixed Triggers: CI #391 يثبت `PointEvent` حقيقياً من سكربتات Sangan/Witch/Peten الأصلية، عبر مجموعات Mandatory/Optional من الطرفين. التفاصيل في `docs/AUDIT_PHASE67_AR.md`.
+- Lava Golem: التقرير `docs/AUDIT_PHASE66_AR.md`؛ CI #384 وإعادة CI #389/#391 نجحت.
+- Face-down banish ثم إعادة البطاقة المستهدفة مع UID نفسه: CI #294؛ Book/Compulsory Lua fixtures، وليس سكربتات أصلية.
+- Equip relation أثناء نقل السيطرة قبل حل MST: CI #305؛ Enemy Controller أصلي وBlack Pendant fixture محدود.
+- تحسينات صور الأجهزة الضعيفة موجودة في المصدر وخطة Android؛ القياس على جهاز حقيقي غير منفذ.
 
-## المهمة التقنية الحالية — Mixed Triggers بالسكربتات الأصلية
+## المهمة التقنية التالية — P1-02: مزامنة حالة Core مع Projection/اللوحة
 
-- الترتيب العام لمجموعات SEGOC الأربع وعكس P0/P1 وQuick Effect مثبت مسبقاً بالـLua fixtures؛ لا تضف اختبار ترتيب fixture مكرر.
-- Marie / Sinister Serpent يثبت PhaseEvent فقط: Marie الإجباري يُحل في سلسلة منفصلة ثم يُعاد فحص Standby Phase ويُعرض Sinister Serpent الاختياري في سلسلة مستقلة.
-- المرشح الإنتاجي الذي تم تحديده: **Dark Hole** يدمر في اللحظة نفسها على كلا الملعبين **Sangan + Witch of the Black Forest + نسختين من Peten the Dark Clown**. السكربتان المثبتان لـSangan وWitch يستخدمان Mandatory Trigger عند EVENT_TO_GRAVE، بينما Peten يستخدم Optional Trigger عند الحدث نفسه. هذا يتيح اختبار Turn-player Mandatory → Opponent Mandatory → Turn-player Optional → Opponent Optional عبر PointEvent دون استبدال السكربتات.
-- أُضيف Regression لهذا السيناريو إلى tests/integration/ocgcore-runtime-gaps.test.ts. حالته **قيد التحقق** إلى أن يمر CI الكامل؛ راجع Raw prompts/CHAINING/CHAINED/CHAIN_SOLVED، وعدد الروابط، وردود اختيار Peten ونتيجة استدعائه.
-- **نتيجة CI #390:** Unit 838/838 وSelf-check 60/60 نجحا؛ Integration 108/109. خطأ الاختبار كان قراءة `row.code` لخانة `null` أرجعها `session.cards()` في MZONE. التأكيدات السابقة لهذا الموضع (Dark Hole، ترتيب أربع المجموعات، CHAINING/CHAINED وحل الروابط التسعة) مرت بالفعل؛ هذا لا يغلق الاختبار بعد. تم تعديل الفحص ليستخدم null-safe filtering، وينتظر CI التالي تأكيد النتائج النهائية.
-- إذا فشل: صنّف السبب أولاً (تهيئة الحالة، script/trigger semantics، ترتيب Core، response contract، Adapter) ولا تعدّل Core/Adapter قبل دليل خلل. وإذا نجح، أغلق هذا السيناريو تحديداً وانتقل إلى P1-02: مطابقة حالة Core مع Projection/اللوحة بعد كل MOVE/Chain، مع إبقاء Matrix 17 مراجعة منفصلة.
+**لا نبدأ بإصلاح عشوائي.** نبدأ بتدقيق مصفوفة الانتقالات وتغطيتها الحالية، ثم نختار أول فرق غير مغطى باختبار WASM/CDB حقيقي.
+
+1. **بناء خريطة مصدر الحقيقة:** بعد كل Raw OCGCore message وsnapshot، قارن مناطق البطاقة وUID وowner/controller وsequence/position/face-up state، ثم counters وEquip/Target relations. لا تخترع UID لبطاقة مخفية أو مبهمة.
+2. **إعادة استخدام التغطية الموجودة:**
+   - Token metadata — المرحلة 39.
+   - Counters — المرحلة 40.
+   - Equip/Target projection ورسائل العلاقة — المرحلتان 41–42.
+   - Occupied facedown slots — المرحلة 45.
+   - UID بعد `SHUFFLE_HAND/SHUFFLE_EXTRA` — المرحلة 46.
+   - `SHUFFLE_SET_CARD` و`SWAP` و`SWAP_GRAVE_DECK` وmetadata المناطق — المرحلة 47.
+   - MZONE→HAND→MZONE — CI #288؛ MZONE→REMOVED face-down→MZONE — CI #294؛ Equip + control transfer — CI #305.
+3. **الفجوات التي تستحق فحصاً أولياً:** Deck-top/`DECK_TOP`، مقارنة LP (ليست ضمن `OcgFieldPlayer` snapshot وتُطابق من رسائل LPUPDATE/DAMAGE/RECOVER/PAY_LPCOST)، وسلامة الإسقاط عبر سلسلة فيها عدة MOVE ثم حل روابط قديمة. تحقق من الملفات والاختبارات أولاً قبل إضافة Regression مكرر.
+4. **حدود الخصوصية:** اختبر أن البطاقات المخفية لا تكشف Passcode أو اسمها في Prompt أو Duel Log أو projection؛ عند غياب هوية مرئية لا تدّعِ الحفاظ على هوية فيزيائية غير متاحة من Core.
+5. **بوابة القرار:** أي اختلاف يجب أن يُثبت بــRaw Core trace + snapshot + projection قبل تغيير Adapter. إن لم يوجد اختلاف، سجّل الحالة مثبتة وانتقل للفجوة التالية. بعد إصلاح حقيقي: Unit ثم Integration ثم Fuzz ثم CI كامل.
+
+## ما يبقى منفصلاً عن P1-02
+
+- Message Matrix **94/17**: تابع تصنيف الأنواع فقط مع أدلة جديدة؛ 17 ليست Bugs ولا مبرراً لإضافة Handlers تخمينية.
+- CPU strategy: لا توسع heuristics إلا بحالة Deck-specific جديدة واختبار أحمر قبل الإصلاح.
+- Android/Offline/APK: مؤجلة حتى اختبار Chrome Android حقيقي وقياس الذاكرة والأداء.
 
 ## سجل سابق — Run #326 / المرحلة 63
 
