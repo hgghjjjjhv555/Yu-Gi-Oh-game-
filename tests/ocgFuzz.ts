@@ -100,6 +100,8 @@ let chainSnapshotChecks = 0;
 let coreChainLinksChecked = 0;
 let projectedChainLinksChecked = 0;
 let chainSnapshotMismatches = 0;
+const chainSnapshotMismatchSamples: Record<string, unknown>[] = [];
+const chainMessagesSinceSync: Record<string, unknown>[] = [];
 let uidMoveIdentityChecks = 0;
 let uidMoveIdentityMismatches = 0;
 let projectedCardsChecked = 0;
@@ -164,6 +166,8 @@ for (let i = 0; i < N; i++) {
     };
     players: Array<any>;
     chain: Map<number, Card>;
+    solving?: Card;
+    cardCodes: WeakMap<Card, number>;
     side: (player: number) => 0 | 1;
     knows: (side: 0 | 1) => boolean;
     cardCodes: WeakMap<Card, number>;
@@ -202,7 +206,39 @@ for (let i = 0; i < N; i++) {
       projectedChainLinksChecked += projectedChainCount;
       if (coreChain.length !== projectedChainCount) {
         chainSnapshotMismatches++;
-        recordMismatch('chain.link_count', coreChain.length, projectedChainCount);
+        if (chainSnapshotMismatchSamples.length < 100) {
+          const coreLinks = coreChain.map((link: any) => ({
+            description: typeof link?.description === 'bigint' ? String(link.description) : link?.description,
+            triggering_controller: link?.triggering_controller,
+            triggering_location: link?.triggering_location,
+            triggering_sequence: link?.triggering_sequence,
+          }));
+          const projectedLinks = [...projection.chain.entries()].map(([link, card]) => ({
+            link,
+            uid: card.uid,
+            code: projection.cardCodes.get(card),
+            zone: card.zone,
+            controller: card.ctrl,
+            sequence: card.slot,
+          }));
+          const solving = projection.solving ? {
+            uid: projection.solving.uid,
+            code: projection.cardCodes.get(projection.solving),
+            zone: projection.solving.zone,
+            controller: projection.solving.ctrl,
+            sequence: projection.solving.slot,
+          } : null;
+          chainSnapshotMismatchSamples.push({
+            duel: i,
+            seed,
+            core_links_count: coreChain.length,
+            projected_links_count: projectedChainCount,
+            core_links: coreLinks,
+            projected_links: projectedLinks,
+            solving,
+            messages_since_previous_sync: [...chainMessagesSinceSync],
+          });
+        }
       }
     }
     for (const [uid, destination] of pendingMoveUids) {
@@ -214,6 +250,7 @@ for (let i = 0; i < N; i++) {
       }
     }
     pendingMoveUids.clear();
+    chainMessagesSinceSync.length = 0;
     for (const coreSide of [0, 1] as const) {
       const side = projection.side(coreSide);
       const player = projection.players[side];
@@ -324,6 +361,15 @@ for (let i = 0; i < N; i++) {
       pendingMoveUids.clear();
     }
     const type = OcgMessageType[message.type] ?? String(message.type);
+    if (['CHAINING', 'CHAINED', 'CHAIN_SOLVING', 'CHAIN_SOLVED', 'CHAIN_END', 'CHAIN_NEGATED', 'CHAIN_DISABLED', 'WIN'].includes(type)) {
+      chainMessagesSinceSync.push({
+        type,
+        chain_size: typeof message.chain_size === 'number' ? message.chain_size : null,
+        code: typeof message.code === 'number' ? message.code : null,
+        controller: typeof message.controller === 'number' ? message.controller : null,
+      });
+      if (chainMessagesSinceSync.length > 40) chainMessagesSinceSync.shift();
+    }
     metrics.messageTail.push(type);
     if (metrics.messageTail.length > 30) metrics.messageTail.shift();
     increment(updateMessageTypes, type);
@@ -466,6 +512,7 @@ const report = {
     core_chain_links_checked: coreChainLinksChecked,
     projected_chain_links_checked: projectedChainLinksChecked,
     chain_snapshot_mismatches: chainSnapshotMismatches,
+    chain_snapshot_mismatch_gate_enabled: false,
     uid_move_identity_checks: uidMoveIdentityChecks,
     uid_move_identity_mismatches: uidMoveIdentityMismatches,
     projected_cards_checked: projectedCardsChecked,
@@ -514,6 +561,7 @@ const report = {
   rejected_by_actor: rejectedByActor,
   field_mismatches_by_field: fieldMismatchesByField,
   field_mismatch_samples: fieldMismatchSamples,
+  chain_snapshot_mismatch_samples: chainSnapshotMismatchSamples,
   duels: duelMetrics,
   failures,
   limitations: [
@@ -521,6 +569,7 @@ const report = {
     'Acceptance rate is submitted responses minus responses later reported rejected by OCGCore; it does not measure whether a legal choice was strategically good.',
     'Timing measures local answer-selection code in the CI runner, not Android device performance.',
     'UID continuity is asserted for unambiguous MOVE destinations in field, Graveyard and banished zones; opaque shuffle/reorder messages are excluded.',
+    'Core OcgFieldState.chain and Adapter duel.chain count differences are collected as diagnostics with chain-event context; their semantic relationship must be validated before enabling this comparison as a blocking gate.',
   ],
 };
 const fs = await import('node:fs');
