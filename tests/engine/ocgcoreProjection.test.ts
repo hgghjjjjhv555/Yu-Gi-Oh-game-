@@ -958,17 +958,91 @@ test('SWAP_GRAVE_DECK invalidates Extra Deck UIDs when core marks cards returned
   assert.equal(duel.byUid(oldExtra.uid), undefined);
 });
 
-test('REVERSE_DECK and DECK_TOP leave count-only Deck placeholders unchanged', async () => {
-  const duel = adapter();
-  const a = (duel as any).card(0, 'deck') as Card;
-  const b = (duel as any).card(0, 'deck') as Card;
-  duel.players[0].deck.push(a, b);
+test('DECK_TOP resolves its offset to a physical placeholder and REVERSE_DECK invalidates reversal-only knowledge', async () => {
+  const duel = adapter([tokenRow, normalRow]);
+  const bottom = (duel as any).card(0, 'deck') as Card;
+  const middle = (duel as any).card(0, 'deck') as Card;
+  const top = (duel as any).card(0, 'deck') as Card;
+  duel.players[0].deck.push(bottom, middle, top);
+
+  await (duel as any).update({
+    type: OcgMessageType.DECK_TOP, player: 0, count: 1, code: 1920, position: OcgPosition.FACEUP_DEFENSE,
+  });
+  assert.deepEqual(duel.players[0].deck.map(card => card.uid), [bottom.uid, middle.uid, top.uid]);
+  assert.equal(middle.data.deckTopPublic, true, 'count=1 identifies the card one position below the current top');
+  assert.equal(middle.data.deckTopVisibility, 'faceup');
+  assert.equal(middle.def.name, 'Insect Monster Token');
+  assert.equal(top.def.name, 'Face-down card');
+
+  await (duel as any).update({
+    type: OcgMessageType.DECK_TOP, player: 0, count: 0, code: 1504, position: OcgPosition.FACEDOWN_DEFENSE,
+  });
+  assert.equal(top.data.deckTopPublic, true);
+  assert.equal(top.data.deckTopVisibility, 'reversed');
+  assert.equal(top.def.name, 'Earthbound Spirit');
 
   await (duel as any).update({ type: OcgMessageType.REVERSE_DECK });
-  await (duel as any).update({ type: OcgMessageType.DECK_TOP, player: 0, count: 1, code: 1920, position: OcgPosition.FACEUP_DEFENSE });
+  assert.deepEqual(duel.players[0].deck.map(card => card.uid), [top.uid, middle.uid, bottom.uid],
+    'the placeholder projection must follow Core Deck order through a whole-Deck reversal');
+  assert.equal(top.data.deckTopPublic, undefined, 'reversal-only disclosure expires when the Deck reversal changes');
+  assert.equal(top.def.name, 'Face-down card');
+  assert.equal(middle.data.deckTopPublic, true, 'an individually face-up card remains public through Deck reversal');
+  assert.equal(middle.def.name, 'Insect Monster Token');
+});
 
-  assert.deepEqual(duel.players[0].deck.map(card => card.uid), [a.uid, b.uid]);
-  assert.equal(duel.players[0].deck.length, 2);
+test('DECK_TOP with a positive offset follows the next card to the top after DRAW removes cards above it', async () => {
+  const duel = adapter([tokenRow, normalRow]);
+  const announced = (duel as any).card(0, 'deck') as Card;
+  const drawn = (duel as any).card(0, 'deck') as Card;
+  duel.players[0].deck.push(announced, drawn);
+  (duel as any).log = () => {};
+
+  await (duel as any).update({
+    type: OcgMessageType.DECK_TOP, player: 0, count: 1, code: 1920, position: OcgPosition.FACEDOWN_DEFENSE,
+  });
+  assert.equal(announced.data.deckTopPublic, true);
+  assert.equal(announced.data.deckTopVisibility, 'reversed');
+
+  await (duel as any).update({
+    type: OcgMessageType.DRAW, player: 0, drawn: [{ code: 1504, position: OcgPosition.FACEDOWN_DEFENSE }],
+  });
+
+  assert.equal(duel.players[0].hand[0], drawn);
+  assert.equal(duel.players[0].deck.at(-1), announced);
+  assert.equal(announced.data.deckTopPublic, true, 'the announced physical card remains known when cards above it are drawn');
+  assert.equal(announced.def.name, 'Insect Monster Token');
+  assert.equal(drawn.data.deckTopPublic, undefined, 'a card loses its Deck-top marker when it leaves the Deck');
+});
+
+test('SHUFFLE_DECK and MOVE out of Deck invalidate the corresponding Deck-top identity', async () => {
+  const duel = adapter([tokenRow, normalRow]);
+  const shuffled = (duel as any).card(0, 'deck') as Card;
+  duel.players[0].deck.push(shuffled);
+  (duel as any).emit = async () => {};
+
+  await (duel as any).update({
+    type: OcgMessageType.DECK_TOP, player: 0, count: 0, code: 1920, position: OcgPosition.FACEUP_DEFENSE,
+  });
+  assert.equal(shuffled.data.deckTopPublic, true);
+  await (duel as any).update({ type: OcgMessageType.SHUFFLE_DECK, player: 0 });
+  assert.equal(shuffled.data.deckTopPublic, undefined);
+  assert.equal(shuffled.def.name, 'Face-down card');
+
+  const moved = (duel as any).card(1, 'deck') as Card;
+  duel.players[1].deck.push(moved);
+  await (duel as any).update({
+    type: OcgMessageType.DECK_TOP, player: 1, count: 0, code: 1920, position: OcgPosition.FACEUP_DEFENSE,
+  });
+  assert.equal(moved.data.deckTopPublic, true);
+  await (duel as any).update({
+    type: OcgMessageType.MOVE, card: 1920,
+    from: { controller: 1, location: OcgLocation.DECK, sequence: 0, position: OcgPosition.FACEDOWN_DEFENSE },
+    to: { controller: 1, location: OcgLocation.GRAVE, sequence: 0, position: OcgPosition.FACEUP_ATTACK },
+    reason: 0,
+  });
+  assert.equal(moved.zone, 'gy');
+  assert.equal(moved.data.deckTopPublic, undefined);
+  assert.equal(moved.def.name, 'Insect Monster Token', 'the Graveyard remains public after the Deck-top marker is removed');
 });
 
 test('RELOAD_FIELD remains a marker; the following snapshot performs the actual reload', async () => {
