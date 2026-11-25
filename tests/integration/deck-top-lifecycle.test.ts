@@ -103,6 +103,7 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
   const rejected: string[] = [];
   let convulsionSelected = false;
   let probeSelected = false;
+  let advancedAfterProbe = false;
   const duel = new OcgDuel(
     [{ main: p0DeckIds, extra: [] }, { main: p1DeckIds, extra: [] }],
     ['You', 'CPU'],
@@ -114,6 +115,10 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
       if (!probeSelected) {
         const action = actions.find((item: any) => item.a === 'act' && item.card.def.name === 'Dark Hole');
         if (action) { probeSelected = true; return action; }
+      }
+      if (probeSelected && !advancedAfterProbe) {
+        const endPhase = actions.find((item: any) => item.a === 'phase' && item.to === 'EP');
+        if (endPhase) { advancedAfterProbe = true; return endPhase; }
       }
       return SURRENDER;
     }),
@@ -141,6 +146,7 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
     assert.equal(rejected.length, 0, 'all Core prompts must accept their answers');
 
     assert.ok(convulsionSelected && probeSelected, 'both real activation prompts must be reached');
+    assert.ok(advancedAfterProbe, 'the human driver must advance to End Phase once so Core can complete the next field adjustment');
     assert.ok(offsetMessage, 'DiscardDeck must publish the card at offset three from the old Deck top');
     assert.equal(offsetMessage.code, expectedNewTopAfterThreeDiscards,
       'count=3 must identify the fourth card from the old top, which becomes top after three removals');
@@ -150,7 +156,9 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
     assert.ok(offsetIndex < deckMoves[0].index, 'DECK_TOP must arrive before the MOVE batch that shifts it to the top');
     assert.ok(reverseIndexes.length >= 2,
       'Core must publish reversal-on and reversal-off markers; message order: '
-      + messages.map(message => OcgMessageType[message.type] ?? String(message.type)).join(' > '));
+      + messages.map(message => OcgMessageType[message.type] ?? String(message.type)).join(' > ')
+      + '; MOVE trace=' + JSON.stringify(messages.filter(message => message.type === OcgMessageType.MOVE)
+        .map(message => ({ card: message.card, from: message.from, to: message.to })));
     assert.ok(offsetIndex > reverseIndexes[0], 'the non-zero update must follow the reversal-on marker');
 
     const reverseOffIndex = reverseIndexes[reverseIndexes.length - 1];
