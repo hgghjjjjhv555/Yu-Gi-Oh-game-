@@ -949,6 +949,9 @@ export class OcgDuel {
             const opposingAtk = defenders.reduce((sum, monster) => sum + Math.max(0, this.atk(monster)), 0);
             if (!fieldIsKnown || shouldPreserveTimeWizard(ownAtk, opposingAtk)) choice.score = -1000;
           }
+          // Doom Lord temporarily banishes an opponent's monster but also locks every CPU monster out of attacks this turn.
+          // Battle first when the current field already offers a profitable attack; preserve the once-per-turn removal.
+          if (card.name === 'Destiny Hero - Doom Lord' && canPressure) choice.score = -1000;
           // a second copy of a face-up Continuous or Field Spell (Toon World) only costs a card, and often LP
           const lasting = card.kind === 'spell' && (card.stype === 'continuous' || card.stype === 'field');
           if (lasting && newCopy && [...player.s, player.f].some(other => other?.faceUp && other !== source && other.def.name === card.name)) choice.score = -1000;
