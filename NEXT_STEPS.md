@@ -1,18 +1,16 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-25 (بتوقيت بغداد) — CI #384 ناجح على HEAD الكود `1ceb1eff3b32fad4b03fd2e9f846df75f190ac81`؛ راجع قسم أحدث تحديث مثبت أدناه.
+آخر تحديث: 2026-11-25 (بتوقيت بغداد) — CI #387 ناجح على HEAD `16ce3ef4e1723f88dc2c57d4d756adb60634996b`؛ راجع قسم أحدث تحديث مثبت أدناه.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحديث مثبت — CI #384
+## أحدث تحديث مثبت — CI #387
 
-- HEAD: `1ceb1eff3b32fad4b03fd2e9f846df75f190ac81`؛ [CI #384 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45628352839), attempt 2. Unit **838/838**؛ OCGCore Integration **108/108**؛ Fuzz **100/100** duels و**70,486/70,486** Prompt responses مقبولة؛ CPU Benchmark **100/100** duels مكتملة؛ build وmanifest وmessage/prompt matrix وartifact upload نجحت.
-- آخر Commit test-only: تتبّع استجابة `SELECT_UNSELECT_CARD` في Lava Golem. لا تغيير في سياسة CPU أو Core/Adapter/Parser. حد الإثبات محصور بالحالتين المختبرتين، لا تعميم على كل Tribute prompts.
-- Fuzz: صفر rejected/unanswered responses وUID/field-state mismatches. **74** negative-LP snapshots و**9** Chain sessions بلا `CHAIN_END` بعد WIN نهائي فقط سجلات تشخيصية، لا إثبات مستقل على خلل.
-- Message Matrix **94** نوعًا / **17** تحتاج مراجعة Handler؛ ليست 17 عطلًا مثبتًا.
-- Mixed Triggers: ترتيب SEGOC في fixtures Runtime المختبرة مثبت؛ اجتماع Mandatory/Optional من الطرفين في سكربت إنتاجي فعلي في نافذة واحدة غير متحقق منه. لا تعدّل Core/Adapter أو سياسة CPU بلا Regression يثبت الخلل.
-- **أول خطوة:** حدّث/تحقق من ملفات الحالة مقابل HEAD وCI؛ ثم تابع البحث المحدد عن سكربت إنتاجي للحالة المذكورة. إذا لم يوجد، وثّق فجوة التغطية دون اختراع fixture يُعامل كدليل إنتاجي.
-- PR #2 باقٍ Draft ومفتوحًا وغير مدمج؛ `main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
+- HEAD: `16ce3ef4e1723f88dc2c57d4d756adb60634996b`؛ [CI #387 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45639309230)، المحاولة 1. Unit **838/838**؛ Self-check **60/60**؛ OCGCore Integration **108/108**؛ Fuzz **100/100** duels و**70,486/70,486** رد Prompt مقبول؛ CPU Benchmark **100/100** duels مكتملة؛ build وmanifest وmessage/prompt matrix وartifact upload نجحت.
+- Fuzz: صفر rejected/unanswered responses وfield-state mismatches؛ 74 negative-LP snapshots و9 جلسات Chain بلا `CHAIN_END` بعد WIN نهائي فقط، وهي سجلات تشخيصية لا تثبت وحدها خللاً.
+- CPU Benchmark: Hard **81/19** وNormal **19/81** (فوز/خسارة)، متوسط القرار **0.3197ms/0.2734ms** وp95 **1.1021ms/1.1006ms**. Benchmark داخلي ولا يثبت تفوقاً خارجياً أو بحثاً أعمق.
+- Message Matrix **94** نوعاً / **17** تحتاج مراجعة Handler؛ ليست 17 عطلًا مثبتًا. PR #2 ما زال Draft ومفتوحًا وغير مدمجًا، و`main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
+- **أول مهمة غير مكتملة:** متابعة Mixed Triggers بالأدلة الأصلية: فصل نتائج Lua fixtures عن سكربتات البطاقات الإنتاجية المثبتة، والبحث عن حالة فعلية تجمع Mandatory وOptional من المتحكمين في نافذة واحدة. لا تضف اختبار ترتيب مكرر؛ إذا لم تتوفر حالة إنتاجية مناسبة، سجّل حدود التغطية بوضوح وانتقل إلى أول فجوة أخرى مثبتة. لا تغيّر Core/Adapter أو سياسة CPU بلا Regression يثبت الخلل.
 
 ## سجل سابق — Run #326 / المرحلة 63
 
