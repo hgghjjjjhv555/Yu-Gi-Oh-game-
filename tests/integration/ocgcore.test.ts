@@ -1394,7 +1394,14 @@ async function runMarikLavaGolemDecision(opposingMonsters: string[], seed: [stri
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
   const lavaGolemCode = codeFor(lavaGolem.id);
-  const nameForCode = new Map(CARDS.map(card => [codeFor(card.id), card.name]));
+  const nameForCode = new Map<number, string>();
+  for (const card of CARDS) {
+    try {
+      nameForCode.set(codeFor(card.id), card.name);
+    } catch {
+      // Some catalog entries are not present in the pinned Project Ignis data.
+    }
+  }
   const trapHoleId = id('Trap Hole');
   const controlledMarikDeck = {
     ...marik.deck,
