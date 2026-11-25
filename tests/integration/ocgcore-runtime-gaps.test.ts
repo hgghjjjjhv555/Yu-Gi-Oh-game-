@@ -136,7 +136,7 @@ test('pinned Convulsion of Nature publishes both reversed Deck top cards through
   const core = await createCore({ sync: true });
   const uiEvents: any[] = [];
   const rejected: string[] = [];
-  const snapshots: { coreDeckSizes: number[]; projectedDeckSizes: number[] }[] = [];
+  const snapshots: { coreDeckSizes: number[]; projectedDeckSizes: number[]; afterReverse: boolean }[] = [];
   let convulsionActivated = false;
 
   const duel = new OcgDuel([deck(p0DeckCard), deck(p1DeckCard)], ['You', 'CPU'], async prompt => {
@@ -175,7 +175,8 @@ test('pinned Convulsion of Nature publishes both reversed Deck top cards through
         card.def.id === '' && card.def.name === 'Face-down card'),
       'DECK_TOP must not turn an opaque Deck placeholder into an assumed physical Card identity');
     }
-    snapshots.push({ coreDeckSizes, projectedDeckSizes });
+    const afterReverse = trace.messages.some(message => message.type === OcgMessageType.REVERSE_DECK);
+    snapshots.push({ coreDeckSizes, projectedDeckSizes, afterReverse });
   };
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
 
@@ -204,8 +205,14 @@ test('pinned Convulsion of Nature publishes both reversed Deck top cards through
     }
 
     assert.ok(snapshots.length > 0, 'the Adapter must reconcile at least one authoritative Core snapshot');
-    assert.ok(snapshots.some(snapshot => snapshot.coreDeckSizes[0] === 20 && snapshot.coreDeckSizes[1] === 20),
-      'Convulsion must not change either Deck size during the initial reversal');
+    const beforeReverse = snapshots.find(snapshot => !snapshot.afterReverse);
+    const afterReverse = snapshots.find(snapshot => snapshot.afterReverse);
+    assert.ok(beforeReverse, 'the test must capture the authoritative Deck sizes before reversal; snapshots=' + JSON.stringify(snapshots));
+    assert.ok(afterReverse, 'the test must capture the authoritative Deck sizes after reversal; snapshots=' + JSON.stringify(snapshots));
+    assert.deepEqual(afterReverse.coreDeckSizes, beforeReverse.coreDeckSizes,
+      'REVERSE_DECK must not change either authoritative Deck size');
+    assert.deepEqual(afterReverse.projectedDeckSizes, beforeReverse.projectedDeckSizes,
+      'REVERSE_DECK must not change either projected Deck placeholder count');
     assert.deepEqual(rejected, [], 'OCGCore must accept every response in the live Convulsion scenario');
   } finally {
     duel.stop();
