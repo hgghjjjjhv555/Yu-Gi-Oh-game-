@@ -1437,11 +1437,20 @@ async function runMarikLavaGolemDecision(opposingMonsters: string[], seed: [stri
           responseType: response ? OcgResponseType[response.type] ?? String(response.type) : 'undefined',
           response,
         });
-        if (response && message.type === OcgMessageType.SELECT_TRIBUTE && response.type === OcgResponseType.SELECT_TRIBUTE) {
-          tributeSelections.push((response.indicies ?? []).map(index => {
-            const offeredCard = message.selects[index];
-            return offeredCard ? nameForCode.get(offeredCard.code) ?? `code:${offeredCard.code}` : `index:${index}`;
-          }));
+        if (response && message.type === OcgMessageType.SELECT_UNSELECT_CARD
+          && response.type === OcgResponseType.SELECT_UNSELECT_CARD && response.index !== null) {
+          const choices = [...message.select_cards, ...message.unselect_cards];
+          const selectedCard = choices[response.index];
+          const selectedName = selectedCard && (nameForCode.get(selectedCard.code) ?? `code:${selectedCard.code}`);
+          if (selectedName === 'Blue-Eyes White Dragon') {
+            if (response.index < message.select_cards.length) {
+              if (!tributeSelections.length) tributeSelections.push([]);
+              tributeSelections[0].push(selectedName);
+            } else {
+              const selectedAt = tributeSelections[0]?.lastIndexOf(selectedName) ?? -1;
+              if (selectedAt >= 0) tributeSelections[0].splice(selectedAt, 1);
+            }
+          }
         }
         if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 0) {
           const candidates = message.special_summons.map(card => card.code);
