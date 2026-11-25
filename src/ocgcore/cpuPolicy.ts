@@ -148,6 +148,16 @@ export function shouldPreserveTimeWizard(ownFieldAtk: number, opposingFieldAtk: 
 }
 
 
+/** Preserve a conservative LP floor when an optional activation has an explicit LP cost. */
+export function shouldPreserveLifePointsForCost(
+  lifePoints: number, cost: number, minimumRemainingLifePoints = 1000,
+): boolean {
+  if (![lifePoints, cost, minimumRemainingLifePoints].every(Number.isSafeInteger)
+    || lifePoints < 0 || cost < 0 || minimumRemainingLifePoints < 0) return true;
+  return cost > 0 && lifePoints - cost <= minimumRemainingLifePoints;
+}
+
+
 /** Resolves the selected effect-card index without retaining a previous prompt's card. */
 export function selectedCpuEffect<T>(index: number | null, candidates: readonly T[]): T | undefined {
   if (index === null || !Number.isInteger(index) || index < 0 || index >= candidates.length) return undefined;

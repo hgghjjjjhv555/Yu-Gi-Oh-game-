@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from '../../src/ocgcore/cpuPolicy';
 
 test('Hard keeps the strongest legal scored response', () => {
   const result = chooseScoredCpuChoice([
@@ -83,6 +83,13 @@ test('Time Wizard is preserved when coin-flip self-destruction outweighs the opp
     'invalid own-field estimates must fail safe by preserving the effect');
   assert.equal(shouldPreserveTimeWizard(3500, Number.NaN), true,
     'unknown opposing-field estimates must fail safe by preserving the effect');
+});
+
+test('CPU preserves its LP floor when an optional activation has a life-point cost', () => {
+  assert.equal(shouldPreserveLifePointsForCost(1500, 500), true);
+  assert.equal(shouldPreserveLifePointsForCost(2000, 500), false);
+  assert.equal(shouldPreserveLifePointsForCost(1500, 0), false);
+  assert.equal(shouldPreserveLifePointsForCost(500, 1000), true);
 });
 
 test('selected CPU effect resolves the selected chain card and clears on pass', () => {

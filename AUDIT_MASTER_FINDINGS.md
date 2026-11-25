@@ -407,3 +407,11 @@
 - CI #364 reached 105/106 integration tests; the Shell regression was blocked before its assertions by the test driver's reveal-only `select` prompt emitted for `CONFIRM_CARDS` (`min=0`, `max=0`). This is not evidence of a CPU policy defect.
 - The test driver now acknowledges this prompt with an empty selection, matching the zero-selection contract. The change is test-only; no production CPU policy, Core, or Adapter behavior is changed.
 - Re-run CI on this commit to verify that the scenario reaches the Shell decision and checks LP, hand count, and activation count at both 1500 and 2000 LP. Do not close the audit until those assertions and all gates pass.
+
+
+## Volcanic Shell LP-cost policy — CI #365 (2026-11-25)
+
+- CI #365 reached the live Shell assertions: at 1500 LP, Axel activated Volcanic Shell, paid 500 LP, and ended at 1000 LP; at 2000 LP, the safe activation paid 500 and ended at 1500 LP. Integration result: 105/106; the Shell regression failed.
+- This confirms a CPU decision-policy defect rather than a test-driver issue. The idle-choice ranker assigned ordinary positive activation value without accounting for explicit LP costs.
+- Added a conservative LP-cost guard for optional activation choices: if an explicit `pay N LP` cost would leave the CPU at or below the existing 1000 LP safety floor, the activation is deprioritized. Added unit coverage for 1500/500 and 2000/500; the live integration regression remains the end-to-end check.
+- No Core, Adapter, or `main` changes. Do not close the Shell audit until the new CI run passes the Shell assertions and all quality gates.

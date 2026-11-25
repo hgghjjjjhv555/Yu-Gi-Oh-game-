@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { t } from '../i18n';
@@ -939,6 +939,8 @@ export class OcgDuel {
           const loc = message.activates[index];
           const card = this.definition(loc.code);
           choice.score = card.kind === 'spell' && card.stype !== 'quick' ? 24 : card.kind === 'monster' ? 14 : -2;
+          const lpCost = Number(/\bpay\s+(\d+)\s+LP\b/i.exec(card.text)?.[1] ?? 0);
+          if (shouldPreserveLifePointsForCost(player.lp, lpCost, UPKEEP_FLOOR)) choice.score = -1000;
           const source = this.lookup(loc);
           const newCopy = !source || !source.faceUp || !this.onField(source);
           if (card.name === 'Time Wizard') {
