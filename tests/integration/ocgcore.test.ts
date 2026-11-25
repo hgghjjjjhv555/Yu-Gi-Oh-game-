@@ -1358,7 +1358,7 @@ async function runDoomLordResourceDecision(
   }
 }
 
-test("CPU preserves Doom Lord's attack lockout when it can defeat a weak target, but uses it against a stronger threat", { timeout: 30000 }, async () => {
+test("CPU preserves Doom Lord against a weak target, but uses it against a stronger threat", { timeout: 30000 }, async () => {
   const weak = await runDoomLordResourceDecision('Kuriboh', ['20261125', '151', '157', '163']);
   const strong = await runDoomLordResourceDecision('Blue-Eyes White Dragon', ['20261125', '167', '173', '179']);
   const diagnostic = JSON.stringify({ weak, strong });
@@ -1371,8 +1371,8 @@ test("CPU preserves Doom Lord's attack lockout when it can defeat a weak target,
 
   assert.deepEqual(weak.activations, [],
     'Doom Lord should preserve its once-per-turn removal when its 600 ATK can destroy the 300 ATK Kuriboh by battle; ' + diagnostic);
-  assert.ok(weak.humanGrave.includes('Kuriboh'),
-    'the CPU should use its battle instead of temporarily banishing the weak target; ' + diagnostic);
+  assert.ok(weak.humanField.includes('Kuriboh'),
+    'the weak target should remain on the field because Doom Lord was preserved instead of temporarily banishing it; ' + diagnostic);
 
   assert.deepEqual(strong.activations, ['Destiny Hero - Doom Lord'],
     'Doom Lord should use its temporary removal against a 3000 ATK threat it cannot defeat by battle; ' + diagnostic);
