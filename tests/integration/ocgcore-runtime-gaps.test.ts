@@ -170,12 +170,25 @@ test('pinned Convulsion of Nature publishes both reversed Deck top cards through
 
     assert.deepEqual(projectedDeckSizes, coreDeckSizes,
       'the Deck placeholder count must remain aligned with authoritative Core snapshots');
-    for (const side of [0, 1]) {
-      assert.ok(internal.players[side].deck.every((card: any) =>
-        card.def.id === '' && card.def.name === 'Face-down card'),
-      'DECK_TOP must not turn an opaque Deck placeholder into an assumed physical Card identity');
-    }
     const afterReverse = trace.messages.some(message => message.type === OcgMessageType.REVERSE_DECK);
+    for (const side of [0, 1]) {
+      const deck = internal.players[side].deck;
+      const announced = [...trace.messages].reverse().find(message => message.type === OcgMessageType.DECK_TOP
+        && message.player === side);
+      if (!afterReverse) {
+        assert.ok(deck.every((card: any) => card.def.id === '' && card.def.name === 'Face-down card'),
+          'Deck placeholders remain opaque before Core announces a public top card');
+        continue;
+      }
+      assert.ok(announced, 'Core must announce the visible top card for each reversed Deck');
+      assert.equal(deck.at(-1)?.data.deckTopPublic, true,
+        'only the physical placeholder at the projected Deck top receives the public marker');
+      assert.equal(internal.cardCodes.get(deck.at(-1)), announced.code,
+        'the announced top-card code must be attached to the matching placeholder');
+      assert.ok(deck.slice(0, -1).every((card: any) =>
+        card.def.id === '' && card.def.name === 'Face-down card'),
+      'all non-top Deck placeholders must remain hidden');
+    }
     snapshots.push({ coreDeckSizes, projectedDeckSizes, afterReverse });
   };
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
