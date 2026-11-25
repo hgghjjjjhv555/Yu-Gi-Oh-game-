@@ -1304,3 +1304,78 @@ test('CPU preserves Time Wizard when a coin flip risks its stronger field for on
     'Time Wizard should remain available for a later turn with a more valuable opposing field');
   assert.deepEqual(activations, [], 'the low-value board state should not consume an effect activation');
 });
+
+async function runDoomLordResourceDecision(
+  opposingMonsterName: string, seed: [string, string, string, string],
+) {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const doomLord = CARDS.find(card => card.name === 'Destiny Hero - Doom Lord')!;
+  const opposingMonster = CARDS.find(card => card.name === opposingMonsterName)!;
+  assert.match(doomLord.text, /once per turn/i);
+  const bundle = readBundle();
+  const doomLordCode = cardCatalog(bundle).codeFor(doomLord.id);
+  assert.ok(bundle.scripts['c' + doomLordCode + '.lua'], 'the pinned Doom Lord script must be present');
+  const core = await createCore({ sync: true });
+  const deck = { main: Array(20).fill(id('Mirror Force')), extra: [] };
+  const activations: string[] = [];
+  const turns: number[] = [];
+  const rejected: string[] = [];
+  let offered = false;
+  const duel = new OcgDuel([deck, deck], ['You', 'Aster'], async () => SURRENDER, event => {
+    if (event.t === 'turn') turns.push(event.player);
+    if (event.t === 'activate') activations.push(event.card.def.name);
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [doomLord.id],
+      opponentMonsters: [opposingMonster.id],
+      traps: [],
+      extra: [],
+    }, 1, {
+      seed,
+      exchange: async (message, _local, answer) => {
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 0) {
+          offered ||= message.activates.some(card => String(card.code) === String(doomLordCode));
+        }
+        return answer();
+      },
+    });
+    return {
+      offered,
+      activations,
+      turns,
+      rejected,
+      humanField: duel.players[0].m
+        .filter((card): card is NonNullable<typeof card> => card !== null)
+        .map(card => card.def.name),
+      humanGrave: duel.players[0].gy.map(card => card.def.name),
+    };
+  } finally {
+    duel.stop();
+  }
+}
+
+test("CPU preserves Doom Lord's attack lockout when it can defeat a weak target, but uses it against a stronger threat", { timeout: 30000 }, async () => {
+  const weak = await runDoomLordResourceDecision('Kuriboh', ['20261125', '151', '157', '163']);
+  const strong = await runDoomLordResourceDecision('Blue-Eyes White Dragon', ['20261125', '167', '173', '179']);
+  const diagnostic = JSON.stringify({ weak, strong });
+
+  for (const result of [weak, strong]) {
+    assert.equal(result.turns[0], 1, 'Aster must receive the first turn; ' + diagnostic);
+    assert.ok(result.offered, 'Raw OCGCore SELECT_IDLECMD must offer Doom Lord; ' + diagnostic);
+    assert.deepEqual(result.rejected, [], 'all live Core responses must be accepted; ' + diagnostic);
+  }
+
+  assert.deepEqual(weak.activations, [],
+    'Doom Lord should preserve its once-per-turn removal when its 600 ATK can destroy the 300 ATK Kuriboh by battle; ' + diagnostic);
+  assert.ok(weak.humanGrave.includes('Kuriboh'),
+    'the CPU should use its battle instead of temporarily banishing the weak target; ' + diagnostic);
+
+  assert.deepEqual(strong.activations, ['Destiny Hero - Doom Lord'],
+    'Doom Lord should use its temporary removal against a 3000 ATK threat it cannot defeat by battle; ' + diagnostic);
+  assert.ok(!strong.humanField.includes('Blue-Eyes White Dragon'),
+    'the stronger threat should leave the field after Doom Lord resolves; ' + diagnostic);
+});
