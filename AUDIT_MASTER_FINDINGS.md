@@ -400,3 +400,10 @@
 - **نطاق التغيير:** `src/ocgcore/duel.ts` فقط لمسار قرار Overdragon (6 إضافات / 5 حذف)، و`tests/integration/ocgcore.test.ts` (116 إضافة). لا تغييرات في Core أو Protocol أو `main`.
 - **حالة الدمج:** PR #2 مفتوح Draft وغير مدمج. HEAD الحالي `f327e24354fa3afdae08cf343f56e07054f4a80c`، ولا تغيير في `main`.
 
+
+
+## Volcanic Shell resource decision — CI #364 follow-up (2026-11-25)
+
+- CI #364 reached 105/106 integration tests; the Shell regression was blocked before its assertions by the test driver's reveal-only `select` prompt emitted for `CONFIRM_CARDS` (`min=0`, `max=0`). This is not evidence of a CPU policy defect.
+- The test driver now acknowledges this prompt with an empty selection, matching the zero-selection contract. The change is test-only; no production CPU policy, Core, or Adapter behavior is changed.
+- Re-run CI on this commit to verify that the scenario reaches the Shell decision and checks LP, hand count, and activation count at both 1500 and 2000 LP. Do not close the audit until those assertions and all gates pass.

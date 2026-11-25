@@ -55,6 +55,8 @@ async function runAxelVolcanicShellCostDecision(
       return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     }
     if (prompt.t === 'chain') return null;
+    // CONFIRM_CARDS is surfaced as a reveal-only select prompt (min=max=0): acknowledge it with no selection.
+    if (prompt.t === 'select' && prompt.min === 0 && prompt.max === 0) return [];
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected human prompt: ' + prompt.t + '; turn=' + currentDuel.turn
       + '; prompt=' + JSON.stringify(prompt));
