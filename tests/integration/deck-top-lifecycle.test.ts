@@ -78,9 +78,8 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
   assert.ok(bundle.scripts[probeScriptName], 'the test fixture must replace an existing, data-backed Spell script');
   bundle.scripts[probeScriptName] = fixtureSpell(`
   Duel.DiscardDeck(1-tp,3,REASON_EFFECT)
-  local fieldSpell=Duel.GetFieldCard(tp,LOCATION_FZONE,0)
-  if not fieldSpell then fieldSpell=Duel.GetFieldCard(tp,LOCATION_SZONE,5) end
-  if fieldSpell then Duel.SendtoGrave(fieldSpell,REASON_EFFECT) end
+  local continuousSpell=Duel.GetFieldCard(tp,LOCATION_SZONE,0)
+  if continuousSpell then Duel.SendtoGrave(continuousSpell,REASON_EFFECT) end
 `);
 
   const p1DeckIds = CARDS
@@ -138,6 +137,10 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
     const offsetIndex = messages.findIndex(message => message.type === OcgMessageType.DECK_TOP
       && message.player === 1 && message.count === 3);
     const offsetMessage = messages[offsetIndex];
+    const convulsionLeaveIndex = messages.findIndex(message => message.type === OcgMessageType.MOVE
+      && message.card === convulsionCode
+      && message.from.location === OcgLocation.SZONE
+      && message.to.location === OcgLocation.GRAVE);
     const deckMoves = messages
       .map((message, index) => ({ message, index }))
       .filter(item => item.message.type === OcgMessageType.MOVE
@@ -147,6 +150,7 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
 
     assert.ok(convulsionSelected && probeSelected, 'both real activation prompts must be reached');
     assert.ok(advancedAfterProbe, 'the human driver must advance to End Phase once so Core can complete the next field adjustment');
+    assert.ok(convulsionLeaveIndex >= 0, 'the fixture must send Convulsion of Nature itself from SZONE to the Graveyard');
     assert.ok(offsetMessage, 'DiscardDeck must publish the card at offset three from the old Deck top');
     assert.equal(offsetMessage.code, expectedNewTopAfterThreeDiscards,
       'count=3 must identify the fourth card from the old top, which becomes top after three removals');
