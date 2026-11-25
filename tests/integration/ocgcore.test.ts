@@ -1391,13 +1391,15 @@ async function runMarikLavaGolemDecision(opposingMonsters: string[], seed: [stri
   assert.ok(marik, 'the Marik premade Deck must be present');
   const lavaGolem = CARDS.find(card => card.name === 'Lava Golem');
   assert.ok(lavaGolem, 'Lava Golem must be present in the card catalog');
-  const lavaGolemCode = cardCatalog(readBundle()).codeFor(lavaGolem.id);
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const lavaGolemCode = codeFor(lavaGolem.id);
+  const nameForCode = new Map(CARDS.map(card => [codeFor(card.id), card.name]));
   const trapHoleId = id('Trap Hole');
   const controlledMarikDeck = {
     ...marik.deck,
     main: [...Array(Math.max(0, marik.deck.main.length - 2)).fill(trapHoleId), lavaGolem.id, lavaGolem.id],
   };
-  const bundle = readBundle();
   assert.ok(bundle.scripts['c' + lavaGolemCode + '.lua'], 'the pinned Lava Golem script must be present');
   const core = await createCore({ sync: true });
   const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] as string[] };
@@ -1405,6 +1407,7 @@ async function runMarikLavaGolemDecision(opposingMonsters: string[], seed: [stri
   const rejected: string[] = [];
   let offered = false;
   let selected = false;
+  const tributeSelections: string[][] = [];
   const duel = new OcgDuel([humanDeck, controlledMarikDeck], ['You', 'Marik'], async () => SURRENDER, event => {
     if (event.t === 'turn') turns.push(event.player);
   }, 8000, 0, 0, undefined, ['normal', 'hard']);
@@ -1420,6 +1423,13 @@ async function runMarikLavaGolemDecision(opposingMonsters: string[], seed: [stri
       seed,
       exchange: async (message, _local, answer) => {
         const response = await answer();
+        if (message.type === OcgMessageType.SELECT_TRIBUTE && message.player === 0
+          && response.type === OcgResponseType.SELECT_TRIBUTE) {
+          tributeSelections.push((response.indicies ?? []).map(index => {
+            const offeredCard = message.selects[index];
+            return offeredCard ? nameForCode.get(offeredCard.code) ?? `code:${offeredCard.code}` : `index:${index}`;
+          }));
+        }
         if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 0) {
           const candidates = message.special_summons.map(card => card.code);
           offered ||= candidates.includes(lavaGolemCode);
@@ -1435,6 +1445,7 @@ async function runMarikLavaGolemDecision(opposingMonsters: string[], seed: [stri
       turns,
       offered,
       selected,
+      tributeSelections,
       rejected,
       humanField: duel.players[0].m
         .filter((card): card is NonNullable<typeof card> => card !== null)
@@ -1466,6 +1477,8 @@ test("Marik's CPU uses Lava Golem to remove two strong monsters but preserves it
 
   assert.equal(strong.selected, true,
     'the CPU should use Lava Golem to tribute two 3000 ATK threats; ' + diagnostic);
+  assert.deepEqual(strong.tributeSelections, [['Blue-Eyes White Dragon', 'Blue-Eyes White Dragon']],
+    'the live Core tribute response must select exactly the two offered Blue-Eyes; ' + diagnostic);
   assert.equal(strong.humanField.filter(name => name === 'Blue-Eyes White Dragon').length, 0,
     'both strong threats should leave the field after Lava Golem resolves; ' + diagnostic);
   assert.equal(strong.humanField.filter(name => name === 'Lava Golem').length, 1,
