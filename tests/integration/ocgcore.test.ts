@@ -42,9 +42,12 @@ async function runAxelVolcanicShellCostDecision(
   let cpuTurnStarted = false;
   let shellWasOffered = false;
   let shellActivations = 0;
-  let shellSummons = 0;
-  let shellHandBefore = 0;
-  const promptTrace: { type: string; player: number; activates?: number[]; summons?: number[]; shellHandCount: number; shellFieldCount: number; shellActivationCount: number; deckCount: number; response: unknown }[] = [];
+  let shellHandCountBefore = -1;
+  let shellHandCountAfterSearch = -1;
+  let deckCountBefore = -1;
+  let deckCountAfterSearch = -1;
+  let shellWasInSummonChoicesBefore = false;
+  const promptTrace: { type: string; player: number; activates?: number[]; summons?: number[]; handCount: number; shellActivationCount: number; deckCount: number; response: unknown }[] = [];
   const rejected: string[] = [];
   const duel = new OcgDuel([humanDeck, controlledAxelDeck], ['You', 'Axel'], async (prompt, currentDuel) => {
     if (prompt.t === 'main') {
@@ -64,7 +67,6 @@ async function runAxelVolcanicShellCostDecision(
   }, event => {
     if (event.t === 'turn' && event.player === 1) cpuTurnStarted = true;
     if (event.t === 'activate' && event.card.def.name === 'Volcanic Shell') shellActivations++;
-    if (event.t === 'summon' && event.card.def.name === 'Volcanic Shell') shellSummons++;
   }, lifePoints, 0, 0);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   try {
@@ -81,17 +83,24 @@ async function runAxelVolcanicShellCostDecision(
         const isIdle = message.type === OcgMessageType.SELECT_IDLECMD;
         const activates = isIdle ? message.activates.map(card => card.code) : undefined;
         const summons = isIdle ? message.summons.map(card => card.code) : undefined;
-        if (isIdle && message.player === 1 && activates?.includes(shellCode)) {
+        if (isIdle && message.player === 1 && activates?.includes(shellCode) && !shellWasOffered) {
           shellWasOffered = true;
-          shellHandBefore = duel.players[1].hand.filter(card => card.def.name === 'Volcanic Shell').length;
+          shellHandCountBefore = duel.players[1].hand.length;
+          deckCountBefore = duel.players[1].deck.length;
+          shellWasInSummonChoicesBefore = summons?.includes(shellCode) ?? false;
+        }
+        const handCount = duel.players[1].hand.length;
+        if (isIdle && message.player === 1 && shellActivations > 0 && summons?.includes(shellCode)
+          && shellHandCountAfterSearch < 0) {
+          shellHandCountAfterSearch = handCount;
+          deckCountAfterSearch = duel.players[1].deck.length;
         }
         promptTrace.push({
           type: OcgMessageType[message.type] ?? String(message.type),
           player: message.player,
           activates,
           summons,
-          shellHandCount: duel.players[1].hand.filter(card => card.def.name === 'Volcanic Shell').length,
-          shellFieldCount: duel.fieldCards(1).filter(card => card.def.name === 'Volcanic Shell').length,
+          handCount,
           shellActivationCount: shellActivations,
           deckCount: duel.players[1].deck.length,
           response,
@@ -100,11 +109,10 @@ async function runAxelVolcanicShellCostDecision(
       },
     });
     return {
-      darkHoleActivated, cpuTurnStarted, shellWasOffered, shellActivations, shellSummons,
+      darkHoleActivated, cpuTurnStarted, shellWasOffered, shellActivations, shellWasInSummonChoicesBefore,
       lifePointsAfter: duel.players[1].lp,
-      shellHandBefore,
-      shellHandAfter: duel.players[1].hand.filter(card => card.def.name === 'Volcanic Shell').length,
-      shellInGraveyard: duel.players[1].gy.some(card => card.def.name === 'Volcanic Shell'),
+      shellHandCountBefore, shellHandCountAfterSearch, shellHandCountAfter: duel.players[1].hand.length,
+      deckCountBefore, deckCountAfterSearch, deckCountAfter: duel.players[1].deck.length,
       promptTrace, rejected,
     };
   } finally {
@@ -1179,14 +1187,20 @@ test('Axel CPU preserves Volcanic Shell when its 500 LP cost would reach the saf
   assert.equal(low.shellActivations, 0,
     'preserve the once-per-turn 500 LP search when paying would leave exactly 1000 LP; ' + diagnostic);
   assert.equal(low.lifePointsAfter, 1500, 'the low-LP CPU must retain its 1500 LP; ' + diagnostic);
-  assert.equal(low.shellHandAfter, low.shellHandBefore,
-    'preserving the effect must not add a Volcanic Shell from the Deck; ' + diagnostic);
+  assert.equal(low.deckCountAfter, low.deckCountBefore,
+    'preserving the effect must leave the Deck unchanged after the CPU draw; ' + diagnostic);
+  assert.equal(low.shellHandCountAfterSearch, -1,
+    'the low-LP CPU must not receive a post-activation Shell summon option; ' + diagnostic);
 
   assert.equal(high.shellActivations, 1,
     'use the once-per-turn search when paying leaves the CPU safely above 1000 LP; ' + diagnostic);
   assert.equal(high.lifePointsAfter, 1500, 'the high-LP CPU may pay 500 and retain 1500 LP; ' + diagnostic);
-  assert.equal(high.shellHandAfter, high.shellHandBefore + 1,
-    'the safe activation must add exactly one Volcanic Shell from the Deck; ' + diagnostic);
+  assert.equal(high.shellWasInSummonChoicesBefore, false,
+    'the high-LP CPU must not already have a Shell in hand before the search; ' + diagnostic);
+  assert.equal(high.shellHandCountAfterSearch, high.shellHandCountBefore + 1,
+    'the successful search must add exactly one card to the hidden CPU hand before subsequent use; ' + diagnostic);
+  assert.equal(high.deckCountAfterSearch, high.deckCountBefore - 1,
+    'the successful search must move one card out of the Deck; ' + diagnostic);
 });
 
 test('CPU uses Time Wizard when the opposing field clearly outweighs the coin-flip risk', { timeout: 15000 }, async () => {
