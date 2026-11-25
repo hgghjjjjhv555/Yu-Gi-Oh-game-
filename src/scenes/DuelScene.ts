@@ -1392,6 +1392,12 @@ export class DuelScene extends Phaser.Scene {
     if (c.zone === 'gy') return true;
     // a spectator sees both players' cards, all but the Decks
     if (this.init0.spectate) return c.zone !== 'deck';
+    if (c.zone === 'deck') {
+      if (c.data.deckTopPublic !== true) return false;
+      if (c.data.deckTopVisibility === 'faceup') return true;
+      const deck = this.duel.players[c.owner].deck;
+      return deck[deck.length - 1] === c;
+    }
     if (c.zone === 'banished') return c.faceUp;
     if (this.duel.onField(c)) return c.faceUp || c.ctrl === this.me;
     if (c.zone === 'hand') return c.owner === this.me || this.duel.handRevealed(c.owner);
@@ -1442,7 +1448,8 @@ export class DuelScene extends Phaser.Scene {
         const p = this.zonePos(s, z);
         // Only the exposed top and edges of a face-down stack contribute to the board.
         const visible = i >= arr.length - 6;
-        this.place(c, p.x, p.y - Math.min(i, 30) * 0.35 * p.s, mine ? 0 : 180, FIELD_SCALE * p.s * p.k, face, 20 + i, visible ? dur : 0, visible);
+        const showFace = face || (z === 'deck' && this.canSee(c));
+        this.place(c, p.x, p.y - Math.min(i, 30) * 0.35 * p.s, mine ? 0 : 180, FIELD_SCALE * p.s * p.k, showFace, 20 + i, visible ? dur : 0, visible);
       });
       pile(P.deck, 'deck', false);
       pile(P.extra, 'extra', false);
