@@ -1,17 +1,16 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل CI #384 على Commit الكود `1ceb1eff3b32fad4b03fd2e9f846df75f190ac81`؛ PR #2 ما زال Draft ومفتوحًا وغير مدمجًا، و`main` لم يتغير.
+آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل CI #387 على Commit `16ce3ef4e1723f88dc2c57d4d756adb60634996b`؛ PR #2 ما زال Draft ومفتوحًا وغير مدمجًا، و`main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## أحدث تحقق كامل — CI #384 (25 نوفمبر 2026 UTC)
+## أحدث تحقق كامل — CI #387 (25 نوفمبر 2026 UTC)
 
-- [CI #384 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45628352839)، المحاولة 2، على الفرع `audit/engine-quality-roadmap-20261123` وCommit `1ceb1eff3b32fad4b03fd2e9f846df75f190ac81`. اجتازت بوابات Unit وSelf-check وOCGCore Integration وFuzz وCPU Benchmark وProduction Build وCard/Script/Image/Arabic Manifest وOCGCore Message/Prompt Matrix ورفع Artifact.
-- Unit **838/838**؛ OCGCore Integration **108/108**.
-- Fuzz: **100/100** مبارزة مكتملة؛ **70,486/70,486** استجابة Prompt مقبولة؛ صفر ردود مرفوضة أو غير مجابة، وصفر اختلافات UID أو حالة ملعب. سُجلت **74** لقطة LP سالبة لأغراض التشخيص، و**9** جلسات Chain بلا `CHAIN_END` بعد فوز نهائي فقط؛ صفر بعد إنهاء غير نهائي. هذه مؤشرات تشخيصية وليست إثباتًا مستقلًا على تعليق أو خلل LP.
-- CPU Benchmark: **100/100** مبارزة مكتملة، بلا فشل أو تعادل في المجموعة المختبرة. هذا قياس داخلي ولا يثبت تفوقًا خارجيًا أو عمق بحث أوسع.
-- آخر Commit اختبار تتبّع لاستجابة `SELECT_UNSELECT_CARD` في سيناريو Lava Golem؛ لا تغيير في سياسة CPU أو Core/Adapter/Parser. اختبار الحالة القوية يثبت اختيار Blue-Eyes مرتين وظهور Lava Golem في ملعب الخصم، والحالة الضعيفة تثبت عدم اختيار التضحية وبقاء Kuriboh.
+- [CI #387 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45639309230)، المحاولة 1، على الفرع `audit/engine-quality-roadmap-20261123` والـCommit `16ce3ef4e1723f88dc2c57d4d756adb60634996b`. كل خطوات Job نجحت: Node 24، تثبيت الاعتماديات، تجهيز OCGCore المثبت، Unit، Self-check، OCGCore Integration، Fuzz، CPU Benchmark، Production Build، Card/Script/Image/Arabic Manifest، OCGCore Message/Prompt Matrix ورفع Artifact.
+- Unit **838/838**؛ Self-check **60/60** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **108/108**.
+- Fuzz: **100/100** مبارزة مكتملة؛ **70,486/70,486** رد Prompt مقبول؛ صفر ردود مرفوضة أو غير مجابة، وصفر اختلافات حالة ملعب. سُجلت **74** لقطة LP سالبة لأغراض التشخيص، و**9** جلسات Chain بلا `CHAIN_END` بعد فوز نهائي فقط؛ صفر بعد إنهاء غير نهائي. هذه مؤشرات تشخيصية وليست إثباتًا مستقلًا على خلل LP أو تعليق.
+- CPU Benchmark: **100/100** مبارزة مكتملة، بلا فشل أو ردود مرفوضة. Hard: **81 فوزًا/19 خسارة**، متوسط القرار **0.3197ms** وp95 **1.1021ms**؛ Normal: **19 فوزًا/81 خسارة**، متوسط القرار **0.2734ms** وp95 **1.1006ms**. هذه أرقام داخلية للإعدادين الحاليين وليست مقارنة خارجية أو إثباتًا لعمق بحث أوسع.
+- آخر تغيير قبل هذا التحقق كان توثيقياً فقط: تصحيح ترويسة `NEXT_STEPS.md`. لم يتغير سلوك اللعبة أو Core/Adapter/Parser. CI #387 لا يثبت إغلاق Mixed Triggers بالإنتاجية؛ اجتماع Mandatory وOptional من الطرفين في سكربتات أصلية ضمن نافذة واحدة ما زال غير متحقق منه.
 - OCGCore Message Matrix: **94** نوعًا، منها **17** تحتاج مراجعة Handler؛ هذا تصنيف مراجعة وليس عدد Bugs مثبتة.
-- Artifact [card-coverage-manifest](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45628352839/artifacts/15031481404) — **282,115 bytes**.
-- **Mixed Triggers:** ترتيب SEGOC في fixtures المختبرة مثبت؛ الحالة المقابلة من سكربتات بطاقات إنتاجية فعلية التي تجمع Mandatory وOptional من الطرفين في نافذة متزامنة واحدة ما زالت غير متحقق منها. لا يوجد خلل Core/Adapter مثبت بسبب هذه الفجوة.
+- Artifact [card-coverage-manifest](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45639309230/artifacts/15034952533) — **282,108 bytes**.
 - PR #2 ما زال Draft ومفتوحًا وغير مدمج؛ `main` بقي على `dea523b07dc69c222358606f8c5887d98094d956`.
 
 ## سجل تحقق سابق — CI #340 / المرحلة 64 (24 نوفمبر 2026 UTC)
