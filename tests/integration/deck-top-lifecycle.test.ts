@@ -158,7 +158,7 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
       'Core must publish reversal-on and reversal-off markers; message order: '
       + messages.map(message => OcgMessageType[message.type] ?? String(message.type)).join(' > ')
       + '; MOVE trace=' + JSON.stringify(messages.filter(message => message.type === OcgMessageType.MOVE)
-        .map(message => ({ card: message.card, from: message.from, to: message.to })));
+        .map(message => ({ card: message.card, from: message.from, to: message.to }))));
     assert.ok(offsetIndex > reverseIndexes[0], 'the non-zero update must follow the reversal-on marker');
 
     const reverseOffIndex = reverseIndexes[reverseIndexes.length - 1];
