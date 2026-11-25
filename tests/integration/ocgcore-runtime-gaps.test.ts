@@ -114,6 +114,104 @@ function attachProjectionAudit(duel: object) {
 }
 
 
+
+test('pinned Convulsion of Nature publishes both reversed Deck top cards through OCGCore', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const convulsion = id('Convulsion of Nature');
+  const p0DeckCard = blueEyes();
+  const p1DeckCard = id('Dark Magician');
+  const convulsionCode = codeFor(convulsion);
+  const p0DeckCode = codeFor(p0DeckCard);
+  const p1DeckCode = codeFor(p1DeckCard);
+  const convulsionScript = bundle.scripts['c' + convulsionCode + '.lua'];
+
+  assert.ok(convulsionScript, 'the pinned original Convulsion of Nature script must be present');
+  assert.match(convulsionScript, /Duel\.EnableGlobalFlag\(GLOBALFLAG_DECK_REVERSE_CHECK\)/,
+    'the original script must enable the Core deck-top visibility checks');
+  assert.match(convulsionScript, /SetCode\(EFFECT_REVERSE_DECK\)/,
+    'the original script must apply the Core reverse-deck field effect');
+
+  const core = await createCore({ sync: true });
+  const uiEvents: any[] = [];
+  const rejected: string[] = [];
+  const snapshots: { coreDeckSizes: number[]; projectedDeckSizes: number[] }[] = [];
+  let convulsionActivated = false;
+
+  const duel = new OcgDuel([deck(p0DeckCard), deck(p1DeckCard)], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      const action = prompt.actions.find(item => item.a === 'act'
+        && item.card.def.name === 'Convulsion of Nature');
+      if (action && !convulsionActivated) {
+        convulsionActivated = true;
+        return action;
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select' && prompt.reveal === true) return [];
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'yesno') return true;
+    throw new Error('Unexpected human prompt during Convulsion runtime test: ' + prompt.t);
+  }, event => { uiEvents.push(event); }, 8000, 0, 0);
+
+  const trace = observe(duel);
+  const internal = duel as any;
+  const originalSync = internal.sync.bind(duel);
+  internal.sync = () => {
+    originalSync();
+    const session = internal.session;
+    if (!session) return;
+    const field = session.field();
+    const coreDeckSizes = field.players.map((player: any) => player.deck_size);
+    const projectedDeckSizes = internal.players.map((player: any) => player.deck.length);
+
+    assert.deepEqual(projectedDeckSizes, coreDeckSizes,
+      'the Deck placeholder count must remain aligned with authoritative Core snapshots');
+    for (const side of [0, 1]) {
+      assert.ok(internal.players[side].deck.every((card: any) =>
+        card.def.id === '' && card.def.name === 'Face-down card'),
+      'DECK_TOP must not turn an opaque Deck placeholder into an assumed physical Card identity');
+    }
+    snapshots.push({ coreDeckSizes, projectedDeckSizes });
+  };
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [convulsion], monsters: [], traps: [], opponentMonsters: [], extra: [],
+    }, 0, seeded('20261125', '62966332', '397', '401') as any);
+
+    const reverseIndex = trace.messages.findIndex(message => message.type === OcgMessageType.REVERSE_DECK);
+    const deckTopMessages = trace.messages.filter(message => message.type === OcgMessageType.DECK_TOP);
+
+    assert.ok(convulsionActivated, 'P0 must activate the original Convulsion of Nature through the live Main Phase prompt');
+    assert.ok(reverseIndex >= 0, 'the pinned Core must emit REVERSE_DECK after Convulsion resolves');
+    assert.equal(deckTopMessages.length, 2, 'the initial reversal must publish one top-card update for each player');
+    assert.deepEqual(deckTopMessages.map(message => message.player).sort(), [0, 1],
+      'DECK_TOP must identify both affected Deck owners, not just the activating player');
+
+    for (const message of deckTopMessages) {
+      assert.ok(trace.messages.indexOf(message) > reverseIndex,
+        'each DECK_TOP update must follow the REVERSE_DECK marker');
+      assert.equal(message.count, 0, 'the initial reversal describes the current top card without skipping cards');
+      assert.equal(message.code, message.player === 0 ? p0DeckCode : p1DeckCode,
+        'the top-card passcode must match the actual owner Deck under this deterministic all-identical Deck setup');
+      assert.equal(message.position, OcgPosition.FACEDOWN_DEFENSE,
+        'Core retains the physical facedown position while the reversed Deck makes its top card visible');
+    }
+
+    assert.ok(snapshots.length > 0, 'the Adapter must reconcile at least one authoritative Core snapshot');
+    assert.ok(snapshots.some(snapshot => snapshot.coreDeckSizes[0] === 20 && snapshot.coreDeckSizes[1] === 20),
+      'Convulsion must not change either Deck size during the initial reversal');
+    assert.deepEqual(rejected, [], 'OCGCore must accept every response in the live Convulsion scenario');
+  } finally {
+    duel.stop();
+  }
+});
+
 test('a negated Normal Summon emits SUMMONING but not the successful SUMMONED marker', { timeout: 20000 }, async () => {
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
