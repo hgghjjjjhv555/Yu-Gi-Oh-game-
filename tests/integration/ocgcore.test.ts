@@ -1379,3 +1379,96 @@ test("CPU preserves Doom Lord against a weak target, but uses it against a stron
   assert.ok(!strong.humanField.includes('Blue-Eyes White Dragon'),
     'the stronger threat should leave the field after Doom Lord resolves; ' + diagnostic);
 });
+
+async function runMarikLavaGolemDecision(opposingMonsters: string[], seed: [string, string, string, string]) {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const marik = OPPONENTS.find(opponent => opponent.id === 'marik');
+  assert.ok(marik, 'the Marik premade Deck must be present');
+  const lavaGolem = CARDS.find(card => card.name === 'Lava Golem');
+  assert.ok(lavaGolem, 'Lava Golem must be present in the card catalog');
+  const lavaGolemCode = cardCatalog(readBundle()).codeFor(lavaGolem.id);
+  const trapHoleId = id('Trap Hole');
+  const controlledMarikDeck = {
+    ...marik.deck,
+    main: [...Array(Math.max(0, marik.deck.main.length - 2)).fill(trapHoleId), lavaGolem.id, lavaGolem.id],
+  };
+  const bundle = readBundle();
+  assert.ok(bundle.scripts['c' + lavaGolemCode + '.lua'], 'the pinned Lava Golem script must be present');
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] as string[] };
+  const turns: number[] = [];
+  const rejected: string[] = [];
+  let offered = false;
+  let selected = false;
+  const duel = new OcgDuel([humanDeck, controlledMarikDeck], ['You', 'Marik'], async () => SURRENDER, event => {
+    if (event.t === 'turn') turns.push(event.player);
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await duel.run(core, bundle, {
+      hand: [lavaGolem.id],
+      monsters: [],
+      opponentMonsters: opposingMonsters.map(id),
+      traps: [],
+      extra: [],
+    }, 1, {
+      seed,
+      exchange: async (message, _local, answer) => {
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 0) {
+          const candidates = message.special_summons.map(card => card.code);
+          offered ||= candidates.includes(lavaGolemCode);
+          if (response.action === SelectIdleCMDAction.SELECT_SPECIAL_SUMMON) {
+            const selectedCard = message.special_summons[response.index ?? -1];
+            if (selectedCard?.code === lavaGolemCode) selected = true;
+          }
+        }
+        return response;
+      },
+    });
+    return {
+      turns,
+      offered,
+      selected,
+      rejected,
+      humanField: duel.players[0].m
+        .filter((card): card is NonNullable<typeof card> => card !== null)
+        .map(card => card.def.name),
+      cpuGrave: duel.players[1].gy.map(card => card.def.name),
+    };
+  } finally {
+    duel.stop();
+  }
+}
+
+test("Marik's CPU uses Lava Golem to remove two strong monsters but preserves it against weak monsters", { timeout: 30000 }, async () => {
+  const weak = await runMarikLavaGolemDecision(['Kuriboh', 'Kuriboh'], ['20261125', '181', '191', '197']);
+  const strong = await runMarikLavaGolemDecision(
+    ['Blue-Eyes White Dragon', 'Blue-Eyes White Dragon'], ['20261125', '199', '211', '223'],
+  );
+  const diagnostic = JSON.stringify({ weak, strong });
+
+  for (const result of [weak, strong]) {
+    assert.equal(result.turns[0], 1, 'Marik must receive the first turn; ' + diagnostic);
+    assert.ok(result.offered, 'Raw OCGCore SELECT_IDLECMD must offer Lava Golem; ' + diagnostic);
+    assert.deepEqual(result.rejected, [], 'all live Core responses must be accepted; ' + diagnostic);
+  }
+
+  assert.equal(weak.selected, false,
+    'the CPU should not give the opponent a 3000 ATK monster to tribute two weak monsters; ' + diagnostic);
+  assert.equal(weak.humanField.filter(name => name === 'Kuriboh').length, 2,
+    'weak opposing monsters should remain when Lava Golem is preserved; ' + diagnostic);
+
+  assert.equal(strong.selected, true,
+    'the CPU should use Lava Golem to tribute two 3000 ATK threats; ' + diagnostic);
+  assert.equal(strong.humanField.filter(name => name === 'Blue-Eyes White Dragon').length, 0,
+    'both strong threats should leave the field after Lava Golem resolves; ' + diagnostic);
+  assert.equal(strong.humanField.filter(name => name === 'Lava Golem').length, 1,
+    'Lava Golem should be summoned to the opponent field by its own effect; ' + diagnostic);
+});
+
