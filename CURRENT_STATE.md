@@ -1,6 +1,18 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل CI #340 على Commit الكود `608c7a1a596eab3b5adcc0e0fda5e1ec741f3379`؛ أُغلقت المرحلة 64 الخاصة بقرار Time Wizard.
+آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل CI #384 على Commit الكود `1ceb1eff3b32fad4b03fd2e9f846df75f190ac81`؛ PR #2 ما زال Draft ومفتوحًا وغير مدمجًا، و`main` لم يتغير.
+
+## أحدث تحقق كامل — CI #384 (25 نوفمبر 2026 UTC)
+
+- [CI #384 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45628352839)، المحاولة 2، على الفرع `audit/engine-quality-roadmap-20261123` وCommit `1ceb1eff3b32fad4b03fd2e9f846df75f190ac81`. اجتازت بوابات Unit وSelf-check وOCGCore Integration وFuzz وCPU Benchmark وProduction Build وCard/Script/Image/Arabic Manifest وOCGCore Message/Prompt Matrix ورفع Artifact.
+- Unit **838/838**؛ OCGCore Integration **108/108**.
+- Fuzz: **100/100** مبارزة مكتملة؛ **70,486/70,486** استجابة Prompt مقبولة؛ صفر ردود مرفوضة أو غير مجابة، وصفر اختلافات UID أو حالة ملعب. سُجلت **74** لقطة LP سالبة لأغراض التشخيص، و**9** جلسات Chain بلا `CHAIN_END` بعد فوز نهائي فقط؛ صفر بعد إنهاء غير نهائي. هذه مؤشرات تشخيصية وليست إثباتًا مستقلًا على تعليق أو خلل LP.
+- CPU Benchmark: **100/100** مبارزة مكتملة، بلا فشل أو تعادل في المجموعة المختبرة. هذا قياس داخلي ولا يثبت تفوقًا خارجيًا أو عمق بحث أوسع.
+- آخر Commit اختبار تتبّع لاستجابة `SELECT_UNSELECT_CARD` في سيناريو Lava Golem؛ لا تغيير في سياسة CPU أو Core/Adapter/Parser. اختبار الحالة القوية يثبت اختيار Blue-Eyes مرتين وظهور Lava Golem في ملعب الخصم، والحالة الضعيفة تثبت عدم اختيار التضحية وبقاء Kuriboh.
+- OCGCore Message Matrix: **94** نوعًا، منها **17** تحتاج مراجعة Handler؛ هذا تصنيف مراجعة وليس عدد Bugs مثبتة.
+- Artifact [card-coverage-manifest](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45628352839/artifacts/15031481404) — **282,115 bytes**.
+- **Mixed Triggers:** ترتيب SEGOC في fixtures المختبرة مثبت؛ الحالة المقابلة من سكربتات بطاقات إنتاجية فعلية التي تجمع Mandatory وOptional من الطرفين في نافذة متزامنة واحدة ما زالت غير متحقق منها. لا يوجد خلل Core/Adapter مثبت بسبب هذه الفجوة.
+- PR #2 ما زال Draft ومفتوحًا وغير مدمج؛ `main` بقي على `dea523b07dc69c222358606f8c5887d98094d956`.
 
 ## سجل تحقق سابق — CI #340 / المرحلة 64 (24 نوفمبر 2026 UTC)
 
