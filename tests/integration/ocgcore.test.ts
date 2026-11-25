@@ -1434,10 +1434,10 @@ async function runMarikLavaGolemDecision(opposingMonsters: string[], seed: [stri
         exchangeTrace.push({
           messageType: OcgMessageType[message.type] ?? String(message.type),
           player: message.player,
-          responseType: OcgResponseType[response.type] ?? String(response.type),
+          responseType: response ? OcgResponseType[response.type] ?? String(response.type) : 'undefined',
           response,
         });
-        if (message.type === OcgMessageType.SELECT_TRIBUTE && response.type === OcgResponseType.SELECT_TRIBUTE) {
+        if (response && message.type === OcgMessageType.SELECT_TRIBUTE && response.type === OcgResponseType.SELECT_TRIBUTE) {
           tributeSelections.push((response.indicies ?? []).map(index => {
             const offeredCard = message.selects[index];
             return offeredCard ? nameForCode.get(offeredCard.code) ?? `code:${offeredCard.code}` : `index:${index}`;
