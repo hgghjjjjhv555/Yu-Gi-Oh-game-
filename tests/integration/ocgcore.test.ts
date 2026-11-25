@@ -42,8 +42,9 @@ async function runAxelVolcanicShellCostDecision(
   let cpuTurnStarted = false;
   let shellWasOffered = false;
   let shellActivations = 0;
+  let shellSummons = 0;
   let shellHandBefore = 0;
-  const promptTrace: { type: string; player: number; activates?: number[] }[] = [];
+  const promptTrace: { type: string; player: number; activates?: number[]; summons?: number[]; shellHandCount: number; shellFieldCount: number; shellActivationCount: number; deckCount: number; response: unknown }[] = [];
   const rejected: string[] = [];
   const duel = new OcgDuel([humanDeck, controlledAxelDeck], ['You', 'Axel'], async (prompt, currentDuel) => {
     if (prompt.t === 'main') {
@@ -55,14 +56,15 @@ async function runAxelVolcanicShellCostDecision(
       return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     }
     if (prompt.t === 'chain') return null;
-    // CONFIRM_CARDS is surfaced as a reveal-only select prompt (min=max=0): acknowledge it with no selection.
-    if (prompt.t === 'select' && prompt.min === 0 && prompt.max === 0) return [];
+    // CONFIRM_CARDS is a reveal-only UI notification (reveal=true, min=max=0); the handler consumes no selection.
+    if (prompt.t === 'select' && prompt.reveal === true && prompt.min === 0 && prompt.max === 0) return [];
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected human prompt: ' + prompt.t + '; turn=' + currentDuel.turn
       + '; prompt=' + JSON.stringify(prompt));
   }, event => {
     if (event.t === 'turn' && event.player === 1) cpuTurnStarted = true;
     if (event.t === 'activate' && event.card.def.name === 'Volcanic Shell') shellActivations++;
+    if (event.t === 'summon' && event.card.def.name === 'Volcanic Shell') shellSummons++;
   }, lifePoints, 0, 0);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   try {
@@ -75,19 +77,30 @@ async function runAxelVolcanicShellCostDecision(
     }, 0, {
       seed,
       exchange: async (message, _local, answer) => {
-        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1) {
-          const activates = message.activates.map(card => card.code);
-          promptTrace.push({ type: 'SELECT_IDLECMD', player: message.player, activates });
-          if (activates.includes(shellCode)) {
-            shellWasOffered = true;
-            shellHandBefore = duel.players[1].hand.filter(card => card.def.name === 'Volcanic Shell').length;
-          }
+        const response = await answer();
+        const isIdle = message.type === OcgMessageType.SELECT_IDLECMD;
+        const activates = isIdle ? message.activates.map(card => card.code) : undefined;
+        const summons = isIdle ? message.summons.map(card => card.code) : undefined;
+        if (isIdle && message.player === 1 && activates?.includes(shellCode)) {
+          shellWasOffered = true;
+          shellHandBefore = duel.players[1].hand.filter(card => card.def.name === 'Volcanic Shell').length;
         }
-        return answer();
+        promptTrace.push({
+          type: OcgMessageType[message.type] ?? String(message.type),
+          player: message.player,
+          activates,
+          summons,
+          shellHandCount: duel.players[1].hand.filter(card => card.def.name === 'Volcanic Shell').length,
+          shellFieldCount: duel.fieldCards(1).filter(card => card.def.name === 'Volcanic Shell').length,
+          shellActivationCount: shellActivations,
+          deckCount: duel.players[1].deck.length,
+          response,
+        });
+        return response;
       },
     });
     return {
-      darkHoleActivated, cpuTurnStarted, shellWasOffered, shellActivations,
+      darkHoleActivated, cpuTurnStarted, shellWasOffered, shellActivations, shellSummons,
       lifePointsAfter: duel.players[1].lp,
       shellHandBefore,
       shellHandAfter: duel.players[1].hand.filter(card => card.def.name === 'Volcanic Shell').length,
