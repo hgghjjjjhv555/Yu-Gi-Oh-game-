@@ -562,3 +562,13 @@ Artifact: `card-coverage-manifest`، ID `14865798625`.
 - Snapshots وUID move audit تثبت الانتقالين؛ لا RETRY ولا ردود مرفوضة. التغيير Test-only؛ لا تغيير Adapter/Core.
 - لا يؤثر السيناريو في Matrix؛ لا تزال **94** نوعاً / **17** `review_required`. لا يوجد سبب لإضافة Handler للرسائل بناءً على هذا الاختبار وحده.
 
+
+
+## تحديث التحقق — CI #370 على التوثيق النهائي (2026-11-25)
+
+- [CI #370 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45529605648)، commit `a934f8f8a5ada599a4e34de8224e028bd9e80266`: Unit **838/838**؛ Self-check **60 مبارزة**؛ OCGCore Integration **106/106**؛ Fuzz **100/100**؛ CPU benchmark **50/50**؛ Production build وCard manifest وMessage Matrix ورفع Artifact ناجحة.
+- Fuzz: 100/100 مبارزة مكتملة؛ **70,369/70,369** استجابة مقبولة؛ **0** رفض و**0** مبارزات غير مكتملة؛ **7,105** UID MOVE checks و**0** mismatch. المصفوفة الناتجة: **94** نوعًا، **17** `review_required`.
+- طابقت أسماء الـ17 من Artifact #369 مع التصنيف المصدري: **10** لها Writer في Core المثبت، و**7** لم يظهر لها Writer في ملفات Core التي تمت مراجعتها. هذا تصنيف مصدر، وليس حكمًا بأن العشرة تحتاج UI handler.
+- الأنواع العشرة ذات Writer: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `SHOW_HINT`, `TAG_SWAP`. الأدلة السابقة في هذا الملف تصنفها Debug-only أو Marker أو عرضًا عابرًا أو بروتوكول Tag Duel غير مدعوم في 1v1؛ لا توجد حاجة مثبتة إلى state handler جديد في المبارزة الحالية.
+- الأنواع السبعة التي لم يظهر لها Writer في مصدر Core المثبت: `CREATE_RELATION`, `CUSTOM_MSG`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `START`, `WAITING`. لا يُضاف Handler تخميني: العلاقات الحالية تُلتقط من Snapshot، و`WAITING` حالة API/Session، والبقية لا يوجد دليل على إرسالها في مسار المبارزة المثبت.
+- **قرار التدقيق:** تبقى `review_required=17` كما هي لأن مولّد المصفوفة يقيس المراجع الساكنة في Adapter، لا اكتمال التغطية الدلالية. لا يثبت هذا الفحص عيبًا من هذه الـ17؛ ولا يغلق مراجعات Runtime مستقبلية إذا ظهر دليل جديد أو توسع دعم Tag Duel.
