@@ -36,7 +36,7 @@
 1. بناء مصفوفة عقد لجميع أنواع رسائل OCGCore، وليس فقط الأنواع التي تملك UI ظاهراً. لكل رسالة نوثق payload، ما الذي تغير في المحرك، تأثيرها على حالة اللعبة، هل تحتاج قراراً، وكيف يُرسل الرد.
 2. تغطية كل Prompt: Idle، Battle، Chain، Card/Tribute، Unselect، Position، Effect/YesNo، Option، Place/Disfield، Sum، Counter، Sort، Announce Number/Attribute/Race/Card، وRock-Paper-Scissors.
 3. اختبار ردود المحرك المرفوضة و`RETRY`: إعادة نفس Prompt، منع تكرار الفعل، حدود الإلغاء والتأكيد، واختبار timeouts بدون تعليق الدور.
-4. جعل Snapshot المحرك مرجع المصالحة للحقول التي يستعلم عنها فعلاً؛ تبقى LP ورسائل الحركة التي لا يحتويها Snapshot ضمن مسارها الموثق. لا ننسخ حالة UI فوق حالة OCGCore.
+4. جعل Snapshot المحرك مرجع المصالحة للحقول التي يستعلم عنها فعلاً. LP موجودة في `OcgFieldState.players[].lp` وتُقارن مع الإسقاط بعد تفسير signed 32-bit والتطبيع المقصود؛ تبقى رسائل الحركة التي لا يحتويها Snapshot ضمن مسارها الموثق. لا ننسخ حالة UI فوق حالة OCGCore.
 5. مطابقة كل حركة: MOVE، POS_CHANGE، DRAW، SUMMON، SET، DESTROY، REMOVE، SHUFFLE، SWAP، RELOAD_FIELD، DECK_TOP، Equip/Target، Tokens، Counters، Overlay، ووجه/اتجاه البطاقات. نحافظ على UID فقط عندما تكون الهوية مرئية ومثبتة؛ لا نخمن هوية بطاقة مقلوبة أو مخفية.
 6. إنشاء اختبارات تفاضلية: نفس Seed وDeck وسلسلة الردود على المحرك المثبت، ومقارنة الرسائل والـSnapshot بعد كل قرار. كل اختلاف يُصنف: اختلاف متوقع، خطأ Adapter، فرق إصدار، أو نقص دليل.
 
@@ -461,4 +461,4 @@
 - **الحالة:** مغلق للسيناريو الأصلي المحدد في `PointEvent`. Regression في `tests/integration/ocgcore-runtime-gaps.test.ts` يستخدم Dark Hole وSangan وWitch وPeten من حزمة Project Ignis المثبتة دون استبدال scripts.
 - Core أصدر مجموعات SEGOC بالترتيب P0 Mandatory ثم P1 Mandatory ثم P0 Optional ثم P1 Optional؛ ثمانية روابط أصلية بعد Dark Hole، مع `CHAINED` و`CHAIN_SOLVED` وحل عكسي صحيح، ورجوع Peten×2 لكل لاعب بعد SelfBanish. [CI #391](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566) نجح بكامل بواباته، Integration 109/109.
 - هذا لا يثبت جميع تركيبات Trigger في كل البطاقات؛ إنه يغلق فجوة وجود مثال أصلي حي عبر المتحكمين بدلاً من fixtures فقط. لا تعديل Core/Adapter/Parser/CPU.
-- **الخطوة التالية:** P1-02 مزامنة OCGCore state مع projection واللوحة؛ ابدأ بتدقيق `DECK_TOP` وLP (المستقلة عن field snapshot) وتتابعات MOVE/Chain غير المغطاة، مع الحفاظ على حدود خصوصية البطاقات المخفية.
+- **تحديث بعد CI #395:** `DECK_TOP` مغطى باختبار count-only، وLP تُقارن في Fuzz من Snapshot. أضيفت مقارنة Chain active links بعد كل sync: 70,586 snapshots، 6,991 Core unresolved = 6,991 projected active، صفر mismatch؛ 35 raw differences تخص solved-link history. لا تغيير إنتاجي. التالي: تصنيف Overlay/Xyz ضمن MODE_GOAT قبل تقرير إن كان ضمن النطاق.

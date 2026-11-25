@@ -1,24 +1,28 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل هو [CI #391](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566) على Commit الكود والاختبارات `400f2ddfe16fd91af317b59c014178deb07e0649`. هذا التحديث يوثق نتيجة CI ويضيف تقرير المرحلة 67؛ تغييرات هذا Commit توثيقية فقط. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
+آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل هو [CI #395](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45660065616) على Commit `36b169d9a397ccfa990265fcbfaa94d57d9b6a1f`. نجحت بوابات الكود والاختبارات؛ التغيير اختبار Fuzz فقط، دون تعديل إنتاجي. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## أحدث تحقق كامل — CI #391 (25 نوفمبر 2026 UTC)
+## أحدث تحقق كامل — CI #395 (25 نوفمبر 2026 UTC)
 
-- [CI #391 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566) على Commit `400f2ddfe16fd91af317b59c014178deb07e0649` في فرع `audit/engine-quality-roadmap-20261123`. جميع خطوات Job نجحت: Node 24، تثبيت الاعتماديات، تجهيز OCGCore المثبت، Unit، Self-check، OCGCore Integration، Fuzz، CPU Benchmark، Production Build، Card/Script/Image/Arabic Manifest، OCGCore Message/Prompt Matrix ورفع Artifact.
-- Unit **838/838**؛ Self-check **60/60** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **109/109**.
-- Mixed Triggers Regression الجديد نجح في Integration: **Dark Hole + Sangan + Witch of the Black Forest + Peten the Dark Clown** من الطرفين، باستخدام سكربتات Project Ignis المثبتة دون استبدال. ثبتت المجموعات الأربع بالترتيب P0 Mandatory ثم P1 Mandatory ثم P0 Optional ثم P1 Optional؛ Dark Hole رابط أول، ثم 8 Trigger links، وCHAINED/CHAIN_SOLVED وحالة Peten النهائية مرت كل assertions. التفاصيل في `docs/AUDIT_PHASE67_AR.md`.
-- Fuzz: **100/100** مبارزة مكتملة؛ **70,486/70,486** رد Prompt؛ صفر rejected responses وصفر unanswered prompts؛ **70,586** field snapshots، **7,111** UID MOVE identity checks، **2,856,506** projected-card checks، صفر UID mismatch وصفر field-state mismatch.
-- سُجلت **74** لقطة LP سالبة للتشخيص و**9** جلسات Chain بلا `CHAIN_END` بعد فوز نهائي فقط؛ **0** بعد إنهاء غير نهائي. هذه سجلات تشخيصية وليست إثباتاً على خلل LP أو تعليق.
-- CPU Benchmark: **100/100** مبارزة مكتملة، **50/50** زوجاً صالحاً؛ Hard **81 فوزاً/19 خسارة**، متوسط القرار **0.3344ms** وp95 **1.1357ms**؛ Normal **19 فوزاً/81 خسارة**، متوسط القرار **0.2876ms** وp95 **1.1332ms**. هذه أرقام داخلية لا تثبت تفوقاً خارجياً أو بحثاً أعمق.
-- Production build نجح؛ Card Manifest **3,208** بطاقة؛ OCGCore Message Matrix **94** نوعاً منها **17** تحتاج Handler review (ليست 17 Bug).
-- Artifact: [card-coverage-manifest — 15042876282](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45655515566/artifacts/15042876282) — **282,114 bytes**.
-- PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ `main` بقي عند `dea523b07dc69c222358606f8c5887d98094d956`.
+- [CI #395 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45660065616) على فرع `audit/engine-quality-roadmap-20261123`: Unit **838/838**، Self-check **60/60**، OCGCore Integration **109/109**، Fuzz **100/100** مبارزة و**70,486/70,486** رد Prompt مقبول، CPU Benchmark **100/100** مبارزة؛ Build وManifest وMessage Matrix وArtifact نجحت.
+- Fuzz: **70,586** Snapshot، **7,111** UID MOVE checks، **2,856,506** projected-card checks؛ صفر rejected/unanswered، وصفر UID/field-state mismatch.
+- فحص Chain الجديد: **70,586/70,586** مقارنة Snapshot؛ Core **6,991** unresolved links مقابل Projection **6,991** active links؛ **0** mismatch. ظهرت **35** فروق raw-history فقط لأن Adapter يحتفظ بروابط `CHAIN_SOLVED` حتى `CHAIN_END`؛ هذه فروق تشخيصية متوقعة، لا أخطاء مزامنة.
+- LP: **74** لقطة سالبة؛ تمت مقارنتها بعد تفسير قيمة Core الموقعة وتطبيع عرض LP إلى صفر، دون اختلافات.
+- CPU Benchmark: Hard **81/19** وNormal **19/81**؛ متوسط القرار **0.325/0.2787ms** وp95 **1.116/1.1153ms**. أرقام داخلية لا تثبت تفوقاً خارجياً أو بحثاً أعمق.
+- Manifest **3,208** بطاقة؛ Matrix **94** نوعاً منها **17** تحتاج Handler review (ليست 17 Bugs).
+- Artifact: [card-coverage-manifest — 15044676716](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45660065616/artifacts/15044676716).
+- PR #2 Draft ومفتوح وغير مدمج؛ `main` بقي عند `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## خلاصة Mixed Triggers — المرحلة 67
+## خلاصة P1-02 حتى CI #395
 
-- أُغلق التحقق من اجتماع Mandatory وOptional من المتحكمين في نافذة `PointEvent` حقيقية باستخدام بطاقات وسكربتات أصلية مثبتة. لا يعني هذا أن كل تفاعلات كل البطاقات المختلطة غطيت؛ إنه يغلق الفجوة المحددة التي كانت تبحث عن حالة أصلية واحدة بدلاً من Lua fixtures.
-- فشل CI #390 السابق كان خطأ Driver في قراءة `row.code` من خانة `null` داخل استعلام MZONE بعد أن مرت assertions الخاصة بترتيب المجموعات والسلاسل. أُصلح الحارس إلى `row?.code`، ثم نجح الاختبار وCI الكامل #391. لم يكن هناك تغيير في Core أو Adapter أو Parser أو سياسة CPU.
-- **أول مهمة تالية:** تدقيق P1-02 — مطابقة حالة OCGCore الحقيقية مع Projection/اللوحة بعد MOVE وChain، مع إعادة استخدام أدلة CI #288/#294/#305 ومراحل 39–47 وعدم إعادة الاختبارات المثبتة.
+- `DECK_TOP` مغطى باختبار إسقاط: لا يغير Deck placeholders لأن الواجهة تعرض العدد فقط، ولا ينبغي كشف هوية أعلى Deck غير المعروضة.
+- LP ليست خارج المقارنة: Fuzz يقارن LP من `OcgFieldState.players[].lp` مع الإسقاط بعد تفسير signed 32-bit والتطبيع المقصود.
+- عدد روابط Chain النشطة أصبح مغطى تفاضلياً بعد كل `sync()`; تطابق Core وProjection في Fuzz الحالي. هذا لا يثبت كل سلوك Chain أو كل تسلسل رسائل، لكنه لم يكشف خللاً.
+- لم يتغير كود الإنتاج. P1-02 يبقى مفتوحاً للانتقالات/الميكانيكيات غير المغطاة؛ لا تُكرر اختبارات #288/#294/#305 أو اختبارات DECK_TOP وLP المثبتة.
+
+## أول مهمة تالية
+
+مراجعة حدود دعم Overlay/Xyz في الوضع الحالي `MODE_GOAT`: تحقق من عقد Core المثبت ووجود/غياب ميكانيكيات Overlay في الوضع الفعلي، ثم صنفها كخارج النطاق أو فجوة فعلية قبل إضافة اختبار أو تغيير Adapter.
 
 ## آخر النتائج السابقة
 
