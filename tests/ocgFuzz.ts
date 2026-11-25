@@ -96,6 +96,10 @@ let chainLinkActivations = 0;
 let chainSessionsStarted = 0;
 let chainSessionsEnded = 0;
 let fieldSnapshots = 0;
+let chainSnapshotChecks = 0;
+let coreChainLinksChecked = 0;
+let projectedChainLinksChecked = 0;
+let chainSnapshotMismatches = 0;
 let uidMoveIdentityChecks = 0;
 let uidMoveIdentityMismatches = 0;
 let projectedCardsChecked = 0;
@@ -155,10 +159,11 @@ for (let i = 0; i < N; i++) {
   const projection = duel as unknown as {
     sync: () => void;
     session?: {
-      field: () => { players: Array<{ deck_size: number; lp?: number }> };
+      field: () => { players: Array<{ deck_size: number; lp?: number }>; chain?: unknown[] };
       cards: (controller: 0 | 1, location: number) => Array<Record<string, any> | undefined>;
     };
     players: Array<any>;
+    chain: Map<number, Card>;
     side: (player: number) => 0 | 1;
     knows: (side: 0 | 1) => boolean;
     cardCodes: WeakMap<Card, number>;
@@ -184,7 +189,22 @@ for (let i = 0; i < N; i++) {
     const session = projection.session;
     if (!session) return;
     fieldSnapshots++;
-    const authoritative = session.field().players;
+    const fieldState = session.field();
+    const authoritative = fieldState.players;
+    const coreChain = Array.isArray(fieldState.chain) ? fieldState.chain : undefined;
+    const projectedChainCount = projection.chain.size;
+    if (!coreChain) {
+      chainSnapshotMismatches++;
+      recordMismatch('chain.snapshot_missing', 'OcgChain[]', fieldState.chain);
+    } else {
+      chainSnapshotChecks++;
+      coreChainLinksChecked += coreChain.length;
+      projectedChainLinksChecked += projectedChainCount;
+      if (coreChain.length !== projectedChainCount) {
+        chainSnapshotMismatches++;
+        recordMismatch('chain.link_count', coreChain.length, projectedChainCount);
+      }
+    }
     for (const [uid, destination] of pendingMoveUids) {
       const projected = projection.lookup(destination);
       uidMoveIdentityChecks++;
@@ -442,6 +462,10 @@ const report = {
     duels_not_completed: duelMetrics.filter(duel => !duel.completed).length,
     rejected_responses_are_gate_failures: true,
     field_snapshots: fieldSnapshots,
+    chain_snapshot_checks: chainSnapshotChecks,
+    core_chain_links_checked: coreChainLinksChecked,
+    projected_chain_links_checked: projectedChainLinksChecked,
+    chain_snapshot_mismatches: chainSnapshotMismatches,
     uid_move_identity_checks: uidMoveIdentityChecks,
     uid_move_identity_mismatches: uidMoveIdentityMismatches,
     projected_cards_checked: projectedCardsChecked,
