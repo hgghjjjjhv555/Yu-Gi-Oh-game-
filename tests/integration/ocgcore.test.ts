@@ -111,6 +111,7 @@ async function runAxelVolcanicShellCostDecision(
     return {
       darkHoleActivated, cpuTurnStarted, shellWasOffered, shellActivations, shellWasInSummonChoicesBefore,
       lifePointsAfter: duel.players[1].lp,
+      shellInGraveyard: duel.players[1].gy.some(card => card.def.name === 'Volcanic Shell'),
       shellHandCountBefore, shellHandCountAfterSearch, shellHandCountAfter: duel.players[1].hand.length,
       deckCountBefore, deckCountAfterSearch, deckCountAfter: duel.players[1].deck.length,
       promptTrace, rejected,
