@@ -416,6 +416,18 @@ export class OcgDuel {
     for (const card of pile) this.ids.delete(card.uid);
     pile.splice(0, pile.length);
   }
+  /** Drop a Deck-top identity when the physical card is no longer publicly known. */
+  private clearDeckTopIdentity(card: Card, keepFaceUp = false) {
+    if (card.data.deckTopPublic !== true) return;
+    if (keepFaceUp && card.data.deckTopVisibility === 'faceup') return;
+    delete card.data.deckTopPublic;
+    delete card.data.deckTopVisibility;
+    delete card.data.deckTopPosition;
+    this.setDefinition(card, hidden);
+  }
+  private clearDeckTopIdentities(side: Side, keepFaceUp = false) {
+    for (const card of this.players[side].deck) this.clearDeckTopIdentity(card, keepFaceUp);
+  }
   private pile(side: Side, zone: Exclude<Zone, 'fzone'>): (Card | null)[] {
     const player = this.players[side];
     return zone === 'mzone' ? player.m : zone === 'szone' ? player.s : player[zone];
@@ -526,6 +538,7 @@ export class OcgDuel {
         if (message.drawn.length) this.log(t(message.drawn.length === 1 ? '{player} draws 1 card.' : '{player} draws {n} cards.', { player: this.name(side), n: message.drawn.length }));
         for (const draw of message.drawn) {
           const card = p.deck.pop() ?? this.card(side, 'deck');
+          this.clearDeckTopIdentity(card);
           Object.assign(card, { zone: 'hand', ctrl: side, slot: p.hand.length, faceUp: !!(draw.position & 5) });
           // DRAW changes identity/visibility too: keep Card.token aligned with the new CardDef,
           // and never reveal an opponent's private draw merely because the message contains its code.
@@ -549,6 +562,7 @@ export class OcgDuel {
           seen.add(key);
           const card = this.lookup(loc);
           if (!card) continue;
+          if (zoneOf(loc) === 'deck') this.clearDeckTopIdentity(card);
           this.cancelPendingSummon(card);
           this.clearTargetRelations(card);
           this.clearEquipRelations(card);
@@ -577,6 +591,7 @@ export class OcgDuel {
         const from = zoneOf(message.from);
         const to = zoneOf(message.to);
         const card = this.lookup(message.from) ?? this.card(this.side(message.to.controller), to ?? 'deck');
+        if ((from === 'deck' && to !== 'deck') || (from !== 'deck' && to === 'deck')) this.clearDeckTopIdentity(card);
         if (from === 'mzone' && to !== 'mzone') this.cancelPendingSummon(card);
         const battleDestroyed = this.destroyed.delete(card.uid);
         // materials leave the hand or field for the Graveyard, banishment or the deck
@@ -791,7 +806,12 @@ export class OcgDuel {
         } finally { cards.forEach(card => this.ids.delete(card.uid)); }
         break;
       }
-      case M.SHUFFLE_DECK: event = { t: 'shuffle', player: this.side(message.player) }; break;
+      case M.SHUFFLE_DECK: {
+        const side = this.side(message.player);
+        this.clearDeckTopIdentities(side);
+        event = { t: 'shuffle', player: side };
+        break;
+      }
       case M.SHUFFLE_HAND: {
         this.reorderPileByCodes(this.side(message.player), 'hand', message.cards);
         break;
@@ -824,11 +844,26 @@ export class OcgDuel {
         break;
       }
       case M.REVERSE_DECK:
-        // Deck order is not rendered and its entries are opaque placeholders; DRAW supplies each actual identity.
+        // Core reverses both physical Deck lists. Keep the opaque placeholders aligned with those new sequences,
+        // retaining only cards whose own face-up position makes their identity public independently of reversal.
+        for (const player of this.players) player.deck.reverse();
+        this.clearDeckTopIdentities(0, true);
+        this.clearDeckTopIdentities(1, true);
         break;
-      case M.DECK_TOP:
-        // The current UI displays only Deck count, not the face-up Deck-top identity. Do not reveal it accidentally.
+      case M.DECK_TOP: {
+        // count is an offset from the current top, not a Deck size. The announced physical placeholder
+        // becomes the visible top after the preceding Core MOVE/DRAW messages have been projected.
+        const side = this.side(message.player);
+        const deck = this.players[side].deck;
+        const index = deck.length - 1 - message.count;
+        const card = deck[index];
+        if (!card || !message.code) break;
+        card.data.deckTopPublic = true;
+        card.data.deckTopVisibility = message.position & 5 ? 'faceup' : 'reversed';
+        card.data.deckTopPosition = message.position;
+        this.setDefinition(card, this.definition(message.code), message.code);
         break;
+      }
       case M.RELOAD_FIELD:
         // This is a marker with no payload in ocgcore-wasm@0.1.6; run() calls sync() after the whole message batch.
         break;
