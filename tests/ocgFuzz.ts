@@ -99,8 +99,11 @@ let fieldSnapshots = 0;
 let chainSnapshotChecks = 0;
 let coreChainLinksChecked = 0;
 let projectedChainLinksChecked = 0;
+let projectedChainHistoryLinksChecked = 0;
 let chainSnapshotMismatches = 0;
+let chainSnapshotRawCountDifferences = 0;
 const chainSnapshotMismatchSamples: Record<string, unknown>[] = [];
+const chainSnapshotRawDifferenceSamples: Record<string, unknown>[] = [];
 const chainMessagesSinceSync: Record<string, unknown>[] = [];
 let uidMoveIdentityChecks = 0;
 let uidMoveIdentityMismatches = 0;
@@ -174,6 +177,8 @@ for (let i = 0; i < N; i++) {
     lookup: (location: { controller: number; location: number; sequence: number }) => Card | undefined;
   };
   const pendingMoveUids = new Map<number, { controller: number; location: number; sequence: number }>();
+  // Adapter retains solved links for chain-history UI until CHAIN_END; Core field.chain lists unresolved links.
+  const resolvedChainLinks = new Set<number>();
   const originalSync = projection.sync.bind(duel);
   const recordMismatch = (field: string, expected: unknown, actual: unknown) => {
     fieldStateMismatches++;
@@ -196,17 +201,20 @@ for (let i = 0; i < N; i++) {
     const fieldState = session.field();
     const authoritative = fieldState.players;
     const coreChain = Array.isArray(fieldState.chain) ? fieldState.chain : undefined;
-    const projectedChainCount = projection.chain.size;
+    const projectedHistoryCount = projection.chain.size;
+    const resolvedProjectedCount = [...resolvedChainLinks].filter(link => projection.chain.has(link)).length;
+    const projectedActiveCount = projectedHistoryCount - resolvedProjectedCount;
+    projectedChainHistoryLinksChecked += projectedHistoryCount;
     if (!coreChain) {
       chainSnapshotMismatches++;
       recordMismatch('chain.snapshot_missing', 'OcgChain[]', fieldState.chain);
     } else {
       chainSnapshotChecks++;
       coreChainLinksChecked += coreChain.length;
-      projectedChainLinksChecked += projectedChainCount;
-      if (coreChain.length !== projectedChainCount) {
-        chainSnapshotMismatches++;
-        if (chainSnapshotMismatchSamples.length < 100) {
+      projectedChainLinksChecked += projectedActiveCount;
+      if (coreChain.length !== projectedHistoryCount) {
+        chainSnapshotRawCountDifferences++;
+        if (chainSnapshotRawDifferenceSamples.length < 100) {
           const coreLinks = coreChain.map((link: any) => ({
             description: typeof link?.description === 'bigint' ? String(link.description) : link?.description,
             triggering_controller: link?.triggering_controller,
@@ -220,22 +228,39 @@ for (let i = 0; i < N; i++) {
             zone: card.zone,
             controller: card.ctrl,
             sequence: card.slot,
+            solved: resolvedChainLinks.has(link),
           }));
-          const solving = projection.solving ? {
-            uid: projection.solving.uid,
-            code: projection.cardCodes.get(projection.solving),
-            zone: projection.solving.zone,
-            controller: projection.solving.ctrl,
-            sequence: projection.solving.slot,
-          } : null;
+          chainSnapshotRawDifferenceSamples.push({
+            duel: i,
+            seed,
+            core_links_count: coreChain.length,
+            projected_history_links_count: projectedHistoryCount,
+            projected_active_links_count: projectedActiveCount,
+            resolved_link_ids: [...resolvedChainLinks].sort((a, b) => a - b),
+            core_links: coreLinks,
+            projected_links: projectedLinks,
+            solving: projection.solving ? {
+              uid: projection.solving.uid,
+              code: projection.cardCodes.get(projection.solving),
+              zone: projection.solving.zone,
+              controller: projection.solving.ctrl,
+              sequence: projection.solving.slot,
+            } : null,
+            messages_since_previous_sync: [...chainMessagesSinceSync],
+          });
+        }
+      }
+      if (coreChain.length !== projectedActiveCount) {
+        chainSnapshotMismatches++;
+        recordMismatch('chain.unresolved_link_count', coreChain.length, projectedActiveCount);
+        if (chainSnapshotMismatchSamples.length < 100) {
           chainSnapshotMismatchSamples.push({
             duel: i,
             seed,
             core_links_count: coreChain.length,
-            projected_links_count: projectedChainCount,
-            core_links: coreLinks,
-            projected_links: projectedLinks,
-            solving,
+            projected_active_links_count: projectedActiveCount,
+            projected_history_links_count: projectedHistoryCount,
+            resolved_link_ids: [...resolvedChainLinks].sort((a, b) => a - b),
             messages_since_previous_sync: [...chainMessagesSinceSync],
           });
         }
@@ -375,6 +400,9 @@ for (let i = 0; i < N; i++) {
     increment(updateMessageTypes, type);
     if (['CHAINING', 'CHAINED', 'CHAIN_SOLVING', 'CHAIN_SOLVED', 'CHAIN_END', 'CHAIN_NEGATED', 'CHAIN_DISABLED'].includes(type)) {
       const chainSize = typeof message.chain_size === 'number' ? message.chain_size : null;
+      if (type === 'CHAINING' && chainSize === 1) resolvedChainLinks.clear();
+      if (type === 'CHAIN_SOLVED' && chainSize !== null) resolvedChainLinks.add(chainSize);
+      if (type === 'CHAIN_END') resolvedChainLinks.clear();
       chainEvents++;
       metrics.chainEvents++;
       increment(chainEventCounts, type);
@@ -511,8 +539,10 @@ const report = {
     chain_snapshot_checks: chainSnapshotChecks,
     core_chain_links_checked: coreChainLinksChecked,
     projected_chain_links_checked: projectedChainLinksChecked,
+    projected_chain_history_links_checked: projectedChainHistoryLinksChecked,
+    chain_snapshot_raw_count_differences: chainSnapshotRawCountDifferences,
     chain_snapshot_mismatches: chainSnapshotMismatches,
-    chain_snapshot_mismatch_gate_enabled: false,
+    chain_snapshot_mismatch_gate_enabled: true,
     uid_move_identity_checks: uidMoveIdentityChecks,
     uid_move_identity_mismatches: uidMoveIdentityMismatches,
     projected_cards_checked: projectedCardsChecked,
@@ -562,6 +592,7 @@ const report = {
   field_mismatches_by_field: fieldMismatchesByField,
   field_mismatch_samples: fieldMismatchSamples,
   chain_snapshot_mismatch_samples: chainSnapshotMismatchSamples,
+  chain_snapshot_raw_count_difference_samples: chainSnapshotRawDifferenceSamples,
   duels: duelMetrics,
   failures,
   limitations: [
@@ -569,7 +600,7 @@ const report = {
     'Acceptance rate is submitted responses minus responses later reported rejected by OCGCore; it does not measure whether a legal choice was strategically good.',
     'Timing measures local answer-selection code in the CI runner, not Android device performance.',
     'UID continuity is asserted for unambiguous MOVE destinations in field, Graveyard and banished zones; opaque shuffle/reorder messages are excluded.',
-    'Core OcgFieldState.chain and Adapter duel.chain count differences are collected as diagnostics with chain-event context; their semantic relationship must be validated before enabling this comparison as a blocking gate.',
+    'Core OcgFieldState.chain is compared with Adapter chain links after excluding link IDs already marked CHAIN_SOLVED; the adapter retains solved links as chain history until CHAIN_END, so raw history-count differences are diagnostic only.',
   ],
 };
 const fs = await import('node:fs');
