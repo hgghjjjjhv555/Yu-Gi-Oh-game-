@@ -6871,6 +6871,7 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
   const triggerGroupPrompts: { player: number; forced: boolean; codes: number[] }[] = [];
   const emptyOptionalWindows: number[] = [];
   const selectionPrompts: { player: number; chosenCode: number; location: number }[] = [];
+  const placePrompts: { player: number; count: number; selected: string[] }[] = [];
   const rejected: string[] = [];
   let darkHoleActivated = false;
   let chainEnded = false;
@@ -6933,6 +6934,17 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
           triggerGroupPrompts.push({ player: prompt.player, forced: false, codes: [...codes] });
           response = { type: OcgResponseType.SELECT_CHAIN, index: 0 };
         }
+      } else if (prompt.type === OcgMessageType.SELECT_PLACE) {
+        assert.ok(mapped.selection, 'the original Peten Special Summon must map Core field zones to a place selection');
+        const indices = Array.from({ length: prompt.count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices),
+          'the first displayed field-zone choices must satisfy the real Core SELECT_PLACE count');
+        placePrompts.push({
+          player: prompt.player,
+          count: prompt.count,
+          selected: indices.map(index => mapped.selection!.labels[index]),
+        });
+        response = mapped.selection.response(indices);
       } else if (prompt.type === OcgMessageType.SELECT_CARD) {
         assert.ok(mapped.selection, 'the original search and Peten operations must map to legal card selections');
         const searchCanChooseTomato = prompt.selects.some(card => card.code === tomatoCode);
@@ -7008,6 +7020,11 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
 
     assert.deepEqual(selectionPrompts.map(item => item.player), [1, 0, 1, 1, 0, 0],
       'the six original operations must resolve in reverse link order across their controllers');
+    assert.deepEqual(placePrompts.map(item => item.player), [1, 0],
+      'both original Peten copies must resolve in reverse chain order and request a legal Core field place');
+    assert.ok(placePrompts.every(item => item.count === 1 && item.selected.length === 1),
+      'each Peten Special Summon must receive exactly one displayed valid field zone');
+
     assert.deepEqual(selectionPrompts.map(item => item.chosenCode),
       [petenCode, petenCode, tomatoCode, tomatoCode, tomatoCode, tomatoCode],
       'Peten summons must resolve first, followed by Witch/Sangan searches in reverse link order');
