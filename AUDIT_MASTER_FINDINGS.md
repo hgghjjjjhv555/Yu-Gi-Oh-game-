@@ -1,6 +1,6 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-**آخر تحديث:** 2026-11-26 — [CI #427 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193) على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`. أُضيف إثبات Runtime لـ`SELECT_COUNTER` باستخدام Armor Exe الأصلية ومصدرين Spell Counter، مع Unit/Integration وCore FIELD_DISABLED mask؛ P1-01/P1-02 الأوسع لا يزالان جزئيين.
+**آخر تحديث:** 2026-11-26 — [CI #427 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193) على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`. أُضيف إثبات Runtime لـ`SELECT_COUNTER` باستخدام Armor Exe الأصلية ومصدرين Spell Counter، مع Unit/Integration وCore قبول الرد دون RETRY؛ P1-01/P1-02 الأوسع لا يزالان جزئيين.
 
 **أحدث تحقق كامل:** CI #423 — جميع خطوات CI نجحت: Unit **841/841**، Self-check 60 مبارزة، Integration **114/114**، Fuzz 100/100 و70,486/70,486 Prompt response، CPU 100/100، Production Build، Chromium E2E، Manifest، Matrix وArtifact upload. Ground Collapse `SELECT_DISFIELD` نجح على OCGCore الحقيقي، مع FIELD_DISABLED mask مطابق ودون RETRY. Artifact [15090623620](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718/artifacts/15090623620) — 855,189 bytes.
 
