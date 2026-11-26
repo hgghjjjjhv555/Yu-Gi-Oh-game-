@@ -256,6 +256,7 @@ test('a negated Normal Summon emits SUMMONING but not the successful SUMMONED ma
   try {
     let chainEnded = false;
   let chainEndCount = 0;
+  let startingTomatoCounts: [number, number] | undefined;
     for (let guard = 0; guard < 80 && !chainEnded; guard++) {
       const next = session.advance();
       messages.push(...next.messages);
@@ -6910,6 +6911,10 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         assert.equal(prompt.player, 0, 'player 0 must receive the initial Main Phase action');
+        assert.equal(startingTomatoCounts, undefined, 'the Main Phase baseline must be captured exactly once');
+        startingTomatoCounts = [0, 1].map(player =>
+          session.cards(player as 0 | 1, OcgLocation.HAND).filter(card => card?.code === tomatoCode).length
+        ) as [number, number];
         assert.equal(darkHoleActivated, false, 'Dark Hole must be activated once only');
         const activate = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
           && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
@@ -7077,8 +7082,9 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
         'each controller must banish exactly its original Peten as the optional effect cost');
       assert.equal(field.filter(code => code === petenCode).length, 1,
         'each accepted Peten effect must Special Summon exactly one copy from its Deck');
-      assert.equal(hand.filter(code => code === tomatoCode).length, 2,
-        'Sangan and Witch must each resolve their original search by adding one Mystic Tomato');
+      assert.ok(startingTomatoCounts, 'the baseline hand counts must be captured before the first effect resolves');
+      assert.equal(hand.filter(code => code === tomatoCode).length, startingTomatoCounts[player] + 2,
+        'Sangan and Witch must add exactly two Mystic Tomatoes beyond the cards already in hand at Main Phase');
     }
     const grave0 = session.cards(0, OcgLocation.GRAVE).flatMap(card => card ? [card.code] : []);
     assert.ok(grave0.includes(darkHoleCode), 'the original Dark Hole activation card must finish in player 0 Graveyard');
