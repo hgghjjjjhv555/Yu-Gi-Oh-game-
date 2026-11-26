@@ -349,7 +349,7 @@ test('CHAIN_NEGATED is retained until CHAIN_SOLVED and emits exactly one final r
     'the counter-effect link remains the active resolving link when it negates an earlier link');
   assert.equal(emitted.filter(event => event.t === 'resolve').length, 0,
     'CHAIN_NEGATED is an early marker, not the negated link completion event');
-  assert.deepEqual([...(duel as any).negatedChainLinks], [1]);
+  assert.deepEqual(projectionChainFlags(duel, 'negatedChainLinks'), [1]);
 
   await projectionUpdate(duel, { type: OcgMessageType.CHAIN_SOLVED, chain_size: 2 });
   await projectionUpdate(duel, { type: OcgMessageType.CHAIN_SOLVING, chain_size: 1 });
@@ -360,7 +360,7 @@ test('CHAIN_NEGATED is retained until CHAIN_SOLVED and emits exactly one final r
     [second.uid, 2, false, false],
     [first.uid, 1, true, false],
   ]);
-  assert.deepEqual([...(duel as any).negatedChainLinks], [], 'the negation marker is consumed exactly once');
+  assert.deepEqual(projectionChainFlags(duel, 'negatedChainLinks'), [], 'the negation marker is consumed exactly once');
 });
 
 test('BE_CHAIN_TARGET is a marker and does not fabricate or alter target relations', async () => {
