@@ -6531,3 +6531,138 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
     session.close();
   }
 });
+
+test('Side Effects? announces the selected number through the original Lua script and live OCGCore', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const sideEffectsCode = 30922149;
+  const sideEffectsRow = bundle.cards.find(row => Number(row.id) === sideEffectsCode);
+  assert.ok(sideEffectsRow, 'the pinned OCGCore CDB must contain Side Effects? (30922149)');
+  const sideEffectsLua = bundle.scripts['c' + sideEffectsCode + '.lua'] ?? '';
+  assert.match(sideEffectsLua, /Duel\.AnnounceNumber\(p,1,2\)/,
+    'the exact pinned original Side Effects? script must announce 1 or 2 when the target Deck has two cards');
+  assert.match(sideEffectsLua, /Duel\.AnnounceNumber\(p,1,2,3\)/,
+    'the exact pinned original Side Effects? script must announce 1, 2 or 3 when the target Deck has more than two cards');
+
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyesId = blueEyes();
+  const blueEyesCode = codeFor(blueEyesId);
+  const debugCodeFor = (value: string) => value === String(sideEffectsCode) ? sideEffectsCode : codeFor(value);
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle,
+    [Array(20).fill(blueEyesCode), Array(20).fill(blueEyesCode)], [[], []], 8000,
+    [BigInt('20261126'), 89n, 97n, 101n], {
+      hand: [], monsters: [blueEyesId], traps: [String(sideEffectsCode)],
+      opponentMonsters: [blueEyesId], extra: [], codeFor: debugCodeFor,
+    });
+
+  const messages: any[] = [];
+  const rejected: string[] = [];
+  let activationPromptCount = 0;
+  let numberPromptCount = 0;
+  let numberResponse: any;
+  let numberMessageOffset = -1;
+  let chainEnded = false;
+
+  const nameForCode = (code: number) =>
+    bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+
+  try {
+    for (let guard = 0; guard < 240; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      if (next.retry) rejected.push('RETRY');
+      if (numberResponse && next.messages.some(message => message.type === OcgMessageType.CHAIN_END)) {
+        chainEnded = true;
+        break;
+      }
+      assert.equal(next.ended, false, 'the duel must remain active until Side Effects? resolves');
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the live Core must return its next player prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const wanted = prompt.player === 1 && prompt.to_bp
+          ? SelectIdleCMDAction.TO_BP : SelectIdleCMDAction.TO_EP;
+        const action = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+          && choice.response.action === wanted);
+        assert.ok(action, 'the turn player must be able to advance to Battle Phase or End Phase');
+        response = action.response;
+      } else if (prompt.type === OcgMessageType.SELECT_BATTLECMD) {
+        const attack = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_BATTLECMD
+          && choice.response.index !== null);
+        if (prompt.player === 1 && attack) {
+          response = attack.response;
+        } else {
+          const endPhase = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_BATTLECMD
+            && choice.response.index === null);
+          assert.ok(endPhase, 'the battle player must be able to leave Battle Phase when no attack is available');
+          response = endPhase.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const trapIndex = prompt.selects.findIndex(selection => selection.code === sideEffectsCode
+          && selection.controller === 0 && selection.location === OcgLocation.SZONE);
+        if (trapIndex >= 0) {
+          assert.equal(prompt.player, 0, 'the set Side Effects? trap must be offered to its controller');
+          assert.equal(activationPromptCount, 0, 'the original trap must be offered once');
+          activationPromptCount++;
+          response = { type: OcgResponseType.SELECT_CHAIN, index: trapIndex };
+        } else {
+          assert.equal(prompt.forced, false, 'the test may pass only optional chain windows unrelated to Side Effects?');
+          response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+        }
+      } else if (prompt.type === OcgMessageType.ANNOUNCE_NUMBER) {
+        numberPromptCount++;
+        numberMessageOffset = messages.length;
+        assert.equal(prompt.player, 1, 'Side Effects? must ask the opponent whose Deck is being drawn from');
+        assert.deepEqual(prompt.options, [1n, 2n, 3n],
+          'the real Core must offer the original script choices as 64-bit values');
+        const three = mapped.choices.find(choice => choice.label === '3');
+        assert.ok(three, 'the Adapter choice list must display the declared value 3');
+        assert.deepEqual(three.response, { type: OcgResponseType.ANNOUNCE_NUMBER, value: 2 },
+          'the Adapter must send option index 2, not the declared numeric value 3');
+        numberResponse = three.response;
+        response = three.response;
+      } else if (mapped.selection) {
+        const count = Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'the test response must satisfy the live Core selection bounds');
+        response = mapped.selection.response(indices);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Yes')
+          ?? mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices[0];
+        assert.ok(fallback, 'the prompt must have a supported response: ' + OcgMessageType[prompt.type]);
+        response = fallback.response;
+      }
+      session.respond(response);
+    }
+
+    assert.ok(chainEnded, 'the original Side Effects? chain must resolve and reach CHAIN_END');
+    assert.equal(activationPromptCount, 1, 'the original Side Effects? trap must be selected exactly once');
+    assert.equal(numberPromptCount, 1, 'the original Lua script must produce exactly one live ANNOUNCE_NUMBER prompt');
+    assert.deepEqual(rejected, [], 'the live Core must accept the index response without RETRY');
+
+    const resolvedMessages = messages.slice(numberMessageOffset);
+    const numberHints = resolvedMessages.filter(message => message.type === OcgMessageType.HINT
+      && message.hint_type === OcgHintType.NUMBER);
+    assert.deepEqual(numberHints.map(message => ({ player: message.player, value: message.hint })), [
+      { player: 1, value: 3n },
+    ], 'Core must echo HINT_NUMBER with the selected numeric value rather than the response index');
+
+    const effectDraws = resolvedMessages.filter(message => message.type === OcgMessageType.DRAW && message.player === 1);
+    assert.equal(effectDraws.length, 1, 'the original effect must issue one draw operation to the opponent');
+    assert.equal(effectDraws[0].drawn.length, 3, 'announcing 3 must make the opponent draw exactly three cards');
+    assert.ok(effectDraws[0].drawn.every((card: { code: number }) => card.code === blueEyesCode),
+      'the actual drawn cards must come from the opponent Deck seeded for this Core duel');
+
+    const field = session.field();
+    assert.equal(field.players[0].lp, 14000,
+      'the trap controller must recover 6000 LP for the three cards drawn by the opponent');
+    assert.equal(field.players[1].lp, 8000,
+      'the equal-ATK test monsters must avoid adding battle damage before the chain is inspected');
+  } finally {
+    session.close();
+  }
+});
+
