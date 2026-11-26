@@ -149,6 +149,31 @@ test('SELECT_PLACE rejects unknown and repeated zone indexes', () => {
   assert.equal(prompt.selection?.valid([0, 0]), false);
 });
 
+test('SELECT_DISFIELD respects the field mask and returns the exact two-controller zone tuples', () => {
+  const message = {
+    type: OcgMessageType.SELECT_DISFIELD,
+    player: 0,
+    count: 2,
+    // Ground Collapse cannot choose occupied zones or the unsupported Extra Monster Zones.
+    field_mask: (0xe0e0e0e0 | (1 << 1) | (1 << (16 + 3))) >>> 0,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.ok(prompt.selection);
+  assert.equal(prompt.selection.labels.length, 18);
+  assert.equal(prompt.selection.valid([0, 9]), true);
+  assert.equal(prompt.selection.valid([0]), false, 'both requested Monster Card Zones are required');
+  assert.equal(prompt.selection.valid([0, 0]), false, 'the same physical field zone cannot be selected twice');
+  assert.equal(prompt.selection.valid([0, prompt.selection.labels.length]), false,
+    'unknown field-zone indexes must not be accepted');
+  assert.deepEqual(prompt.selection.response([0, 9]), {
+    type: OcgResponseType.SELECT_DISFIELD,
+    places: [
+      { player: 0, location: 4, sequence: 0 },
+      { player: 1, location: 4, sequence: 0 },
+    ],
+  });
+});
+
 test('SELECT_SUM rejects repeated and out-of-range material indexes', () => {
   const message = {
     type: OcgMessageType.SELECT_SUM,
