@@ -7028,18 +7028,18 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
       'the original card scripts must form the expected seven links in activation order');
     assert.deepEqual(chaining.map(message => message.triggering_controller), [0, 0, 0, 1, 1, 0, 1],
       'Core link ownership must follow the two controllers and SEGOC groups');
-    assert.deepEqual(chaining.map(message => message.chain_size), [1, 2, 3, 4, 5, 6, 7],
-      'CHAINING must publish monotonically increasing link numbers');
+    assert.deepEqual(chaining.map(message => message.chain_size), [1, 1, 2, 3, 4, 5, 6],
+      'the Dark Hole activation ends its chain before a new six-link trigger chain begins');
 
     const chained = messages.filter(message => message.type === OcgMessageType.CHAINED);
-    assert.deepEqual(chained.map(message => message.chain_size), [1, 2, 3, 4, 5, 6, 7],
-      'CHAINED must follow each of the seven accepted activations in link order');
+    assert.deepEqual(chained.map(message => message.chain_size), [1, 1, 2, 3, 4, 5, 6],
+      'CHAINED must reflect one Dark Hole activation chain and the later six-link trigger chain');
     const solving = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVING);
     const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
-    assert.deepEqual(solving.map(message => message.chain_size), [7, 6, 5, 4, 3, 2, 1],
-      'the seven original links must begin resolving in reverse activation order');
-    assert.deepEqual(solved.map(message => message.chain_size), [7, 6, 5, 4, 3, 2, 1],
-      'CHAIN_SOLVED must report the same reverse link order');
+    assert.deepEqual(solving.map(message => message.chain_size), [1, 6, 5, 4, 3, 2, 1],
+      'the Dark Hole link resolves first, then the six-link trigger chain resolves in reverse order');
+    assert.deepEqual(solved.map(message => message.chain_size), [1, 6, 5, 4, 3, 2, 1],
+      'CHAIN_SOLVED must report the first chain link then the reverse order of the trigger chain');
     assert.ok(chainEndCount >= 1, 'the original Dark Hole and its trigger chain must reach CHAIN_END');
 
     assert.deepEqual(positionPrompts.map(item => item.player), [1, 0],
