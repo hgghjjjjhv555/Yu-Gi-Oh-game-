@@ -882,13 +882,21 @@ test('Destiny Mirage checking cards milled from the Deck does not stop the duel'
   assert.ok(log.some(line => line.includes('Pot of Greed')), log.join('\n'));
 });
 
-test('CPU answers a deck-top sort (Big Eye) without OCGCore rejecting it', { timeout: 10000 }, async () => {
+test('Big Eye reaches the live SORT_CARD prompt and its byte-safe response is accepted by OCGCore', { timeout: 10000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const bigEyeId = id('Big Eye');
+  const bundle = readBundle();
+  const bigEyeCode = cardCatalog(bundle).codeFor(bigEyeId);
+  assert.equal(bigEyeCode, 16768387, 'Big Eye must resolve to its original passcode');
+  assert.match(bundle.scripts['c' + bigEyeCode + '.lua'] ?? '', /Duel\\.SortDecktop\\(tp,tp,ct\\)/,
+    'the pinned original Big Eye Flip script must call Duel.SortDecktop');
+
   const core = await createCore({ sync: true });
-  const deck = { main: Array(20).fill(id('Big Eye')), extra: [] };
+  const deck = { main: Array(20).fill(bigEyeId), extra: [] };
   const rejected: string[] = [];
   const played: string[] = [];
+  const trace: any[] = [];
   const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       const book = prompt.actions.find(action => action.a === 'act' && !played.includes(action.card.def.name)
@@ -901,12 +909,38 @@ test('CPU answers a deck-top sort (Big Eye) without OCGCore rejecting it', { tim
     if (prompt.t === 'chain') return null;
     return SURRENDER;
   }, () => {}, 8000, 0, 0);
+  // Capture the exact parsed Core prompt and the high-level response before the wrapper serializes it.
+  (duel as any).trace = (record: any) => { trace.push(record); };
   duel.onRejected = info => { if (info.prompt.startsWith('SORT')) rejected.push(info.prompt); };
-  await duel.run(core, readBundle(), {
-    hand: [id('Book of Moon'), id('Book of Taiyou')], monsters: [], opponentMonsters: [id('Big Eye')], traps: [], extra: [],
-  }, 0, { seed: ['20261121', '0', '0', '0'], exchange: async (_message, _local, answer) => answer() });
-  assert.deepEqual(played, ['Book of Moon', 'Book of Taiyou']);
-  assert.deepEqual(rejected, []);
+  try {
+    await duel.run(core, bundle, {
+      hand: [id('Book of Moon'), id('Book of Taiyou')], monsters: [], opponentMonsters: [bigEyeId], traps: [], extra: [],
+    }, 0, { seed: ['20261121', '0', '0', '0'], exchange: async (_message, _local, answer) => answer() });
+
+    assert.deepEqual(played, ['Book of Moon', 'Book of Taiyou']);
+    const sortPrompts = trace.filter(record => record.event === 'prompt'
+      && record.prompt?.type === OcgMessageType.SORT_CARD);
+    assert.equal(sortPrompts.length, 1, 'Big Eye must cause exactly one live SORT_CARD prompt');
+    const sortPrompt = sortPrompts[0].prompt;
+    assert.equal(sortPrompt.player, 1, 'the Flip Effect controller must choose the order');
+    assert.equal(sortPrompt.cards.length, 5, 'Big Eye must offer the five cards at the top of its controller deck');
+    assert.ok(sortPrompt.cards.every((card: any) => card.code === bigEyeCode
+      && card.controller === 1 && card.location === OcgLocation.DECK),
+    'the original script must offer the expected five Big Eye deck records');
+
+    const sortResponses = trace.filter(record => record.event === 'response'
+      && record.prompt?.type === OcgMessageType.SORT_CARD);
+    assert.equal(sortResponses.length, 1, 'the live SORT_CARD prompt must receive exactly one response');
+    const response = sortResponses[0].response;
+    assert.equal(response.type, OcgResponseType.SELECT_PLACE,
+      'the byte-safe workaround must serialize SORT_CARD order bytes through the SELECT_PLACE response writer');
+    assert.equal(response.places.length, 2,
+      'five order bytes must be grouped into two three-byte SELECT_PLACE tuples');
+    const encodedOrder = response.places.flatMap((place: any) => [place.player, place.location, place.sequence]);
+    assert.deepEqual(encodedOrder, [0, 1, 2, 3, 4, 0],
+      'the first five wire bytes must encode the complete legal order; only the final padding byte is ignored by Core');
+    assert.deepEqual(rejected, [], 'OCGCore must accept the original Big Eye SORT_CARD response without RETRY');
+  } finally { duel.stop(); }
 });
 
 
