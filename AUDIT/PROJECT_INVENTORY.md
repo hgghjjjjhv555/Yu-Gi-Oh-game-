@@ -1207,3 +1207,27 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - ابدأ بتحليل `session` كـprojection fixture مميز عن OCGCore session الحقيقية، واستمد التواقيع من `ReturnType<typeof openDuel>` وواجهات المشروع الفعلية.
 - بعد ذلك عالج Map/Set/WeakMap عبر helpers تتحقق من نوع البنية قبل استخدامها، ثم callbacks مثل `emit` و`ask` بعقود typed صريحة.
 - أعد تشغيل الاختبارات وCI على كل دفعة؛ لا تعتبر projection fixture الجزئي دليلاً على تكامل OCGCore حقيقي.
+
+
+## 56. ProjectionSessionFixture typed + CI #502 — نجاح كامل (2026-11-26)
+
+### التنفيذ
+- Commit المختبر: `681c0e3a8cc8d872f42d3fabacba981e521467f7`.
+- أضيف `ProjectionSessionFixture` في `tests/helpers/ocgcoreProjectionAccess.ts`، مع أنواع مستمدة من `ReturnType<typeof openDuel>` لقراءة session/cards، وواجهة projection field محدودة وواضحة.
+- أضيفت runtime guards للتحقق من شكل field snapshot: لاعبان بالضبط، و`deck_size` عدد آمن غير سالب؛ والتحقق من أن cards query يعيد Array بعناصر object أو slots فارغة null/undefined.
+- `projectionSession(duel)` يتحقق من session الداخلية و`rows instanceof Map` ووجود `moveReason` function، ثم يعزل الوصول عبر facade typed. ويُتحقق من نتائج field/cards عند كل قراءة.
+- استُبدلت 20 استعمالاً من `(duel as any).session as any` في `tests/engine/ocgcoreProjection.test.ts` بالـfacade typed.
+- أضيف اختبار سلبي يرفض field snapshot مشوهاً ونتيجة cards ليست Array.
+- إعادة العد على HEAD بعد التغيير: بقيت 52 مطابقة نصية لـ`as any` في `tests/engine/ocgcoreProjection.test.ts`، وصفر في helper الجديد. هذا عدّ نصي، وليس بالضرورة 52 موضعاً مستقلاً أو 52 عيباً. لا ندّعي إزالة جميع casts.
+- لم تتغير ملفات production أو قواعد اللعبة أو سلوك البطاقات أو ترتيب OCGCore، ولم تُحذف اختبارات أو assertions.
+
+### CI #502 — تحقق مباشر
+- Run ID: `45892200858`; [سجل التشغيل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45892200858).
+- الحالة: `completed / success`، وcommit المختبر يطابق `681c0e3a8cc8d872f42d3fabacba981e521467f7`.
+- اكتملت جميع الخطوات الـ16 بنجاح: setup، checkout، Node 24، locked dependencies، pinned OCGCore data، Unit tests، project self-check، OCGCore/duel integration، seeded prompt-response fuzz، CPU benchmark، production build، Playwright/Chromium، Phaser Deck-top browser regression، card/script/image/Arabic manifest، OCGCore message/prompt matrix، artifact upload.
+- يثبت هذا اجتياز بوابات workflow على هذا commit، ولا يثبت Android فعلياً أو WebRTC/TURN أو Nostr end-to-end أو Discord OAuth أو Cloudflare Preview/Production أو النشر الخارجي.
+
+### الخطوة الهندسية التالية
+- تابع إزالة الـ52 cast المتبقية بتصنيف كل فئة قبل تعديلها؛ لا تستخدم استبدالاً آلياً أو `unknown as X` بلا تحقق.
+- المرشح التالي هو `cardCodes` و`ids` وخرائط/مجموعات projection، مع guards تتحقق من Map/Set/WeakMap وشكل عناصرها قبل استعمالها.
+- أبقِ fixture projection منفصلاً بوضوح عن OCGCore session الحقيقية، وأعد تشغيل الاختبارات وCI الكامل بعد الدفعة التالية.
