@@ -6788,9 +6788,9 @@ test('The Puppet Magic of Dark Ruler selects an exact Level sum through original
     assert.equal(sumPromptCount, 1, 'the original Group.SelectWithSumEqual call must produce one live SELECT_SUM prompt');
     assert.deepEqual(rejected, [], 'the live Core must accept the exact-sum response without RETRY');
 
-    const field = session.cards(0, OcgLocation.MZONE).map(card => card.code);
-    const grave = session.cards(0, OcgLocation.GRAVE).map(card => card.code);
-    const removed = session.cards(0, OcgLocation.REMOVED).map(card => card.code);
+    const field = session.cards(0, OcgLocation.MZONE).flatMap(card => card ? [card.code] : []);
+    const grave = session.cards(0, OcgLocation.GRAVE).flatMap(card => card ? [card.code] : []);
+    const removed = session.cards(0, OcgLocation.REMOVED).flatMap(card => card ? [card.code] : []);
     assert.ok(field.includes(summonedSkullCode),
       'the original effect must Special Summon the selected Summoned Skull from the Graveyard');
     assert.equal(field.filter(code => code === giantSoldierCode).length, 2,
