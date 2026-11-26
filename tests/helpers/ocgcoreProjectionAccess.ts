@@ -1,5 +1,5 @@
 import type { OcgLocPos, OcgMessage } from 'ocgcore-wasm';
-import type { Card } from '../../src/engine/duel';
+import type { Card, UIEvent } from '../../src/engine/duel';
 import type { CardDef, Side, Zone } from '../../src/engine/types';
 import type { OcgDuel } from '../../src/ocgcore/duel';
 import type { openDuel } from '../../src/ocgcore/session';
@@ -180,4 +180,12 @@ export function projectionCardCount(duel: OcgDuel): number {
     }
   }
   return candidate.size;
+}
+
+/** Install a typed event sink on a projection-only duel fixture. */
+export function projectionSetEmitter(duel: OcgDuel, emitter: (event: UIEvent) => Promise<void> | void): void {
+  if (typeof emitter !== 'function') throw new TypeError('Projection event sink must be callable');
+  if (!Reflect.set(duel, 'emit', emitter) || Reflect.get(duel, 'emit') !== emitter) {
+    throw new TypeError('Projection event sink could not be installed');
+  }
 }
