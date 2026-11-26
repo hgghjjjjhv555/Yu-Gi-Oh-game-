@@ -6732,7 +6732,7 @@ test('Tokusano Shinkyojin selects exactly Level 10 material through original Lua
         assert.equal(mapped.selection.valid([raIndex]), true, 'one Level 10 card must satisfy the requested sum');
         assert.equal(mapped.selection.valid([raIndex, blueEyesIndex]), false,
           'the Adapter must reject a selection whose combined Levels exceed 10');
-        const response = mapped.selection.response([raIndex]);
+        response = mapped.selection.response([raIndex]);
         assert.deepEqual(response, { type: OcgResponseType.SELECT_SUM, indicies: [raIndex] },
           'the Adapter must return the exact SELECT_SUM response with the selected prompt index');
         chosenIndex = raIndex;
