@@ -65,6 +65,8 @@ test('coverage evidence accepts supported shapes without coercing malformed valu
 });
 
 test('OCGCore fuzz card counts retain only non-negative safe integer counts', () => {
-  assert.deepEqual(fuzzCardCounts({ observed_card_counts: { '123': 4, '456': -1, '789': 1.5, bad: '2' } }), { '123': 4 });
+  assert.deepEqual(fuzzCardCounts({ observed_card_counts: { '123': 4 } }), { '123': 4 });
+  assert.throws(() => fuzzCardCounts({ observed_card_counts: { '456': -1 } }), /non-negative safe integers/);
+  assert.throws(() => fuzzCardCounts({ observed_card_counts: ['bad'] }), /must be an object/);
   assert.deepEqual(fuzzCardCounts(null), {});
 });
