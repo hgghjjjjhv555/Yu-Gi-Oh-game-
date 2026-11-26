@@ -68,6 +68,25 @@ test('projection collection access rejects malformed UID indexes and card-code i
   assert.throws(() => projectionSetCardCode(duel, card, 900001), /not a WeakMap/);
 });
 
+test('projection chain access rejects malformed maps, flags, solving cards and ask callbacks', () => {
+  const duel = adapter();
+  const card = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 1920));
+
+  Reflect.set(duel, 'chain', new Map([[0, card]]));
+  assert.throws(() => projectionSetChainLink(duel, 1, card), /invalid link\/card entry/);
+
+  Reflect.set(duel, 'chain', new Map<number, Card>());
+  assert.throws(() => projectionSetChainLink(duel, 0, card), /positive safe integer/);
+
+  Reflect.set(duel, 'disabledChainLinks', new Set([-1]));
+  assert.throws(() => projectionSetChainFlag(duel, 'disabledChainLinks', 1, true), /positive safe integer/);
+  assert.throws(() => projectionChainFlags(duel, 'disabledChainLinks'), /positive safe integer/);
+
+  Reflect.set(duel, 'solving', { uid: 0 });
+  assert.throws(() => projectionSolvingCard(duel), /valid projected card/);
+  assert.throws(() => Reflect.apply(projectionSetAsk, undefined, [duel, null]), /must be callable/);
+});
+
 test('OCG database token type is preserved in both CardDef and Card projection', () => {
   const duel = adapter();
   const def = projectionDefinition(duel, 1920);
@@ -1121,8 +1140,9 @@ test('REMOVE_CARDS removes multiple pile entries in descending sequence order an
   assert.equal(first.targetedCards, undefined, 'incoming target relations to removed cards are cleared');
   assert.equal(third.equipTo, undefined, 'equip relations to removed cards are cleared');
   assert.deepEqual(duel.chainTargets, []);
-  assert.equal(emitted.at(-1).t, 'chainTargets');
-  assert.deepEqual(emitted.at(-1).cards, []);
+  const clearEvent = emitted.at(-1);
+  assert.ok(clearEvent && clearEvent.t === 'chainTargets');
+  assert.deepEqual(clearEvent.cards, []);
 });
 
 
