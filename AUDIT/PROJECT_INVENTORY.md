@@ -975,3 +975,97 @@ Fuzz سجل 9 جلسات Chain لم يصلها `CHAIN_END` قبل انتهاء �
 - 653 passcodes observed؛ لا تعني 653 بطاقة جرى اختبار جميع تأثيراتها.
 - لا يوجد في هذه البيانات ما يثبت Android أو WebRTC أو OAuth أو Cloudflare Production.
 - لا تغييرات كود نتيجة هذه المراجعة؛ المطلوب أولاً تثبيت دلالات الرسائل غير المصنفة ومراجعة trace الموجه.
+
+
+## 45. تصحيح قراءة OCGCore Message Matrix من Artifact #482/#483
+
+أُعيدت مطابقة أسماء الـ17 رسالة التي صنفها static scanner مع ملف التكامل الجديد ذي 7,093 سطراً، ومع JSON الفعلي وFuzz traces. يجب تصحيح الاستنتاج السابق: `DAMAGE_STEP_START` له اختبارات فعلية في الملف، لكن scanner لم يكتشفها لأن بعض الاختبارات تبحث عن النص `message:DAMAGE_STEP_START` في timeline بدلاً من مرجع enum مباشر.
+
+| الرسالة | test reference في JSON | دليل الاختبار الفعلي |
+|---|---|---|
+| AI_NAME | نعم | اختبار AI_NAME/SHOW_HINT؛ يتحقق من نص Lua وترتيب الرسائل |
+| CARD_SELECTED | نعم | اختباران: Duel.HintSelection وAttack Processor؛ location-only مع عدم كشف code |
+| CHAINED | نعم | timeline ordering في عدة اختبارات chain |
+| CREATE_RELATION | لا | لا يوجد اختبار صريح وجدناه |
+| CUSTOM_MSG | لا | لا يوجد اختبار صريح وجدناه |
+| DAMAGE_STEP_START | لا (false negative) | اختبارات Honest وRush Recklessly وShrink تتحقق من marker ثم نافذة Quick Effect |
+| HAND_RES | نعم | اختبار Transmission Gear/Rock-Paper-Scissors يختبر النتيجة واللاعبين |
+| MATCH_KILL | نعم | اختبار مباشر، لكنه يستبدل Lua لبطاقة Blue-Eyes بfixture يضيف EFFECT_MATCH_KILL |
+| PLAYER_HINT | نعم | اختبار ADD/REMOVE واللاعبين والوصف 64-bit؛ Lua fixture |
+| RANDOM_SELECTED | نعم | اختبار Group.RandomSelect والخصوصية؛ Lua fixture |
+| REFRESH_DECK | لا | لا يوجد اختبار صريح وجدناه |
+| RELEASE_RELATION | لا | لا يوجد اختبار صريح وجدناه |
+| REQUEST_DECK | لا | لا يوجد اختبار صريح وجدناه |
+| SHOW_HINT | نعم | اختبار AI_NAME/SHOW_HINT؛ يتحقق من payload ولا يطلب UI event |
+| START | لا | لا يوجد اختبار صريح وجدناه |
+| TAG_SWAP | لا | لا يوجد اختبار صريح وجدناه |
+| WAITING | لا | لا يوجد اختبار لرسالة enum؛ `OcgProcessResult.WAITING` مستخدم في session كحالة process مستقلة |
+
+### ما الذي يعنيه هذا؟
+
+- **9 من 17** لها اختبار/مرجع اختبار فعلي بعد إضافة DAMAGE_STEP_START الذي أغفله scanner.
+- Fuzz #483 شاهد خمساً منها على runtime stream: CARD_SELECTED (28)، CHAINED (2,318)، DAMAGE_STEP_START (884)، PLAYER_HINT (41)، RANDOM_SELECTED (15).
+- AI_NAME وSHOW_HINT وHAND_RES وMATCH_KILL مغطاة باختبارات Integration موجّهة، لكنها لم تظهر في عينة Fuzz العشوائية ذات 100 مباراة.
+- اختبار AI_NAME/SHOW_HINT يثبت عمداً أن Adapter لا يصطنع UI events غير مدعومة لهذه الرسائل. هذا دليل على سلوك ignore المقصود في هذه الحالة، لا نقصاً مثبتاً.
+- `CREATE_RELATION` و`RELEASE_RELATION` تبقيان أهم فجوتين غير مصنفتين بسبب عدم وجود اختبار صريح في العينة؛ يجب مقارنة semantics مع EQUIP/CARD_TARGET/BECOME_TARGET والـfield query، دون افتراض أن handler منفصل مطلوب.
+- `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START`, `TAG_SWAP` لا تظهر في اختبار الملف ولا في fuzz الحالي؛ يلزم تحديد هل هي غير مستخدمة في وضع المبارزة الحالي أم مطلوبة في أوضاع/ميزات أخرى.
+- Matrix الحالي لا ينبغي استخدامه كبوابة "17 missing handlers". يجب إعادة تصميمه لتمييز: handled، intentionally ignored مع rationale، process status وليس message، test-only observed، unobserved، وunknown. كما يجب اكتشاف test references النصية لا enum-only.
+- لا تغييرات على adapter أو ترتيب Core في هذه المرحلة.
+
+## 46. تدقيق حجم اختبارات OCGCore الجديدة وسلامة الأنواع في PR #2
+
+GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` ملف جديد بالكامل في PR #2: **7,093 إضافة، صفر حذف**؛ لم يرجع GitHub patch لهذا الملف بسبب حجمه، لذلك فُحص محتواه مباشرة من branch.
+
+- يحتوي الملف **46 اختباراً**.
+- **24 اختباراً** تنفذ assignment مباشر إلى `bundle.scripts[...]` لاستبدال Lua بfixture مخصص. هذه اختبارات OCGCore/WASM/CDB حقيقية مع Lua fixture، وليست إثباتاً لسكربت البطاقة الأصلية.
+- **22 اختباراً** لا تنفذ assignment مباشراً لسكربت داخل Bundle. بعض هذه الحالات تثبت صراحة وجود السكربت الأصلي ومحتواه (مثل Convulsion of Nature وWall of Revealing Light وThe Puppet Magic of Dark Ruler)، لكن عدم وجود assignment وحده لا يكفي لتسمية كل حالة "original Lua" دون فحص CDB/Bundle.
+- توجد أمثلة جيدة على التحقق من privacy: CARD_SELECTED وRANDOM_SELECTED يقدمان مواقع opaque دون passcode للبطاقات المغلقة.
+- يوجد اختبار خاص يثبت ترتيب الرسائل للـCHAINED/CARD_SELECTED/RANDOM_SELECTED/PLAYER_HINT أثناء حل link، دون RETRY.
+- اختبارات SEGOC تشمل عدة مجموعات Trigger، كلا turn-player seats، وسلاسل حتى تسعة links. هذه تغطية عميقة للسيناريوهات المحددة، لا إثبات شامل لكل تأثيرات اللعبة.
+
+### عدّاد `any` الجديد في تغييرات PR #2
+
+تم فحص كل patches التي أعادها GitHub (73 ملفاً) مع فحص محتوى الملف الكبير الذي لم يرجع له patch:
+
+- `tests/integration/ocgcore-runtime-gaps.test.ts`: **215 token occurrences** لكلمة `any` في 211 سطراً، منها 172 type annotations بصيغة `: any` و42 cast بصيغة `as any` (وبعض الأسطر تحتوي أكثر من occurrence).
+- بقية patches: **86 token occurrences** في 76 سطراً عبر:
+  - `scripts/cardManifest.ts`: 2 (داخل أداة إنشاء Manifest).
+  - `tests/engine/ocgcoreProjection.test.ts`: 59.
+  - `tests/integration/deck-top-lifecycle.test.ts`: 12.
+  - `tests/integration/ocgcore.test.ts`: 9.
+  - `tests/ocgFuzz.ts`: 4.
+- المجموع المرصود في إضافات PR: **301 occurrence** لكلمة `any`. لا يشمل هذا استخدامات تاريخية لم تتغير في PR، مثل `data?: any` في ملف engine إن بقيت خارج diff.
+- لم يظهر في إضافات diff المفحوصة `@ts-ignore` أو `@ts-nocheck` أو `eslint-disable`.
+- لا توجد إضافات `any` جديدة في ملفات gameplay runtime تحت `src/ocgcore` في patches التي فُحصت؛ لكن وجودها في أدوات التدقيق والاختبارات يخالف شرط المستخدم ويضعف ضمانات الاختبارات.
+- الأولوية: تعريف أنواع صريحة لـOcgMessage/OcgResponse/OcgCardLoc/Network seed، وtyped test harness seam للوصول إلى private update/sync/trace، وtype guards للـJSON. لا تستبدلها بـ`unknown as X` بلا تحقق ولا تقلل assertions.
+- `readBundle()` في ملف الاختبارات يعيد `JSON.parse(...)` مباشرة على أنه Bundle دون schema validation؛ هذه مخاطرة إضافية حتى لو لم تكتب كلمة any.
+- لم يتم تعديل أي كود لإزالة `any` في هذه المرحلة.
+
+## 47. تدقيق Browser E2E وCard Manifest scripts
+
+### 47.1 Browser E2E
+
+- `scripts/test-browser-e2e.mjs` يشغّل Vite فعلياً على loopback والمنفذ 4179، يفتح Chromium عبر Playwright 1.65.1، يدخل Setup ثم DuelScene، ثم يوقف OcgDuel ويزرع Deck-top projection markers يدوياً لاختبار عرض البطاقات والخصوصية وTexture lifecycle.
+- 12 assertions في Browser regression نجحت في CI #483، مع `pageErrors=[]`.
+- هذا **Browser/Phaser visual regression حقيقي للتطبيق**، لكنه لا يولد كل رسائل Deck-top من Core خلال هذا الاختبار؛ script يصرح بهذا الحد، وتبقى رسائل Core وتتابعها مغطاة في Integration منفصل.
+- Playwright يثبت مؤقتاً في CI باستخدام `npm install --no-save --package-lock=false playwright@1.65.1`، ولا يضاف إلى package.json/package-lock؛ هذا يقلل تغييرات dependency لكنه يعني أن browser test المحلي يحتاج تثبيت Playwright منفصلاً.
+- يستخدم المنفذ 4179 مع `--strictPort`، وينهي Vite بـSIGTERM في finally. لا يوجد انتظار صريح لتأكيد خروج child process بعد SIGTERM؛ تحسين تنظيف العملية/التعامل مع المنفذ المشغول منخفض الأولوية.
+
+### 47.2 Card manifest
+
+- `classifyLuaCoverage` يميز exact CDB/script match عن name-only candidate غير الموثق، ويصنف Normal Monster وToken كحالات لا تتطلب Lua effect script. هذا فصل سليم يمنع تضخيم تغطية السكربتات.
+- `readJson` يعيد `any | undefined` ويلتقط كل أخطاء القراءة/JSON ثم يتجاهلها؛ الملف المفقود والملف التالف قد يتحولان إلى `undefined` دون إظهار السبب.
+- `readDuelBundle` يتحقق من وجود arrays/objects الأساسية ثم يستخدم cast إلى `{ cards: Row[]; scripts: Record<string,string> }` دون التحقق من كل صف/قيمة.
+- `readArabicCards` يقرأ `parsed.cards` دون type guard يثبت قيم السجل.
+- هذه ليست مشكلة مثبتة في manifest #483، لكنها مخاطرة robustness/type-safety يجب علاجها مع إزالة `any`: parse كـunknown، validate schema، وميّز missing عن malformed مع إخراج diagnostic واضح.
+- لا تعدّل قواعد البطاقات أو CDB/Lua لمجرد تحسين أرقام manifest.
+
+## 48. الوثائق العليا — تضارب حداثة مثبت
+
+في HEAD `1204f015d83bd11d02ccd8b5509b2beec4ec82a6`، ما زالت الترويسات/الملخصات الأولى للوثائق التالية تصف CI #444 أو #449 كأحدث تحقق، رغم أن سجلها الداخلي يتضمن مراحل لاحقة:
+- `CURRENT_STATE.md`
+- `NEXT_STEPS.md`
+- `AUDIT_MASTER_FINDINGS.md`
+- `docs/OCG_MESSAGE_AUDIT_AR.md`
+
+أما `docs/COMPLETE_PROJECT_AUDIT_AR.md` فهو snapshot تاريخي يصرح بحده عند CI #464. لا تستخدم أي ملخص علوي منها كحالة حالية. الملف المرجعي الحالي هو `AUDIT/PROJECT_INVENTORY.md`، ويجب في جولة توثيق لاحقة تحديث الترويسات العليا أو وسمها بوضوح كتقارير تاريخية، دون محو تفاصيل المراحل السابقة.
