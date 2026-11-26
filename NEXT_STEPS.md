@@ -4,6 +4,13 @@
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
+## أحدث تحقق — CI #449 / المرحلة 76
+
+- [CI #449 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45808491904) على e053947268f4fd0d17645b9262de64fbc5efb4bf؛ كل خطوات الـworkflow نجحت، واختبار SELECT_SUM الجديد ظاهر ناجحاً في سجل Integration.
+- The Puppet Magic of Dark Ruler الأصلية (40703393) تشغّل SELECT_SUM حقيقياً بمجموع Level 6؛ 4+2 و3+3 مقبولان و4+3 مرفوض. Core قبل الرد دون RETRY؛ النتيجة: نفي المختارين واستدعاء Summoned Skull مع بقاء الوحوش غير المختارة.
+- Commit المرحلة أصلح assertion الاختبار فقط لتصفية خانات Core الفارغة (null) من snapshot؛ لا تغيير إنتاجي أو Adapter/Core.
+- حدود الإثبات: حالة واحدة فقط، ولا تغلق P1-01/P1-02. التفاصيل في docs/AUDIT_PHASE76_AR.md.
+
 ## أحدث تحقق — CI #444 / المرحلة 75
 
 - [CI #444 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee؛ Unit 841/841؛ Self-check 60/60؛ Integration 116/116؛ Fuzz 100/100؛ CPU benchmark 100/100؛ Build وBrowser E2E وManifest وMatrix وArtifact upload نجحت.
