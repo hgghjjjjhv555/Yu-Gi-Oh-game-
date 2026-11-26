@@ -56,7 +56,7 @@
 
 - **مغطى/متحقق لسيناريو MZONE المحدد:** CI #423، Unit 841/841 وIntegration 113/113.
 - تتبع مثبت: Core `Duel.SelectDisableField` → `SELECT_DISFIELD` payload → Wrapper parser/response serializer → Adapter zone Prompt → `FIELD_DISABLED` mask. الاختبار يمر أيضاً بطلب `SELECT_PLACE` السابق لاختيار Spell zone.
-- لا يغلق بقية P1-01: يجب فحص بقية Prompts حسب توفر Script أصلي ومدى وصولها في Bundle. المرشح الأول للتحقيق التالي `SELECT_COUNTER`؛ افحص Core Writer وScript/Bundle وIntegration الموجود قبل إضافة اختبار.
+- لا يغلق بقية P1-01: يجب فحص بقية Prompts حسب توفر Script أصلي ومدى وصولها في Bundle. المرشح الذي فُحص لاحقاً وأُثبت في المرحلة 73 هو `SELECT_COUNTER` عبر Armor Exe؛ راجع `docs/AUDIT_PHASE73_AR.md` ولا تعِد هذا السيناريو.
 
 ## P1-02 — ما تحقق وما بقي
 
