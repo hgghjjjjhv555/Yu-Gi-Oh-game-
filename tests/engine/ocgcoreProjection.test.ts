@@ -64,7 +64,7 @@ test('authoritative field snapshot keeps token metadata when reconciling an occu
     ? [{ code: 1920, position: OcgPosition.FACEUP_ATTACK, attack: 100, defense: 100, owner: 0, isPublic: true }]
     : [];
 
-  projectionSync(duel, );
+  projectionSync(duel);
   const projected = duel.players[0].m[0];
   assert.ok(projected);
   assert.equal(projected.def.name, 'Insect Monster Token');
@@ -153,7 +153,7 @@ test('UPDATE_DATA and UPDATE_CARD remain payload-free markers reconciled by the 
   await projectionUpdate(duel, { type: OcgMessageType.UPDATE_CARD });
   assert.equal(card.token, false, 'type-only markers must not invent a card payload');
 
-  projectionSync(duel, );
+  projectionSync(duel);
   assert.equal(card.def.id, 'ocg_1920');
   assert.equal(card.def.token, true);
   assert.equal(card.token, true);
@@ -171,11 +171,11 @@ test('authoritative field snapshot reconciles counters and clears stale values',
   const card = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 1920));
   card.data.ctr = { 1: 99, 2: 4 };
   duel.players[0].m[0] = card;
-  projectionSync(duel, );
+  projectionSync(duel);
   assert.deepEqual(card.data.ctr, { 1: 3 });
 
   row.counters = {};
-  projectionSync(duel, );
+  projectionSync(duel);
   assert.equal(card.data.ctr, undefined);
 });
 
@@ -199,7 +199,7 @@ test('authoritative snapshot reconciles equip and target references across both 
     return [];
   };
 
-  projectionSync(duel, );
+  projectionSync(duel);
   const source = duel.players[0].m[0];
   const equip = duel.players[0].s[0];
   const target = duel.players[1].m[0];
@@ -229,14 +229,14 @@ test('authoritative snapshot clears stale equip and target references', () => {
     return [];
   };
 
-  projectionSync(duel, );
+  projectionSync(duel);
   const source = duel.players[0].m[0]!;
   const equip = duel.players[0].s[0]!;
   assert.ok(source.targetedCards?.length);
   assert.ok(equip.equipTo);
 
   linked = false;
-  projectionSync(duel, );
+  projectionSync(duel);
   assert.equal(source.targetedCards, undefined);
   assert.equal(equip.equipTo, undefined);
 });
@@ -468,7 +468,7 @@ test('authoritative snapshot preserves occupied facedown slots when the core hid
   existing.slot = 0;
   existing.faceUp = true;
   duel.players[1].m[0] = existing;
-  projectionSync(duel, );
+  projectionSync(duel);
 
   assert.equal(duel.players[1].m[0], existing, 'occupied slot must not be deleted because its code is hidden');
   assert.equal(existing.uid, 1, 'hidden card keeps stable UID through sync');
@@ -515,7 +515,7 @@ test('batched MOVE messages keep card UIDs aligned across Hand, Graveyard and Ba
     ];
     return [];
   };
-  projectionSync(duel, );
+  projectionSync(duel);
 
   assert.deepEqual(duel.players[0].hand, []);
   assert.deepEqual(duel.players[0].gy.map(card => card.uid), [a.uid]);
@@ -543,7 +543,7 @@ test('SHUFFLE_HAND reorders card objects by visible passcode before snapshot syn
   session.cards = (controller: 0 | 1, location: number) => controller === 0 && location === OcgLocation.HAND ? rows : [];
 
   await projectionUpdate(duel, { type: OcgMessageType.SHUFFLE_HAND, player: 0, cards: [900003, 900001, 900002] });
-  projectionSync(duel, );
+  projectionSync(duel);
 
   assert.deepEqual(duel.players[0].hand.map(card => card.uid), [c.uid, a.uid, b.uid]);
   assert.deepEqual(duel.players[0].hand.map(card => card.def.id), ['ocg_900003', 'ocg_900001', 'ocg_900002']);
@@ -568,7 +568,7 @@ test('SHUFFLE_HAND invalidates hidden entries whose post-shuffle identities are 
   session.cards = (controller: 0 | 1, location: number) => controller === 0 && location === OcgLocation.HAND ? rows : [];
 
   await projectionUpdate(duel, { type: OcgMessageType.SHUFFLE_HAND, player: 0, cards: [0, 900003, 900001] });
-  projectionSync(duel, );
+  projectionSync(duel);
 
   assert.notEqual(duel.players[0].hand[0].uid, b.uid);
   assert.equal((duel as any).ids.has(b.uid), false);
@@ -597,7 +597,7 @@ test('SHUFFLE_EXTRA preserves each known card UID in the returned Extra Deck ord
 
   // The high bit is the core's face-up marker; it must not become part of the passcode key.
   await projectionUpdate(duel, { type: OcgMessageType.SHUFFLE_EXTRA, player: 0, cards: [0x800dbba2, 0x800dbba3, 0x800dbba1] });
-  projectionSync(duel, );
+  projectionSync(duel);
 
   assert.deepEqual(duel.players[0].extra.map(card => card.uid), [b.uid, c.uid, a.uid]);
   assert.deepEqual(duel.players[0].extra.map(card => card.def.id), ['ocg_900002', 'ocg_900003', 'ocg_900001']);
@@ -621,7 +621,7 @@ test('SHUFFLE_HAND invalidates duplicate passcode identities instead of assignin
   session.cards = (controller: 0 | 1, location: number) => controller === 0 && location === OcgLocation.HAND ? rows : [];
 
   await projectionUpdate(duel, { type: OcgMessageType.SHUFFLE_HAND, player: 0, cards: [900001, 900003, 900001] });
-  projectionSync(duel, );
+  projectionSync(duel);
 
   const [first, middle, last] = duel.players[0].hand;
   assert.ok(first && middle && last);
@@ -670,7 +670,7 @@ test('SHUFFLE_SET_CARD reorders visible field UIDs from the authoritative MZONE 
     { from: { controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEDOWN_DEFENSE },
       to: { controller: 0, location: OcgLocation.MZONE, sequence: 1, position: OcgPosition.FACEDOWN_DEFENSE } },
   ] });
-  projectionSync(duel, );
+  projectionSync(duel);
 
   assert.equal(duel.players[0].m[0]?.uid, b.uid);
   assert.equal(duel.players[0].m[1]?.uid, a.uid);
@@ -708,7 +708,7 @@ test('SHUFFLE_SET_CARD preserves hidden cards on the unaffected controller', asy
     { from: { controller: 0, location: OcgLocation.MZONE, sequence: 1, position: OcgPosition.FACEDOWN_DEFENSE },
       to: { controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEDOWN_DEFENSE } },
   ] });
-  projectionSync(duel, );
+  projectionSync(duel);
 
   assert.equal(duel.players[0].m[0]?.uid, b.uid);
   assert.equal(duel.players[0].m[1]?.uid, a.uid);
@@ -736,7 +736,7 @@ test('SHUFFLE_SET_CARD reconciles SZONE and Field Zone slots without shifting th
   };
 
   await projectionUpdate(duel, { type: OcgMessageType.SHUFFLE_SET_CARD, location: OcgLocation.SZONE, cards: [] });
-  projectionSync(duel, );
+  projectionSync(duel);
 
   assert.equal(duel.players[0].f, spell);
   assert.equal(duel.players[0].s[0], field);
@@ -764,7 +764,7 @@ test('SHUFFLE_SET_CARD invalidates duplicate visible passcodes instead of cross-
   ] : location === OcgLocation.MZONE ? [null, null, null, null, null] : location === OcgLocation.SZONE ? [null, null, null, null, null, null] : [];
 
   await projectionUpdate(duel, { type: OcgMessageType.SHUFFLE_SET_CARD, location: OcgLocation.MZONE, cards: [] });
-  projectionSync(duel, );
+  projectionSync(duel);
 
   const [first, middle, last] = duel.players[0].m;
   assert.ok(first && middle && last);
@@ -792,7 +792,7 @@ test('SHUFFLE_SET_CARD invalidates hidden field UIDs rather than guessing their 
   ] : location === OcgLocation.MZONE ? [null, null, null, null, null] : location === OcgLocation.SZONE ? [null, null, null, null, null, null] : [];
 
   await projectionUpdate(duel, { type: OcgMessageType.SHUFFLE_SET_CARD, location: OcgLocation.MZONE, cards: [] });
-  projectionSync(duel, );
+  projectionSync(duel);
 
   assert.ok(duel.players[1].m[0]);
   assert.ok(duel.players[1].m[1]);
@@ -845,7 +845,7 @@ test('SWAP moves card objects to the post-swap field locations and updates contr
   assert.equal(a.targetedCards?.[0], b.uid);
   assert.equal(b.equipTo, a.uid);
 
-  projectionSync(duel, );
+  projectionSync(duel);
   assert.equal(duel.players[0].m[0]?.uid, b.uid);
   assert.equal(duel.players[1].m[0]?.uid, a.uid);
   assert.equal(b.zone, 'mzone');
@@ -899,7 +899,7 @@ test('SWAP invalidates ambiguous hidden identities instead of cross-wiring UIDs'
   assert.equal(duel.players[1].m[0], null);
   assert.equal(duel.byUid(a.uid), undefined);
   assert.equal(duel.byUid(b.uid), undefined);
-  projectionSync(duel, );
+  projectionSync(duel);
   assert.equal(duel.players[0].m[0]?.def.id, 'ocg_900002');
   assert.equal(duel.players[1].m[0]?.def.name, 'Face-down card', 'opponent facedown identity remains private');
   assert.notEqual(duel.players[0].m[0]?.uid, a.uid);
@@ -926,7 +926,7 @@ test('SWAP_GRAVE_DECK rebuilds Deck and Graveyard identities from the next core 
   await projectionUpdate(duel, { type: OcgMessageType.SWAP_GRAVE_DECK, player: 0, deck_size: 2, returned_to_extra: [] });
   assert.deepEqual(duel.players[0].deck, []);
   assert.deepEqual(duel.players[0].gy, []);
-  projectionSync(duel, );
+  projectionSync(duel);
 
   assert.equal(duel.players[0].deck.length, 2);
   assert.notEqual(duel.players[0].deck[0].uid, oldDeckA.uid);
@@ -951,7 +951,7 @@ test('SWAP_GRAVE_DECK invalidates Extra Deck UIDs when core marks cards returned
 
   await projectionUpdate(duel, { type: OcgMessageType.SWAP_GRAVE_DECK, player: 0, deck_size: 0, returned_to_extra: [1] });
   assert.deepEqual(duel.players[0].extra, []);
-  projectionSync(duel, );
+  projectionSync(duel);
 
   assert.equal(duel.players[0].extra.length, 1);
   assert.equal(duel.players[0].extra[0].def.id, 'ocg_900002');
@@ -1058,7 +1058,7 @@ test('RELOAD_FIELD remains a marker; the following snapshot performs the actual 
 
   await projectionUpdate(duel, { type: OcgMessageType.RELOAD_FIELD });
   assert.equal(duel.players[0].m[0]?.uid, old.uid, 'marker itself has no embedded field data');
-  projectionSync(duel, );
+  projectionSync(duel);
   assert.equal(duel.players[0].m[0]?.def.id, 'ocg_900002');
   assert.equal(duel.players[0].m[0]?.uid, old.uid, 'snapshot reconciles the occupied location');
 });
