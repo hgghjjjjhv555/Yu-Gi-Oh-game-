@@ -1,8 +1,20 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #414 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571) على Commit المصدر `699ea4e487770609a875567214e96cc69ec0b80f`. P1-02b: Deck-top projection/display منفذ ومختبر عبر Unit/Integration وCI كامل؛ Browser/Phaser visual E2E ما زال غير متحقق منه. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
+آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق للكود/المتصفح [CI #419 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599) على Commit `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`. P1-02a/b/c (Deck-top Runtime contract + projection + Chromium/Phaser visual E2E) منفذة ومختبرة؛ P1-02 الأوسع ما زال جزئياً في بقية الحقول والانتقالات. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## أحدث تحقق كامل — CI #414 (26 نوفمبر 2026 UTC)
+## أحدث تحقق للكود والمتصفح — CI #419 / المرحلة 71 (26 نوفمبر 2026 UTC)
+
+- [CI #419 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599) على Commit `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`. نجحت جميع خطوات Job: Node 24، تثبيت نظيف، إعداد OCGCore المثبت، Unit، Self-check، Integration، Fuzz، CPU Benchmark، Production Build، تثبيت Chromium، Browser E2E، Manifest، Message Matrix وArtifact upload.
+- **P1-02c مغلق:** Browser/Phaser E2E في Chromium/Playwright 1.65.1، التطبيق الفعلي عبر Vite، شاشة Title ثم Setup ثم DuelScene حقيقية؛ **12/12** Assertions ناجحة، Canvas **1440×900**، `overlayCleared=true` و`pageErrors=[]`. صورة الشاشة والتقرير داخل Artifact [15088980640](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599/artifacts/15088980640).
+- حالات المتصفح: الإخفاء الابتدائي؛ كشف أعلى Deck فقط بعد reversal؛ بقاء المجاورات غير المعلنة backs؛ count=3 قبل/بعد إزالة البطاقات العليا؛ الكشف الفردي خارج top؛ إخفاء الهوية بعد دخول اليد؛ إبطال الكشف بعد shuffle؛ إظهار الإعلان العام للمشاهد ومنع reveal-all من تسريب غير المعلن.
+- **حد الإثبات:** المتصفح يزرع Projection markers بعد بدء التطبيق الحقيقي؛ لا يدّعي إنشاء رسائل Core الحية لكل انتقال. Writers/Payload/الترتيب تبقى مثبتة باختبارات OCGCore Integration (CI #399/#414)؛ Browser E2E يثبت العرض والخصوصية في Phaser.
+- Unit/Self-check/Integration/Fuzz/Benchmark/Build/Manifest/Matrix: جميعها نجحت في CI #419. Fuzz 100/100، 70,486/70,486 Prompt، 70,586 snapshots، 7,111 UID checks، 2,856,506 projected cards، صفر UID/field/chain mismatch؛ 35 raw-history differences مفهومة حتى CHAIN_END.
+- CPU benchmark: Hard 81/19، Normal 19/81، 100 مباراة بلا تعادل؛ مقياس داخلي للسياسات الحالية وليس مقارنة خارجية أو عمق بحث.
+- Manifest **3,208** بطاقة؛ Matrix **94/17** (17 مراجعة تصنيف وليست 17 Bug). Artifact مضغوط **855,213 bytes**.
+- القيود: Chromium Desktop على 1440×900 فقط؛ لا Android/WebView أو PSS/RSS/FPS/حرارة أو APK نهائي.
+- PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ `main` لم يتغير عن `dea523b07dc69c222358606f8c5887d98094d956`.
+
+## تحقق سابق — CI #414 (26 نوفمبر 2026 UTC)
 
 - [CI #414 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571) على الفرع `audit/engine-quality-roadmap-20261123` وCommit `699ea4e487770609a875567214e96cc69ec0b80f`: Unit **840/840**، Self-check **60/60**، OCGCore Integration **112/112**، Fuzz **100/100** مبارزة و**70,486/70,486** رد Prompt مقبول، CPU Benchmark **100/100**؛ Production Build وManifest وMessage Matrix وArtifact upload نجحت.
 - Fuzz: **70,586** field/chain snapshot checks؛ Core **6,991** unresolved links مقابل Projection **6,991** active links؛ **0** chain mismatch. **35** raw-history differences متوقعة بسبب الاحتفاظ بروابط `CHAIN_SOLVED` حتى `CHAIN_END`. UID MOVE checks **7,111**، projected-card checks **2,856,506**، وصفر UID أو field-state mismatch.
@@ -25,28 +37,24 @@
 - **منفذ ومختبر:** `REVERSE_DECK` يعكس placeholder order للاعبين، ويمحو الكشف الناتج عن reversal السابق مع حفظ كشف البطاقة الفردية face-up. `DRAW` و`MOVE` و`REMOVE_CARDS` و`SHUFFLE_DECK` تبطل الهوية القديمة عند مغادرة البطاقة أو فقدان موضعها المعروف.
 - **منفذ ومختبر:** `DuelScene` يظهر الوجه المعلن فقط؛ البطاقات الأخرى تظل مخفية. كشف البطاقة العام يظهر للطرفين وللمشاهد، ويظل Deck غير المعلن مخفياً.
 - Unit **840/840** وIntegration **112/112** ضمن CI #414؛ يتضمن الاختبار count=3 قبل ثلاث رسائل MOVE، و`ReverseInDeck()` دون reversal، وDRAW/SHUFFLE، وإبطال الكشف، وفحص استمرار placeholder count وعدم كشف غير المعلن.
-- **حد الإثبات:** لم يُجر Browser/Phaser visual E2E أو Screenshot test حي، لذلك يبقى التأكد البصري على شاشة حقيقية مفتوحاً.
+- **إثبات العرض في المتصفح:** أُغلق في المرحلة 71 / CI #419؛ 12/12 assertions وScreenshot حي من Phaser، على Chromium 1440×900. لا يعني ذلك اختبار Android/WebView أو كل أبعاد الشاشات.
 
 ## خلاصة P1-02
 
 - LP snapshot/projection: مقارنة signed 32-bit مع clamp المقصود؛ لا mismatch في Fuzz #414.
 - Chain active-link count: Core وProjection متطابقان في 70,586 Snapshot؛ 35 raw-history differences مفهومة ومفصولة عن mismatch.
 - انتقالات MZONE→HAND→MZONE (#288)، وMZONE→REMOVED face-down→MZONE (#294)، وEquip/control transfer (#305) لها تغطيتها السابقة؛ لا تكررها.
-- DECK_TOP Runtime contract وprojection/display: **منفذ ومختبر** في الحالات المسجلة بالمرحلتين 69 و70. Browser/Phaser visual E2E: **مفتوح**.
+- DECK_TOP Runtime contract وprojection/display وBrowser/Phaser visual E2E: **منفذة ومختبرة** في المراحل 69–71. تبقى بقية حقول Snapshot/الرسائل/الانتقالات خارج نطاق Deck-top مفتوحة.
 
 ## الخطوة التالية
 
-**P1-02c — Browser/Phaser visual E2E للـDeck-top المكشوف.** راجع أولاً أدوات الاختبار المتوفرة في المستودع؛ ثم اختبر:
-1. Deck reversed مع Convulsion الأصلية: إظهار البطاقة العليا فقط للاعبين والمشاهد.
-2. `count>0` قبل MOVE ثم ظهور البطاقة بعد إزالة البطاقات الأعلى.
-3. `ReverseInDeck()` الفردي بوضع face-up دون قلب المجموعة.
-4. اختفاء الوجه بعد DRAW أو SHUFFLE أو خروج البطاقة؛ مع بقاء كل البطاقات غير المعلنة بظهرها.
+**P1-02c مكتمل** في المرحلة 71 / CI #419، ولا تُعَد اختبارات Deck-top نفسها. التالي هو مراجعة البنود المتبقية من P1-01/P1-02 في `AUDIT_MASTER_FINDINGS.md` و`docs/OCG_MESSAGE_AUDIT_AR.md`: اختر فجوة محددة لم تُغطَّ بعد، وتتبع Core Writer → Parser → Adapter → Runtime قبل إضافة اختبار. أبقِ Matrix 94/17 تصنيف مراجعة لا عدداً للأخطاء، ولا تضف Handler بلا Writer/سلوك Runtime مثبت.
 
-لا تضف اعتماد Browser جديداً أو توسع UI قبل مراجعة ما هو موجود؛ لا تغيّر Core أو Parser أو قواعد البطاقات لهذا الغرض ما لم يظهر سبب مثبت.
+اختبار Chromium الحالي Desktop-only؛ اختبار Android/WebView والأداء على جهاز 2 GB يبقى مساراً مستقلاً ولا يعتبر منجزاً بهذه المرحلة.
 
 ## حالة المستودع
 
-- Branch: `audit/engine-quality-roadmap-20261123`; Commit المصدر الذي اجتاز CI #414: `699ea4e487770609a875567214e96cc69ec0b80f`.
+- Branch: `audit/engine-quality-roadmap-20261123`; Commit الكود/الاختبار الذي اجتاز CI #419: `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`.
 - PR #2 Draft ومفتوح وغير مدمج.
 - `main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
 - OCGCore Core وWrapper وParser وسياسة CPU لم تتغير في P1-02b؛ التعديل في Adapter/Projection وDuelScene والاختبارات فقط.
@@ -267,7 +275,7 @@
 - `CUSTOM_MSG`, `REFRESH_DECK`, `REQUEST_DECK`, `START` لا يظهر لها Writer في Core المصدر المثبت؛ `WAITING` حالة انتظار في API وليست رسالة Runtime.
 - اختُبر عكس SEGOC الأساسي في CI #239، ومزج تسعة Triggers مع Quick Effect عند أولوية P0 في CI #454462، ثم الأولوية المعكوسة P1 في CI #454519؛ لا تكرر تلك الحالات. CI #283 يثبت Quick Effectين متقاطعين بعد mixed SEGOC، والفرق بين `CHAIN_DISABLED` و`CHAIN_NEGATED` مثبت. [CI #305](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384) يغلق حالة Equip/Target: السيطرة تنتقل عبر Enemy Controller في سلسلة يكون رابط MST الأقدم فيها يستهدف الـEquip؛ بقاء UID وعلاقة Equip مثبت أثناء MZONE→MZONE، ثم إزالة العلاقة عند SZONE→GY. لا تكرر Snatch Steal/SWAP/Equip destruction أو هذه الحالة الجديدة. CI #454628 يغلق أيضاً اختيار Fusion Target في حالة Zane/Power Bond: بدلاً من أخذ أول Extra Deck candidate، يقيّم CPU ضغط الهجوم المتوقع ويختار Cyber Twin Dragon بالمواد الصحيحة. لا تكرر هذا السيناريو كاختبار جديد؛ وسّع التغطية فقط بحالة Deck-specific مختلفة.
 - `MISSED_EFFECT` أُغلق Runtime في CI #277: رسالتا non-DELAY حقيقيتان، Trigger DELAY يبقى قابلاً للتفعيل والحل، والبطاقة في يد الخصم تبقى مجهولة في Adapter/Duel Log. لا يوجد تعديل Core أو Adapter.
-- لا يوجد اختبار Android فعلي موثق، ولا APK نهائي أو Offline package. يظل ذلك مؤجلاً حتى استقرار المحرك والموارد وقياس WebView على جهاز حقيقي.
+- لا يوجد اختبار Android/WebView فعلي موثق، ولا APK نهائي أو Offline package. نجاح Chromium Desktop في المرحلة 71 لا يغلق هذا المسار. يظل ذلك مؤجلاً حتى استقرار المحرك والموارد وقياس WebView على جهاز حقيقي.
 - الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.
 
 ## ملفات المتابعة

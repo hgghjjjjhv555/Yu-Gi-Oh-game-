@@ -1,10 +1,19 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #414 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571) على Commit المصدر `699ea4e487770609a875567214e96cc69ec0b80f`. تم تنفيذ P1-02b وإثباته عبر Unit/Integration؛ Browser/Phaser visual E2E هو الخطوة المفتوحة التالية.
+آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق [CI #419 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599) على Commit `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`. P1-02c Browser/Phaser visual E2E أُغلق بنتيجة 12/12 على Chromium؛ تبقى Android/WebView وبقية P1-01/P1-02 المستقلة مفتوحة.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحقق كامل — CI #414
+## أحدث تحقق — CI #419 / المرحلة 71
+
+- [CI #419 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599)، Commit `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`. كل الخطوات نجحت بما فيها Browser E2E في Chromium.
+- P1-02c: التطبيق الحقيقي عبر Vite وPhaser `DuelScene`، Chromium + Playwright 1.65.1، Canvas 1440×900، **12/12** assertions، `overlayCleared=true`، `pageErrors=[]`. Screenshot وJSON في Artifact [15088980640](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599/artifacts/15088980640).
+- التغطية: reveal/reversal، إخفاء غير المعلن، count=3 قبل/بعد انتقالات البطاقات الأعلى، كشف face-up فردي، إخفاء بعد DRAW، إبطال بعد SHUFFLE، spectator public visibility، ومنع reveal-all من كشف Deck المخفي.
+- المتصفح يزرع Projection markers؛ لا يستبدل Runtime traces. Core message writer/order مثبت في اختبارات Integration السابقة. لا Android/WebView/PSS/RSS/FPS في هذه المرحلة.
+- Unit/Self-check/Integration/Fuzz/CPU/Build/Manifest/Matrix نجحت. Fuzz 100/100؛ 70,486/70,486 Prompt؛ 70,586 snapshots؛ 7,111 UID؛ 2,856,506 projection؛ صفر UID/field/chain mismatch. Manifest 3,208؛ Matrix 94/17.
+- PR #2 Open Draft غير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
+
+## تحقق سابق — CI #414
 
 - Unit **840/840**؛ Self-check **60/60**؛ OCGCore Integration **112/112**؛ Fuzz **100/100** و**70,486/70,486** Prompt/response؛ CPU Benchmark **100/100**؛ Production Build وManifest وMessage Matrix وArtifact نجحت.
 - Fuzz: **70,586** snapshots؛ **7,111** UID MOVE checks؛ **2,856,506** projected-card checks؛ صفر rejected/unanswered وUID/field-state/chain mismatches.
@@ -16,6 +25,8 @@
 
 ## نتائج مثبتة لا ينبغي تكرارها
 
+- **DECK_TOP Browser/Phaser visual E2E:** CI #419 / المرحلة 71؛ 12/12 assertions على Chromium وScreenshot بلا Overlay. لا تكرر حالات العرض نفسها، ولا تخلط هذا الاختبار مع إثبات Core Runtime.
+
 - Mixed Triggers بأربع مجموعات SEGOC وسكربتات أصلية: CI #391؛ `docs/AUDIT_PHASE67_AR.md`.
 - Chain active-link snapshot comparison: CI #395؛ `docs/AUDIT_PHASE68_AR.md`.
 - **DECK_TOP Runtime contract:** CI #399/#414؛ Convulsion of Nature الأصلية تثبت REVERSE_DECK ورسالتَي DECK_TOP وPasscodes المعلنة. لا تعِد نفس اختبار Writer.
@@ -24,12 +35,18 @@
 - Lava Golem: CI #384 و#389 و#391؛ `docs/AUDIT_PHASE66_AR.md`.
 - MZONE→HAND→MZONE: CI #288؛ MZONE→REMOVED face-down→MZONE: CI #294 (Lua fixtures)؛ Equip/control transfer: CI #305 (Enemy Controller أصلي وBlack Pendant fixture محدود).
 
-## P1-02 — ما تحقق وما التالي
+## P1-02 — ما تحقق وما بقي
 
 1. **مغطى/متحقق:** المناطق وUID/owner/controller/sequence/position/face-up، Counters، Equip/Target، LP من snapshot، وChain active-link count بعد كل sync ضمن Fuzz/الاختبارات.
 2. **مغطى/متحقق:** عقد `DECK_TOP` وoffset `count` ودورة حياة الكشف عند MOVE/DRAW/REVERSE_DECK/SHUFFLE_DECK، مع إبقاء الهويات غير المعلنة مخفية. Adapter/Projection وDuelScene نفذا، وCI #414 اجتاز Unit 840/840 وIntegration 112/112.
-3. **المهمة التالية — P1-02c: Browser/Phaser visual E2E.** راجع أدوات الاختبار الموجودة قبل إضافة اعتماد جديد. أثبت أن اللاعبَين والمشاهد يرون البطاقة التي أعلن Core كشفها فقط، وأن بقية Deck تبقى مخفية، عبر reversal و`count>0` وface-up individual وDRAW/SHUFFLE.
-4. لا تعتبر نجاح TypeScript/Production Build أو Integration وحده إثباتاً للعرض البصري على متصفح أو هاتف؛ لا يوجد visual screenshot/E2E موثق بعد.
+3. **P1-02c — مكتمل في المرحلة 71 / CI #419:** Browser/Phaser visual E2E على Chromium، 12/12 assertions وScreenshot للوحة بلا Overlay. لا تكرر Deck-top cases؛ الدليل في `docs/AUDIT_PHASE71_AR.md`.
+4. يبقى هذا الاختبار Desktop-only؛ لا يعتبر دليلاً على Android/WebView أو جميع أبعاد الشاشة، كما أن Projection markers مزروعة في اختبار المتصفح ولا تحل محل Core Runtime traces.
+
+## التالي بعد إغلاق Deck-top / P1-02c
+
+- استكمل مراجعة حقول/توقيتات/انتقالات OCGCore الأخرى التي لم تُقارن بعد وفق `AUDIT_MASTER_FINDINGS.md`؛ اختر كل فجوة بعد تتبع Writer → Parser → Adapter → Runtime.
+- واصل تصنيف Matrix 94/17 عند توفر دليل جديد؛ لا تعتبر 17 أخطاء ولا تضف Handlers تخمينية.
+- Android/Offline/APK تبقى منفصلة: تحتاج Chromium Android/WebView وجهازاً فعلياً وقياسات ذاكرة وأداء قبل ادعاء التوافق.
 
 ## ما يبقى منفصلاً عن P1-02
 

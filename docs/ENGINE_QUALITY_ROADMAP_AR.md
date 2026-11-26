@@ -490,3 +490,17 @@
 - **حدود الإثبات:** لا Browser/Phaser visual E2E ولا screenshot حي ولا Android/WebView measurements؛ لذلك العرض البصري الفعلي على أحجام مختلفة غير متحقق منه. لا تعديل Core/Wrapper/Parser/قواعد البطاقات أو CPU policy.
 - **الخطوة التالية — P1-02c:** أنشئ/راجع Browser E2E متاحاً بالمستودع لإثبات ظهور Deck-top المعلن للطرفين والمشاهد، مع بقاء غير المعلن مخفياً عبر reversal وoffset وDRAW وSHUFFLE. لا تضف اعتماداً جديداً قبل مراجعة أدوات المستودع.
 
+
+
+## 24. Browser/Phaser visual E2E لـDECK_TOP — المرحلة 71 / CI #419
+
+- **الحالة:** P1-02c مكتمل ومختبر على Chromium Desktop في [CI #419](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599)، على Commit `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`.
+- أضيف `scripts/test-browser-e2e.mjs` وسكربت `npm run test:browser`. يفتح الاختبار تطبيق Vite الحقيقي ويبدأ مبارزة من Title/Setup ثم ينتظر Phaser `DuelScene`. Playwright **1.65.1** وChromium يثبتان transient في CI فقط؛ لم يتغير package-lock.
+- بعد تشغيل المشهد، ينشئ الاختبار Texture وجه محلية deterministic ويزرع Projection markers محددة. هذا يختبر العرض الفعلي عبر Phaser TextureManager/layout، دون اعتماد على CDN. لا يدعي أن رسائل Core الحية لكل انتقال نشأت من سائق Browser؛ هذا الجزء مغطى باختبارات Core Integration المنفصلة.
+- **النتيجة:** **12/12** assertions ناجحة؛ Canvas **1440×900**؛ `overlayCleared=true`؛ `pageErrors=[]`. صورة الشاشة وتقرير JSON في Artifact [15088980640](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599/artifacts/15088980640).
+- يغطي: Deck hidden baseline؛ reversal top-only visibility؛ adjacent unknown cards remain backs؛ count=3 قبل وبعد إزاحة MOVE؛ face-up individual خارج Deck top؛ identity concealment بعد دخول اليد؛ stale identity invalidation بعد SHUFFLE؛ spectator public reveal وعدم تسريب غير المعلن مع reveal-all.
+- كشفت مراجعة صورة CI #418 نافذة RPS تغطي اللوحة؛ أُصلح السائق في Commit `6a8cdd9` بإغلاق Dialog/Menu وإضافة حارس `overlayCleared`. CI #419 أعاد الاختبار والتقط صورة لوحة واضحة بلا طبقة حوار.
+- جميع بوابات CI #419 نجحت: Unit، Self-check، OCGCore Integration، Fuzz 100/100 مع 70,486/70,486 رد، CPU benchmark 100/100، Production Build، Chromium E2E، Manifest، Message Matrix وArtifact upload.
+- Matrix بقيت 94/17 (17 review_required وليس 17 Bug). Fuzz: 70,586 snapshots، 7,111 UID checks، 2,856,506 projected-card checks، صفر UID/field/chain mismatch؛ 35 raw-history differences معروفة. CPU benchmark Hard 81/19 وNormal 19/81، ولا يثبت عمق بحث إضافياً.
+- **الحدود:** Desktop viewport واحدة؛ لا Android/WebView أو قياسات PSS/RSS/JS heap/FPS/حرارة. كما أن test markers تزرع على Projection؛ يبقى Core runtime contract/order في Integration. P1-02 الأوسع ما زال مفتوحاً لبقية حقول/انتقالات OCGCore.
+- PR #2 يبقى Draft ومفتوحاً وغير مدمج، و`main` لم يتغير.

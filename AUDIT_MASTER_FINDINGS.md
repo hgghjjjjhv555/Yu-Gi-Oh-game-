@@ -1,8 +1,8 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-**آخر تحديث:** 2026-11-26 — [CI #414 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571) على Commit المصدر `699ea4e487770609a875567214e96cc69ec0b80f`. أُنجز P1-02b: إسقاط/عرض Deck-top المعلن مع إدارة count والـreversal والخصوصية؛ Browser/Phaser visual E2E لا يزال مفتوحاً.
+**آخر تحديث:** 2026-11-26 — [CI #419 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599) على Commit الاختبار `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`. أُنجز P1-02c أيضاً: Browser/Phaser visual E2E على Chromium، 12/12 assertions وScreenshot بلا Overlay؛ Android/WebView لا يزال غير متحقق منه.
 
-**أحدث تحقق كامل:** CI #414 — Unit 840/840، Self-check 60/60، Integration 112/112، Fuzz 100/100 و70,486/70,486 رد Prompt مقبول، CPU Benchmark 100/100؛ Build وManifest وMessage Matrix وArtifact نجحت. Fuzz: 70,586 snapshots، 6,991 Core unresolved = 6,991 projected active، صفر chain/UID/field mismatch؛ 35 raw-history differences مفهومة بسبب solved links المحتفظ بها حتى CHAIN_END. Artifact [15087542204](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571/artifacts/15087542204).
+**أحدث تحقق كامل:** CI #419 — جميع خطوات CI نجحت، بما فيها Browser/Phaser visual E2E؛ Unit/Self-check/Integration/Fuzz/CPU/Build/Manifest/Matrix ورفع Artifact ناجحة. Browser report: 12/12 assertions، Chromium 1440×900، `overlayCleared=true`، `pageErrors=[]`. Artifact [15088980640](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599/artifacts/15088980640). Fuzz: 70,586 snapshots، 6,991 Core unresolved = 6,991 projected active، صفر chain/UID/field mismatch؛ 35 raw-history differences مفهومة بسبب solved links المحتفظ بها حتى CHAIN_END. Artifact [15087542204](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571/artifacts/15087542204).
 
 **قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج فرع التدقيق لا تُنسب إلى `main`.
 ## 1. تم إصلاحه مصدريًا في المراحل 19–28
@@ -46,7 +46,7 @@
 | ID | المشكلة | المطلوب لإغلاقها |
 |---|---|---|
 | P1-01 | تغطية OCGCore/WASM الحقيقية لجميع Prompts والبطاقات — **مُعالج جزئيًا** | المرحلة 33 أضافت تحقق عقدي لـ21 عائلة Prompt في واجهة `choices.ts` واختبارات مصدرية؛ ما زال يلزم تشغيل WASM/Lua الحقيقي ومصفوفة المقبرة واليد والمجموعة وExtra/banished وmulti-select/cancel/retry/chain/order/place/disfield/effects |
-| P1-02 | إثبات صحة القواعد ومصدر الحقيقة — **جزئيًا** | المراحل 39–47 غطت TYPE_TOKEN وCounters وEquip/Target وUID والـshuffle/swap. Fuzz CI #414 يقارن LP وfield projection وUID وChain active-link count عبر 70,586 Snapshot بلا mismatch. `DECK_TOP` contract وprojection/display نفذا واختبرا في المرحلة 70؛ ما يزال Browser/Phaser visual E2E وتغطية بقية حقول/توقيتات/انتقالات Core مفتوحة |
+| P1-02 | إثبات صحة القواعد ومصدر الحقيقة — **جزئيًا** | المراحل 39–47 غطت TYPE_TOKEN وCounters وEquip/Target وUID والـshuffle/swap. Fuzz CI #419 يعيد مقارنة LP وfield projection وUID وChain active-link count بلا mismatch. `DECK_TOP` contract وprojection/display وBrowser/Phaser visual E2E نفذت واختبرت في المراحل 69–71؛ تبقى بقية حقول/توقيتات/انتقالات Core مفتوحة |
 | P1-03 | التحقق الوظيفي لمستويات CPU بعد ربطها | مباريات متكررة على Easy/Normal/Hard، إحصاء الردود المرفوضة، المقارنة بين القرارات القانونية، واختبار Kuriboh/Monster Quick Effects والسلاسل الإلزامية/الأهداف بعد Chain، والتأكد من عدم تجمد CPU |
 | P1-04 | بيئة بناء معتمدة | Node 24.x، `npm ci`، إنتاج حزمة OCGCore، `npm test`، `tsc`، وVite build نظيف |
 | P1-05 | سلامة Bundle قبل دخول OCGCore | **مُعالج مصدريًا في المرحلتين 35–36**: تحقق بنيوي وحقول CDB ذات عرض ثابت؛ 8/8 اختبارات fixture. يلزم تشغيله على `duel.json.gz` الفعلية قبل اعتماد التوافق مع بيانات Project Ignis |
@@ -66,7 +66,7 @@
 | P2-09 | TURN credentials/rate limiting | حد مستخدم/IP ومهلة upstream موجودان واختبارات وحدة ناجحة؛ يلزم Cloudflare Preview واختبار إساءة استخدام حي |
 | P2-10 | OAuth/Discord/D1/Relay/WebRTC/Spectator | المرحلة 30 تضيف توثيق Host المشاهد بتوقيع Nostr وتحدٍّ per-viewer، والمرحلة 31 تغلق الغرفة عند الانقطاع؛ يلزم تحقق حي من relays/WebRTC/TURN وlate/duplicate messages وحالات NAT/disconnect |
 | P2-11 | تطبيق Android مستقل | لا يوجد wrapper في المستودع؛ يحتاج تحديد Capacitor/WebView والصلاحيات وYDK/lifecycle |
-| P2-13 | إسقاط/عرض البطاقة العليا المعلنة عند `DECK_TOP` | **Projection/Display منفذ ومختبر في CI #414 / المرحلة 70**: ربط `count` بالـplaceholder، عكس Deck، وإبطال الكشف بعد DRAW/MOVE/SHUFFLE، وإظهار المعلن فقط للطرفين والمشاهد. Browser/Phaser visual E2E ما زال غير متحقق منه؛ انظر `docs/AUDIT_PHASE70_AR.md` |
+| P2-13 | إسقاط/عرض البطاقة العليا المعلنة عند `DECK_TOP` | **مكتمل ضمن Deck-top في CI #419 / المرحلة 71**: Runtime contract (69)، Projection/Lifecycle (70)، Browser/Phaser visual E2E (71) بـ12/12 assertions وScreenshot. يبقى Android/WebView خارج الإثبات؛ انظر `docs/AUDIT_PHASE71_AR.md` |
 
 ## 4. P3 — الأداء وجودة الواجهة والتغطية
 
@@ -552,3 +552,16 @@
 - لا يثبت الاختبار أن كل البطاقات face-up داخل Deck يمكن إسقاطها من رسالة واحدة؛ العقد الحالي يعرض فقط الهويات التي أعلنها Core صراحةً.
 - لا يغير هذا العمل Matrix أو عدد `review_required` ولا يغلق أي فئة رسائل أخرى.
 
+
+
+## 34. P1-02c — Browser/Phaser visual E2E لـDECK_TOP — المرحلة 71 / CI #419
+
+- **الحالة:** P1-02c مغلق على فرع التدقيق. [CI #419](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599) نجح بالكامل على Commit `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`.
+- يفتح الاختبار التطبيق عبر Vite، ينتقل Title → Setup → Begin Duel، وينتظر Phaser `DuelScene` حقيقية داخل Chromium/Playwright 1.65.1. يضيف Texture محلية deterministic لا تعتمد على CDN، ثم يختبر deck-top marker وظهور الوجه عبر TextureManager/layout.
+- النتيجة: **12/12** Browser assertions؛ Canvas **1440×900**؛ `overlayCleared=true`؛ `pageErrors=[]`. Screenshot وJSON في Artifact [15088980640](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599/artifacts/15088980640).
+- التغطية: إخفاء Deck identities غير المعلنة، reversal مع إظهار top فقط، count=3 قبل/بعد MOVE، face-up الفردي خارج top، إخفاء الهوية عند دخول اليد، إبطال stale identity بعد shuffle، spectator public visibility، ومنع reveal-all من كشف الهويات غير المعلنة.
+- **فصل طبقات الدليل:** الاختبار المتصفحي يزرع Projection markers بعد تشغيل التطبيق ومشهد Phaser؛ لا يدعي أنه يرسل جميع انتقالات Deck-top عبر OCGCore حي في المتصفح. Writers/Payload/ترتيب Core مثبتة باختبارات Integration السابقة، ومنها CI #399/#414.
+- مراجعة صورة #418 كشفت أن RPS dialog كان يغطي الملعب رغم مرور Assertions؛ لذلك أضيف في Commit `6a8cdd9` إغلاق prompt وAssertion يمنع حفظ screenshot مع Dialog/Overlay. CI #419 أثبت الصورة النظيفة.
+- لا تغيير في OCGCore Core/Wrapper/Parser أو production duel behavior أو CPU policy. أضيف `scripts/test-browser-e2e.mjs` وسكربت npm، وأُدرج Playwright 1.65.1/Chromium كاعتماد CI transient دون تحديث package-lock.
+- القيود: Chromium Desktop و1440×900 فقط؛ لا Android/WebView/PSS/RSS/JS heap/FPS/حرارة أو APK؛ P1-02 الأوسع يبقى مفتوحاً لبقية الحقول والانتقالات غير المتعلقة بـDeck-top.
+- PR #2 Draft ومفتوح وغير مدمج؛ `main` لم يتغير عن `dea523b07dc69c222358606f8c5887d98094d956`.
