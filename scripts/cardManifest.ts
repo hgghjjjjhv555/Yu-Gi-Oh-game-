@@ -8,7 +8,7 @@
 import fs, { type Dirent } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { classifyLuaCoverage } from './cardManifestHelpers';
+import { classifyLuaCoverage, evidenceNames, fuzzCardCounts, isArabicCardMap, isManifestDuelBundle, isRecord } from './cardManifestHelpers';
 import { gunzipSync } from 'node:zlib';
 import { CARDS, NO_DUEL_DATA, copyLimit } from '../src/ocgcore/catalog';
 import { TOKENS } from '../src/data/cards';
@@ -16,7 +16,7 @@ import { OPPONENTS } from '../src/data/decks';
 import { YGO_CATALOG } from '../src/data/ygoCatalog';
 import { cardImagePasscode } from '../src/data/cardImages';
 
-type Row = Record<string, string>;
+type Row = Record<string, string> & { id: string; name: string; type: string };
 type CardRecord = {
   id: string;
   name: string;
@@ -42,9 +42,13 @@ const safeNumber = (value: unknown): number | undefined => {
   return Number.isFinite(number) ? number : undefined;
 };
 
-function readJson(file: string): any | undefined {
-  try { return JSON.parse(fs.readFileSync(path.resolve(root, file), 'utf8')); }
-  catch { return undefined; }
+function readJson(file: string): unknown | undefined {
+  const absolute = path.resolve(root, file);
+  try { return JSON.parse(fs.readFileSync(absolute, 'utf8')) as unknown; }
+  catch (error) {
+    if (isRecord(error) && error.code === 'ENOENT') return undefined;
+    throw new Error(`Cannot read JSON file ${absolute}: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 function imageIndex(): Map<string, string[]> {
@@ -72,25 +76,28 @@ function readDuelBundle() {
   const file = path.resolve(root, 'assets/ocgcore/duel.json.gz');
   if (!fs.existsSync(file)) return undefined;
   try {
-    const parsed = JSON.parse(gunzipSync(fs.readFileSync(file)).toString('utf8'));
-    if (!Array.isArray(parsed.cards) || !parsed.scripts || typeof parsed.scripts !== 'object') return undefined;
-    return parsed as { cards: Row[]; scripts: Record<string, string>; systemStrings?: Record<string, string> };
+    const parsed: unknown = JSON.parse(gunzipSync(fs.readFileSync(file)).toString('utf8'));
+    if (!isManifestDuelBundle(parsed)) throw new Error('bundle schema mismatch: expected cards with string id/name/type fields and string-valued scripts/systemStrings');
+    return parsed;
   } catch (error) {
-    throw new Error(`Cannot read generated OCGCore bundle ${file}: ${String(error)}`);
+    throw new Error(`Cannot read generated OCGCore bundle ${file}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
 function readEvidence(file: string): Set<string> | null {
   const parsed = readJson(file);
-  if (Array.isArray(parsed)) return new Set(parsed.map(String));
-  if (parsed && Array.isArray(parsed.cards)) return new Set(parsed.cards.map((card: any) => String(card.name ?? card)));
-  if (parsed && Array.isArray(parsed.names)) return new Set(parsed.names.map(String));
-  return null;
+  if (parsed === undefined) return null;
+  const names = evidenceNames(parsed);
+  if (!names) throw new Error(`Invalid evidence file ${path.resolve(root, file)}: expected a string array or cards/names string list.`);
+  return names;
 }
 
 function readArabicCards(): Record<string, [string, string]> | null {
-  const parsed = readJson('assets/i18n/cards/ar.json');
-  return parsed && parsed.cards && typeof parsed.cards === 'object' ? parsed.cards : null;
+  const file = 'assets/i18n/cards/ar.json';
+  const parsed = readJson(file);
+  if (parsed === undefined) return null;
+  if (!isRecord(parsed) || !isArabicCardMap(parsed.cards)) throw new Error(`Invalid Arabic card translations ${path.resolve(root, file)}: expected cards map entries [name, description].`);
+  return parsed.cards;
 }
 
 function localImageMetadata(files: string[]) {
@@ -173,8 +180,7 @@ const images = imageIndex();
 const smoke = readEvidence('coverage/smoke.json');
 const fuzz = readEvidence('coverage/exercised.json');
 const ocgcoreFuzz = readJson('reports/ocgcore-fuzz.json');
-const ocgcoreFuzzCardCounts = ocgcoreFuzz?.observed_card_counts && typeof ocgcoreFuzz.observed_card_counts === 'object'
-  ? ocgcoreFuzz.observed_card_counts as Record<string, number> : {};
+const ocgcoreFuzzCardCounts = fuzzCardCounts(ocgcoreFuzz);
 const ocgcoreFuzzCardCodes = new Set(Object.keys(ocgcoreFuzzCardCounts));
 const testFiles: string[] = [];
 const walkTests = (directory: string) => {
