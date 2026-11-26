@@ -255,8 +255,6 @@ test('a negated Normal Summon emits SUMMONING but not the successful SUMMONED ma
 
   try {
     let chainEnded = false;
-  let chainEndCount = 0;
-  let startingTomatoCounts: [number, number] | undefined;
     for (let guard = 0; guard < 80 && !chainEnded; guard++) {
       const next = session.advance();
       messages.push(...next.messages);
@@ -6879,6 +6877,7 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
   let darkHoleActivated = false;
   let chainEnded = false;
   let chainEndCount = 0;
+  let startingTomatoCounts: [number, number] | undefined;
 
   const nameForCode = (code: number) =>
     bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
