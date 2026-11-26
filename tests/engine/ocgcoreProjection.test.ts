@@ -313,8 +313,9 @@ test('BECOME_TARGET replaces the transient chain target list without mutating pe
   await projectionUpdate(duel, { type: OcgMessageType.BECOME_TARGET, cards: [loc(1, 0), loc(1, 0)] });
   assert.deepEqual(duel.chainTargets, [target.uid]);
   assert.deepEqual(source.targetedCards, [source.uid]);
-  assert.equal(emitted.at(-1).t, 'chainTargets');
-  assert.deepEqual(emitted.at(-1).cards.map((card: Card) => card.uid), [target.uid]);
+  const targetEvent = emitted.at(-1);
+  assert.ok(targetEvent && targetEvent.t === 'chainTargets');
+  assert.deepEqual(targetEvent.cards.map(card => card.uid), [target.uid]);
 });
 
 test('CHAIN_END clears transient chain targets and emits a visual clear event', async () => {
@@ -329,8 +330,9 @@ test('CHAIN_END clears transient chain targets and emits a visual clear event', 
   assert.deepEqual(duel.chainTargets, []);
   assert.deepEqual(projectionChainFlags(duel, 'disabledChainLinks'), [], 'CHAIN_END must clear disabled-link state');
   assert.deepEqual(projectionChainFlags(duel, 'negatedChainLinks'), [], 'CHAIN_END must clear activation-negated-link state');
-  assert.equal(emitted.at(-1).t, 'chainTargets');
-  assert.deepEqual(emitted.at(-1).cards, []);
+  const clearEvent = emitted.at(-1);
+  assert.ok(clearEvent && clearEvent.t === 'chainTargets');
+  assert.deepEqual(clearEvent.cards, []);
 });
 
 
@@ -338,7 +340,7 @@ test('CHAIN_NEGATED is retained until CHAIN_SOLVED and emits exactly one final r
   const duel = adapter([normalRow]);
   const first = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 1504));
   const second = projectionCard(duel, 1, 'szone', projectionDefinition(duel, 1504));
-  const emitted: any[] = [];
+  const emitted: UIEvent[] = [];
   projectionSetChainLink(duel, 1, first);
   projectionSetChainLink(duel, 2, second);
   projectionSetEmitter(duel, async event => { emitted.push(event); });
@@ -377,7 +379,7 @@ test('CHAINING clears the previous chain-link target overlay before announcing a
   const duel = adapter([normalRow]);
   const source = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 1504));
   const priorTarget = projectionCard(duel, 1, 'mzone', projectionDefinition(duel, 1504));
-  const emitted: any[] = [];
+  const emitted: UIEvent[] = [];
   duel.players[0].m[0] = source;
   duel.players[1].m[0] = priorTarget;
   duel.chainTargets = [priorTarget.uid];
@@ -1102,7 +1104,7 @@ test('REMOVE_CARDS removes multiple pile entries in descending sequence order an
   first.targetedCards = [second.uid, fourth.uid];
   third.equipTo = second.uid;
   duel.chainTargets = [second.uid, fourth.uid];
-  const emitted: any[] = [];
+  const emitted: UIEvent[] = [];
   projectionSetEmitter(duel, async event => { emitted.push(event); });
 
   await projectionUpdate(duel, {
