@@ -207,3 +207,45 @@
 ---
 
 **الخلاصة:** توجد أدلة CI قوية لاختبارات محددة على فرع التدقيق، بما فيها حالات OCGCore Runtime حقيقية. لكن تدقيق كل commit وكل مرحلة وكل تكامل لم يكتمل بعد. هذا الملف هو نقطة الحقيقة المركزية الأولية، وسيُحدّث مع كل دليل جديد حتى يصبح جرداً شاملاً، لا مجرد قائمة ادعاءات.
+
+
+## 14. نتائج المقارنة المباشرة للفروع وPR #2 (إضافة بعد إنشاء النسخة الأولى)
+
+### مقارنة main مع فرع الجودة
+- Base/main كما أعاده GitHub: `dea523b07dc69c222358606f8c5887d98094d956`.
+- Merge base: `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`.
+- فرع `audit/engine-quality-roadmap-20261123`: **501 commits ahead و2 commits behind** وفق مقارنة GitHub. حالة المقارنة `diverged`.
+- نتيجة المقارنة أظهرت ملفات كثيرة متغيرة؛ من ضمنها workflow للجودة، تقارير المراحل 49–76، تقارير التدقيق الرئيسية، أدوات manifest وmessage matrix وbrowser E2E، تغييرات OCGCore/CPU/Phaser، واختبارات engine/integration/fuzz.
+- **حد المقارنة:** GitHub compare يعرض حدّاً قدره 501 commit في هذه النتيجة (`total_commits=501`). لا نعتبر هذا تعداداً نهائياً لكل تاريخ الفرع إذا كان endpoint قد قص النتائج. يجب حصر commits على صفحات مستقلة أو عبر clone محلي.
+
+### مقارنة main مع فرع R6
+- Merge base: `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`.
+- `audit/r6-forensic-2026-11-22`: **157 commits ahead و2 commits behind**؛ حالة `diverged`.
+- يحتوي فرع R6 على تقارير جنائية مستقلة مثل `audit/AUDIT_REPORT.md` و`audit/ROOT_CAUSE_REGISTER.md` و`audit/REGRESSION_LOG.md` وCSV لمصفوفات التغطية والتعارضات.
+- لا تدمج أرقام أو نتائج R6 في فرع الجودة دون مقارنة مصدر كل ادعاء وcommit.
+
+### PR #2 — تعداد الملفات والمراجعات
+- GitHub أعاد **73 ملفاً متغيراً** في PR #2 عبر جميع صفحات الملفات.
+- توزيع تقريبي حسب المسار: 36 ملف توثيق/Markdown، 20 ملف `src/`، 11 ملف اختبارات، 4 ملفات scripts، 1 workflow، و1 ملف آخر (`package.json`). هذا التوزيع يصنف الملفات بحسب المسار/الامتداد وقد يتداخل معه الملف المركزي نفسه.
+- تقارير المراحل 49 إلى 76 موجودة كملفات منفصلة في PR (28 تقريراً).
+- مراجعات PR المسجلة: **0**؛ review threads المسجلة: **0** في وقت الفحص. هذا لا يمنع وجود تعليقات محادثة عامة لم تُفحص هنا.
+- PR ما زال Draft ومفتوحاً وغير مدمج وفق نتيجة البحث السابقة. لا يوجد قرار دمج.
+
+### CI #449 — تحقق تفصيلي من Jobs وArtifacts
+- Run ID: `45808491904`; run number: **449**; conclusion: `success`.
+- Job واحد ظهر في استجابة الوظائف: `Node 24 · OCGCore · CPU · build · manifest`، ID `139869887571`، حالته completed/success.
+- الخطوات الأساسية الـ16 كلها completed/success: checkout، Node 24، locked dependencies، pinned OCGCore preparation، unit tests، self-check، OCGCore/duel integration، seeded prompt-response fuzz، CPU benchmark، production build، Playwright/Chromium، Phaser browser regression، card/script/image/Arabic manifest، OCGCore message/prompt matrix، artifact upload.
+- Artifact: `card-coverage-manifest`, ID `15110219845`, الحجم **855,208 bytes**، SHA-256 digest `1f1bca933e7e44525cfd455240e8943165e7add4810016e9e1b2fd956d751bed`. وقت الإنشاء 2026-11-26 11:21 UTC؛ الانتهاء المتوقع 2026-12-10 11:20:59 UTC وفق GitHub.
+- Commit المختبر: `e053947268f4fd0d17645b9262de64fbc5efb4bf`.
+- Diff لهذا commit يقتصر على `tests/integration/ocgcore-runtime-gaps.test.ts`: استخدام `flatMap` لتجاهل null slots في قوائم MZONE/GRAVE/REMOVED أثناء assertions النهائية. لا تعديل إنتاجي في هذا commit.
+- هذا التفصيل يثبت نجاح تشغيل CI #449 فقط؛ لا يثبت CI #468 ولا كل تشغيلات Actions.
+
+## 15. ما لا يزال غير مستخرج مباشرة
+- [ ] سجل كل Actions runs بالصفحات؛ أداة GitHub المتاحة في هذه الجولة أعادت runs المرتبطة بcommit محدد فقط، ولم توفر تعداداً شاملاً لكل runs.
+- [ ] CI #464 و#468: run metadata وcommit وjobs وsteps وartifacts.
+- [ ] كل commit في الـ501+157؛ نتائج compare الحالية محدودة، ونتائج البحث عن commits أعادت أحدث 3 فقط.
+- [ ] كل تعليقات PR العامة (غير reviews) وطلبات المراجعة.
+- [ ] الجرد الكامل للملفات داخل كل commit/مرحلة، مع ربط regression test.
+- [ ] نتائج محلية حالية؛ لم يتم تشغيل npm أو WASM أو browser محلياً في هذه الجولة.
+- [ ] إثبات online/WebRTC/TURN/OAuth/D1/Android/Offline على بيئات حقيقية.
+
