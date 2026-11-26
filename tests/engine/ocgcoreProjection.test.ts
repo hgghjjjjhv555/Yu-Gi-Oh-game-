@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { OcgLocation, OcgMessageType, OcgPosition, OcgType } from 'ocgcore-wasm';
 import { OcgDuel } from '../../src/ocgcore/duel';
-import type { Card, Player, UIEvent } from '../../src/engine/duel';
+import type { Card, Player, Prompt, UIEvent } from '../../src/engine/duel';
 import type { DatabaseRow } from '../../src/ocgcore/data';
-import { projectionCard, projectionCardCount, projectionDefinition, projectionHasCard, projectionPut, projectionSession, projectionSetCardCode, projectionSetDefinition, projectionSetEmitter, projectionSync, projectionUpdate } from '../helpers/ocgcoreProjectionAccess';
+import { projectionCard, projectionCardCount, projectionDefinition, projectionHasCard, projectionPut, projectionSession, projectionSetAsk, projectionSetCardCode, projectionSetChainFlag, projectionSetChainLink, projectionSetDefinition, projectionSetEmitter, projectionChainFlags, projectionSolvingCard, projectionSync, projectionUpdate } from '../helpers/ocgcoreProjectionAccess';
 
 const tokenRow: DatabaseRow = {
   id: '1920', alias: '0', setcode: '0', type: String(OcgType.MONSTER | OcgType.NORMAL | OcgType.TOKEN),
@@ -320,15 +320,15 @@ test('BECOME_TARGET replaces the transient chain target list without mutating pe
 test('CHAIN_END clears transient chain targets and emits a visual clear event', async () => {
   const duel = adapter([normalRow]);
   const target = projectionCard(duel, 1, 'mzone', projectionDefinition(duel, 1504));
-  const emitted: any[] = [];
+  const emitted: UIEvent[] = [];
   duel.chainTargets = [target.uid];
-  (duel as any).disabledChainLinks.add(1);
-  (duel as any).negatedChainLinks.add(2);
+  projectionSetChainFlag(duel, 'disabledChainLinks', 1, true);
+  projectionSetChainFlag(duel, 'negatedChainLinks', 2, true);
   projectionSetEmitter(duel, async event => { emitted.push(event); });
   await projectionUpdate(duel, { type: OcgMessageType.CHAIN_END });
   assert.deepEqual(duel.chainTargets, []);
-  assert.deepEqual([...(duel as any).disabledChainLinks], [], 'CHAIN_END must clear disabled-link state');
-  assert.deepEqual([...(duel as any).negatedChainLinks], [], 'CHAIN_END must clear activation-negated-link state');
+  assert.deepEqual(projectionChainFlags(duel, 'disabledChainLinks'), [], 'CHAIN_END must clear disabled-link state');
+  assert.deepEqual(projectionChainFlags(duel, 'negatedChainLinks'), [], 'CHAIN_END must clear activation-negated-link state');
   assert.equal(emitted.at(-1).t, 'chainTargets');
   assert.deepEqual(emitted.at(-1).cards, []);
 });
@@ -339,13 +339,13 @@ test('CHAIN_NEGATED is retained until CHAIN_SOLVED and emits exactly one final r
   const first = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 1504));
   const second = projectionCard(duel, 1, 'szone', projectionDefinition(duel, 1504));
   const emitted: any[] = [];
-  (duel as any).chain.set(1, first);
-  (duel as any).chain.set(2, second);
+  projectionSetChainLink(duel, 1, first);
+  projectionSetChainLink(duel, 2, second);
   projectionSetEmitter(duel, async event => { emitted.push(event); });
 
   await projectionUpdate(duel, { type: OcgMessageType.CHAIN_SOLVING, chain_size: 2 });
   await projectionUpdate(duel, { type: OcgMessageType.CHAIN_NEGATED, chain_size: 1 });
-  assert.equal((duel as any).solving, second,
+  assert.equal(projectionSolvingCard(duel), second,
     'the counter-effect link remains the active resolving link when it negates an earlier link');
   assert.equal(emitted.filter(event => event.t === 'resolve').length, 0,
     'CHAIN_NEGATED is an early marker, not the negated link completion event');
@@ -1126,8 +1126,8 @@ test('REMOVE_CARDS removes multiple pile entries in descending sequence order an
 
 test('CONFIRM_EXTRATOP reveals the Extra Deck only to the addressed player', async () => {
   const duel = adapter([normalRow]);
-  const shown: any[] = [];
-  (duel as any).ask = async (prompt: any) => { shown.push(prompt); return []; };
+  const shown: Prompt[] = [];
+  projectionSetAsk(duel, async prompt => { shown.push(prompt); return []; });
   const revealed = {
     controller: 0, location: OcgLocation.EXTRA, sequence: 0,
     position: OcgPosition.FACEDOWN_DEFENSE, code: 1504,
