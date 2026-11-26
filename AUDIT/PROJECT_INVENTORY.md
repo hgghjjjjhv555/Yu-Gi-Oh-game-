@@ -362,3 +362,88 @@
 - لا يوجد في هذه الجولة تشغيل npm أو build محلي؛ جميع أرقام الاختبار أعلاه من سجلات وتقارير CI التاريخية.
 - الاستكمال الدقيق يحتاج إما endpoint GitHub Actions runs paginated/صلاحية مناسبة أو clone كامل للمستودع والفروع، مع حفظ SHA ووقت الاستنساخ. لا تُستبدل هذه الفجوة بالتخمين.
 
+
+
+## 22. تحديث المقارنة المباشرة بتاريخ 2026-11-26
+
+أُعيد تشغيل GitHub compare بعد تحديثات الجرد، لذا زادت الأرقام مقارنة باللقطة السابقة (لأن commits الجرد نفسها أضيفت إلى فرع الجودة):
+
+| المقارنة | Ahead | Behind | ملفات compare المعادة | إضافات | حذوفات |
+|---|---:|---:|---:|---:|---:|
+| main → audit/engine-quality-roadmap-20261123 | 504 | 2 | 73 | 18,863 | 120 |
+| main → audit/r6-forensic-2026-11-22 | 157 | 2 | 50 | 2,867 | 93 |
+
+- Merge base لكلا الفرعين: `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`.
+- main HEAD في المقارنة: `dea523b07dc69c222358606f8c5887d98094d956`.
+- ملفات PR #2: 73 ملفاً؛ منها 28 تقرير مرحلة بالضبط `AUDIT_PHASE49_AR.md` حتى `AUDIT_PHASE76_AR.md`.
+- توزيع ملفات PR #2: 36 وثيقة/Markdown، 20 `src/`، 11 tests، 4 scripts، workflow واحد، وملف آخر واحد.
+- الأرقام السابقة 501/2 كانت لقطة قبل commits الجرد؛ الرقم الحالي 504/2 هو لقطة المقارنة بعد commits الجرد. لا تخلط هذه الزيادة مع مراحل هندسية جديدة.
+
+## 23. فهرس مواضيع المراحل 49–76 بعد قراءة عناوينها وأقسامها الأولى
+
+| المرحلة | الموضوع / الدليل المحوري | الحدود التي يجب إبقاؤها ظاهرة |
+|---:|---|---|
+| 49 | خط أساس البيانات والاختبارات: Unit 816، Self-check 60، Integration 55، Build | لقطة CI واحدة؛ الفرع غير مدمج |
+| 50 | تحسين CPU وMessage Matrix: Unit 817، Integration 57، Matrix 94 نوعاً/24 للمراجعة | أرقام Matrix تغيرت لاحقاً؛ لا تعامل review count كـbugs |
+| 51 | الفصل بين CHAIN_DISABLED وCHAIN_NEGATED | تحقق CI على فرع التدقيق؛ لم يدمج |
+| 52 | REMOVE_CARDS وترتيب المواقع التنازلي وحماية UID وعلاقات Equip/Target | يظل Snapshot Core مرجع المصالحة |
+| 53 | CONFIRM_EXTRATOP وكشف Extra Deck للطرف المستهدف فقط | لا يساوي كشف Deck-top العام |
+| 54 | خط أساس OCGCore: الردود، field state، chains، CPU | قياسات WASM ومبارزات محددة |
+| 55 | تصحيح Chain counters، اختبار رابطين، خطة قياس Android | الخطة ليست اختبار Android فعلياً |
+| 56 | CPU Book of Moon، دورة إبطال السلسلة، Solemn Judgment، 100 مباراة | benchmark داخلي لا يثبت استراتيجية عامة |
+| 57 | Runtime Prompts وChains وUID؛ 834 Unit، 66 Integration، 100 Fuzz | coverage عينة سيناريوهات وليست exhaustive |
+| 58 | سلسلة رباعية وCounter Trap costs | سيناريوهات أصلية محددة |
+| 59 | Shrink في Damage Step عبر سكربت Project Ignis الأصلي | بطاقة وسيناريو محددان |
+| 60 | Rush Recklessly في Damage Step عبر السكربت الأصلي | بطاقة وسيناريو محددان |
+| 61 | Chain precision، Equip/Target، SORT_CHAIN؛ 834 Unit، 73 Integration | التقرير طويل؛ يجب حفظ كل حدود العينة |
+| 62 | اختيار Fusion Target في CPU مع Power Bond | يثبت قصور اختيار الهدف الأول في حالة Deck Zane، لا كل Fusion |
+| 63 | اختيار عدد مواد Chimeratech Overdragon مع Power Bond | فجوة منفصلة عن اختيار Fusion target |
+| 64 | حفظ Time Wizard وفق قيمة الملعب | heuristic قرار CPU؛ لا يغير قواعد البطاقة |
+| 65 | حفظ مورد Once-per-Turn في Deck Aster؛ Doom Lord بديل | Cyberdark Chimera غير مدعوم في catalog؛ نقص بيانات لا bug CPU |
+| 66 | قرار Lava Golem في Deck Marik؛ CI #384 ثم إعادة تحقق #389 | اختبارات #379–#383 فشلت بسبب test driver/Prompt capture، لا تعاملها وحدها كفشل إنتاجي |
+| 67 | Mixed Mandatory/Optional triggers عبر scripts أصلية | PointEvent واحد، مجموعة بطاقات محددة |
+| 68 | P1-02 chain snapshot مقابل projection | Fuzz فقط؛ اختلاف عدد الروابط الخام ليس تلقائياً bug لأن Adapter يحتفظ بسجل الروابط المحلولة |
+| 69 | DECK_TOP Runtime مع Deck reversal | Regression Integration وتوثيق؛ لا تغيير إنتاجي في هذه المرحلة |
+| 70 | DECK_TOP projection ودورة حياة الكشف | إغلاق Adapter/Projection/Phaser source path؛ Browser visual مستقل بقي بحاجة تحقق وقت التقرير |
+| 71 | Browser/Phaser visual E2E لـDECK_TOP | 12/12 Chromium على 1440×900؛ لا يثبت Android أو كل المتصفحات |
+| 72 | SELECT_DISFIELD مع Ground Collapse الأصلية | Runtime case واحدة، لا كل Duel.SelectDisableField |
+| 73 | SELECT_COUNTER مع Armor Exe الأصلية | مصدران Magical Marionette؛ سيناريو محدد |
+| 74 | ANNOUNCE_RACE عبر The Regulation of Tribe الأصلية | Dragon/count=1؛ لا كل الخيارات/البطاقات |
+| 75 | ANNOUNCE_NUMBER عبر Wall of Revealing Light الأصلية | اختيار 2000؛ حالة واحدة |
+| 76 | SELECT_SUM عبر The Puppet Magic of Dark Ruler الأصلية | مجموع 6 بتركيبات 4+2 و3+3 ورفض 4+3؛ لا كل قيود SELECT_SUM |
+
+**النتيجة:** توثيق 49–76 ليس مجرد عدد 28؛ لدينا الآن فهرس موضوعي لكل تقرير. ما زالت مطابقة كل مرحلة بكل commit وملفات التغيير والـCI تحتاج استخراجاً مستقلاً؛ التقرير نفسه قد يذكر أكثر من commit/run، ولا يجوز اعتبار عنوان المرحلة بديلاً عن هذه المطابقة.
+
+## 24. مراجعة أولية لمخاطر تغييرات PR #2 من patches الفعلية
+
+تم جلب patches من PR #2 للملفات الإنتاجية والاختبارات التالية: `src/ocgcore/duel.ts`, `src/ocgcore/choices.ts`, `src/ocgcore/cpuPolicy.ts`, `src/engine/duel.ts`, `src/scenes/DuelScene.ts`, `package.json`.
+
+### نقاط إيجابية ظاهرة في patch
+- `choices.ts`: إضافة تحقق uniqueness وحدود indices لعدة Prompt types؛ هذا يحمي من تكرار index وخروجه عن حدود الخيارات.
+- `duel.ts`: التمييز بين disabled chain links وnegated chain links؛ وإدارة Pending Summon بحيث لا يعامل summon attempt كأنه summon success قبل *_SUMMONED.
+- `DuelScene.ts`: تحرير Texture refs عند إخفاء وجه البطاقة؛ تقليل prefetch لكامل Deck؛ إضافة عرض Deck-top المعلن فقط وفق visibility metadata.
+- `package.json`: إضافة أوامر audit/manifest وOCGCore benchmark وbrowser E2E.
+
+### مراجعات مطلوبة قبل اعتبار التغييرات خالية من المخاطر
+1. **ANNOUNCE_CARD وخصوصية Deck:** `cpuAnnounceOptions` يبني المرشحين من `this.decks[opp(side)]`، أي Deck الخصم بالنسبة إلى CPU، ثم يقيّمهم باستخدام card data. يجب إثبات أن إتاحة deck list للـCPU مقصودة ضمن قواعد/تصميم اللعبة ولا تمنح CPU معرفة سرية لا يملكها اللاعب؛ إذا كانت Deck lists مخفية، فهذا مسار معلومات جانبية يجب تعديله أو توثيق سبب السماح به. لا نسجل Bug نهائياً قبل فحص نموذج الخصوصية.
+2. **Fallback candidates:** عند عدم وجود مرشحين من Deck الخصم، يستخدم fallback كل `rows` في catalog. يلزم اختبار قانونية هذا السلوك مع Core، والتأكد من أن الاختيار لا يخرق حدود بطاقة الإعلان أو يعطي CPU استراتيجية غير متوقعة.
+3. **CPU heuristics:** regex على نص البطاقة الإنجليزية وعتبات ثابتة (مثل 1800 ATK و1000 LP) قد تفشل مع نصوص غير إنجليزية أو بطاقات ذات تأثيرات غير مصنفة. يجب اختبار false-positive/false-negative على Decks ولغات متعددة؛ هذه heuristics لا تعادل محرك قواعد.
+4. **Fusion score:** تقدير ATK/عدد الهجمات يعتمد على regex ونص البطاقة؛ يلزم إثبات تغطية صيغ النص الفعلية ومواد Fusion، وعدم تفضيل وحش خطأ بسبب parsing غير مطابق.
+5. **Deck-top visibility:** يجب إثبات lifecycle لكل رسائل كشف/إلغاء/خلط/نقل/سحب، مع تحقق spectator وopponent وowner، وعدم كشف إلا placeholder الصحيح. وجود 12/12 Browser tests يغطي حالات مصممة وليس كل تسلسلات الرسائل.
+6. **Texture release:** تحقق من عدم تحرير Texture ما زال مستخدماً بواسطة Sprite أخرى، ومن عدم حدوث flicker أو race عند تبديل الوجوه أو تكرار البطاقات ذات ID واحد.
+7. **Prompt validation:** تأكد من اختلاف عقد SELECT_TRIBUTE عن SELECT_CARD وSELECT_SUM وSELECT_UNSELECT_CARD؛ لا تفرض قواعد عامة على Prompts تختلف semantics الخاصة بها. يلزم اختبار حدود min/max/cancel/mandatory/ordered والـBigInt.
+
+هذه نقاط مراجعة هندسية مستخرجة من patch، وليست أخطاء مثبتة. يجب ربط كل نقطة باختبار أو قرار تصميم قبل إغلاقها.
+
+## 25. الخطوات المتبقية ذات الأولوية
+
+- [ ] فحص CI #468 مباشرة: run ID، commit SHA، jobs، steps، artifacts؛ لا يوجد إثبات مباشر له بعد.
+- [ ] استخراج commit-by-commit history للفروع 504/157؛ أداة compare تعطي count وملفات فقط ولا تعيد كل commits.
+- [ ] مطابقة تقارير المراحل 49–76 مع commits وruns الفعلية لكل تقرير، خاصة الأرقام المتعددة داخل Phase 66 وما بعدها.
+- [ ] مراجعة جميع 73 patch في PR #2، لا الاكتفاء بعينة الملفات الستة.
+- [ ] مراجعة source/test changes في فرع R6 ومطابقتها مع الجودة، مع تمييز ما هو موجود في الفرعين وما هو خاص بأحدهما.
+- [ ] حل أسئلة CPU deck knowledge/ANNOUNCE_CARD والـheuristics أعلاه.
+- [ ] جلب artifacts المهمة وتحليل محتواها، لا الاكتفاء باسم artifact والحجم وdigest.
+- [ ] إعادة تشغيل الاختبارات على HEAD الحالي في بيئة معزولة، إن توفرت؛ لا تُنسب نتائج CI التاريخية إلى تشغيل حالي.
+- [ ] لا تغييرات في main ولا merge ولا deploy ولا live integrations دون إذن صريح.
+
