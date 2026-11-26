@@ -1,4 +1,4 @@
-import type { OcgLocPos, OcgMessage } from 'ocgcore-wasm';
+import type { OcgLocPos, OcgMessage, OcgResponse } from 'ocgcore-wasm';
 import type { Card, Prompt, UIEvent } from '../../src/engine/duel';
 import type { CardDef, Side, Zone } from '../../src/engine/types';
 import type { OcgDuel } from '../../src/ocgcore/duel';
@@ -251,5 +251,46 @@ export function projectionSetAsk(duel: OcgDuel, ask: (prompt: Prompt, duel: OcgD
   if (typeof ask !== 'function') throw new TypeError('Projection ask callback must be callable');
   if (!Reflect.set(duel, 'ask', ask) || Reflect.get(duel, 'ask') !== ask) {
     throw new TypeError('Projection ask callback could not be installed');
+  }
+}
+
+
+/** Typed interception boundary for real OcgDuel update messages in integration tests. */
+export function projectionWrapUpdate(
+  duel: OcgDuel,
+  wrapper: (message: OcgMessage, next: (message: OcgMessage) => Promise<void>) => Promise<void>,
+): void {
+  if (typeof wrapper !== 'function') throw new TypeError('Projection update wrapper must be callable');
+  const original: unknown = Reflect.get(duel, 'update');
+  if (typeof original !== 'function') throw new TypeError('OcgDuel.update is not callable');
+  const next = async (message: OcgMessage): Promise<void> => {
+    const result: unknown = await Reflect.apply(original, duel, [message]);
+    if (result !== undefined) throw new TypeError('OcgDuel.update unexpectedly returned a value');
+  };
+  const wrapped = async (message: OcgMessage): Promise<void> => wrapper(message, next);
+  if (!Reflect.set(duel, 'update', wrapped) || Reflect.get(duel, 'update') !== wrapped) {
+    throw new TypeError('OcgDuel.update wrapper could not be installed');
+  }
+}
+
+/** Typed interception boundary for real OcgDuel prompt answering in integration tests. */
+export function projectionWrapAnswer(
+  duel: OcgDuel,
+  wrapper: (
+    message: OcgMessage & { player: number },
+    next: (message: OcgMessage & { player: number }) => Promise<OcgResponse | undefined>,
+  ) => Promise<OcgResponse | undefined>,
+): void {
+  if (typeof wrapper !== 'function') throw new TypeError('Projection answer wrapper must be callable');
+  const original: unknown = Reflect.get(duel, 'answer');
+  if (typeof original !== 'function') throw new TypeError('OcgDuel.answer is not callable');
+  const next = async (message: OcgMessage & { player: number }): Promise<OcgResponse | undefined> => {
+    const result: unknown = await Reflect.apply(original, duel, [message]);
+    return result as OcgResponse | undefined;
+  };
+  const wrapped = async (message: OcgMessage & { player: number }): Promise<OcgResponse | undefined> =>
+    wrapper(message, next);
+  if (!Reflect.set(duel, 'answer', wrapped) || Reflect.get(duel, 'answer') !== wrapped) {
+    throw new TypeError('OcgDuel.answer wrapper could not be installed');
   }
 }
