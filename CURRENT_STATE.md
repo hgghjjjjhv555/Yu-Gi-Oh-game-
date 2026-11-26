@@ -1,6 +1,6 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #427 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193) على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`. Deck-top P1-02a/b/c مثبت، وP1-01 أضيف إليه إثبات Runtime محدد لـ`SELECT_DISFIELD` عبر Ground Collapse الأصلية؛ P1-01/P1-02 الأوسع يبقيان جزئيين. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
+آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #427 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193) على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`. Deck-top P1-02a/b/c مثبت؛ P1-01 أضيف إليه إثباتا Runtime محددين لـ`SELECT_DISFIELD` عبر Ground Collapse (المرحلة 72) و`SELECT_COUNTER` عبر Armor Exe (المرحلة 73). P1-01/P1-02 الأوسع يبقيان جزئيين. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
 
 ## أحدث تحقق — SELECT_COUNTER / المرحلة 73 — CI #427 (26 نوفمبر 2026 UTC)
 
