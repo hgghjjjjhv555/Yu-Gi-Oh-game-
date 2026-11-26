@@ -6,7 +6,7 @@ import type { DebugSetup } from '../engine/debug';
 import { cardCatalog, cardData, effectDescription, type Bundle } from './data';
 
 export function openDuel(core: OcgCoreSync, bundle: Bundle, decks: [number[], number[]], extra: [number[], number[]],
-  startingLP: number, seed: [bigint, bigint, bigint, bigint], debug?: DebugSetup & { codeFor: (id: string) => number }) {
+  startingLP: number, seed: [bigint, bigint, bigint, bigint], debug?: DebugSetup & { codeFor: (id: string) => number; grave?: string[] }) {
   const { rows } = cardCatalog(bundle);
   const team = { startingLP, startingDrawCount: debug ? 0 : 5, drawCountPerTurn: 1 };
   const errors: string[] = [];
@@ -53,6 +53,7 @@ export function openDuel(core: OcgCoreSync, bundle: Bundle, decks: [number[], nu
         [0, OcgLocation.MZONE, OcgPosition.FACEUP_ATTACK, debug.monsters],
         [1, OcgLocation.MZONE, OcgPosition.FACEUP_ATTACK, debug.opponentMonsters],
         [0, OcgLocation.SZONE, OcgPosition.FACEDOWN_DEFENSE, debug.traps],
+        [0, OcgLocation.GRAVE, OcgPosition.FACEDOWN_DEFENSE, debug.grave ?? []],
         [1, OcgLocation.SZONE, OcgPosition.FACEDOWN_DEFENSE, debug.opponentTraps ?? []],
         [0, OcgLocation.EXTRA, OcgPosition.FACEDOWN_DEFENSE, debug.extra],
       ] as const) {
