@@ -484,3 +484,80 @@
 | Tests | Runtime prompt cases، fuzz، browser E2E، CPU benchmark | لا تعمم نتائج عينة إلى كل البطاقات أو كل السيناريوهات |
 | CI | Node24 locked install، OCGCore preparation، tests/build/browser/manifest | لا يثبت Cloudflare production أو WebRTC/TURN/OAuth أو Android |
 
+
+
+## 29. استكمال فحص سجل GitHub Actions — CI #468 و#474 (تحقق مباشر)
+
+تم الوصول إلى سجل Actions عبر واجهة GitHub REST مباشرة، لا عبر البحث النصي المحدود. أعاد سجل التشغيلات `total_count=615` وقت الفحص، والصفحة الأولى تضمنت التشغيلات الأحدث. بذلك أُغلقت فجوة "هل CI #468 موجود؟" التي كانت مفتوحة في القسم 21.
+
+### CI #468 — نجاح حقيقي، run ID 45838983233
+
+- Run number: **468**.
+- الحالة: completed / success.
+- الفرع: `audit/engine-quality-roadmap-20261123`.
+- Head SHA: `0bc52ba7c7966cf3aaf4252ed4e2fa45af15876b`.
+- وقت الإنشاء: 2026-11-26 14:26:10 UTC؛ الاكتمال: 14:30:10 UTC.
+- Job: `139975474875`, اسمها `Node 24 · OCGCore · CPU · build · manifest`.
+- جميع الخطوات الأساسية 1–16 نجحت: Checkout، Node24، locked dependencies، pinned OCGCore data، Unit، Self-check، Integration، Prompt/Response Fuzz، CPU benchmark، production build، Playwright/Chromium، Phaser Deck-top regression، Card manifest، Message/Prompt matrix، ورفع artifact.
+- البيئة: Ubuntu 26.04.1، Node 24.22.3، npm 11.19.1.
+- `npm ci`: 0 vulnerabilities في ذلك التشغيل؛ ظهر تحذير npm install-scripts بشأن esbuild@0.28.2 وعدم اعتماد postinstall ضمن allowScripts. لا يساوي ذلك فحصاً أمنياً شاملاً أو موافقة تلقائية على السكربت.
+- Unit: 841/841.
+- Self-check: 60 مباراة؛ P0=34، P1=26، draws=0، متوسط 12.7 دور.
+- OCGCore/Integration: 118/118.
+- Fuzz: 100/100 مبارزة؛ 70,486 رد Prompt مقبول؛ 70,586 field snapshots؛ 6,991 Core chain links و6,991 projected active chain links؛ 7,111 UID move identity checks؛ 2,856,506 projected-card checks؛ 0 chain snapshot mismatches و0 UID identity mismatches و0 field-state mismatches.
+- CPU benchmark: 100/100 مباراة مكتملة؛ Hard فاز 81 وخسر 19، Normal فاز 19 وخسر 81؛ المقعد الأول متوازن 50/50. هذا benchmark داخلي على deck/pairing/seed المحددة، وليس قياساً عاماً لمستوى CPU ضد لاعبين.
+- Browser: Phaser Deck-top regression passed على Chromium؛ `pageErrors=[]`، وعدد assertions 12 في تقرير الاختبار.
+- Manifest: 3,208 cards؛ 3,183 exact CDB passcode matches؛ 16 name-only؛ 9 missing/unavailable؛ 2,683 Lua scripts؛ 3 local image matches؛ `ocgcore_fuzz_observed=650`. تحذير التقرير نفسه: fuzz-observed يتضمن queried engine zones وقد يشمل hidden engine state، ولا يمثل بطاقات يراها اللاعب ولا يثبت صحة سلوك كل بطاقة.
+- Artifact: `card-coverage-manifest`, ID `15127138610`, size 855,190 bytes، SHA-256 `67b96188e266b5673e15d7b803e0a1fde8a0f9c8ea8145f216616acb12b47fe3`, expiry 2026-12-10 14:30:06 UTC.
+
+**تمييز مهم:** Head commit الخاص بـ#468 هو `0bc52ba...`، وهو تعديل توثيقي فقط في `docs/COMPLETE_PROJECT_AUDIT_AR.md` بعنوان "correct sampled CI failure log references". لا يحتوي تغييراً في كود اللعبة أو الاختبارات. لذلك #468 يثبت أن بوابات CI نجحت على الشجرة المدمجة لذلك الـPR، لكنه ليس مرحلة إصلاح إنتاجية جديدة.
+
+### CI #474 — أحدث تشغيل مباشر وجدناه في سجل Actions
+
+- Run number: **474**, ID `45868310425`.
+- الحالة: completed / success.
+- Head SHA: `47218b1b4d34549f36dd0b70f90f03d1ec8aaa9`.
+- بدأ 2026-11-26 17:30:30 UTC واكتمل 17:33:24 UTC.
+- Job ID `140076870334`; جميع الخطوات الأساسية 1–16 نجحت.
+- أعاد التشغيل نتائج: Unit 841/841؛ Self-check 60 مباراة (34 P0، 26 P1، 0 تعادل)؛ Integration 118/118؛ Fuzz 100 مباراة؛ 70,486 accepted responses؛ 70,586 snapshots؛ 6,991 chain links؛ 7,111 UID checks؛ 2,856,506 projected-card checks؛ 0 mismatch gates؛ CPU 100/100؛ Browser Deck-top passed و`pageErrors=[]`.
+- Artifact `card-coverage-manifest`: ID `15142350341`, 855,193 bytes، SHA-256 `768a910ed4cdc5d87ca79d8d135bd55e563ff96eb49a82d416e1fee9b497f0e0`, expires 2026-12-10 17:33:20 UTC.
+- Head commit `47218b1...` يضيف فقط `AUDIT/PROJECT_INVENTORY.md`؛ لا يغير كود اللعبة أو الاختبارات.
+
+### سجل التشغيلات المتداخلة 465–474
+
+| Run | Run ID | Head SHA | النتيجة | ملاحظة |
+|---:|---|---|---|---|
+| 465 | 45837156142 | 1e9d1e5624c99eda283a8d751640f00df52e6197 | cancelled | commit توثيقي فقط |
+| 466 | 45837742130 | 0b999e5c58a64f7ff100646f676c81c6281c21d8 | success | commit توثيقي فقط؛ بوابات كاملة |
+| 467 | 45838863185 | 0b12e68e0662a7500f3bc2f6274c3c66159eba36 | cancelled | commit توثيقي فقط |
+| 468 | 45838983233 | 0bc52ba7c7966cf3aaf4252ed4e2fa45af15876b | success | موثق أعلاه |
+| 469 | 45867466348 | f730481bfa56b3688a5360c94581fcd629e676a1 | cancelled | إنشاء/تحديث ملف الجرد |
+| 470 | 45867572929 | 4fb946c30f0c3702ff9943bc0d16c8f4dcbda4b1 | cancelled | تحديث ملف الجرد |
+| 471 | 45867872600 | f72224833f0c50b2c1d6ebc287814e56125a1c03 | cancelled | تحديث ملف الجرد |
+| 472 | 45867908743 | fd7ab01c1c1b24732e4e9ba7f1b544ad57ee6a6f | cancelled | تحديث ملف الجرد |
+| 473 | 45868238174 | f810c09b81c87a2b9b3b55c2f27f01485ed035ef | cancelled | تحديث ملف الجرد |
+| 474 | 45868310425 | 47218b1b4d34549f36dd0b70f90f03d1ec8aaa9 | success | آخر تشغيل؛ موثق أعلاه |
+
+عمليات الإلغاء في هذه المجموعة تتزامن مع دفع commits متقاربة على نفس PR؛ لا تعاملها كفشل اختبارات. Run #474 هو آخر تشغيل مرئي في الصفحة الأولى وقت الفحص، وليس ادعاءً أن هذا سيظل أحدث تشغيل لاحقاً.
+
+### آخر commit غير توثيقي اجتاز البوابات
+
+- CI #464 شغّل commit `8b2f9cc37502589a62f995197fa959c0dbaa7c40`.
+- عند جلب commit مباشرة، كان التغيير الوحيد `tests/integration/ocgcore-runtime-gaps.test.ts`: نقل متغيري `chainEndCount` و`startingTomatoCounts` إلى نطاق اختبار Dark Hole الصحيح وإزالة متغيرين غير مستخدمين من اختبار summon.
+- لم يتغير كود الإنتاج في هذا commit.
+- commits #465–#474 التي تم فحصها بعده كلها تغييرات توثيقية، باستثناء أن التشغيلات اللاحقة أعادت تشغيل CI كاملاً على merge ref للـPR.
+- لذلك لا نخلط بين "أحدث CI ناجح" (#474) و"أحدث تعديل إنتاجي/اختباري في المنطق"؛ أحدث تعديل اختبار معروف في هذه السلسلة هو #464، بينما أحدث كود إنتاجي كان أسبق ويجب استخراجه من commit history التفصيلي.
+
+### دلالات مهمة من Logs #468/#474
+
+- ظهرت تحذيرات Vite حول JSON import في `vite.config.ts` وخيارات configLoader، وتحذير chunks أكبر من 500KB؛ البناء نجح لكن التحذيرات لم تختفِ.
+- ظهرت تحذيرات deprecation لـ`punycode` و`url.parse()`، وتحذير Actions بأن checkout/setup-node/upload-artifact ما زالت تستهدف Node20 بينما يتم إجبارها على Node24. هذه أعمال صيانة CI/dependencies مستقبلية وليست failures في هذا التشغيل.
+- سجل Fuzz يتضمن حالات chain session لم تصل إلى CHAIN_END في بعض المبارزات؛ لا ينبغي إسقاط هذا التشخيص من الجرد لمجرد أن gates الخاصة بالمقارنة ونجاح المبارزات كانت PASS. يلزم مراجعة سجلها وسياق نهاية المبارزة إن كان ذلك يؤثر على replay/واجهة المستخدم.
+
+## 30. تحديث حالة الإثبات بعد العثور على CI #468 و#474
+
+- **CI #468: تم التحقق مباشرة، PASS.**
+- **CI #474: تم التحقق مباشرة، PASS، وهو أحدث تشغيل تم رصده في صفحة Actions الأولى.**
+- **آخر Unit/Integration في #474: 841/841 و118/118.**
+- **لم يثبت بعد:** تشغيل هذه الاختبارات محلياً من بيئة المستخدم الحالية؛ التكامل الفعلي عبر Relay/WebRTC/TURN/Cloudflare/Discord OAuth؛ Android حقيقي؛ تغطية سلوكية شاملة لكل البطاقات؛ ومراجعة جميع commits/patches.
+- **PR #2 ما زال Draft وغير مدمج إلى main** وفق آخر حالة سبق التحقق منها؛ لم يتم أي merge أو نشر ضمن هذه الجولة.
