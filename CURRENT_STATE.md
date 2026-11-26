@@ -1,8 +1,19 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق للكود/المتصفح [CI #419 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599) على Commit `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`. P1-02a/b/c (Deck-top Runtime contract + projection + Chromium/Phaser visual E2E) منفذة ومختبرة؛ P1-02 الأوسع ما زال جزئياً في بقية الحقول والانتقالات. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
+آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #423 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`. Deck-top P1-02a/b/c مثبت، وP1-01 أضيف إليه إثبات Runtime محدد لـ`SELECT_DISFIELD` عبر Ground Collapse الأصلية؛ P1-01/P1-02 الأوسع يبقيان جزئيين. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## أحدث تحقق للكود والمتصفح — CI #419 / المرحلة 71 (26 نوفمبر 2026 UTC)
+## أحدث تحقق — SELECT_DISFIELD / المرحلة 72 — CI #423 (26 نوفمبر 2026 UTC)
+
+- [CI #423 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`. نجحت كل الخطوات: Node 24، npm ci، تجهيز OCGCore المثبت، Unit، Self-check، Integration، Fuzz، CPU Benchmark، Production Build، Chromium Browser E2E، Manifest، Message Matrix وArtifact upload.
+- **P1-01 — تغطية Runtime محددة لـSELECT_DISFIELD:** Ground Collapse الأصلية (90502999) تُشغّل `Duel.SelectDisableField` على OCGCore المثبت. الاختبار يمر بالترتيب الحقيقي `SELECT_PLACE` لوضع Spell ثم `SELECT_DISFIELD` لاختيار MZONE1/P0 وMZONE3/P1، ويرد بنوع `SELECT_DISFIELD` وثلاثيات صحيحة. Core أصدر `FIELD_DISABLED` بالقناع الدقيق `(1<<1)|(1<<(16+3))`، وAdapter `disabledZones` يطابقه، دون `RETRY`.
+- Unit **841/841**؛ Self-check **60/60** مبارزة (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **113/113**. Regression Ground Collapse ناجح.
+- Fuzz **100/100**؛ **70,486/70,486** رد Prompt مقبول؛ صفر rejected/unanswered/guard surrender. **70,586** snapshots؛ Core/Projection active links **6,991/6,991**؛ **35** فروق raw-history مفهومة حتى `CHAIN_END`؛ **7,111** UID checks؛ **2,856,506** projected-card checks؛ صفر UID/field/chain mismatch.
+- CPU benchmark **100/100** بلا تعادل: Hard **81/19** بمتوسط **0.3351 ms** وp95 **1.1361 ms**؛ Normal **19/81** بمتوسط **0.2882 ms** وp95 **1.1339 ms**. Benchmark داخلي لا يثبت بحثاً أعمق أو تفوقاً خارجياً.
+- Production Build وChromium Browser E2E وManifest وMatrix نجحت. Browser **12/12**، Canvas **1440×900**، `overlayCleared=true` و`pageErrors=[]`. Manifest **3,208** بطاقة؛ Matrix **94/17** (17 مراجعة تصنيف، لا 17 Bug). Artifact [15090623620](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718/artifacts/15090623620) — **855,189 bytes**.
+- **حد النطاق:** إثبات `SELECT_DISFIELD` خاص بـGround Collapse واختيار Monster Zones من المتحكمين. لم تُغطَّ بعد كل أشكال تعطيل SZONE/Pendulum/`all_field` أو كل البطاقات التي تستخدم API؛ ولا يُغلق P1-01 أو P1-02 بالكامل.
+- PR #2 بقي Draft ومفتوحاً وغير مدمج؛ `main` لم يتغير عن `dea523b07dc69c222358606f8c5887d98094d956`.
+
+## تحقق سابق — CI #419 / المرحلة 71
 
 - [CI #419 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599) على Commit `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`. نجحت جميع خطوات Job: Node 24، تثبيت نظيف، إعداد OCGCore المثبت، Unit، Self-check، Integration، Fuzz، CPU Benchmark، Production Build، تثبيت Chromium، Browser E2E، Manifest، Message Matrix وArtifact upload.
 - **P1-02c مغلق:** Browser/Phaser E2E في Chromium/Playwright 1.65.1، التطبيق الفعلي عبر Vite، شاشة Title ثم Setup ثم DuelScene حقيقية؛ **12/12** Assertions ناجحة، Canvas **1440×900**، `overlayCleared=true` و`pageErrors=[]`. صورة الشاشة والتقرير داخل Artifact [15088980640](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599/artifacts/15088980640).
@@ -25,6 +36,14 @@
 - Artifact: [card-coverage-manifest — 15087542204](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571/artifacts/15087542204) — **283,595 bytes**.
 - تحذيرات غير مانعة: Vite JSON import في `vite.config.ts` دون import attributes، وبعض chunks تتجاوز 500 kB؛ وGitHub Actions أجبر بعض actions على Node 24 مع تحذير Node 20 deprecation. لم تمنع أي بوابة من النجاح.
 
+## P1-01 — إثبات Runtime لـSELECT_DISFIELD
+
+- **منفذ ومختبر لسيناريو محدد:** Ground Collapse الأصلية Passcode `90502999` تنفذ `Duel.SelectDisableField(tp, 2, LOCATION_MZONE, LOCATION_MZONE, 0)` على Core المثبت.
+- يثبت Integration أن Core يطلب `SELECT_PLACE` أولاً لاختيار موضع البطاقة، ثم `SELECT_DISFIELD` للاختيار المنفصل. يختار P0 MZONE sequence 1 وP1 MZONE sequence 3.
+- رد Adapter من نوع `SELECT_DISFIELD` يحمل player/location/sequence الصحيح لكل منطقة؛ Core يقبل الرد دون `RETRY` ويصدر `FIELD_DISABLED` بالقناع `(1<<1)|(1<<(16+3))`، ويطابقه إسقاط `disabledZones`.
+- Unit **841/841** وIntegration **113/113** في CI #423؛ التفاصيل في [تقرير المرحلة 72](docs/AUDIT_PHASE72_AR.md).
+- **القيد:** لا يثبت هذا كل أشكال `Duel.SelectDisableField` (SZONE/Pendulum/`all_field`) أو جميع البطاقات التي تستخدم API. P1-01 يظل جزئياً لبقية Prompts وEffects.
+
 ## P1-02a — Runtime contract لـDECK_TOP
 
 - اختبار Convulsion of Nature الأصلي المثبت يشغل Core عبر Main Phase prompt حقيقي؛ Core يصدر `REVERSE_DECK` ثم رسالتَي `DECK_TOP`، واحدة لكل لاعب.
@@ -41,23 +60,23 @@
 
 ## خلاصة P1-02
 
-- LP snapshot/projection: مقارنة signed 32-bit مع clamp المقصود؛ لا mismatch في Fuzz #414.
+- LP snapshot/projection: مقارنة signed 32-bit مع clamp المقصود؛ لا mismatch في Fuzz #423.
 - Chain active-link count: Core وProjection متطابقان في 70,586 Snapshot؛ 35 raw-history differences مفهومة ومفصولة عن mismatch.
 - انتقالات MZONE→HAND→MZONE (#288)، وMZONE→REMOVED face-down→MZONE (#294)، وEquip/control transfer (#305) لها تغطيتها السابقة؛ لا تكررها.
 - DECK_TOP Runtime contract وprojection/display وBrowser/Phaser visual E2E: **منفذة ومختبرة** في المراحل 69–71. تبقى بقية حقول Snapshot/الرسائل/الانتقالات خارج نطاق Deck-top مفتوحة.
 
 ## الخطوة التالية
 
-**P1-02c مكتمل** في المرحلة 71 / CI #419، ولا تُعَد اختبارات Deck-top نفسها. التالي هو مراجعة البنود المتبقية من P1-01/P1-02 في `AUDIT_MASTER_FINDINGS.md` و`docs/OCG_MESSAGE_AUDIT_AR.md`: اختر فجوة محددة لم تُغطَّ بعد، وتتبع Core Writer → Parser → Adapter → Runtime قبل إضافة اختبار. أبقِ Matrix 94/17 تصنيف مراجعة لا عدداً للأخطاء، ولا تضف Handler بلا Writer/سلوك Runtime مثبت.
+**Deck-top P1-02a/b/c مكتمل** في المراحل 69–71، و**SELECT_DISFIELD على Ground Collapse مكتمل** في المرحلة 72 كسيناريو Runtime واحد. لا تُعَد هذه الاختبارات. المهمة التالية: مراجعة `SELECT_COUNTER` كمرشح تدقيق أول، عبر Core Writer المثبت → Parser → Adapter → Script أصلي موجود في Bundle، ولا تضف Regression إلا إذا لم توجد تغطية Runtime قائمة وثبت مسار البطاقة الأصلي.
 
-اختبار Chromium الحالي Desktop-only؛ اختبار Android/WebView والأداء على جهاز 2 GB يبقى مساراً مستقلاً ولا يعتبر منجزاً بهذه المرحلة.
+P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف مراجعة وليس عدداً للأخطاء. لا تضف Handlers تخمينية. Android/WebView والأداء على جهاز 2 GB مسار مستقل وغير منجز.
 
 ## حالة المستودع
 
-- Branch: `audit/engine-quality-roadmap-20261123`; Commit الكود/الاختبار الذي اجتاز CI #419: `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`.
+- Branch: `audit/engine-quality-roadmap-20261123`; Commit الكود/الاختبارات الذي اجتاز CI #423: `2604b365a98a21c6546ecc3b0559be9dea82d557`.
 - PR #2 Draft ومفتوح وغير مدمج.
 - `main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
-- OCGCore Core وWrapper وParser وسياسة CPU لم تتغير في P1-02b؛ التعديل في Adapter/Projection وDuelScene والاختبارات فقط.
+- في المرحلة 72 لم يتغير OCGCore Core أو Wrapper أو Parser أو Adapter أو production behavior؛ التغييرات في اختبارات Unit/Integration فقط.
 
 ## سجل تحقق سابق — CI #387 (25 نوفمبر 2026 UTC)
 
@@ -279,6 +298,7 @@
 - الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.
 
 ## ملفات المتابعة
+- `docs/AUDIT_PHASE72_AR.md`
 - `docs/AUDIT_PHASE62_AR.md`
 - `docs/AUDIT_PHASE61_AR.md`
 - `docs/OCG_MESSAGE_AUDIT_AR.md`

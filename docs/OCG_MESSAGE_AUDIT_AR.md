@@ -1,6 +1,14 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## أحدث تحقق — CI 45457275384 (2026-11-24)
+## أحدث تحقق — SELECT_DISFIELD / CI #423 (2026-11-26)
+
+- [CI #423 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`: Unit **841/841**، Self-check 60 مبارزة، OCGCore Integration **113/113**، Fuzz **100/100** و**70,486/70,486** رد مقبول، CPU benchmark **100/100**؛ Build وChromium E2E وManifest وMatrix وArtifact نجحت.
+- Runtime جديد محدد لـ`SELECT_DISFIELD`: Ground Collapse الأصلية Passcode `90502999` تطلب `Duel.SelectDisableField`. Core يرسل `SELECT_PLACE` لوضع البطاقة أولاً، ثم `SELECT_DISFIELD` لاختيار منطقتي MZONE من الطرفين؛ Adapter يعيد player/location/sequence triples الصحيحة؛ Core يصدر `FIELD_DISABLED` بالقناع الدقيق المتطابق مع `disabledZones` المحلي ودون `RETRY`.
+- المراجع المثبتة: `ocgcore-wasm@0.1.6`، Wrapper `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`، Core `baa3881d0bae48e9994f915f5c931be53c1ba8ef`، وCardScripts `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`.
+- Unit/Fuzz: 70,586 snapshots، 6,991 Core/Projection active links، 35 raw-history differences مفهومة حتى CHAIN_END، 7,111 UID checks، 2,856,506 projected-card checks، صفر mismatch. Matrix بقيت 94/17؛ `review_required` ليس عدد Bugs.
+- هذا يغلق حالة MZONE المختبرة فقط؛ لا يثبت SZONE/Pendulum/`all_field` أو كل البطاقات. التفاصيل في `docs/AUDIT_PHASE72_AR.md`.
+
+## سجل سابق — CI 45457275384 (2026-11-24)
 
 - [Run 45457275384 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45457275384) على Commit `10ed1b202d8954a649566d2dbcf805b075e91842`.
 - Unit 834/834؛ Self-check 60/60؛ OCGCore Integration **99/99**؛ Fuzz 100/100؛ CPU 50/50؛ Production build ناجح.
@@ -572,3 +580,15 @@ Artifact: `card-coverage-manifest`، ID `14865798625`.
 - الأنواع العشرة ذات Writer: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `SHOW_HINT`, `TAG_SWAP`. الأدلة السابقة في هذا الملف تصنفها Debug-only أو Marker أو عرضًا عابرًا أو بروتوكول Tag Duel غير مدعوم في 1v1؛ لا توجد حاجة مثبتة إلى state handler جديد في المبارزة الحالية.
 - الأنواع السبعة التي لم يظهر لها Writer في مصدر Core المثبت: `CREATE_RELATION`, `CUSTOM_MSG`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `START`, `WAITING`. لا يُضاف Handler تخميني: العلاقات الحالية تُلتقط من Snapshot، و`WAITING` حالة API/Session، والبقية لا يوجد دليل على إرسالها في مسار المبارزة المثبت.
 - **قرار التدقيق:** تبقى `review_required=17` كما هي لأن مولّد المصفوفة يقيس المراجع الساكنة في Adapter، لا اكتمال التغطية الدلالية. لا يثبت هذا الفحص عيبًا من هذه الـ17؛ ولا يغلق مراجعات Runtime مستقبلية إذا ظهر دليل جديد أو توسع دعم Tag Duel.
+
+
+## Runtime evidence — SELECT_DISFIELD وGround Collapse الأصلية — CI #423 / المرحلة 72
+
+- **Core API:** سكربت `official/c90502999.lua` من CardScripts المثبت يستدعي `Duel.SelectDisableField(tp, 2, LOCATION_MZONE, LOCATION_MZONE, 0)`.
+- **Writer:** Core `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef` في `playerop.cpp`: `field::process(Processors::SelectPlace&)` يرسل `MSG_SELECT_DISFIELD` عندما `disable_field`، مع `player/count/flag`، ويتحقق من كل response tuple ويصدر `RETRY` عند عدم قانونيتها.
+- **Parser:** Wrapper `n1xx1/ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1` يقرأ `SELECT_DISFIELD` payload (`u8/u8/u32`) و`FIELD_DISABLED` mask (`u32`).
+- **Response serializer:** `SELECT_DISFIELD` و`SELECT_PLACE` يكتبان كل اختيار على هيئة ثلاثة بايتات `player/location/sequence`. لا يجوز خلط نوع الرد لمجرد أن شكل tuple متشابه.
+- **Runtime:** Core يطلب `SELECT_PLACE` أولاً لتحديد SZONE0 لوضع Spell؛ بعد الحل يطلب `SELECT_DISFIELD` بعدد 2. يختار الاختبار P0 MZONE1 وP1 MZONE3. الرد من Adapter من النوع الصحيح، وCore يصدر `FIELD_DISABLED` mask `(1<<1)|(1<<(16+3))`؛ `disabledZones` يطابقه، دون `RETRY`.
+- **اختبارات:** `tests/engine/choices.test.ts` يثبت field mask والقيم المسموحة/المرفوضة وشكل response؛ `tests/integration/ocgcore.test.ts` يثبت السكربت الأصلي وتسلسل الرسالتين والاستجابة والنتيجة النهائية على Core الحقيقي.
+- [CI #423](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) نجح: Unit **841/841**، Integration **113/113**؛ Fuzz 100/100، Prompt acceptance 70,486/70,486؛ 0 UID/field/chain mismatch. لم يتغير عدد Matrix: **94/17** (`review_required` تصنيف مراجعة وليس Bugs).
+- لا تغيير في Core/Wrapper/Parser/Adapter أو production behavior. التغطية تخص MZONE فقط؛ لا تعمم على SZONE/Pendulum/`all_field` أو كل سكربت يستدعي API.

@@ -1,8 +1,8 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-**آخر تحديث:** 2026-11-26 — [CI #419 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599) على Commit الاختبار `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`. أُنجز P1-02c أيضاً: Browser/Phaser visual E2E على Chromium، 12/12 assertions وScreenshot بلا Overlay؛ Android/WebView لا يزال غير متحقق منه.
+**آخر تحديث:** 2026-11-26 — [CI #423 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`. أُضيف إثبات Runtime لـ`SELECT_DISFIELD` باستخدام Ground Collapse الأصلية، مع Unit/Integration وCore FIELD_DISABLED mask؛ P1-01/P1-02 الأوسع لا يزالان جزئيين.
 
-**أحدث تحقق كامل:** CI #419 — جميع خطوات CI نجحت، بما فيها Browser/Phaser visual E2E؛ Unit/Self-check/Integration/Fuzz/CPU/Build/Manifest/Matrix ورفع Artifact ناجحة. Browser report: 12/12 assertions، Chromium 1440×900، `overlayCleared=true`، `pageErrors=[]`. Artifact [15088980640](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599/artifacts/15088980640). Fuzz: 70,586 snapshots، 6,991 Core unresolved = 6,991 projected active، صفر chain/UID/field mismatch؛ 35 raw-history differences مفهومة بسبب solved links المحتفظ بها حتى CHAIN_END. Artifact [15087542204](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571/artifacts/15087542204).
+**أحدث تحقق كامل:** CI #423 — جميع خطوات CI نجحت: Unit **841/841**، Self-check 60 مبارزة، Integration **113/113**، Fuzz 100/100 و70,486/70,486 Prompt response، CPU 100/100، Production Build، Chromium E2E، Manifest، Matrix وArtifact upload. Ground Collapse `SELECT_DISFIELD` نجح على OCGCore الحقيقي، مع FIELD_DISABLED mask مطابق ودون RETRY. Artifact [15090623620](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718/artifacts/15090623620) — 855,189 bytes.
 
 **قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج فرع التدقيق لا تُنسب إلى `main`.
 ## 1. تم إصلاحه مصدريًا في المراحل 19–28
@@ -45,8 +45,8 @@
 
 | ID | المشكلة | المطلوب لإغلاقها |
 |---|---|---|
-| P1-01 | تغطية OCGCore/WASM الحقيقية لجميع Prompts والبطاقات — **مُعالج جزئيًا** | المرحلة 33 أضافت تحقق عقدي لـ21 عائلة Prompt في واجهة `choices.ts` واختبارات مصدرية؛ ما زال يلزم تشغيل WASM/Lua الحقيقي ومصفوفة المقبرة واليد والمجموعة وExtra/banished وmulti-select/cancel/retry/chain/order/place/disfield/effects |
-| P1-02 | إثبات صحة القواعد ومصدر الحقيقة — **جزئيًا** | المراحل 39–47 غطت TYPE_TOKEN وCounters وEquip/Target وUID والـshuffle/swap. Fuzz CI #419 يعيد مقارنة LP وfield projection وUID وChain active-link count بلا mismatch. `DECK_TOP` contract وprojection/display وBrowser/Phaser visual E2E نفذت واختبرت في المراحل 69–71؛ تبقى بقية حقول/توقيتات/انتقالات Core مفتوحة |
+| P1-01 | تغطية OCGCore/WASM الحقيقية لجميع Prompts والبطاقات — **مُعالج جزئيًا** | تحقق عقدي للـPrompts قائم؛ المرحلة 72 تضيف Runtime أصلياً لـ`SELECT_DISFIELD` عبر Ground Collapse: SELECT_PLACE الأولي، ثم تعطيل MZONE من المتحكمين، ورد Core `FIELD_DISABLED` mask مطابق دون RETRY (Unit 841/841، Integration 113/113، CI #423). ما زالت بقية Prompts/Effects وحالات اختيار المناطق المختلفة بحاجة إلى تتبع واختبارات مستقلة؛ لا تعمم حالة واحدة على كل API |
+| P1-02 | إثبات صحة القواعد ومصدر الحقيقة — **جزئيًا** | المراحل 39–47 غطت TYPE_TOKEN وCounters وEquip/Target وUID والـshuffle/swap. Fuzz CI #423 يقارن LP وfield projection وUID وChain active-link count دون mismatch؛ وRuntime Ground Collapse يثبت FIELD_DISABLED mask الموافق لاختيارات المناطق. `DECK_TOP` contract/projection/browser مكتمل في 69–71. تبقى بقية حقول/توقيتات/انتقالات Core مفتوحة |
 | P1-03 | التحقق الوظيفي لمستويات CPU بعد ربطها | مباريات متكررة على Easy/Normal/Hard، إحصاء الردود المرفوضة، المقارنة بين القرارات القانونية، واختبار Kuriboh/Monster Quick Effects والسلاسل الإلزامية/الأهداف بعد Chain، والتأكد من عدم تجمد CPU |
 | P1-04 | بيئة بناء معتمدة | Node 24.x، `npm ci`، إنتاج حزمة OCGCore، `npm test`، `tsc`، وVite build نظيف |
 | P1-05 | سلامة Bundle قبل دخول OCGCore | **مُعالج مصدريًا في المرحلتين 35–36**: تحقق بنيوي وحقول CDB ذات عرض ثابت؛ 8/8 اختبارات fixture. يلزم تشغيله على `duel.json.gz` الفعلية قبل اعتماد التوافق مع بيانات Project Ignis |
@@ -565,3 +565,14 @@
 - لا تغيير في OCGCore Core/Wrapper/Parser أو production duel behavior أو CPU policy. أضيف `scripts/test-browser-e2e.mjs` وسكربت npm، وأُدرج Playwright 1.65.1/Chromium كاعتماد CI transient دون تحديث package-lock.
 - القيود: Chromium Desktop و1440×900 فقط؛ لا Android/WebView/PSS/RSS/JS heap/FPS/حرارة أو APK؛ P1-02 الأوسع يبقى مفتوحاً لبقية الحقول والانتقالات غير المتعلقة بـDeck-top.
 - PR #2 Draft ومفتوح وغير مدمج؛ `main` لم يتغير عن `dea523b07dc69c222358606f8c5887d98094d956`.
+
+
+## 35. P1-01 — SELECT_DISFIELD مع Ground Collapse الأصلية — المرحلة 72 / CI #423
+
+- **الحالة:** Runtime contract/Adapter response مثبتان لسيناريو محدد باستخدام السكربت الأصلي لـGround Collapse (Passcode `90502999`) من CardScripts المثبت. [CI #423](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) نجح بالكامل على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`.
+- يتتبع الاختبار التسلسل الفعلي: `SELECT_PLACE` لوضع Ground Collapse أولاً، ثم `SELECT_DISFIELD` لاختيار منطقتي MZONE: P0 sequence 1 وP1 sequence 3. Adapter يعيد نوع الاستجابة الصحيح وثلاثيات Core الصحيحة، ثم يصدر Core `FIELD_DISABLED` بالقناع `(1<<1)|(1<<(16+3))`. `duel.disabledZones` يطابق القناع ولا يحدث `RETRY`.
+- Unit **841/841**، Integration **113/113**؛ Fuzz 100/100، 70,486/70,486 رد مقبول، 70,586 snapshots، 7,111 UID checks، 2,856,506 projection checks، صفر UID/field/chain mismatch. CPU 100/100 بلا تعادل؛ Build وChromium E2E وManifest وMatrix وArtifact نجحت.
+- الاختبار يستخدم bundle وCore الحقيقيين والسكريبت الرسمي؛ لا يوجد Lua fixture بديل للبطاقة. تصحيح CI #421 كان في ترتيب توقعات السائق: Core يرسل SELECT_PLACE لوضع البطاقة قبل SELECT_DISFIELD. CI #422 أكد Integration 113/113، وCI #423 أعاد Unit + Integration + كامل البوابات بنجاح.
+- لا تعديل في Core/Wrapper/Parser/Adapter أو أي سلوك إنتاجي؛ التعديلات في `tests/engine/choices.test.ts` و`tests/integration/ocgcore.test.ts` فقط.
+- **حدود الإثبات:** الاختبار يغطي اختيار منطقتي Monster Zone، واحدة من كل متحكم، بواسطة Ground Collapse الأصلية. لا يغطي كل أشكال SZONE/Pendulum/`all_field=true` أو جميع البطاقات التي تستعمل API. P1-01/P1-02 ما زالا جزئيين.
+- Artifact [15090623620](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718/artifacts/15090623620) — **855,189 bytes**.

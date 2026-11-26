@@ -504,3 +504,14 @@
 - Matrix بقيت 94/17 (17 review_required وليس 17 Bug). Fuzz: 70,586 snapshots، 7,111 UID checks، 2,856,506 projected-card checks، صفر UID/field/chain mismatch؛ 35 raw-history differences معروفة. CPU benchmark Hard 81/19 وNormal 19/81، ولا يثبت عمق بحث إضافياً.
 - **الحدود:** Desktop viewport واحدة؛ لا Android/WebView أو قياسات PSS/RSS/JS heap/FPS/حرارة. كما أن test markers تزرع على Projection؛ يبقى Core runtime contract/order في Integration. P1-02 الأوسع ما زال مفتوحاً لبقية حقول/انتقالات OCGCore.
 - PR #2 يبقى Draft ومفتوحاً وغير مدمج، و`main` لم يتغير.
+
+
+## 25. SELECT_DISFIELD — Ground Collapse الأصلية — المرحلة 72 / CI #423
+
+- **الحالة:** Runtime contract لـ`SELECT_DISFIELD` مثبت ومختبر في [CI #423](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`، ضمن P1-01.
+- تم تتبع المصدر المثبت عبر Core Writer → Wrapper Parser/Serializer → Adapter → Core state: Core يصدر `SELECT_DISFIELD` من `Duel.SelectDisableField`، ويرجع كل اختيار كـplayer/location/sequence tuple، ثم يصدر `FIELD_DISABLED` بقناع 32-bit.
+- Regression يستخدم Ground Collapse الأصلية (90502999) من CardScripts المثبتة. يتحقق من `SELECT_PLACE` الأول لوضع البطاقة في SZONE0، ثم `SELECT_DISFIELD` لمنطقتي MZONE P0 seq1 وP1 seq3، فالرد الصحيح، ثم FIELD_DISABLED bitmask المطابق للإسقاط المحلي، دون RETRY.
+- أضيف Unit في `tests/engine/choices.test.ts` وIntegration في `tests/integration/ocgcore.test.ts`. لا تعديل في سلوك إنتاجي أو Core أو Wrapper أو Parser أو Adapter.
+- CI #423: Unit **841/841**، Self-check 60 duel، Integration **113/113**؛ Fuzz 100/100 مع 70,486/70,486 رد مقبول؛ CPU benchmark 100/100؛ Production build وChromium E2E وManifest وMessage Matrix وArtifact نجحت.
+- Matrix بقيت **94/17**؛ لا تفسر 17 `review_required` كعدد عيوب. Artifact [15090623620](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718/artifacts/15090623620).
+- **الحدود:** التغطية تثبت اختيار MZONE من المتحكمين باستخدام Ground Collapse فقط. لا تثبت كل أشكال SZONE/Pendulum/`all_field` أو كل بطاقات API؛ P1-01 وP1-02 الأوسع يظلان جزئيين. المهمة التالية تدقيق `SELECT_COUNTER` على Script أصلي يصل إلى Bundle بعد تتبع Writer/Parser/Adapter، وليس إعادة Ground Collapse.

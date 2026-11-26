@@ -1,10 +1,20 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق [CI #419 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599) على Commit `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`. P1-02c Browser/Phaser visual E2E أُغلق بنتيجة 12/12 على Chromium؛ تبقى Android/WebView وبقية P1-01/P1-02 المستقلة مفتوحة.
+آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #423 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`. أُثبت `SELECT_DISFIELD` عبر Ground Collapse الأصلية بوحدة وتكامل CI؛ P1-01/P1-02 الأوسع ما زالا جزئيين.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحقق — CI #419 / المرحلة 71
+## أحدث تحقق — CI #423 / المرحلة 72
+
+- [CI #423 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`; كل الخطوات نجحت.
+- Unit **841/841**؛ Self-check **60 مبارزة** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **113/113**.
+- Ground Collapse الأصلية Passcode `90502999`: `SELECT_PLACE` أولاً لوضع Spell في SZONE0، ثم `SELECT_DISFIELD` لمنطقتي P0 MZONE1 وP1 MZONE3. استجابة Adapter من النوع الصحيح، وCore أصدر `FIELD_DISABLED` بالقناع المطابق، دون `RETRY`.
+- أضيف Unit لـ`SELECT_DISFIELD` يثبت field_mask وحظر المناطق غير المتاحة وصحة الردّ ورفض الفهارس المكررة/الخارجة عن النطاق.
+- Fuzz **100/100**؛ **70,486/70,486** Prompt responses؛ صفر reject/unanswered/guard surrender؛ 70,586 snapshots؛ 6,991 chain active links مطابقة؛ 35 raw-history differences مفهومة؛ 7,111 UID checks و2,856,506 projection checks؛ صفر UID/field/chain mismatch.
+- CPU 100/100 بلا تعادل؛ Hard 81/19 avg 0.3351ms p95 1.1361ms، Normal 19/81 avg 0.2882ms p95 1.1339ms. Build وChromium E2E وManifest وMatrix نجحت؛ Browser 12/12؛ Manifest 3,208؛ Matrix 94/17. Artifact [15090623620](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718/artifacts/15090623620) — 855,189 bytes.
+- نتيجة هذا الاختبار **خاصة بـGround Collapse/MZONE**؛ لا تغلق كل استخدامات API أو P1-01/P1-02 الأوسع.
+
+## تحقق سابق — CI #419 / المرحلة 71
 
 - [CI #419 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599)، Commit `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`. كل الخطوات نجحت بما فيها Browser E2E في Chromium.
 - P1-02c: التطبيق الحقيقي عبر Vite وPhaser `DuelScene`، Chromium + Playwright 1.65.1، Canvas 1440×900، **12/12** assertions، `overlayCleared=true`، `pageErrors=[]`. Screenshot وJSON في Artifact [15088980640](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599/artifacts/15088980640).
@@ -26,6 +36,7 @@
 ## نتائج مثبتة لا ينبغي تكرارها
 
 - **DECK_TOP Browser/Phaser visual E2E:** CI #419 / المرحلة 71؛ 12/12 assertions على Chromium وScreenshot بلا Overlay. لا تكرر حالات العرض نفسها، ولا تخلط هذا الاختبار مع إثبات Core Runtime.
+- **SELECT_DISFIELD / Ground Collapse:** CI #423 / المرحلة 72؛ اختبر السكربت الأصلي، مرحلة SELECT_PLACE الأولية، ثم SELECT_DISFIELD على منطقتين، FIELD_DISABLED mask وغياب RETRY. لا تكرر هذا السيناريو؛ وسّع فقط إلى شكل آخر من API إذا أثبت التتبع وجود فجوة.
 
 - Mixed Triggers بأربع مجموعات SEGOC وسكربتات أصلية: CI #391؛ `docs/AUDIT_PHASE67_AR.md`.
 - Chain active-link snapshot comparison: CI #395؛ `docs/AUDIT_PHASE68_AR.md`.
@@ -35,6 +46,12 @@
 - Lava Golem: CI #384 و#389 و#391؛ `docs/AUDIT_PHASE66_AR.md`.
 - MZONE→HAND→MZONE: CI #288؛ MZONE→REMOVED face-down→MZONE: CI #294 (Lua fixtures)؛ Equip/control transfer: CI #305 (Enemy Controller أصلي وBlack Pendant fixture محدود).
 
+## P1-01 — SELECT_DISFIELD على Ground Collapse الأصلية
+
+- **مغطى/متحقق لسيناريو MZONE المحدد:** CI #423، Unit 841/841 وIntegration 113/113.
+- تتبع مثبت: Core `Duel.SelectDisableField` → `SELECT_DISFIELD` payload → Wrapper parser/response serializer → Adapter zone Prompt → `FIELD_DISABLED` mask. الاختبار يمر أيضاً بطلب `SELECT_PLACE` السابق لاختيار Spell zone.
+- لا يغلق بقية P1-01: يجب فحص بقية Prompts حسب توفر Script أصلي ومدى وصولها في Bundle. المرشح الأول للتحقيق التالي `SELECT_COUNTER`؛ افحص Core Writer وScript/Bundle وIntegration الموجود قبل إضافة اختبار.
+
 ## P1-02 — ما تحقق وما بقي
 
 1. **مغطى/متحقق:** المناطق وUID/owner/controller/sequence/position/face-up، Counters، Equip/Target، LP من snapshot، وChain active-link count بعد كل sync ضمن Fuzz/الاختبارات.
@@ -42,10 +59,11 @@
 3. **P1-02c — مكتمل في المرحلة 71 / CI #419:** Browser/Phaser visual E2E على Chromium، 12/12 assertions وScreenshot للوحة بلا Overlay. لا تكرر Deck-top cases؛ الدليل في `docs/AUDIT_PHASE71_AR.md`.
 4. يبقى هذا الاختبار Desktop-only؛ لا يعتبر دليلاً على Android/WebView أو جميع أبعاد الشاشة، كما أن Projection markers مزروعة في اختبار المتصفح ولا تحل محل Core Runtime traces.
 
-## التالي بعد إغلاق Deck-top / P1-02c
+## التالي بعد المرحلة 72
 
-- استكمل مراجعة حقول/توقيتات/انتقالات OCGCore الأخرى التي لم تُقارن بعد وفق `AUDIT_MASTER_FINDINGS.md`؛ اختر كل فجوة بعد تتبع Writer → Parser → Adapter → Runtime.
-- واصل تصنيف Matrix 94/17 عند توفر دليل جديد؛ لا تعتبر 17 أخطاء ولا تضف Handlers تخمينية.
+- ابدأ تدقيق `SELECT_COUNTER` كمرشح P1-01: تتبع Core Writer المثبت، ثم Parser، ثم Adapter، ثم ابحث عن بطاقة/Script رسمي فعلي داخل Bundle يصل إلى Prompt. لا تكتب Regression حتى تثبت أن السيناريو غير مغطى وأن السكربت يمكن بلوغه في Runtime.
+- أبقِ P1-01/P1-02 الأوسع جزئيين؛ اختَر كل عائلة Prompt/حقل وفق الأدلة، ولا تكرر حالات Deck-top أو Ground Collapse المغلقة.
+- Matrix 94/17 تصنيف مراجعة لا Bug count؛ لا تضف Handlers دون Writer وسلوك Runtime مثبت.
 - Android/Offline/APK تبقى منفصلة: تحتاج Chromium Android/WebView وجهازاً فعلياً وقياسات ذاكرة وأداء قبل ادعاء التوافق.
 
 ## ما يبقى منفصلاً عن P1-02
