@@ -1046,7 +1046,7 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 ### 47.1 Browser E2E
 
 - `scripts/test-browser-e2e.mjs` يشغّل Vite فعلياً على loopback والمنفذ 4179، يفتح Chromium عبر Playwright 1.65.1، يدخل Setup ثم DuelScene، ثم يوقف OcgDuel ويزرع Deck-top projection markers يدوياً لاختبار عرض البطاقات والخصوصية وTexture lifecycle.
-- 12 assertions في Browser regression نجحت في CI #483، مع `pageErrors=[]`.
+- 12 assertions في Browser regression نجحت في CI #484، مع `pageErrors=[]`.
 - هذا **Browser/Phaser visual regression حقيقي للتطبيق**، لكنه لا يولد كل رسائل Deck-top من Core خلال هذا الاختبار؛ script يصرح بهذا الحد، وتبقى رسائل Core وتتابعها مغطاة في Integration منفصل.
 - Playwright يثبت مؤقتاً في CI باستخدام `npm install --no-save --package-lock=false playwright@1.65.1`، ولا يضاف إلى package.json/package-lock؛ هذا يقلل تغييرات dependency لكنه يعني أن browser test المحلي يحتاج تثبيت Playwright منفصلاً.
 - يستخدم المنفذ 4179 مع `--strictPort`، وينهي Vite بـSIGTERM في finally. لا يوجد انتظار صريح لتأكيد خروج child process بعد SIGTERM؛ تحسين تنظيف العملية/التعامل مع المنفذ المشغول منخفض الأولوية.
@@ -1057,24 +1057,24 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - `readJson` يعيد `any | undefined` ويلتقط كل أخطاء القراءة/JSON ثم يتجاهلها؛ الملف المفقود والملف التالف قد يتحولان إلى `undefined` دون إظهار السبب.
 - `readDuelBundle` يتحقق من وجود arrays/objects الأساسية ثم يستخدم cast إلى `{ cards: Row[]; scripts: Record<string,string> }` دون التحقق من كل صف/قيمة.
 - `readArabicCards` يقرأ `parsed.cards` دون type guard يثبت قيم السجل.
-- هذه ليست مشكلة مثبتة في manifest #483، لكنها مخاطرة robustness/type-safety يجب علاجها مع إزالة `any`: parse كـunknown، validate schema، وميّز missing عن malformed مع إخراج diagnostic واضح.
+- هذه ليست مشكلة مثبتة في manifest #484، لكنها مخاطرة robustness/type-safety يجب علاجها مع إزالة `any`: parse كـunknown، validate schema، وميّز missing عن malformed مع إخراج diagnostic واضح.
 - لا تعدّل قواعد البطاقات أو CDB/Lua لمجرد تحسين أرقام manifest.
 
 ## 48. الوثائق العليا — تضارب حداثة مثبت
 
-في HEAD `1204f015d83bd11d02ccd8b5509b2beec4ec82a6`، ما زالت الترويسات/الملخصات الأولى للوثائق التالية تصف CI #444 أو #449 كأحدث تحقق، رغم أن سجلها الداخلي يتضمن مراحل لاحقة:
+في commit `cb911060b23624ac8e551cf52a06ac55a3bc31a1` تمت مزامنة الترويسات والملخصات العليا للوثائق التالية مع CI #484؛ تفاصيل المراحل الأقدم بقيت تاريخية داخل أجسام التقارير:
 - `CURRENT_STATE.md`
 - `NEXT_STEPS.md`
 - `AUDIT_MASTER_FINDINGS.md`
 - `docs/OCG_MESSAGE_AUDIT_AR.md`
 
-أما `docs/COMPLETE_PROJECT_AUDIT_AR.md` فهو snapshot تاريخي يصرح بحده عند CI #464. لا تستخدم أي ملخص علوي منها كحالة حالية. الملف المرجعي الحالي هو `AUDIT/PROJECT_INVENTORY.md`، ويجب في جولة توثيق لاحقة تحديث الترويسات العليا أو وسمها بوضوح كتقارير تاريخية، دون محو تفاصيل المراحل السابقة.
+أما `docs/COMPLETE_PROJECT_AUDIT_AR.md` فهو snapshot تاريخي يصرح بحده عند CI #464، ولا يمثل الحالة الحالية. بقيت ملاحظة تنسيق في أول سطرين منه (تسلسل `\\n` حرفي) وصُححت في التحديث التوثيقي الحالي. الملف المرجعي للحالة هو `AUDIT/PROJECT_INVENTORY.md`؛ لا تُمحَ تفاصيل المراحل السابقة عند تحديث الملخصات.
 
 
-## 49. CI #484 — نجاح كامل على HEAD الحالي
+## 49. CI #484 — نجاح كامل على commit c7df757 (السابق لـHEAD الحالي)
 
 - Run #484: [45879396080](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080)؛ الحالة `completed / success`.
-- Head SHA: `c7df7570fc3b23396cee2d5b994c4fbd054bbce9`؛ Job ID `140114589970`.
+- Commit SHA الذي اختبره التشغيل: `c7df7570fc3b23396cee2d5b994c4fbd054bbce9`؛ Job ID `140114589970`. HEAD تحرك لاحقاً إلى `cb911060b23624ac8e551cf52a06ac55a3bc31a1` بتحديث توثيقي.
 - Unit **841/841**؛ project self-check **نجح**؛ Integration **118/118**؛ Fuzz **100/100**؛ CPU benchmark **100/100**؛ Production build **نجح**؛ Browser E2E **12/12**؛ Manifest وMessage Matrix وArtifact upload **نجحت**.
 - Fuzz: 70,586 field/chain snapshots؛ 6,991 Core chain links؛ 7,111 UID checks؛ 2,856,506 projected-card checks؛ 70,486/70,486 responses؛ صفر unanswered/rejected؛ صفر UID/field/chain mismatch؛ 35 raw chain-history count differences معروفة.
 - Chain telemetry: 2,276 sessions started؛ 2,267 CHAIN_END؛ 9 وصلت إلى terminal WIN دون CHAIN_END، وجميعها completed wins، ولا توجد حالات other termination. الحالة seed `2026112300081` لا تزال تحمل tail `CHAINING → PAY_LPCOST → WIN → CHAINED`. لا تغيير في تفسيرها: متابعة ordering/cleanup، لا Bug مثبت.
@@ -1085,3 +1085,13 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - Artifact: ID `15146468388`؛ 855,206 bytes؛ SHA256 `e432c9d21b0d8a3b221090a9264b0ed0fd05d9ac580ed1a36d21f0265db5008e`.
 - تحذيرات غير حاجبة: Node `punycode` و`url.parse()` deprecations أثناء cleanup/upload؛ لم تفشل أي بوابة.
 - PR #2 ما زال Open/Draft/Not merged. لم يتم نشر Production أو تغيير main.
+
+
+## 50. CI #485 — نجاح كامل على HEAD الحالي
+
+- Run #485: [45880161692](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45880161692)؛ الحالة `completed / success`.
+- Commit المختبر: `cb911060b23624ac8e551cf52a06ac55a3bc31a1`؛ Job ID `140117208339`.
+- جميع خطوات Workflow اكتملت بنجاح: تثبيت Node 24 والاعتماديات، إعداد OCGCore، Unit، Self-check، OCGCore/duel integration، seeded prompt-response fuzz، CPU benchmark، Production build، Browser E2E، Manifest، Message Matrix وArtifact upload.
+- هذا التشغيل يؤكد أن commit التوثيق `cb911...` لم يكسر بوابات CI. لم أستنتج أرقام counts جديدة من أسماء الخطوات؛ تبقى الأرقام التفصيلية أعلاه من CI #484 على commit الأب.
+- لا يثبت هذا التشغيل Android أو WebRTC/TURN أو Discord OAuth أو Cloudflare Preview/Production أو أي نشر خارجي.
+- PR #2 ما زال Open/Draft/Not merged؛ لا تغيير في `main` ولا نشر Production.

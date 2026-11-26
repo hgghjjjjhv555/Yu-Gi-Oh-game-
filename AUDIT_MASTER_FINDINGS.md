@@ -1,13 +1,13 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-****آخر تحديث:** 2026-11-26 — [CI #484 ناجح]( https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080 ) على Commit `c7df7570fc3b23396cee2d5b994c4fbd054bbce9`. Unit 841/841، Integration 118/118، Fuzz 100/100، CPU 100/100، Browser 12/12، Build وManifest وMatrix نجحت. PR #2 Draft ومفتوح وغير مدمج. المرجع الحالي للتفاصيل: `AUDIT/PROJECT_INVENTORY.md`.
+**آخر تحديث:** 2026-11-26 — [CI #485 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45880161692) على HEAD `cb911060b23624ac8e551cf52a06ac55a3bc31a1`؛ جميع خطوات Workflow اكتملت بنجاح. آخر تشغيل ذي أرقام تفصيلية هو [CI #484](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080) على commit الأب `c7df7570fc3b23396cee2d5b994c4fbd054bbce9`: Unit 841/841، Integration 118/118، Fuzz 100/100، CPU 100/100، Browser 12/12، Build وManifest وMatrix نجحت. PR #2 Draft ومفتوح وغير مدمج. المرجع الحالي للتفاصيل: `AUDIT/PROJECT_INVENTORY.md`.
 
-****أحدث تحقق كامل:** CI #484 — جميع خطوات Workflow نجحت. 9 Chain sessions لم ترسل CHAIN_END قبل terminal WIN؛ لا توجد other-termination cases، ويستمر فحص seed 2026112300081 دون تصنيفها كخلل مثبت.
+**أحدث تحقق كامل:** CI #485 — جميع خطوات Workflow نجحت على HEAD الحالي؛ CI #484 هو آخر تشغيل موثق بأرقام تفصيلية. 9 Chain sessions لم ترسل CHAIN_END قبل terminal WIN؛ لا توجد other-termination cases، ويستمر فحص seed 2026112300081 دون تصنيفها كخلل مثبت.
 
 **قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج فرع التدقيق لا تُنسب إلى `main`.
-## الحالة الراهنة بعد CI #484
+## الحالة الراهنة بعد CI #485
 
-- [CI #484]( https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080 ) نجح بالكامل على HEAD `c7df7570fc3b23396cee2d5b994c4fbd054bbce9`: Unit 841/841؛ Integration 118/118؛ Fuzz 100/100؛ CPU benchmark 100/100؛ Build وBrowser E2E 12/12 وManifest وMatrix.
+- [CI #485](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45880161692) اكتمل بنجاح على HEAD `cb911060b23624ac8e551cf52a06ac55a3bc31a1`؛ جميع الخطوات نجحت. آخر أرقام تفصيلية منشورة من [CI #484](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080) على commit الأب: Unit 841/841؛ Integration 118/118؛ Fuzz 100/100؛ CPU 100/100؛ Build وBrowser E2E 12/12 وManifest وMatrix.
 - PR #2 لا يزال Open/Draft/Not merged. لا تنسب هذه النتائج إلى main.
 - الاستخدامات الجديدة لـ`any` في PR #2 تبلغ 301 occurrence بحسب الفحص المسجل في الجرد. لا يُغلق شرط type-safety حتى تزال دون إضعاف الاختبارات.
 - 17 message review flags هي نتائج static scan وليست 17 Bug؛ راجع القسم 45 من الجرد للتصحيح اليدوي.
