@@ -45,11 +45,11 @@
 
 | ID | المشكلة | المطلوب لإغلاقها |
 |---|---|---|
-| P1-01 | تغطية OCGCore/WASM الحقيقية لجميع Prompts والبطاقات — **مُعالج جزئيًا** | تحقق عقدي للـPrompts قائم؛ المرحلة 72 تضيف Runtime أصلياً لـ`SELECT_DISFIELD` عبر Ground Collapse: SELECT_PLACE الأولي، ثم تعطيل MZONE من المتحكمين، ورد Core `FIELD_DISABLED` mask مطابق دون RETRY (Unit 841/841، Integration 113/113، CI #423). ما زالت بقية Prompts/Effects وحالات اختيار المناطق المختلفة بحاجة إلى تتبع واختبارات مستقلة؛ لا تعمم حالة واحدة على كل API |
+| P1-01 | تغطية OCGCore/WASM الحقيقية لجميع Prompts والبطاقات — **مُعالج جزئيًا** | CI #423 يثبت `SELECT_DISFIELD` عبر Ground Collapse؛ CI #427 يثبت `SELECT_COUNTER` عبر Armor Exe ونسختين Magical Marionette: بطاقتان مؤهلتان وcount=1، رد `counters: [1,0]` وSnapshot `[0,1]` دون RETRY (Unit 841/841، Integration 114/114). بقية Prompts/Effects وأنواع العدادات ومصادرها تحتاج حالات مستقلة؛ لا تعمم حالة واحدة على كل API |
 | P1-02 | إثبات صحة القواعد ومصدر الحقيقة — **جزئيًا** | المراحل 39–47 غطت TYPE_TOKEN وCounters وEquip/Target وUID والـshuffle/swap. Fuzz CI #423 يقارن LP وfield projection وUID وChain active-link count دون mismatch؛ وRuntime Ground Collapse يثبت FIELD_DISABLED mask الموافق لاختيارات المناطق. `DECK_TOP` contract/projection/browser مكتمل في 69–71. تبقى بقية حقول/توقيتات/انتقالات Core مفتوحة |
 | P1-03 | التحقق الوظيفي لمستويات CPU بعد ربطها | مباريات متكررة على Easy/Normal/Hard، إحصاء الردود المرفوضة، المقارنة بين القرارات القانونية، واختبار Kuriboh/Monster Quick Effects والسلاسل الإلزامية/الأهداف بعد Chain، والتأكد من عدم تجمد CPU |
-| P1-04 | بيئة بناء معتمدة | Node 24.x، `npm ci`، إنتاج حزمة OCGCore، `npm test`، `tsc`، وVite build نظيف |
-| P1-05 | سلامة Bundle قبل دخول OCGCore | **مُعالج مصدريًا في المرحلتين 35–36**: تحقق بنيوي وحقول CDB ذات عرض ثابت؛ 8/8 اختبارات fixture. يلزم تشغيله على `duel.json.gz` الفعلية قبل اعتماد التوافق مع بيانات Project Ignis |
+| P1-04 | بيئة بناء معتمدة — **متحققة على فرع التدقيق في CI #427** | Node 24.x، `npm ci`، إعداد Bundle، Unit/Integration وProduction Build نجحت. TypeScript build يتحقق من `src` عبر `tsconfig.build.json`; اختبارات TS تُشغّل عبر tsx ولا ندعي typecheck مستقلاً لكل ملفات الاختبار |
+| P1-05 | سلامة Bundle قبل دخول OCGCore — **تحقق فعلي مع استثناءات بيانات** | CI #427 جهّز واستخدم Bundle المثبتة: 3,343 CDB rows و2,683 Lua scripts. Manifest: 3,183 exact passcode matches، 16 name-only unverified، و9 CDB records missing/unavailable؛ هذه الاستثناءات تحتاج معالجة/تصنيف قبل ادعاء اكتمال الكتالوج |
 | P1-06 | مهلة تنزيل حزمة OCGCore لا تشمل قراءة جسم الاستجابة — **مغلق مصدريًا في المرحلة 37** | أضيف `fetchAndReadWithTimeout` يغطي headers + body، ويُستخدم في `runtime.ts`. نجحت اختبارات body-stall وcaller-cancel؛ يلزم تأكيد شبكي حي على متصفح/جهاز |
 
 ## 3. P2 — الاستقرار والتوافق والخدمات
@@ -60,12 +60,13 @@
 | P2-02 | Lobby/Multiplayer بعد الخلفية والعودة — **مُعالج جزئيًا** | المرحلة 32 تضيف visibility/pagehide/pageshow/freeze/resume وتستكمل watchdog محليًا؛ يلزم هاتف/متصفح حقيقي وheartbeat/ICE/WebRTC tests، وإعادة اتصال لنفس المباراة غير منفذة |
 | P2-03 | Offline cold start | Service Worker/manifest أو cache موثوق للمحرك والبيانات والموارد؛ اختبار تشغيل بارد بلا شبكة |
 | P2-04 | ذروة ذاكرة OCGCore بعد فك الضغط والparse | قياس RAM/WebAssembly heap على أجهزة ضعيفة وتحسين streaming/lazy data بناءً على القياس |
-| P2-05 | Vite 5.4.11 في lockfile | ترقية إلى إصدار مدعوم، توافق Tailwind/Vite، بناء نظيف وفحص الاعتماديات |
+| P2-05 | سجل Vite version قديم في هذا الجدول | `package.json` و`package-lock.json` على فرع التدقيق يثبتان Vite **8.3.8**؛ CI #427 اجتاز Production Build. لا تسجل 5.4.11 كنسخة الفرع الحالية؛ تبقى مراجعة الاعتماديات الأمنية/التوافق منفصلة |
 | P2-07 | قياس تغطية تأثيرات OCGCore غير موثوق | إعادة بناء coverage من بيانات الحزمة الحقيقية وربط البطاقة بالسيناريو والنتيجة دلاليًا |
 | P2-08 | نزاهة تقارير الحسابات وثبات هوية الخصم | عولجت إعادة ربط التقارير وسجل البداية؛ اختبارات SQLite ناجحة. D1 البعيدة تحتاج ترحيلًا واختبار Preview قبل الإغلاق التشغيلي |
 | P2-09 | TURN credentials/rate limiting | حد مستخدم/IP ومهلة upstream موجودان واختبارات وحدة ناجحة؛ يلزم Cloudflare Preview واختبار إساءة استخدام حي |
 | P2-10 | OAuth/Discord/D1/Relay/WebRTC/Spectator | المرحلة 30 تضيف توثيق Host المشاهد بتوقيع Nostr وتحدٍّ per-viewer، والمرحلة 31 تغلق الغرفة عند الانقطاع؛ يلزم تحقق حي من relays/WebRTC/TURN وlate/duplicate messages وحالات NAT/disconnect |
 | P2-11 | تطبيق Android مستقل | لا يوجد wrapper في المستودع؛ يحتاج تحديد Capacitor/WebView والصلاحيات وYDK/lifecycle |
+| P2-12 | استئناف نفس المباراة بعد reconnect | **غير منفذ**: يلزم Snapshot موثوق ومزامنة sequence/peer rejoin؛ لا يوجد API موثق لحفظ واستعادة OCGCore state، ولا يقبل Peer جديد على حالة قديمة دون برهان |
 | P2-13 | إسقاط/عرض البطاقة العليا المعلنة عند `DECK_TOP` | **مكتمل ضمن Deck-top في CI #419 / المرحلة 71**: Runtime contract (69)، Projection/Lifecycle (70)، Browser/Phaser visual E2E (71) بـ12/12 assertions وScreenshot. يبقى Android/WebView خارج الإثبات؛ انظر `docs/AUDIT_PHASE71_AR.md` |
 
 ## 4. P3 — الأداء وجودة الواجهة والتغطية

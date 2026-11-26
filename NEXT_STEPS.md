@@ -42,7 +42,8 @@
 ## نتائج مثبتة لا ينبغي تكرارها
 
 - **DECK_TOP Browser/Phaser visual E2E:** CI #419 / المرحلة 71؛ 12/12 assertions على Chromium وScreenshot بلا Overlay. لا تكرر حالات العرض نفسها، ولا تخلط هذا الاختبار مع إثبات Core Runtime.
-- **SELECT_DISFIELD / Ground Collapse:** CI #423 / المرحلة 72؛ اختبر السكربت الأصلي، مرحلة SELECT_PLACE الأولية، ثم SELECT_DISFIELD على منطقتين، FIELD_DISABLED mask وغياب RETRY. لا تكرر هذا السيناريو؛ وسّع فقط إلى شكل آخر من API إذا أثبت التتبع وجود فجوة.
+- **SELECT_DISFIELD / Ground Collapse:** CI #423 / المرحلة 72؛ Core/Adapter وFIELD_DISABLED mask مثبتة لسيناريو MZONE، دون RETRY. لا تكرر هذا السيناريو.
+- **SELECT_COUNTER / Armor Exe:** CI #427 / المرحلة 73؛ مصدران Spell Counter أصليان، طلب count=1، رد `counters: [1,0]`، Snapshot `[0,1])، دون RETRY. لا تكرر السيناريو نفسه.
 
 - Mixed Triggers بأربع مجموعات SEGOC وسكربتات أصلية: CI #391؛ `docs/AUDIT_PHASE67_AR.md`.
 - Chain active-link snapshot comparison: CI #395؛ `docs/AUDIT_PHASE68_AR.md`.

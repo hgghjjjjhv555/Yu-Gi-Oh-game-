@@ -18,6 +18,16 @@
 - **حد النطاق:** إثبات `SELECT_DISFIELD` خاص بـGround Collapse واختيار Monster Zones من المتحكمين. لم تُغطَّ بعد كل أشكال تعطيل SZONE/Pendulum/`all_field` أو كل البطاقات التي تستخدم API؛ ولا يُغلق P1-01 أو P1-02 بالكامل.
 - PR #2 بقي Draft ومفتوحاً وغير مدمج؛ `main` لم يتغير عن `dea523b07dc69c222358606f8c5887d98094d956`.
 
+
+## تحقق سابق — SELECT_DISFIELD / المرحلة 72 — CI #423
+
+- [CI #423 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`. نجحت خطوات Node 24 وnpm ci وPrepare OCGCore وUnit وSelf-check وIntegration وFuzz وCPU benchmark وBuild وChromium E2E وManifest وMatrix وArtifact upload.
+- Ground Collapse الأصلية (90502999) تنفذ `Duel.SelectDisableField`. Core طلب `SELECT_PLACE` أولاً لوضع Spell في SZONE0، ثم `SELECT_DISFIELD` لاختيار P0 MZONE sequence 1 وP1 MZONE sequence 3. Adapter أعاد الثلاثيات الصحيحة؛ Core أصدر `FIELD_DISABLED` بالقناع `(1<<1)|(1<<(16+3)))، دون `RETRY`.
+- Unit **841/841**؛ Self-check **60/60** (P0=34، P1=26، تعادل=0)؛ Integration **113/113**.
+- Fuzz **100/100**؛ **70,486/70,486** Prompt responses؛ صفر rejected/unanswered؛ 70,586 snapshots؛ 6,991 Core/Projection active links؛ 35 raw-history differences مفهومة حتى `CHAIN_END`؛ 7,111 UID checks؛ 2,856,506 projected-card checks؛ صفر UID/field/chain mismatch.
+- CPU benchmark **100/100** بلا تعادل: Hard 81/19 avg 0.3351ms p95 1.1361ms؛ Normal 19/81 avg 0.2882ms p95 1.1339ms. Browser **12/12**؛ Manifest 3,208؛ Matrix 94/17. Artifact [15090623620](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718/artifacts/15090623620) — 855,189 bytes.
+- حدود الإثبات: السيناريو يغطي MZONE من المتحكمين عبر Ground Collapse فقط؛ لا يغطي SZONE/Pendulum/`all_field` أو كل استخدامات API. P1-01/P1-02 يبقيان جزئيين.
+
 ## تحقق سابق — CI #419 / المرحلة 71
 
 - [CI #419 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599) على Commit `6a8cdd98be933c41c17570c2abc98aab31a3bcdc`. نجحت جميع خطوات Job: Node 24، تثبيت نظيف، إعداد OCGCore المثبت، Unit، Self-check، Integration، Fuzz، CPU Benchmark، Production Build، تثبيت Chromium، Browser E2E، Manifest، Message Matrix وArtifact upload.

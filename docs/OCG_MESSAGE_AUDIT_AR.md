@@ -1,6 +1,18 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## أحدث تحقق — SELECT_DISFIELD / CI #423 (2026-11-26)
+## أحدث تحقق — SELECT_COUNTER / CI #427 / المرحلة 73 (2026-11-26)
+
+- [CI #427 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193) على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`: Unit **841/841**، Self-check 60، OCGCore Integration **114/114**، Fuzz **100/100** و**70,486/70,486** رد مقبول، CPU benchmark **100/100**؛ Build وChromium E2E وManifest وMatrix وArtifact نجحت.
+- **Script/API الأصلي:** Armor Exe (7180418) يستدعي `Duel.RemoveCounter(tp,1,0,COUNTER_SPELL,1,REASON_COST)`. بطاقتا Magical Marionette (8034697) تضيفان Spell Counter عند حل Spell activation؛ الاختبار يستخدم Pot of Greed (55144522) الأصلية لتمرير Spell حقيقي. السكربتات تُقرأ من Bundle المثبتة، دون Lua fixtures.
+- **Core Writer:** `field::process(Processors::SelectCounter&)` في `playerop.cpp` يجمع مصادر Counters المؤهلة في MZONE/SZONE. مصدر واحد يُختار تلقائياً؛ تعدد المصادر ينتج `MSG_SELECT_COUNTER` مع player/countertype/count ومصفوفة البطاقات (code/controller/location/sequence/count). يتحقق Core أن قيمة كل مصدر لا تتجاوز المتاح وأن مجموع الرد يساوي count؛ وإلا يرسل `RETRY`.
+- **Parser/Serializer:** Wrapper المثبت `n1xx1/ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1` يقرأ حقول الرسالة في `src/messages.ts`، ويكتب `response.counters` بمدخل i16 لكل بطاقة في `src/responses.ts`.
+- **Adapter:** `src/ocgcore/choices.ts` يحول كل Counter إلى selection slot، ويتحقق من الفهارس الفريدة وعدد الاختيارات، ثم يعيد `SELECT_COUNTER` مع قيمة مجمعة لكل بطاقة بترتيب Core.
+- **Runtime proof:** Core أرسل مصدرين من Magical Marionette، كل منهما يحمل عداداً واحداً، و`count=1`. اختار الاختبار أول slot ثم Confirm؛ الرد `counters: [1,0]`، دون `RETRY`، وSnapshot بعد عزل أول دفعة إزالة أظهر `[0,1]`. Regression نجح؛ Integration **114/114**.
+- تصحيح CI #425 كان لسائق لم يتعامل مع `SELECT_PLACE` الأول لوضع Pot of Greed في SZONE؛ وCI #426 كشف أن السائق لم يعزل مطالبة Armor Exe اللاحقة، حيث استهلك Core المصدر المتبقي تلقائياً عند بقائه وحيداً. عُزلت دفعة الدفع الأولى في Commit #427 دون تغيير كود الإنتاج.
+- Matrix بقيت **94/17**؛ `review_required` تصنيف مراجعة لا Bug count. لا يغطي هذا جميع أنواع العدادات أو كل استعمالات `Duel.RemoveCounter`. التفاصيل في `docs/AUDIT_PHASE73_AR.md`.
+
+
+## تحقق سابق — SELECT_DISFIELD / CI #423 / المرحلة 72 (2026-11-26)
 
 - [CI #423 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`: Unit **841/841**، Self-check 60 مبارزة، OCGCore Integration **113/113**، Fuzz **100/100** و**70,486/70,486** رد مقبول، CPU benchmark **100/100**؛ Build وChromium E2E وManifest وMatrix وArtifact نجحت.
 - Runtime جديد محدد لـ`SELECT_DISFIELD`: Ground Collapse الأصلية Passcode `90502999` تطلب `Duel.SelectDisableField`. Core يرسل `SELECT_PLACE` لوضع البطاقة أولاً، ثم `SELECT_DISFIELD` لاختيار منطقتي MZONE من الطرفين؛ Adapter يعيد player/location/sequence triples الصحيحة؛ Core يصدر `FIELD_DISABLED` بالقناع الدقيق المتطابق مع `disabledZones` المحلي ودون `RETRY`.

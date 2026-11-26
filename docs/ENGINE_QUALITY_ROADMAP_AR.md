@@ -514,4 +514,14 @@
 - أضيف Unit في `tests/engine/choices.test.ts` وIntegration في `tests/integration/ocgcore.test.ts`. لا تعديل في سلوك إنتاجي أو Core أو Wrapper أو Parser أو Adapter.
 - CI #423: Unit **841/841**، Self-check 60 duel، Integration **113/113**؛ Fuzz 100/100 مع 70,486/70,486 رد مقبول؛ CPU benchmark 100/100؛ Production build وChromium E2E وManifest وMessage Matrix وArtifact نجحت.
 - Matrix بقيت **94/17**؛ لا تفسر 17 `review_required` كعدد عيوب. Artifact [15090623620](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718/artifacts/15090623620).
-- **الحدود:** التغطية تثبت اختيار MZONE من المتحكمين باستخدام Ground Collapse فقط. لا تثبت كل أشكال SZONE/Pendulum/`all_field` أو كل بطاقات API؛ P1-01 وP1-02 الأوسع يظلان جزئيين. المهمة التالية تدقيق `SELECT_COUNTER` على Script أصلي يصل إلى Bundle بعد تتبع Writer/Parser/Adapter، وليس إعادة Ground Collapse.
+- **الحدود:** التغطية تثبت اختيار MZONE من المتحكمين باستخدام Ground Collapse فقط. لا تثبت كل أشكال SZONE/Pendulum/`all_field` أو كل بطاقات API؛ P1-01 وP1-02 الأوسع يظلان جزئيين. المهمة التالية اختيار فجوة Runtime أخرى بعد مراجعة Matrix والسكربتات المثبتة؛ لا تكرر Ground Collapse أو Deck-top.
+
+## 26. SELECT_COUNTER على OCGCore/WASM مع سكربتات أصلية — المرحلة 73 / CI #427
+
+- **الحالة:** Runtime proof لـ`SELECT_COUNTER` منفذ ومختبر في [CI #427](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193)، Commit `030a597af29160356ffe3cb68aca0ed06d1648de`.
+- الحالة صممت لتفعيل شرط Core الحقيقي: مصدر Counter واحد يُختار تلقائياً دون Prompt، بينما وجود مصدرين مؤهلين ينتج `SELECT_COUNTER`. يستخدم Regression Armor Exe ونسختين Magical Marionette وPot of Greed الأصلية من Bundle المثبتة.
+- Core عرض مصدرين و`count=1`; Parser قرأ مواقع البطاقتين وعداداتهما؛ Adapter أعاد `SELECT_COUNTER` مع `counters: [1,0]`; Core قبل دون `RETRY`، وSnapshot أظهر `[0,1]` بعد عزل الدفعة الأولى.
+- النتائج: Unit **841/841**؛ Self-check **60/60**؛ Integration **114/114**؛ Fuzz **100/100** و70,486/70,486 Prompt responses، صفر rejected/unanswered؛ 70,586 snapshots؛ 6,991/6,991 active chain links؛ 7,111 UID checks؛ 2,856,506 projection checks؛ صفر UID/field/chain mismatch؛ CPU benchmark 100/100 بلا تعادل؛ Production Build؛ Browser E2E 12/12؛ Manifest 3,208؛ Matrix 94/17؛ Artifact 15094726857.
+- لا تغيير في OCGCore Core أو Wrapper أو Parser أو Adapter أو production behavior؛ التغيير في `tests/integration/ocgcore.test.ts` فقط. فشل CI #425/#426 كان في سائق الاختبار وعزل عملية الدفع، لا في Core response.
+- **حدود الإثبات:** الحالة تغطي Spell Counters من بطاقتين على MZONE واختياراً واحداً من مصدرين؛ لا تغطي كل أنواع Counters أو كل استعمالات `Duel.RemoveCounter` أو كل combinations للمتحكمين والمناطق. P1-01/P1-02 الأوسع يظلان جزئيين.
+- الخطوة التالية: راجع Message Matrix وRuntime evidence وحدد Prompt/State آخر لم يثبت بعد؛ لا تكرر Armor Exe أو Ground Collapse أو Deck-top cases.
