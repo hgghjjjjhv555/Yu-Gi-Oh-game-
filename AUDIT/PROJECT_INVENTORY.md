@@ -845,3 +845,63 @@
 - هناك تاريخ تكراري طويل من commits لتصحيح drivers/fixtures/assertions قبل تثبيت الاختبار. هذا لا يبطل الدليل النهائي، لكنه يعني ضرورة قراءة commit النهائي وسجل CI الناجح، وعدم عدّ كل محاولة تصحيح كحالة اختبار مستقلة.
 - أقوى مجموعات الأدلة: SEGOC/trigger ordering، Equip/Target وUID، Fusion/CPU قرارات محددة، Deck-top disclosure، وPrompts متخصصة في المراحل 72–76.
 - لا يثبت تعداد commits وحده اكتمال جميع تغييرات source؛ ما زالت مراجعة diff سطرية لكل 73 ملفاً مطلوبة، كما تبقى الشبكة الحقيقية وAndroid والـcoverage الشامل خارج بوابات CI الحالية.
+
+
+## 41. CI #481 — إعادة تحقق نهائية على SHA الجرد
+
+- Run: [#481](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45872732501)؛ Run ID `45872732501`.
+- Commit: `6ce7437f233695777427c23c2db437749ae03172`.
+- Job ID: `140092137455`؛ الاسم: `Node 24 · OCGCore · CPU · build · manifest`.
+- الحالة النهائية: `completed / success`؛ جميع الخطوات الـ16 الأساسية نجحت.
+- Unit: **841/841**؛ Check/self-check: نجح؛ Integration: **118/118**؛ OCGCore fuzz: **100 مبارزة**؛ Production build: نجح؛ Browser E2E: نجح.
+- Browser regression: 12/12 سيناريو؛ Chromium/Playwright 1.65.1؛ Canvas 1440×900؛ `pageErrors=[]`.
+- Fuzz telemetry: 70,486 prompt؛ 70,486 response؛ 0 unanswered؛ 0 rejected؛ 8,643 human interactions؛ 0 fuzz guard surrender؛ 11,558 chain events؛ 2,318 chain-link activations؛ 7,111 UID identity checks و0 mismatch؛ 2,856,506 projected-card checks؛ 0 field-state mismatch؛ 0 chain-snapshot mismatch.
+- Fuzz رصد 653 passcodes في رسائل/Prompts وsnapshots داخلية؛ لا يعني هذا أن كل بطاقة اختُبرت سلوكياً أو أن هذه بطاقات مرئية للاعب.
+- Card manifest: 3,208 unique IDs؛ 3,155 runtime catalog cards؛ 37 token records؛ 3,183 exact CDB passcode matches؛ 16 name-only CDB candidates؛ 9 CDB missing/unavailable؛ 2,537 direct Lua scripts؛ 610 normal monsters بلا script مطلوب؛ 36 tokens بلا script مطلوب؛ 3 local image matches؛ 3,190 Arabic name/text records؛ 11 passcodes بلا Arabic record.
+- OCGCore message matrix: **94 message types**؛ **17 require handler review**. هذا تصنيف مراجعة، وليس 17 خطأ مثبتاً.
+- Artifact: ID `15143656078`؛ 855,180 bytes؛ SHA256 للـZIP `7e70f2672ec0a16fb84b5271b2284eeb8ce52685c3b4860a01e94e75b7ab7ed4`.
+- تحذيرات غير حاجبة: Node.js 20 deprecation في GitHub Actions التي تعمل الآن على Node 24؛ Node deprecations لـ`punycode` و`url.parse()`؛ Vite build chunk-size/config warning. لم تفشل أي خطوة بسببها.
+- لا يثبت هذا التشغيل Android/APK أو WebRTC/TURN بين شبكتين أو Discord OAuth أو Cloudflare Preview/Production أو D1 حي أو Offline cold-start.
+
+### 41.1 Chain session telemetry — متابعة لازمة لا Bug مثبت
+
+Fuzz سجل 9 جلسات Chain لم يصلها `CHAIN_END` قبل انتهاء المبارزة، وكل الحالات التسع مصنفة `terminal_win_seen=true` و`reason="Duel complete"`؛ لا توجد حالة مماثلة بسبب إنهاء آخر. الحالات:
+- index 6 / seed `2026112300006`: 24 links؛ 24 started؛ 23 ended.
+- index 54 / seed `2026112300054`: 19 / 19 / 18.
+- index 56 / seed `2026112300056`: 20 / 20 / 19.
+- index 66 / seed `2026112300066`: 17 / 17 / 16.
+- index 73 / seed `2026112300073`: 25 / 25 / 24.
+- index 74 / seed `2026112300074`: 25 links؛ 24 started؛ 23 ended.
+- index 81 / seed `2026112300081`: 17 / 17 / 16؛ ذيل الرسائل يتضمن `WIN` قبل `CHAINED`، ويستحق فحص ترتيب terminal output.
+- index 85 / seed `2026112300085`: 12 / 12 / 11.
+- index 92 / seed `2026112300092`: 21 links؛ 19 started؛ 18 ended.
+- لا تُعامل هذه الحالات كفشل تلقائي: قد تنتهي المبارزة أثناء chain بعد WIN، لكن يجب فحص السجل الخام لكل seed لتحديد هل session lifecycle يجب أن يُغلق عند WIN أو أن ترتيب الرسائل يسمح بإنهاء لاحق. لا تغيّر OCGCore ordering قبل إثبات عقد الرسائل.
+
+## 42. فحص `any` المضافة في PR #2 — نتيجة أولية من patches
+
+تم جلب patches من GitHub لكل ملفات المصدر والاختبار والـscripts الأساسية ضمن PR #2. هذه مراجعة للإضافات في diff، وليست مسحاً لكل استخدامات `any` في المشروع كله.
+
+### إضافات إنتاجية/أدوات
+
+- `scripts/cardManifest.ts`: إضافتان مباشرتان لـ`any`:
+  - `readJson(file: string): any | undefined`
+  - callback على `parsed.cards.map((card: any) => ...)`
+  - يلزم استبدالهما بأنواع بيانات runtime واضحة/متحققة وقت القراءة، مع type guards لمدخلات JSON غير الموثوقة. لا يكفي تحويل النوع بـcast.
+- `scripts/ocgMessageMatrix.ts`: `as unknown as Record<string, unknown>` لاستخدام enum reflection؛ ليس `any` لكنه cast مزدوج يجب تقييم ضرورته وحدود سلامته.
+
+### إضافات في الاختبارات وقياس الأداء
+
+- `tests/engine/ocgcoreProjection.test.ts`: أضيفت استخدامات `any` للوصول إلى internals وإصدار الرسائل وتسجيل emitted events.
+- `tests/integration/deck-top-lifecycle.test.ts`: أضيفت `any` في test driver ورسائل المحرك وnetwork fixture.
+- `tests/integration/ocgcore.test.ts`: أضيفت `any` في response variables وtrace hooks وcard mappings، وبعض الوصول إلى internals عبر `as unknown as`.
+- `tests/ocgFuzz.ts`: أضيفت `any` في projections وplayers وchain links/targets.
+- `tests/ocgCpuBenchmark.ts`: أضيف cast مزدوج `as unknown as` للوصول إلى internal state.
+- ملفات test الأخرى التي فُحص patch لها لم يظهر فيها `any` جديد في السطور المضافة.
+- لا تظهر إضافات `@ts-ignore` أو `@ts-nocheck` أو ESLint-disable في العينة المفحوصة.
+
+### الحكم والخطوة المطلوبة
+
+- شرط المستخدم بعدم إدخال `any` غير محقق بالكامل في الإضافات الجديدة: توجد إضافات في script إنتاج manifest وعدة ملفات test/fuzz/benchmark.
+- لا نزيلها عشوائياً: نحتاج تعريف interfaces/type guards لملفات JSON، أنواع الرسائل/الـresponses، test harness APIs محددة، وواجهة test-only typed بدلاً من كشف internals غير مضبوط.
+- لم يتم تعديل أي كود في هذه المرحلة. إزالة هذه الأنواع يجب أن تكون إصلاحاً منفصلاً مع الحفاظ على assertions وإعادة تشغيل Unit/Check/Integration/Fuzz/Build.
+- المراجعة الحالية لا تثبت أن كل `any` التاريخية في المستودع قد أزيلت؛ إنها تسجل الإضافات في diff فقط.
