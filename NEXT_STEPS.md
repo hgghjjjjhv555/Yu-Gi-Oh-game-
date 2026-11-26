@@ -1,10 +1,16 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #423 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`. أُثبت `SELECT_DISFIELD` عبر Ground Collapse الأصلية بوحدة وتكامل CI؛ P1-01/P1-02 الأوسع ما زالا جزئيين.
+آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #427 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193) على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`. أُثبت `SELECT_COUNTER` عبر Armor Exe الأصلية مع مصدرين Spell Counter في Runtime؛ P1-01/P1-02 الأوسع ما زالا جزئيين.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحقق — CI #423 / المرحلة 72
+## أحدث تحقق — CI #427 / المرحلة 73
+
+- Unit **841/841**؛ OCGCore Integration **114/114**؛ جميع خطوات CI الأساسية نجحت.
+- Armor Exe الأصلية أطلقت `SELECT_COUNTER` مع مصدرين أصليين من Magical Marionette؛ Adapter أعاد `counters: [1,0]`، Core قبل الرد دون `RETRY`، والعدادات النهائية `[0,1]`.
+- التفاصيل وحدود الإثبات: `docs/AUDIT_PHASE73_AR.md`.
+
+## سجل سابق — CI #423 / المرحلة 72
 
 - [CI #423 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`; كل الخطوات نجحت.
 - Unit **841/841**؛ Self-check **60 مبارزة** (P0=34، P1=26، تعادل=0، متوسط 12.7 دور)؛ OCGCore Integration **113/113**.
@@ -59,9 +65,9 @@
 3. **P1-02c — مكتمل في المرحلة 71 / CI #419:** Browser/Phaser visual E2E على Chromium، 12/12 assertions وScreenshot للوحة بلا Overlay. لا تكرر Deck-top cases؛ الدليل في `docs/AUDIT_PHASE71_AR.md`.
 4. يبقى هذا الاختبار Desktop-only؛ لا يعتبر دليلاً على Android/WebView أو جميع أبعاد الشاشة، كما أن Projection markers مزروعة في اختبار المتصفح ولا تحل محل Core Runtime traces.
 
-## التالي بعد المرحلة 72
+## التالي بعد المرحلة 73
 
-- ابدأ تدقيق `SELECT_COUNTER` كمرشح P1-01: تتبع Core Writer المثبت، ثم Parser، ثم Adapter، ثم ابحث عن بطاقة/Script رسمي فعلي داخل Bundle يصل إلى Prompt. لا تكتب Regression حتى تثبت أن السيناريو غير مغطى وأن السكربت يمكن بلوغه في Runtime.
+- راجع Message Matrix وبقية P1-01/P1-02 لاختيار Prompt/انتقال آخر له مسار أصلي قابل للوصول: تتبع Core Writer المثبت، ثم Parser، ثم Adapter، ثم ابحث عن بطاقة/Script رسمي فعلي داخل Bundle يصل إلى Prompt. لا تضف Regression قبل إثبات فجوة جديدة. لا تعِد اختبار Ground Collapse أو `SELECT_COUNTER` دون تغيير في الكود أو نطاق الاختبار.
 - أبقِ P1-01/P1-02 الأوسع جزئيين؛ اختَر كل عائلة Prompt/حقل وفق الأدلة، ولا تكرر حالات Deck-top أو Ground Collapse المغلقة.
 - Matrix 94/17 تصنيف مراجعة لا Bug count؛ لا تضف Handlers دون Writer وسلوك Runtime مثبت.
 - Android/Offline/APK تبقى منفصلة: تحتاج Chromium Android/WebView وجهازاً فعلياً وقياسات ذاكرة وأداء قبل ادعاء التوافق.
