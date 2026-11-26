@@ -279,10 +279,15 @@ test('Ground Collapse selects two field zones through the live SELECT_DISFIELD a
     { side: 1, zone: 'mzone', slot: 3 },
   ] as const;
   let activationChosen = false;
+  let placePrompt: { count: number; zones: { side: number; zone: string; slot: number }[]; purpose?: string } | undefined;
+  let selectedPlacement: { side: number; zone: string; slot: number } | undefined;
+  let placeResponse: any;
   let zonePrompt: { count: number; zones: { side: number; zone: string; slot: number }[]; purpose?: string } | undefined;
   let selectedUiZones: { side: number; zone: string; slot: number }[] = [];
+  let placeRequest: { player: number; count: number } | undefined;
   let disfieldRequest: { player: number; count: number; field_mask: number } | undefined;
   let disfieldResponse: any;
+  const rejected: string[] = [];
   const fieldDisabledMessages: number[] = [];
   const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
@@ -296,8 +301,21 @@ test('Ground Collapse selects two field zones through the live SELECT_DISFIELD a
     }
     if (prompt.t === 'chain') return null;
     if (prompt.t === 'zones') {
+      if (prompt.purpose === 'place') {
+        assert.equal(prompt.count, 1, 'placing Ground Collapse must request one Spell/Trap Zone');
+        placePrompt = {
+          count: prompt.count,
+          purpose: prompt.purpose,
+          zones: prompt.zones.map(zone => ({ side: zone.side, zone: zone.zone, slot: zone.slot })),
+        };
+        const index = prompt.zones.findIndex(zone => zone.side === 0 && zone.zone === 'szone' && zone.slot === 0);
+        assert.ok(index >= 0, 'the player must be offered an empty Spell/Trap Zone for Ground Collapse');
+        const zone = prompt.zones[index]!;
+        selectedPlacement = { side: zone.side, zone: zone.zone, slot: zone.slot };
+        return [index];
+      }
       assert.equal(prompt.purpose, 'disable',
-        'SELECT_DISFIELD must be distinguished from an ordinary SELECT_PLACE zone-placement prompt');
+        'the later SELECT_DISFIELD prompt must be distinct from the earlier SELECT_PLACE activation placement');
       assert.equal(prompt.count, 2, 'Ground Collapse must ask for exactly two Monster Card Zones');
       zonePrompt = {
         count: prompt.count,
@@ -318,6 +336,7 @@ test('Ground Collapse selects two field zones through the live SELECT_DISFIELD a
     throw new Error('Unexpected Ground Collapse prompt: ' + prompt.t + '; ' + JSON.stringify(prompt));
   }, () => {}, 8000, 0, 0);
 
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const internal = duel as unknown as { update: (message: any) => Promise<void> };
   const originalUpdate = internal.update.bind(duel);
   internal.update = async (message: any) => {
@@ -336,6 +355,10 @@ test('Ground Collapse selects two field zones through the live SELECT_DISFIELD a
       seed: ['20261126', '721', '733', '739'],
       exchange: async (message, _local, answer) => {
         const response = await answer();
+        if (message.type === OcgMessageType.SELECT_PLACE) {
+          placeRequest = { player: message.player, count: message.count };
+          placeResponse = response;
+        }
         if (message.type === OcgMessageType.SELECT_DISFIELD) {
           disfieldRequest = {
             player: message.player,
@@ -349,7 +372,16 @@ test('Ground Collapse selects two field zones through the live SELECT_DISFIELD a
     });
 
     assert.ok(activationChosen, 'the original Ground Collapse card must be activated');
-    assert.ok(zonePrompt, 'the human-facing field-zone picker must receive SELECT_DISFIELD');
+    assert.ok(placePrompt, 'the adapter must first handle the SELECT_PLACE prompt for activating the Spell');
+    assert.deepEqual(selectedPlacement, { side: 0, zone: 'szone', slot: 0 },
+      'the activation placement must be mapped to the selected Spell/Trap Zone');
+    assert.equal(placeRequest?.player, 0);
+    assert.equal(placeRequest?.count, 1);
+    assert.equal(placeResponse?.type, OcgResponseType.SELECT_PLACE);
+    assert.deepEqual(placeResponse?.places, [
+      { player: 0, location: OcgLocation.SZONE, sequence: 0 },
+    ], 'the earlier placement response must use SELECT_PLACE with its own wire tuple');
+    assert.ok(zonePrompt, 'the human-facing field-zone picker must then receive SELECT_DISFIELD');
     assert.deepEqual(selectedUiZones, wantedZones,
       'the UI-side 0/1 mapping must preserve the intended physical zones for both controllers');
     assert.deepEqual(disfieldRequest && {
@@ -370,7 +402,7 @@ test('Ground Collapse selects two field zones through the live SELECT_DISFIELD a
     const allMainMonsterZones = (0x1f | (0x1f << 16)) >>> 0;
     assert.equal(duel.disabledZones & allMainMonsterZones, expectedMask,
       'the board adapter must project the disabled zones to the same two physical sides/slots');
-    assert.deepEqual(duel.onRejected, undefined);
+    assert.deepEqual(rejected, [], 'Core must accept the placement and both disabled-zone tuples without RETRY');
   } finally {
     duel.stop();
   }
