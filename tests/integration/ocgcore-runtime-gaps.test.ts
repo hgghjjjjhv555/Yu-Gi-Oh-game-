@@ -576,7 +576,7 @@ test('The Regulation of Tribe announces Dragon through the live Core and blocks 
     if (prompt.t === 'option' && /declare monster types/i.test(prompt.text)) {
       const confirm = prompt.options.findIndex(option => option === 'Confirm');
       if (confirm >= 0) return confirm;
-      const dragon = prompt.options.findIndex(option => option.replace(/^✓\\s*/, '') === 'Dragon');
+      const dragon = prompt.options.findIndex(option => option === 'Dragon' || option === '✓ Dragon');
       assert.ok(dragon >= 0, 'the live race selector must expose Dragon as an available choice');
       return dragon;
     }
