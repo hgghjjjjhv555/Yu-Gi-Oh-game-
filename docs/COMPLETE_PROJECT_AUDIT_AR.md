@@ -968,12 +968,13 @@ Git الحالي يبدأ من استيراد حزمة R6؛ لا يحتوي تا
 
 | CI | خطوة الفشل | ما ظهر في الـLog | التفسير المسموح |
 |---:|---|---|---|
-| #1 | Unit | نقص عبارتين لغويتين في ar/id تخصان رسالة فشل فتح الشاشة، وENOENT لملف `assets/ocgcore/duel.json.gz` | فشل Unit/بيانات في تلك اللقطة المبكرة؛ لا يعمم على أحدث الفرع |
+| #1 | Unit | Assertion في واجهة/رسالة الخطأ مع غياب `assets/ocgcore/duel.json.gz`؛ #2 أكد صراحةً أن ar وid ينقصهما نصان لكل منهما | فشل Unit/بيانات في اللقطات المبكرة؛ لا يعمم على أحدث الفرع |
 | #2 | Unit | نفس عبارتي ar/id مفقودتين وغياب ملف OCGCore المولد | نتيجة مبكرة قبل استقرار/تجهيز ملفات البيانات |
-| #17 | Integration | `Unexpected prompt zones` | سائق الاختبار لم يكن يطابق تسلسل/عقد Prompt الفعلي؛ لا يثبت وحده خللًا في Core |
-| #23 | Card manifest | `ReferenceError: scriptCode is not defined` | خطأ في أداة توليد التقرير، لا في قواعد المبارزة |
+| #14 | Integration | `Unexpected prompt zones` | سائق الاختبار لم يكن يطابق تسلسل/عقد Prompt الفعلي؛ لا يثبت وحده خللًا في Core |
+| #23 و#25 | Card manifest | `ReferenceError: scriptCode is not defined` | خطأ في أداة الجرد؛ Unit وIntegration كانتا ناجحتين في #25 قبل توقف Manifest |
+| #32 | Card manifest | `ReferenceError: Cannot access 'runtimeToken' before initialization` | خطأ ترتيب تهيئة داخل مولد Manifest |
 | #38 | Message matrix | خطأ syntax في `scripts/ocgMessageMatrix.ts` قرب السطر 94 | فشل أداة المصفوفة قبل اكتمالها |
-| #79 | Card manifest | `ReferenceError: scriptCode is not defined` | تكرار خلل أداة الجرد قبل إصلاحه |
+| #79 | Card manifest | Transform syntax error في `scripts/cardManifest.ts` قرب السطر 342؛ expected `]` قبل نص MODE_GOAT | خطأ صياغة في أداة الجرد، لا في بيانات البطاقات أو Core |
 | #130 | Production build | TypeScript: `src/app/screens/debug.ts(26,7)` ينقصه `opponentHand` من Record<Field,string[]> | خطأ نوع مصدر حقيقي منع البناء وقتها؛ لا يُخفى تحت عنوان فشل اختبار |
 | #393 | Seeded Fuzz | 35 chain snapshot mismatches و35 field-state mismatches، مع 0 UID MOVE mismatch | إنذار Fuzz حقيقي في تلك اللقطة؛ لاحقًا تطورت مقارنة السلسلة لتفصل active links عن raw retained history، وآخر CI #464 سجل 0 gated mismatch و35 raw-history differences مفسرة |
 | #248 | Integration | Assertion طلب Snapshot وسيطة بعد MOVE وقبل `CHAIN_SOLVED` | Core أعاد MOVE وCHAIN_SOLVED في نفس external advance batch؛ صحح الاختبار حد اللقطة مع إبقاء ترتيب wire assertions، ونجح #249 |
