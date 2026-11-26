@@ -1181,3 +1181,29 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - No production file, duel rule, card script, OCGCore ordering, test case, or assertion changed.
 - This is a narrow fixture-lifecycle improvement, not the completed typed-access cleanup: 356 textual `as any` occurrences remain in this file and are not yet approved for blanket replacement.
 - The commit had no workflow run visible at the first immediate API check; await CI and verify the full required gates before treating the change as accepted.
+
+
+
+## 55. Typed OCGCore projection access helper — CI #498 نجاح كامل (2026-11-26)
+
+### التغيير البرمجي
+- HEAD المختبر: `18c2c249d217f25dd818ce5359b88d35ea7ef76f`.
+- أضيف الملف `tests/helpers/ocgcoreProjectionAccess.ts` لعزل الوصول إلى private projection methods عبر `Reflect.get` مع runtime checks لنوع العضو، واستخدام `Reflect.apply` مع instance الصحيح.
+- أضيفت wrappers typed لـ`definition` و`card` و`setDefinition` و`put` و`update` و`sync`، باستخدام أنواع المشروع الفعلية مثل `OcgLocPos` و`OcgMessage` و`Card` و`CardDef` و`Side` و`Zone`.
+- في `tests/engine/ocgcoreProjection.test.ts` استبدلت استدعاءات private methods المباشرة بالـhelpers؛ واستُخدم `duel.equippedTo()` مباشرة لأنه public.
+- أثناء المراجعة اكتُشفت فاصلة زائدة في 23 استدعاءً لـ`projectionSync`، وصُححت قبل HEAD النهائي. لا تُعامل النسخة الوسيطة ذات syntax غير الصحيح على أنها اجتازت الاختبارات.
+- لم تتغير ملفات production أو قواعد اللعبة أو سلوك البطاقات أو OCGCore ordering، ولم تُحذف اختبارات أو assertions.
+- بقيت **94** مطابقة نصية لـ`as any` في ملف projection بعد هذه الدفعة؛ ليست كلها من نوع واحد، ويجب معالجة كل فئة على حدة. أبرز المتبقي: `session` (21)، `emit` (12)، `cardCodes` (12)، `log` (9)، `ids` (9)، `negatedChainLinks` (4)، `disabledChainLinks` (2)، إضافة إلى أعضاء أخرى.
+
+### CI #498 — تحقق مباشر من GitHub
+- Run ID: `45889771856`; [سجل التشغيل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45889771856).
+- الحالة: `completed / success`.
+- Commit المختبر يطابق HEAD أعلاه تماماً.
+- الوظيفة `Node 24 · OCGCore · CPU · build · manifest` اكتملت بنجاح، وجميع خطواتها الـ16 نجحت: setup، checkout، Node 24، locked dependencies، pinned OCGCore data، Unit tests، project self-check، OCGCore/duel integration، seeded prompt-response fuzz، CPU benchmark، production build، Playwright/Chromium setup، Phaser Deck-top browser regression، card/script/image/Arabic manifest، OCGCore message/prompt matrix، artifact upload.
+- هذه نتيجة قبول CI كاملة لهذا commit ضمن نطاق workflow. لا تثبت Android على أجهزة فعلية، أو WebRTC/TURN، أو Nostr event end-to-end، أو Discord OAuth، أو Cloudflare Preview/Production، أو النشر الخارجي.
+
+### الخطوة التالية
+- لا تُجرِ استبدالاً آلياً للـ94 cast المتبقية.
+- ابدأ بتحليل `session` كـprojection fixture مميز عن OCGCore session الحقيقية، واستمد التواقيع من `ReturnType<typeof openDuel>` وواجهات المشروع الفعلية.
+- بعد ذلك عالج Map/Set/WeakMap عبر helpers تتحقق من نوع البنية قبل استخدامها، ثم callbacks مثل `emit` و`ask` بعقود typed صريحة.
+- أعد تشغيل الاختبارات وCI على كل دفعة؛ لا تعتبر projection fixture الجزئي دليلاً على تكامل OCGCore حقيقي.
