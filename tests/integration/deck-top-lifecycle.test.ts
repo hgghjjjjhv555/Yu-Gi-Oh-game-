@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
-import createCore, { OcgLocation, OcgMessageType, OcgPosition } from 'ocgcore-wasm';
+import createCore, { OcgLocation, OcgMessageType, OcgPosition, type OcgMessage, type OcgResponse } from 'ocgcore-wasm';
 import { seededRandom } from '../../src/multiplayer/protocol';
 import type { Bundle } from '../../src/ocgcore/data';
+import type { Action, Prompt } from '../../src/engine/duel';
+import type { DuelNetwork } from '../../src/multiplayer/lockstep';
+import type { OcgDuel } from '../../src/ocgcore/duel';
 import { cardCatalog } from '../../src/ocgcore/data';
 import { CARDS } from '../../src/ocgcore/catalog';
 
@@ -15,9 +18,9 @@ const id = (name: string) => {
   return card.id;
 };
 
-const makeNetwork = (seed: [string, string, string, string]) => ({
+const makeNetwork = (seed: [string, string, string, string]): DuelNetwork => ({
   seed,
-  exchange: async (_message: unknown, _local: boolean, answer: () => Promise<unknown>) => answer(),
+  exchange: async (_message: OcgMessage, _local: boolean, answer: () => Promise<OcgResponse | undefined>) => answer(),
 });
 
 function shuffleCodes(ids: string[], codeFor: (id: string) => number, random: () => number) {
@@ -29,14 +32,19 @@ function shuffleCodes(ids: string[], codeFor: (id: string) => number, random: ()
   return codes;
 }
 
-function observeMessages(duel: object) {
-  const messages: any[] = [];
-  const internal = duel as any;
-  const originalUpdate = internal.update.bind(duel);
-  internal.update = async (message: any) => {
-    messages.push(message);
-    return originalUpdate(message);
-  };
+function observeMessages(duel: OcgDuel): OcgMessage[] {
+  const messages: OcgMessage[] = [];
+  const update = Reflect.get(duel, 'update');
+  if (typeof update !== 'function') throw new Error('OcgDuel.update must be available to the message observer.');
+  const originalUpdate = update as (this: OcgDuel, message: OcgMessage) => Promise<void>;
+  Object.defineProperty(duel, 'update', {
+    configurable: true,
+    writable: true,
+    value: async (message: OcgMessage) => {
+      messages.push(message);
+      return originalUpdate.call(duel, message);
+    },
+  });
   return messages;
 }
 
@@ -53,7 +61,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 end
 `;
 
-async function answerSimplePrompt(prompt: any, chooseAction: (actions: any[]) => any) {
+async function answerSimplePrompt(prompt: Prompt, chooseAction: (actions: Action[]) => Action | typeof SURRENDER): Promise<unknown> {
   if (prompt.t === 'main') return chooseAction(prompt.actions);
   if (prompt.t === 'chain') return null;
   if (prompt.t === 'select' && prompt.reveal === true) return [];
@@ -108,15 +116,15 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
     ['You', 'CPU'],
     async prompt => answerSimplePrompt(prompt, actions => {
       if (!convulsionSelected) {
-        const action = actions.find((item: any) => item.a === 'act' && item.card.def.name === 'Convulsion of Nature');
+        const action = actions.find((item): item is Extract<Action, { a: 'act' }> => item.a === 'act' && item.card.def.name === 'Convulsion of Nature');
         if (action) { convulsionSelected = true; return action; }
       }
       if (!probeSelected) {
-        const action = actions.find((item: any) => item.a === 'act' && item.card.def.name === 'Dark Hole');
+        const action = actions.find((item): item is Extract<Action, { a: 'act' }> => item.a === 'act' && item.card.def.name === 'Dark Hole');
         if (action) { probeSelected = true; return action; }
       }
       if (probeSelected && !advancedAfterProbe) {
-        const endPhase = actions.find((item: any) => item.a === 'phase' && item.to === 'EP');
+        const endPhase = actions.find((item): item is Extract<Action, { a: 'phase' }> => item.a === 'phase' && item.to === 'EP');
         if (endPhase) { advancedAfterProbe = true; return endPhase; }
       }
       return SURRENDER;
@@ -129,7 +137,7 @@ test('DECK_TOP count offsets to the card that becomes top after DiscardDeck, the
   try {
     await duel.run(core, bundle, {
       hand: [convulsion, probeSpell], monsters: [], traps: [], opponentMonsters: [], extra: [],
-    }, 0, makeNetwork(seed) as any);
+    }, 0, makeNetwork(seed));
 
     const reverseIndexes = messages
       .map((message, index) => message.type === OcgMessageType.REVERSE_DECK ? index : -1)
@@ -216,7 +224,7 @@ test('ReverseInDeck reveals one face-up Deck-top without reversing the Deck; DRA
     ['You', 'CPU'],
     async prompt => answerSimplePrompt(prompt, actions => {
       if (!probeSelected) {
-        const action = actions.find((item: any) => item.a === 'act' && item.card.def.name === 'Dark Hole');
+        const action = actions.find((item): item is Extract<Action, { a: 'act' }> => item.a === 'act' && item.card.def.name === 'Dark Hole');
         if (action) { probeSelected = true; return action; }
       }
       return SURRENDER;
@@ -229,7 +237,7 @@ test('ReverseInDeck reveals one face-up Deck-top without reversing the Deck; DRA
   try {
     await duel.run(core, bundle, {
       hand: [probeSpell], monsters: [], traps: [], opponentMonsters: [], extra: [],
-    }, 0, makeNetwork(seed) as any);
+    }, 0, makeNetwork(seed));
 
     const deckTopIndex = messages.findIndex(message => message.type === OcgMessageType.DECK_TOP && message.player === 1);
     const deckTop = messages[deckTopIndex];
