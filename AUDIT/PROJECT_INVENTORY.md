@@ -249,3 +249,105 @@
 - [ ] نتائج محلية حالية؛ لم يتم تشغيل npm أو WASM أو browser محلياً في هذه الجولة.
 - [ ] إثبات online/WebRTC/TURN/OAuth/D1/Android/Offline على بيئات حقيقية.
 
+
+
+## 16. تدقيق المراحل 0–48 وفق التقرير التجميعي الأصلي
+
+تمت قراءة `docs/COMPLETE_PROJECT_AUDIT_AR.md` على فرع الجودة. يحتوي هذا التقرير فعلياً على جدول لكل رقم من 0 إلى 48، وتفاصيل CI للمراحل 49–76. لذلك نحدّث التصنيف السابق كما يلي:
+
+### 0–18
+- Phase 0: لا يوجد تقرير مستقل.
+- 1–11 و14–18: مذكورة في أرشيفات سابقة بحسب Phase21، لكن لا تتوفر وثيقة مستقلة لكل مرحلة في الشجرة الحالية.
+- 12 و13: توجد `REPAIR_NOTES_PHASE12.md` و`REPAIR_NOTES_PHASE13.md` في الأرشيفات التي يشير إليها التقرير؛ يجب التحقق من الملفات الأصلية ومحتواها عند استكمال الأرشيف.
+- 15: تحسينات سحب/تنقل Deck editor موثقة لاحقاً، بما فيها pointerId والاتجاه وإلغاء pointercancel؛ لا تثبت كل أجهزة اللمس.
+- 16: مشكلة تاريخية في وصول CPU difficulty إلى سياسة OCGCore الحية، ويقول التقرير إن Phase25 عالجت الربط مصدرياً.
+- 17: غير متحقق لغياب دليل مستقل كافٍ.
+- 18: تدقيق أرشيفي، لا تغيير مصدري واضح في التقرير.
+
+### 19–48 — الفهرس الموثق
+| المرحلة | المجال | نوع الدليل وحدوده |
+|---:|---|---|
+| 19 | Deck save، image cache، editor timers، OCGCore choices، audio/results/sorting | إصلاحات واختبارات مركزة؛ لا npm test/build رسمي في بيئة ذلك التقرير |
+| 20 | sceneWait / BootScene | أثر مصدري في أرشيف المرحلة؛ لا تقرير مستقل |
+| 21 | مراجعة عكسية للأرشيف 12–20 | 16/16 اختبارات مساعدة وNode syntax؛ Node22، دون npm test/build رسمي |
+| 22 | sceneTween / LoadingScreen / DuelScene lifecycle | 15/15 focused tests؛ لا هاتف فعلي |
+| 23 | Relay subscriptions/Nostr filters، Deck SEEN ordering، CARD_MAP/TOKENS prototype | اختبارات Node؛ لا Relay/Cloudflare حي |
+| 24 | غير موجود كوثيقة مستقلة | Phase25 تشير إلى قاعدة سابقة؛ سجل مستقل ناقص |
+| 25 | CPU difficulty إلى OCGCore policy | مصدر واختبارات policy؛ لم يكن WASM Runtime متاحاً في تلك الجولة |
+| 26 | فصل Unit وIntegration | تنظيم scripts وpaths؛ npm الرسمي وWASM غير مشغلين حينها |
+| 27 | card context في mandatory chains وCPU chain responses | مصدر؛ CPU response ظل heuristic |
+| 28 | Worker/Accounts/D1/Relay limits/stats/headers | Local/mock tests؛ لا Cloudflare/D1/Discord/TURN حي |
+| 29 | غير موجود كوثيقة مستقلة | Phase30 تشير لقاعدة مرحلة 29 |
+| 30 | signed spectator challenge، catch-up/replay، overflow | Harness؛ لا Relay/WebRTC حي |
+| 31 | PrivateRoom/Lockstep/peer reservation | Mock harness 9/9؛ لا WebRTC أو reconnect فعلي |
+| 32 | watchdog بعد تعليق الصفحة | Harness 22/22؛ لا استعادة process مقتول أو state بعد crash |
+| 33 | Prompt/Response contract validator | Harness 22/22 مع mock؛ لا WASM Runtime |
+| 34 | تجميع مراجعة 30–33 | مصدر/harness؛ WebRTC وOCGCore الحقيقي وAndroid بقيت مفتوحة |
+| 35 | Bundle/passcode/Lua path validation | 6/6 Node tests؛ لا npm test أو WASM |
+| 36 | CDB fixed-width bounds وABI overflow/underflow | 8/8 و14/14 helper tests؛ npm test وWASM blocked |
+| 37 | OCGCore download-body timeout/lifecycle cleanup | 17/17 focused tests وstrict typecheck helper؛ لا Runtime |
+| 38 | غير موجود كوثيقة مستقلة | سجل مستقل ناقص |
+| 39 | Token/Passcode classification | مصدر وUnit helper؛ لا كل Token effects |
+| 40 | Counter source/Projection sync | Harness محدود |
+| 41 | Equip/Target references | Harness محدود |
+| 42 | Query Snapshot/Equip/Target/identity | Source/projection؛ لا WASM حي في الجولة |
+| 43 | تنظيف Equip/Target relations | 17/17 Harness/Unit؛ لا live integration حينها |
+| 44 | DRAW/locations/Snapshot | 21/21 Harness؛ لا Runtime |
+| 45 | facedown identity/code=0 | 22/22 Projection harness؛ لا Core proof |
+| 46 | shuffle hand/extra وUID | 28/28 Projection harness؛ لا npm test شامل |
+| 47 | SHUFFLE_SET_CARD/SWAP/reordering | 38/38 Projection harness؛ لا npm test/typecheck شامل |
+| 48 | long-press/touch movement | 14/14 isolated tests وhelper typecheck؛ لا Android handset |
+
+### التفسير التاريخي
+الاختبارات المركزة في هذه المراحل تثبت السلوك المحدد في harness أو helper، لكنها لا تتحول بأثر رجعي إلى إثبات WASM Runtime أو Browser أو WebRTC. يجب الحفاظ على هذا الحد حتى لو نجحت اختبارات أوسع في CI #464 لاحقاً.
+
+## 17. خط أساس 21 نوفمبر — جولة نهائية قبل R6
+
+وفق `docs/COMPLETE_PROJECT_AUDIT_AR.md` ومراجع `AUDIT_FINAL_REPORT.md` و`PROJECT_TEST_RESULTS.md` على فرع R6:
+- أرشيف `YGODuelOrigins-audited.zip`، SHA-256: `2ad6a0d632d0ecd293422edba64bbf6c0d9c3de92003c3b9c336b39bfd5c3a14`.
+- Node 24.22.3 / npm 11.19.1 / Linux x64.
+- Unit 797/797؛ self-check 60 duel (34 P0، 26 P1، 0 draws)؛ OCGCore 19/19؛ integration 54/54؛ TypeScript noEmit PASS؛ production build PASS.
+- Regression targeted 113/113.
+- `npm run coverage` لم يكتمل: smoke شغّل 2,408 بطاقة تأثير، وFuzz 300 مبارزة، لكن التقرير الكامل توقف لغياب `game-data/online-cards.json`. هذه حالة BLOCKED جزئياً وليست PASS.
+- `npm audit` و`npm audit --omit=dev` أظهرا صفر advisories وقتها، وليس ضماناً مستقبلياً.
+- خمسة إصلاحات موثقة: DEF-01 trigger source zone recheck؛ DEF-02 حفظ Equip target UID؛ DEF-03 تثبيت properly بعد نافذة الإلغاء؛ DEF-04 حفظ UID مجهول في Deck editor؛ DEF-05 توحيد وثائق lobby مع constants.
+- Browser E2E/touch/Android، WebRTC/ICE/STUN/TURN عبر شبكتين، Cloudflare/D1/Discord/OAuth بعيد، coverage report كامل، profiling طويل: غير منفذة في تلك الجولة.
+- هذه الجولة خط أساس تاريخي سابق لـR6؛ لا تستبدل CI الأحدث.
+
+## 18. R6 forensic branch — نتائج مستقلة لا تخلط بفرع الجودة
+
+تمت قراءة:
+- `audit/AUDIT_REPORT.md`
+- `audit/ROOT_CAUSE_REGISTER.md`
+- `audit/REGRESSION_LOG.md`
+
+على الفرع `audit/r6-forensic-2026-11-22`. التقرير يذكر:
+- Run 45020677899: نجاح بعد إصلاح إعداد الاختبار و8 إخفاقات locales وإضافة Flute scenarios أصلية؛ Unit 812، OCGCore integration 56، legacy self-check 60، legacy fuzz 50، OCGCore fuzz 50، build PASS.
+- Run 45073638364 على commit `c963cc138877b749bf8f76f1309e9491c259d0d7`: 818 Unit و66 Integration ثلاث مرات، fuzz ثلاثة seeds لكل محرك/50 مبارزة لكل seed، Chromium smoke 28/28 مرتين دون page errors.
+- Run 45090950067 على commit `4955863ca4733401d8e96bcc65b5775cd3ecaf47`: Unit 822 وIntegration 67 ثلاث مرات، build x3 وTypeScript PASS، Chromium 30/30 مرتين.
+- Root-cause register يصنف Monster Reborn deck-editor refusal كسياسة banlist متوقعة (ليس عيب effect)، Flute/Lord of D./Blue-Eyes PASS لسيناريو محدد، optional-chain auto-pass كسلوك سياسة ثابت يحتاج مقارنة runtime، online disconnect غير مشخص، selection index validation patched، fixture issues corrected، CHAIN_DISABLED/CHAIN_SOLVED double resolve patched، Browser harness false failures corrected.
+- هذه النتائج تخص فرع R6 وcommitsه؛ لا تعني أنها موجودة في main أو فرع الجودة. يلزم مقارنة source commits قبل نقل أي حكم أو إصلاح.
+- التقرير نفسه يقول إن Android، public multiplayer، WebRTC/TURN، offline cold start، exhaustive effects/coverage ما زالت مفتوحة.
+
+## 19. CI #464 — تحقق مباشر للوظيفة والـartifact
+
+بمطابقة التقرير التجميعي مع GitHub Actions:
+- Run ID `45821897334`، run #464، Commit `8b2f9cc37502589a62f995197fa959c0dbaa7c40`.
+- Job ID `139915998110`: `Node 24 · OCGCore · CPU · build · manifest`، completed/success.
+- جميع الخطوات الـ16 الأساسية نجحت: checkout، Node24، locked deps، OCGCore prepare، unit، self-check، OCGCore/duel integration، seeded prompt fuzz، CPU benchmark، production build، Playwright/Chromium، Phaser regression، manifest، message/prompt matrix، artifact upload.
+- Artifact `card-coverage-manifest`: ID `15117703982`، الحجم 855,189 bytes، SHA-256 `f0d665e3dcc3d71abaa038bf4736a775c4b35854695392b68ab7aaa1fb5e931d`، أنشئ 2026-11-26 12:44:36 UTC، انتهاء 2026-12-10 12:44:36 UTC.
+- Commit #464 هو `test(ocgcore): scope draw baseline to Dark Hole regression`. Diff يزيل متغيرين غير مستخدمين من اختبار summon ويعرّف baseline Tomato counts في اختبار Dark Hole الصحيح. التغيير اختبار فقط.
+- CI #464 يؤكد 841 Unit، 60 Self-check، 118 Integration، Fuzz 100 مبارزة، 70,486/70,486 prompt responses، 70,586 snapshots، 6,991/6,991 active chain links، 7,111 UID checks، 2,856,506 projected-card checks، CPU 100/100، Browser E2E 12/12، Build وmanifest/matrix.
+- CPU Hard 81-19 مقابل Normal 19-81 في 100 مباراة/50 زوجاً؛ benchmark داخلي ولا يثبت قوة استراتيجية عامة.
+- 35 raw-history differences معروفة؛ 0 chain mismatch و0 UID mismatch في العينة.
+- Browser E2E على Chromium/Canvas 1440×900، 12/12، pageErrors=[]؛ بعض Projection markers مزروعة.
+- Manifest: 3,208 unique IDs؛ 3,343 CDB rows؛ 2,683 Lua scripts؛ 3,183 exact؛ 16 name-only؛ 9 missing/unavailable؛ 775 image refs و3 local image matches.
+- لا يوجد في هذا الدليل إثبات Android/WebView أو Offline cold start أو public WebRTC/TURN أو Cloudflare/D1/OAuth.
+
+## 20. تصحيح سجل أحدث CI
+
+التقرير `docs/COMPLETE_PROJECT_AUDIT_AR.md` كان يصف CI #464 على أنه أحدث تشغيل عند وقت كتابته. سجل المحادثة الأحدث ذكر CI #468، لكن لم نستخرج metadata الخاصة به مباشرة حتى الآن. لذلك:
+- #464 مثبت مباشرة بتفاصيل الوظيفة والـartifact.
+- #468 مرشح أن يكون أحدث، لكنه **بحاجة تحقق مباشر**.
+- لا تستخدم عبارة «أحدث CI هو #464» دون تاريخ/وقت snapshot.
+- لا تستخدم #468 كنتيجة ناجحة حتى نثبت run ID وcommit وjobs وsteps.
