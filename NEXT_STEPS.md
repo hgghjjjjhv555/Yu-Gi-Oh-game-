@@ -1,35 +1,35 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل [CI #399 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45682069338) على Commit `16a6ac30dfb6cce177141b7ef018a2eb30eba86c`. Regression DECK_TOP حي باستخدام Convulsion of Nature الأصلي؛ التغيير اختبار فقط، بلا تعديل إنتاجي.
+آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #414 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571) على Commit المصدر `699ea4e487770609a875567214e96cc69ec0b80f`. تم تنفيذ P1-02b وإثباته عبر Unit/Integration؛ Browser/Phaser visual E2E هو الخطوة المفتوحة التالية.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحقق كامل — CI #399
+## أحدث تحقق كامل — CI #414
 
-- Unit **838/838**؛ Self-check **60/60**؛ OCGCore Integration **110/110**؛ Fuzz **100/100** و**70,486/70,486** Prompt/response؛ CPU Benchmark **100/100**؛ Production Build وManifest وMessage Matrix وArtifact نجحت.
-- Fuzz: **70,586** snapshots؛ **7,111** UID MOVE checks؛ **2,856,506** projected-card checks؛ صفر rejected/unanswered وUID/field-state mismatch.
+- Unit **840/840**؛ Self-check **60/60**؛ OCGCore Integration **112/112**؛ Fuzz **100/100** و**70,486/70,486** Prompt/response؛ CPU Benchmark **100/100**؛ Production Build وManifest وMessage Matrix وArtifact نجحت.
+- Fuzz: **70,586** snapshots؛ **7,111** UID MOVE checks؛ **2,856,506** projected-card checks؛ صفر rejected/unanswered وUID/field-state/chain mismatches.
 - Chain differential: Core **6,991** unresolved links = Projection **6,991** active links؛ **0** mismatch. **35** raw-count differences تخص solved links المحتفظ بها في history حتى `CHAIN_END`.
-- LP: **74** negative snapshots؛ المقارنة ناجحة بعد signed interpretation/clamp.
-- CPU benchmark داخلي: Hard **81/19** وNormal **19/81**؛ avg **0.3345/0.2874ms** وp95 **1.1327/1.1302ms**. لا يثبت تفوقاً خارجياً أو بحثاً أعمق.
-- Manifest **3,208**؛ Matrix **94/17** (17 نوعاً للمراجعة، لا 17 Bug). Artifact [15053574838](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45682069338/artifacts/15053574838).
+- LP: **74** negative snapshots تشخيصية؛ المقارنة ناجحة بعد signed interpretation/clamp.
+- CPU benchmark داخلي: Hard **81/19** وNormal **19/81**؛ avg **0.3256/0.2795ms** وp95 **1.119/1.1173ms**. لا يثبت تفوقاً خارجياً أو بحثاً أعمق.
+- Manifest **3,208**؛ Matrix **94/17** (17 نوعاً للمراجعة، لا 17 Bug). Artifact [15087542204](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571/artifacts/15087542204) — 283,595 bytes.
 - PR #2 Draft ومفتوح وغير مدمج؛ `main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
 
 ## نتائج مثبتة لا ينبغي تكرارها
 
 - Mixed Triggers بأربع مجموعات SEGOC وسكربتات أصلية: CI #391؛ `docs/AUDIT_PHASE67_AR.md`.
 - Chain active-link snapshot comparison: CI #395؛ `docs/AUDIT_PHASE68_AR.md`.
-- **DECK_TOP Runtime في Deck reversed:** CI #399؛ اختبار Convulsion of Nature الأصلي يثبت REVERSE_DECK ورسالتَي DECK_TOP بهوية كل Deck العليا وposition المرسل، وثبات Deck counts. لا تعِد نفس سيناريو الاختبار.
-- LP snapshot/projection وChain active-link count: Fuzz CI #399 لا mismatches.
+- **DECK_TOP Runtime contract:** CI #399/#414؛ Convulsion of Nature الأصلية تثبت REVERSE_DECK ورسالتَي DECK_TOP وPasscodes المعلنة. لا تعِد نفس اختبار Writer.
+- **DECK_TOP lifecycle/projection:** CI #414؛ count=3 قبل MOVE، `ReverseInDeck()` دون reversal، DRAW وSHUFFLE، الإبطال، والحفاظ على بقية Deck مخفية. لا تكرر هذه الحالات نفسها.
+- LP snapshot/projection وChain active-link count: Fuzz CI #414 لا mismatches.
 - Lava Golem: CI #384 و#389 و#391؛ `docs/AUDIT_PHASE66_AR.md`.
 - MZONE→HAND→MZONE: CI #288؛ MZONE→REMOVED face-down→MZONE: CI #294 (Lua fixtures)؛ Equip/control transfer: CI #305 (Enemy Controller أصلي وBlack Pendant fixture محدود).
 
 ## P1-02 — ما تحقق وما التالي
 
-1. **مغطى/متحقق:** مناطق البطاقات وUID/owner/controller/sequence/position/face-up، Counters، Equip/Target، LP من snapshot، وChain active-link count بعد كل sync ضمن Fuzz/الاختبارات.
-2. **مغطى Runtime جزئياً:** `DECK_TOP` في حالة Deck reversal باستخدام Convulsion الأصلية. يثبت الاختبار payload والظهور المعلن من Core، ولا يثبت عرض UI؛ Adapter ما زال no-op والواجهة count-only.
-3. **المهمة التالية — P1-02b: Deck-top projection/display.** راجع دلالات `count` وتسلسل رسائل `DECK_TOP` عند DRAW/تغير أعلى Deck، ثم حالة البطاقة العليا face-up بلا reversal ومتى تنتهي صلاحية الكشف. صمّم state مستقلة للبطاقة العليا المعلنة ولا تغيّر placeholders ولا تكشف Deck المخفي.
-4. اختبر عدم الكشف عند غياب رسالة DECK_TOP، وتحديث/إبطال القيمة عند انتقال أعلى Deck، وظهور البطاقة العليا لكل من الطرفين بحسب رسالة Core. لا تعدّل Adapter/UI قبل تثبيت عقد الرسالة والخصوصية.
-5. بعد إصلاح/إضافة عرض مثبتة: Unit ثم Integration ثم Fuzz ثم CI كامل، ثم Browser/Phaser E2E للتحقق البصري. لا تعتبر نجاح CI بديلاً عن اختبار واجهة حي.
+1. **مغطى/متحقق:** المناطق وUID/owner/controller/sequence/position/face-up، Counters، Equip/Target، LP من snapshot، وChain active-link count بعد كل sync ضمن Fuzz/الاختبارات.
+2. **مغطى/متحقق:** عقد `DECK_TOP` وoffset `count` ودورة حياة الكشف عند MOVE/DRAW/REVERSE_DECK/SHUFFLE_DECK، مع إبقاء الهويات غير المعلنة مخفية. Adapter/Projection وDuelScene نفذا، وCI #414 اجتاز Unit 840/840 وIntegration 112/112.
+3. **المهمة التالية — P1-02c: Browser/Phaser visual E2E.** راجع أدوات الاختبار الموجودة قبل إضافة اعتماد جديد. أثبت أن اللاعبَين والمشاهد يرون البطاقة التي أعلن Core كشفها فقط، وأن بقية Deck تبقى مخفية، عبر reversal و`count>0` وface-up individual وDRAW/SHUFFLE.
+4. لا تعتبر نجاح TypeScript/Production Build أو Integration وحده إثباتاً للعرض البصري على متصفح أو هاتف؛ لا يوجد visual screenshot/E2E موثق بعد.
 
 ## ما يبقى منفصلاً عن P1-02
 
