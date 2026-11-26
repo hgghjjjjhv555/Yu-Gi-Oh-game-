@@ -1171,3 +1171,13 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - أنواع `UIEvent`, `Prompt`, `Action`, `OcgMessage`, `OcgResponse`, `Card`, `Player` متاحة من الوحدات الحالية؛ ينبغي استخدام discriminated unions بدلاً من callback parameters من نوع `any`.
 - خيار العمل الأقل مخاطرة قيد التقييم: typed test-access helper مركزي يعزل الوصول الانعكاسي إلى private members، مع runtime guards للوظائف والـMap/Set/WeakMap والـsession، وعقود typed صريحة للرسائل والأحداث. هذا لا يغيّر واجهة OcgDuel العامة ولا يوسّع production API. يجب التأكد أن كل guard يثبت الشكل قبل assertion؛ لا يُسمح بتحويل `unknown` إلى نوع بمجرد cast.
 - لم تُجرَ أي تغييرات على `tests/engine/ocgcoreProjection.test.ts` أو `src/ocgcore/duel.ts` في هذه المرحلة؛ هذه نتيجة قراءة وتصنيف فقط. يلزم تنفيذ محدود ثم CI كامل قبل قبول أي تنظيف.
+
+
+## 54. Projection fixture: remove prototype bypass — 2026-11-26
+
+- Commit: `489f1441648edc0fdac5862e4e9bd13fe91617b0`.
+- Changed only `tests/engine/ocgcoreProjection.test.ts`: `adapter()` now creates `OcgDuel` through its real constructor with two empty `DeckList` values, player names, `ask=null`, and a typed no-op async emitter.
+- Removed `Object.create(OcgDuel.prototype)` and the associated `unknown as OcgDuel & Record<string, any>` cast. The constructor initializes the class fields and players normally; the existing fixture then overlays only the internal state needed by projection tests.
+- No production file, duel rule, card script, OCGCore ordering, test case, or assertion changed.
+- This is a narrow fixture-lifecycle improvement, not the completed typed-access cleanup: 356 textual `as any` occurrences remain in this file and are not yet approved for blanket replacement.
+- The commit had no workflow run visible at the first immediate API check; await CI and verify the full required gates before treating the change as accepted.
