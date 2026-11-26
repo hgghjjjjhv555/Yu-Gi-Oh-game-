@@ -4,6 +4,9 @@ import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import createCore, { OcgHintType, OcgLocation, OcgMessageType, OcgPosition, OcgRace, OcgResponseType, SelectIdleCMDAction } from 'ocgcore-wasm';
 import type { Bundle } from '../../src/ocgcore/data';
+import type { OcgDuel } from '../../src/ocgcore/duel';
+import type { OcgMessage, OcgResponse } from 'ocgcore-wasm';
+import { projectionWrapAnswer, projectionWrapUpdate } from '../helpers/ocgcoreProjectionAccess';
 import type { DuelNetwork } from '../../src/multiplayer/lockstep';
 import { cardCatalog } from '../../src/ocgcore/data';
 import { decision } from '../../src/ocgcore/choices';
@@ -23,27 +26,29 @@ const seeded = (a: string, b: string, c: string, d: string): DuelNetwork => ({
   exchange: async (_message, _local, answer) => answer(),
 });
 
-function observe(duel: object) {
-  const trace: { timeline: string[]; prompts: any[]; answers: { prompt: string; response: any }[]; messages: any[] } = {
-    timeline: [], prompts: [], answers: [], messages: [],
-  };
-  const internals = duel as any;
-  const originalUpdate = internals.update.bind(duel);
-  internals.update = async (message: any) => {
+interface OcgObservationTrace {
+  timeline: string[];
+  prompts: (OcgMessage & { player: number })[];
+  answers: { prompt: string; response: OcgResponse | undefined }[];
+  messages: OcgMessage[];
+}
+
+function observe(duel: OcgDuel): OcgObservationTrace {
+  const trace: OcgObservationTrace = { timeline: [], prompts: [], answers: [], messages: [] };
+  projectionWrapUpdate(duel, async (message, next) => {
     const name = OcgMessageType[message.type] ?? String(message.type);
     trace.timeline.push('message:' + name);
     trace.messages.push(message);
-    return originalUpdate(message);
-  };
-  const originalAnswer = internals.answer.bind(duel);
-  internals.answer = async (message: any) => {
+    await next(message);
+  });
+  projectionWrapAnswer(duel, async (message, next) => {
     const name = OcgMessageType[message.type] ?? String(message.type);
     trace.prompts.push(message);
     trace.timeline.push('prompt:' + name);
-    const response = await originalAnswer(message);
+    const response = await next(message);
     trace.answers.push({ prompt: name, response });
     return response;
-  };
+  });
   return trace;
 }
 
