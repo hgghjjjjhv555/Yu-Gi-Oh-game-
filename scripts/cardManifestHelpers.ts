@@ -40,7 +40,7 @@ export function isStringRecord(value: unknown): value is Record<string, string> 
 export function isManifestDuelBundle(value: unknown): value is ManifestDuelBundle {
   if (!isRecord(value) || !Array.isArray(value.cards) || !isStringRecord(value.scripts)) return false;
   if (value.systemStrings !== undefined && !isStringRecord(value.systemStrings)) return false;
-  return value.cards.every(row => isStringRecord(row) && typeof row.id === 'string' && row.id.length > 0 && typeof row.name === 'string' && typeof row.type === 'string');
+  return value.cards.every((row: unknown) => isStringRecord(row) && typeof row.id === 'string' && row.id.length > 0 && typeof row.name === 'string' && typeof row.type === 'string');
 }
 
 export function isArabicCardMap(value: unknown): value is Record<string, [string, string]> {
@@ -59,6 +59,11 @@ export function evidenceNames(value: unknown): Set<string> | null {
 }
 
 export function fuzzCardCounts(value: unknown): Record<string, number> {
-  if (!isRecord(value) || !isRecord(value.observed_card_counts)) return {};
-  return Object.fromEntries(Object.entries(value.observed_card_counts).filter((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isSafeInteger(entry[1]) && entry[1] >= 0));
+  if (!isRecord(value) || value.observed_card_counts === undefined) return {};
+  if (!isRecord(value.observed_card_counts)) throw new Error('Invalid OCGCore fuzz report: observed_card_counts must be an object.');
+  const entries = Object.entries(value.observed_card_counts);
+  if (!entries.every((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isSafeInteger(entry[1]) && entry[1] >= 0)) {
+    throw new Error('Invalid OCGCore fuzz report: card counts must be non-negative safe integers.');
+  }
+  return Object.fromEntries(entries);
 }
