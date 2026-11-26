@@ -6876,6 +6876,7 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
   const rejected: string[] = [];
   let darkHoleActivated = false;
   let chainEnded = false;
+  let chainEndCount = 0;
 
   const nameForCode = (code: number) =>
     bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
