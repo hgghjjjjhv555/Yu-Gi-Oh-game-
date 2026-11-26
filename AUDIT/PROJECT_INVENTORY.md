@@ -561,3 +561,87 @@
 - **آخر Unit/Integration في #474: 841/841 و118/118.**
 - **لم يثبت بعد:** تشغيل هذه الاختبارات محلياً من بيئة المستخدم الحالية؛ التكامل الفعلي عبر Relay/WebRTC/TURN/Cloudflare/Discord OAuth؛ Android حقيقي؛ تغطية سلوكية شاملة لكل البطاقات؛ ومراجعة جميع commits/patches.
 - **PR #2 ما زال Draft وغير مدمج إلى main** وفق آخر حالة سبق التحقق منها؛ لم يتم أي merge أو نشر ضمن هذه الجولة.
+
+
+## 31. تدقيق patches إضافية من PR #2 — scripts وtests وCPU benchmark
+
+تمت مراجعة patches مباشرة للملفات:
+- `scripts/cardManifest.ts`
+- `scripts/cardManifestHelpers.ts`
+- `scripts/ocgMessageMatrix.ts`
+- `scripts/test-browser-e2e.mjs`
+- `tests/ocgFuzz.ts`
+- `tests/ocgCpuBenchmark.ts`
+- `tests/engine/cpuPolicy.test.ts`
+- `tests/engine/choices.test.ts`
+- `tests/engine/cardTextureCache.test.ts`
+- `tests/integration/deck-top-lifecycle.test.ts`
+- `package.json` و`.github/workflows/quality-gates.yml`.
+
+### أ. قيود "لا any" — مخالفة موثقة في الملفات المضافة
+
+عُثر على استخدامات صريحة لـ`any` في إضافات PR، وهي تتعارض مع ضابط المشروع الذي يمنع `any` لإخفاء ضعف الأنواع:
+
+| الملف | أمثلة مثبتة في patch |
+|---|---|
+| `scripts/cardManifest.ts` | `readJson(...): any`; و`card: any` في evidence parsing |
+| `tests/ocgFuzz.ts` | `Record<string, any>`، `Array<any>`، وcallbacks بمعاملات `any` |
+| `tests/integration/deck-top-lifecycle.test.ts` | `any[]`، `duel as any`، رسائل `any`، `actions: any[]`، و`makeNetwork(seed) as any` |
+
+لم أجد `@ts-ignore` أو `@ts-nocheck` أو `eslint-disable` في الأسطر المضافة لهذه الملفات الخمسة التي فُحصت؛ هذا ليس مسحاً لكل الملفات الـ73. وجود `any` لا يثبت وحده عيب Runtime، لكنه مخالفة مباشرة لقواعد المراجعة التي طلبها صاحب المشروع، ويجب استبداله بـ`unknown` مع type guards أو أنواع OCGCore الفعلية قبل اعتماد PR.
+
+### ب. CPU benchmark — تفسير النتيجة بدقة
+
+ملف `tests/ocgCpuBenchmark.ts` يصرح في التقرير نفسه بأن:
+- Hard وNormal يستخدمان نفس one-ply heuristic.
+- Hard يزيل judgement noise فقط؛ Normal يضيف noise تقريبية +/-120.
+- لا يوجد tree search ولا تخطيط متعدد الأدوار.
+- المقارنة على character decks داخل المشروع، مع تبديل المقاعد وseed مشتركة لكل زوج.
+- لا توجد مقارنة مع WindBot أو EDOPro أو بشر.
+
+لذلك نتيجة 81–19 في CI #468/#474 تقيس الفرق بين نسختين من إعداد heuristic الحالي في benchmark محدد؛ لا يصح وصفها بأن Hard يملك "ذكاء استراتيجياً عميقاً" أو أنه يتفوق على لاعبين/محركات أخرى.
+
+### ج. Browser E2E — نطاق الاختبار أضيق من Runtime
+
+`scripts/test-browser-e2e.mjs` يشغّل Vite والتطبيق الحقيقي وPhaser DuelScene داخل Chromium، لكنه يزرع `deckTopPublic` و`deckTopVisibility` يدوياً داخل Projection أثناء الاختبار. التقرير يصرح أن:
+- رسائل Core وpayload مغطاة في Integration منفصل.
+- Browser test يختبر رؤية البطاقات والـTextures على المشهد الفعلي.
+- لا يختبر بنفسه كل انتقالات Core/Projection الحية.
+
+هذا اختبار بصري مفيد، لكنه لا يثبت وحده أن كل تسلسل DECK_TOP الحقيقي سيُعرض كما ينبغي؛ يلزم إبقاء Integration وBrowser كدليلين منفصلين ومتكاملين.
+
+### د. Card manifest — جودة البيانات وحدود الاستدلال
+
+- السكربت يميز بين CDB passcode match وname-only match؛ وهذه نقطة صحيحة تمنع ربط سكربت بطاقة أخرى لمجرد تطابق الاسم.
+- `classifyLuaCoverage` يفرق بين Normal monsters وTokens وحالات missing؛ يجب أن تبقى الحالات غير المطابقة غير محسومة لا أن تُصنف تلقائياً كـMissing Lua.
+- `testNameMentioned` يبحث عن اسم البطاقة محاطاً بعلامات اقتباس مفردة/مزدوجة في نص الاختبارات؛ هذا heuristic وقد يفوّت أسماء تُبنى ديناميكياً أو في constants، لذلك لا يساوي تغطية سلوكية.
+- `normalizeName` يزيل كل ما ليس ASCII alphanumeric؛ يصلح لمقارنة أسماء إنجليزية بسيطة، لكنه قد يدمج أو يفقد معلومات في الأسماء متعددة اللغات. يجب ألا تستخدم نتيجة name-only كدليل هوية.
+- `readJson` يمسك أخطاء القراءة/parsing ويرجع undefined؛ ينبغي أن يميز التقرير بين ملف غير موجود وملف موجود لكنه malformed كي لا تُخفى أخطاء artifacts/coverage.
+
+### هـ. OCGCore Adapter / Deck-top — نقاط جيدة ونقاط يجب اختبارها
+
+نقاط جيدة ظاهرة:
+- فصل `CHAIN_DISABLED` عن `CHAIN_NEGATED` وتأجيل نتيجة الواجهة إلى `CHAIN_SOLVED`.
+- تأجيل حدث summon/ritual/fusion حتى وصول `*_SUMMONED` بدلاً من معاملة محاولة الاستدعاء كنجاح قبل نافذة الإلغاء.
+- `REMOVE_CARDS` يحذف مواقع الـPile بترتيب sequence تنازلياً وينظف UID والعلاقات.
+- رسائل `CONFIRM_EXTRATOP` تعامل ككشف خاص للاعب المستهدف، بينما `CONFIRM_DECKTOP` عام.
+- Deck-top identity تُزال عند DRAW/MOVE/SHUFFLE، مع الاحتفاظ بالبطاقة الفردية face-up حيث يلزم.
+
+اختبارات متابعة:
+1. اختبار حالات متعددة متزامنة لـPendingSummons، وSummon negation، ثم Special/Flip summon في نفس batch، مع التأكد أن لا تُرسل UI events للـattempt الملغى.
+2. اختبار إزالة عدة بطاقات من نفس Pile مع UID/Equip/Target/Chain Targets references عبر أكثر من Controller وPile.
+3. اختبار DECK_TOP count offset مع MOVE/DRAW/REVERSE_DECK/SHUFFLE_DECK المتداخلة، للاعبين والمشاهد، مع عدم تسريب identity.
+4. اختبار TextureCache على Sprite destruction، تبديل البطاقة أثناء تحميل صورة بطيء، عدة Sprites لنفس المفتاح، Scene shutdown، وفشل تحميل الصورة. Unit tests الحالية تغطي LRU/pins الأساسية ولا تشغّل Phaser TextureManager الفعلي.
+5. اختبار BootScene على مسارات الدخول من Title/Setup/Watch/Rematch: تحميل portrait IDs من `registry.duelInit` فقط قد لا يغطي الشاشات التي تحتاج portraits قبل تهيئة duelInit. لم يثبت ذلك كعيب، لكنه يحتاج Browser scenarios منفصلة.
+
+### و. CI workflow
+
+- Workflow يعمل على push إلى main، وPR إلى main أو audit/**، وworkflow_dispatch.
+- concurrency group يستخدم ref نفسه و`cancel-in-progress: true`؛ يفسر كثيراً من تشغيلات PR الملغاة عند تحديث الفرع سريعاً.
+- جميع الخطوات الأساسية تستخدم Node 24 وlocked install، وPlaywright مثبت مؤقتاً دون تعديل package-lock.
+- لا توجد في هذا workflow خطوة TypeScript `tsc --noEmit` مستقلة ظاهرة؛ `npm run build` ينجح ويقوم ببعض تحقق Vite/TS حسب scripts، لكنه ليس بديلاً مضموناً عن TypeScript semantic check الكامل إلا إذا أكد `scripts/build.mjs` ذلك.
+- لا يختبر هذا workflow Relay/WebRTC/TURN/Cloudflare/D1/Discord OAuth أو Android.
+
+### ز. الحكم الأولي بعد هذه العينة
+
+هذه المراجعة وجدت تحسينات إنتاجية حقيقية في adapter/visibility/CPU، لكنها وجدت أيضاً مخالفات نوعية قابلة للإصلاح في scripts/tests، وحدوداً مهمة في قياس CPU وBrowser E2E وManifest. لم يُفتح Bug قواعد أو OCGCore مؤكد جديد من هذه القراءة وحدها. لا يُقبل PR بوصفه "مكتمل" قبل إغلاق مخالفات الأنواع وإكمال اختبارات lifecycle المذكورة أو توثيق قبولها كمخاطر متبقية.
