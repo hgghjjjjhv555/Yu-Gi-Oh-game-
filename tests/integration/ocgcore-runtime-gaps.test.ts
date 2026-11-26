@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
-import createCore, { OcgLocation, OcgMessageType, OcgPosition, OcgResponseType, SelectIdleCMDAction } from 'ocgcore-wasm';
+import createCore, { OcgHintType, OcgLocation, OcgMessageType, OcgPosition, OcgRace, OcgResponseType, SelectIdleCMDAction } from 'ocgcore-wasm';
 import type { Bundle } from '../../src/ocgcore/data';
 import { cardCatalog } from '../../src/ocgcore/data';
 import { decision } from '../../src/ocgcore/choices';
@@ -531,6 +531,106 @@ test('ANNOUNCE_ATTRIB is emitted by the real Earthshaker Lua script and accepted
     assert.equal(duel.players.flatMap(player => player.m.filter(Boolean)).length, 1,
       'Earthshaker must destroy the monsters matching the opponent-announced attribute');
     assert.deepEqual(rejected, [], 'the real OCGCore runtime must accept both ANNOUNCE_ATTRIB answers');
+  } finally { duel.stop(); }
+});
+
+test('The Regulation of Tribe announces Dragon through the live Core and blocks only Dragon attacks', { timeout: 25000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const regulation = id('The Regulation of Tribe');
+  const blueEyesCard = blueEyes();
+  const battleOx = id('Battle Ox');
+  const { codeFor } = cardCatalog(bundle);
+  const regulationCode = codeFor(regulation);
+  const blueEyesCode = codeFor(blueEyesCard);
+  const battleOxCode = codeFor(battleOx);
+  assert.equal(regulationCode, 296499,
+    'the runtime catalog must resolve The Regulation of Tribe to its original passcode');
+  assert.match(bundle.scripts['c' + regulationCode + '.lua'] ?? '', /Duel\.AnnounceRace\(tp,1,RACE_ALL\)/,
+    'the exact pinned original Lua script must announce one race from RACE_ALL');
+
+  const core = await createCore({ sync: true });
+  let activated = false;
+  let enteredBattlePhase = false;
+  let battleActionNames: string[] | undefined;
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!activated) {
+        const action = prompt.actions.find(item => item.a === 'act'
+          && item.card.def.name === 'The Regulation of Tribe');
+        if (action) { activated = true; return action; }
+      }
+      if (!enteredBattlePhase) {
+        const battlePhase = prompt.actions.find(item => item.a === 'phase' && item.to === 'BP');
+        if (battlePhase) { enteredBattlePhase = true; return battlePhase; }
+      }
+      const attacks = prompt.actions.filter(item => item.a === 'attack');
+      if (attacks.length) {
+        battleActionNames = attacks.map(item => item.card.def.name);
+        return SURRENDER;
+      }
+      return prompt.actions.find(item => item.a === 'phase' && item.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'option' && /declare monster types/i.test(prompt.text)) {
+      const confirm = prompt.options.findIndex(option => option === 'Confirm');
+      if (confirm >= 0) return confirm;
+      const dragon = prompt.options.findIndex(option => option.replace(/^✓\\s*/, '') === 'Dragon');
+      assert.ok(dragon >= 0, 'the live race selector must expose Dragon as an available choice');
+      return dragon;
+    }
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt during The Regulation of Tribe test: '
+      + prompt.t + '; ' + JSON.stringify(prompt));
+  }, () => {}, 8000, 0, 0);
+
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    // Core player 0 (the CPU) starts. The human's pre-existing board is on Core player 1,
+    // so its Battle Phase is not suppressed by the first-turn no-attack rule.
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [],
+      opponentMonsters: [blueEyesCard, battleOx],
+      traps: [],
+      opponentTraps: [regulation],
+      extra: [],
+    }, 1, seeded('20261126', '74', '1', '0') as any);
+
+    const racePrompts = trace.prompts.filter(message => message.type === OcgMessageType.ANNOUNCE_RACE);
+    assert.equal(racePrompts.length, 1, 'The original script must produce exactly one live ANNOUNCE_RACE prompt');
+    assert.equal(racePrompts[0].player, 1, 'the prompt must belong to the human controller on Core player 1');
+    assert.equal(racePrompts[0].count, 1, 'The Regulation of Tribe must request exactly one race');
+    assert.ok((racePrompts[0].available & OcgRace.DRAGON) !== 0n,
+      'the Core-provided race mask must include Dragon');
+
+    const raceAnswer = trace.answers.find(item => item.prompt === 'ANNOUNCE_RACE');
+    assert.ok(raceAnswer, 'the live ANNOUNCE_RACE prompt must receive an Adapter response');
+    assert.deepEqual(raceAnswer.response, {
+      type: OcgResponseType.ANNOUNCE_RACE,
+      races: [OcgRace.DRAGON],
+    }, 'the Adapter must serialize the selected Dragon race as its exact protocol bit');
+
+    const raceHints = trace.messages.filter(message => message.type === OcgMessageType.HINT
+      && message.hint_type === OcgHintType.RACE);
+    assert.deepEqual(raceHints.map(message => ({ player: message.player, hint: message.hint })), [
+      { player: 1, hint: OcgRace.DRAGON },
+    ], 'Core must echo the accepted race in HINT_RACE for the declaring player');
+
+    const battlePrompt = trace.prompts.find(message => message.type === OcgMessageType.SELECT_BATTLECMD
+      && message.player === 1);
+    assert.ok(battlePrompt, 'the human controller must reach a live Battle Phase command prompt');
+    assert.ok(battlePrompt.attacks.some((attack: { code: number }) => attack.code === battleOxCode),
+      'the non-Dragon Battle Ox must remain a legal attacker');
+    assert.ok(!battlePrompt.attacks.some((attack: { code: number }) => attack.code === blueEyesCode),
+      'the declared Dragon Blue-Eyes must not be offered as an attacker');
+    assert.deepEqual(battleActionNames, ['Battle Ox'],
+      'the player-facing action list must contain only the monster whose race was not declared');
+    assert.deepEqual(rejected, [], 'Core must accept the ANNOUNCE_RACE response without RETRY');
+    assert.ok(activated, 'The Regulation of Tribe must be activated from its original set card');
+    assert.ok(enteredBattlePhase, 'the test must advance the human turn into Battle Phase');
   } finally { duel.stop(); }
 });
 
