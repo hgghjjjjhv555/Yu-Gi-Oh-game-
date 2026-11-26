@@ -1231,3 +1231,34 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - تابع إزالة الـ52 cast المتبقية بتصنيف كل فئة قبل تعديلها؛ لا تستخدم استبدالاً آلياً أو `unknown as X` بلا تحقق.
 - المرشح التالي هو `cardCodes` و`ids` وخرائط/مجموعات projection، مع guards تتحقق من Map/Set/WeakMap وشكل عناصرها قبل استعمالها.
 - أبقِ fixture projection منفصلاً بوضوح عن OCGCore session الحقيقية، وأعد تشغيل الاختبارات وCI الكامل بعد الدفعة التالية.
+
+## 22. تحديث تدقيق ProjectionSessionFixture وCI #503–#504
+
+### ProjectionSessionFixture وواجهات Projection
+- الملفات: `tests/helpers/ocgcoreProjectionAccess.ts` و`tests/engine/ocgcoreProjection.test.ts`.
+- Commit تثبيت دفعة UID/Card-code: `35fe574cd76ba9de3a3e624d2d9f9117bd7dcc4c`.
+- helper `ocgcoreProjectionAccess.ts` يحتوي **0** استعمالات `as any` في النسخة التي فُحصت على فرع التدقيق.
+- ملف `ocgcoreProjection.test.ts` يحتوي **31** استعمالاً متبقياً لـ`as any` بعد استبدال وصولات `session` و`cardCodes` و`ids` التي غطتها هذه الدفعة. هذا العدد يخص هذا الملف فقط، وليس المشروع كله.
+- تم إنشاء facade typed لـProjection session مع runtime guards لبيانات field/cards، وإضافة guards لـWeakMap cardCodes وMap UID index.
+- fixture مصمم لاختبارات Projection فقط؛ لا يمثل OCGCore session حقيقياً ولا يثبت WASM/CDB integration.
+- لا تغيير في ملفات الإنتاج أو قواعد اللعبة أو ترتيب Core في هذه الدفعة.
+
+### CI #503 — فشل اختبار واحد ثم تشخيصه
+- Run ID: `45893199803`; Commit: `8ca117683cee816123004b6c2a3b59968934189e`.
+- النتيجة: 846 passed / 847 total؛ فشل الاختبار `projection collection access rejects malformed UID indexes and card-code inputs`.
+- السبب: `projectionCard()` يضيف البطاقة تلقائياً إلى UID index؛ لذلك كان افتراض الاختبار أن البطاقة غير موجودة افتراضاً خاطئاً.
+- لم يكن الفشل دليلاً على خلل في production code أو OCGCore.
+
+### CI #504 — نجاح كامل بعد تصحيح fixture
+- Run ID: `45893634406`; Commit المختبر: `35fe574cd76ba9de3a3e624d2d9f9117bd7dcc4c`.
+- الحالة النهائية: `completed / success`.
+- Job واحد: `Node 24 · OCGCore · CPU · build · manifest`; جميع الخطوات الأساسية الـ16 completed/success.
+- نجحت Unit tests وSelf-check وOCGCore/duel integration وseeded prompt/response fuzz وCPU benchmark وproduction build وPlaywright/Chromium وPhaser Deck-top browser regression وcard/script/image/Arabic manifest وOCGCore message/prompt matrix وartifact upload.
+- التصحيح الاختباري: تفريغ UID Map داخل fixture بعد إنشاء البطاقة، لعزل حالة absent UID؛ لا تعديل production.
+- الرابط: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45893634406
+- النطاق: نجاح بوابات CI هذه على commit المحدد؛ لا يثبت Android أو WebRTC/TURN أو Nostr end-to-end أو Discord OAuth أو Cloudflare Preview/Production.
+
+### تحديث الوضع
+- أحدث HEAD مثبت وقت هذا التحديث: `35fe574cd76ba9de3a3e624d2d9f9117bd7dcc4c`.
+- CI #504 هو أحدث تشغيل تم التحقق منه مباشرة في هذه الجولة؛ لا يعني ذلك أنه أحدث تشغيل مطلقاً ما لم تُفحص صفحة Actions كاملة.
+- الخطوة البرمجية التالية المقترحة: تقليل الـ31 استعمالاً المتبقية في `ocgcoreProjection.test.ts` على دفعات صغيرة، بإضافة typed accessors محددة فقط بعد فحص تعريف `OcgDuel` وأنواع الأحداث/الـprompts، مع اختبارات رفض للمدخلات غير الصحيحة. لا نستخدم accessor عامّاً فضفاضاً ولا نغير سلوك production.
