@@ -1288,3 +1288,28 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - تحويل chain maps/sets و`solving` إلى helpers محددة بعقود typed وحواجز runtime.
 - تحويل `ask` إلى callback بعقد `Prompt` الحقيقي، واستبدال مصفوفات الأحداث غير typed بـ`UIEvent[]`.
 - عدم تغيير ترتيب chain أو تفسير رسائل OCGCore؛ الاختبارات الحالية تصادق التسلسل الموجود فقط.
+
+
+## 24. Projection chain/ask typed access ونتيجة CI #514 — نجاح كامل (2026-11-27)
+
+### التنفيذ
+- HEAD المختبر: `3ddc2fd134f0718b405dcedf0f34271bae58975c`.
+- الملفات: `tests/helpers/ocgcoreProjectionAccess.ts` و`tests/engine/ocgcoreProjection.test.ts`.
+- أضيفت واجهات وصول محددة لـchain map وsolving card وdisabled/negated chain-link sets وask callback، مع تحقق runtime من أنواع Map/Set وصحة link/UID وcallability.
+- استُبدلت الوصولات غير typed لهذه الحقول في اختبار Projection، وأضيف اختبار سلبي يرفض chain maps/flags/solving cards/ask callbacks المشوهة.
+- أُضيف تضييق نوعي discriminant لـUIEvent عند فحص chainTargets.
+- إعادة العد على الملفين بعد الدفعة: **0 استعمالات نصية لـ`as any`** في `tests/engine/ocgcoreProjection.test.ts`، و**0** في `tests/helpers/ocgcoreProjectionAccess.ts`. هذا لا يعني إزالة casts من بقية المشروع.
+- لم تتغير ملفات production أو قواعد اللعبة أو سلوك البطاقات أو ترتيب OCGCore، ولم تُحذف اختبارات أو assertions.
+- هذه helpers تخدم Projection fixtures فقط، ولا تمثل جلسة WASM حقيقية أو برهان تكامل CDB/Lua.
+
+### CI #514 — تحقق مباشر من GitHub
+- Run ID: `45901898513`; [سجل التشغيل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45901898513).
+- Commit المختبر: `3ddc2fd134f0718b405dcedf0f34271bae58975c`.
+- الحالة النهائية: `completed / success`.
+- الوظيفة الوحيدة `Node 24 · OCGCore · CPU · build · manifest` وجميع الخطوات الـ16 الأساسية نجحت: locked dependencies، pinned OCGCore data، Unit، Self-check، OCGCore/duel integration، seeded prompt/response fuzz، CPU benchmark، production build، Playwright/Chromium، Phaser Deck-top browser regression، card/script/image/Arabic manifest، OCGCore message/prompt matrix، وartifact upload.
+- يثبت هذا اجتياز بوابات CI المعرّفة لهذا commit فقط؛ لا يثبت Android على أجهزة فعلية أو WebRTC/TURN أو Nostr event end-to-end أو Discord OAuth أو Cloudflare Preview/Production أو النشر الخارجي.
+
+### الخطوة التالية
+- أُغلقت فئة الوصولات الخاصة بـProjection session والـcollections والـevent hooks والـchain/ask في هذين الملفين.
+- انتقل التدقيق إلى بقية ملفات الاختبارات والـhelpers، مع جرد casts غير الآمنة والـtype escapes وتصنيفها حسب مواضعها الفعلية قبل أي تعديل.
+- لا تُجرِ استبدالاً عاماً للـcasts؛ كل دفعة تحتاج contract مستمداً من المصدر واختبارات سلبية مناسبة، ثم CI كامل.
