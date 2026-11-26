@@ -596,4 +596,4 @@
 - الاختبار الجديد موجود في `tests/integration/ocgcore-runtime-gaps.test.ts`. لا Lua fixture للبطاقة ولا تعديل في الإنتاج/Core/Wrapper/Parser/Adapter/CPU policy؛ التغيير Test-only.
 - صف Matrix الساكن كان `prompt_case=true` و`test_reference=true` و`status=prompt_adapter` و`review_required=false`؛ هذه المراجع لم تكن دليلاً على Integration حيّ. المرحلة 74 أغلقت فجوة Runtime المحددة دون تغيير Matrix.
 - **حدود الإثبات:** بطاقة واحدة، عرق واحد Dragon، وcount=1؛ لا يثبت جميع الأعراق/الأقنعة أو العدّ المتعدد أو كل استعمالات `Duel.AnnounceRace`. P1-01/P1-02 الأوسع يظلان جزئيين.
-- [CI #438](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350`)؛ Artifact [15102460825](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350/artifacts/15102460825) — 855,219 bytes؛ التقرير: `docs/AUDIT_PHASE74_AR.md`.
+- [CI #438](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350)؛ Artifact [15102460825](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350/artifacts/15102460825) — 855,219 bytes؛ التقرير: `docs/AUDIT_PHASE74_AR.md`.

@@ -2,7 +2,7 @@
 
 ## أحدث تحقق — ANNOUNCE_RACE / CI #438 / المرحلة 74 (2026-11-26)
 
-- [CI #438 — نجاح كامل](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350`) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`: Unit **841/841**، Self-check **60**، OCGCore Integration **115/115**، Fuzz **100/100** و**70,486/70,486** Prompt responses، CPU benchmark **100/100**؛ Build وChromium E2E وManifest وMatrix وArtifact نجحت.
+- [CI #438 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`: Unit **841/841**، Self-check **60**، OCGCore Integration **115/115**، Fuzz **100/100** و**70,486/70,486** Prompt responses، CPU benchmark **100/100**؛ Build وChromium E2E وManifest وMatrix وArtifact نجحت.
 - **السكربت الأصلي:** The Regulation of Tribe (296499؛ `official/c296499.lua`) تستدعي `Duel.AnnounceRace(tp,1,RACE_ALL)`. الاختبار يتحقق أن السكربت الأصلي `c296499.lua` موجود في Runtime Bundle؛ لا Lua fixture بديل.
 - **Core Writer:** `Processors::AnnounceRace` في Core `baa3881d0bae48e9994f915f5c931be53c1ba8ef` يرسل player/count/available u64، ثم يتحقق من قناع الرد وعدد البتات المختارة. الرد غير القانوني ينتج `RETRY`؛ الرد القانوني يتبعه `HINT_RACE`.
 - **Wrapper:** `ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1` يقرأ race mask من الرسالة ويكتب response bitmask u64؛ Adapter يربط اختيار UI بقيمة Race protocol الصحيحة.

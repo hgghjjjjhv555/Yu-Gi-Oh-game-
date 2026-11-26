@@ -3,7 +3,7 @@
 آخر تحديث: 2026-11-26 (بتوقيت بغداد)  
 الفرع: `audit/engine-quality-roadmap-20261123`  
 Commit الاختبار النهائي: [`ed5cd15555ee0eb22b00ac5c368a90300bee623b`](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/ed5cd15555ee0eb22b00ac5c368a90300bee623b)  
-CI: [#438 — نجاح كامل](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350`)  
+CI: [#438 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350)  
 Artifact: [card-coverage-manifest #15102460825](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350/artifacts/15102460825)
 
 ## 1. الهدف وسبب الاختيار
@@ -65,7 +65,7 @@ Artifact: [card-coverage-manifest #15102460825](https://github.com/hgghjjjjhv555
 
 ## 4. نتيجة CI #438 الكاملة
 
-[سجل GitHub Actions الكامل](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350`) — Run ID `45788974350`، Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`.
+[سجل GitHub Actions الكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350) — Run ID `45788974350`، Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`.
 
 | البوابة | النتيجة |
 |---|---:|

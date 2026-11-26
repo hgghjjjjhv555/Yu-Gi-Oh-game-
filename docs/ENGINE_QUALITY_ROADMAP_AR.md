@@ -535,4 +535,4 @@
 - CI #438 نجح بالكامل: Unit 841/841، Integration 115/115، Fuzz 100/100 و70,486/70,486 Prompt responses، 0 rejects/unanswered، 70,586 snapshots، 7,111 UID checks، 2,856,506 projection checks، 0 UID/field/chain mismatch؛ CPU 100/100؛ Build وBrowser E2E وManifest وMatrix وArtifact نجحت.
 - لا تغيير في الإنتاج أو Core/Wrapper/Parser/Adapter. الاختبار أضيف في `tests/integration/ocgcore-runtime-gaps.test.ts` فقط.
 - Matrix ما زالت 94/17؛ صف `ANNOUNCE_RACE` كان `review_required=false` بسبب وجود Adapter/source test reference، لكن هذا لم يكن إثبات Integration. لا تستخدم حالة `review_required` كبديل لتدقيق Runtime.
-- **حدود الإثبات:** حالة Dragon واحدة وcount=1 عبر بطاقة واحدة؛ لا تعمم على كل race masks أو count متعدد أو كل استعمالات API. P1-01/P1-02 يظلان جزئيين. [CI #438](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350`).
+- **حدود الإثبات:** حالة Dragon واحدة وcount=1 عبر بطاقة واحدة؛ لا تعمم على كل race masks أو count متعدد أو كل استعمالات API. P1-01/P1-02 يظلان جزئيين. [CI #438](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350).

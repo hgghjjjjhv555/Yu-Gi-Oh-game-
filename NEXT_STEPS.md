@@ -6,7 +6,7 @@
 
 ## أحدث تحقق — CI #438 / المرحلة 74
 
-- [CI #438 نجاح كامل](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350`) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`; كل خطوات Node 24 وnpm ci وPrepare OCGCore وUnit وSelf-check وIntegration وFuzz وCPU وBuild وChromium E2E وManifest وMatrix وArtifact نجحت.
+- [CI #438 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`; كل خطوات Node 24 وnpm ci وPrepare OCGCore وUnit وSelf-check وIntegration وFuzz وCPU وBuild وChromium E2E وManifest وMatrix وArtifact نجحت.
 - Unit **841/841**؛ Self-check **60/60** (P0=34، P1=26، تعادل=0)؛ OCGCore Integration **115/115**.
 - The Regulation of Tribe الأصلية (296499) أصدرت `ANNOUNCE_RACE` للاعب 1؛ اختير Dragon، ورد Adapter `races: [DRAGON]`، وCore أصدر `HINT_RACE` دون `RETRY`. Blue-Eyes (Dragon) لم يظهر كخيار هجوم، بينما بقي Battle Ox هجوماً قانونياً. لم تُستخدم Lua fixtures.
 - Fuzz **100/100**؛ **70,486/70,486** Prompt responses؛ 0 rejected/unanswered؛ **70,586** snapshots؛ **6,991/6,991** Core/Projection chain links؛ **7,111** UID checks؛ **2,856,506** projection checks؛ صفر UID/field/chain mismatch.
