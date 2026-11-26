@@ -6980,7 +6980,7 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
       'EVENT_TO_GRAVE must receive the six expected original monster identities');
 
     const firstForcedPrompt = chronology.findIndex(item =>
-      item.kind === 'prompt' && item.type === 'SELECT_CHAIN' && item.value.forced);
+      item.kind === 'prompt' && item.value.type === OcgMessageType.SELECT_CHAIN && item.value.forced);
     assert.ok(firstForcedPrompt >= 0,
       'PointEvent must request the mandatory trigger group; prompts='
         + JSON.stringify(chronology.filter(item => item.kind === 'prompt').map(item => ({
@@ -6994,7 +6994,7 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
         + '; triggerGroups=' + JSON.stringify(triggerGroupPrompts)
         + '; placePrompts=' + JSON.stringify(placePrompts)
         + '; chaining=' + JSON.stringify(messages.filter(message => message.type === OcgMessageType.CHAINING)
-          .map(message => ({ code: message.code, player: message.triggering_controller, chain_size: message.chain_size })));
+          .map(message => ({ code: message.code, player: message.triggering_controller, chain_size: message.chain_size }))));
     const graveMovePositions = chronology.map((item, index) =>
       item.kind === 'message' && item.value.type === OcgMessageType.MOVE
         && item.value.from.location === OcgLocation.MZONE && item.value.to.location === OcgLocation.GRAVE
