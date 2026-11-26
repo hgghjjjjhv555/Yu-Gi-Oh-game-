@@ -889,7 +889,7 @@ test('Big Eye reaches the live SORT_CARD prompt and its byte-safe response is ac
   const bundle = readBundle();
   const bigEyeCode = cardCatalog(bundle).codeFor(bigEyeId);
   assert.equal(bigEyeCode, 16768387, 'Big Eye must resolve to its original passcode');
-  assert.match(bundle.scripts['c' + bigEyeCode + '.lua'] ?? '', /Duel\\.SortDecktop\\(tp,tp,ct\\)/,
+  assert.match(bundle.scripts['c' + bigEyeCode + '.lua'] ?? '', /Duel\.SortDecktop\(tp,tp,ct\)/,
     'the pinned original Big Eye Flip script must call Duel.SortDecktop');
 
   const core = await createCore({ sync: true });
