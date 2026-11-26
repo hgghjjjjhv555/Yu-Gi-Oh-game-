@@ -1659,3 +1659,134 @@ test("Marik's CPU uses Lava Golem to remove two strong monsters but preserves it
     'Lava Golem should be summoned to the opponent field by its own effect; ' + diagnostic);
 });
 
+
+test('Armor Exe removes one Spell Counter from multiple original card sources through SELECT_COUNTER', { timeout: 25000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'the duel catalog must contain ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const armorExe = id('Armor Exe');
+  const marionette = id('Magical Marionette');
+  const potOfGreed = id('Pot of Greed');
+  const { codeFor } = cardCatalog(bundle);
+  const armorCode = codeFor(armorExe);
+  const marionetteCode = codeFor(marionette);
+  const potCode = codeFor(potOfGreed);
+  const armorScript = bundle.scripts['c' + armorCode + '.lua'];
+  const marionetteScript = bundle.scripts['c' + marionetteCode + '.lua'];
+  const potScript = bundle.scripts['c' + potCode + '.lua'];
+  assert.ok(armorScript?.includes('Duel.RemoveCounter') && armorScript.includes('Duel.SelectYesNo'),
+    'the pinned original Armor Exe script must use Duel.RemoveCounter after its yes/no choice');
+  assert.ok(marionetteScript?.includes('aux.chainreg') && marionetteScript.includes('AddCounter(COUNTER_SPELL,1)'),
+    'the pinned original Magical Marionette script must gain Spell Counters from resolved Spell activations');
+  assert.ok(potScript?.includes('Duel.Draw'), 'the pinned original Pot of Greed script must resolve as a real Spell');
+
+  const core = await createCore({ sync: true });
+  const deck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] as string[] };
+  let potActivated = false;
+  let armorSummoned = false;
+  let counterOptionCalls = 0;
+  let selectCounterRequest: {
+    player: number;
+    count: number;
+    cards: { code: number; controller: number; location: number; sequence: number; count: number }[];
+  } | undefined;
+  let selectCounterResponse: { type: number; counters?: number[] } | undefined;
+  const counterOptionTrace: string[][] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async (prompt, currentDuel) => {
+    if (prompt.t === 'main') {
+      if (!potActivated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Pot of Greed');
+        if (action) { potActivated = true; return action; }
+      }
+      if (!armorSummoned) {
+        const action = prompt.actions.find(item => item.a === 'summon' && item.card.def.name === 'Armor Exe');
+        if (action) { armorSummoned = true; return action; }
+      }
+      if (selectCounterResponse) return SURRENDER;
+      if (currentDuel.turn > 4) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'position') return 'atk';
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'option' && /counter/i.test(prompt.text)) {
+      counterOptionCalls++;
+      counterOptionTrace.push([...prompt.options]);
+      if (counterOptionCalls === 1) {
+        assert.ok(prompt.options.length >= 2,
+          'Core must expose at least two physical counter slots from the two Spell Counter holders');
+        assert.ok(prompt.options.every(option => option.includes('Magical Marionette')),
+          'both counter choices must identify the original Magical Marionette cards');
+        return 0;
+      }
+      const confirm = prompt.options.findIndex(option => option.toLowerCase() === 'confirm');
+      assert.ok(confirm >= 0, 'the adapter must offer Confirm after one legal counter slot is selected');
+      return confirm;
+    }
+    throw new Error('Unexpected SELECT_COUNTER test prompt: ' + prompt.t + '; ' + JSON.stringify(prompt));
+  }, () => {}, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await duel.run(core, bundle, {
+      hand: [potOfGreed, armorExe],
+      monsters: [marionette, marionette],
+      opponentMonsters: [],
+      traps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261126', '751', '757', '761'],
+      exchange: async (message, _local, answer) => {
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_COUNTER) {
+          selectCounterRequest = {
+            player: message.player,
+            count: message.count,
+            cards: message.cards.map(card => ({
+              code: card.code,
+              controller: card.controller,
+              location: card.location,
+              sequence: card.sequence,
+              count: card.count,
+            })),
+          };
+          selectCounterResponse = response as { type: number; counters?: number[] };
+        }
+        return response;
+      },
+    });
+
+    assert.ok(potActivated, 'the first real Spell must be activated while both Magical Marionettes are face-up');
+    assert.ok(armorSummoned, 'Armor Exe must be Normal Summoned after the Spell Counters have been created');
+    assert.ok(selectCounterRequest, 'the original Armor Exe effect must make OCGCore emit SELECT_COUNTER');
+    assert.equal(selectCounterRequest.player, 0);
+    assert.equal(selectCounterRequest.count, 1, 'Armor Exe must request removal of exactly one Spell Counter');
+    assert.equal(selectCounterRequest.cards.length, 2,
+      'Core must list both physical cards instead of silently auto-selecting a single counter source');
+    assert.deepEqual(selectCounterRequest.cards.map(card => card.code), [marionetteCode, marionetteCode]);
+    assert.ok(selectCounterRequest.cards.every(card =>
+      card.controller === 0 && card.location === OcgLocation.MZONE && card.count === 1),
+    'each eligible counter source must retain its own controller, location, and available count');
+    assert.equal(selectCounterResponse?.type, OcgResponseType.SELECT_COUNTER,
+      'the Adapter must return the SELECT_COUNTER response, not a generic card or option response');
+    assert.deepEqual(selectCounterResponse?.counters, [1, 0],
+      'choosing the first physical counter slot must map back to the first card in Core order');
+    assert.equal(counterOptionCalls, 2, 'the UI selection must choose one counter and then explicitly confirm it');
+    assert.deepEqual(rejected, [], 'OCGCore must accept the real SELECT_COUNTER response without RETRY');
+
+    const remainingCounters = duel.players[0].m.map((card, sequence) => ({ card, sequence }))
+      .filter(({ card }) => card?.def.name === 'Magical Marionette')
+      .map(({ card }) => Object.values(card!.data.ctr ?? {}).reduce((total, count) => total + Number(count), 0))
+      .sort((a, b) => a - b);
+    assert.deepEqual(remainingCounters, [0, 1],
+      'the Core counter removal must update exactly one of the two original Spell Counter holders');
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Armor Exe'),
+      'Armor Exe must remain on the field after paying its Spell Counter cost');
+  } finally {
+    duel.stop();
+  }
+});
