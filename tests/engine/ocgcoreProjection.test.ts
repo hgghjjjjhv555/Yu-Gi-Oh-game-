@@ -4,7 +4,7 @@ import { OcgLocation, OcgMessageType, OcgPosition, OcgType } from 'ocgcore-wasm'
 import { OcgDuel } from '../../src/ocgcore/duel';
 import type { Card, Player } from '../../src/engine/duel';
 import type { DatabaseRow } from '../../src/ocgcore/data';
-import { projectionCard, projectionDefinition, projectionPut, projectionSetDefinition, projectionSync, projectionUpdate } from '../helpers/ocgcoreProjectionAccess';
+import { projectionCard, projectionDefinition, projectionPut, projectionSession, projectionSetDefinition, projectionSync, projectionUpdate } from '../helpers/ocgcoreProjectionAccess';
 
 const tokenRow: DatabaseRow = {
   id: '1920', alias: '0', setcode: '0', type: String(OcgType.MONSTER | OcgType.NORMAL | OcgType.TOKEN),
@@ -58,7 +58,7 @@ test('normal monster projection does not inherit token status', () => {
 
 test('authoritative field snapshot keeps token metadata when reconciling an occupied monster slot', () => {
   const duel = adapter();
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   session.field = () => ({ players: [{ deck_size: 0 }, { deck_size: 0 }] });
   session.cards = (controller: 0 | 1, location: number) => controller === 0 && location === OcgLocation.MZONE
     ? [{ code: 1920, position: OcgPosition.FACEUP_ATTACK, attack: 100, defense: 100, owner: 0, isPublic: true }]
