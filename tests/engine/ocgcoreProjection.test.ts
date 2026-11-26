@@ -141,7 +141,7 @@ test('MOVE followed by POS_CHANGE updates the same card UID at its destination i
 
 test('UPDATE_DATA and UPDATE_CARD remain payload-free markers reconciled by the following field sync', async () => {
   const duel = adapter([tokenRow, normalRow]);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const row = { code: 1504, position: OcgPosition.FACEUP_ATTACK, attack: 1500, defense: 1200, owner: 0, isPublic: true };
   session.field = () => ({ players: [{ deck_size: 0 }, { deck_size: 0 }] });
   session.cards = (controller: 0 | 1, location: number) => controller === 0 && location === OcgLocation.MZONE ? [row] : [];
@@ -162,7 +162,7 @@ test('UPDATE_DATA and UPDATE_CARD remain payload-free markers reconciled by the 
 
 test('authoritative field snapshot reconciles counters and clears stale values', () => {
   const duel = adapter();
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const row = { code: 1920, position: OcgPosition.FACEUP_ATTACK, attack: 100, defense: 100,
     owner: 0, isPublic: true, counters: { 1: 3, 7: 0 } };
   session.field = () => ({ players: [{ deck_size: 0 }, { deck_size: 0 }] });
@@ -182,7 +182,7 @@ test('authoritative field snapshot reconciles counters and clears stale values',
 
 test('authoritative snapshot reconciles equip and target references across both players', () => {
   const duel = adapter([normalRow]);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   session.field = () => ({ players: [{ deck_size: 0 }, { deck_size: 0 }] });
   session.cards = (controller: 0 | 1, location: number) => {
     if (controller === 0 && location === OcgLocation.MZONE) return [{
@@ -211,7 +211,7 @@ test('authoritative snapshot reconciles equip and target references across both 
 
 test('authoritative snapshot clears stale equip and target references', () => {
   const duel = adapter([normalRow]);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   session.field = () => ({ players: [{ deck_size: 0 }, { deck_size: 0 }] });
   let linked = true;
   session.cards = (controller: 0 | 1, location: number) => {
@@ -458,7 +458,7 @@ test('turning a card face-down clears persistent targets and equip links in both
 
 test('authoritative snapshot preserves occupied facedown slots when the core hides code as zero', () => {
   const duel = adapter([normalRow]);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const row = { code: 0, position: OcgPosition.FACEDOWN_DEFENSE, attack: 0, defense: 0, owner: 1, isPublic: false };
   session.field = () => ({ players: [{ deck_size: 0 }, { deck_size: 0 }] });
   session.cards = (controller: 0 | 1, location: number) => controller === 1 && location === OcgLocation.MZONE ? [row] : [];
@@ -479,7 +479,7 @@ test('authoritative snapshot preserves occupied facedown slots when the core hid
 
 test('batched MOVE messages keep card UIDs aligned across Hand, Graveyard and Banished before sync', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const a = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900002));
   const c = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900003));
@@ -526,7 +526,7 @@ test('batched MOVE messages keep card UIDs aligned across Hand, Graveyard and Ba
 
 test('SHUFFLE_HAND reorders card objects by visible passcode before snapshot sync', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const a = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900002));
   const c = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900003));
@@ -551,7 +551,7 @@ test('SHUFFLE_HAND reorders card objects by visible passcode before snapshot syn
 
 test('SHUFFLE_HAND invalidates hidden entries whose post-shuffle identities are unknown', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const a = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900002));
   const c = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900003));
@@ -579,7 +579,7 @@ test('SHUFFLE_HAND invalidates hidden entries whose post-shuffle identities are 
 
 test('SHUFFLE_EXTRA preserves each known card UID in the returned Extra Deck order', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const a = projectionCard(duel, 0, 'extra', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 0, 'extra', projectionDefinition(duel, 900002));
   const c = projectionCard(duel, 0, 'extra', projectionDefinition(duel, 900003));
@@ -613,7 +613,7 @@ test('SHUFFLE_HAND invalidates duplicate passcode identities instead of assignin
   (duel as any).cardCodes.set(c, 900003);
   duel.players[0].hand.push(a, b, c);
 
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const rows = [900001, 900003, 900001].map(code => ({
     code, position: OcgPosition.FACEDOWN_DEFENSE, owner: 0, isPublic: false,
   }));
@@ -653,7 +653,7 @@ test('SHUFFLE_HAND with only hidden codes invalidates every unprovable prior UID
 
 test('SHUFFLE_SET_CARD reorders visible field UIDs from the authoritative MZONE snapshot', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const a = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 900002));
   projectionPut(duel, a, { controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEDOWN_DEFENSE }, 900001);
@@ -681,7 +681,7 @@ test('SHUFFLE_SET_CARD reorders visible field UIDs from the authoritative MZONE 
 
 test('SHUFFLE_SET_CARD preserves hidden cards on the unaffected controller', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const a = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 900002));
   const opponentHidden = projectionCard(duel, 1, 'mzone');
@@ -719,7 +719,7 @@ test('SHUFFLE_SET_CARD preserves hidden cards on the unaffected controller', asy
 
 test('SHUFFLE_SET_CARD reconciles SZONE and Field Zone slots without shifting the Field Zone index', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const spell = projectionCard(duel, 0, 'szone', projectionDefinition(duel, 900001));
   const field = projectionCard(duel, 0, 'fzone', projectionDefinition(duel, 900002));
   projectionPut(duel, spell, { controller: 0, location: OcgLocation.SZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK }, 900001);
@@ -748,7 +748,7 @@ test('SHUFFLE_SET_CARD reconciles SZONE and Field Zone slots without shifting th
 
 test('SHUFFLE_SET_CARD invalidates duplicate visible passcodes instead of cross-wiring field UIDs', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const a = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 900001));
   const c = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 900003));
@@ -779,7 +779,7 @@ test('SHUFFLE_SET_CARD invalidates duplicate visible passcodes instead of cross-
 
 test('SHUFFLE_SET_CARD invalidates hidden field UIDs rather than guessing their permutation', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const a = projectionCard(duel, 1, 'mzone');
   const b = projectionCard(duel, 1, 'mzone');
   projectionPut(duel, a, { controller: 1, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEDOWN_DEFENSE }, 0);
@@ -806,7 +806,7 @@ test('SHUFFLE_SET_CARD invalidates hidden field UIDs rather than guessing their 
 
 test('SWAP moves card objects to the post-swap field locations and updates controller metadata', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const a = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 1, 'mzone', projectionDefinition(duel, 900002));
   projectionPut(duel, a, { controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK }, 900001);
@@ -879,7 +879,7 @@ test('SWAP preserves already-projected card objects when the snapshot/message or
 
 test('SWAP invalidates ambiguous hidden identities instead of cross-wiring UIDs', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const a = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 1, 'mzone', projectionDefinition(duel, 900002));
   projectionPut(duel, a, { controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEDOWN_DEFENSE }, 900001);
@@ -908,7 +908,7 @@ test('SWAP invalidates ambiguous hidden identities instead of cross-wiring UIDs'
 
 test('SWAP_GRAVE_DECK rebuilds Deck and Graveyard identities from the next core snapshot', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const oldDeckA = projectionCard(duel, 0, 'deck');
   const oldDeckB = projectionCard(duel, 0, 'deck');
   const oldGrave = projectionCard(duel, 0, 'gy', projectionDefinition(duel, 900001));
@@ -941,7 +941,7 @@ test('SWAP_GRAVE_DECK rebuilds Deck and Graveyard identities from the next core 
 
 test('SWAP_GRAVE_DECK invalidates Extra Deck UIDs when core marks cards returned there', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const oldExtra = projectionCard(duel, 0, 'extra', projectionDefinition(duel, 900001));
   duel.players[0].extra.push(oldExtra);
   session.field = () => ({ players: [{ deck_size: 0 }, { deck_size: 0 }] });
@@ -1048,7 +1048,7 @@ test('SHUFFLE_DECK and MOVE out of Deck invalidate the corresponding Deck-top id
 
 test('RELOAD_FIELD remains a marker; the following snapshot performs the actual reload', async () => {
   const duel = adapter(shuffleRows);
-  const session = (duel as any).session as any;
+  const session = projectionSession(duel);
   const old = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 900001));
   projectionPut(duel, old, { controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK }, 900001);
   session.field = () => ({ players: [{ deck_size: 0 }, { deck_size: 0 }] });
