@@ -142,3 +142,42 @@ export function projectionSession(duel: OcgDuel): ProjectionSessionFixture {
   };
   return fixture;
 }
+
+/** Store a visible passcode against a projected Card after validating the WeakMap boundary. */
+export function projectionSetCardCode(duel: OcgDuel, card: Card, code: number): void {
+  if (!Number.isSafeInteger(code) || code <= 0 || !Number.isSafeInteger(card.uid)) {
+    throw new TypeError('Projection card-code entries require a valid card UID and positive safe passcode');
+  }
+  const candidate: unknown = Reflect.get(duel, 'cardCodes');
+  if (!(candidate instanceof WeakMap)) {
+    throw new TypeError('OcgDuel.cardCodes is not a WeakMap');
+  }
+  candidate.set(card, code);
+}
+
+/** Check membership in the UID index after validating its Map entries and card identity. */
+export function projectionHasCard(duel: OcgDuel, uid: number): boolean {
+  if (!Number.isSafeInteger(uid) || uid <= 0) throw new TypeError('Projection UID must be a positive safe integer');
+  const candidate: unknown = Reflect.get(duel, 'ids');
+  if (!(candidate instanceof Map)) throw new TypeError('OcgDuel.ids is not a Map');
+  for (const [key, value] of candidate.entries() as Iterable<[unknown, unknown]>) {
+    if (!Number.isSafeInteger(key) || typeof key !== 'number' || typeof value !== 'object' || value === null
+      || !('uid' in value) || value.uid !== key) {
+      throw new TypeError('OcgDuel.ids contains an invalid UID/card entry');
+    }
+  }
+  return candidate.has(uid);
+}
+
+/** Return the live projection index size only after validating the index contents. */
+export function projectionCardCount(duel: OcgDuel): number {
+  const candidate: unknown = Reflect.get(duel, 'ids');
+  if (!(candidate instanceof Map)) throw new TypeError('OcgDuel.ids is not a Map');
+  for (const [key, value] of candidate.entries() as Iterable<[unknown, unknown]>) {
+    if (typeof key !== 'number' || !Number.isSafeInteger(key) || key <= 0
+      || typeof value !== 'object' || value === null || !('uid' in value) || value.uid !== key) {
+      throw new TypeError('OcgDuel.ids contains an invalid UID/card entry');
+    }
+  }
+  return candidate.size;
+}
