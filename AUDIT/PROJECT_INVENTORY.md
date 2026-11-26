@@ -447,3 +447,40 @@
 - [ ] إعادة تشغيل الاختبارات على HEAD الحالي في بيئة معزولة، إن توفرت؛ لا تُنسب نتائج CI التاريخية إلى تشغيل حالي.
 - [ ] لا تغييرات في main ولا merge ولا deploy ولا live integrations دون إذن صريح.
 
+
+
+## 26. مراجعة وصف PR #2 نفسه — مصدر توثيق قديم
+
+أعيد جلب وصف PR #2 مباشرة. الوصف لا يزال يعرض خط أساس أقدم:
+- Unit 817/817.
+- Self-check 60.
+- OCGCore/Integration 57/57.
+- Matrix 94 نوعاً و24 للمراجعة.
+- Run 45203501858.
+
+هذه الأرقام صحيحة بوصفها لقطة CI القديمة للمرحلة 50، لكنها **ليست أحدث حالة** في سلسلة المراحل؛ تقارير لاحقة وCI #444/#449/#464 تسجل أرقاماً أعلى، منها Integration 116–118 في التشغيلات اللاحقة. لذلك:
+- وصف PR الحالي غير متزامن مع أحدث نتائج الفرع.
+- لا تستخدم وصف PR كـCurrent Status.
+- ينبغي تحديث وصف PR بعد إكمال المراجعة، مع إبقاء PR Draft وعدم تحويله أو دمجه.
+- قائمة "ما لم ينجز" في وصف PR هي قائمة تاريخية؛ يجب مقارنتها مع تقارير المراحل 70–76 قبل إعادة استخدامها.
+
+## 27. استنتاجات من مطابقة تقارير المراحل المتأخرة
+
+- Phase 66 توثق أن CI #379–#383 فشلت بسبب test driver/التقاط Prompt، ثم استقر الاختبار على عقد Core الفعلي `SELECT_UNSELECT_CARD` ونجح #384 وأعيد التحقق #389. هذا مثال واضح على ضرورة تصنيف فشل Harness منفصلاً عن فشل Runtime production.
+- Phase 68 لا تعتبر اختلاف `field.chain.length` عن سجل Adapter وحده Bug؛ لأن Adapter يحتفظ بروابط محلولة تاريخياً حتى CHAIN_END. يجب اعتماد تعريف موحد لـactive links قبل الحكم على mismatch.
+- Phase 69 كان Regression/Integration وتوثيقاً دون تغيير إنتاجي؛ لا تسجل كل مرحلة كإصلاح كود.
+- Phase 70 أغلقت مسار DECK_TOP على مستوى Adapter/Projection/Phaser، لكن التقرير كان يذكر أن الفحص البصري المستقل لا يزال غير متحقق.
+- Phase 71 أضافت 12/12 Browser assertions على Chromium 1440×900؛ هذا يسد فجوة محددة، ولا يثبت Android أو Safari أو الأجهزة الضعيفة.
+- Phase 72–76 تضيف أدلة Runtime حقيقية لخمس عائلات Prompt: SELECT_DISFIELD، SELECT_COUNTER، ANNOUNCE_RACE، ANNOUNCE_NUMBER، SELECT_SUM. لا تزال كل عائلة مثبتة بسيناريو بطاقة/سكربت واحد أو مجموعة صغيرة، وليست exhaustive coverage.
+
+## 28. ملخص مراجعة نطاق PR #2
+
+| طبقة | تغييرات مرصودة في PR | مراجعة لازمة |
+|---|---|---|
+| OCGCore Adapter | Prompt validation، chain disabled/negated، pending summon، remove cards، deck-top identity | ترتيب الرسائل، الحالات المتزامنة، UID cleanup، source-of-truth reconciliation |
+| CPU | ANNOUNCE_CARD candidate scoring، chain response heuristics، fusion target/material scoring، LP preservation | privacy of opponent deck knowledge، legal options، false positives، multilingual card text |
+| Phaser | deck-top rendering، texture release، lazy texture loading | texture ref lifecycle، spectator privacy، visual regressions |
+| Data/manifest | Card manifest وOCG message matrix | exact passcode/script mapping، legacy records، licensing |
+| Tests | Runtime prompt cases، fuzz، browser E2E، CPU benchmark | لا تعمم نتائج عينة إلى كل البطاقات أو كل السيناريوهات |
+| CI | Node24 locked install، OCGCore preparation، tests/build/browser/manifest | لا يثبت Cloudflare production أو WebRTC/TURN/OAuth أو Android |
+
