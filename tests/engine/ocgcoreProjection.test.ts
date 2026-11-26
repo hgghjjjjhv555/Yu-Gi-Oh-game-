@@ -4,7 +4,7 @@ import { OcgLocation, OcgMessageType, OcgPosition, OcgType } from 'ocgcore-wasm'
 import { OcgDuel } from '../../src/ocgcore/duel';
 import type { Card, Player } from '../../src/engine/duel';
 import type { DatabaseRow } from '../../src/ocgcore/data';
-import { projectionCard, projectionDefinition, projectionPut, projectionSession, projectionSetDefinition, projectionSync, projectionUpdate } from '../helpers/ocgcoreProjectionAccess';
+import { projectionCard, projectionCardCount, projectionDefinition, projectionHasCard, projectionPut, projectionSession, projectionSetCardCode, projectionSetDefinition, projectionSync, projectionUpdate } from '../helpers/ocgcoreProjectionAccess';
 
 const tokenRow: DatabaseRow = {
   id: '1920', alias: '0', setcode: '0', type: String(OcgType.MONSTER | OcgType.NORMAL | OcgType.TOKEN),
@@ -540,9 +540,9 @@ test('SHUFFLE_HAND reorders card objects by visible passcode before snapshot syn
   const a = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900002));
   const c = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900003));
-  (duel as any).cardCodes.set(a, 900001);
-  (duel as any).cardCodes.set(b, 900002);
-  (duel as any).cardCodes.set(c, 900003);
+  projectionSetCardCode(duel, a, 900001);
+  projectionSetCardCode(duel, b, 900002);
+  projectionSetCardCode(duel, c, 900003);
   duel.players[0].hand.push(a, b, c);
   const rows = [
     { code: 900003, position: OcgPosition.FACEDOWN_DEFENSE, owner: 0, isPublic: false },
@@ -565,9 +565,9 @@ test('SHUFFLE_HAND invalidates hidden entries whose post-shuffle identities are 
   const a = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900002));
   const c = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900003));
-  (duel as any).cardCodes.set(a, 900001);
-  (duel as any).cardCodes.set(b, 900002);
-  (duel as any).cardCodes.set(c, 900003);
+  projectionSetCardCode(duel, a, 900001);
+  projectionSetCardCode(duel, b, 900002);
+  projectionSetCardCode(duel, c, 900003);
   duel.players[0].hand.push(a, b, c);
   const rows = [
     { code: 0, position: OcgPosition.FACEDOWN_DEFENSE, owner: 0, isPublic: false },
@@ -581,7 +581,7 @@ test('SHUFFLE_HAND invalidates hidden entries whose post-shuffle identities are 
   projectionSync(duel);
 
   assert.notEqual(duel.players[0].hand[0].uid, b.uid);
-  assert.equal((duel as any).ids.has(b.uid), false);
+  assert.equal(projectionHasCard(duel, b.uid), false);
   assert.deepEqual(duel.players[0].hand.slice(1).map(card => card.uid), [c.uid, a.uid]);
   assert.equal(duel.players[0].hand[0].def.id, '');
   assert.deepEqual(duel.players[0].hand.slice(1).map(card => card.def.id), ['ocg_900003', 'ocg_900001']);
@@ -593,9 +593,9 @@ test('SHUFFLE_EXTRA preserves each known card UID in the returned Extra Deck ord
   const a = projectionCard(duel, 0, 'extra', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 0, 'extra', projectionDefinition(duel, 900002));
   const c = projectionCard(duel, 0, 'extra', projectionDefinition(duel, 900003));
-  (duel as any).cardCodes.set(a, 900001);
-  (duel as any).cardCodes.set(b, 900002);
-  (duel as any).cardCodes.set(c, 900003);
+  projectionSetCardCode(duel, a, 900001);
+  projectionSetCardCode(duel, b, 900002);
+  projectionSetCardCode(duel, c, 900003);
   duel.players[0].extra.push(a, b, c);
   const rows = [
     { code: 900002, position: OcgPosition.FACEDOWN_DEFENSE, owner: 0, isPublic: false },
@@ -618,9 +618,9 @@ test('SHUFFLE_HAND invalidates duplicate passcode identities instead of assignin
   const a = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900001));
   const b = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900001));
   const c = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 900003));
-  (duel as any).cardCodes.set(a, 900001);
-  (duel as any).cardCodes.set(b, 900001);
-  (duel as any).cardCodes.set(c, 900003);
+  projectionSetCardCode(duel, a, 900001);
+  projectionSetCardCode(duel, b, 900001);
+  projectionSetCardCode(duel, c, 900003);
   duel.players[0].hand.push(a, b, c);
 
   const session = projectionSession(duel);
@@ -637,8 +637,8 @@ test('SHUFFLE_HAND invalidates duplicate passcode identities instead of assignin
   assert.ok(first && middle && last);
   assert.notEqual(first.uid, a.uid);
   assert.notEqual(last.uid, b.uid);
-  assert.equal((duel as any).ids.has(a.uid), false);
-  assert.equal((duel as any).ids.has(b.uid), false);
+  assert.equal(projectionHasCard(duel, a.uid), false);
+  assert.equal(projectionHasCard(duel, b.uid), false);
   assert.equal(middle.uid, c.uid);
   assert.equal(new Set(duel.players[0].hand.map(card => card.uid)).size, 3);
   assert.deepEqual(duel.players[0].hand.map(card => card.def.id), ['ocg_900001', 'ocg_900003', 'ocg_900001']);
@@ -656,7 +656,7 @@ test('SHUFFLE_HAND with only hidden codes invalidates every unprovable prior UID
 
   assert.equal(duel.players[0].hand.length, 3);
   assert.equal(duel.players[0].hand.some(card => [a.uid, b.uid, c.uid].includes(card.uid)), false);
-  assert.equal([a, b, c].every(card => (duel as any).ids.has(card.uid)), false);
+  assert.equal([a, b, c].every(card => projectionHasCard(duel, card.uid)), false);
   assert.equal(duel.players[0].hand.every(card => card.def.id === ''), true);
 });
 
@@ -780,8 +780,8 @@ test('SHUFFLE_SET_CARD invalidates duplicate visible passcodes instead of cross-
   assert.ok(first && middle && last);
   assert.notEqual(first.uid, a.uid);
   assert.notEqual(last.uid, b.uid);
-  assert.equal((duel as any).ids.has(a.uid), false);
-  assert.equal((duel as any).ids.has(b.uid), false);
+  assert.equal(projectionHasCard(duel, a.uid), false);
+  assert.equal(projectionHasCard(duel, b.uid), false);
   assert.equal(middle.uid, c.uid);
   assert.deepEqual([first.def.id, middle.def.id, last.def.id], ['ocg_900001', 'ocg_900003', 'ocg_900001']);
   assert.equal(new Set([first.uid, middle.uid, last.uid]).size, 3);
@@ -1095,8 +1095,8 @@ test('REMOVE_CARDS removes multiple pile entries in descending sequence order an
   });
 
   assert.deepEqual(duel.players[0].hand.map(card => card.uid), [first.uid, third.uid]);
-  assert.equal((duel as any).ids.has(second.uid), false);
-  assert.equal((duel as any).ids.has(fourth.uid), false);
+  assert.equal(projectionHasCard(duel, second.uid), false);
+  assert.equal(projectionHasCard(duel, fourth.uid), false);
   assert.equal(first.targetedCards, undefined, 'incoming target relations to removed cards are cleared');
   assert.equal(third.equipTo, undefined, 'equip relations to removed cards are cleared');
   assert.deepEqual(duel.chainTargets, []);
@@ -1120,7 +1120,7 @@ test('CONFIRM_EXTRATOP reveals the Extra Deck only to the addressed player', asy
   assert.equal(shown[0].reveal, true);
   assert.equal(shown[0].cards[0].zone, 'extra');
   assert.equal(shown[0].cards[0].def.name, 'Earthbound Spirit');
-  assert.equal((duel as any).ids.size, 0, 'temporary reveal cards must not leak into the live projection');
+  assert.equal(projectionCardCount(duel), 0, 'temporary reveal cards must not leak into the live projection');
 
   await projectionUpdate(duel, {
     type: OcgMessageType.CONFIRM_EXTRATOP, player: 1,
