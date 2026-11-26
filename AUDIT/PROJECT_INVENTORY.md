@@ -1262,3 +1262,29 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - أحدث HEAD مثبت وقت هذا التحديث: `35fe574cd76ba9de3a3e624d2d9f9117bd7dcc4c`.
 - CI #504 هو أحدث تشغيل تم التحقق منه مباشرة في هذه الجولة؛ لا يعني ذلك أنه أحدث تشغيل مطلقاً ما لم تُفحص صفحة Actions كاملة.
 - الخطوة البرمجية التالية المقترحة: تقليل الـ31 استعمالاً المتبقية في `ocgcoreProjection.test.ts` على دفعات صغيرة، بإضافة typed accessors محددة فقط بعد فحص تعريف `OcgDuel` وأنواع الأحداث/الـprompts، مع اختبارات رفض للمدخلات غير الصحيحة. لا نستخدم accessor عامّاً فضفاضاً ولا نغير سلوك production.
+
+## 23. دفعة Projection event hooks ونتيجة CI #508–#509
+
+### التنفيذ على الاختبارات
+- الملفات: `tests/helpers/ocgcoreProjectionAccess.ts` و`tests/engine/ocgcoreProjection.test.ts`.
+- Commit: `2724f55ed4d22092e2347e1f35439d62ad1db615`.
+- أضيف `projectionSetEmitter` بعقد typed يعتمد `UIEvent`، ويتحقق من callback ومن نجاح تثبيته على fixture.
+- أزيلت 21 عملية وصول غير typed تخص `log` و`emit` في ملف الاختبار؛ استُخدم `duel.log` مباشرة وواجهة event sink typed.
+- إعادة العد بعد الدفعة: 10 استعمالات `as any` متبقية في `tests/engine/ocgcoreProjection.test.ts`، وصفر في `tests/helpers/ocgcoreProjectionAccess.ts`. هذا العدد خاص بهذين الملفين، وليس المشروع كله.
+- المتبقي: chain/solving/disabledChainLinks/negatedChainLinks، وask callback. لا تغيير في production أو قواعد اللعبة.
+
+### CI #508
+- Run ID: `45895282492`; Commit: `77b4aac8534820ed2bfbb7b523def4c158493feb`.
+- الحالة النهائية: `completed / cancelled` بعد تحديث الفرع؛ لا يصنف فشلاً ولا نجاحاً كاملاً.
+
+### CI #509 — نجاح كامل
+- Run ID: `45895350078`; [سجل التشغيل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45895350078).
+- Commit المختبر: `2724f55ed4d22092e2347e1f35439d62ad1db615).
+- الحالة: `completed / success`; الوظيفة الوحيدة وخطواتها الـ16 الأساسية اكتملت بنجاح.
+- شمل النجاح Unit tests وSelf-check وOCGCore/duel integration وseeded prompt/response fuzz وCPU benchmark وproduction build وPlaywright/Chromium وPhaser Deck-top browser regression وcard/script/image/Arabic manifest وOCGCore message/prompt matrix وartifact upload.
+- النتيجة تثبت بوابات CI المعرّفة لهذا commit فقط؛ لا تثبت Android فعلياً أو WebRTC/TURN أو Nostr end-to-end أو Discord OAuth أو Cloudflare Preview/Production.
+
+### الخطوة التالية
+- تحويل chain maps/sets و`solving` إلى helpers محددة بعقود typed وحواجز runtime.
+- تحويل `ask` إلى callback بعقد `Prompt` الحقيقي، واستبدال مصفوفات الأحداث غير typed بـ`UIEvent[]`.
+- عدم تغيير ترتيب chain أو تفسير رسائل OCGCore؛ الاختبارات الحالية تصادق التسلسل الموجود فقط.
