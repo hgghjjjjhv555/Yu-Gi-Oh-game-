@@ -1,6 +1,18 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## أحدث تحقق — ANNOUNCE_RACE / CI #438 / المرحلة 74 (2026-11-26)
+## أحدث تحقق — ANNOUNCE_NUMBER / CI #444 / المرحلة 75 (2026-11-26)
+
+- [CI #444 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee: Unit 841/841، Self-check 60/60، Integration 116/116، Fuzz 100/100، CPU benchmark 100/100؛ Build وChromium E2E وManifest وMatrix وArtifact نجحت.
+- **السكربت الأصلي:** Wall of Revealing Light (17078030؛ official/c17078030.lua) تستدعي Duel.AnnounceNumber(tp,table.unpack(t)) ثم Duel.PayLPCost(tp,announce). صف CDB والسكربت متاحان في Bundle؛ لا Lua fixture.
+- **Core/Wrapper:** Core baa3881d0bae48e9994f915f5c931be53c1ba8ef يرسل الخيارات كـu64 ويتوقع index i32 صفرياً؛ Wrapper ocgcore-wasm@0.1.6 عند 21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1 يقرأ الخيارات BigInt ويكتب الفهرس i32.
+- **Runtime proof:** خيارات Core [1000,2000,...,8000] للاعب 0؛ اختيار 2000 أعاد Adapter value=1 (index)، قبله Core دون RETRY وأصدر HINT_NUMBER=2000.
+- **الأثر:** LP اللاعب 8000→6000؛ LP الخصم بقي 8000. الاختبار ظهر بالاسم ناجحاً؛ Integration 116/116.
+- **CI #443:** Side Effects? (30922149) لم يكن له صف CDB؛ توقف شرط الإعداد قبل Core. استُبدل ببطاقة CDB موجودة؛ لا يُسجل كخلل Core/Adapter.
+- Fuzz: 70,586 snapshots، 6,991/6,991 Core/Projection links، 35 raw-history differences معروفة، 0 chain mismatch، 7,111 UID checks و2,856,506 projection checks دون mismatch؛ صفر rejected/unanswered. Matrix بقيت 94/17.
+- **الحد:** حالة واحدة وقيمة 2000؛ لا تثبت كل قيم Duel.AnnounceNumber أو كل البطاقات التي تستدعيها. P1-01 يبقى جزئياً.
+- Artifact [15109080551](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785/artifacts/15109080551) — 855,187 bytes. التفاصيل في docs/AUDIT_PHASE75_AR.md.
+
+## سجل سابق — ANNOUNCE_RACE / CI #438 / المرحلة 74 (2026-11-26)
 
 - [CI #438 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`: Unit **841/841**، Self-check **60**، OCGCore Integration **115/115**، Fuzz **100/100** و**70,486/70,486** Prompt responses، CPU benchmark **100/100**؛ Build وChromium E2E وManifest وMatrix وArtifact نجحت.
 - **السكربت الأصلي:** The Regulation of Tribe (296499؛ `official/c296499.lua`) تستدعي `Duel.AnnounceRace(tp,1,RACE_ALL)`. الاختبار يتحقق أن السكربت الأصلي `c296499.lua` موجود في Runtime Bundle؛ لا Lua fixture بديل.

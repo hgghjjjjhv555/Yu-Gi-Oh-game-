@@ -1,10 +1,29 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-**آخر تحديث:** 2026-11-26 — [CI #427 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193) على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`. أُضيف إثبات Runtime لـ`SELECT_COUNTER` باستخدام Armor Exe الأصلية ومصدرين Spell Counter، مع Unit/Integration وCore قبول الرد دون RETRY؛ P1-01/P1-02 الأوسع لا يزالان جزئيين.
+**آخر تحديث:** 2026-11-26 — [CI #444 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee. المرحلة 75 أثبتت Runtime ANNOUNCE_NUMBER عبر Wall of Revealing Light الأصلية؛ P1-01/P1-02 الأوسع ما زالا جزئيين.
 
-**أحدث تحقق كامل:** CI #427 — كل خطوات الـworkflow الأساسية نجحت على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`: Unit **841/841** وIntegration **114/114**، مع Self-check وFuzz وCPU benchmark وBuild وChromium E2E وManifest وMessage Matrix وArtifact upload. اختبار Armor Exe لـ`SELECT_COUNTER` نجح؛ Ground Collapse `SELECT_DISFIELD` يبقى مثبتاً في CI #423. [CI #427](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193).
+**أحدث تحقق كامل:** CI #444 — كل الخطوات نجحت: Unit 841/841، Self-check 60/60، Integration 116/116، Fuzz 100/100 و70,486/70,486 رد Prompt، CPU 100/100، Build وChromium E2E وManifest وMatrix وArtifact upload. اختبار Wall of Revealing Light لـANNOUNCE_NUMBER نجح. [CI #444](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785).
 
 **قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج فرع التدقيق لا تُنسب إلى `main`.
+## تحديث المرحلة 75 — ANNOUNCE_NUMBER / CI #444
+
+
+## المرحلة 75 — ANNOUNCE_NUMBER عبر Wall of Revealing Light الأصلية — CI #444
+
+- **الحالة: منفذ ومختبر لسيناريو محدد.** أُضيف اختبار Integration واحد في tests/integration/ocgcore-runtime-gaps.test.ts. البطاقة Wall of Revealing Light (17078030) موجودة في CDB المثبتة، ويستخدم الاختبار سكربتها الأصلية من Bundle، دون Lua fixture.
+- Core أصدر ANNOUNCE_NUMBER بخيارات 1000–8000 للاعب 0. اختيار 2000 ولّد response value=1 (فهرس صفري)، وليس 2000. قبِل Core الرد دون RETRY وأصدر HINT_NUMBER بالقيمة 2000.
+- الأثر بعد الحل: تكلفة LP المدفوعة 2000؛ LP اللاعب انخفض 8000→6000، وبقي الخصم 8000.
+- [CI #444](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على [Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/8e54880ea92d180d1ed5eb64158a79072fe661ee) نجح بالكامل: Unit 841/841؛ Self-check 60/60 (P0=34، P1=26، تعادل=0)؛ Integration 116/116؛ Fuzz 100/100؛ 70,486/70,486 رد Prompt مقبول، صفر rejected/unanswered؛ 70,586 snapshots؛ 6,991/6,991 Core/Projection active links؛ 35 raw-history differences معروفة و0 chain mismatch؛ 7,111 UID checks دون mismatch؛ 2,856,506 projected-card checks دون field mismatch؛ CPU benchmark 100/100؛ Build وChromium E2E وManifest وMatrix وArtifact upload نجحت.
+- CPU داخلي: Hard 81/19 (avg 0.3189 ms، p95 1.0999 ms)؛ Normal 19/81 (avg 0.2704 ms، p95 1.0973 ms). لا يثبت ذلك تفوقاً خارجياً أو بحثاً أعمق.
+- Browser E2E: 12/12 في Chromium، Canvas 1440×900، pageErrors=[]؛ التطبيق Vite/Phaser حقيقي لكن Deck-top markers مزروعة في Projection.
+- Manifest 3,208 IDs فريدة؛ CDB 3,343 rows؛ Lua 2,683 scripts؛ 3,183 exact passcode، 16 name-only، 9 missing/unavailable. Matrix 94/17؛ 17 تصنيف review_required وليست 17 Bug.
+- [Artifact 15109080551](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785/artifacts/15109080551) — 855,187 bytes.
+- فشل CI #443 لأن المرشح الأول Side Effects? (30922149) لم يكن له صف في CDB، فتوقف الاختبار عند التهيئة قبل Core. استُبدل بـWall of Revealing Light بعد إثبات وجود صف CDB والسكربت الرسمي؛ لم يكن ذلك خللاً في Core أو Adapter.
+- **حدود الإثبات:** هذه حالة واحدة لاستخدام ANNOUNCE_NUMBER واختيار 2000. لا تثبت كل القيم أو كل البطاقات التي تستدعي Duel.AnnounceNumber. P1-01/P1-02 الأوسع يظلان جزئيين.
+- لا تغيير إنتاجي أو Adapter/Core/Wrapper أو CPU policy؛ Test-only. PR #2 يبقى Draft ومفتوحاً وغير مدمج؛ main ثابت على dea523b07dc69c222358606f8c5887d98094d956.
+- التفاصيل: docs/AUDIT_PHASE75_AR.md.
+
+
 ## 1. تم إصلاحه مصدريًا في المراحل 19–28
 
 | المشكلة | آخر مرحلة إصلاح | الحالة الحالية |
@@ -45,11 +64,11 @@
 
 | ID | المشكلة | المطلوب لإغلاقها |
 |---|---|---|
-| P1-01 | تغطية OCGCore/WASM الحقيقية لجميع Prompts والبطاقات — **مُعالج جزئيًا** | CI #423 يثبت `SELECT_DISFIELD` عبر Ground Collapse؛ CI #427 يثبت `SELECT_COUNTER` عبر Armor Exe ونسختين Magical Marionette: بطاقتان مؤهلتان وcount=1، رد `counters: [1,0]` وSnapshot `[0,1]` دون RETRY (Unit 841/841، Integration 114/114). بقية Prompts/Effects وأنواع العدادات ومصادرها تحتاج حالات مستقلة؛ لا تعمم حالة واحدة على كل API |
+| P1-01 | تغطية OCGCore/WASM الحقيقية لجميع Prompts والبطاقات — **مُعالج جزئيًا** | CI #423 يثبت SELECT_DISFIELD عبر Ground Collapse؛ CI #427 يثبت SELECT_COUNTER عبر Armor Exe؛ CI #438 يثبت ANNOUNCE_RACE عبر The Regulation of Tribe؛ CI #444 يثبت ANNOUNCE_NUMBER عبر Wall of Revealing Light (2000، index=1، HINT_NUMBER=2000، LP 8000→6000، دون RETRY؛ Integration 116/116). هذه سيناريوهات محددة؛ بقية Prompts وEffects والقيم والبطاقات تحتاج تدقيقاً مستقلاً.
 | P1-02 | إثبات صحة القواعد ومصدر الحقيقة — **جزئيًا** | المراحل 39–47 غطت TYPE_TOKEN وCounters وEquip/Target وUID والـshuffle/swap. Fuzz CI #423 يقارن LP وfield projection وUID وChain active-link count دون mismatch؛ وRuntime Ground Collapse يثبت FIELD_DISABLED mask الموافق لاختيارات المناطق. `DECK_TOP` contract/projection/browser مكتمل في 69–71. تبقى بقية حقول/توقيتات/انتقالات Core مفتوحة |
 | P1-03 | التحقق الوظيفي لمستويات CPU بعد ربطها | مباريات متكررة على Easy/Normal/Hard، إحصاء الردود المرفوضة، المقارنة بين القرارات القانونية، واختبار Kuriboh/Monster Quick Effects والسلاسل الإلزامية/الأهداف بعد Chain، والتأكد من عدم تجمد CPU |
-| P1-04 | بيئة بناء معتمدة — **متحققة على فرع التدقيق في CI #427** | Node 24.x، `npm ci`، إعداد Bundle، Unit/Integration وProduction Build نجحت. TypeScript build يتحقق من `src` عبر `tsconfig.build.json`; اختبارات TS تُشغّل عبر tsx ولا ندعي typecheck مستقلاً لكل ملفات الاختبار |
-| P1-05 | سلامة Bundle قبل دخول OCGCore — **تحقق فعلي مع استثناءات بيانات** | CI #427 جهّز واستخدم Bundle المثبتة: 3,343 CDB rows و2,683 Lua scripts. Manifest: 3,183 exact passcode matches، 16 name-only unverified، و9 CDB records missing/unavailable؛ هذه الاستثناءات تحتاج معالجة/تصنيف قبل ادعاء اكتمال الكتالوج |
+| P1-04 | بيئة بناء معتمدة — **متحققة على فرع التدقيق في CI #444** | Node 24.x وnpm ci وUnit/Integration وProduction Build نجحت في CI #444؛ TypeScript build يتحقق من src عبر tsconfig.build.json، ولا ندعي typecheck مستقلاً لكل ملفات الاختبار.
+| P1-05 | سلامة Bundle قبل دخول OCGCore — **تحقق فعلي مع استثناءات بيانات** | CI #444 استخدم الحزمة: 3,343 CDB rows و2,683 Lua scripts. Manifest: 3,183 exact passcode matches، 16 name-only، و9 CDB missing/unavailable.
 | P1-06 | مهلة تنزيل حزمة OCGCore لا تشمل قراءة جسم الاستجابة — **مغلق مصدريًا في المرحلة 37** | أضيف `fetchAndReadWithTimeout` يغطي headers + body، ويُستخدم في `runtime.ts`. نجحت اختبارات body-stall وcaller-cancel؛ يلزم تأكيد شبكي حي على متصفح/جهاز |
 
 ## 3. P2 — الاستقرار والتوافق والخدمات

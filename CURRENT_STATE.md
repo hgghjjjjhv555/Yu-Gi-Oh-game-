@@ -1,6 +1,22 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #438 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`. المرحلة 74 تثبت `ANNOUNCE_RACE` عبر The Regulation of Tribe الأصلية؛ P1-01/P1-02 الأوسع يبقيان جزئيين. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
+آخر تحديث: 2026-11-26 — أحدث تحقق [CI #444 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee. المرحلة 75 تثبت Runtime ANNOUNCE_NUMBER عبر Wall of Revealing Light الأصلية؛ P1-01/P1-02 الأوسع يبقيان جزئيين. PR #2 Draft ومفتوح وغير مدمج؛ main عند dea523b07dc69c222358606f8c5887d98094d956.
+
+
+## المرحلة 75 — ANNOUNCE_NUMBER عبر Wall of Revealing Light الأصلية — CI #444
+
+- **الحالة: منفذ ومختبر لسيناريو محدد.** أُضيف اختبار Integration واحد في tests/integration/ocgcore-runtime-gaps.test.ts. البطاقة Wall of Revealing Light (17078030) موجودة في CDB المثبتة، ويستخدم الاختبار سكربتها الأصلية من Bundle، دون Lua fixture.
+- Core أصدر ANNOUNCE_NUMBER بخيارات 1000–8000 للاعب 0. اختيار 2000 ولّد response value=1 (فهرس صفري)، وليس 2000. قبِل Core الرد دون RETRY وأصدر HINT_NUMBER بالقيمة 2000.
+- الأثر بعد الحل: تكلفة LP المدفوعة 2000؛ LP اللاعب انخفض 8000→6000، وبقي الخصم 8000.
+- [CI #444](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على [Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/8e54880ea92d180d1ed5eb64158a79072fe661ee) نجح بالكامل: Unit 841/841؛ Self-check 60/60 (P0=34، P1=26، تعادل=0)؛ Integration 116/116؛ Fuzz 100/100؛ 70,486/70,486 رد Prompt مقبول، صفر rejected/unanswered؛ 70,586 snapshots؛ 6,991/6,991 Core/Projection active links؛ 35 raw-history differences معروفة و0 chain mismatch؛ 7,111 UID checks دون mismatch؛ 2,856,506 projected-card checks دون field mismatch؛ CPU benchmark 100/100؛ Build وChromium E2E وManifest وMatrix وArtifact upload نجحت.
+- CPU داخلي: Hard 81/19 (avg 0.3189 ms، p95 1.0999 ms)؛ Normal 19/81 (avg 0.2704 ms، p95 1.0973 ms). لا يثبت ذلك تفوقاً خارجياً أو بحثاً أعمق.
+- Browser E2E: 12/12 في Chromium، Canvas 1440×900، pageErrors=[]؛ التطبيق Vite/Phaser حقيقي لكن Deck-top markers مزروعة في Projection.
+- Manifest 3,208 IDs فريدة؛ CDB 3,343 rows؛ Lua 2,683 scripts؛ 3,183 exact passcode، 16 name-only، 9 missing/unavailable. Matrix 94/17؛ 17 تصنيف review_required وليست 17 Bug.
+- [Artifact 15109080551](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785/artifacts/15109080551) — 855,187 bytes.
+- فشل CI #443 لأن المرشح الأول Side Effects? (30922149) لم يكن له صف في CDB، فتوقف الاختبار عند التهيئة قبل Core. استُبدل بـWall of Revealing Light بعد إثبات وجود صف CDB والسكربت الرسمي؛ لم يكن ذلك خللاً في Core أو Adapter.
+- **حدود الإثبات:** هذه حالة واحدة لاستخدام ANNOUNCE_NUMBER واختيار 2000. لا تثبت كل القيم أو كل البطاقات التي تستدعي Duel.AnnounceNumber. P1-01/P1-02 الأوسع يظلان جزئيين.
+- لا تغيير إنتاجي أو Adapter/Core/Wrapper أو CPU policy؛ Test-only. PR #2 يبقى Draft ومفتوحاً وغير مدمج؛ main ثابت على dea523b07dc69c222358606f8c5887d98094d956.
+- التفاصيل: docs/AUDIT_PHASE75_AR.md.
 
 ## المرحلة 74 — ANNOUNCE_RACE مع The Regulation of Tribe الأصلية — CI #438
 

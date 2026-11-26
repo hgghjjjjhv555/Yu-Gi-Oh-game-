@@ -1,10 +1,18 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #438 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`. أُثبت Runtime `ANNOUNCE_RACE` باستخدام The Regulation of Tribe الأصلية؛ P1-01/P1-02 الأوسع ما زالا جزئيين.
+آخر تحديث: 2026-11-26 — أحدث تحقق [CI #444 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee. أُثبت Runtime ANNOUNCE_NUMBER عبر Wall of Revealing Light الأصلية؛ P1-01/P1-02 الأوسع ما زالا جزئيين.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحقق — CI #438 / المرحلة 74
+## أحدث تحقق — CI #444 / المرحلة 75
+
+- [CI #444 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee؛ Unit 841/841؛ Self-check 60/60؛ Integration 116/116؛ Fuzz 100/100؛ CPU benchmark 100/100؛ Build وBrowser E2E وManifest وMatrix وArtifact upload نجحت.
+- Wall of Revealing Light الأصلية (17078030) أصدرت ANNOUNCE_NUMBER بخيارات 1000–8000. اختيار 2000 أرسل index=1؛ Core قبله دون RETRY وأصدر HINT_NUMBER=2000؛ LP اللاعب 8000→6000 والخصم بقي 8000.
+- Fuzz: 70,486/70,486 رد مقبول، صفر rejected/unanswered؛ 70,586 snapshots؛ 6,991/6,991 Core/Projection links؛ 35 raw-history differences معروفة، صفر chain mismatch؛ 7,111 UID checks و2,856,506 projection checks دون mismatch.
+- CPU: Hard 81/19 وNormal 19/81؛ Browser E2E 12/12؛ Manifest 3,208؛ Matrix 94/17. [Artifact 15109080551](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785/artifacts/15109080551) — 855,187 bytes.
+- التغيير Test-only. فشل CI #443 كان لاختيار Side Effects? غير الموجود في CDB؛ أزيل قبل #444. التفاصيل في docs/AUDIT_PHASE75_AR.md.
+
+## سجل سابق — CI #438 / المرحلة 74
 
 - [CI #438 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`; كل خطوات Node 24 وnpm ci وPrepare OCGCore وUnit وSelf-check وIntegration وFuzz وCPU وBuild وChromium E2E وManifest وMatrix وArtifact نجحت.
 - Unit **841/841**؛ Self-check **60/60** (P0=34، P1=26، تعادل=0)؛ OCGCore Integration **115/115**.
@@ -54,6 +62,7 @@
 - **SELECT_DISFIELD / Ground Collapse:** CI #423 / المرحلة 72؛ Core/Adapter وFIELD_DISABLED mask مثبتة لسيناريو MZONE، دون RETRY. لا تكرر هذا السيناريو.
 - **SELECT_COUNTER / Armor Exe:** CI #427 / المرحلة 73؛ مصدران Spell Counter أصليان، طلب count=1، رد `counters: [1,0]`، Snapshot `[0,1])، دون RETRY. لا تكرر السيناريو نفسه.
 - **ANNOUNCE_RACE / The Regulation of Tribe:** CI #438 / المرحلة 74؛ إعلان Dragon حقيقي، `HINT_RACE` مطابق، لا RETRY، ومنع هجوم Dragon مع بقاء Battle Ox قانونياً. لا تكرر هذا السيناريو المحدد.
+- **ANNOUNCE_NUMBER / Wall of Revealing Light:** CI #444 / المرحلة 75؛ اختيار 2000 من خيارات 1000–8000، index=1، HINT_NUMBER=2000، LP 8000→6000، دون RETRY.
 
 - Mixed Triggers بأربع مجموعات SEGOC وسكربتات أصلية: CI #391؛ `docs/AUDIT_PHASE67_AR.md`.
 - Chain active-link snapshot comparison: CI #395؛ `docs/AUDIT_PHASE68_AR.md`.
@@ -76,14 +85,14 @@
 3. **P1-02c — مكتمل في المرحلة 71 / CI #419:** Browser/Phaser visual E2E على Chromium، 12/12 assertions وScreenshot للوحة بلا Overlay. لا تكرر Deck-top cases؛ الدليل في `docs/AUDIT_PHASE71_AR.md`.
 4. يبقى هذا الاختبار Desktop-only؛ لا يعتبر دليلاً على Android/WebView أو جميع أبعاد الشاشة، كما أن Projection markers مزروعة في اختبار المتصفح ولا تحل محل Core Runtime traces.
 
-## التالي بعد المرحلة 74
+## التالي بعد المرحلة 75
 
-- ابدأ المرحلة 75 بمراجعة جديدة لـP1-01/P1-02 وMessage Matrix واختبارات Runtime والبطاقات الموجودة في Bundle؛ لا تفرض اسم Prompt مسبقاً قبل إثبات فجوة.
-- تتبع المرشح من Core Writer إلى Wrapper Parser/Serializer ثم Adapter، وحدد سكربت بطاقة رسمي أصلي داخل Bundle يمكنه الوصول إلى Prompt في مبارزة حقيقية. افصل وجود Unit/source reference عن Runtime Integration كما أظهر مثال `ANNOUNCE_RACE`.
-- لا تكرر سيناريو Ground Collapse/`SELECT_DISFIELD` أو Armor Exe/`SELECT_COUNTER` أو The Regulation of Tribe/`ANNOUNCE_RACE` (Dragon/count=1) إلا إذا تغير الكود أو نطاق الحالة.
-- أبقِ P1-01/P1-02 الأوسع جزئيين. Matrix 94/17 تصنيف مراجعة لا Bug count؛ لا تضف Handlers دون Writer وسلوك Runtime مثبت.
-- Android/Offline/APK تبقى منفصلة: تحتاج Chromium Android/WebView وجهازاً فعلياً وقياسات ذاكرة وأداء قبل ادعاء التوافق.
-
+- المرحلة 76 تبدأ بتدقيق Prompt مستقل غير مثبت بعد عبر OCGCore Integration؛ لا تختَر النوع اعتماداً على review_required فقط.
+- راجع OCG_MESSAGE_AUDIT_AR.md وMessage Matrix وsrc/ocgcore/choices.ts. تتبع المرشح Core Writer → Wrapper Parser/Serializer → Adapter، وابحث عن سكربت رسمي وصف CDB داخل Bundle الحالية.
+- افصل Unit/source contract عن Runtime Integration. لا تضف Regression أو Handler قبل إثبات الوصول إلى الرسالة على Core حي ووجود فجوة غير مغطاة.
+- لا تكرر Ground Collapse/SELECT_DISFIELD أو Armor Exe/SELECT_COUNTER أو The Regulation of Tribe/ANNOUNCE_RACE أو Wall of Revealing Light/ANNOUNCE_NUMBER في الحالات المحددة دون تغيير نطاق.
+- P1-01/P1-02 الأوسع يظلان جزئيين؛ Matrix 94/17 تصنيف مراجعة وليس Bug count.
+- Android/Offline/APK مستقلة؛ يلزم Chromium Android/WebView وجهاز فعلي وقياسات ذاكرة وأداء قبل ادعاء التوافق.
 ## ما يبقى منفصلاً عن P1-02
 
 - Message Matrix **94/17**: تابع تصنيف الأنواع فقط مع أدلة جديدة؛ 17 ليست Bugs ولا مبرراً لإضافة Handlers تخمينية.
