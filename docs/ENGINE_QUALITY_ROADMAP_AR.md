@@ -475,3 +475,18 @@
 - **حدود الإثبات:** هذا يثبت Runtime لDeck reversal فقط؛ لا يثبت DECK_TOP مع بطاقة face-up دون reversal، أو كل قيم `count` وتسلسل التحديثات بعد DRAW/إزالة/إعادة ترتيب أعلى Deck. كما أنه ليس Browser/Phaser visual E2E.
 - **المتبقي — P1-02b:** Adapter الحالي يتجاهل `DECK_TOP` و`DuelScene` تعرض Deck count فقط. يلزم أولاً توثيق دلالة `count` ودورة حياة الكشف، ثم state منفصلة للبطاقة العليا المعلنة وعرض عام محدود، مع اختبار عدم الكشف عند غياب رسالة Core، وتحديث/إبطال القيمة بعد تغير أعلى Deck. لا تُحوّل Deck placeholders إلى هويات أو تستعلم عن بطاقات مخفية. بعد التصميم والاختبار الأحمر: Unit ثم Integration ثم Fuzz ثم CI كامل، ثم Browser/Phaser visual E2E.
 - لا تعديل إنتاجي في هذه المرحلة؛ التغيير Regression/توثيق فقط. PR #2 Draft ومفتوح وغير مدمج؛ `main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
+
+
+## 23. Deck-top projection ودورة حياة الكشف — المرحلة 70 / CI #414
+
+- **الحالة:** Adapter/Projection ومسار عرض Phaser منفذان ومختبران عبر [CI #414](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571)، على Commit `699ea4e487770609a875567214e96cc69ec0b80f`. Unit **840/840** وIntegration **112/112**.
+- `DECK_TOP.count` إزاحة من أعلى Deck؛ Adapter يربط الكود بـplaceholder عند `deck.length - 1 - count` لحظة وصول الرسالة، دون تخمين هوية أي placeholder آخر. رسائل MOVE اللاحقة تزيل البطاقات التي تعلوه.
+- `REVERSE_DECK` يعكس ترتيب placeholders للطرفين ويحافظ على UIDs؛ يمحو الكشف الناتج عن reversal السابق ويترك الكشف الفردي face-up مستقلاً عن reversal. `DRAW` و`REMOVE_CARDS` و`MOVE` خارج Deck و`SHUFFLE_DECK` يبطلون الهوية القديمة حسب موضع البطاقة/الترتيب.
+- `DuelScene` يعرض الوجه فقط إذا أعلن Core البطاقة وكانت face-up فعلياً أو أصبحت أعلى Deck ضمن reversal. بقية Deck تبقى backs. المشاهد يستطيع رؤية الإعلان العام نفسه، ولا يرى الهويات غير المعلنة.
+- تغطية Unit: `count=1` و`count=0`، reverse وإبطال reversal-only مع حفظ كشف face-up، DRAW لبطاقة فوق المعلنة، وSHUFFLE/MOVE invalidation.
+- تغطية Integration: count=3 يسبق ثلاث حركات Deck→GY ويطابق البطاقة الرابعة المتوقعة؛ Convulsion الأصلية تنشئ reversal ويزال مصدر التأثير من SZONE في fixture لتثبت reversal-off؛ `ReverseInDeck()` منفردة على Core الحقيقي تكشف face-up دون REVERSE_DECK ثم DRAW/SHUFFLE. حالة no-reversal تستعمل Lua fixture لاستدعاء Core API ولا تدّعي اختبار سكربت بطاقة إنتاجي أصلي.
+- اختبار Convulsion الأصلي في `ocgcore-runtime-gaps.test.ts` يفحص placeholder العلوي المعلن ويؤكد أن كل placeholders غير العليا تبقى مخفية وثابتة العدد.
+- Fuzz CI #414: 70,586 snapshots، 7,111 UID MOVE، 2,856,506 projected-card checks، 0 mismatch؛ 6,991 Core unresolved = 6,991 projected active، و35 raw-history differences معروفة حتى CHAIN_END. Prompt response 70,486/70,486؛ CPU benchmark Hard 81/19 وNormal 19/81 (benchmark داخلي فقط). Artifact [15087542204](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571/artifacts/15087542204).
+- **حدود الإثبات:** لا Browser/Phaser visual E2E ولا screenshot حي ولا Android/WebView measurements؛ لذلك العرض البصري الفعلي على أحجام مختلفة غير متحقق منه. لا تعديل Core/Wrapper/Parser/قواعد البطاقات أو CPU policy.
+- **الخطوة التالية — P1-02c:** أنشئ/راجع Browser E2E متاحاً بالمستودع لإثبات ظهور Deck-top المعلن للطرفين والمشاهد، مع بقاء غير المعلن مخفياً عبر reversal وoffset وDRAW وSHUFFLE. لا تضف اعتماداً جديداً قبل مراجعة أدوات المستودع.
+
