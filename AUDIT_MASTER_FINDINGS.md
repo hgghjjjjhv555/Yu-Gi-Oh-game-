@@ -585,3 +585,15 @@
 - Core أرسل `SELECT_COUNTER` للاعب 0 مع `count=1` ومصدرين منفصلين، كل مصدر `count=1`. Adapter أعاد `SELECT_COUNTER` مع `counters: [1,0]` بعد اختيار خانة العداد الأولى والتأكيد؛ Core قبل الرد دون `RETRY`، وأصبحت العدادات النهائية `[0,1]`.
 - CI #427 على Commit `030a597af29160356ffe3cb68aca0ed06d1648de` نجح بالكامل: Unit 841/841 وIntegration 114/114؛ اختبار Armor Exe ظهر ناجحاً في سجل Job.
 - لا تغيير في كود إنتاجي. الإثبات لا يغطي كل أنواع العدادات أو مصادر مختلفة في controller/location؛ لا يغلق P1-01/P1-02 كلياً. التقرير التفصيلي: `docs/AUDIT_PHASE73_AR.md`.
+
+
+## 37. P1-01 — ANNOUNCE_RACE مع The Regulation of Tribe الأصلية — المرحلة 74 / CI #438
+
+- **الحالة:** Runtime Integration مثبت لسيناريو إعلان Dragon بواسطة The Regulation of Tribe الأصلية (296499 / `c296499.lua`) على OCGCore/WASM المثبتين.
+- Core أصدر `ANNOUNCE_RACE` للاعب 1، `count=1` وقناع متاح يتضمن Dragon؛ Adapter أعاد `races: [DRAGON]`؛ Core قبل دون `RETRY` وأصدر `HINT_RACE` بالقيمة نفسها.
+- الأثر بعد الحل مثبت أيضاً: Blue-Eyes White Dragon (Dragon) غير موجود في `SELECT_BATTLECMD.attacks`، وBattle Ox (Beast-Warrior) بقي خيار هجوم قانونياً.
+- CI #438 على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b` نجح بالكامل؛ Unit 841/841؛ Self-check 60/60؛ Integration 115/115؛ Fuzz 100/100 مع 70,486/70,486 Prompt responses و0 rejected/unanswered؛ 70,586 snapshots؛ 6,991/6,991 active chain links؛ 7,111 UID checks؛ 2,856,506 projected-card checks؛ صفر UID/field/chain mismatch؛ CPU 100/100؛ Build وBrowser E2E وManifest 3,208 وMatrix 94/17 وArtifact upload نجحت.
+- الاختبار الجديد موجود في `tests/integration/ocgcore-runtime-gaps.test.ts`. لا Lua fixture للبطاقة ولا تعديل في الإنتاج/Core/Wrapper/Parser/Adapter/CPU policy؛ التغيير Test-only.
+- صف Matrix الساكن كان `prompt_case=true` و`test_reference=true` و`status=prompt_adapter` و`review_required=false`؛ هذه المراجع لم تكن دليلاً على Integration حيّ. المرحلة 74 أغلقت فجوة Runtime المحددة دون تغيير Matrix.
+- **حدود الإثبات:** بطاقة واحدة، عرق واحد Dragon، وcount=1؛ لا يثبت جميع الأعراق/الأقنعة أو العدّ المتعدد أو كل استعمالات `Duel.AnnounceRace`. P1-01/P1-02 الأوسع يظلان جزئيين.
+- [CI #438](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350`)؛ Artifact [15102460825](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350/artifacts/15102460825) — 855,219 bytes؛ التقرير: `docs/AUDIT_PHASE74_AR.md`.

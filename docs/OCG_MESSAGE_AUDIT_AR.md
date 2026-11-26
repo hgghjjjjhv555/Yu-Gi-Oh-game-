@@ -1,5 +1,18 @@
 # تدقيق رسائل OCGCore والـPrompts
 
+## أحدث تحقق — ANNOUNCE_RACE / CI #438 / المرحلة 74 (2026-11-26)
+
+- [CI #438 — نجاح كامل](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350`) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`: Unit **841/841**، Self-check **60**، OCGCore Integration **115/115**، Fuzz **100/100** و**70,486/70,486** Prompt responses، CPU benchmark **100/100**؛ Build وChromium E2E وManifest وMatrix وArtifact نجحت.
+- **السكربت الأصلي:** The Regulation of Tribe (296499؛ `official/c296499.lua`) تستدعي `Duel.AnnounceRace(tp,1,RACE_ALL)`. الاختبار يتحقق أن السكربت الأصلي `c296499.lua` موجود في Runtime Bundle؛ لا Lua fixture بديل.
+- **Core Writer:** `Processors::AnnounceRace` في Core `baa3881d0bae48e9994f915f5c931be53c1ba8ef` يرسل player/count/available u64، ثم يتحقق من قناع الرد وعدد البتات المختارة. الرد غير القانوني ينتج `RETRY`؛ الرد القانوني يتبعه `HINT_RACE`.
+- **Wrapper:** `ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1` يقرأ race mask من الرسالة ويكتب response bitmask u64؛ Adapter يربط اختيار UI بقيمة Race protocol الصحيحة.
+- **Runtime proof:** أعلن الاختبار Dragon للاعب Core 1؛ Core أصدر `ANNOUNCE_RACE` مع `count=1` وavailable mask يحتوي Dragon؛ Adapter أعاد `races: [OcgRace.DRAGON]`؛ Core أصدر `HINT_RACE` بالقيمة نفسها، دون `RETRY`.
+- **الأثر النهائي:** بعد الحل، `SELECT_BATTLECMD` لم يعرض Blue-Eyes White Dragon (Dragon) كهاجم، لكنه أبقى Battle Ox (Beast-Warrior) خياراً قانونياً. واجهة الإجراءات تضمنت Battle Ox وحده.
+- Regression في `tests/integration/ocgcore-runtime-gaps.test.ts`، وظهر بالاسم ناجحاً في سجل CI #438؛ إجمالي Integration أصبح **115/115**.
+- **ملاحظة Matrix:** صف `ANNOUNCE_RACE` كان `prompt_case=true` و`test_reference=true` و`status=prompt_adapter` و`review_required=false`. هذا تصنيف مرجع ساكن، لا دليل على أن الرسالة صدرت في مبارزة Integration؛ Phase74 أضاف هذا الدليل. بقيت Matrix **94/17**.
+- Fuzz: **70,586** snapshots، **6,991/6,991** Core/Projection active chain links، **35** raw-history differences معروفة حتى `CHAIN_END`، **7,111** UID MOVE checks، **2,856,506** projected-card checks، **0** UID/field/chain mismatch؛ 0 rejected/unanswered. Artifact [15102460825](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350/artifacts/15102460825) — 855,219 bytes.
+- **الحدود:** تغطية بطاقة واحدة وعرق واحد Dragon مع `count=1`؛ لا تثبت كل أعراق `RACE_ALL` أو العد المتعدد أو جميع مصادر `Duel.AnnounceRace`. لا تغيير Core/Wrapper/Parser/Adapter أو production behavior. P1-01/P1-02 يبقيان جزئيين. التفاصيل في `docs/AUDIT_PHASE74_AR.md`.
+
 ## أحدث تحقق — SELECT_COUNTER / CI #427 / المرحلة 73 (2026-11-26)
 
 - [CI #427 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193) على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`: Unit **841/841**، Self-check 60، OCGCore Integration **114/114**، Fuzz **100/100** و**70,486/70,486** رد مقبول، CPU benchmark **100/100**؛ Build وChromium E2E وManifest وMatrix وArtifact نجحت.

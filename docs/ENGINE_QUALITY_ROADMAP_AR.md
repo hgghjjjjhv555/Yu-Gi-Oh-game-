@@ -525,3 +525,14 @@
 - لا تغيير في OCGCore Core أو Wrapper أو Parser أو Adapter أو production behavior؛ التغيير في `tests/integration/ocgcore.test.ts` فقط. فشل CI #425/#426 كان في سائق الاختبار وعزل عملية الدفع، لا في Core response.
 - **حدود الإثبات:** الحالة تغطي Spell Counters من بطاقتين على MZONE واختياراً واحداً من مصدرين؛ لا تغطي كل أنواع Counters أو كل استعمالات `Duel.RemoveCounter` أو كل combinations للمتحكمين والمناطق. P1-01/P1-02 الأوسع يظلان جزئيين.
 - الخطوة التالية: راجع Message Matrix وRuntime evidence وحدد Prompt/State آخر لم يثبت بعد؛ لا تكرر Armor Exe أو Ground Collapse أو Deck-top cases.
+
+
+## 27. ANNOUNCE_RACE — The Regulation of Tribe الأصلية — المرحلة 74 / CI #438
+
+- **الحالة:** Runtime Integration منفذ ومختبر لطلب Race واحد عبر سكربت البطاقة الأصلي The Regulation of Tribe (296499 / `c296499.lua`) من CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`.
+- Core writer في `playerop.cpp` يرسل `ANNOUNCE_RACE` مع player/count/available u64؛ Wrapper Parser/Serializer من `ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1` يقرأ/يكتب bitmask u64؛ Adapter الحالي يعيد race bit المختار.
+- Regression يعلن Dragon؛ Core يقبل response، ثم يصدر `HINT_RACE` بقيمة Dragon. فحص Battle Phase يثبت منع Blue-Eyes (Dragon) مع السماح لـBattle Ox (Beast-Warrior)، بلا `RETRY`.
+- CI #438 نجح بالكامل: Unit 841/841، Integration 115/115، Fuzz 100/100 و70,486/70,486 Prompt responses، 0 rejects/unanswered، 70,586 snapshots، 7,111 UID checks، 2,856,506 projection checks، 0 UID/field/chain mismatch؛ CPU 100/100؛ Build وBrowser E2E وManifest وMatrix وArtifact نجحت.
+- لا تغيير في الإنتاج أو Core/Wrapper/Parser/Adapter. الاختبار أضيف في `tests/integration/ocgcore-runtime-gaps.test.ts` فقط.
+- Matrix ما زالت 94/17؛ صف `ANNOUNCE_RACE` كان `review_required=false` بسبب وجود Adapter/source test reference، لكن هذا لم يكن إثبات Integration. لا تستخدم حالة `review_required` كبديل لتدقيق Runtime.
+- **حدود الإثبات:** حالة Dragon واحدة وcount=1 عبر بطاقة واحدة؛ لا تعمم على كل race masks أو count متعدد أو كل استعمالات API. P1-01/P1-02 يظلان جزئيين. [CI #438](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350`).

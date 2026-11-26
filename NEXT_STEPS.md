@@ -1,10 +1,19 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #427 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193) على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`. أُثبت `SELECT_COUNTER` عبر Armor Exe الأصلية مع مصدرين Spell Counter في Runtime؛ P1-01/P1-02 الأوسع ما زالا جزئيين.
+آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #438 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`. أُثبت Runtime `ANNOUNCE_RACE` باستخدام The Regulation of Tribe الأصلية؛ P1-01/P1-02 الأوسع ما زالا جزئيين.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحقق — CI #427 / المرحلة 73
+## أحدث تحقق — CI #438 / المرحلة 74
+
+- [CI #438 نجاح كامل](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350`) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`; كل خطوات Node 24 وnpm ci وPrepare OCGCore وUnit وSelf-check وIntegration وFuzz وCPU وBuild وChromium E2E وManifest وMatrix وArtifact نجحت.
+- Unit **841/841**؛ Self-check **60/60** (P0=34، P1=26، تعادل=0)؛ OCGCore Integration **115/115**.
+- The Regulation of Tribe الأصلية (296499) أصدرت `ANNOUNCE_RACE` للاعب 1؛ اختير Dragon، ورد Adapter `races: [DRAGON]`، وCore أصدر `HINT_RACE` دون `RETRY`. Blue-Eyes (Dragon) لم يظهر كخيار هجوم، بينما بقي Battle Ox هجوماً قانونياً. لم تُستخدم Lua fixtures.
+- Fuzz **100/100**؛ **70,486/70,486** Prompt responses؛ 0 rejected/unanswered؛ **70,586** snapshots؛ **6,991/6,991** Core/Projection chain links؛ **7,111** UID checks؛ **2,856,506** projection checks؛ صفر UID/field/chain mismatch.
+- CPU **100/100** بلا تعادل/رفض؛ Hard 81/19 وNormal 19/81؛ Build وBrowser E2E وManifest **3,208** وMatrix **94/17** وArtifact [15102460825](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350/artifacts/15102460825) — 855,219 bytes.
+- لا تغيير في الإنتاج؛ التغيير Test-only. Matrix `review_required=false` لـANNOUNCE_RACE لم يكن دليلاً على Integration؛ Phase74 أضاف البرهان الحي. التفاصيل في `docs/AUDIT_PHASE74_AR.md`.
+
+## سجل سابق — CI #427 / المرحلة 73
 
 - Unit **841/841**؛ OCGCore Integration **114/114**؛ جميع خطوات CI الأساسية نجحت.
 - Armor Exe الأصلية أطلقت `SELECT_COUNTER` مع مصدرين أصليين من Magical Marionette؛ Adapter أعاد `counters: [1,0]`، Core قبل الرد دون `RETRY`، والعدادات النهائية `[0,1]`.
@@ -44,6 +53,7 @@
 - **DECK_TOP Browser/Phaser visual E2E:** CI #419 / المرحلة 71؛ 12/12 assertions على Chromium وScreenshot بلا Overlay. لا تكرر حالات العرض نفسها، ولا تخلط هذا الاختبار مع إثبات Core Runtime.
 - **SELECT_DISFIELD / Ground Collapse:** CI #423 / المرحلة 72؛ Core/Adapter وFIELD_DISABLED mask مثبتة لسيناريو MZONE، دون RETRY. لا تكرر هذا السيناريو.
 - **SELECT_COUNTER / Armor Exe:** CI #427 / المرحلة 73؛ مصدران Spell Counter أصليان، طلب count=1، رد `counters: [1,0]`، Snapshot `[0,1])، دون RETRY. لا تكرر السيناريو نفسه.
+- **ANNOUNCE_RACE / The Regulation of Tribe:** CI #438 / المرحلة 74؛ إعلان Dragon حقيقي، `HINT_RACE` مطابق، لا RETRY، ومنع هجوم Dragon مع بقاء Battle Ox قانونياً. لا تكرر هذا السيناريو المحدد.
 
 - Mixed Triggers بأربع مجموعات SEGOC وسكربتات أصلية: CI #391؛ `docs/AUDIT_PHASE67_AR.md`.
 - Chain active-link snapshot comparison: CI #395؛ `docs/AUDIT_PHASE68_AR.md`.
@@ -66,11 +76,12 @@
 3. **P1-02c — مكتمل في المرحلة 71 / CI #419:** Browser/Phaser visual E2E على Chromium، 12/12 assertions وScreenshot للوحة بلا Overlay. لا تكرر Deck-top cases؛ الدليل في `docs/AUDIT_PHASE71_AR.md`.
 4. يبقى هذا الاختبار Desktop-only؛ لا يعتبر دليلاً على Android/WebView أو جميع أبعاد الشاشة، كما أن Projection markers مزروعة في اختبار المتصفح ولا تحل محل Core Runtime traces.
 
-## التالي بعد المرحلة 73
+## التالي بعد المرحلة 74
 
-- راجع Message Matrix وبقية P1-01/P1-02 لاختيار Prompt/انتقال آخر له مسار أصلي قابل للوصول: تتبع Core Writer المثبت، ثم Parser، ثم Adapter، ثم ابحث عن بطاقة/Script رسمي فعلي داخل Bundle يصل إلى Prompt. لا تضف Regression قبل إثبات فجوة جديدة. لا تعِد اختبار Ground Collapse أو `SELECT_COUNTER` دون تغيير في الكود أو نطاق الاختبار.
-- أبقِ P1-01/P1-02 الأوسع جزئيين؛ اختَر كل عائلة Prompt/حقل وفق الأدلة، ولا تكرر حالات Deck-top أو Ground Collapse المغلقة.
-- Matrix 94/17 تصنيف مراجعة لا Bug count؛ لا تضف Handlers دون Writer وسلوك Runtime مثبت.
+- ابدأ المرحلة 75 بمراجعة جديدة لـP1-01/P1-02 وMessage Matrix واختبارات Runtime والبطاقات الموجودة في Bundle؛ لا تفرض اسم Prompt مسبقاً قبل إثبات فجوة.
+- تتبع المرشح من Core Writer إلى Wrapper Parser/Serializer ثم Adapter، وحدد سكربت بطاقة رسمي أصلي داخل Bundle يمكنه الوصول إلى Prompt في مبارزة حقيقية. افصل وجود Unit/source reference عن Runtime Integration كما أظهر مثال `ANNOUNCE_RACE`.
+- لا تكرر سيناريو Ground Collapse/`SELECT_DISFIELD` أو Armor Exe/`SELECT_COUNTER` أو The Regulation of Tribe/`ANNOUNCE_RACE` (Dragon/count=1) إلا إذا تغير الكود أو نطاق الحالة.
+- أبقِ P1-01/P1-02 الأوسع جزئيين. Matrix 94/17 تصنيف مراجعة لا Bug count؛ لا تضف Handlers دون Writer وسلوك Runtime مثبت.
 - Android/Offline/APK تبقى منفصلة: تحتاج Chromium Android/WebView وجهازاً فعلياً وقياسات ذاكرة وأداء قبل ادعاء التوافق.
 
 ## ما يبقى منفصلاً عن P1-02

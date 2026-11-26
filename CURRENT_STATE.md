@@ -1,8 +1,21 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #427 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193) على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`. Deck-top P1-02a/b/c مثبت؛ P1-01 أضيف إليه إثباتا Runtime محددين لـ`SELECT_DISFIELD` عبر Ground Collapse (المرحلة 72) و`SELECT_COUNTER` عبر Armor Exe (المرحلة 73). P1-01/P1-02 الأوسع يبقيان جزئيين. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
+آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #438 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b`. المرحلة 74 تثبت `ANNOUNCE_RACE` عبر The Regulation of Tribe الأصلية؛ P1-01/P1-02 الأوسع يبقيان جزئيين. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## أحدث تحقق — SELECT_COUNTER / المرحلة 73 — CI #427 (26 نوفمبر 2026 UTC)
+## المرحلة 74 — ANNOUNCE_RACE مع The Regulation of Tribe الأصلية — CI #438
+
+- **الحالة: منفذ ومختبر** لسيناريو إعلان Dragon بواسطة البطاقة الأصلية The Regulation of Tribe (Passcode 296499؛ السكربت `c296499.lua`). اختبار Unit السابق بقي كما هو؛ أُضيف Integration واحد في `tests/integration/ocgcore-runtime-gaps.test.ts` يشغّل Core/WASM وBundle وLua الأصليين.
+- Core أصدر `ANNOUNCE_RACE` للاعب 1 مع `count=1` وrace mask يحتوي Dragon. Adapter أعاد `ANNOUNCE_RACE` مع `races: [DRAGON]`؛ Core قبل الرد دون `RETRY` وأصدر `HINT_RACE` بقيمة Dragon.
+- تحقق الأثر بعد الحل: في `SELECT_BATTLECMD` لم يُعرض Blue-Eyes White Dragon (Dragon) للهجوم، وبقي Battle Ox (Beast-Warrior) قانونياً. قائمة إجراءات اللاعب احتوت Battle Ox فقط.
+- [CI #438](`https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350`) على Commit `ed5cd15555ee0eb22b00ac5c368a90300bee623b` نجح بالكامل: Unit **841/841**؛ Self-check **60/60** (P0=34، P1=26، تعادل=0)؛ Integration **115/115**؛ Fuzz **100/100**، و**70,486/70,486** Prompt responses، صفر rejected/unanswered؛ **70,586** snapshots، **6,991/6,991** active chain links، **7,111** UID checks و**2,856,506** projection checks، صفر UID/field/chain mismatch؛ CPU **100/100** بلا تعادل؛ Build وBrowser E2E وManifest وMatrix وArtifact upload نجحت.
+- CPU benchmark داخلي: Hard **81/19** وNormal **19/81**؛ متوسط القرار **0.3366/0.2894 ms** وp95 **1.1355/1.1329 ms**. لا يُستنتج منه تفوق خارجي أو عمق بحث أكبر.
+- Card Manifest: **3,208** records فريدة؛ OCGCore bundle **3,343 CDB rows** و**2,683 Lua scripts**. Message Matrix بقيت **94/17**؛ 17 هي `review_required` وليست Bugs.
+- Artifact [15102460825](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350/artifacts/15102460825) — **855,219 bytes**.
+- لا تغيير في كود الإنتاج أو Core/Wrapper/Parser/Adapter أو CPU policy؛ التغيير في اختبار التكامل فقط. CI #437 أُلغي قبل تشغيل الاختبارات عند وصول تصحيح driver، ولا يُسجل كفشل اختبار.
+- **حدود الإثبات:** يغطي هذا الاختبار البطاقة الأصلية وإعلان race واحد (Dragon) بكمية واحدة، ثم أثر منع الهجوم لهذا النوع على وحشين محددين. لا يثبت كل race masks أو counts متعددة أو كل استعمالات `Duel.AnnounceRace`. P1-01/P1-02 الأوسع يظلان جزئيين.
+- التقرير التفصيلي: `docs/AUDIT_PHASE74_AR.md`. PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ `main` لم يتغير عن `dea523b07dc69c222358606f8c5887d98094d956`.
+
+## تحقق سابق — SELECT_COUNTER / المرحلة 73 — CI #427 (26 نوفمبر 2026 UTC)
 
 - Unit **841/841**؛ OCGCore Integration **114/114**؛ CI #427 كامل ناجح.
 - Armor Exe (7180418) سببت `SELECT_COUNTER` الحقيقي مع مصدرين Magical Marionette (8034697). Adapter أعاد `counters: [1,0]`، Core قبل الرد دون `RETRY`، والعدادات النهائية `[0,1]`.
@@ -313,6 +326,7 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.
 
 ## ملفات المتابعة
+- `docs/AUDIT_PHASE74_AR.md`
 - `docs/AUDIT_PHASE73_AR.md`
 - `docs/AUDIT_PHASE72_AR.md`
 - `docs/AUDIT_PHASE62_AR.md`
