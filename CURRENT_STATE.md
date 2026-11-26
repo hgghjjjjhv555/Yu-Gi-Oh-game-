@@ -1,8 +1,13 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #423 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`. Deck-top P1-02a/b/c مثبت، وP1-01 أضيف إليه إثبات Runtime محدد لـ`SELECT_DISFIELD` عبر Ground Collapse الأصلية؛ P1-01/P1-02 الأوسع يبقيان جزئيين. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
+آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #427 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193) على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`. Deck-top P1-02a/b/c مثبت، وP1-01 أضيف إليه إثبات Runtime محدد لـ`SELECT_DISFIELD` عبر Ground Collapse الأصلية؛ P1-01/P1-02 الأوسع يبقيان جزئيين. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## أحدث تحقق — SELECT_DISFIELD / المرحلة 72 — CI #423 (26 نوفمبر 2026 UTC)
+## أحدث تحقق — SELECT_COUNTER / المرحلة 73 — CI #427 (26 نوفمبر 2026 UTC)
+
+- Unit **841/841**؛ OCGCore Integration **114/114**؛ CI #427 كامل ناجح.
+- Armor Exe (7180418) سببت `SELECT_COUNTER` الحقيقي مع مصدرين Magical Marionette (8034697). Adapter أعاد `counters: [1,0]`، Core قبل الرد دون `RETRY`، والعدادات النهائية `[0,1]`.
+- لا تغيير إنتاجي. تفاصيل الاختبار وحدوده في `docs/AUDIT_PHASE73_AR.md`؛ P1-01/P1-02 الأوسع يبقيان جزئيين.
+
 
 - [CI #423 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`. نجحت كل الخطوات: Node 24، npm ci، تجهيز OCGCore المثبت، Unit، Self-check، Integration، Fuzz، CPU Benchmark، Production Build، Chromium Browser E2E، Manifest، Message Matrix وArtifact upload.
 - **P1-01 — تغطية Runtime محددة لـSELECT_DISFIELD:** Ground Collapse الأصلية (90502999) تُشغّل `Duel.SelectDisableField` على OCGCore المثبت. الاختبار يمر بالترتيب الحقيقي `SELECT_PLACE` لوضع Spell ثم `SELECT_DISFIELD` لاختيار MZONE1/P0 وMZONE3/P1، ويرد بنوع `SELECT_DISFIELD` وثلاثيات صحيحة. Core أصدر `FIELD_DISABLED` بالقناع الدقيق `(1<<1)|(1<<(16+3))`، وAdapter `disabledZones` يطابقه، دون `RETRY`.
@@ -67,7 +72,7 @@
 
 ## الخطوة التالية
 
-**Deck-top P1-02a/b/c مكتمل** في المراحل 69–71، و**SELECT_DISFIELD على Ground Collapse مكتمل** في المرحلة 72 كسيناريو Runtime واحد. لا تُعَد هذه الاختبارات. المهمة التالية: مراجعة `SELECT_COUNTER` كمرشح تدقيق أول، عبر Core Writer المثبت → Parser → Adapter → Script أصلي موجود في Bundle، ولا تضف Regression إلا إذا لم توجد تغطية Runtime قائمة وثبت مسار البطاقة الأصلي.
+**Deck-top P1-02a/b/c مكتمل** في المراحل 69–71، و**SELECT_DISFIELD على Ground Collapse مكتمل** في المرحلة 72، و**SELECT_COUNTER عبر Armor Exe مكتمل** في المرحلة 73 كسيناريو Runtime محدد. لا تُعَد هذه الاختبارات. المهمة التالية: اختيار Prompt/انتقال آخر من Message Matrix مع مسار أصلي قابل للوصول، وإثبات فجوة قبل إضافة Regression.
 
 P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف مراجعة وليس عدداً للأخطاء. لا تضف Handlers تخمينية. Android/WebView والأداء على جهاز 2 GB مسار مستقل وغير منجز.
 
@@ -298,6 +303,7 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - الصور: آخر جرد أظهر 3 صور محلية مطابقة مقابل 775 مرجعاً قديماً، و0 Runtime art references صريحة.
 
 ## ملفات المتابعة
+- `docs/AUDIT_PHASE73_AR.md`
 - `docs/AUDIT_PHASE72_AR.md`
 - `docs/AUDIT_PHASE62_AR.md`
 - `docs/AUDIT_PHASE61_AR.md`
