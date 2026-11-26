@@ -1,49 +1,55 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-25 (بتوقيت بغداد) — أحدث تحقق كامل [CI #399 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45682069338) على Commit `16a6ac30dfb6cce177141b7ef018a2eb30eba86c`. التغيير اختبارات تكامل فقط في `tests/integration/ocgcore-runtime-gaps.test.ts`؛ لا تغيير في كود الإنتاج أو Core أو Adapter أو Parser. PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
+آخر تحديث: 2026-11-26 (بتوقيت بغداد) — أحدث تحقق كامل [CI #414 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571) على Commit المصدر `699ea4e487770609a875567214e96cc69ec0b80f`. P1-02b: Deck-top projection/display منفذ ومختبر عبر Unit/Integration وCI كامل؛ Browser/Phaser visual E2E ما زال غير متحقق منه. PR #2 Draft ومفتوح وغير مدمج؛ `main` عند `dea523b07dc69c222358606f8c5887d98094d956`.
 
-## أحدث تحقق كامل — CI #399 (25 نوفمبر 2026 UTC)
+## أحدث تحقق كامل — CI #414 (26 نوفمبر 2026 UTC)
 
-- [CI #399 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45682069338) على فرع `audit/engine-quality-roadmap-20261123`: Unit **838/838**، Self-check **60/60**، OCGCore Integration **110/110**، Fuzz **100/100** مبارزة و**70,486/70,486** رد Prompt مقبول، CPU Benchmark **100/100** مبارزة؛ Production Build وManifest وMessage Matrix وArtifact upload نجحت.
-- Fuzz: **70,586** Snapshot وChain snapshot comparisons؛ Core **6,991** unresolved links مقابل Projection **6,991** active links؛ **0** chain mismatch. ظهرت **35** فروق raw-history متوقعة بسبب الاحتفاظ بروابط `CHAIN_SOLVED` حتى `CHAIN_END`. UID MOVE checks **7,111**، projected-card checks **2,856,506**، وصفر UID أو field-state mismatch.
-- Prompt/Fuzz: **70,486/70,486** رد مقبول؛ صفر rejected، صفر unanswered، وصفر fuzz-guard surrender. ظهرت **74** لقطة LP سالبة، ولم تنتج mismatch بعد تفسير signed 32-bit والتطبيع المقصود.
-- CPU Benchmark: **100/100** مبارزة مكتملة، **50/50** زوجاً صالحاً، صفر تعادل أو رد مرفوض. Hard **81 فوزاً/19 خسارة**، متوسط القرار **0.3345ms** وp95 **1.1327ms**؛ Normal **19 فوزاً/81 خسارة**، متوسط القرار **0.2874ms** وp95 **1.1302ms**. هذه أرقام داخلية لا تثبت تفوقاً خارجياً أو بحثاً أعمق.
-- Card Manifest: **3,208** بطاقة؛ الحزمة المثبتة متاحة وبها **3,343** CDB rows و**2,683** Lua scripts؛ **3,183** تطابق CDB دقيق، و16 مطابقة اسم غير محسومة، و9 سجلات بلا صف CDB مطابق؛ **2,537** سكربت Lua مطابقاً مباشرة. Arabic names/text موجودة لـ**3,190** بطاقة، و11 Passcode بلا ترجمة مطابقة.
+- [CI #414 — نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571) على الفرع `audit/engine-quality-roadmap-20261123` وCommit `699ea4e487770609a875567214e96cc69ec0b80f`: Unit **840/840**، Self-check **60/60**، OCGCore Integration **112/112**، Fuzz **100/100** مبارزة و**70,486/70,486** رد Prompt مقبول، CPU Benchmark **100/100**؛ Production Build وManifest وMessage Matrix وArtifact upload نجحت.
+- Fuzz: **70,586** field/chain snapshot checks؛ Core **6,991** unresolved links مقابل Projection **6,991** active links؛ **0** chain mismatch. **35** raw-history differences متوقعة بسبب الاحتفاظ بروابط `CHAIN_SOLVED` حتى `CHAIN_END`. UID MOVE checks **7,111**، projected-card checks **2,856,506**، وصفر UID أو field-state mismatch.
+- Prompt/Fuzz: **70,486/70,486** رد مقبول؛ صفر rejected، صفر unanswered، وصفر fuzz-guard surrender. ظهرت **74** لقطة LP سالبة لأغراض التشخيص؛ لم تنتج mismatch بعد التفسير signed 32-bit والتطبيع المقصود.
+- CPU Benchmark: **100/100** مبارزة مكتملة، صفر تعادل. Hard **81 فوزاً/19 خسارة**، متوسط القرار **0.3256ms** وp95 **1.119ms**؛ Normal **19 فوزاً/81 خسارة**، متوسط القرار **0.2795ms** وp95 **1.1173ms**. هذه أرقام داخلية لا تثبت تفوقاً خارجياً أو بحثاً أعمق.
+- Card Manifest: **3,208** بطاقة؛ الحزمة المثبتة في هذه الجولة **3,343** CDB rows و**2,683** Lua scripts؛ تفاصيل التطابق اللغوي/CDB/Lua في Artifact ولا تستنتج منها صحة كل تأثير.
 - OCGCore Message Matrix: **94** نوعاً، منها **17** تحتاج Handler review؛ هذا تصنيف مراجعة وليس 17 Bug مثبتة.
-- Artifact: [card-coverage-manifest — 15053574838](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45682069338/artifacts/15053574838) — **283,575 bytes**.
-- تحذيرات البناء غير المانعة باقية: JSON import في `vite.config.ts` دون import attributes، وبعض chunks تتجاوز 500 kB. لا تؤثر على نجاح بوابة Build.
+- Artifact: [card-coverage-manifest — 15087542204](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571/artifacts/15087542204) — **283,595 bytes**.
+- تحذيرات غير مانعة: Vite JSON import في `vite.config.ts` دون import attributes، وبعض chunks تتجاوز 500 kB؛ وGitHub Actions أجبر بعض actions على Node 24 مع تحذير Node 20 deprecation. لم تمنع أي بوابة من النجاح.
 
-## نتيجة P1-02a — تحقق DECK_TOP Runtime
+## P1-02a — Runtime contract لـDECK_TOP
 
-- Regression `pinned Convulsion of Nature publishes both reversed Deck top cards through OCGCore` نجح ضمن Integration **110/110** في #399. يستخدم Convulsion of Nature الأصلي من CardScripts المثبتة، ويفعّله عبر Prompt حقيقي؛ لا Lua fixture ولا استبدال للسكربت.
-- أصدر Core `REVERSE_DECK` ثم رسالتَي `DECK_TOP`، واحدة لكل لاعب. `player` و`code` طابقا Deck owner والبطاقة العليا الفعلية في إعداد الاختبار، و`count=0`. بقي `position=FACEDOWN_DEFENSE` رغم أن البطاقة العليا أصبحت مرئية بسبب Deck reversal.
-- قبل الاختبار Deck size الافتراضي 20 لم يكن افتراضاً صحيحاً لحظة Snapshot بسبب السحب الافتتاحي؛ فشل #398 عند هذا الافتراض فقط بعد مرور تأكيدات الرسائل والهوية. #399 قارن Snapshot قبل `REVERSE_DECK` وبعده، وأثبت ثبات Core deck sizes وProjection placeholder counts. لا Bug Core مثبت.
-- **المثبت:** Core يرسل هوية البطاقة العليا عندما تنطبق شروط كشفها في حالة Deck reversed التي اختبرناها؛ تبقى بقية Deck opaque placeholders، ولا تُقرأ هوية البطاقات المخفية من استعلام شامل.
-- **غير المنفذ بعد:** Adapter ما زال يتجاهل `DECK_TOP`، وواجهة `DuelScene` تعرض العدد/ظهر المجموعة فقط. لم يُنفذ عرض البطاقة العليا ولم يُجر Browser/Phaser visual E2E. لذلك لا نعتبر ميزة العرض مكتملة.
+- اختبار Convulsion of Nature الأصلي المثبت يشغل Core عبر Main Phase prompt حقيقي؛ Core يصدر `REVERSE_DECK` ثم رسالتَي `DECK_TOP`، واحدة لكل لاعب.
+- `player` و`code` يطابقان Deck owner والبطاقة العليا الفعلية في إعداد الاختبار، و`count=0`. يبقى `position=FACEDOWN_DEFENSE` رغم إعلان الهوية بسبب reversal.
+- #399 أصلح افتراض Deck size ثابتاً 20 بمقارنة Snapshot قبل/بعد reversal؛ لا Bug Core مثبت. التفاصيل في [المرحلة 69](docs/AUDIT_PHASE69_AR.md).
 
-## خلاصة P1-02 حتى CI #399
+## P1-02b — Deck-top projection/display
 
-- LP snapshot/projection: مقارنة signed 32-bit مع clamp المقصود؛ لم يظهر mismatch.
+- **منفذ ومختبر:** Adapter يربط `DECK_TOP.count` بالـplaceholder الفيزيائي الموجود عند الإزاحة `deck.length - 1 - count`، ويحتفظ بهوية البطاقة المعلنة وحدها دون تخمين هويات بقية Deck.
+- **منفذ ومختبر:** `REVERSE_DECK` يعكس placeholder order للاعبين، ويمحو الكشف الناتج عن reversal السابق مع حفظ كشف البطاقة الفردية face-up. `DRAW` و`MOVE` و`REMOVE_CARDS` و`SHUFFLE_DECK` تبطل الهوية القديمة عند مغادرة البطاقة أو فقدان موضعها المعروف.
+- **منفذ ومختبر:** `DuelScene` يظهر الوجه المعلن فقط؛ البطاقات الأخرى تظل مخفية. كشف البطاقة العام يظهر للطرفين وللمشاهد، ويظل Deck غير المعلن مخفياً.
+- Unit **840/840** وIntegration **112/112** ضمن CI #414؛ يتضمن الاختبار count=3 قبل ثلاث رسائل MOVE، و`ReverseInDeck()` دون reversal، وDRAW/SHUFFLE، وإبطال الكشف، وفحص استمرار placeholder count وعدم كشف غير المعلن.
+- **حد الإثبات:** لم يُجر Browser/Phaser visual E2E أو Screenshot test حي، لذلك يبقى التأكد البصري على شاشة حقيقية مفتوحاً.
+
+## خلاصة P1-02
+
+- LP snapshot/projection: مقارنة signed 32-bit مع clamp المقصود؛ لا mismatch في Fuzz #414.
 - Chain active-link count: Core وProjection متطابقان في 70,586 Snapshot؛ 35 raw-history differences مفهومة ومفصولة عن mismatch.
 - انتقالات MZONE→HAND→MZONE (#288)، وMZONE→REMOVED face-down→MZONE (#294)، وEquip/control transfer (#305) لها تغطيتها السابقة؛ لا تكررها.
-- DECK_TOP Runtime reversal: **متحقق** في سيناريو Convulsion الأصلي المحدد. Deck-top projection/display: **مفتوح**.
+- DECK_TOP Runtime contract وprojection/display: **منفذ ومختبر** في الحالات المسجلة بالمرحلتين 69 و70. Browser/Phaser visual E2E: **مفتوح**.
 
 ## الخطوة التالية
 
-**P1-02b — تعريف وعرض Deck-top المكشوف بأمان.** قبل تعديل Adapter/UI، افحص دلالة `count` وتسلسل DECK_TOP عند السحب وتغير أعلى Deck، وحالة البطاقة العليا face-up دون reversal، ومتى تتوقف صلاحية الكشف. بعد ذلك أضف state منفصلة للبطاقة العليا المعلنة، ولا تحول Deck placeholders إلى هويات دائمة ولا تستعلم عن كامل Deck. اختبر:
-1. Deck reversed مع Convulsion؛
-2. بطاقة عليا مكشوفة من دون reversal إن أمكن عبر سكربت أصلي؛
-3. تحديث/إبطال أعلى Deck بعد DRAW أو رسائل Core اللاحقة؛
-4. عدم كشف أي هوية عندما لا يصدر Core إشارة DECK_TOP ذات الصلة.
-  
-لا تغيّر كود الإنتاج قبل اكتمال مراجعة Writer/Parser وتسلسل الرسائل والخصوصية. بعد إثبات العقد، تكون التعديلات محدودة في Projection/واجهة العرض مع Unit ثم Integration ثم Fuzz ثم CI كامل.
+**P1-02c — Browser/Phaser visual E2E للـDeck-top المكشوف.** راجع أولاً أدوات الاختبار المتوفرة في المستودع؛ ثم اختبر:
+1. Deck reversed مع Convulsion الأصلية: إظهار البطاقة العليا فقط للاعبين والمشاهد.
+2. `count>0` قبل MOVE ثم ظهور البطاقة بعد إزالة البطاقات الأعلى.
+3. `ReverseInDeck()` الفردي بوضع face-up دون قلب المجموعة.
+4. اختفاء الوجه بعد DRAW أو SHUFFLE أو خروج البطاقة؛ مع بقاء كل البطاقات غير المعلنة بظهرها.
+
+لا تضف اعتماد Browser جديداً أو توسع UI قبل مراجعة ما هو موجود؛ لا تغيّر Core أو Parser أو قواعد البطاقات لهذا الغرض ما لم يظهر سبب مثبت.
 
 ## حالة المستودع
 
-- Branch: `audit/engine-quality-roadmap-20261123`; HEAD: `16a6ac30dfb6cce177141b7ef018a2eb30eba86c`.
+- Branch: `audit/engine-quality-roadmap-20261123`; Commit المصدر الذي اجتاز CI #414: `699ea4e487770609a875567214e96cc69ec0b80f`.
 - PR #2 Draft ومفتوح وغير مدمج.
 - `main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`.
-- لم يُعدّل OCGCore Core أو Adapter أو Parser أو سياسة CPU في مهمة DECK_TOP؛ Commit #399 أضاف Regression واختباراً آمناً لعدّ Deck فقط.
+- OCGCore Core وWrapper وParser وسياسة CPU لم تتغير في P1-02b؛ التعديل في Adapter/Projection وDuelScene والاختبارات فقط.
 
 ## سجل تحقق سابق — CI #387 (25 نوفمبر 2026 UTC)
 
