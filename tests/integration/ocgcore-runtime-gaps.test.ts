@@ -6873,6 +6873,7 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
   const emptyOptionalWindows: number[] = [];
   const selectionPrompts: { player: number; chosenCode: number; location: number }[] = [];
   const placePrompts: { player: number; count: number; selected: string[] }[] = [];
+  const positionPrompts: { player: number; code: number; position: number }[] = [];
   const rejected: string[] = [];
   let darkHoleActivated = false;
   let chainEnded = false;
@@ -6948,6 +6949,14 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
           selected: indices.map(index => mapped.selection!.labels[index]),
         });
         response = mapped.selection.response(indices);
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
+        assert.equal(prompt.code, petenCode,
+          'the original Peten script must request a position for the summoned copy of Peten');
+        const attack = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_POSITION
+          && choice.response.position === OcgPosition.FACEUP_ATTACK);
+        assert.ok(attack, 'the original Peten Special Summon must offer its scripted face-up Attack Position');
+        positionPrompts.push({ player: prompt.player, code: prompt.code, position: attack.response.position });
+        response = attack.response;
       } else if (prompt.type === OcgMessageType.SELECT_CARD) {
         assert.ok(mapped.selection, 'the original search and Peten operations must map to legal card selections');
         const searchCanChooseTomato = prompt.selects.some(card => card.code === tomatoCode);
@@ -7032,6 +7041,11 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
     assert.deepEqual(solved.map(message => message.chain_size), [7, 6, 5, 4, 3, 2, 1],
       'CHAIN_SOLVED must report the same reverse link order');
     assert.ok(chainEndCount >= 1, 'the original Dark Hole and its trigger chain must reach CHAIN_END');
+
+    assert.deepEqual(positionPrompts.map(item => item.player), [1, 0],
+      'the two Peten effects must summon their copies in reverse chain resolution order');
+    assert.ok(positionPrompts.every(item => item.position === OcgPosition.FACEUP_ATTACK),
+      'both original Peten summon operations must use the face-up Attack Position requested by Lua');
 
     assert.deepEqual(selectionPrompts.map(item => item.player), [1, 0, 1, 1, 0, 0],
       'the six original operations must resolve in reverse link order across their controllers');
