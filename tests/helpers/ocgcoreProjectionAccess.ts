@@ -1,5 +1,5 @@
 import type { OcgLocPos, OcgMessage } from 'ocgcore-wasm';
-import type { Card, UIEvent } from '../../src/engine/duel';
+import type { Card, Prompt, UIEvent } from '../../src/engine/duel';
 import type { CardDef, Side, Zone } from '../../src/engine/types';
 import type { OcgDuel } from '../../src/ocgcore/duel';
 import type { openDuel } from '../../src/ocgcore/session';
@@ -187,5 +187,69 @@ export function projectionSetEmitter(duel: OcgDuel, emitter: (event: UIEvent) =>
   if (typeof emitter !== 'function') throw new TypeError('Projection event sink must be callable');
   if (!Reflect.set(duel, 'emit', emitter) || Reflect.get(duel, 'emit') !== emitter) {
     throw new TypeError('Projection event sink could not be installed');
+  }
+}
+
+type ChainFlag = 'disabledChainLinks' | 'negatedChainLinks';
+
+function assertPositiveLink(link: number): void {
+  if (!Number.isSafeInteger(link) || link <= 0) throw new TypeError('Projection chain link must be a positive safe integer');
+}
+
+function projectionChainMap(duel: OcgDuel): Map<number, Card> {
+  const candidate: unknown = Reflect.get(duel, 'chain');
+  if (!(candidate instanceof Map)) throw new TypeError('OcgDuel.chain is not a Map');
+  for (const [key, value] of candidate.entries() as Iterable<[unknown, unknown]>) {
+    if (typeof key !== 'number' || !Number.isSafeInteger(key) || key <= 0
+      || typeof value !== 'object' || value === null || !('uid' in value)
+      || typeof value.uid !== 'number' || !Number.isSafeInteger(value.uid) || value.uid <= 0) {
+      throw new TypeError('OcgDuel.chain contains an invalid link/card entry');
+    }
+  }
+  return candidate as Map<number, Card>;
+}
+
+/** Set a chain link in the projection fixture after validating the chain map and card UID. */
+export function projectionSetChainLink(duel: OcgDuel, link: number, card: Card): void {
+  assertPositiveLink(link);
+  if (!Number.isSafeInteger(card.uid) || card.uid <= 0) throw new TypeError('Projection chain card requires a valid UID');
+  projectionChainMap(duel).set(link, card);
+}
+
+/** Read the current resolving card after validating the private projection field. */
+export function projectionSolvingCard(duel: OcgDuel): Card | undefined {
+  const candidate: unknown = Reflect.get(duel, 'solving');
+  if (candidate === undefined) return undefined;
+  if (typeof candidate !== 'object' || candidate === null || !('uid' in candidate)
+    || typeof candidate.uid !== 'number' || !Number.isSafeInteger(candidate.uid) || candidate.uid <= 0) {
+    throw new TypeError('OcgDuel.solving is not a valid projected card');
+  }
+  return candidate as Card;
+}
+
+/** Add or remove a validated chain-link marker in the projection fixture. */
+export function projectionSetChainFlag(duel: OcgDuel, flag: ChainFlag, link: number, enabled: boolean): void {
+  assertPositiveLink(link);
+  const candidate: unknown = Reflect.get(duel, flag);
+  if (!(candidate instanceof Set)) throw new TypeError(`OcgDuel.${flag} is not a Set`);
+  for (const value of candidate.values()) assertPositiveLink(value);
+  if (enabled) candidate.add(link);
+  else candidate.delete(link);
+}
+
+/** Read a validated chain-link marker set as an ordered snapshot. */
+export function projectionChainFlags(duel: OcgDuel, flag: ChainFlag): number[] {
+  const candidate: unknown = Reflect.get(duel, flag);
+  if (!(candidate instanceof Set)) throw new TypeError(`OcgDuel.${flag} is not a Set`);
+  const links = [...candidate.values()];
+  for (const link of links) assertPositiveLink(link);
+  return links;
+}
+
+/** Install the real OcgDuel prompt callback contract on a projection-only fixture. */
+export function projectionSetAsk(duel: OcgDuel, ask: (prompt: Prompt, duel: OcgDuel) => Promise<unknown>): void {
+  if (typeof ask !== 'function') throw new TypeError('Projection ask callback must be callable');
+  if (!Reflect.set(duel, 'ask', ask) || Reflect.get(duel, 'ask') !== ask) {
+    throw new TypeError('Projection ask callback could not be installed');
   }
 }
