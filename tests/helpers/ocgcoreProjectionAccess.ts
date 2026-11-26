@@ -2,6 +2,7 @@ import type { OcgLocPos, OcgMessage } from 'ocgcore-wasm';
 import type { Card } from '../../src/engine/duel';
 import type { CardDef, Side, Zone } from '../../src/engine/types';
 import type { OcgDuel } from '../../src/ocgcore/duel';
+import type { openDuel } from '../../src/ocgcore/session';
 
 type Method<Args extends unknown[], Result> = (...args: Args) => Result;
 
@@ -52,4 +53,92 @@ export async function projectionUpdate(duel: OcgDuel, message: OcgMessage): Prom
 export function projectionSync(duel: OcgDuel): void {
   const result: unknown = privateMethod<[], unknown>(duel, 'sync')();
   if (result !== undefined) throw new TypeError('OcgDuel.sync unexpectedly returned a value');
+}
+
+
+type OcgSession = ReturnType<typeof openDuel>;
+type OcgFieldSnapshot = ReturnType<OcgSession['field']>;
+type OcgCardRows = ReturnType<OcgSession['cards']>;
+type OcgCardsReader = OcgSession['cards'];
+
+/** Minimal field contract consumed by OcgDuel.sync(); deliberately not a live OCGCore field. */
+export interface ProjectionFieldFixture {
+  players: readonly [{ deck_size: number }, { deck_size: number }];
+}
+
+export interface ProjectionSessionFixture {
+  field: () => ProjectionFieldFixture;
+  cards: OcgCardsReader;
+}
+
+function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function assertFieldFixture(value: unknown): asserts value is ProjectionFieldFixture {
+  if (!isRecord(value) || !Array.isArray(value.players) || value.players.length !== 2
+    || !value.players.every(player => isRecord(player)
+      && Number.isSafeInteger(player.deck_size) && Number(player.deck_size) >= 0)) {
+    throw new TypeError('Projection field fixture must contain exactly two valid player deck sizes');
+  }
+}
+
+function assertCardRows(value: unknown): asserts value is OcgCardRows {
+  if (!Array.isArray(value)) throw new TypeError('Projection card query must return an array');
+  for (const row of value) {
+    if (row != null && typeof row !== 'object') {
+      throw new TypeError('Projection card query contains an invalid row');
+    }
+  }
+}
+
+/**
+ * Returns a typed facade for projection-only tests. It validates the private session metadata and
+ * checks every field/card-query result before exposing it to sync(). This fixture is not an OCGCore
+ * session and cannot be used as evidence of WASM/CDB integration.
+ */
+export function projectionSession(duel: OcgDuel): ProjectionSessionFixture {
+  const candidate: unknown = Reflect.get(duel, 'session');
+  if (!isRecord(candidate) || !(candidate.rows instanceof Map)
+    || typeof candidate.moveReason !== 'function') {
+    throw new TypeError('OcgDuel projection fixture has no valid session metadata');
+  }
+
+  let fieldReader: () => ProjectionFieldFixture = () => {
+    throw new Error('Projection field fixture was not configured');
+  };
+  let cardsReader: OcgCardsReader = () => {
+    throw new Error('Projection card query fixture was not configured');
+  };
+
+  const fixture: ProjectionSessionFixture = {
+    get field() { return fieldReader; },
+    set field(reader: () => ProjectionFieldFixture) {
+      if (typeof reader !== 'function') throw new TypeError('Projection field reader must be callable');
+      const checkedReader = (): ProjectionFieldFixture => {
+        const snapshot: unknown = reader();
+        assertFieldFixture(snapshot);
+        return snapshot;
+      };
+      const coreReader = () => checkedReader() as OcgFieldSnapshot;
+      if (!Reflect.set(candidate, 'field', coreReader) || Reflect.get(candidate, 'field') !== coreReader) {
+        throw new TypeError('Projection session field reader could not be installed');
+      }
+      fieldReader = checkedReader;
+    },
+    get cards() { return cardsReader; },
+    set cards(reader: OcgCardsReader) {
+      if (typeof reader !== 'function') throw new TypeError('Projection cards reader must be callable');
+      const checkedReader: OcgCardsReader = (controller, location) => {
+        const rows: unknown = reader(controller, location);
+        assertCardRows(rows);
+        return rows;
+      };
+      if (!Reflect.set(candidate, 'cards', checkedReader) || Reflect.get(candidate, 'cards') !== checkedReader) {
+        throw new TypeError('Projection session cards reader could not be installed');
+      }
+      cardsReader = checkedReader;
+    },
+  };
+  return fixture;
 }
