@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import createCore, { OcgHintType, OcgLocation, OcgMessageType, OcgPosition, OcgRace, OcgResponseType, SelectIdleCMDAction } from 'ocgcore-wasm';
 import type { Bundle } from '../../src/ocgcore/data';
+import type { DuelNetwork } from '../../src/multiplayer/lockstep';
 import { cardCatalog } from '../../src/ocgcore/data';
 import { decision } from '../../src/ocgcore/choices';
 import { openDuel } from '../../src/ocgcore/session';
@@ -17,9 +18,9 @@ const id = (name: string) => {
 };
 const blueEyes = () => id('Blue-Eyes White Dragon');
 const deck = (card = blueEyes()) => ({ main: Array(20).fill(card), extra: [] as string[] });
-const seeded = (a: string, b: string, c: string, d: string) => ({
+const seeded = (a: string, b: string, c: string, d: string): DuelNetwork => ({
   seed: [a, b, c, d],
-  exchange: async (_message: unknown, _local: boolean, answer: () => Promise<unknown>) => answer(),
+  exchange: async (_message, _local, answer) => answer(),
 });
 
 function observe(duel: object) {
@@ -196,7 +197,7 @@ test('pinned Convulsion of Nature publishes both reversed Deck top cards through
   try {
     await duel.run(core, bundle, {
       hand: [convulsion], monsters: [], traps: [], opponentMonsters: [], extra: [],
-    }, 0, seeded('20261125', '62966332', '397', '401') as any);
+    }, 0, seeded('20261125', '62966332', '397', '401'));
 
     const reverseIndex = trace.messages.findIndex(message => message.type === OcgMessageType.REVERSE_DECK);
     const deckTopMessages = trace.messages.filter(message => message.type === OcgMessageType.DECK_TOP);
@@ -521,7 +522,7 @@ test('ANNOUNCE_ATTRIB is emitted by the real Earthshaker Lua script and accepted
     await duel.run(core, bundle, {
       hand: [], monsters: [blueEyes()], opponentMonsters: [id('Battle Ox')],
       traps: [earthshaker], extra: [],
-    }, 0, seeded('20261124', '61', '67', '71') as any);
+    }, 0, seeded('20261124', '61', '67', '71'));
     const prompts = trace.prompts.filter(message => message.type === OcgMessageType.ANNOUNCE_ATTRIB);
     assert.ok(activated, 'Earthshaker must be activated through the duel UI adapter');
     assert.equal(prompts.length, 2, 'both players must be asked for attributes; saw ' + prompts.length);
@@ -597,7 +598,7 @@ test('The Regulation of Tribe announces Dragon through the live Core and blocks 
       traps: [],
       opponentTraps: [regulation],
       extra: [],
-    }, 1, seeded('20261126', '74', '1', '0') as any);
+    }, 1, seeded('20261126', '74', '1', '0'));
 
     const racePrompts = trace.prompts.filter(message => message.type === OcgMessageType.ANNOUNCE_RACE);
     assert.equal(racePrompts.length, 1, 'The original script must produce exactly one live ANNOUNCE_RACE prompt');
@@ -695,7 +696,7 @@ test('ROCK_PAPER_SCISSORS is reached through Transmission Gear Lua inside the li
     await duel.run(core, bundle, {
       hand: [], monsters: [id('Battle Ox')], opponentMonsters: [blueEyes()],
       traps: [fixtureId], extra: [],
-    }, 0, seeded('20261124', '73', '79', '83') as any);
+    }, 0, seeded('20261124', '73', '79', '83'));
     const rpsPrompts = trace.prompts.filter(message => message.type === OcgMessageType.ROCK_PAPER_SCISSORS);
     const damageStepStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
     const rpsPrompt = trace.timeline.indexOf('prompt:ROCK_PAPER_SCISSORS');
@@ -756,7 +757,7 @@ test('the pinned OCGCore orders simultaneous Sangan and Witch triggers with forc
       hand: [raigeki], monsters: [],
       opponentMonsters: [id('Sangan'), id('Witch of the Black Forest')],
       traps: [], extra: [],
-    }, 0, seeded('20261124', '89', '97', '101') as any);
+    }, 0, seeded('20261124', '89', '97', '101'));
     const legacySortPrompts = trace.prompts.filter(message => message.type === OcgMessageType.SORT_CHAIN);
     const simultaneousPrompt = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
       && message.forced && message.selects.length === 2);
@@ -816,7 +817,7 @@ test('three-link chain pays discard and LP costs, negates the middle activation,
     await duel.run(core, readBundle(), {
       hand: [potOfGreed], monsters: [], opponentMonsters: [], opponentHand: [blueEyes()],
       traps: [sevenTools], opponentTraps: [magicJammer], extra: [],
-    }, 0, seeded('20261124', '103', '107', '109') as any);
+    }, 0, seeded('20261124', '103', '107', '109'));
     assert.ok(activated);
     assert.deepEqual(activationLinks, [
       { card: 'Pot of Greed', link: 1 },
@@ -882,7 +883,7 @@ test('equip/target UIDs stay synchronized through activation and destruction aft
     await duel.run(core, readBundle(), {
       hand: [pendant, mst], monsters: [blueEyes()], opponentMonsters: [],
       traps: [], extra: [],
-    }, 0, seeded('20261124', '113', '127', '131') as any);
+    }, 0, seeded('20261124', '113', '127', '131'));
     assert.equal(stage, 2, 'both Equip Spell activation and MST destruction must resolve');
     const monster = duel.players[0].m.find(card => card?.def.name === 'Blue-Eyes White Dragon');
     assert.ok(monster);
@@ -931,7 +932,7 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
       hand: [honest], monsters: [id('Shining Angel')],
       opponentMonsters: [blueEyes()], opponentHand: [],
       traps: [], extra: [],
-    }, 1, seeded('20261124', '137', '139', '149') as any);
+    }, 1, seeded('20261124', '137', '139', '149'));
     const damageStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
     const selectChainMessages = trace.prompts.filter(message => message.type === OcgMessageType.SELECT_CHAIN);
     const chainPromptTimelineIndexes = trace.timeline
@@ -1121,7 +1122,7 @@ test('Rush Recklessly boosts the attacker during a real Damage Step and changes 
     await duel.run(core, bundle, {
       hand: [], monsters: [defender], opponentMonsters: [attacker], opponentHand: [rush],
       traps: [], opponentTraps: [], extra: [],
-    }, 1, seeded('20261124', '181', '191', '193') as any);
+    }, 1, seeded('20261124', '181', '191', '193'));
 
     const damageStepStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
     const selectChainMessages = trace.prompts.filter(message => message.type === OcgMessageType.SELECT_CHAIN);
@@ -1215,7 +1216,7 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
     await duel.run(core, bundle, {
       hand: [], monsters: [defender], opponentMonsters: [attacker], opponentHand: [shrink],
       traps: [], opponentTraps: [], extra: [],
-    }, 1, seeded('20261124', '167', '173', '179') as any);
+    }, 1, seeded('20261124', '167', '173', '179'));
 
     const damageStepStart = trace.timeline.indexOf('message:DAMAGE_STEP_START');
     const selectChainMessages = trace.prompts.filter(message => message.type === OcgMessageType.SELECT_CHAIN);
@@ -1587,7 +1588,7 @@ test('three monster effects triggered by the same destruction are offered togeth
       hand: [raigeki], monsters: [],
       opponentMonsters: [id('Sangan'), id('Witch of the Black Forest'), id('Dandylion')],
       traps: [], extra: [],
-    }, 0, seeded('20261124', '233', '239', '241') as any);
+    }, 0, seeded('20261124', '233', '239', '241'));
 
     const simultaneous = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
       && message.forced && message.selects.length === 3);
@@ -1671,7 +1672,7 @@ test('Snatch Steal preserves the equipped monster UID through control transfer a
     await duel.run(core, readBundle(), {
       hand: [snatch, mst], monsters: [], opponentMonsters: [id('Battle Ox')],
       traps: [], extra: [],
-    }, 0, seeded('20261124', '251', '257', '263') as any);
+    }, 0, seeded('20261124', '251', '257', '263'));
 
     const returned = duel.players[1].m.find(card => card?.def.name === 'Battle Ox');
     assert.equal(stage, 4, 'Snatch Steal and MST must both resolve');
@@ -1828,7 +1829,7 @@ test('real OCGCore SWAP preserves equipped target UID through sequence exchange 
       opponentMonsters: [],
       traps: [],
       extra: [],
-    }, 0, seeded('20261124', '271', '277', '281') as any);
+    }, 0, seeded('20261124', '271', '277', '281'));
 
     const blueCard = duel.players[0].m.find(card => card?.def.name === 'Blue-Eyes White Dragon');
     const oxCard = duel.players[0].m.find(card => card?.def.name === 'Battle Ox');
@@ -2054,7 +2055,7 @@ test('CARD_SELECTED from real Duel.HintSelection carries locations without expos
   try {
     await duel.run(core, bundle, {
       hand: [], monsters: [battleOx], traps: [], opponentMonsters: [], opponentTraps: [book], extra: [],
-    }, 0, seeded('20261124', '283', '293', '307') as any);
+    }, 0, seeded('20261124', '283', '293', '307'));
 
     const selected = trace.messages.filter(message => message.type === OcgMessageType.CARD_SELECTED);
     assert.ok(effectActivated, 'the live Battle Ox ignition effect must resolve');
@@ -2269,7 +2270,7 @@ test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque fac
     await duel.run(core, bundle, {
       hand: [], monsters: [battleOx], traps: [], opponentMonsters: [],
       opponentTraps: [book, solemn], extra: [],
-    }, 0, seeded('20261124', '311', '313', '317') as any);
+    }, 0, seeded('20261124', '311', '313', '317'));
 
     const selected = trace.messages.filter(message => message.type === OcgMessageType.RANDOM_SELECTED);
     assert.ok(activated, 'the live Battle Ox ignition effect must execute its random group selection');
@@ -4374,7 +4375,7 @@ test('PLAYER_HINT add/remove messages preserve both player ranges and the 64-bit
   try {
     await duel.run(core, bundle, {
       hand: [], monsters: [battleOx], traps: [], opponentMonsters: [], opponentTraps: [], extra: [],
-    }, 0, seeded('20261124', '353', '359', '367') as any);
+    }, 0, seeded('20261124', '353', '359', '367'));
 
     const hints = trace.messages.filter(message => message.type === OcgMessageType.PLAYER_HINT);
     assert.ok(activated, 'the Battle Ox ignition effect must register a real field player-hint effect');
@@ -5140,7 +5141,7 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
       opponentMonsters: ['Sangan', 'Witch of the Black Forest'].map(id),
       traps: [],
       extra: [],
-    }, 0, seeded('20261124', '89', '97', '101') as any);
+    }, 0, seeded('20261124', '89', '97', '101'));
 
     const missed = trace.messages.filter(message => message.type === OcgMessageType.MISSED_EFFECT);
     const missedNames = missed.map(message => nameForCode(Number(message.code))).sort();
@@ -5248,7 +5249,7 @@ test('AI_NAME and SHOW_HINT Core messages preserve their Lua text payloads', { t
       opponentMonsters: [],
       traps: [],
       extra: [],
-    }, 0, seeded('20261124', '109', '113', '127') as any);
+    }, 0, seeded('20261124', '109', '113', '127'));
 
     const aiIndex = trace.messages.findIndex(message => message.type === OcgMessageType.AI_NAME);
     const hintIndex = trace.messages.findIndex(message => message.type === OcgMessageType.SHOW_HINT);
@@ -5383,7 +5384,7 @@ test('a target that leaves MZONE and returns before resolution keeps its UID but
       traps: [book, compulsory],
       opponentTraps: [],
       extra: [],
-    }, 0, seeded('20261124', '521', '523', '541') as any);
+    }, 0, seeded('20261124', '521', '523', '541'));
 
     const finalBattleOx = duel.players[0].m.find(card => card?.def.name === 'Battle Ox');
     const chaining = trace.messages.filter(message => message.type === OcgMessageType.CHAINING);
@@ -5607,7 +5608,7 @@ test('a targeted monster that is banished face-down and returns before an earlie
       traps: [book, compulsory],
       opponentTraps: [],
       extra: [],
-    }, 0, seeded('20261124', '547', '557', '563') as any);
+    }, 0, seeded('20261124', '547', '557', '563'));
 
     const finalBattleOx = duel.players[0].m.find(card => card?.def.name === 'Battle Ox');
     const chaining = trace.messages.filter(message => message.type === OcgMessageType.CHAINING);
