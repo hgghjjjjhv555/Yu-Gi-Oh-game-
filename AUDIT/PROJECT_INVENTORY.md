@@ -1158,3 +1158,16 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - الملف ينشئ `OcgDuel` عبر `Object.create(OcgDuel.prototype)` ثم يحقن حالة داخلية اصطناعياً، ويستدعي private internals مثل `definition` و`card` و`sync` و`update`. كما يضع session/collections داخلية في الاختبار.
 - هذا يثير سؤالاً معمارياً منفصلاً عن إزالة casts: هل نحتاج test harness داخلياً typed يحافظ على عزل production API، أم أن بعض الاختبارات يجب أن تستخدم public behavior / OCGCore session حقيقية؟ لم يُجر أي تعديل بعد.
 - الخطوة التالية: جرد مواضع الوصول الداخلي وتصنيفها حسب method/field، ومقارنة كل منها بتعريفه وعقوده الفعلية في `src/ocgcore/duel.ts` وواجهات `ocgcore-wasm` قبل اختيار seam typed. يمنع الاستبدال الآلي بـ`unknown as X` أو توسيع واجهة الإنتاج دون مبرر.
+
+
+## 53. OCGCore projection test access audit — تصنيف أولي 2026-11-26
+
+- فُحصت النسخة الحالية من `tests/engine/ocgcoreProjection.test.ts` (46 test cases، 1,142 سطراً) مع تعريفات `OcgDuel` و`openDuel` و`UIEvent` و`Prompt` و`Action`.
+- من 264 سطراً تحتوي `(duel as any)`، وُجد 190 سطراً تستدعي private projection operations مباشرة، و74 سطراً تصل إلى حالة/حقول داخلية. هذه تصنيفات سطرية متداخلة وليست أعداداً لعيوب أو استدعاءات مستقلة.
+- تكرار الوصول حسب العضو: `card` 85، `definition` 73، `update` 57، `put` 22، `sync` 23، `session` 21، `emit` 12، `cardCodes` 12، `log` 9، `ids` 9، `negatedChainLinks` 4، `disabledChainLinks` 2؛ وبقية الأعضاء أقل.
+- كل الاختبارات الـ46 تركز على projection behavior: هوية البطاقة وUID، snapshots، relations، chain state، shuffles، SWAP، Deck-top، reload، privacy. لا ينبغي تحويلها إلى اختبارات mock على أنها تكامل OCGCore حقيقي؛ هذه اختبارات projection داخلية مستقلة عن بوابة OCGCore integration.
+- `OcgDuel` يملك constructor لا ينشئ OCGCore session بنفسه؛ ينشئ لاعبين وبطاقات أولية فقط. لذلك تجاوز constructor الحالي عبر `Object.create` ليس ضرورياً مبدئياً، ويمكن تقييم إنشاء instance طبيعي بمدخلات DeckList فارغة مع emit typed.
+- `session` عقده الفعلي هو `ReturnType<typeof openDuel>`: يتضمن `rows`, `describe`, `advance`, `respond`, `field`, `moveReason`, `cards`, `close`. يجب أن يطابق fixture هذا العقد كاملاً بدلاً من `any` أو object جزئي غير متحقق.
+- أنواع `UIEvent`, `Prompt`, `Action`, `OcgMessage`, `OcgResponse`, `Card`, `Player` متاحة من الوحدات الحالية؛ ينبغي استخدام discriminated unions بدلاً من callback parameters من نوع `any`.
+- خيار العمل الأقل مخاطرة قيد التقييم: typed test-access helper مركزي يعزل الوصول الانعكاسي إلى private members، مع runtime guards للوظائف والـMap/Set/WeakMap والـsession، وعقود typed صريحة للرسائل والأحداث. هذا لا يغيّر واجهة OcgDuel العامة ولا يوسّع production API. يجب التأكد أن كل guard يثبت الشكل قبل assertion؛ لا يُسمح بتحويل `unknown` إلى نوع بمجرد cast.
+- لم تُجرَ أي تغييرات على `tests/engine/ocgcoreProjection.test.ts` أو `src/ocgcore/duel.ts` في هذه المرحلة؛ هذه نتيجة قراءة وتصنيف فقط. يلزم تنفيذ محدود ثم CI كامل قبل قبول أي تنظيف.
