@@ -1,8 +1,8 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-**آخر تحديث:** 2026-11-25 — [CI #399 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45682069338) على `16a6ac30dfb6cce177141b7ef018a2eb30eba86c`. Regression جديد يثبت رسائل `DECK_TOP` من Convulsion of Nature الأصلي؛ التغيير اختبار فقط، لا تغيير إنتاجي.
+**آخر تحديث:** 2026-11-26 — [CI #414 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571) على Commit المصدر `699ea4e487770609a875567214e96cc69ec0b80f`. أُنجز P1-02b: إسقاط/عرض Deck-top المعلن مع إدارة count والـreversal والخصوصية؛ Browser/Phaser visual E2E لا يزال مفتوحاً.
 
-**أحدث تحقق كامل:** CI #399 — Unit 838/838، Self-check 60/60، Integration 110/110، Fuzz 100/100 و70,486/70,486 رد Prompt مقبول، CPU Benchmark 100/100؛ Build وManifest وMessage Matrix وArtifact نجحت. صفر ردود مرفوضة/غير مجابة أو UID/field mismatch. Chain: 70,586 مقارنة، 6,991 Core unresolved = 6,991 projected active، صفر mismatch؛ 35 raw-history differences متوقعة بسبب solved links المحتفظ بها حتى CHAIN_END. `DECK_TOP` Runtime reversed-deck مثبتة في سيناريو Convulsion؛ projection/display ما زال مفتوحاً.
+**أحدث تحقق كامل:** CI #414 — Unit 840/840، Self-check 60/60، Integration 112/112، Fuzz 100/100 و70,486/70,486 رد Prompt مقبول، CPU Benchmark 100/100؛ Build وManifest وMessage Matrix وArtifact نجحت. Fuzz: 70,586 snapshots، 6,991 Core unresolved = 6,991 projected active، صفر chain/UID/field mismatch؛ 35 raw-history differences مفهومة بسبب solved links المحتفظ بها حتى CHAIN_END. Artifact [15087542204](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571/artifacts/15087542204).
 
 **قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج فرع التدقيق لا تُنسب إلى `main`.
 ## 1. تم إصلاحه مصدريًا في المراحل 19–28
@@ -46,7 +46,7 @@
 | ID | المشكلة | المطلوب لإغلاقها |
 |---|---|---|
 | P1-01 | تغطية OCGCore/WASM الحقيقية لجميع Prompts والبطاقات — **مُعالج جزئيًا** | المرحلة 33 أضافت تحقق عقدي لـ21 عائلة Prompt في واجهة `choices.ts` واختبارات مصدرية؛ ما زال يلزم تشغيل WASM/Lua الحقيقي ومصفوفة المقبرة واليد والمجموعة وExtra/banished وmulti-select/cancel/retry/chain/order/place/disfield/effects |
-| P1-02 | إثبات صحة القواعد ومصدر الحقيقة — **جزئيًا** | المراحل 39–47 غطت TYPE_TOKEN وCounters وEquip/Target وUID والـshuffle/swap. Fuzz CI #399 يقارن LP وfield projection وUID وChain active-link count عبر 70,586 Snapshot بلا mismatch. Regression Runtime CI #399 يثبت `DECK_TOP` مع Convulsion الأصلية في Deck reversed، لكن Adapter/UI لا يعرضان هوية أعلى Deck بعد؛ تبقى تغطية كل حقول/توقيتات/انتقالات Core وDeck-top projection/display وBrowser E2E مفتوحة |
+| P1-02 | إثبات صحة القواعد ومصدر الحقيقة — **جزئيًا** | المراحل 39–47 غطت TYPE_TOKEN وCounters وEquip/Target وUID والـshuffle/swap. Fuzz CI #414 يقارن LP وfield projection وUID وChain active-link count عبر 70,586 Snapshot بلا mismatch. `DECK_TOP` contract وprojection/display نفذا واختبرا في المرحلة 70؛ ما يزال Browser/Phaser visual E2E وتغطية بقية حقول/توقيتات/انتقالات Core مفتوحة |
 | P1-03 | التحقق الوظيفي لمستويات CPU بعد ربطها | مباريات متكررة على Easy/Normal/Hard، إحصاء الردود المرفوضة، المقارنة بين القرارات القانونية، واختبار Kuriboh/Monster Quick Effects والسلاسل الإلزامية/الأهداف بعد Chain، والتأكد من عدم تجمد CPU |
 | P1-04 | بيئة بناء معتمدة | Node 24.x، `npm ci`، إنتاج حزمة OCGCore، `npm test`، `tsc`، وVite build نظيف |
 | P1-05 | سلامة Bundle قبل دخول OCGCore | **مُعالج مصدريًا في المرحلتين 35–36**: تحقق بنيوي وحقول CDB ذات عرض ثابت؛ 8/8 اختبارات fixture. يلزم تشغيله على `duel.json.gz` الفعلية قبل اعتماد التوافق مع بيانات Project Ignis |
@@ -66,7 +66,7 @@
 | P2-09 | TURN credentials/rate limiting | حد مستخدم/IP ومهلة upstream موجودان واختبارات وحدة ناجحة؛ يلزم Cloudflare Preview واختبار إساءة استخدام حي |
 | P2-10 | OAuth/Discord/D1/Relay/WebRTC/Spectator | المرحلة 30 تضيف توثيق Host المشاهد بتوقيع Nostr وتحدٍّ per-viewer، والمرحلة 31 تغلق الغرفة عند الانقطاع؛ يلزم تحقق حي من relays/WebRTC/TURN وlate/duplicate messages وحالات NAT/disconnect |
 | P2-11 | تطبيق Android مستقل | لا يوجد wrapper في المستودع؛ يحتاج تحديد Capacitor/WebView والصلاحيات وYDK/lifecycle |
-| P2-13 | إسقاط/عرض البطاقة العليا المعلنة عند `DECK_TOP` | **Core Runtime payload مثبت في CI #399** مع Convulsion الأصلية: رسالتان للاعبين تحملان code/position بعد `REVERSE_DECK`. Adapter ما زال no-op و`DuelScene` يعرض العدد فقط؛ يلزم state مستقلة للبطاقة العليا المعلنة وعرضها للطرفين عند إجازة Core، مع احترام `count` والإبطال والخصوصية. لم يُنفذ Browser/Phaser visual E2E بعد |
+| P2-13 | إسقاط/عرض البطاقة العليا المعلنة عند `DECK_TOP` | **Projection/Display منفذ ومختبر في CI #414 / المرحلة 70**: ربط `count` بالـplaceholder، عكس Deck، وإبطال الكشف بعد DRAW/MOVE/SHUFFLE، وإظهار المعلن فقط للطرفين والمشاهد. Browser/Phaser visual E2E ما زال غير متحقق منه؛ انظر `docs/AUDIT_PHASE70_AR.md` |
 
 ## 4. P3 — الأداء وجودة الواجهة والتغطية
 
@@ -484,3 +484,71 @@
 - CI #390 السابق كان فشل Driver فقط عند عد بطاقات MZONE بسبب null placeholders؛ بعد جعل filter null-safe نجح الاختبار في #391. لا تعديل في Core أو Adapter أو Parser أو قواعد البطاقات أو سياسة CPU.
 - **حد الاستنتاج:** يغلق هذا السيناريو المحدد ويثبت أن مجموعات Mandatory/Optional من الطرفين يمكن أن تجتمع ضمن `PointEvent` بالسكربتات الأصلية. لا يثبت جميع البطاقات أو جميع أنواع Trigger timing/conditions؛ تظل التغطية متزايدة حسب حالات أصلية قابلة للاختبار.
 - **التحديث بعد CI #399:** أصبح لدينا اختبار Runtime أصلي لـ`DECK_TOP` عبر Convulsion of Nature؛ Core يرسل code/position لكل Deck معكوس، بينما Adapter/UI ما زالا count-only. العمل التالي ليس إعادة تدقيق Writer، بل P1-02b: مراجعة دورة حياة `DECK_TOP` (count، DRAW، تغير أعلى Deck، وانتهاء الكشف) ثم إضافة projection/display عام مضبوط يحافظ على سرية بقية Deck. انظر `docs/AUDIT_PHASE69_AR.md` و`NEXT_STEPS.md`.
+
+## 33. Deck-top projection ودورة حياة الكشف — المرحلة 70 / CI #414
+
+أُغلقت فجوة P1-02b على مستوى Adapter/Projection ومسار العرض في Phaser. لم نعد نتجاهل `DECK_TOP`: أصبح الإعلان يربط هوية البطاقة بموضع placeholder الموجود في Deck، مع إبقاء البطاقات الأخرى مخفية، وتحديث/إبطال هذا الكشف حسب رسائل Core اللاحقة.
+
+لم يتغير OCGCore Core أو Wrapper أو Parser أو CDB أو Lua production scripts أو سياسة CPU. التغييرات البرمجية اقتصرت على:
+- `src/ocgcore/duel.ts`: الإسقاط وإدارة دورة حياة هوية Deck-top.
+- `src/scenes/DuelScene.ts`: إظهار وجه البطاقة التي أعلن Core كشفها فقط، بما في ذلك العرض للمشاهد.
+- `tests/engine/ocgcoreProjection.test.ts`: اختبارات Unit للإزاحة والإبطال وترتيب placeholder.
+- `tests/integration/deck-top-lifecycle.test.ts`: اختبارات Core Runtime لدورة الحياة.
+- `tests/integration/ocgcore-runtime-gaps.test.ts`: توسيع اختبار Convulsion الأصلي ليقارن الإسقاط بالرسائل.
+
+## 2. عقد الرسالة الذي بُني عليه التنفيذ
+
+من Core المثبّت `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef` وWrapper `ocgcore-wasm@0.1.6`:
+- `DECK_TOP` يحمل `player`, `count`, `code`, `position`.
+- `count` إزاحة من أعلى Deck، وليست عدد البطاقات في الرزمة. يحدد placeholder عند `deck.length - 1 - count` في ترتيب اللحظة التي تصل فيها الرسالة.
+- قد يرسل Core `DECK_TOP` قبل رسائل `MOVE` التي تزيل البطاقات الموجودة فوق البطاقة المعلنة؛ لذلك يحتفظ Adapter بالهوية على placeholder الصحيح أولاً، ثم تعكس رسائل الحركة ترتيب Deck الفعلي.
+- `REVERSE_DECK` علامة تبديل لترتيب القائمتين؛ لا تحمل Passcodes. يعكس الإسقاط مصفوفتي placeholders للاعبين ويحافظ على UIDs الموجودة.
+- `position=FACEDOWN_DEFENSE` لا يمنع عرض أعلى Deck إذا كان Core قد كشف هويته بسبب Deck reversal. أما `FACEUP_DEFENSE` فيشير إلى كشف البطاقة نفسها بصورة مستقلة عن reversal.
+
+## 3. التنفيذ وسرية المعلومات
+
+- عند `DECK_TOP`، يربط Adapter Passcode بالـplaceholder الموجود عند الإزاحة المحددة، ويحفظ علامات `deckTopPublic` وسبب الظهور ومعلومات الموضع. لا ينشئ Card UID جديداً، ولا يملأ بقية Deck من CDB أو من قائمة Deck الأصلية.
+- عند `REVERSE_DECK`، يعكس ترتيب placeholder لكل لاعب، ويمسح الكشف الناتج عن reversal السابق؛ ويحتفظ بكشف بطاقة فردية إذا كان موضعها الفيزيائي face-up بصورة مستقلة.
+- عند `DRAW` أو `MOVE`/ `REMOVE_CARDS` التي تخرج البطاقة من Deck، تُمحى هوية Deck-top عنها قبل إعادة إسقاطها في المنطقة الجديدة. عند `SHUFFLE_DECK` تُمحى كل هويات Deck-top القديمة لأن ترتيب البطاقات الفيزيائي لم يعد قابلاً للربط بالترتيب السابق؛ ولا تعود هوية أعلى Deck إلا برسالة Core جديدة.
+- في `DuelScene` لا يظهر الوجه إلا للـplaceholder المعلن، إذا كان face-up فعلياً أو أصبح هو أعلى Deck ضمن كشف reversal. جميع placeholders الأخرى تبقى بظهر البطاقة. الإعلان عام؛ لذلك يستطيع المشاهد رؤية الإعلان العام، ولا يستطيع رؤية هوية Deck غير المعلنة.
+- لا يوجد استعلام شامل لهويات Deck المخفية، ولا تعميم لهوية Passcode على بطاقة مادية دون رسالة Core.
+
+## 4. اختبارات الإثبات
+
+### Unit — Projection
+في `tests/engine/ocgcoreProjection.test.ts`:
+1. `count=1` يربط الهوية بالبطاقة الثانية من أعلى Deck لا بالبطاقة العليا الحالية.
+2. `count=0` مع position facedown يسجل كشفاً ناتجاً عن reversal؛ وعند `REVERSE_DECK` التالي يعكس ترتيب UIDs ويمسح هذا الكشف.
+3. يحتفظ بكشف البطاقة الفردية ذات position face-up خلال reversal.
+4. عند `DRAW` للبطاقات الواقعة فوق بطاقة معلنة ذات offset موجب، يتحرك placeholder المعلن إلى أعلى Deck وتبقى هويته عليه، بينما تفقد البطاقة المسحوبة علامة Deck-top.
+5. `SHUFFLE_DECK` و`MOVE` خارج Deck يبطلان هوية Deck-top القديمة.
+
+### Integration — Core Runtime
+في `tests/integration/deck-top-lifecycle.test.ts`:
+- حالة `count=3`: Core يعلن البطاقة الرابعة من أعلى Deck قبل رسائل إزالة الثلاث بطاقات؛ يطابق Passcode البطاقة المتوقعة من ترتيب Deck المثبت، ثم تصبح البطاقة المعلنة أعلى المجموعة بعد حركات Core.
+- تفعيل Convulsion of Nature الأصلي يفعّل reversal؛ fixture الاختبار يزيل البطاقة المستمرة نفسها من SZONE لإجبار Core على فحص reversal-off في دورة Adjustment التالية. يثبت الاختبار إبطال الكشف وعدم بقاء هوية قديمة.
+- حالة `ReverseInDeck()` منفردة: تكشف البطاقة العليا بوضع face-up دون `REVERSE_DECK`، ثم يسحبها Core ويخلط Deck. يطابق Passcode في `DRAW` البطاقة نفسها، ولا يعاد إعلان هوية البطاقة التي خرجت من Deck.
+- الاختبار الأصلي لConvulsion في `ocgcore-runtime-gaps.test.ts` يتأكد الآن أن placeholder الأعلى فقط يحمل Passcode المعلن وأن بقية placeholders تبقى مخفية مع ثبات Deck counts.
+
+**حد مهم:** سيناريو `ReverseInDeck()` استخدم Lua fixture للاختبار لاستدعاء API الحقيقية على Core المثبّت؛ لا ندعي أنه اختبار لسكربت بطاقة إنتاجي أصلي في حالة no-reversal. سيناريو Convulsion وحده يستخدم سكربت البطاقة الأصلي المثبّت.
+
+## 5. بوابات CI #414
+
+[CI #414](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45755903571) اكتمل بنجاح على Commit المصدر أعلاه:
+- Unit: **840/840**.
+- Self-check: **60/60**.
+- OCGCore Integration: **112/112**.
+- Fuzz: **100/100** مبارزة؛ **70,486/70,486** رد مقبول، صفر rejected/unanswered، صفر fuzz-guard surrender.
+- Snapshot/Fuzz: **70,586** field وchain snapshot checks؛ **7,111** UID MOVE identity checks؛ **2,856,506** projected-card checks؛ صفر UID mismatch، وصفر field-state mismatch، وصفر chain snapshot mismatch.
+- Chain active links: Core **6,991** مقابل Projection **6,991**؛ **35** raw-history count differences معروفة بسبب الاحتفاظ بـ`CHAIN_SOLVED` حتى `CHAIN_END` وليست active-link mismatch.
+- سُجلت **74** negative LP snapshots لأغراض التشخيص؛ بوابة المقارنة نجحت ولم تنتج mismatch.
+- CPU Benchmark: **100/100** مبارزة مكتملة، صفر تعادل. Hard **81 فوزاً/19 خسارة** ومتوسط قرار **0.3256 ms** وp95 **1.119 ms**؛ Normal **19 فوزاً/81 خسارة** ومتوسط قرار **0.2795 ms** وp95 **1.1173 ms**. هذه أرقام Benchmark داخلي وليست مقارنة خارجية أو دليلاً على عمق بحث أوسع.
+- Production Build وCard/Script/Image/Arabic Manifest وMessage Matrix وArtifact upload: **نجحت**. Manifest **3,208** بطاقة؛ Matrix **94** نوع رسالة و**17** `review_required` (تصنيف مراجعة، لا يعني 17 Bug). Artifact حجمه **283,595 bytes**.
+
+## 6. ما لم يُثبت
+
+- لم يُجر Browser/Phaser visual E2E أو فحص Screenshot يدوي يثبت هيئة البطاقة المكشوفة فوق مجموعة Deck على أحجام الشاشات المختلفة؛ نجاح Build/Integration لا يساوي فحصاً بصرياً حياً.
+- لم تُجر قياسات Android/WebView أو PSS/RSS/FPS.
+- لا يثبت الاختبار أن كل البطاقات face-up داخل Deck يمكن إسقاطها من رسالة واحدة؛ العقد الحالي يعرض فقط الهويات التي أعلنها Core صراحةً.
+- لا يغير هذا العمل Matrix أو عدد `review_required` ولا يغلق أي فئة رسائل أخرى.
+
