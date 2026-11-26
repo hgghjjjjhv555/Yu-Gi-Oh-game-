@@ -5,6 +5,18 @@
 **أحدث تحقق كامل:** CI #444 — كل الخطوات نجحت: Unit 841/841، Self-check 60/60، Integration 116/116، Fuzz 100/100 و70,486/70,486 رد Prompt، CPU 100/100، Build وChromium E2E وManifest وMatrix وArtifact upload. اختبار Wall of Revealing Light لـANNOUNCE_NUMBER نجح. [CI #444](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785).
 
 **قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج فرع التدقيق لا تُنسب إلى `main`.
+## المرحلة 76 — SELECT_SUM عبر The Puppet Magic of Dark Ruler الأصلية — CI #449
+
+- **الحالة: منفذ ومختبر لسيناريو Runtime محدد.** الاختبار يستخدم The Puppet Magic of Dark Ruler (40703393) وسكربتها الأصلية من حزمة OCGCore المثبتة؛ لا Lua fixture بديل.
+- تتبع الاختبار: تفعيل البطاقة، اختيار Summoned Skull (70781052) من المقبرة، ثم Core يرسل SELECT_SUM للمستوى 6 مع Battle Ox L4 وSkelengel L2 واثنين Giant Soldier of Stone L3. يثبت الاختبار أن 4+2 و3+3 صالحان، وأن 4+3 غير صالح، ويرسل استجابة Adapter بفهرسة Core.
+- Core يقبل الاستجابة دون RETRY، وتنتهي السلسلة. الأثر المرصود: Battle Ox وSkelengel يُنفيان؛ Summoned Skull يُستدعى من المقبرة؛ الوحشان Giant Soldier غير المختارين يبقيان؛ والبطاقة السحرية تصل إلى المقبرة.
+- [CI #449](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45808491904) اكتمل success على [Commit e053947268f4fd0d17645b9262de64fbc5efb4bf](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/e053947268f4fd0d17645b9262de64fbc5efb4bf). نجحت خطوات Unit، Self-check، OCGCore/duel integration، seeded prompt-response fuzz، CPU benchmark، production build، Chromium browser regression، card/script/image/Arabic manifest، message/prompt matrix ورفع artifact. سجل الـjob يعرض نجاح اختبار SELECT_SUM نفسه.
+- إصلاح الاختبار في هذا الـcommit كان test harness فقط: تجاهل خانات Core الفارغة (null) عند بناء قوائم MZONE/GRAVE/REMOVED من snapshot. لم يتغير Core أو Adapter. CI #448 مرّ فيه اختبار SELECT_SUM ثم فشل assertion لاحق بسبب افتراض أن الخانات خالية من null؛ لا يُنسب ذلك إلى خلل قواعد.
+- Artifact CI #449: [15110219845](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45808491904/artifacts/15110219845)، الحجم 855,208 bytes.
+- **حدود الإثبات:** يغطي هذا سيناريو واحداً من SELECT_SUM عبر البطاقة الأصلية، ومجموعة بعينها من المستويات. لا يثبت كل استخدامات SELECT_SUM أو كل قواعد المجموع/المواد. P1-01/P1-02 الأوسع يظلان جزئيين.
+- لا تغيير إنتاجي أو Core/Adapter أو CPU policy. PR #2 ما زال Draft ومفتوحاً وغير مدمج؛ أساس PR هو main عند dea523b07dc69c222358606f8c5887d98094d956.
+- التفاصيل: docs/AUDIT_PHASE76_AR.md.
+
 ## تحديث المرحلة 75 — ANNOUNCE_NUMBER / CI #444
 
 
