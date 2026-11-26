@@ -1135,3 +1135,26 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - إعادة عدّ `any` في الملفات المتغيرة على HEAD الحالي، وعدم الاعتماد على الأعداد التاريخية.
 - البدء بـ`tests/engine/ocgcoreProjection.test.ts` بعد قراءة الملف وعقود الأنواع الفعلية، ثم `tests/integration/deck-top-lifecycle.test.ts`.
 - أي استبدال لـ`any` يجب أن يستخدم نوعاً صحيحاً أو type guard أو typed harness seam؛ لا تستبدله بـ`unknown as X` دون تحقق.
+
+
+## 52. CI #492 وDeck-top lifecycle typed cleanup — تحقق مباشر 2026-11-26
+
+### CI #492 — نجاح كامل
+- Run ID `45886982291`؛ الرابط: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45886982291
+- commit المختبر: `c685cc6317980e4cec154f999c015983f6c9eeea`، وهو HEAD المباشر للفرع عند إعادة الفحص.
+- Job ID `140140123372`؛ الحالة `completed / success`.
+- اكتملت جميع الخطوات الـ16 بنجاح: setup، checkout، Node 24، locked dependencies، pinned OCGCore data، Unit، Self-check، OCGCore/duel integration، seeded prompt-response fuzz، CPU benchmark، production build، Playwright/Chromium، Phaser Deck-top browser regression، card/script/image/Arabic manifest، OCGCore message/prompt matrix، artifact upload.
+- هذا يثبت اجتياز بوابات CI المحددة على commit أعلاه، ولا يثبت Android أو WebRTC/TURN أو Discord OAuth أو Cloudflare Preview/Production أو النشر الخارجي.
+
+### Deck-top lifecycle test typing
+- الملف `tests/integration/deck-top-lifecycle.test.ts` على HEAD `c685cc6...`، blob SHA `949b9f55621cd3b44fbefb9e99bb2580434879f4`، 271 سطراً.
+- فحص نصي مباشر: لا توجد أي مطابقة لكلمة `any` أو `as any` في الملف.
+- التغيير يستخدم أنواع OCGCore الفعلية و`DuelNetwork` و`OcgDuel` و`Prompt` و`Action`، مع تحقق runtime عند اعتراض `update`.
+- CI #492 نجح على نفس commit؛ لا تغيير مثبت في سلوك المبارزة أو assertions.
+
+### بداية تدقيق OCGCore projection typing
+- `tests/engine/ocgcoreProjection.test.ts` ما زال على blob SHA `90efec1c0609b5cad7773054c811a611c14863f0`، 1,142 سطراً.
+- عدّ موحد مباشر على الملف: 356 مطابقة لـ`as any`؛ هذا عدد استعمالات نصية وليس عدد عيوب مستقلة.
+- الملف ينشئ `OcgDuel` عبر `Object.create(OcgDuel.prototype)` ثم يحقن حالة داخلية اصطناعياً، ويستدعي private internals مثل `definition` و`card` و`sync` و`update`. كما يضع session/collections داخلية في الاختبار.
+- هذا يثير سؤالاً معمارياً منفصلاً عن إزالة casts: هل نحتاج test harness داخلياً typed يحافظ على عزل production API، أم أن بعض الاختبارات يجب أن تستخدم public behavior / OCGCore session حقيقية؟ لم يُجر أي تعديل بعد.
+- الخطوة التالية: جرد مواضع الوصول الداخلي وتصنيفها حسب method/field، ومقارنة كل منها بتعريفه وعقوده الفعلية في `src/ocgcore/duel.ts` وواجهات `ocgcore-wasm` قبل اختيار seam typed. يمنع الاستبدال الآلي بـ`unknown as X` أو توسيع واجهة الإنتاج دون مبرر.
