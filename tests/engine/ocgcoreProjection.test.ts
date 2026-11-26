@@ -39,6 +39,16 @@ function adapter(rows: DatabaseRow[] = [tokenRow]) {
   return duel;
 }
 
+test('projection session fixture rejects malformed field and card-query snapshots', () => {
+  const duel = adapter();
+  const session = projectionSession(duel);
+  session.field = () => ({ players: [{ deck_size: -1 }, { deck_size: 0 }] });
+  assert.throws(() => session.field(), /two valid player deck sizes/);
+
+  Reflect.set(session, 'cards', () => 'not a card-row array');
+  assert.throws(() => session.cards(0, OcgLocation.MZONE), /must return an array/);
+});
+
 test('OCG database token type is preserved in both CardDef and Card projection', () => {
   const duel = adapter();
   const def = projectionDefinition(duel, 1920);
