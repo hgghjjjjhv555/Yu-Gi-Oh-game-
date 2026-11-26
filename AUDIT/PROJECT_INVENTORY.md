@@ -1095,3 +1095,43 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - هذا التشغيل يؤكد أن commit التوثيق `cb911...` لم يكسر بوابات CI. لم أستنتج أرقام counts جديدة من أسماء الخطوات؛ تبقى الأرقام التفصيلية أعلاه من CI #484 على commit الأب.
 - لا يثبت هذا التشغيل Android أو WebRTC/TURN أو Discord OAuth أو Cloudflare Preview/Production أو أي نشر خارجي.
 - PR #2 ما زال Open/Draft/Not merged؛ لا تغيير في `main` ولا نشر Production.
+
+
+## 51. CI #486–#490 وCard Manifest type-safety — تحقق مباشر 2026-11-26
+
+### CI #486
+- Run ID `45883811266`؛ نجاح كامل حسب سجل التدقيق؛ commit المختبر `ff07312bc489280b02fd234563b2a07d469bc46d`.
+- شمل بوابات Unit وSelf-check وOCGCore/Integration وFuzz وCPU وProduction Build وBrowser E2E وManifest وMessage Matrix وArtifact.
+- لا يُنسب نجاحه إلى commits لاحقة.
+
+### CI #487 — seeded integration typing
+- Run ID `45884954305`؛ نجاح كامل؛ commit `5de90d982844741b348aee33882d5559c4c5eeb8`.
+- تغيير الاختبار: جعل `seeded()` يعيد `DuelNetwork` صراحةً، وربط `exchange` بالعقد الفعلي، وإزالة 20 `as any` من seeded integration tests.
+- لا تغيير في seeds أو سيناريوهات المبارزة أو سلوك exchange.
+- اجتياز CI الكامل دليل أن التغيير لم يكسر بوابات التشغيل المذكورة.
+
+### تغييرات Card Manifest التي دخلت CI #490
+- `197d34fb4e786307ac3c9e7b449b04828b63df2e`: Type Guards في `scripts/cardManifestHelpers.ts` للتحقق من Duel bundle وArabic map وEvidence وFuzz counts.
+- `f0b8477fb51b09350af56dc8b47520c56b9335f6`: `readJson()` يعيد `unknown | undefined` ويفصل ENOENT عن أخطاء القراءة/JSON؛ تحقق schema للـbundle وArabic cards وEvidence.
+- `05978fdd66bdaa32eaf0e576eb549bf522e840d1`: اختبارات guards وschema.
+- `376c9158c0961e5ba05fb1d3a7209babfa563e3c`: رفض malformed fuzz counts بدلاً من تصفيتها بصمت، مع جعل صفوف callback من نوع `unknown`.
+- `659d2b05b533ff744c3f96dd883606fa8c0cf027`: اختبارات رفض negative counts وinvalid observed_card_counts؛ وهو HEAD الذي اختبره CI #490.
+- Arabic JSON الفعلي الذي فُحص يستخدم `cards` map بقيم tuple من نصين، ومتوافق مع guard الحالي.
+
+### CI #488 و#489
+- #488 Run ID `45886016288` و#489 Run ID `45886019048` أُلغيا أثناء تحديثات الفرع/تزامن commits.
+- التصنيف: **cancelled**، وليس فشل اختبارات. لا تستخدمهما كدليل نجاح أو فشل.
+
+### CI #490 — تحقق مباشر من الوظائف والخطوات
+- Run ID `45886062086`؛ الرابط: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45886062086
+- HEAD المختبر: `659d2b05b533ff744c3f96dd883606fa8c0cf027`، وهو مطابق لـHEAD الفرع عند إعادة الفحص.
+- Job ID `140137051122`، الاسم `Node 24 · OCGCore · CPU · build · manifest`؛ الحالة `completed / success`.
+- جميع الخطوات الـ16 اكتملت بنجاح: setup، checkout، Node 24، locked dependencies، pinned OCGCore data، Unit، Self-check، OCGCore/duel integration، seeded prompt-response fuzz، CPU benchmark، production build، Playwright/Chromium setup، Phaser Deck-top browser regression، card/script/image/Arabic manifest، OCGCore message/prompt matrix، artifact upload.
+- هذا يثبت اجتياز بوابات CI على هذا commit. لا يثبت Android فعلياً، أو شبكات P2P/TURN، أو relays end-to-end، أو Discord OAuth، أو Cloudflare Preview/Production، أو النشر.
+- HEAD المباشر عند تحديث هذا القسم: `659d2b05b533ff744c3f96dd883606fa8c0cf027`.
+- Blob SHA للملف قبل هذا التحديث: `8892155a1808b259ccf1718a7f39145a5cdf619f`.
+
+### الخطوة الهندسية التالية
+- إعادة عدّ `any` في الملفات المتغيرة على HEAD الحالي، وعدم الاعتماد على الأعداد التاريخية.
+- البدء بـ`tests/engine/ocgcoreProjection.test.ts` بعد قراءة الملف وعقود الأنواع الفعلية، ثم `tests/integration/deck-top-lifecycle.test.ts`.
+- أي استبدال لـ`any` يجب أن يستخدم نوعاً صحيحاً أو type guard أو typed harness seam؛ لا تستبدله بـ`unknown as X` دون تحقق.
