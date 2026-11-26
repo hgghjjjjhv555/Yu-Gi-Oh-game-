@@ -645,3 +645,29 @@
 ### ز. الحكم الأولي بعد هذه العينة
 
 هذه المراجعة وجدت تحسينات إنتاجية حقيقية في adapter/visibility/CPU، لكنها وجدت أيضاً مخالفات نوعية قابلة للإصلاح في scripts/tests، وحدوداً مهمة في قياس CPU وBrowser E2E وManifest. لم يُفتح Bug قواعد أو OCGCore مؤكد جديد من هذه القراءة وحدها. لا يُقبل PR بوصفه "مكتمل" قبل إغلاق مخالفات الأنواع وإكمال اختبارات lifecycle المذكورة أو توثيق قبولها كمخاطر متبقية.
+
+
+## 32. نتيجة CI #475 — إغلاق التشغيل الذي كان جارياً
+
+عند فحصه أولاً كان #475 قيد التشغيل؛ أُعيد التحقق بعد اكتماله:
+
+- Run #475، ID `45870102383`, Head SHA `aead3a84fd5790b8bf09af73790093b447cdcba7`.
+- بدأ 2026-11-26 17:43:18 UTC، واكتمل 17:46:09 UTC.
+- الحالة النهائية: completed / success.
+- Job `140082991242`: جميع الخطوات الأساسية 1–16 نجحت.
+- Unit 841/841؛ Self-check 60 مباراة (34 P0، 26 P1، 0 تعادل)؛ Integration 118/118.
+- Fuzz 100/100؛ 70,486 accepted responses؛ 70,586 field snapshots؛ 6,991 Core chain links؛ 7,111 UID checks؛ 2,856,506 projected-card checks؛ صفر chain/UID/field-state mismatch gates.
+- CPU benchmark 100/100؛ Hard 81% وNormal 19% في benchmark الداخلي نفسه.
+- Production build نجح؛ Browser regression passed و`pageErrors=[]`.
+- Manifest أظهر 3,208 records، 3,183 exact CDB matches، 2,683 Lua scripts، 3 local image matches.
+- Artifact `card-coverage-manifest`: ID `15141937938`, size 855,171 bytes، SHA-256 `e54ba1619506972452f3c8afa7ec20eee08c75e5b91a51b6cbf8fc804772aaa7`, expiry 2026-12-10 17:46:06 UTC.
+
+**تفسير:** #475 يعيد تشغيل البوابات الكاملة على commit توثيقي أحدث `aead3a84...`; لا يضيف إصلاحاً إنتاجياً جديداً. لكنه يثبت أن تحديثات الجرد حتى ذلك commit لم تكسر بناء/اختبارات الفرع في CI.
+
+## 33. وضع أحدث فرع التدقيق بعد CI #475
+
+- مقارنة `main...audit/engine-quality-roadmap-20261123` بعد تحديثات الجرد: 507 commits ahead، و2 behind؛ 73 ملفاً في نتيجة compare، 19,062 إضافة و120 حذفاً. الزيادة من 504 إلى 507 هي commits الجرد الأخيرة وليست ثلاث مراحل إصلاح.
+- PR #2: state=open، draft=true، merged=false وقت التحقق.
+- main HEAD ما زال `dea523b07dc69c222358606f8c5887d98094d956` في المقارنات التي أُجريت؛ لا دمج إلى main.
+- أحدث تشغيل مرصود في Actions بعد تحديث هذا القسم هو #475، ناجح.
+- لا تزال مراجعة جميع 73 patch وربط كل commit هندسي بمرحلة/CI غير مكتملة؛ تمت مراجعة عينة أوسع من source/scripts/tests، مع تسجيل المخاطر النوعية أعلاه.
