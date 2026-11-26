@@ -905,3 +905,73 @@ Fuzz سجل 9 جلسات Chain لم يصلها `CHAIN_END` قبل انتهاء �
 - لا نزيلها عشوائياً: نحتاج تعريف interfaces/type guards لملفات JSON، أنواع الرسائل/الـresponses، test harness APIs محددة، وواجهة test-only typed بدلاً من كشف internals غير مضبوط.
 - لم يتم تعديل أي كود في هذه المرحلة. إزالة هذه الأنواع يجب أن تكون إصلاحاً منفصلاً مع الحفاظ على assertions وإعادة تشغيل Unit/Check/Integration/Fuzz/Build.
 - المراجعة الحالية لا تثبت أن كل `any` التاريخية في المستودع قد أزيلت؛ إنها تسجل الإضافات في diff فقط.
+
+
+## 43. CI #482 — إعادة تحقق بعد Commit الجرد
+
+- Run #482: [45873753790](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45873753790)
+- Head SHA: `91c84badc121bffb096f49cebb3025ca68163898`؛ Job `140095496801`.
+- الحالة: `completed / success`.
+- Unit **841/841**؛ Integration **118/118**؛ Fuzz **100/100**؛ Browser E2E **12/12**؛ Build وself-check نجحا.
+- Browser: `pageErrors=[]`.
+- Fuzz: 70,586 field snapshots؛ 70,586 chain snapshot checks؛ 6,991 Core chain links؛ 7,111 UID checks؛ 2,856,506 projected-card checks؛ صفر chain snapshot mismatch؛ صفر UID mismatch؛ صفر field mismatch؛ 70,486 prompts ورداً مقبولاً؛ صفر rejected/unanswered.
+- بقيت telemetry الخاصة بجلسات Chain نفسها كما في #481: 2,276 بدأت، 2,267 انتهت بـCHAIN_END، و9 وصلت إلى WIN دون CHAIN_END.
+- Artifact #482: ID `15144945499`؛ 855,201 bytes؛ ZIP SHA256 `8cf8d487b83870d2c1e28f84f6fe24054fb192b4064556ca757de0b605acf74f`. تم تنزيله وفحص الملفات الثمانية داخله، ومنها `ocg-message-matrix.json` و`ocgcore-fuzz.json`.
+- PR #2 ما زال Open/Draft/Not merged، وHead SHA هو `91c84badc121bffb096f49cebb3025ca68163898`.
+
+## 44. مراجعة نتائج OCGCore message matrix وChain telemetry من Artifact #482
+
+### 44.1 تفسير الـ17 message types
+
+الـmatrix ناتج static source-reference scan، وليس قائمة 17 bug. من JSON الفعلي:
+- إجمالي 94 message types.
+- 21 prompt cases؛ 54 duel update cases؛ 12 answer branches؛ 2 session-result handlers؛ 2 other runtime references؛ 66 message types لها test reference.
+- 17 تحمل `review_required=true` لأنها لا تملك runtime reference مطابقاً لأنماط regex المحددة في script.
+
+الأسماء والقيم كما وردت في artifact:
+| Message | Value | Test reference | شوهدت في Fuzz #482 |
+|---|---:|---:|---:|
+| AI_NAME | 163 | نعم | لا |
+| CARD_SELECTED | 80 | نعم | نعم (28) |
+| CHAINED | 71 | نعم | نعم (2,318) |
+| CREATE_RELATION | 122 | لا | لا |
+| CUSTOM_MSG | 180 | لا | لا |
+| DAMAGE_STEP_START | 113 | لا | نعم (884) |
+| HAND_RES | 133 | نعم | لا |
+| MATCH_KILL | 170 | نعم | لا |
+| PLAYER_HINT | 165 | نعم | نعم (41) |
+| RANDOM_SELECTED | 81 | نعم | نعم (15) |
+| REFRESH_DECK | 34 | لا | لا |
+| RELEASE_RELATION | 123 | لا | لا |
+| REQUEST_DECK | 8 | لا | لا |
+| SHOW_HINT | 164 | نعم | لا |
+| START | 4 | لا | لا |
+| TAG_SWAP | 161 | لا | لا |
+| WAITING | 3 | لا | لا |
+
+**تفسير أولي، لا تصنيف نهائي:**
+- `CHAINED` موجود في raw fuzz stream لكنه لا يملك case في `OcgDuel.update`. قد يكون marker بروتوكولياً لا يحتاج إسقاطاً بصرياً؛ يجب توثيق ذلك بالرجوع إلى عقد ocgcore-wasm/Core، لا إضافة handler بلا معنى.
+- `CARD_SELECTED` و`PLAYER_HINT` و`RANDOM_SELECTED` تظهر في fuzz، ولا يوجد لها explicit runtime reference بحسب static scan. يلزم تحديد هل هي markers/metadata أو تتطلب UI feedback/حالة.
+- `DAMAGE_STEP_START` يظهر 884 مرة، ولا يوجد له handler صريح في adapter. يوجد `DAMAGE_STEP_END` handler لمسح activeAttack. يجب فحص هل بداية Damage Step تحتاج event/state في UI أم أن رسائل ATTACK/BATTLE/DAMAGE الحالية كافية.
+- `CREATE_RELATION` و`RELEASE_RELATION` تستحقان مراجعة خاصة بسبب صلتهما المحتملة بعلاقات البطاقات؛ لا نستنتج نقصاً لأن adapter لديه مسارات منفصلة لـ`CARD_TARGET`, `BECOME_TARGET`, `EQUIP`، لكن يجب مطابقة دلالات Core لكل رسالة.
+- `CUSTOM_MSG`, `AI_NAME`, `HAND_RES`, `MATCH_KILL`, `REFRESH_DECK`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING` لم تظهر في عينة 100 مبارزة هذه؛ عدم ظهورها لا يثبت أنها غير قابلة للوصول في أوضاع أخرى.
+- `WAITING` في هذه المصفوفة هو اسم Message enum، بينما كود session يعالج أيضاً `OcgProcessResult.WAITING` كحالة process status؛ لا تخلط بينهما.
+- قصور منهجية script: يعتمد على regex/substring لالتقاط أنماط محددة من المراجع. `review_required` تعني "لم يجد scanner مرجعاً مطابقاً"، لا "لم يعالجها المحرك" ولا "يوجد bug". يجب تطوير التصنيف ليشمل explicit ignore مع rationale وobserved runtime counts وcontract source.
+
+### 44.2 Chain sessions التسع — قراءة raw trace
+
+المقاييس من `ocgcore-fuzz.json`:
+- 2,276 جلسة بدأت عند `CHAINING` حيث `chain_size === 1`.
+- 2,267 `CHAIN_END`؛ الفرق 9.
+- كل التسع مبارزات انتهت طبيعياً بـWIN؛ `chain_sessions_without_end_after_other_termination=0`.
+- في 8 حالات من التسع، يظهر ذيل الرسائل المعتاد: `CHAINING → CHAINED → CHAIN_SOLVING → CHAIN_SOLVED → WIN` دون `CHAIN_END`.
+- الحالة seed `2026112300081` مختلفة: `CHAINING → PAY_LPCOST → WIN → CHAINED`. هذا يثبت أن Core أخرج CHAINED بعد WIN في هذه الرسالة النهائية، وأن adapter يعالج الرسائل بالترتيب قبل إنهاء run. `CHAINED` لا يغير حالته الحالية في adapter.
+- النتيجة: لا يوجد حالياً دليل على chain snapshot mismatch أو تأثير خاطئ على نتيجة المبارزة. لا ينبغي فرض `CHAIN_END` اصطناعياً ولا تغيير ترتيب رسائل Core. يبقى تحسين lifecycle cleanup للـadapter بعد terminal WIN خياراً يحتاج اختبار UI/scene lifecycle منفصلاً؛ لا يصنف كخلل مؤكد الآن.
+- اختبار متابعة مقترح: إعادة تشغيل seed `2026112300081` بشكل منفرد مع تسجيل الرسائل الخام كاملة وchain map/solving/targets قبل وبعد كل رسالة، ثم التأكد من أن end overlay/rematch/scene shutdown لا تعرض حالة chain قديمة. كرر كذلك seed 54 و6 لأنهما ينتهيان بـWIN بعد CHAIN_SOLVED دون CHAIN_END.
+
+### 44.3 Fuzz scope
+
+- 100 مباراة؛ كل النهايات كانت `Duel complete`.
+- 653 passcodes observed؛ لا تعني 653 بطاقة جرى اختبار جميع تأثيراتها.
+- لا يوجد في هذه البيانات ما يثبت Android أو WebRTC أو OAuth أو Cloudflare Production.
+- لا تغييرات كود نتيجة هذه المراجعة؛ المطلوب أولاً تثبيت دلالات الرسائل غير المصنفة ومراجعة trace الموجه.
