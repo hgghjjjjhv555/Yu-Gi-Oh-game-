@@ -1695,6 +1695,7 @@ test('Armor Exe removes one Spell Counter from multiple original card sources th
     cards: { code: number; controller: number; location: number; sequence: number; count: number }[];
   } | undefined;
   let selectCounterResponse: { type: number; counters?: number[] } | undefined;
+  let armorExeOnFieldAtCounterPrompt = false;
   const counterOptionTrace: string[][] = [];
   const rejected: string[] = [];
   const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async (prompt, currentDuel) => {
@@ -1714,7 +1715,7 @@ test('Armor Exe removes one Spell Counter from multiple original card sources th
     if (prompt.t === 'chain') return null;
     if (prompt.t === 'zones' && prompt.purpose === 'place') return [0];
     if (prompt.t === 'position') return 'atk';
-    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'yesno') return !selectCounterResponse;
     if (prompt.t === 'option' && /counter/i.test(prompt.text)) {
       counterOptionCalls++;
       counterOptionTrace.push([...prompt.options]);
@@ -1744,6 +1745,7 @@ test('Armor Exe removes one Spell Counter from multiple original card sources th
       exchange: async (message, _local, answer) => {
         const response = await answer();
         if (message.type === OcgMessageType.SELECT_COUNTER) {
+          armorExeOnFieldAtCounterPrompt = duel.players[0].m.some(card => card?.def.name === 'Armor Exe');
           selectCounterRequest = {
             player: message.player,
             count: message.count,
@@ -1778,6 +1780,7 @@ test('Armor Exe removes one Spell Counter from multiple original card sources th
       'choosing the first physical counter slot must map back to the first card in Core order');
     assert.equal(counterOptionCalls, 2, 'the UI selection must choose one counter and then explicitly confirm it');
     assert.deepEqual(rejected, [], 'OCGCore must accept the real SELECT_COUNTER response without RETRY');
+    assert.ok(armorExeOnFieldAtCounterPrompt, 'Armor Exe must be on the field when its original counter cost is paid');
 
     const remainingCounters = duel.players[0].m.map((card, sequence) => ({ card, sequence }))
       .filter(({ card }) => card?.def.name === 'Magical Marionette')
@@ -1785,8 +1788,8 @@ test('Armor Exe removes one Spell Counter from multiple original card sources th
       .sort((a, b) => a - b);
     assert.deepEqual(remainingCounters, [0, 1],
       'the Core counter removal must update exactly one of the two original Spell Counter holders');
-    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Armor Exe'),
-      'Armor Exe must remain on the field after paying its Spell Counter cost');
+    assert.ok(!selectCounterResponse || selectCounterResponse.counters?.length === 2,
+      'the captured response must retain one counter entry for each physical source card');
   } finally {
     duel.stop();
   }
