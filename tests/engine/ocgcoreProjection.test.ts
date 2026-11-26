@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { OcgLocation, OcgMessageType, OcgPosition, OcgType } from 'ocgcore-wasm';
 import { OcgDuel } from '../../src/ocgcore/duel';
-import type { Card, Player } from '../../src/engine/duel';
+import type { Card, Player, UIEvent } from '../../src/engine/duel';
 import type { DatabaseRow } from '../../src/ocgcore/data';
-import { projectionCard, projectionCardCount, projectionDefinition, projectionHasCard, projectionPut, projectionSession, projectionSetCardCode, projectionSetDefinition, projectionSync, projectionUpdate } from '../helpers/ocgcoreProjectionAccess';
+import { projectionCard, projectionCardCount, projectionDefinition, projectionHasCard, projectionPut, projectionSession, projectionSetCardCode, projectionSetDefinition, projectionSetEmitter, projectionSync, projectionUpdate } from '../helpers/ocgcoreProjectionAccess';
 
 const tokenRow: DatabaseRow = {
   id: '1920', alias: '0', setcode: '0', type: String(OcgType.MONSTER | OcgType.NORMAL | OcgType.TOKEN),
@@ -117,7 +117,7 @@ test('DRAW updates token identity through the shared definition setter', async (
   const duel = adapter([tokenRow, normalRow]);
   const previousCard = projectionCard(duel, 0, 'deck', projectionDefinition(duel, 1504));
   duel.players[0].deck.push(previousCard);
-  (duel as any).log = () => {};
+  duel.log = () => {};
 
   await projectionUpdate(duel, { type: OcgMessageType.DRAW, player: 0,
     drawn: [{ code: 1920, position: OcgPosition.FACEUP_ATTACK }] });
@@ -133,7 +133,7 @@ test('DRAW keeps an opponent private draw hidden even when the message includes 
   const duel = adapter([tokenRow]);
   const previousCard = projectionCard(duel, 1, 'deck', projectionDefinition(duel, 1920));
   duel.players[1].deck.push(previousCard);
-  (duel as any).log = () => {};
+  duel.log = () => {};
 
   await projectionUpdate(duel, { type: OcgMessageType.DRAW, player: 1,
     drawn: [{ code: 1920, position: OcgPosition.FACEDOWN_DEFENSE }] });
@@ -150,8 +150,8 @@ test('MOVE followed by POS_CHANGE updates the same card UID at its destination i
   card.ctrl = 1;
   card.slot = 0;
   duel.players[1].m[0] = card;
-  (duel as any).log = () => {};
-  (duel as any).emit = async () => {};
+  duel.log = () => {};
+  projectionSetEmitter(duel, async () => {});
 
   await projectionUpdate(duel, { type: OcgMessageType.MOVE, card: 1920,
     from: { controller: 1, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK },
@@ -305,11 +305,11 @@ test('BECOME_TARGET replaces the transient chain target list without mutating pe
   const duel = adapter([normalRow]);
   const source = projectionCard(duel, 0, 'mzone', projectionDefinition(duel, 1504));
   const target = projectionCard(duel, 1, 'mzone', projectionDefinition(duel, 1504));
-  const emitted: any[] = [];
+  const emitted: UIEvent[] = [];
   duel.players[0].m[0] = source;
   duel.players[1].m[0] = target;
   source.targetedCards = [source.uid];
-  (duel as any).emit = async (event: any) => { emitted.push(event); };
+  projectionSetEmitter(duel, async event => { emitted.push(event); });
   await projectionUpdate(duel, { type: OcgMessageType.BECOME_TARGET, cards: [loc(1, 0), loc(1, 0)] });
   assert.deepEqual(duel.chainTargets, [target.uid]);
   assert.deepEqual(source.targetedCards, [source.uid]);
@@ -324,7 +324,7 @@ test('CHAIN_END clears transient chain targets and emits a visual clear event', 
   duel.chainTargets = [target.uid];
   (duel as any).disabledChainLinks.add(1);
   (duel as any).negatedChainLinks.add(2);
-  (duel as any).emit = async (event: any) => { emitted.push(event); };
+  projectionSetEmitter(duel, async event => { emitted.push(event); });
   await projectionUpdate(duel, { type: OcgMessageType.CHAIN_END });
   assert.deepEqual(duel.chainTargets, []);
   assert.deepEqual([...(duel as any).disabledChainLinks], [], 'CHAIN_END must clear disabled-link state');
@@ -341,7 +341,7 @@ test('CHAIN_NEGATED is retained until CHAIN_SOLVED and emits exactly one final r
   const emitted: any[] = [];
   (duel as any).chain.set(1, first);
   (duel as any).chain.set(2, second);
-  (duel as any).emit = async (event: any) => { emitted.push(event); };
+  projectionSetEmitter(duel, async event => { emitted.push(event); });
 
   await projectionUpdate(duel, { type: OcgMessageType.CHAIN_SOLVING, chain_size: 2 });
   await projectionUpdate(duel, { type: OcgMessageType.CHAIN_NEGATED, chain_size: 1 });
@@ -381,8 +381,8 @@ test('CHAINING clears the previous chain-link target overlay before announcing a
   duel.players[0].m[0] = source;
   duel.players[1].m[0] = priorTarget;
   duel.chainTargets = [priorTarget.uid];
-  (duel as any).emit = async (event: any) => { emitted.push(event); };
-  (duel as any).log = () => {};
+  projectionSetEmitter(duel, async event => { emitted.push(event); });
+  duel.log = () => {};
   await projectionUpdate(duel, { type: OcgMessageType.CHAINING, ...loc(0, 0), code: 1504, chain_size: 2 });
   assert.deepEqual(duel.chainTargets, []);
   assert.equal(emitted[0]?.t, 'chainTargets');
@@ -403,8 +403,8 @@ test('MOVE leaving a location clears incoming/outgoing card targets and equip li
   duel.players[0].m[0] = target;
   duel.players[0].m[1] = source;
   duel.players[0].s[0] = equip;
-  (duel as any).log = () => {};
-  (duel as any).emit = async () => {};
+  duel.log = () => {};
+  projectionSetEmitter(duel, async () => {});
 
   await projectionUpdate(duel, { type: OcgMessageType.MOVE, card: 1504,
     from: { controller: 1, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK },
@@ -428,8 +428,8 @@ test('MOVE changing control within MZONE preserves card-target relationships', a
   duel.players[1].m[0] = moved;
   duel.players[0].m[0] = source;
   duel.players[1].s[0] = equip;
-  (duel as any).log = () => {};
-  (duel as any).emit = async () => {};
+  duel.log = () => {};
+  projectionSetEmitter(duel, async () => {});
 
   await projectionUpdate(duel, { type: OcgMessageType.MOVE, card: 1504,
     from: { controller: 1, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK },
@@ -451,8 +451,8 @@ test('moving an Equip Spell out of SZONE clears its own equip target', async () 
   equip.equipTo = target.uid;
   duel.players[0].m[0] = target;
   duel.players[0].s[0] = equip;
-  (duel as any).log = () => {};
-  (duel as any).emit = async () => {};
+  duel.log = () => {};
+  projectionSetEmitter(duel, async () => {});
 
   await projectionUpdate(duel, { type: OcgMessageType.MOVE, card: 1504,
     from: { controller: 0, location: OcgLocation.SZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK },
@@ -474,7 +474,7 @@ test('turning a card face-down clears persistent targets and equip links in both
   duel.players[0].m[0] = card;
   duel.players[1].m[0] = source;
   duel.players[1].s[0] = equip;
-  (duel as any).emit = async () => {};
+  projectionSetEmitter(duel, async () => {});
 
   await projectionUpdate(duel, { type: OcgMessageType.POS_CHANGE, controller: 0, location: OcgLocation.MZONE,
     sequence: 0, position: OcgPosition.FACEDOWN_DEFENSE, code: 1504 });
@@ -516,8 +516,8 @@ test('batched MOVE messages keep card UIDs aligned across Hand, Graveyard and Ba
   projectionPut(duel, a, { controller: 0, location: OcgLocation.HAND, sequence: 0, position: faceUp }, 900001);
   projectionPut(duel, b, { controller: 0, location: OcgLocation.HAND, sequence: 1, position: faceUp }, 900002);
   projectionPut(duel, c, { controller: 0, location: OcgLocation.HAND, sequence: 2, position: faceUp }, 900003);
-  (duel as any).log = () => {};
-  (duel as any).emit = async () => {};
+  duel.log = () => {};
+  projectionSetEmitter(duel, async () => {});
 
   await projectionUpdate(duel, { type: OcgMessageType.MOVE, card: 900002,
     from: { controller: 0, location: OcgLocation.HAND, sequence: 1, position: faceUp },
@@ -1025,7 +1025,7 @@ test('DECK_TOP with a positive offset follows the next card to the top after DRA
   const announced = projectionCard(duel, 0, 'deck');
   const drawn = projectionCard(duel, 0, 'deck');
   duel.players[0].deck.push(announced, drawn);
-  (duel as any).log = () => {};
+  duel.log = () => {};
 
   await projectionUpdate(duel, {
     type: OcgMessageType.DECK_TOP, player: 0, count: 1, code: 1920, position: OcgPosition.FACEDOWN_DEFENSE,
@@ -1048,7 +1048,7 @@ test('SHUFFLE_DECK and MOVE out of Deck invalidate the corresponding Deck-top id
   const duel = adapter([tokenRow, normalRow]);
   const shuffled = projectionCard(duel, 0, 'deck');
   duel.players[0].deck.push(shuffled);
-  (duel as any).emit = async () => {};
+  projectionSetEmitter(duel, async () => {});
 
   await projectionUpdate(duel, {
     type: OcgMessageType.DECK_TOP, player: 0, count: 0, code: 1920, position: OcgPosition.FACEUP_DEFENSE,
@@ -1103,7 +1103,7 @@ test('REMOVE_CARDS removes multiple pile entries in descending sequence order an
   third.equipTo = second.uid;
   duel.chainTargets = [second.uid, fourth.uid];
   const emitted: any[] = [];
-  (duel as any).emit = async (event: any) => { emitted.push(event); };
+  projectionSetEmitter(duel, async event => { emitted.push(event); });
 
   await projectionUpdate(duel, {
     type: OcgMessageType.REMOVE_CARDS,
