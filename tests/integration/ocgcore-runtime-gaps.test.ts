@@ -6642,3 +6642,133 @@ test('Wall of Revealing Light announces its LP cost through the original Lua scr
   }
 });
 
+test('Tokusano Shinkyojin selects exactly Level 10 material through original Lua and live OCGCore', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const tokusanoCode = 50357013;
+  assert.ok(bundle.cards.some(row => Number(row.id) === tokusanoCode),
+    'the pinned OCGCore CDB must contain Tokusano Shinkyojin (50357013)');
+  const tokusanoLua = bundle.scripts['c' + tokusanoCode + '.lua'] ?? '';
+  assert.match(tokusanoLua, /g:SelectWithSumEqual\(tp,Card\.GetLevel,10,1,ct\)/,
+    'the exact pinned original script must select monsters whose combined Levels equal 10');
+  assert.match(tokusanoLua, /Duel\.SendtoGrave\(cg,REASON_COST\)/,
+    'the original effect must send the selected group to the Graveyard as its activation cost');
+
+  const blueEyesId = blueEyes();
+  const sliferId = id('Slifer the Sky Dragon');
+  const raId = id('The Winged Dragon of Ra');
+  const obeliskId = id('Obelisk the Tormentor');
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyesCode = codeFor(blueEyesId);
+  const godCodes = [sliferId, raId, obeliskId].map(codeFor);
+  const chosenCode = godCodes[1];
+  const debugCodeFor = (value: string) =>
+    value === String(tokusanoCode) ? tokusanoCode : codeFor(value);
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle,
+    [Array(20).fill(blueEyesCode), Array(20).fill(blueEyesCode)], [[], []], 8000,
+    [BigInt('20261126'), 103n, 107n, 109n], {
+      hand: [String(tokusanoCode), sliferId, raId, obeliskId, blueEyesId],
+      monsters: [], traps: [], opponentMonsters: [], extra: [], codeFor: debugCodeFor,
+    });
+
+  const messages: any[] = [];
+  const rejected: string[] = [];
+  let activated = false;
+  let sumPromptCount = 0;
+  let sumResponse: any;
+  let chosenIndex = -1;
+  let chainEnded = false;
+  let chainMessageOffset = -1;
+  const nameForCode = (code: number) =>
+    bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+
+  try {
+    for (let guard = 0; guard < 120; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      if (next.retry) rejected.push('RETRY');
+      if (sumResponse && next.messages.some(message => message.type === OcgMessageType.CHAIN_END)) {
+        chainEnded = true;
+        chainMessageOffset = messages.length - next.messages.length;
+        break;
+      }
+      assert.equal(next.ended, false, 'the duel must remain active until Tokusano Shinkyojin resolves');
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the live Core must return its next player prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 0 && !activated) {
+          const activate = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[choice.response.index]?.code === tokusanoCode);
+          assert.ok(activate, 'player 0 must receive a real activation action for Tokusano Shinkyojin');
+          activated = true;
+          response = activate.response;
+        } else {
+          const endPhase = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.TO_EP);
+          assert.ok(endPhase, 'the other player must be able to pass their turn to player 0');
+          response = endPhase.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        assert.equal(prompt.forced, false, 'the test may pass only optional chain windows unrelated to the selection');
+        response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        sumPromptCount++;
+        assert.equal(prompt.player, 0, 'the spell controller must choose its own activation cost');
+        assert.equal(prompt.amount, 10, 'the Core must request a total Level of exactly 10');
+        assert.equal(prompt.min, 1, 'at least one monster must be selected');
+        assert.equal(prompt.selects_must.length, 0, 'the original script does not force a material before the choice');
+        assert.equal(prompt.selects.length, 4, 'the Core must expose the three Level 10 options and the Level 8 decoy');
+        const raIndex = prompt.selects.findIndex(card => card.code === chosenCode);
+        const blueEyesIndex = prompt.selects.findIndex(card => card.code === blueEyesCode);
+        assert.ok(raIndex >= 0, 'the real Core prompt must include the selected original Winged Dragon of Ra');
+        assert.ok(blueEyesIndex >= 0, 'the real Core prompt must also include Blue-Eyes as a non-matching material');
+        assert.equal(prompt.selects[raIndex].amount, 10, 'Ra must be represented by its actual Level 10 sum value');
+        assert.equal(prompt.selects[blueEyesIndex].amount, 8, 'Blue-Eyes must be represented by its actual Level 8 sum value');
+        assert.ok(mapped.selection, 'the Adapter must map SELECT_SUM to a multi-card selection');
+        assert.equal(mapped.selection.valid([raIndex]), true, 'one Level 10 card must satisfy the requested sum');
+        assert.equal(mapped.selection.valid([raIndex, blueEyesIndex]), false,
+          'the Adapter must reject a selection whose combined Levels exceed 10');
+        const response = mapped.selection.response([raIndex]);
+        assert.deepEqual(response, { type: OcgResponseType.SELECT_SUM, indicies: [raIndex] },
+          'the Adapter must return the exact SELECT_SUM response with the selected prompt index');
+        chosenIndex = raIndex;
+        sumResponse = response;
+      } else if (mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'the test response must satisfy the live Core selection bounds');
+        response = mapped.selection.response(indices);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices.find(choice => choice.label === 'Yes')
+          ?? mapped.choices[0];
+        assert.ok(fallback, 'the prompt must have a supported response: ' + OcgMessageType[prompt.type]);
+        response = fallback.response;
+      }
+      session.respond(response);
+    }
+
+    assert.ok(chainEnded, 'the original Tokusano Shinkyojin chain must resolve and reach CHAIN_END');
+    assert.ok(activated, 'the test must activate the original Tokusano Shinkyojin card');
+    assert.equal(sumPromptCount, 1, 'the original Lua SelectWithSumEqual call must produce one live SELECT_SUM prompt');
+    assert.ok(chosenIndex >= 0, 'the selected Level 10 material index must be recorded');
+    assert.deepEqual(rejected, [], 'the live Core must accept the multi-selection response without RETRY');
+
+    const resolvedMessages = messages.slice(chainMessageOffset);
+    const draws = resolvedMessages.filter(message => message.type === OcgMessageType.DRAW && message.player === 0);
+    assert.equal(draws.reduce((total, message) => total + message.drawn.length, 0), 2,
+      'resolving the original Spell must draw exactly two cards after paying its cost');
+    const grave = session.cards(0, OcgLocation.GRAVE).map(card => card.code);
+    assert.ok(grave.includes(tokusanoCode), 'the resolving Normal Spell must reach its Graveyard');
+    assert.ok(grave.includes(chosenCode), 'the chosen Level 10 monster must be sent to the Graveyard as cost');
+    assert.ok(!grave.includes(godCodes[0]) && !grave.includes(godCodes[2]),
+      'the two unselected Level 10 options must not be sent to the Graveyard');
+    assert.ok(!grave.includes(blueEyesCode), 'the Level 8 decoy must not be sent to the Graveyard');
+  } finally {
+    session.close();
+  }
+});
+
