@@ -87,6 +87,11 @@ async function run() {
       const scene = game.scene.getScene('Duel');
       const duel = scene.duel;
       duel.stop();
+      // Dismiss the expected first-player RPS prompt so the screenshot proves the board layer.
+      scene.closeMenu();
+      scene.closeDialog();
+      scene.pending = null;
+      scene.updatePhaseButtons();
 
       const [{ CARDS }, { cardImagePasscode }, { cardKey, BACK }] = await Promise.all([
         import('/src/ocgcore/catalog.ts'),
@@ -215,6 +220,7 @@ async function run() {
       return {
         scenarios: cases,
         canvas: { width: game.canvas.width, height: game.canvas.height },
+        overlayCleared: !scene.dialog && !scene.overlay && !scene.minimizedDialog,
         textureKey: faceKey,
         publicTopCards: spectatorTops.length,
         concealedDeckCards: players.reduce((sum, player) => sum + player.deck.length - 1, 0),
@@ -223,6 +229,8 @@ async function run() {
 
     report.scenarios = result.scenarios;
     report.canvas = result.canvas;
+    report.overlayCleared = result.overlayCleared;
+    if (!result.overlayCleared) throw new Error('The Phaser screenshot still has a modal or overlay over the duel board.');
     report.textureKey = result.textureKey;
     report.status = 'passed';
     if (pageErrors.length) throw new Error('Browser page errors: ' + pageErrors.join(' | '));
