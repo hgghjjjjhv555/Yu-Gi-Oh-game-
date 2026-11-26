@@ -1,6 +1,13 @@
 # تدقيق رسائل OCGCore والـPrompts
 
-## أحدث تحقق — ANNOUNCE_NUMBER / CI #444 / المرحلة 75 (2026-11-26)
+## أحدث تحقق — CI #484 / مراجعة رسائل OCGCore
+
+- [CI #484 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080) على Commit `c7df7570fc3b23396cee2d5b994c4fbd054bbce9`: Unit 841/841، Integration 118/118، Fuzz 100/100، CPU benchmark 100/100، Build، Chromium E2E 12/12، Manifest وMessage Matrix.
+- Matrix تضم 94 نوعاً و17 static review flags؛ هذه ليست 17 handler bugs. المطابقة اليدوية مع اختبارات الملف الجديد تكشف 9/17 لها دليل اختبار فعلي، ومنها DAMAGE_STEP_START الذي أغفله regex بسبب صيغة timeline النصية.
+- Fuzz راقب 70,486 prompt/response و70,586 snapshots دون UID/field/chain mismatch. 9 chain sessions انتهت مع terminal WIN دون CHAIN_END؛ لا تغيير في Core ordering.
+- الرسائل CREATE_RELATION وRELEASE_RELATION تحتاجان مطابقة contract مع CARD_TARGET/EQUIP/field queries. تفاصيل المصفوفة وحدودها في `AUDIT/PROJECT_INVENTORY.md` القسم 45.
+
+## سجل تاريخي — ANNOUNCE_NUMBER / CI #444 / المرحلة 75 (2026-11-26)
 
 - [CI #444 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee: Unit 841/841، Self-check 60/60، Integration 116/116، Fuzz 100/100، CPU benchmark 100/100؛ Build وChromium E2E وManifest وMatrix وArtifact نجحت.
 - **السكربت الأصلي:** Wall of Revealing Light (17078030؛ official/c17078030.lua) تستدعي Duel.AnnounceNumber(tp,table.unpack(t)) ثم Duel.PayLPCost(tp,announce). صف CDB والسكربت متاحان في Bundle؛ لا Lua fixture.

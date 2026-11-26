@@ -1069,3 +1069,19 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - `docs/OCG_MESSAGE_AUDIT_AR.md`
 
 أما `docs/COMPLETE_PROJECT_AUDIT_AR.md` فهو snapshot تاريخي يصرح بحده عند CI #464. لا تستخدم أي ملخص علوي منها كحالة حالية. الملف المرجعي الحالي هو `AUDIT/PROJECT_INVENTORY.md`، ويجب في جولة توثيق لاحقة تحديث الترويسات العليا أو وسمها بوضوح كتقارير تاريخية، دون محو تفاصيل المراحل السابقة.
+
+
+## 49. CI #484 — نجاح كامل على HEAD الحالي
+
+- Run #484: [45879396080](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080)؛ الحالة `completed / success`.
+- Head SHA: `c7df7570fc3b23396cee2d5b994c4fbd054bbce9`؛ Job ID `140114589970`.
+- Unit **841/841**؛ project self-check **نجح**؛ Integration **118/118**؛ Fuzz **100/100**؛ CPU benchmark **100/100**؛ Production build **نجح**؛ Browser E2E **12/12**؛ Manifest وMessage Matrix وArtifact upload **نجحت**.
+- Fuzz: 70,586 field/chain snapshots؛ 6,991 Core chain links؛ 7,111 UID checks؛ 2,856,506 projected-card checks؛ 70,486/70,486 responses؛ صفر unanswered/rejected؛ صفر UID/field/chain mismatch؛ 35 raw chain-history count differences معروفة.
+- Chain telemetry: 2,276 sessions started؛ 2,267 CHAIN_END؛ 9 وصلت إلى terminal WIN دون CHAIN_END، وجميعها completed wins، ولا توجد حالات other termination. الحالة seed `2026112300081` لا تزال تحمل tail `CHAINING → PAY_LPCOST → WIN → CHAINED`. لا تغيير في تفسيرها: متابعة ordering/cleanup، لا Bug مثبت.
+- CPU benchmark: 100 duel/50 mirrored pairs؛ 50/50 valid؛ Hard 81 wins / 19 losses؛ Normal 19 wins / 81 losses؛ 31 Hard sweeps و19 split pairs و0 Normal sweeps؛ 0 draws/rejected. هذا قياس داخلي على matchup/seed المحددين، وليس مقارنة مع WindBot أو لاعبين أو إثباتاً لتفوق خارجي.
+- Browser: Chromium/Playwright 1.65.1؛ 12/12 assertions؛ Canvas 1440×900؛ `overlayCleared=true`؛ `pageErrors=[]`. الاختبار seeded Projection كما هو موضح بالقسم 47، وليس Live Core trace لكل انتقال Deck-top.
+- Manifest: 3,208 unique IDs؛ 3,155 runtime catalog cards؛ 37 token records؛ 3,183 exact CDB passcode matches؛ 16 name-only candidates؛ 9 CDB missing/unavailable؛ 2,537 exact Lua scripts؛ 610 normal monsters و36 tokens لا تحتاج script؛ 3 local image matches؛ 3,190 Arabic name/text records و11 passcodes بلا Arabic record.
+- Message matrix: 94 message types؛ 17 static review flags، مع التصحيح التفصيلي بالقسم 45: تسع منها لها test evidence عند مطابقة الملف يدوياً؛ لا تعني 17 missing handlers.
+- Artifact: ID `15146468388`؛ 855,206 bytes؛ SHA256 `e432c9d21b0d8a3b221090a9264b0ed0fd05d9ac580ed1a36d21f0265db5008e`.
+- تحذيرات غير حاجبة: Node `punycode` و`url.parse()` deprecations أثناء cleanup/upload؛ لم تفشل أي بوابة.
+- PR #2 ما زال Open/Draft/Not merged. لم يتم نشر Production أو تغيير main.

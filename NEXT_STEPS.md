@@ -1,17 +1,25 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 — أحدث تحقق [CI #444 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee. أُثبت Runtime ANNOUNCE_NUMBER عبر Wall of Revealing Light الأصلية؛ P1-01/P1-02 الأوسع ما زالا جزئيين.
+آخر تحديث: 2026-11-26 — أحدث تحقق مكتمل [CI #484 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080) على Commit c7df7570fc3b23396cee2d5b994c4fbd054bbce9. Unit 841/841، Integration 118/118، Fuzz 100/100، CPU benchmark 100/100، Browser E2E 12/12، Build وManifest وMessage Matrix نجحت. PR #2 Draft ومفتوح وغير مدمج؛ التفاصيل والقيود الحالية في `AUDIT/PROJECT_INVENTORY.md`.
+
+## الأولويات الحالية بعد CI #484
+
+1. إزالة استخدامات `any` الجديدة (301 occurrence) بأنواع حقيقية وtype guards، مع الحفاظ على كل assertions.
+2. إعادة تصميم OCG message matrix لتمييز handled / intentionally ignored / unobserved / process-status، ومراجعة CREATE_RELATION وRELEASE_RELATION.
+3. إضافة replay موجّه للـChain seeds 6 و54 و81، دون فرض CHAIN_END أو تغيير Core ordering.
+4. تحديث وثائق الحالة العليا من CI #444/#449 إلى آخر CI مكتمل؛ الجرد المركزي هو المرجع الحالي.
+5. إبقاء Android وWebRTC/TURN وOAuth وCloudflare Production خارج ادعاء الاكتمال حتى تُختبر بيئاتها الفعلية.
 
 ابدأ دائماً بفحص الفرع وHEAD وPR وحالة CI، ثم راجع `CURRENT_STATE.md` وهذا الملف. لا تعتبر أي خطوة مكتملة إلا بدليل جديد قابل للتحقق.
 
-## أحدث تحقق — CI #449 / المرحلة 76
+## سجل تحقق تاريخي — CI #449 / المرحلة 76
 
 - [CI #449 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45808491904) على e053947268f4fd0d17645b9262de64fbc5efb4bf؛ كل خطوات الـworkflow نجحت، واختبار SELECT_SUM الجديد ظاهر ناجحاً في سجل Integration.
 - The Puppet Magic of Dark Ruler الأصلية (40703393) تشغّل SELECT_SUM حقيقياً بمجموع Level 6؛ 4+2 و3+3 مقبولان و4+3 مرفوض. Core قبل الرد دون RETRY؛ النتيجة: نفي المختارين واستدعاء Summoned Skull مع بقاء الوحوش غير المختارة.
 - Commit المرحلة أصلح assertion الاختبار فقط لتصفية خانات Core الفارغة (null) من snapshot؛ لا تغيير إنتاجي أو Adapter/Core.
 - حدود الإثبات: حالة واحدة فقط، ولا تغلق P1-01/P1-02. التفاصيل في docs/AUDIT_PHASE76_AR.md.
 
-## أحدث تحقق — CI #444 / المرحلة 75
+## سجل تحقق تاريخي — CI #444 / المرحلة 75
 
 - [CI #444 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee؛ Unit 841/841؛ Self-check 60/60؛ Integration 116/116؛ Fuzz 100/100؛ CPU benchmark 100/100؛ Build وBrowser E2E وManifest وMatrix وArtifact upload نجحت.
 - Wall of Revealing Light الأصلية (17078030) أصدرت ANNOUNCE_NUMBER بخيارات 1000–8000. اختيار 2000 أرسل index=1؛ Core قبله دون RETRY وأصدر HINT_NUMBER=2000؛ LP اللاعب 8000→6000 والخصم بقي 8000.

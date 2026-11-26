@@ -1,9 +1,16 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 — أحدث تحقق [CI #444 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee. المرحلة 75 تثبت Runtime ANNOUNCE_NUMBER عبر Wall of Revealing Light الأصلية؛ P1-01/P1-02 الأوسع يبقيان جزئيين. PR #2 Draft ومفتوح وغير مدمج؛ main عند dea523b07dc69c222358606f8c5887d98094d956.
+آخر تحديث: 2026-11-26 — أحدث تحقق مكتمل [CI #484 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080) على Commit c7df7570fc3b23396cee2d5b994c4fbd054bbce9. Unit 841/841، Integration 118/118، Fuzz 100/100، CPU benchmark 100/100، Browser E2E 12/12، Build وManifest وMessage Matrix نجحت. PR #2 Draft ومفتوح وغير مدمج؛ التفاصيل والقيود الحالية في `AUDIT/PROJECT_INVENTORY.md`.
 
 
-## المرحلة 76 — SELECT_SUM عبر The Puppet Magic of Dark Ruler الأصلية — CI #449
+## الحالة الراهنة بعد CI #484
+
+- أحدث بوابة مكتملة على HEAD الحالي: [CI #484]( https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080 ) — نجاح كامل.
+- Fuzz وCPU benchmark وProduction build وBrowser E2E وManifest وMessage Matrix نجحت؛ لا تزال 9 Chain sessions تنتهي عند terminal WIN دون CHAIN_END، كما هو موثق بالقسم 49 من الجرد المركزي.
+- أبرز الأعمال المفتوحة: إزالة 301 استخدام `any` المضافة في PR #2؛ مراجعة رسائل CREATE_RELATION/RELEASE_RELATION؛ تحسين static Message Matrix؛ واختبار Chain terminal ordering.
+- لا يوجد إثبات Android/WebView أو WebRTC/TURN بين عميلين مستقلين أو Discord OAuth/Cloudflare Production/D1 حي.
+
+## سجل تاريخي — المرحلة 76 / SELECT_SUM عبر The Puppet Magic of Dark Ruler — CI #449
 
 - **الحالة: منفذ ومختبر لسيناريو Runtime محدد.** الاختبار يستخدم The Puppet Magic of Dark Ruler (40703393) وسكربتها الأصلية من حزمة OCGCore المثبتة؛ لا Lua fixture بديل.
 - تتبع الاختبار: تفعيل البطاقة، اختيار Summoned Skull (70781052) من المقبرة، ثم Core يرسل SELECT_SUM للمستوى 6 مع Battle Ox L4 وSkelengel L2 واثنين Giant Soldier of Stone L3. يثبت الاختبار أن 4+2 و3+3 صالحان، وأن 4+3 غير صالح، ويرسل استجابة Adapter بفهرسة Core.

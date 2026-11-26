@@ -1,11 +1,19 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-**آخر تحديث:** 2026-11-26 — [CI #444 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785) على Commit 8e54880ea92d180d1ed5eb64158a79072fe661ee. المرحلة 75 أثبتت Runtime ANNOUNCE_NUMBER عبر Wall of Revealing Light الأصلية؛ P1-01/P1-02 الأوسع ما زالا جزئيين.
+****آخر تحديث:** 2026-11-26 — [CI #484 ناجح]( https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080 ) على Commit `c7df7570fc3b23396cee2d5b994c4fbd054bbce9`. Unit 841/841، Integration 118/118، Fuzz 100/100، CPU 100/100، Browser 12/12، Build وManifest وMatrix نجحت. PR #2 Draft ومفتوح وغير مدمج. المرجع الحالي للتفاصيل: `AUDIT/PROJECT_INVENTORY.md`.
 
-**أحدث تحقق كامل:** CI #444 — كل الخطوات نجحت: Unit 841/841، Self-check 60/60، Integration 116/116، Fuzz 100/100 و70,486/70,486 رد Prompt، CPU 100/100، Build وChromium E2E وManifest وMatrix وArtifact upload. اختبار Wall of Revealing Light لـANNOUNCE_NUMBER نجح. [CI #444](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45803621785).
+****أحدث تحقق كامل:** CI #484 — جميع خطوات Workflow نجحت. 9 Chain sessions لم ترسل CHAIN_END قبل terminal WIN؛ لا توجد other-termination cases، ويستمر فحص seed 2026112300081 دون تصنيفها كخلل مثبت.
 
 **قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج فرع التدقيق لا تُنسب إلى `main`.
-## المرحلة 76 — SELECT_SUM عبر The Puppet Magic of Dark Ruler الأصلية — CI #449
+## الحالة الراهنة بعد CI #484
+
+- [CI #484]( https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080 ) نجح بالكامل على HEAD `c7df7570fc3b23396cee2d5b994c4fbd054bbce9`: Unit 841/841؛ Integration 118/118؛ Fuzz 100/100؛ CPU benchmark 100/100؛ Build وBrowser E2E 12/12 وManifest وMatrix.
+- PR #2 لا يزال Open/Draft/Not merged. لا تنسب هذه النتائج إلى main.
+- الاستخدامات الجديدة لـ`any` في PR #2 تبلغ 301 occurrence بحسب الفحص المسجل في الجرد. لا يُغلق شرط type-safety حتى تزال دون إضعاف الاختبارات.
+- 17 message review flags هي نتائج static scan وليست 17 Bug؛ راجع القسم 45 من الجرد للتصحيح اليدوي.
+- Android/online/auth/cloud production integration غير مثبتة.
+
+## سجل المراحل التاريخية — المرحلة 76 / SELECT_SUM — CI #449
 
 - **الحالة: منفذ ومختبر لسيناريو Runtime محدد.** الاختبار يستخدم The Puppet Magic of Dark Ruler (40703393) وسكربتها الأصلية من حزمة OCGCore المثبتة؛ لا Lua fixture بديل.
 - تتبع الاختبار: تفعيل البطاقة، اختيار Summoned Skull (70781052) من المقبرة، ثم Core يرسل SELECT_SUM للمستوى 6 مع Battle Ox L4 وSkelengel L2 واثنين Giant Soldier of Stone L3. يثبت الاختبار أن 4+2 و3+3 صالحان، وأن 4+3 غير صالح، ويرسل استجابة Adapter بفهرسة Core.
