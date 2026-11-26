@@ -774,3 +774,31 @@
 | Prompt validation | قواعد أكثر صرامة | إزالة any وإكمال حدود كل prompt |
 | i18n | مفاتيح جديدة باللغات الثماني | مراجعة ترجمة بشرية |
 | Networking/Auth/Cloud | غير مثبت | Relay/WebRTC/TURN وCloudflare/D1/OAuth بعيد |
+
+
+## 39. توضيح نوع الأدلة في اختبارات Deck-top وIntegration
+
+بعد قراءة patches الكاملة لاختبارات `tests/integration/deck-top-lifecycle.test.ts` و`tests/integration/ocgcore.test.ts`، يجب الفصل بين ثلاثة أنواع من الإثبات:
+
+1. **OCGCore/WASM/CDB حقيقي + Lua أصلي:** مثل سيناريوهات بطاقة أصلية تُستخدم بحزمة `duel.json.gz` وسكربت البطاقة الرسمي دون استبداله.
+2. **OCGCore/WASM/CDB حقيقي + Lua fixture مخصص:** محرك Core الحقيقي يعمل ويصدر الرسائل ويقبل الردود، لكن سكربت بطاقة اختبار في Bundle يُستبدل بنص Lua مصمم لاستدعاء API/ترتيب معين.
+3. **Unit/Projection/Browser seeded state:** لا يشغّل بالضرورة مسار البطاقة/الرسالة الحقيقي من البداية؛ يثبت طبقة معينة فقط.
+
+### ما ينطبق على Deck-top lifecycle
+
+- اختبار `DiscardDeck` يستخدم Convulsion of Nature الأصلية، لكنه يستبدل سكربت بطاقة Spell أخرى في Bundle بـ`fixtureSpell(...)` حتى ينفذ تسلسل Deck discard وDeck-top المقصود.
+- اختبار `ReverseInDeck` يستبدل سكربت Dark Hole داخل Bundle بـLua fixture مخصص يستدعي `Duel.GetDecktopGroup` و`Duel.ReverseInDeck`.
+- لذلك الاختبارات **ليست Mock لـOCGCore**: فهي تستخدم WASM/Core/CDB والـmessage writer الحقيقيين؛ لكنها **ليست دليلاً على السلوك الأصلي لبطاقة Dark Hole** ولا على أن تأثير البطاقة الأصلية يفعل ذلك. الدليل هنا على عقد Core/API/Adapter مع سكربت fixture.
+- اختبار Browser E2E يزرع Projection markers، لذلك هو دليل واجهة/Texture visibility لا دليل توليد رسائل Core.
+- عند كتابة تقارير المرحلة يجب تسمية نوع Lua المستخدم صراحة، وعدم وصف كل Integration بأنه "Original Lua card scenario".
+
+### قاعدة تسمية الإثبات من الآن فصاعداً
+
+كل حالة Runtime جديدة يجب أن تسجل:
+- إصدار/Hash حزمة WASM وCDB وLua.
+- Passcode البطاقة والسكربت المستخدم.
+- هل Lua أصلية أم fixture؛ وإذا fixture، ما API/الرسائل التي يحاول إثباتها.
+- الرسائل الخام بترتيبها، الرد، وجود RETRY أو رفض، Snapshot قبل/بعد، وأثر اللعبة.
+- طبقة الاختبار: Core runtime، Adapter، Phaser Browser، Android، أو شبكة بين عميلين.
+
+هذه القاعدة تمنع تضخيم تغطية البطاقات من اختبارات fixtures، مع الحفاظ على قيمة اختبارات Core API الحقيقية.
