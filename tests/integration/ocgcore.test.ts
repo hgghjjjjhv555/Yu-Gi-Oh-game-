@@ -1712,6 +1712,7 @@ test('Armor Exe removes one Spell Counter from multiple original card sources th
       return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     }
     if (prompt.t === 'chain') return null;
+    if (prompt.t === 'zones' && prompt.purpose === 'place') return [0];
     if (prompt.t === 'position') return 'atk';
     if (prompt.t === 'yesno') return true;
     if (prompt.t === 'option' && /counter/i.test(prompt.text)) {
