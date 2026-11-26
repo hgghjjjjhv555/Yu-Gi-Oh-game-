@@ -7049,11 +7049,14 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
 
     assert.deepEqual(selectionPrompts.map(item => item.player), [1, 0, 1, 1, 0, 0],
       'the six original operations must resolve in reverse link order across their controllers');
-    assert.deepEqual(placePrompts.map(item => item.player), [0],
-      'activating Dark Hole from player 0 hand must use one live SELECT_PLACE to choose its Spell/Trap zone');
-    assert.ok(placePrompts.every(item => item.count === 1 && item.selected.length === 1
-      && item.selected[0].includes('Spell/Trap')),
-      'the Dark Hole activation must choose exactly one available Spell/Trap zone');
+    assert.deepEqual(placePrompts.map(item => item.player), [0, 1, 0],
+      'Core must request one Spell/Trap zone for Dark Hole, then one Monster Zone for each Peten summon');
+    assert.ok(placePrompts.every(item => item.count === 1 && item.selected.length === 1),
+      'each original SELECT_PLACE must select exactly one available field zone');
+    assert.ok(placePrompts[0].selected[0].includes('Spell/Trap'),
+      'the first SELECT_PLACE must place Dark Hole in player 0 Spell/Trap Zone');
+    assert.ok(placePrompts.slice(1).every(item => item.selected[0].includes('Monster')),
+      'both Peten effects must select an available Monster Zone for their Special Summon');
 
     assert.deepEqual(selectionPrompts.map(item => item.chosenCode),
       [petenCode, petenCode, tomatoCode, tomatoCode, tomatoCode, tomatoCode],
