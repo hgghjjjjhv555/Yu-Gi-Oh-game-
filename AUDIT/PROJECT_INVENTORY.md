@@ -693,3 +693,84 @@
 5. الحفاظ على التمييز بين اختبار Browser الذي يزرع Projection markers وبين اختبار Runtime الذي يثبت رسائل OCGCore.
 6. لا يزال OCGCore Message Matrix static source scan؛ صفوف review_required تحتاج تصنيفاً يدوياً ورسائل غير مستخدمة تحتاج إثباتاً قبل حذف/تجاهل أي Handler.
 7. CPU benchmark الحالي يثبت فرق noise بين Hard وNormal في سياسة one-ply؛ لا يثبت search depth أو تخطيطاً متعدد الأدوار أو مقارنة مع bots خارجية.
+
+
+## 36. CI #478 — إعادة تحقق ناجحة على آخر تحديث للجرد
+
+تم التحقق مباشرة من تشغيل GitHub Actions:
+
+- Run #478، ID `45870718677`.
+- Head SHA: `08b527a1cac8df49ad4a8f46133b2ab45b321508`.
+- بدأ 2026-11-26 17:47:45 UTC، واكتمل 17:51:50 UTC.
+- الحالة: completed / success.
+- Job `140085243904`: الخطوات الأساسية 1–16 كلها completed/success.
+- Unit 841/841؛ Self-check 60 (34 P0، 26 P1، 0 تعادل)؛ Integration 118/118.
+- Fuzz: 100 مبارزة؛ 70,486 استجابة مقبولة؛ 70,586 snapshots؛ 6,991 Core chain links؛ 7,111 UID checks؛ 2,856,506 projected-card checks؛ 0 chain snapshot mismatch.
+- CPU benchmark: 100 مبارزة مكتملة؛ Hard 81% وNormal 19% وفق benchmark المحدد.
+- Production build وPhaser Deck-top browser regression نجحا؛ `pageErrors=[]`.
+- Manifest: 3,208 records؛ 3,183 exact CDB matches؛ 2,683 Lua scripts؛ 3 local image matches.
+- Artifact `card-coverage-manifest`: ID `15141684239`, 855,217 bytes، SHA-256 `06c9658c0b1c54d03fc7684fbab0ecfb77731b43d02a913b57b3cc63a0655620`, expiry 2026-12-10 17:51:46 UTC.
+- Commit `08b527a...` يغير ملف الجرد فقط؛ لا يوجد تغيير كود إنتاج أو اختبار في هذا الـcommit.
+
+بذلك صار #478 أحدث تشغيل ناجح مرصود في سجل Actions وقت هذا التحقق، بعد #475. #476 و#477 ملغيان بسبب concurrency عند دفع تحديثات متتالية، وليس بسبب فشل assertion.
+
+## 37. مراجعة إضافية لمكونات PR #2 — نقاط مؤكدة ومخاطر محددة
+
+### 37.1 Catalog / Debug fixture
+- `NO_DUEL_DATA` تغير وصفه ليشمل بطاقات رسمية غير قابلة للاستخدام في المبارزة، مع إبقائها في Catalog المرجعي وإخراجها من الكتالوج القابل للعب.
+- `tests/engine/decks.test.ts` يختبر بطاقة "Glory of the King's Hand" ويؤكد عدم دخولها في كتالوج المحرك ورفضها كـUnknown card.
+- Debug fixture أضاف `opponentHand` و`grave`، مع استبعاد `opponentHand` من واجهة شاشة Debug العادية؛ هذا يحد من تحويل أداة اختبار OCGCore إلى خيار UI عام.
+- هذه تغييرات اختبار/بيانات واجهة Debug، ولا تعني تعديل قواعد اللعبة.
+
+### 37.2 SWAP — تصحيح دلالات الرسالة
+- اختبارات Projection غُيرت لتعامل `MSG_SWAP` على أنه يحمل مواقع البطاقات الأصلية قبل التبديل، مع كون الـprojection قد يعكس الحالة اللاحقة في بعض مسارات MOVE.
+- منطق adapter يميز حالتين: إذا كان الإسقاط لا يزال في المواقع الأصلية، يبدل كائني Card؛ وإذا كان قد عكس التبديل مسبقاً، لا يبدلهما مرة ثانية.
+- الاختبارات تغطي حالة pre-swap، وحالة already-projected، وحالة هوية مخفية ملتبسة.
+- الحكم: تغيير مهم يمس UID identity، ويستحق الاحتفاظ به. لكن ينبغي مقارنة ترتيب الرسائل الخام في الحالات المتعددة/المختلطة مع CDB/Lua حقيقية، وعدم تعميم نجاح الاختبار الحالي على كل SWAP sequences.
+
+### 37.3 Texture cache وذاكرة الأجهزة
+- أضيف `PinnedLruTextureCache` بميزانيات 12/32/64 MiB حسب قدرة الجهاز، مع pin counting للصور الحية وLRU eviction للصور غير المثبتة.
+- `cardLoader.ts` يحتفظ بالـTexture طالما Phaser Image يستخدمها، ويفك pin عند تحويل الصورة إلى ظهر البطاقة أو تدميرها.
+- `DuelScene` أوقف prefetch كامل Decks وطلب الصور عند الحاجة، وحرر pins عند إخفاء الوجه.
+- الاختبارات الحالية تغطي حساب السياسة وLRU/pinning/refcount بصورة unit على cache class.
+- **حد الإثبات:** لا يوجد ضمن هذه التغييرات اختبار Phaser TextureManager حقيقي يمر عبر إزالة Texture أثناء Sprite live، أو تحميل صورة متأخر ثم تبديل البطاقة، أو shutdown/restart للمشهد. لذلك لا نعلن أن memory lifecycle على أجهزة Android ثبت بالكامل.
+
+### 37.4 BootScene portraits
+- تحميل portraits أصبح مرتبطاً بـ`registry.duelInit.opp/watch` بدلاً من تحميل كل `PORTRAIT_IDS`.
+- هذا يخفض استهلاك التحميل الأولي في مسار Duel، لكنه يخلق اعتماداً على توفر `duelInit` قبل تشغيل BootScene.
+- لا أملك دليلاً في هذه المراجعة أن جميع طرق الدخول (Title، Setup، Replay، Watch، Rematch، العودة من Duel) تهيئ هذا الحقل بالترتيب نفسه. يلزم Browser tests منفصلة لهذه المسارات، مع التحقق من أن الواجهات التي تعرض portraits خارج duel لا تفقد مواردها.
+
+### 37.5 CPU heuristics
+- Time Wizard: دالة expected-value threshold متسقة حسابياً مع افتراض coin flip 50/50، لكن القرار يعتمد على ATK مرئي ويهمل عوامل مثل حماية التدمير، تأثيرات LP الأخرى، ومكاسب/خسائر غير ATK. إنها heuristic محدودة.
+- LP cost: parser يلتقط صيغة إنجليزية محددة `pay N LP` ويستخدم floor افتراضي 1000؛ لا يغطي كل صيغ تكاليف LP ولا كل البطاقات.
+- Threat response: النص regex يلتقط كلمات مثل destroy/banish/return/change face-down؛ لا يثبت أن كل بطاقة تحقق الأثر فعلاً أو أن لها target legal، والـCore يظل الحكم النهائي على legality.
+- Fusion target scoring: يعتمد على النص الإنجليزي لبطاقات Fusion وعدد المواد المتاحة، وليس محركاً عاماً لفهم النصوص/القيود. يجب أن تبقى هذه heuristic معزولة عن legality.
+- Chimeratech Overdragon material choice: مسار الاستجابة محصور صراحةً في Power Bond؛ هذا جيد لتجنب تطبيق حساب ضرر Power Bond على Fusion effects أخرى. ومع ذلك يلزم تغطية أكثر من سيناريو لعدد وحالة المواد والوحوش المقابلة والـLP.
+- لا يوجد دليل على تغيير قواعد OCG؛ Core ما زال يحدد الخيارات القانونية ويستقبل الردود.
+
+### 37.6 Prompt validation
+- `validUniqueIndices` يرفض indices خارج النطاق والتكرار، ثم تختلف شروط min/max حسب Prompt.
+- SELECT_TRIBUTE يتحقق من مجموع release_param مقابل min، وعدد الاختيارات مقابل max؛ لا يفرض حد أدنى لعدد البطاقات مستقلاً لأن release values هي semantics الفعلية.
+- SELECT_SUM يجمع mandatory selects مع المختارة، ويختبر amount ranges/select_max؛ يحتاج استمرار اختبارات الحدود وحالات mandatory/unselectable.
+- SORT_CARD/SORT_CHAIN يتحققان من permutation كامل دون تكرار.
+- ANNOUNCE_CARD لا يمر عبر index selection، بل قائمة خيارات مسجلة في `announceOptions`; يجب التأكد من أن fallback legal دائماً وأنه لا يختار Code غير موجود في CDB.
+- **مخالفة الأنواع:** في ملفات جديدة/معدلة لا تزال استخدامات `any` موثقة بالقسم 31، بما فيها بعض projection test scaffolding. لا ينبغي اعتبار نجاح TypeScript/CI إعفاءً من شرط المستخدم؛ يلزم تصنيف كل استخدام وهل هو جديد أم تاريخي ثم إزالته من الإضافات.
+
+### 37.7 i18n
+- مفاتيح رسائل جديدة أضيفت إلى ملفات اللغات الثماني: ar، de، es، fr، id، it، pt-BR، ru.
+- تمت مراجعة إضافات الترجمات في هذه الملفات الثمانية؛ لم يظهر غياب للمفاتيح الجديدة في patch.
+- هذا لا يساوي مراجعة جودة الترجمة اللغوية من متحدث أصلي أو تغطية كل قاموس التطبيق.
+
+## 38. حالة المخاطر بعد المراجعة الإضافية
+
+| المجال | الحالة | الدليل/الخطوة المتبقية |
+|---|---|---|
+| Unit/Integration gates | PASS في #478 | CI لا يغني عن تشغيل محلي مستقل |
+| SWAP/UID | تحسن موثق | توسيع رسائل Core المتداخلة |
+| Deck-top | Integration + Browser محددان | مزيد من lifecycle/visibility للمشاهد والخصوم |
+| Texture cache | Unit cache tests | Phaser lifecycle الحقيقي وAndroid |
+| BootScene portraits | تقليل تحميل | اختبار جميع مسارات الدخول |
+| CPU | heuristics محددة | قياس false positives/negatives وبيانات غير إنجليزية |
+| Prompt validation | قواعد أكثر صرامة | إزالة any وإكمال حدود كل prompt |
+| i18n | مفاتيح جديدة باللغات الثماني | مراجعة ترجمة بشرية |
+| Networking/Auth/Cloud | غير مثبت | Relay/WebRTC/TURN وCloudflare/D1/OAuth بعيد |
