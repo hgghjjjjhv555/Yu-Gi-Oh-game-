@@ -1390,14 +1390,15 @@ export class DuelScene extends Phaser.Scene {
 
   private canSee(c: Card) {
     if (c.zone === 'gy') return true;
-    // a spectator sees both players' cards, all but the Decks
-    if (this.init0.spectate) return c.zone !== 'deck';
     if (c.zone === 'deck') {
+      // Public Core announcements are visible to both duelists and spectators; the rest of each Deck stays hidden.
       if (c.data.deckTopPublic !== true) return false;
       if (c.data.deckTopVisibility === 'faceup') return true;
       const deck = this.duel.players[c.owner].deck;
       return deck[deck.length - 1] === c;
     }
+    // a spectator sees both players' cards, all but unannounced cards in the Decks
+    if (this.init0.spectate) return true;
     if (c.zone === 'banished') return c.faceUp;
     if (this.duel.onField(c)) return c.faceUp || c.ctrl === this.me;
     if (c.zone === 'hand') return c.owner === this.me || this.duel.handRevealed(c.owner);
