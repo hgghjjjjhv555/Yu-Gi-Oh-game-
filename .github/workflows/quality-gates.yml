@@ -56,6 +56,14 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Install pinned Playwright and Chromium for browser E2E
+        run: |
+          npm install --no-save --package-lock=false playwright@1.65.1
+          npx playwright install --with-deps chromium
+
+      - name: Run Phaser Deck-top browser regression
+        run: npm run test:browser
+
       - name: Generate card, script, image and Arabic coverage manifest
         run: npm run audit:cards
 
@@ -74,5 +82,7 @@ jobs:
             reports/ocg-message-matrix.md
             reports/ocgcore-fuzz.json
             reports/ocgcore-cpu-benchmark.json
+            reports/deck-top-browser-e2e.json
+            reports/deck-top-browser-e2e.png
           if-no-files-found: warn
           retention-days: 14
