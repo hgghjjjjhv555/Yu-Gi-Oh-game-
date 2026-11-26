@@ -49,6 +49,23 @@ test('projection session fixture rejects malformed field and card-query snapshot
   assert.throws(() => session.cards(0, OcgLocation.MZONE), /must return an array/);
 });
 
+test('projection collection access rejects malformed UID indexes and card-code inputs', () => {
+  const duel = adapter();
+  const card = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 1920));
+
+  assert.equal(projectionHasCard(duel, card.uid), false);
+  assert.equal(projectionCardCount(duel), 0);
+  assert.throws(() => projectionSetCardCode(duel, card, 0), /positive safe passcode/);
+  assert.throws(() => projectionHasCard(duel, -1), /positive safe integer/);
+
+  Reflect.set(duel, 'ids', new Map([[card.uid, { uid: card.uid + 1 }]]));
+  assert.throws(() => projectionHasCard(duel, card.uid), /invalid UID\/card entry/);
+  assert.throws(() => projectionCardCount(duel), /invalid UID\/card entry/);
+
+  Reflect.set(duel, 'cardCodes', new Map());
+  assert.throws(() => projectionSetCardCode(duel, card, 900001), /not a WeakMap/);
+});
+
 test('OCG database token type is preserved in both CardDef and Card projection', () => {
   const duel = adapter();
   const def = projectionDefinition(duel, 1920);
