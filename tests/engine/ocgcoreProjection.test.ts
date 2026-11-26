@@ -52,6 +52,8 @@ test('projection session fixture rejects malformed field and card-query snapshot
 test('projection collection access rejects malformed UID indexes and card-code inputs', () => {
   const duel = adapter();
   const card = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 1920));
+  // card() registers its result in the live UID index; reset the fixture index to test absence.
+  Reflect.set(duel, 'ids', new Map<number, Card>());
 
   assert.equal(projectionHasCard(duel, card.uid), false);
   assert.equal(projectionCardCount(duel), 0);
