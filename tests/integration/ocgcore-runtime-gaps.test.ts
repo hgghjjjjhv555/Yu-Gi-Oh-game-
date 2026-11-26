@@ -6868,6 +6868,8 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
   const messages: any[] = [];
   const chronology: { kind: 'message' | 'prompt'; type: string; value: any }[] = [];
   const chainPrompts: { player: number; forced: boolean; codes: number[] }[] = [];
+  const triggerGroupPrompts: { player: number; forced: boolean; codes: number[] }[] = [];
+  const emptyOptionalWindows: number[] = [];
   const selectionPrompts: { player: number; chosenCode: number; location: number }[] = [];
   const rejected: string[] = [];
   let darkHoleActivated = false;
@@ -6918,10 +6920,17 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
             'each mandatory PointEvent group must offer only its controller’s original Sangan and Witch effects');
           const index = prompt.selects.findIndex(card => card.code === sanganCode);
           assert.ok(index >= 0, 'the driver must explicitly choose Sangan first in each mandatory group');
+          triggerGroupPrompts.push({ player: prompt.player, forced: true, codes: [...codes].sort((a, b) => a - b) });
           response = { type: OcgResponseType.SELECT_CHAIN, index };
+        } else if (codes.length === 0) {
+          // Core may expose a plain optional priority/pass window between trigger groups.
+          // It is not evidence that an optional trigger was queued; pass it and keep observing.
+          emptyOptionalWindows.push(prompt.player);
+          response = { type: OcgResponseType.SELECT_CHAIN, index: null };
         } else {
           assert.deepEqual(codes, [petenCode],
-            'each optional PointEvent group must offer its controller’s original Peten effect');
+            'each non-empty optional PointEvent group must offer its controller’s original Peten effect');
+          triggerGroupPrompts.push({ player: prompt.player, forced: false, codes: [...codes] });
           response = { type: OcgResponseType.SELECT_CHAIN, index: 0 };
         }
       } else if (prompt.type === OcgMessageType.SELECT_CARD) {
@@ -6969,12 +6978,12 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
     assert.ok(graveMovePositions.every(index => index < firstForcedPrompt),
       'all six simultaneous MZONE-to-Graveyard moves must precede the first PointEvent trigger-selection prompt');
 
-    assert.deepEqual(chainPrompts, [
+    assert.deepEqual(triggerGroupPrompts, [
       { player: 0, forced: true, codes: [sanganCode, witchCode].sort((a, b) => a - b) },
       { player: 1, forced: true, codes: [sanganCode, witchCode].sort((a, b) => a - b) },
       { player: 0, forced: false, codes: [petenCode] },
       { player: 1, forced: false, codes: [petenCode] },
-    ], 'PointEvent must process turn-player mandatory, opponent mandatory, turn-player optional, then opponent optional');
+    ], 'PointEvent must process turn-player mandatory, opponent mandatory, turn-player optional, then opponent optional; empty optional pass windows=' + emptyOptionalWindows.join(','));
 
     const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
     assert.deepEqual(chaining.map(message => message.code),
