@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
-import createCore, { OcgMessageType, OcgResponseType, SelectIdleCMDAction } from 'ocgcore-wasm';
+import createCore, { OcgLocation, OcgMessageType, OcgResponseType, SelectIdleCMDAction } from 'ocgcore-wasm';
 import { OPPONENTS } from '../../src/data/decks';
 import { cardCatalog, effectDescription, type Bundle } from '../../src/ocgcore/data';
 import { cpuChoice, decision } from '../../src/ocgcore/choices';
@@ -255,6 +255,125 @@ test('the OCGCore board adapter accepts a Graveyard card choice for Monster Rebo
     assert.equal(selected, 'Battle Ox');
     assert.ok(duel.players[0].m.some(card => card?.def.name === 'Battle Ox'), 'the selected card should be revived');
   } finally { duel.stop(); }
+});
+
+test('Ground Collapse selects two field zones through the live SELECT_DISFIELD adapter and Core response', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'The duel catalog must contain ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const groundCollapse = id('Ground Collapse');
+  const { codeFor } = cardCatalog(bundle);
+  const groundCollapseCode = codeFor(groundCollapse);
+  const script = bundle.scripts['c' + groundCollapseCode + '.lua'];
+  assert.ok(script?.includes('Duel.SelectDisableField'),
+    'the exact pinned original Ground Collapse Lua script must call Duel.SelectDisableField');
+
+  const core = await createCore({ sync: true });
+  const deck = { main: Array(20).fill(id('Mystic Tomato')), extra: [] as string[] };
+  const wantedZones = [
+    { side: 0, zone: 'mzone', slot: 1 },
+    { side: 1, zone: 'mzone', slot: 3 },
+  ] as const;
+  let activationChosen = false;
+  let zonePrompt: { count: number; zones: { side: number; zone: string; slot: number }[]; purpose?: string } | undefined;
+  let selectedUiZones: { side: number; zone: string; slot: number }[] = [];
+  let disfieldRequest: { player: number; count: number; field_mask: number } | undefined;
+  let disfieldResponse: any;
+  const fieldDisabledMessages: number[] = [];
+  const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!activationChosen) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Ground Collapse');
+        assert.ok(action, 'OCGCore must offer the original Ground Collapse activation from the debug hand');
+        activationChosen = true;
+        return action;
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'zones') {
+      assert.equal(prompt.purpose, 'disable',
+        'SELECT_DISFIELD must be distinguished from an ordinary SELECT_PLACE zone-placement prompt');
+      assert.equal(prompt.count, 2, 'Ground Collapse must ask for exactly two Monster Card Zones');
+      zonePrompt = {
+        count: prompt.count,
+        purpose: prompt.purpose,
+        zones: prompt.zones.map(zone => ({ side: zone.side, zone: zone.zone, slot: zone.slot })),
+      };
+      const indexes = wantedZones.map(wanted => prompt.zones.findIndex(zone =>
+        zone.side === wanted.side && zone.zone === wanted.zone && zone.slot === wanted.slot));
+      assert.ok(indexes.every(index => index >= 0),
+        'the field-zone UI must offer one requested empty Monster Zone for each controller; offered='
+          + JSON.stringify(zonePrompt.zones));
+      selectedUiZones = indexes.map(index => {
+        const zone = prompt.zones[index]!;
+        return { side: zone.side, zone: zone.zone, slot: zone.slot };
+      });
+      return indexes;
+    }
+    throw new Error('Unexpected Ground Collapse prompt: ' + prompt.t + '; ' + JSON.stringify(prompt));
+  }, () => {}, 8000, 0, 0);
+
+  const internal = duel as unknown as { update: (message: any) => Promise<void> };
+  const originalUpdate = internal.update.bind(duel);
+  internal.update = async (message: any) => {
+    if (message.type === OcgMessageType.FIELD_DISABLED) fieldDisabledMessages.push(message.field_mask >>> 0);
+    await originalUpdate(message);
+  };
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [groundCollapse],
+      monsters: [],
+      opponentMonsters: [],
+      traps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261126', '721', '733', '739'],
+      exchange: async (message, _local, answer) => {
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_DISFIELD) {
+          disfieldRequest = {
+            player: message.player,
+            count: message.count,
+            field_mask: message.field_mask >>> 0,
+          };
+          disfieldResponse = response;
+        }
+        return response;
+      },
+    });
+
+    assert.ok(activationChosen, 'the original Ground Collapse card must be activated');
+    assert.ok(zonePrompt, 'the human-facing field-zone picker must receive SELECT_DISFIELD');
+    assert.deepEqual(selectedUiZones, wantedZones,
+      'the UI-side 0/1 mapping must preserve the intended physical zones for both controllers');
+    assert.deepEqual(disfieldRequest && {
+      player: disfieldRequest.player,
+      count: disfieldRequest.count,
+    }, { player: 0, count: 2 }, 'Core must request two zones for the activating player');
+
+    assert.equal(disfieldResponse?.type, OcgResponseType.SELECT_DISFIELD,
+      'the adapter must respond with SELECT_DISFIELD, not SELECT_PLACE');
+    assert.deepEqual(disfieldResponse?.places, [
+      { player: 0, location: OcgLocation.MZONE, sequence: 1 },
+      { player: 1, location: OcgLocation.MZONE, sequence: 3 },
+    ], 'the adapter must translate UI indexes back to Core player/location/sequence tuples');
+    assert.deepEqual(fieldDisabledMessages, [(1 << 1) | (1 << (16 + 3))],
+      'Core FIELD_DISABLED must contain the exact two selected zone bits, not merely accept the response');
+
+    const expectedMask = ((1 << 1) | (1 << (16 + 3))) >>> 0;
+    const allMainMonsterZones = (0x1f | (0x1f << 16)) >>> 0;
+    assert.equal(duel.disabledZones & allMainMonsterZones, expectedMask,
+      'the board adapter must project the disabled zones to the same two physical sides/slots');
+    assert.deepEqual(duel.onRejected, undefined);
+  } finally {
+    duel.stop();
+  }
 });
 
 test('CPU chains Compulsory Evacuation Device to remove a strong threat during an opponent spell chain', { timeout: 15000 }, async () => {
