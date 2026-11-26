@@ -536,3 +536,11 @@
 - لا تغيير في الإنتاج أو Core/Wrapper/Parser/Adapter. الاختبار أضيف في `tests/integration/ocgcore-runtime-gaps.test.ts` فقط.
 - Matrix ما زالت 94/17؛ صف `ANNOUNCE_RACE` كان `review_required=false` بسبب وجود Adapter/source test reference، لكن هذا لم يكن إثبات Integration. لا تستخدم حالة `review_required` كبديل لتدقيق Runtime.
 - **حدود الإثبات:** حالة Dragon واحدة وcount=1 عبر بطاقة واحدة؛ لا تعمم على كل race masks أو count متعدد أو كل استعمالات API. P1-01/P1-02 يظلان جزئيين. [CI #438](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350).
+
+
+## تحقق المرحلة 76 — SELECT_SUM Runtime
+
+- CI [#449](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45808491904) على e053947268f4fd0d17645b9262de64fbc5efb4bf نجح بالكامل، واختبار SELECT_SUM عبر The Puppet Magic of Dark Ruler الأصلية ناجح في سجل Integration.
+- الحالة المثبتة محدودة: exact Level sum 6، تحقق 4+2 و3+3 مقابل رفض 4+3، قبول Core دون RETRY، ثم نفي المختارين واستدعاء الهدف من المقبرة.
+- التغيير test-only لمعالجة خانات null في snapshot assertion. لا تعديل Core/Adapter ولا إغلاق شامل لـP1-01/P1-02.
+- التقرير: docs/AUDIT_PHASE76_AR.md.
