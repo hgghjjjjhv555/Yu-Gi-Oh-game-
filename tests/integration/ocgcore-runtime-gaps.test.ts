@@ -6807,3 +6807,223 @@ test('The Puppet Magic of Dark Ruler selects an exact Level sum through original
     session.close();
   }
 });
+
+
+test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent across both controllers', { timeout: 30000 }, async () => {
+  const bundle = readBundle();
+  const darkHoleCode = 53129443;
+  const sanganCode = 26202165;
+  const witchCode = 78010363;
+  const petenCode = 52624755;
+  const tomatoCode = 83011277;
+  const requiredCodes = [darkHoleCode, sanganCode, witchCode, petenCode, tomatoCode];
+  for (const code of requiredCodes) {
+    assert.ok(bundle.cards.some(row => Number(row.id) === code),
+      'the pinned OCGCore CDB must contain required original card passcode ' + code);
+  }
+
+  const darkHoleLua = bundle.scripts['c' + darkHoleCode + '.lua'] ?? '';
+  const sanganLua = bundle.scripts['c' + sanganCode + '.lua'] ?? '';
+  const witchLua = bundle.scripts['c' + witchCode + '.lua'] ?? '';
+  const petenLua = bundle.scripts['c' + petenCode + '.lua'] ?? '';
+  assert.match(darkHoleLua, /Duel\.Destroy\(sg,REASON_EFFECT\)/,
+    'Dark Hole must run its original group-destruction operation');
+  for (const [name, source] of [['Sangan', sanganLua], ['Witch of the Black Forest', witchLua]] as const) {
+    assert.match(source, /SetType\(EFFECT_TYPE_SINGLE\+EFFECT_TYPE_TRIGGER_F\)/,
+      name + ' must keep its original mandatory single Trigger effect');
+    assert.match(source, /SetCode\(EVENT_TO_GRAVE\)/,
+      name + ' must be triggered by the original EVENT_TO_GRAVE code');
+    assert.match(source, /IsPreviousLocation\(LOCATION_ONFIELD\)/,
+      name + ' must retain its original previous-location condition');
+  }
+  assert.match(petenLua, /SetType\(EFFECT_TYPE_SINGLE\+EFFECT_TYPE_TRIGGER_O\)/,
+    'Peten must keep its original optional single Trigger effect');
+  assert.match(petenLua, /SetCode\(EVENT_TO_GRAVE\)/,
+    'Peten must use the same original EVENT_TO_GRAVE event');
+  assert.match(petenLua, /SetCost\(Cost\.SelfBanish\)/,
+    'Peten must pay its original self-banish cost before summoning a copy');
+
+  const darkHole = id('Dark Hole');
+  const sangan = id('Sangan');
+  const witch = id('Witch of the Black Forest');
+  const peten = id('Peten the Dark Clown');
+  const tomato = id('Mystic Tomato');
+  const { codeFor } = cardCatalog(bundle);
+  assert.deepEqual([darkHole, sangan, witch, peten, tomato].map(codeFor),
+    requiredCodes, 'the runtime catalog must resolve each named original card to the pinned passcode');
+
+  const core = await createCore({ sync: true });
+  const deckCodes = [...Array(10).fill(petenCode), ...Array(10).fill(tomatoCode)];
+  const session = openDuel(core, bundle,
+    [[...deckCodes], [...deckCodes]], [[], []], 8000,
+    [BigInt('20261126'), 157n, 163n, 167n], {
+      hand: [String(darkHole)],
+      monsters: [sangan, witch, peten],
+      traps: [],
+      opponentMonsters: [sangan, witch, peten],
+      extra: [],
+      codeFor,
+    });
+
+  const messages: any[] = [];
+  const chronology: { kind: 'message' | 'prompt'; type: string; value: any }[] = [];
+  const chainPrompts: { player: number; forced: boolean; codes: number[] }[] = [];
+  const selectionPrompts: { player: number; chosenCode: number; location: number }[] = [];
+  const rejected: string[] = [];
+  let darkHoleActivated = false;
+  let chainEnded = false;
+
+  const nameForCode = (code: number) =>
+    bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+
+  try {
+    for (let guard = 0; guard < 160; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      for (const message of next.messages) {
+        chronology.push({
+          kind: 'message',
+          type: OcgMessageType[message.type] ?? String(message.type),
+          value: message,
+        });
+      }
+      if (next.retry) rejected.push('RETRY');
+      if (next.ended) break;
+      if (next.messages.some(message => message.type === OcgMessageType.CHAIN_END)) {
+        chainEnded = true;
+        break;
+      }
+
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the real Core must return a player prompt until the Dark Hole chain ends');
+      const promptName = OcgMessageType[prompt.type] ?? String(prompt.type);
+      chronology.push({ kind: 'prompt', type: promptName, value: prompt });
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: any;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        assert.equal(prompt.player, 0, 'player 0 must receive the initial Main Phase action');
+        assert.equal(darkHoleActivated, false, 'Dark Hole must be activated once only');
+        const activate = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+          && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+          && prompt.activates[choice.response.index]?.code === darkHoleCode);
+        assert.ok(activate, 'the original Dark Hole in player 0 hand must be a legal live activation');
+        darkHoleActivated = true;
+        response = activate.response;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const codes = prompt.selects.map(card => card.code);
+        chainPrompts.push({ player: prompt.player, forced: prompt.forced, codes: [...codes].sort((a, b) => a - b) });
+        if (prompt.forced) {
+          assert.deepEqual([...codes].sort((a, b) => a - b), [sanganCode, witchCode].sort((a, b) => a - b),
+            'each mandatory PointEvent group must offer only its controller’s original Sangan and Witch effects');
+          const index = prompt.selects.findIndex(card => card.code === sanganCode);
+          assert.ok(index >= 0, 'the driver must explicitly choose Sangan first in each mandatory group');
+          response = { type: OcgResponseType.SELECT_CHAIN, index };
+        } else {
+          assert.deepEqual(codes, [petenCode],
+            'each optional PointEvent group must offer its controller’s original Peten effect');
+          response = { type: OcgResponseType.SELECT_CHAIN, index: 0 };
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        assert.ok(mapped.selection, 'the original search and Peten operations must map to legal card selections');
+        const searchCanChooseTomato = prompt.selects.some(card => card.code === tomatoCode);
+        const chosenCode = searchCanChooseTomato ? tomatoCode : petenCode;
+        const index = prompt.selects.findIndex(card => card.code === chosenCode
+          && card.location === OcgLocation.DECK);
+        assert.ok(index >= 0,
+          'the original Sangan/Witch searches must offer Mystic Tomato, and Peten must offer a Deck copy');
+        assert.ok(mapped.selection.valid([index]),
+          'the selected original search/summon card must satisfy the live Core selection bounds');
+        selectionPrompts.push({
+          player: prompt.player,
+          chosenCode,
+          location: prompt.selects[index].location,
+        });
+        response = mapped.selection.response([index]);
+      } else {
+        throw new Error('Unexpected prompt in original Dark Hole trigger regression: ' + promptName);
+      }
+      session.respond(response);
+    }
+
+    assert.ok(darkHoleActivated, 'the test must activate the original Dark Hole card');
+    assert.ok(chainEnded, 'the complete Dark Hole and six-trigger chain must reach CHAIN_END');
+    assert.deepEqual(rejected, [], 'the Core must accept every original trigger and search response without RETRY');
+
+    const initialGraveMoves = messages.filter(message => message.type === OcgMessageType.MOVE
+      && message.from.location === OcgLocation.MZONE && message.to.location === OcgLocation.GRAVE);
+    assert.equal(initialGraveMoves.length, 6,
+      'Dark Hole must move all six original on-field monsters to the Graveyard in one destruction event');
+    assert.deepEqual(initialGraveMoves.map(message => message.card).sort((a: number, b: number) => a - b),
+      [sanganCode, witchCode, petenCode, sanganCode, witchCode, petenCode].sort((a, b) => a - b),
+      'EVENT_TO_GRAVE must receive the six expected original monster identities');
+
+    const firstForcedPrompt = chronology.findIndex(item =>
+      item.kind === 'prompt' && item.type === 'SELECT_CHAIN' && item.value.forced);
+    assert.ok(firstForcedPrompt >= 0, 'PointEvent must request the mandatory trigger group');
+    const graveMovePositions = chronology.map((item, index) =>
+      item.kind === 'message' && item.value.type === OcgMessageType.MOVE
+        && item.value.from.location === OcgLocation.MZONE && item.value.to.location === OcgLocation.GRAVE
+        ? index : -1).filter(index => index >= 0);
+    assert.equal(graveMovePositions.length, 6);
+    assert.ok(graveMovePositions.every(index => index < firstForcedPrompt),
+      'all six simultaneous MZONE-to-Graveyard moves must precede the first PointEvent trigger-selection prompt');
+
+    assert.deepEqual(chainPrompts, [
+      { player: 0, forced: true, codes: [sanganCode, witchCode].sort((a, b) => a - b) },
+      { player: 1, forced: true, codes: [sanganCode, witchCode].sort((a, b) => a - b) },
+      { player: 0, forced: false, codes: [petenCode] },
+      { player: 1, forced: false, codes: [petenCode] },
+    ], 'PointEvent must process turn-player mandatory, opponent mandatory, turn-player optional, then opponent optional');
+
+    const chaining = messages.filter(message => message.type === OcgMessageType.CHAINING);
+    assert.deepEqual(chaining.map(message => message.code),
+      [darkHoleCode, sanganCode, witchCode, sanganCode, witchCode, petenCode, petenCode],
+      'the original card scripts must form the expected seven links in activation order');
+    assert.deepEqual(chaining.map(message => message.triggering_controller), [0, 0, 0, 1, 1, 0, 1],
+      'Core link ownership must follow the two controllers and SEGOC groups');
+    assert.deepEqual(chaining.map(message => message.chain_size), [1, 2, 3, 4, 5, 6, 7],
+      'CHAINING must publish monotonically increasing link numbers');
+
+    const chained = messages.filter(message => message.type === OcgMessageType.CHAINED);
+    assert.deepEqual(chained.map(message => message.chain_size), [1, 2, 3, 4, 5, 6, 7],
+      'CHAINED must follow each of the seven accepted activations in link order');
+    const solving = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVING);
+    const solved = messages.filter(message => message.type === OcgMessageType.CHAIN_SOLVED);
+    assert.deepEqual(solving.map(message => message.chain_size), [7, 6, 5, 4, 3, 2, 1],
+      'the seven original links must begin resolving in reverse activation order');
+    assert.deepEqual(solved.map(message => message.chain_size), [7, 6, 5, 4, 3, 2, 1],
+      'CHAIN_SOLVED must report the same reverse link order');
+    assert.equal(messages.filter(message => message.type === OcgMessageType.CHAIN_END).length, 1,
+      'the single original chain must terminate once');
+
+    assert.deepEqual(selectionPrompts.map(item => item.player), [1, 0, 1, 1, 0, 0],
+      'the six original operations must resolve in reverse link order across their controllers');
+    assert.deepEqual(selectionPrompts.map(item => item.chosenCode),
+      [petenCode, petenCode, tomatoCode, tomatoCode, tomatoCode, tomatoCode],
+      'Peten summons must resolve first, followed by Witch/Sangan searches in reverse link order');
+    assert.ok(selectionPrompts.every(item => item.location === OcgLocation.DECK),
+      'the test must choose each searched or summoned card from its Deck, not from an alternate location');
+
+    for (const player of [0, 1] as const) {
+      const field = session.cards(player, OcgLocation.MZONE).flatMap(card => card ? [card.code] : []);
+      const grave = session.cards(player, OcgLocation.GRAVE).flatMap(card => card ? [card.code] : []);
+      const removed = session.cards(player, OcgLocation.REMOVED).flatMap(card => card ? [card.code] : []);
+      const hand = session.cards(player, OcgLocation.HAND).flatMap(card => card ? [card.code] : []);
+      assert.ok(grave.includes(sanganCode) && grave.includes(witchCode),
+        'both mandatory original monsters must remain in their owner Graveyard');
+      assert.equal(grave.filter(code => code === petenCode).length, 0,
+        'Peten must pay its original self-banish cost rather than remain in the Graveyard');
+      assert.equal(removed.filter(code => code === petenCode).length, 1,
+        'each controller must banish exactly its original Peten as the optional effect cost');
+      assert.equal(field.filter(code => code === petenCode).length, 1,
+        'each accepted Peten effect must Special Summon exactly one copy from its Deck');
+      assert.equal(hand.filter(code => code === tomatoCode).length, 2,
+        'Sangan and Witch must each resolve their original search by adding one Mystic Tomato');
+    }
+    const grave0 = session.cards(0, OcgLocation.GRAVE).flatMap(card => card ? [card.code] : []);
+    assert.ok(grave0.includes(darkHoleCode), 'the original Dark Hole activation card must finish in player 0 Graveyard');
+  } finally {
+    session.close();
+  }
+});
