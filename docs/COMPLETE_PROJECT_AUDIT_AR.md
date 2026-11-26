@@ -950,6 +950,49 @@ Git الحالي يبدأ من استيراد حزمة R6؛ لا يحتوي تا
 - المرحلة التاريخية قبل R6 موثقة هنا من الملفات والأرشيفات، لا من Git الأصلي؛ لا يوجد دليل Commit-by-commit للأرقام القديمة قبل Root Commit.
 
 
+## 16B. تصنيف خطوة الفشل لكل CI فاشل — تدقيق Jobs
+
+تمت إعادة قراءة حالة الـJob والـSteps لكل تشغيل من الـ156 التي نتيجتها failure. النتيجة التالية تصنّف **الخطوة التي توقفت عندها البوابة**، لا السبب الجذري لكل Assertion:
+
+| خطوة الفشل | عدد التشغيلات | النسبة من 156 |
+|---|---:|---:|
+| Run OCGCore and duel integration tests | 143 | 91.7% |
+| Run unit tests | 6 | 3.8% |
+| Generate card, script, image and Arabic coverage manifest | 4 | 2.6% |
+| Generate OCGCore message and prompt matrix | 1 | 0.6% |
+| Build production bundle | 1 | 0.6% |
+| Run seeded OCGCore prompt and response fuzz gate | 1 | 0.6% |
+| **المجموع** | **156** | **100%** |
+
+### تشغيلات فُحصت Logs الخاصة بها وأمكن تثبيت أمثلة ملموسة
+
+| CI | خطوة الفشل | ما ظهر في الـLog | التفسير المسموح |
+|---:|---|---|---|
+| #1 | Unit | نقص عبارتين لغويتين في ar/id تخصان رسالة فشل فتح الشاشة، وENOENT لملف `assets/ocgcore/duel.json.gz` | فشل Unit/بيانات في تلك اللقطة المبكرة؛ لا يعمم على أحدث الفرع |
+| #2 | Unit | نفس عبارتي ar/id مفقودتين وغياب ملف OCGCore المولد | نتيجة مبكرة قبل استقرار/تجهيز ملفات البيانات |
+| #17 | Integration | `Unexpected prompt zones` | سائق الاختبار لم يكن يطابق تسلسل/عقد Prompt الفعلي؛ لا يثبت وحده خللًا في Core |
+| #23 | Card manifest | `ReferenceError: scriptCode is not defined` | خطأ في أداة توليد التقرير، لا في قواعد المبارزة |
+| #38 | Message matrix | خطأ syntax في `scripts/ocgMessageMatrix.ts` قرب السطر 94 | فشل أداة المصفوفة قبل اكتمالها |
+| #79 | Card manifest | `ReferenceError: scriptCode is not defined` | تكرار خلل أداة الجرد قبل إصلاحه |
+| #130 | Production build | TypeScript: `src/app/screens/debug.ts(26,7)` ينقصه `opponentHand` من Record<Field,string[]> | خطأ نوع مصدر حقيقي منع البناء وقتها؛ لا يُخفى تحت عنوان فشل اختبار |
+| #393 | Seeded Fuzz | 35 chain snapshot mismatches و35 field-state mismatches، مع 0 UID MOVE mismatch | إنذار Fuzz حقيقي في تلك اللقطة؛ لاحقًا تطورت مقارنة السلسلة لتفصل active links عن raw retained history، وآخر CI #464 سجل 0 gated mismatch و35 raw-history differences مفسرة |
+| #248 | Integration | Assertion طلب Snapshot وسيطة بعد MOVE وقبل `CHAIN_SOLVED` | Core أعاد MOVE وCHAIN_SOLVED في نفس external advance batch؛ صحح الاختبار حد اللقطة مع إبقاء ترتيب wire assertions، ونجح #249 |
+| #255 | Integration | بطاقة Blue-Eyes بقيت في اليد بعد Discard | الـDeck filler كان يحمل Passcode Blue-Eyes نفسه؛ أصلح الـfixture بـGene-Warped Warwolf في #256 دون حذف Assertions للكلفة |
+| #365 | Integration | CPU فعّل Volcanic Shell عند 1500 LP رغم توقع حفظها | هذا كان خلل قرار CPU مثبتًا، وليس مجرد Driver: أدى إلى حارس تكلفة LP وحد الأمان في الإصلاح اللاحق، وتبعته اختبارات #369 |
+| #443 | Integration | مرشح Side Effects? (30922149) غير موجود في CDB المثبتة | الاختبار توقف أثناء التهيئة قبل Core؛ استُبدل ببطاقة موجودة في CDB في #444 |
+| #448 | Integration | اختبار SELECT_SUM مر ثم فشل Assertion لاحق بسبب توقع أن خانات Snapshot لا تحتوي null | تصحيح test harness لتصفية الخانات الفارغة في #449؛ لا يثبت خللًا في Core أو Adapter |
+| #453–#463 | Integration | Drivers متتابعة تعثرت في Prompt chronology / SELECT_PLACE / SELECT_POSITION / opening draw baseline في سيناريو Dark Hole/Peten | تم تعديل Driver بناءً على العقد الحي، ثم اجتاز الاختبار في #464 |
+
+**ملاحظة الدقة:** أمثلة الجدول ليست تمثيلًا لكل 156 failure log؛ هي أمثلة مختارة من سجلات تمت قراءتها بالإضافة إلى تقارير المراحل ذات الصلة. أما التصنيف الإجمالي حسب اسم خطوة الفشل فهو كامل لكل 156 تشغيلًا. لا يُستنتج سبب جذري لتشغيل لم تُقرأ تفاصيل Assertion الخاصة به.
+
+### ما الذي تعلمناه من هذا التصنيف؟
+
+- معظم الإخفاقات التاريخية ظهرت في Integration، وهو متوقع مع التوسع السريع في اختبارات Core Drivers. لكن لا يجوز اعتبارها جميعًا Bugs في المحرك.
+- توجد إخفاقات حقيقية في Unit/Build/CPU/Data tools أيضًا، مثل #130 و#365، وقد سُجل مسار إصلاحها/إعادة اختبارها في التقارير اللاحقة.
+- بعض إخفاقات الاختبارات نتجت عن test fixtures غير ممثلة أو افتراضات غير مطابقة لعقد Core؛ يجب توثيقها كإصلاحات Harness، لا كإصلاحات قواعد.
+- لا تُحذف نتائج الفشل بعد نجاح تشغيل لاحق؛ يُسجل الفشل ثم التصحيح ثم CI الناجح الذي أغلق الحالة.
+
+
 ## 17. القرار النهائي للتدقيق
 
 **حالة المشروع: تقدم كبير ومختبر على فرع التدقيق، لكنه غير مكتمل كمنتج نهائي وغير جاهز لإغلاق P1-01/P1-02 أو اعتماد Android/Offline.**
