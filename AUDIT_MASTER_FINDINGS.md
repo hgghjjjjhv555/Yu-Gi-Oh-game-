@@ -1,8 +1,8 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-**آخر تحديث:** 2026-11-26 — [CI #423 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718) على Commit `2604b365a98a21c6546ecc3b0559be9dea82d557`. أُضيف إثبات Runtime لـ`SELECT_DISFIELD` باستخدام Ground Collapse الأصلية، مع Unit/Integration وCore FIELD_DISABLED mask؛ P1-01/P1-02 الأوسع لا يزالان جزئيين.
+**آخر تحديث:** 2026-11-26 — [CI #427 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193) على Commit `030a597af29160356ffe3cb68aca0ed06d1648de`. أُضيف إثبات Runtime لـ`SELECT_COUNTER` باستخدام Armor Exe الأصلية ومصدرين Spell Counter، مع Unit/Integration وCore FIELD_DISABLED mask؛ P1-01/P1-02 الأوسع لا يزالان جزئيين.
 
-**أحدث تحقق كامل:** CI #423 — جميع خطوات CI نجحت: Unit **841/841**، Self-check 60 مبارزة، Integration **113/113**، Fuzz 100/100 و70,486/70,486 Prompt response، CPU 100/100، Production Build، Chromium E2E، Manifest، Matrix وArtifact upload. Ground Collapse `SELECT_DISFIELD` نجح على OCGCore الحقيقي، مع FIELD_DISABLED mask مطابق ودون RETRY. Artifact [15090623620](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718/artifacts/15090623620) — 855,189 bytes.
+**أحدث تحقق كامل:** CI #423 — جميع خطوات CI نجحت: Unit **841/841**، Self-check 60 مبارزة، Integration **114/114**، Fuzz 100/100 و70,486/70,486 Prompt response، CPU 100/100، Production Build، Chromium E2E، Manifest، Matrix وArtifact upload. Ground Collapse `SELECT_DISFIELD` نجح على OCGCore الحقيقي، مع FIELD_DISABLED mask مطابق ودون RETRY. Artifact [15090623620](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718/artifacts/15090623620) — 855,189 bytes.
 
 **قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج فرع التدقيق لا تُنسب إلى `main`.
 ## 1. تم إصلاحه مصدريًا في المراحل 19–28
@@ -576,3 +576,11 @@
 - لا تعديل في Core/Wrapper/Parser/Adapter أو أي سلوك إنتاجي؛ التعديلات في `tests/engine/choices.test.ts` و`tests/integration/ocgcore.test.ts` فقط.
 - **حدود الإثبات:** الاختبار يغطي اختيار منطقتي Monster Zone، واحدة من كل متحكم، بواسطة Ground Collapse الأصلية. لا يغطي كل أشكال SZONE/Pendulum/`all_field=true` أو جميع البطاقات التي تستعمل API. P1-01/P1-02 ما زالا جزئيين.
 - Artifact [15090623620](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718/artifacts/15090623620) — **855,189 bytes**.
+
+
+## 36. P1-01 — SELECT_COUNTER مع Armor Exe الأصلية — المرحلة 73 / CI #427
+
+- **الحالة:** Runtime مثبت لسيناريو إزالة Spell Counter واحد من مصدرين أصليين باستخدام Armor Exe (7180418) وMagical Marionette (8034697). الاختبار يشغل Core/WASM/Lua والـBundle الحقيقيين ويتحقق من وجود السكربتات قبل المبارزة.
+- Core أرسل `SELECT_COUNTER` للاعب 0 مع `count=1` ومصدرين منفصلين، كل مصدر `count=1`. Adapter أعاد `SELECT_COUNTER` مع `counters: [1,0]` بعد اختيار خانة العداد الأولى والتأكيد؛ Core قبل الرد دون `RETRY`، وأصبحت العدادات النهائية `[0,1]`.
+- CI #427 على Commit `030a597af29160356ffe3cb68aca0ed06d1648de` نجح بالكامل: Unit 841/841 وIntegration 114/114؛ اختبار Armor Exe ظهر ناجحاً في سجل Job.
+- لا تغيير في كود إنتاجي. الإثبات لا يغطي كل أنواع العدادات أو مصادر مختلفة في controller/location؛ لا يغلق P1-01/P1-02 كلياً. التقرير التفصيلي: `docs/AUDIT_PHASE73_AR.md`.
