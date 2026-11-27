@@ -2083,12 +2083,12 @@ test('CARD_SELECTED from real Duel.HintSelection carries locations without expos
     assert.equal(selected.length, 1, 'Duel.HintSelection must emit one real CARD_SELECTED message');
     assert.equal(selected[0].cards.length, 2, 'the selected group must contain the face-up handler and one set card');
     const locations = selected[0].cards.map((card) => ({
-      controller: card.controller, location: card.location, sequence: card.sequence, position: card.position,
+      controller: card.controller, location: card.location, sequence: card.sequence,
     })).sort((a, b) => a.controller - b.controller);
     assert.deepEqual(locations, [
-      { controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK },
-      { controller: 1, location: OcgLocation.SZONE, sequence: 0, position: OcgPosition.FACEDOWN_DEFENSE },
-    ], 'CARD_SELECTED must identify the two selected locations, including the facedown position');
+      { controller: 0, location: OcgLocation.MZONE, sequence: 0 },
+      { controller: 1, location: OcgLocation.GRAVE, sequence: 0 },
+    ], 'CARD_SELECTED must carry the location after the same-batch MOVE without exposing identity');
     assert.ok(selected[0].cards.every((card) => !Object.hasOwn(card, 'code')),
       'CARD_SELECTED must not include card passcodes; the facedown card identity remains private');
     const chainedIndex = trace.timeline.indexOf('message:CHAINED');
@@ -2108,6 +2108,9 @@ test('CARD_SELECTED from real Duel.HintSelection carries locations without expos
     const selectionEventIndex = uiEvents.findIndex(event => event.t === 'selection');
     assert.ok(resolveEventIndex < 0 || selectionEventIndex < resolveEventIndex,
       'the deferred selection marker must preserve its Core order before the later CHAIN_SOLVED UI event');
+    const clearEventIndex = uiEvents.findIndex(event => event.t === 'selectionClear');
+    assert.ok(clearEventIndex > selectionEventIndex,
+      'chain completion must clear the deferred selection after publishing it in Core order');
     assert.deepEqual(rejected, [], 'OCGCore must accept the activation and all live responses');
   } finally {
     duel.stop();
