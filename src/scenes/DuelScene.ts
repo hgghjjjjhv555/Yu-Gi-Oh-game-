@@ -2557,7 +2557,7 @@ export class DuelScene extends Phaser.Scene {
     const s = this.spd;
     switch (e.t) {
       // The adapter publishes safe, post-sync locations only. No visual is enabled in this phase.
-      case 'selection':
+      case 'selection': case 'selectionClear':
         return;
       case 'log':
         if (this.logLayer) { this.toggleLogs(); this.toggleLogs(); }
