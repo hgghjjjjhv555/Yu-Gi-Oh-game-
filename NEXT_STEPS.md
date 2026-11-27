@@ -295,5 +295,5 @@ Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 - لم يتغير أي كود إنتاجي في هذه الدفعة؛ التعديل في helper واختبارات Projection فقط. لم يتم تعديل قواعد Yu-Gi-Oh! أو Lua أو ترتيب رسائل OCGCore.
 - **CI #459965 ناجح بالكامل** على رأس الفرع `be0c39281a01b0b273a12d3128a2d0fbd8d97463`: Unit، Self-check، OCGCore/Duel Integration، seeded fuzz، CPU benchmark، Production Build، Playwright/Chromium Deck-top regression، coverage manifest، OCGCore message matrix، وArtifact upload. [CI #459965](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45996540148).
 - Artifact #15195908182 (`card-coverage-manifest`, 855,215 bytes): [تقارير CI](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45996540148/artifacts/15195908182).
-- فرع التدقيق وPR #2 ما زالا منفصلين عن `main): PR Open/Draft/Not merged. لم يحدث نشر أو اتصال Production.
+- فرع التدقيق منفصل عن `main`؛ PR #2 ما زال Open/Draft/Not merged. لم يحدث نشر أو اتصال Production.
 - التالي: تدقيق lifecycle لسلاسل Chain بعد terminal WIN من raw Core message trace، ثم استكمال تدقيق query relationship mapping وواجهات الاتصال الخارجية. لا نغيّر حالة chain أو سلوك المبارزة بناءً على عداد Fuzz وحده.
