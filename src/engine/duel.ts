@@ -135,6 +135,7 @@ export type UIEvent =
   | { t: 'resolve'; card: Card; link: number; negated: boolean; disabled?: boolean }
   | { t: 'chainTargets'; cards: Card[] }
   | { t: 'selection'; player: Side | null; locations: { uid: number; controller: Side; zone: Zone; sequence: number }[] }
+  | { t: 'selectionClear' }
   | { t: 'attack'; attacker: Card; target: Card | null }
   | { t: 'destroy'; card: Card; by: 'battle' | 'effect' }
   | { t: 'lp'; player: Side; delta: number; lp: number }
