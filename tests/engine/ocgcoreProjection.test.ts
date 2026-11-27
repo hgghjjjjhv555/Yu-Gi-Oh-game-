@@ -4,7 +4,7 @@ import { OcgLocation, OcgMessageType, OcgPosition, OcgType } from 'ocgcore-wasm'
 import { OcgDuel } from '../../src/ocgcore/duel';
 import type { Card, Player, Prompt, UIEvent } from '../../src/engine/duel';
 import type { DatabaseRow } from '../../src/ocgcore/data';
-import { projectionAttachSession, projectionCard, projectionCardCount, projectionDefinition, projectionHasCard, projectionPut, projectionSession, projectionSetAsk, projectionSetCardCode, projectionSetChainFlag, projectionSetChainLink, projectionSetDefinition, projectionSetEmitter, projectionChainFlags, projectionSetEngineFirst, projectionSolvingCard, projectionSync, projectionUpdate } from '../helpers/ocgcoreProjectionAccess';
+import { projectionAttachSession, projectionCard, projectionCardCode, projectionCardCount, projectionDefinition, projectionHasCard, projectionPut, projectionReadSessionField, projectionSession, projectionSetAsk, projectionSetCardCode, projectionSetChainFlag, projectionSetChainLink, projectionSetDefinition, projectionSetEmitter, projectionChainFlags, projectionSetEngineFirst, projectionSolvingCard, projectionSync, projectionUpdate } from '../helpers/ocgcoreProjectionAccess';
 
 const tokenRow: DatabaseRow = {
   id: '1920', alias: '0', setcode: '0', type: String(OcgType.MONSTER | OcgType.NORMAL | OcgType.TOKEN),
@@ -106,6 +106,46 @@ test('projection collection access rejects malformed UID indexes and card-code i
 
   Reflect.set(duel, 'cardCodes', new Map());
   assert.throws(() => projectionSetCardCode(duel, card, 900001), /not a WeakMap/);
+});
+
+test('projection native field and card-code readers reject malformed session and index data', () => {
+  const absent = adapter();
+  Reflect.set(absent, 'session', undefined);
+  assert.equal(projectionReadSessionField(absent), undefined,
+    'the field reader must preserve the absent-session state');
+
+  const valid = adapter();
+  Reflect.set(valid, 'session', {
+    rows: new Map(),
+    field: () => ({ players: [{ deck_size: 2 }, { deck_size: 5 }] }),
+  });
+  assert.deepEqual(projectionReadSessionField(valid), {
+    players: [{ deck_size: 2 }, { deck_size: 5 }],
+  });
+
+  const malformedField = adapter();
+  Reflect.set(malformedField, 'session', {
+    rows: new Map(),
+    field: () => ({ players: [{ deck_size: -1 }, { deck_size: 0 }] }),
+  });
+  assert.throws(() => projectionReadSessionField(malformedField), /two valid player deck sizes/);
+
+  const missingReader = adapter();
+  assert.throws(() => projectionReadSessionField(missingReader), /field reader is not callable/);
+
+  const duel = adapter();
+  const card = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 1920));
+  assert.equal(projectionCardCode(duel, card), undefined);
+  projectionSetCardCode(duel, card, 1920);
+  assert.equal(projectionCardCode(duel, card), 1920);
+
+  const invalidCodes = new WeakMap<Card, number>();
+  invalidCodes.set(card, 0);
+  Reflect.set(duel, 'cardCodes', invalidCodes);
+  assert.throws(() => projectionCardCode(duel, card), /invalid passcode/);
+
+  Reflect.set(duel, 'cardCodes', new Map());
+  assert.throws(() => projectionCardCode(duel, card), /not a WeakMap/);
 });
 
 test('projection chain access rejects malformed maps, flags, solving cards and ask callbacks', () => {

@@ -6,7 +6,7 @@ import createCore, { OcgHintType, OcgLocation, OcgMessageType, OcgPosition, OcgR
 import type { Bundle } from '../../src/ocgcore/data';
 import type { OcgDuel } from '../../src/ocgcore/duel';
 import type { OcgMessage, OcgResponse } from 'ocgcore-wasm';
-import { projectionAttachSession, projectionLookup, projectionReadSessionCards, projectionSession, projectionSetEngineFirst, projectionSync, projectionUpdate, projectionWrapAnswer, projectionWrapSync, projectionWrapUpdate } from '../helpers/ocgcoreProjectionAccess';
+import { projectionAttachSession, projectionCardCode, projectionLookup, projectionReadSessionCards, projectionReadSessionField, projectionSession, projectionSetEngineFirst, projectionSync, projectionUpdate, projectionWrapAnswer, projectionWrapSync, projectionWrapUpdate } from '../helpers/ocgcoreProjectionAccess';
 import type { DuelNetwork } from '../../src/multiplayer/lockstep';
 import { cardCatalog } from '../../src/ocgcore/data';
 import { decision } from '../../src/ocgcore/choices';
@@ -162,39 +162,39 @@ test('pinned Convulsion of Nature publishes both reversed Deck top cards through
   }, event => { uiEvents.push(event); }, 8000, 0, 0);
 
   const trace = observe(duel);
-  const internal = duel as any;
-  const originalSync = internal.sync.bind(duel);
-  internal.sync = () => {
-    originalSync();
-    const session = internal.session;
-    if (!session) return;
-    const field = session.field();
-    const coreDeckSizes = field.players.map((player: any) => player.deck_size);
-    const projectedDeckSizes = internal.players.map((player: any) => player.deck.length);
+  projectionWrapSync(duel, () => {
+    const field = projectionReadSessionField(duel);
+    assert.ok(field, 'The active OCGCore field snapshot must be available after sync');
+    const coreDeckSizes = field.players.map(player => player.deck_size);
+    const projectedDeckSizes = duel.players.map(player => player.deck.length);
 
     assert.deepEqual(projectedDeckSizes, coreDeckSizes,
       'the Deck placeholder count must remain aligned with authoritative Core snapshots');
     const afterReverse = trace.messages.some(message => message.type === OcgMessageType.REVERSE_DECK);
     for (const side of [0, 1]) {
-      const deck = internal.players[side].deck;
-      const announced = [...trace.messages].reverse().find(message => message.type === OcgMessageType.DECK_TOP
-        && message.player === side);
+      const deck = duel.players[side].deck;
+      const announced = [...trace.messages].reverse().find(
+        (message): message is Extract<OcgMessage, { type: OcgMessageType.DECK_TOP }> =>
+          message.type === OcgMessageType.DECK_TOP && message.player === side,
+      );
       if (!afterReverse) {
-        assert.ok(deck.every((card: any) => card.def.id === '' && card.def.name === 'Face-down card'),
+        assert.ok(deck.every(card => card.def.id === '' && card.def.name === 'Face-down card'),
           'Deck placeholders remain opaque before Core announces a public top card');
         continue;
       }
       assert.ok(announced, 'Core must announce the visible top card for each reversed Deck');
-      assert.equal(deck.at(-1)?.data.deckTopPublic, true,
+      const topCard = deck.at(-1);
+      assert.ok(topCard, 'the projected Deck must contain its announced top card');
+      assert.equal(topCard.data.deckTopPublic, true,
         'only the physical placeholder at the projected Deck top receives the public marker');
-      assert.equal(internal.cardCodes.get(deck.at(-1)), announced.code,
+      assert.equal(projectionCardCode(duel, topCard), announced.code,
         'the announced top-card code must be attached to the matching placeholder');
-      assert.ok(deck.slice(0, -1).every((card: any) =>
+      assert.ok(deck.slice(0, -1).every(card =>
         card.def.id === '' && card.def.name === 'Face-down card'),
       'all non-top Deck placeholders must remain hidden');
     }
     snapshots.push({ coreDeckSizes, projectedDeckSizes, afterReverse });
-  };
+  });
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
 
   try {

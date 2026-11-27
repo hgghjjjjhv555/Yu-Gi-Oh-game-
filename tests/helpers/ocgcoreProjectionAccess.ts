@@ -192,6 +192,20 @@ export function projectionReadSessionCards(
   return rows;
 }
 
+/** Read a validated field summary from the active OCGCore session, preserving the absent-session case. */
+export function projectionReadSessionField(duel: OcgDuel): ProjectionFieldFixture | undefined {
+  const candidate: unknown = Reflect.get(duel, 'session');
+  if (candidate == null) return undefined;
+  if (!isRecord(candidate) || !(candidate.rows instanceof Map)) {
+    throw new TypeError('OcgDuel has no valid session metadata');
+  }
+  const reader: unknown = Reflect.get(candidate, 'field');
+  if (typeof reader !== 'function') throw new TypeError('OcgCore session field reader is not callable');
+  const snapshot: unknown = Reflect.apply(reader, candidate, []);
+  assertFieldFixture(snapshot);
+  return snapshot;
+}
+
 /** Store a visible passcode against a projected Card after validating the WeakMap boundary. */
 export function projectionSetCardCode(duel: OcgDuel, card: Card, code: number): void {
   if (!Number.isSafeInteger(code) || code <= 0 || !Number.isSafeInteger(card.uid)) {
@@ -202,6 +216,23 @@ export function projectionSetCardCode(duel: OcgDuel, card: Card, code: number): 
     throw new TypeError('OcgDuel.cardCodes is not a WeakMap');
   }
   candidate.set(card, code);
+}
+
+/** Read a projected Card's passcode after validating the private WeakMap boundary and stored value. */
+export function projectionCardCode(duel: OcgDuel, card: Card): number | undefined {
+  if (!Number.isSafeInteger(card.uid) || card.uid <= 0) {
+    throw new TypeError('Projection card-code lookup requires a valid card UID');
+  }
+  const candidate: unknown = Reflect.get(duel, 'cardCodes');
+  if (!(candidate instanceof WeakMap)) {
+    throw new TypeError('OcgDuel.cardCodes is not a WeakMap');
+  }
+  const code: unknown = candidate.get(card);
+  if (code === undefined) return undefined;
+  if (typeof code !== 'number' || !Number.isSafeInteger(code) || code <= 0) {
+    throw new TypeError('OcgDuel.cardCodes contains an invalid passcode');
+  }
+  return code;
 }
 
 /** Check membership in the UID index after validating its Map entries and card identity. */
