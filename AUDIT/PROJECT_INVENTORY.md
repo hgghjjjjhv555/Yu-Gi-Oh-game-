@@ -1785,3 +1785,13 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - التقرير: [Phase 84](../docs/AUDIT_PHASE84_AR.md).
 - حدود الإثبات: حد عددي فقط، لا حد بايتات؛ لا يثبت packet loss/reordering/reconnect أو ضغط الذاكرة. رفع الحد يزيد الذاكرة الممكنة، ولذلك المرحلة التالية تدقق تسلسل الحزم وحجمها/backpressure.
 - لا تغيير لقواعد اللعبة أو OCGCore أو Lua الرسمية أو main، ولا نشر. PR #2 يبقى Draft/Open/Not merged.
+
+
+## Phase 85 — ترتيب قرارات المشاهد والتعامل مع التكرار (2026-11-28)
+
+- اختبار جديد في `tests/integration/multiplayer.test.ts` يغطي وصول sequence خارج الترتيب، تجاهل النسخة المطابقة، ورفض المحتوى المتعارض تحت sequence سبق قبوله.
+- [CI #659](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46070677373) نجح بالكامل على commit `35f095a65f52b735b385e8a2b055b3f2aff03a43`، بما في ذلك OCGCore/duel integration وFuzz وproduction build واختبارات Chromium للـDeck-top وصور البطاقات والتقارير.
+- التقرير: [Phase 85](../docs/AUDIT_PHASE85_AR.md).
+- حدود الإثبات: لا يثبت packet loss/reconnect/gap timeout أو byte-level memory budget. حد 10,000 حزمة عددي، والحد الوارد 32 KiB لكل رسالة لا يساوي حداً إجمالياً لذاكرة الطابور.
+- الخطوة التالية: اختبار الانتظار المنضبط للـsequence المفقود، ثم تقييم timeout/fail-closed وميزانية الذاكرة.
+- PR #2 يبقى Draft/Open/Not merged؛ لا تغيير في main ولا نشر Production.
