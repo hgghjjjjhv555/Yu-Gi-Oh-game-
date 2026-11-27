@@ -756,7 +756,7 @@ test('spectators replay the duel exactly, live or joining after the start, and s
     seed,
   };
   mkdirSync('reports', { recursive: true });
-  writeFileSync('reports/spectator-memory-measurement.json', JSON.stringify(measurement, null, 2) + '\\n');
+  writeFileSync('reports/spectator-memory-measurement.json', JSON.stringify(measurement, null, 2) + '\n');
   console.log('[spectator-memory-measurement]', JSON.stringify(measurement));
   // a second spectator arrives after the last decision: the history brings it to the same end
   const late = watch('late', cores[3]);
