@@ -1,72 +1,77 @@
-# OCGCore message matrix — focused review of the 17 unreferenced types
+# OCGCore message matrix — focused review of unreferenced types
 
 **Date:** 2026-11-27  
 **Branch:** `audit/engine-quality-roadmap-20261123`  
-**Reviewed application HEAD:** `c667c6f5076af5627c06a26b44cb712023ea11cb`  
-**CI artifact:** #586, artifact `15204484871`  
+**Application review base:** `c667c6f5076af5627c06a26b44cb712023ea11cb`  
+**Latest matrix CI:** [#588](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46014471314), commit `14b89a79fce6657dbcaf5300ec7e7f1a630243cc`  
+**Artifact:** `15205152423` (card-coverage-manifest; includes generated matrix)  
 **Pinned package:** `ocgcore-wasm@0.1.6`  
 **Pinned wrapper source:** `n1xx1/ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`  
 **Pinned Core source:** `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`  
-**Scope:** static source and parser review only; no production/runtime code changed.
+**Scope:** static source and parser review. No production/runtime code changed.
 
-## 1. Correct scope and count
+## 1. Exact scope and count
 
-The CI #586 artifact contains the generated `ocg-message-matrix.json`: 94 message types, 21 prompt cases, 55 duel update cases, 12 answer branches, 2 session-result handlers, 2 other runtime references, 66 with test references, and **17 `review_required`**.
+The generated matrix reports 94 message types, 21 prompt cases, 55 duel update cases, 12 answer branches, 2 session-result handlers, 2 other runtime references, 66 with test references, and 17 `review_required`.
 
-`review_required` means the static scanner did not find an explicit runtime reference in the locations it scans. It is not a defect count and does not prove that a message can occur in the application's configured duel mode.
-
-The exact 17 entries from the artifact are:
+The exact 17 generated entries are:
 
 `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
 
-**Correction:** `ROCK_PAPER_SCISSORS` is not in the 17 unresolved entries. It has a prompt adapter in `src/ocgcore/choices.ts` (`M.ROCK_PAPER_SCISSORS` → `R.ROCK_PAPER_SCISSORS`) and is therefore classified by the matrix as `prompt_adapter`.
+**Correction to earlier notes:** `ROCK_PAPER_SCISSORS` is not among these 17. `src/ocgcore/choices.ts` has an explicit prompt adapter mapping `M.ROCK_PAPER_SCISSORS` to `R.ROCK_PAPER_SCISSORS`. `HAND_RES` is the result message for the RPS processor. The previous list that included ROCK_PAPER_SCISSORS and omitted RELEASE_RELATION was incorrect.
 
-## 2. Core writer and wrapper parser evidence
+`review_required` is a static scanner classification, not a count of confirmed defects and not proof that a message is emitted in the app's configured mode.
 
-The pinned Core source and wrapper parser were inspected directly. These findings refine the static matrix but do not, by themselves, prove which messages occur in an ordinary duel.
+## 2. Pinned Core writer / wrapper parser findings
 
-| Message | Pinned Core source / wrapper evidence | Provisional status |
+| Message | Evidence in pinned sources | Current disposition |
 |---|---|---|
-| `AI_NAME` | `libdebug.cpp` exposes `Debug.SetAIName` through `write_string_message<MSG_AI_NAME, 100>`; wrapper parser reads a length-prefixed name | Real Core writer; no UI adapter found. Determine whether shipped scripts invoke it and whether CPU naming should surface |
-| `SHOW_HINT` | `libdebug.cpp` exposes `Debug.ShowHint` through `write_string_message<MSG_SHOW_HINT, 1024>`; parser reads a length-prefixed hint string | Real Core writer; no UI adapter found. Determine actual script use and intended display |
-| `PLAYER_HINT` | `field.cpp` emits add/remove client hints for player-target effects with `EFFECT_FLAG_CLIENT_HINT`; payload includes player, hint operation and description | Real stateful hint lifecycle; omission may lose player-facing effect hints. Needs a real-WASM test and UI decision |
-| `CARD_SELECTED` | `libduel.cpp` emits it from `Duel.HintSelection`; `processor.cpp` also emits it in an attack-selection path. Parser returns card locations | Real selection/highlight signal; inspect visibility and UI semantics before deciding no-op |
-| `RANDOM_SELECTED` | `libgroup.cpp` emits it from `Group.RandomSelect` with player and selected card locations | Real random-selection signal; privacy/reveal behavior must be checked before projection |
-| `CHAINED` | `processor.cpp` emits it with the chain count after the chain has been inserted; parser reads `chain_size` | Real chain lifecycle marker distinct from `CHAINING`; compare ordering and observable state before deciding it is redundant |
-| `DAMAGE_STEP_START` | `processor.cpp` emits it at the start of the damage step; parser represents it as a no-payload marker | Real timing marker. Verify damage-step windows and UI state; do not assume hint timing fully replaces it |
-| `HAND_RES` | `playerop.cpp` emits the two RPS values packed into one byte; parser unpacks them to `results` | Real result marker for the RPS processor; no explicit projection case |
-| `MATCH_KILL` | `operations.cpp` emits it when direct battle damage from an effect with `EFFECT_MATCH_KILL` reduces LP to zero; payload is the reason card code | Real special win/match signal, not merely a generic match-controller marker. Potential behavior gap; inspect end/result semantics and relevant card coverage |
-| `TAG_SWAP` | `field.cpp` emits it from tag swap/relay handling, including new deck/hand/Extra information | Real Core writer, but the app's `openDuel()` config uses `MODE_GOAT` and creates cards with `duelist: 0`; tag-duel support is not configured. Keep unsupported unless product scope changes |
-| `REFRESH_DECK` | Pinned wrapper docs label it “Not used”; parser only returns the type tag | Wrapper-documented unused; no adapter needed unless pinned contract changes |
-| `REQUEST_DECK` | Pinned wrapper docs mark it deprecated/not used; parser has no case for it | Wrapper-documented unused; no adapter needed unless pinned contract changes |
-| `CREATE_RELATION` | Wrapper parser returns only the type tag. No writer site was found in the inspected pinned Core source files | Unresolved dormant/legacy candidate; do not call it unused until the full source reference scan is conclusive |
-| `RELEASE_RELATION` | Wrapper parser returns only the type tag. No writer site was found in the inspected pinned Core source files | Unresolved dormant/legacy candidate; do not call it unused until the full source reference scan is conclusive |
-| `CUSTOM_MSG` | Wrapper parser returns only the type tag. No writer site was found in the inspected pinned Core source files | Unresolved custom-extension candidate; inspect any custom Core/Lua producers before closure |
-| `START` | Core API `OCG_StartDuel` enqueues `Processors::Startup`; no `MSG_START` writer was found in the inspected Core sources, and wrapper `readMessage()` has no START parser case | Likely legacy protocol entry; prove with raw first-batch trace before classifying as unreachable |
-| `WAITING` | `OcgProcessResult.WAITING` is a process status. `session.advance()` handles that status and treats the last parsed player-bearing message as the prompt. Wrapper `readMessage()` has no WAITING parser case | Keep the process-status handling; do not mistake it for a projection message. Verify no separate WAITING message is emitted |
+| `AI_NAME` | `libdebug.cpp` exposes `Debug.SetAIName` via a string-message writer; wrapper parses a length-prefixed name | Real writer; usage in shipped Lua and intended UI behavior not yet established |
+| `SHOW_HINT` | `libdebug.cpp` exposes `Debug.ShowHint` via a string-message writer; wrapper parses a hint string | Real writer; usage/timing and display semantics need a real trace |
+| `PLAYER_HINT` | `field.cpp` emits client-hint add/remove messages for effects with `EFFECT_FLAG_CLIENT_HINT`; payload includes player, operation and description | Stateful player-facing hint lifecycle; do not dismiss without checking loaded scripts and trace |
+| `CARD_SELECTED` | `libduel.cpp` emits from `Duel.HintSelection`; `processor.cpp` also emits in an attack-selection path; wrapper parses card locations | Real selection/highlight signal; visibility and spectator privacy must be established |
+| `RANDOM_SELECTED` | `libgroup.cpp` emits from `Group.RandomSelect` with player and selected locations | Real random-selection signal; determine reveal/privacy semantics before projection |
+| `CHAINED` | `processor.cpp` emits chain count after insertion; wrapper parses `chain_size` | Real chain marker distinct from `CHAINING`; compare ordering and observable state in a real chain trace |
+| `DAMAGE_STEP_START` | `processor.cpp` emits at damage-step start; wrapper parses a marker without payload | Real timing marker; verify damage-step windows and chain policy with real traces |
+| `HAND_RES` | `playerop.cpp` packs the two RPS results into one byte; wrapper unpacks them | Real RPS result message; determine whether any supported script path invokes the RPS processor |
+| `MATCH_KILL` | `operations.cpp` emits when direct battle damage from an effect carrying `EFFECT_MATCH_KILL` reduces LP to zero; payload is the reason card code | Real special match-kill signal; high-priority semantic review against WIN and final winner result |
+| `TAG_SWAP` | `field.cpp` emits during tag swap/relay handling, including deck/hand/Extra information | Real Core writer, but app initializes `MODE_GOAT` and creates cards with `duelist: 0`; tag duels are not configured here |
+| `REFRESH_DECK` | Pinned wrapper docs label it “Not used”; parser only exposes the tag | Wrapper-documented unused for this pinned contract |
+| `REQUEST_DECK` | Pinned wrapper docs mark it deprecated/not used; no active parser behavior | Wrapper-documented unused for this pinned contract |
+| `CREATE_RELATION` | Wrapper parser returns only the type tag; no writer site found in the inspected pinned Core source files | Unresolved dormant/legacy candidate; not yet proven unreachable |
+| `RELEASE_RELATION` | Wrapper parser returns only the type tag; no writer site found in the inspected pinned Core source files | Unresolved dormant/legacy candidate; not yet proven unreachable |
+| `CUSTOM_MSG` | Wrapper parser returns only the type tag; no writer site found in the inspected pinned Core source files | Unresolved custom-extension candidate; custom Core/Lua producers still need a complete search |
+| `START` | Core API enqueues startup processor; no `MSG_START` writer found in inspected Core sources and wrapper `readMessage()` has no START parser case | Likely legacy protocol entry; verify with raw first-batch trace before closing |
+| `WAITING` | `OcgProcessResult.WAITING` is handled by `session.advance()`; wrapper `readMessage()` has no WAITING message parser case | Distinguish process status from message union member; verify raw status/message batches |
 
-## 3. Important distinctions
+## 3. Protocol and app-mode distinctions
 
-1. **RPS is already a prompt adapter.** The Core exposes `Duel.RockPaperScissors` via the Lua API, and its processor emits `ROCK_PAPER_SCISSORS` and `HAND_RES`. The app's prompt adapter handles the former; `HAND_RES` is a result/notification message, not the prompt itself. The Core's ordinary `Processors::Startup` path draws opening hands and starts turn 0; it does not itself enqueue the RPS processor. A script-triggered RPS call remains possible and should be tested if such scripts are in scope.
-2. **`WAITING` is overloaded terminology.** The app's control flow is driven by `OcgProcessResult.WAITING`; the wrapper's `OcgMessageType.WAITING` is a different enum member and is not parsed by the pinned `readMessage()` implementation.
-3. **`MATCH_KILL` is not safely dismissible.** The pinned Core emits it for a direct battle-damage match-kill effect. It must be reviewed alongside `WIN` and the app's duel-end event before declaring such card behavior supported.
-4. **Tag mode is a configuration boundary, not a global Core claim.** The app currently initializes GOAT mode with duelist index 0; that does not mean the Core's tag-swap message is unused in other modes.
-5. **No source change is justified yet.** A real writer proves a message can be emitted by the Core, but not that every message needs a new UI event. Conversely, lack of an adapter case is not evidence that the message is harmless.
+1. `openDuel()` configures `MODE_GOAT`, loads `constant.lua` and `utility.lua`, creates cards with `duelist: 0`, and calls `startDuel()`. This is evidence about the configured app path, not a global statement about all Core modes.
+2. `session.advance()` accumulates every `duelGetMessage()` batch in order. It handles RETRY, WIN/END and the process result `OcgProcessResult.WAITING`. For WAITING it expects the last message to carry a player field and returns that as the prompt.
+3. `OcgMessageType.WAITING` is a separate enum member. Do not conflate it with the process status.
+4. `ROCK_PAPER_SCISSORS` is already handled by the prompt adapter. `HAND_RES` is its result marker. A script-triggered RPS call may still be possible; loaded-script usage has not yet been proven absent.
+5. `MATCH_KILL` is not safely dismissible based on its name. The Core writer ties it to an effect-specific match-kill condition; verify its position relative to LP updates and WIN, plus the app's final winner semantics.
+6. `TAG_SWAP` is outside the currently configured tag-duel setup. This does not establish that the Core cannot emit it in other modes.
+7. The matrix generator is static. A test reference means a test mentions a message type; it does not prove payload variants or end-to-end behavior.
 
-## 4. Required next evidence gate
+## 4. Required evidence gates — still open
 
-1. Add or extend real-WASM fixtures for the supported-mode messages that can be induced deterministically: `CHAINED`, `DAMAGE_STEP_START`, `CARD_SELECTED`, `RANDOM_SELECTED`, `PLAYER_HINT`, `AI_NAME`, and `SHOW_HINT`. Use actual pinned Lua/Core producers, not a mock that fabricates a message.
-2. Build a real `MATCH_KILL` fixture with the exact effect condition and assert the observed `MATCH_KILL`/LP/`WIN` ordering and final winner semantics.
-3. Determine whether any loaded scripts call `Duel.RockPaperScissors`, `Debug.SetAIName`, `Debug.ShowHint`, or `Duel.HintSelection`; do not infer usage from API existence.
-4. Establish by full pinned-source search and runtime traces whether `CREATE_RELATION`, `RELEASE_RELATION`, `CUSTOM_MSG`, `START`, and message-type `WAITING` can actually be emitted.
-5. Add a mode invariant test for `TAG_SWAP` only if it can be proven through real Core initialization; do not create fake tag-mode coverage while the product does not configure tag duels.
-6. Regenerate the matrix and run the full CI after any adapter or test changes. Keep every unproven item under review.
+- **Highest priority: `MATCH_KILL`.** Build a deterministic fixture using the actual pinned Core/Lua producer and assert raw message order, LP result, WIN payload, and final winner. Do not fabricate the message in a mock.
+- **Chain/timing:** real-WASM traces for `CHAINED` and `DAMAGE_STEP_START`; compare them with existing CHAINING/CHAIN_SOLVING/CHAIN_SOLVED/CHAIN_END and timing-hint behavior.
+- **Visibility:** real-WASM producers for `CARD_SELECTED` and `RANDOM_SELECTED`; assert owner/opponent/spectator visibility before adding any UI event.
+- **Hints:** establish whether shipped scripts invoke `Debug.SetAIName`, `Debug.ShowHint`, or client-hint effects; then capture payload and timing.
+- **RPS:** search loaded scripts for `Duel.RockPaperScissors`; if present, trace `ROCK_PAPER_SCISSORS` and `HAND_RES` end to end.
+- **Dormant protocol candidates:** complete pinned-source and loaded-Lua searches for `CREATE_RELATION`, `RELEASE_RELATION`, `CUSTOM_MSG`, `START`, and message-type `WAITING`. Preserve `review_required` until evidence proves a safe classification.
+- **Tag mode:** do not add fake tag-mode tests. If tag duels enter product scope, add real initialization and swap fixtures then.
+- Regenerate the matrix and run the full CI after any code/test change. Do not change Core event order, rules, card data, or test strictness to force a pass.
 
-## 5. References inspected
+## 5. CI #588 validation
 
-- Application: `package.json`, `src/ocgcore/session.ts`, `src/ocgcore/duel.ts`, `src/ocgcore/choices.ts`, `scripts/ocgMessageMatrix.ts`.
-- Wrapper: `n1xx1/ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`, especially `src/messages.ts`, `src/type_message.ts`, and `src/responses.ts`.
+CI #588 completed with conclusion `success` on `14b89a79fce6657dbcaf5300ec7e7f1a630243cc`. The workflow job `Node 24 · OCGCore · CPU · build · manifest` completed successfully. Its artifact `15205152423` was uploaded. This validates the workflow on that commit; it does not close the 17 message classifications or prove external integrations.
+
+## References
+
+- Application: `src/ocgcore/session.ts`, `src/ocgcore/duel.ts`, `src/ocgcore/choices.ts`, `scripts/ocgMessageMatrix.ts`.
+- Wrapper: `n1xx1/ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`, especially message types and parser.
 - Core: `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`, especially `libdebug.cpp`, `libduel.cpp`, `libgroup.cpp`, `operations.cpp`, `playerop.cpp`, `processor.cpp`, and `field.cpp`.
-- CI #586 artifact: `ocg-message-matrix.json` and `ocg-message-matrix.md`.
 - Pinned wrapper API docs: https://jsr.io/@n1xx1/ocgcore-wasm/doc/all_symbols
-
