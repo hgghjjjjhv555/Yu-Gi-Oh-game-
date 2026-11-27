@@ -768,3 +768,26 @@ test('spectators replay the duel exactly, live or joining after the start, and s
   assert.ok(left.turn > 10);
   host.close();
 });
+
+
+test('spectator replay orders out-of-order packets, ignores exact duplicates and rejects conflicting duplicates', async () => {
+  const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
+  const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
+  const replay = new SpectatorNetwork(seed);
+
+  replay.receive(packet(1));
+  replay.receive(packet(1));
+  assert.equal(replay.backlog, 2, 'an identical duplicate does not create another queued decision');
+  replay.receive(packet(0));
+  assert.equal(await replay.exchange(prompt), undefined, 'the missing earlier sequence is replayed first');
+  assert.equal(await replay.exchange(prompt), undefined, 'the later out-of-order packet is replayed second');
+  assert.equal(replay.backlog, 0);
+
+  const conflicting = new SpectatorNetwork(seed);
+  conflicting.receive(packet(0));
+  conflicting.receive({ seq: 0, prompt: '0000000000000000', response: null });
+  const failure = await conflicting.exchange(prompt).catch((error: Error) => error);
+  assert.ok(failure instanceof Error);
+  assert.match(failure.message, /conflicting decisions/i,
+    'the same sequence with different signed decision content fails closed');
+});
