@@ -38,12 +38,14 @@ async function run() {
 
   let browser;
   let page;
+  const routedRequests = [];
   const report = {
     title: 'Real Phaser card-image loader browser regression',
     status: 'running',
     browser: 'Chromium',
     proxy: 'Playwright-controlled cross-origin endpoint at 127.0.0.1:4180',
     scenarios: [],
+    routedRequests,
     limitations: [
       'Exercises the production setCardTexture/loadCard path and the real Phaser TextureManager in the running Vite application.',
       'The controlled proxy responses verify browser CORS and image-loader semantics only; they do not establish external wsrv.nl availability, reliability, content correctness, or licensing.',
@@ -136,7 +138,7 @@ async function run() {
       const corsId = 'ocg_89631140';
       const corsImage = addImage(corsId);
       check('CORS rejection: missing Access-Control-Allow-Origin does not create a texture',
-        await waitUntil(() => corsImage.getData('cardId') === null) && !scene.textures.exists(cardKey(corsId)));
+        await waitUntil(() => corsImage.getData('cardId') === null) && !scene.textures.exists(cardKey(corsId)), `cardId=${String(corsImage.getData('cardId'))}; texture=${scene.textures.exists(cardKey(corsId))}`);
 
       const httpId = 'ocg_89631141';
       const httpImage = addImage(httpId);
