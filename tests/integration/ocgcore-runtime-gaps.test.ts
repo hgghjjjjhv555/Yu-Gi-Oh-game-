@@ -15,6 +15,11 @@ import { openDuel } from '../../src/ocgcore/session';
 import { CARDS } from '../../src/ocgcore/catalog';
 
 type SwapMessage = Extract<OcgMessage, { type: OcgMessageType.SWAP }>;
+type OcgSessionCards = ReturnType<ReturnType<typeof openDuel>['cards']>;
+type OcgSessionCardRow = OcgSessionCards[number];
+type SelectCardPrompt = Extract<OcgMessage, { type: OcgMessageType.SELECT_CARD }>;
+type SelectIdlePrompt = Extract<OcgMessage, { type: OcgMessageType.SELECT_IDLECMD }>;
+type SelectIdleCardRows = SelectIdlePrompt['activates'] | SelectIdlePrompt['spell_sets'];
 type CardProjectionSnapshot = {
   uid: number;
   code: number | undefined;
@@ -2130,7 +2135,7 @@ test('CARD_SELECTED from the attack Processor identifies the attacker before the
   const timeline: string[] = [];
   const playerTurns = [0, 0];
   let attackSelected = false;
-  let targetPrompt: any;
+  let targetPrompt: SelectCardPrompt | undefined;
   let targetResponseAccepted = false;
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
 
@@ -5526,9 +5531,9 @@ test('a targeted monster that is banished face-down and returns before an earlie
   let banishCheckpoint = false;
   let snapshotsAtBanish = 0;
   let uidChecksAtBanish = 0;
-  let coreRemovedRow: any;
-  let finalRemovedRows: any[] = [];
-  let finalMonsterRows: any[] = [];
+  let coreRemovedRow: OcgSessionCardRow;
+  let finalRemovedRows: OcgSessionCards = [];
+  let finalMonsterRows: OcgSessionCards = [];
   const projectedMoves: { from: number; to: number; uid: number }[] = [];
   const events: UIEvent[] = [];
   const rejected: string[] = [];
@@ -5786,7 +5791,7 @@ test('nine simultaneous Trigger links are ordered across all SEGOC groups before
       traps: [], extra: [], codeFor,
     });
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
-  const zoneCodes = (cards: any[]) => cards.map(card => Number(card?.code)).filter(code => Number.isFinite(code) && code > 0);
+  const zoneCodes = (cards: OcgSessionCards) => cards.map(card => Number(card?.code)).filter(code => Number.isFinite(code) && code > 0);
 
   try {
     for (let guard = 0; guard < 180; guard++) {
@@ -6421,7 +6426,7 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
-        const idleChoice = (action: SelectIdleCMDAction, cards: any[], code: number) =>
+        const idleChoice = (action: SelectIdleCMDAction, cards: SelectIdleCardRows, code: number) =>
           mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
             && choice.response.action === action && choice.response.index !== null
             && cards[choice.response.index]?.code === code);
@@ -6579,7 +6584,7 @@ test('Wall of Revealing Light announces its LP cost through the original Lua scr
   const rejected: string[] = [];
   let activated = false;
   let numberPromptCount = 0;
-  let numberResponse: any;
+  let numberResponse: OcgResponse | undefined;
   let numberMessageOffset = -1;
   let chainEnded = false;
   const nameForCode = (code: number) =>
@@ -6701,7 +6706,7 @@ test('The Puppet Magic of Dark Ruler selects an exact Level sum through original
   let activated = false;
   let targetPromptCount = 0;
   let sumPromptCount = 0;
-  let sumResponse: any;
+  let sumResponse: OcgResponse | undefined;
   let chainEnded = false;
 
   const nameForCode = (code: number) =>
@@ -6885,7 +6890,7 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
     });
 
   const messages: OcgMessage[] = [];
-  const chronology: { kind: 'message' | 'prompt'; type: string; value: any }[] = [];
+  const chronology: { kind: 'message' | 'prompt'; type: string; value: OcgMessage }[] = [];
   const chainPrompts: { player: number; forced: boolean; codes: number[] }[] = [];
   const triggerGroupPrompts: { player: number; forced: boolean; codes: number[] }[] = [];
   const emptyOptionalWindows: number[] = [];
