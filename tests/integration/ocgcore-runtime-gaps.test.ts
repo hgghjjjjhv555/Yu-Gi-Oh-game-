@@ -7192,10 +7192,14 @@ test('POS_CHANGE from the original Book of Moon is projected from live OCGCore i
     const positionChanges = trace.messages.filter(message => message.type === OcgMessageType.POS_CHANGE);
     const bookLink = trace.messages.find(message => message.type === OcgMessageType.CHAINING
       && message.code === bookCode);
-    const bookSolvedIndex = trace.messages.findIndex(message => message.type === OcgMessageType.CHAIN_SOLVED
-      && message.chain_size === 2);
     const positionChangeIndex = trace.messages.findIndex(message => message.type === OcgMessageType.POS_CHANGE
       && message.code === battleOxCode);
+    const solvingIndexes = trace.messages.map((message, index) =>
+      message.type === OcgMessageType.CHAIN_SOLVING ? index : -1).filter(index => index >= 0);
+    const solvedIndexes = trace.messages.map((message, index) =>
+      message.type === OcgMessageType.CHAIN_SOLVED ? index : -1).filter(index => index >= 0);
+    const solvingIndex = [...solvingIndexes].reverse().find(index => index < positionChangeIndex) ?? -1;
+    const solvedIndex = solvedIndexes.find(index => index > positionChangeIndex) ?? -1;
     const finalBattleOx = duel.players[0].m.find(card => card?.uid === battleOxUid);
     const projectedPosition = events.find(event => event.t === 'pos' && event.card.uid === battleOxUid);
 
@@ -7208,8 +7212,10 @@ test('POS_CHANGE from the original Book of Moon is projected from live OCGCore i
       'POS_CHANGE must identify the actual Battle Ox passcode');
     assert.equal(positionChanges[0]?.position, OcgPosition.FACEDOWN_DEFENSE,
       'the original Book of Moon script must request face-down Defense Position');
-    assert.ok(positionChangeIndex >= 0 && positionChangeIndex < bookSolvedIndex,
-      'POS_CHANGE must be delivered before the Book of Moon chain link is marked solved');
+    assert.ok(solvingIndex >= 0 && positionChangeIndex > solvingIndex,
+      'POS_CHANGE must be emitted after a live CHAIN_SOLVING marker');
+    assert.ok(solvedIndex > positionChangeIndex,
+      'POS_CHANGE must be emitted before the resolving chain link reaches CHAIN_SOLVED');
     assert.ok(finalBattleOx, 'the target must remain in its original Monster Zone');
     assert.equal(finalBattleOx.uid, battleOxUid,
       'the position update must preserve the target Card UID');
