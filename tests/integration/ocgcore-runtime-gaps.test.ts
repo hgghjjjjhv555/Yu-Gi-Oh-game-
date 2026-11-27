@@ -7116,3 +7116,115 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
     session.close();
   }
 });
+
+test('POS_CHANGE from the original Book of Moon is projected from live OCGCore into the duel state', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const pot = id('Pot of Greed');
+  const book = id('Book of Moon');
+  const battleOx = id('Battle Ox');
+  const potCode = codeFor(pot);
+  const bookCode = codeFor(book);
+  const battleOxCode = codeFor(battleOx);
+
+  assert.ok(bundle.scripts['c' + bookCode + '.lua'],
+    'the pinned original Book of Moon Lua script must be present; the test must not replace it');
+
+  const core = await createCore({ sync: true });
+  const events: UIEvent[] = [];
+  const rejected: string[] = [];
+  const snapshots: { code: number | undefined; position: number | undefined }[] = [];
+  let potActivated = false;
+  let bookActivated = false;
+  let battleOxUid: number | undefined;
+
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Pot of Greed');
+      if (action && !potActivated) {
+        potActivated = true;
+        return action;
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const action = !bookActivated
+        ? prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Book of Moon')
+        : undefined;
+      if (action) {
+        bookActivated = true;
+        return action;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Battle Ox');
+      assert.ok(target, 'the original Book of Moon target selection must contain the face-up Battle Ox');
+      battleOxUid ??= target.uid;
+      return [target];
+    }
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'position') return 'atk';
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt in POS_CHANGE runtime regression: ' + prompt.t);
+  }, event => events.push(event), 8000, 0, 0);
+
+  const trace = observe(duel);
+  projectionWrapSync(duel, () => {
+    const rows = projectionReadSessionCards(duel, 0, OcgLocation.MZONE);
+    const row = rows.find(card => card?.code === battleOxCode);
+    if (row) snapshots.push({ code: row.code, position: row.position });
+  });
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [pot, book],
+      monsters: [battleOx],
+      traps: [],
+      opponentMonsters: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, seeded('20261127', '547', '557', '563'));
+
+    const positionChanges = trace.messages.filter(message => message.type === OcgMessageType.POS_CHANGE);
+    const bookLink = trace.messages.find(message => message.type === OcgMessageType.CHAINING
+      && message.code === bookCode);
+    const bookSolvedIndex = trace.messages.findIndex(message => message.type === OcgMessageType.CHAIN_SOLVED
+      && message.chain_size === 2);
+    const positionChangeIndex = trace.messages.findIndex(message => message.type === OcgMessageType.POS_CHANGE
+      && message.code === battleOxCode);
+    const finalBattleOx = duel.players[0].m.find(card => card?.uid === battleOxUid);
+    const projectedPosition = events.find(event => event.t === 'pos' && event.card.uid === battleOxUid);
+
+    assert.ok(potActivated && bookActivated,
+      'Pot of Greed must open the chain and Book of Moon must activate from the real live prompt');
+    assert.ok(bookLink, 'the original Book of Moon must become a real OCGCore chain link');
+    assert.equal(positionChanges.length, 1,
+      'the live Core must emit exactly one POS_CHANGE for the targeted monster');
+    assert.equal(positionChanges[0]?.code, battleOxCode,
+      'POS_CHANGE must identify the actual Battle Ox passcode');
+    assert.equal(positionChanges[0]?.position, OcgPosition.FACEDOWN_DEFENSE,
+      'the original Book of Moon script must request face-down Defense Position');
+    assert.ok(positionChangeIndex >= 0 && positionChangeIndex < bookSolvedIndex,
+      'POS_CHANGE must be delivered before the Book of Moon chain link is marked solved');
+    assert.ok(finalBattleOx, 'the target must remain in its original Monster Zone');
+    assert.equal(finalBattleOx.uid, battleOxUid,
+      'the position update must preserve the target Card UID');
+    assert.equal(finalBattleOx.faceUp, false,
+      'the projected target must become face-down');
+    assert.equal(finalBattleOx.pos, 'def',
+      'the projected target must use Defense Position');
+    assert.ok(projectedPosition,
+      'the Adapter must emit the position UI event for the same projected Card UID');
+    assert.ok(snapshots.some(snapshot => snapshot.code === battleOxCode
+      && snapshot.position === OcgPosition.FACEDOWN_DEFENSE),
+    'the authoritative OCGCore field query must confirm face-down Defense Position');
+    assert.deepEqual(rejected, [],
+      'the live OCGCore and Adapter must accept all responses without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
