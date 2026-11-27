@@ -1606,3 +1606,12 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - Artifact #15195864806 (`card-coverage-manifest`, 855,206 bytes، 8 ملفات): [تقارير CI](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45997550262/artifacts/15195864806).
 - PR #2 لا يزال Open/Draft/Not merged؛ رأس فرع التدقيق مستقل عن `main`. لا نشر ولا تغييرات Production.
 - التالي: مواصلة فحص lifecycle الداخلي بعد WIN دون تغيير جديد قبل trace واختبار محددين، ثم الانتقال إلى إثبات تكامل WebRTC/ICE/TURN وNostr publish/receive وDiscord OAuth وCloudflare Preview/remote D1 ببيئات اختبار مصرح بها فقط.
+
+
+## مراجعة Chain / Equip / Target — 2026-11-27
+
+- أضيف التقرير [CHAIN_EQUIP_TARGET_LIFECYCLE_2026-11-27.md](CHAIN_EQUIP_TARGET_LIFECYCLE_2026-11-27.md).
+- تمت مراجعة مسار `WIN` مقابل `CHAIN_END` و`advance()` و`OcgDuel.run()`: لا يوجد مسح لـ`logLines` عند WIN، وتُعالج رسائل الدفعة قبل حدث `end`. لا يوجد بعد إثبات أن Replay/Spectator يحتفظان بلقطة Chain كاملة؛ يلزم تتبع مستهلكي الأحداث.
+- تمت مراجعة Query/Projection لعلاقات Equip/Target ومسارات MOVE وREMOVE_CARDS وPOS_CHANGE. اختبارات Projection تغطي العلاقات، وتوجد اختبارات OCGCore حية لـEquip + Enemy Controller + MST ولـBook of Moon + Compulsory banish/return.
+- CI #569 / Run ID `45998209597` اكتمل بنجاح على رأس PR #2 وقت المراجعة، وجميع خطوات الوظيفة الست عشرة نجحت. لا يثبت تكامل الشبكات العامة أو OAuth أو Cloudflare Preview/Production/D1 البعيدة أو Android.
+- لم يحدث تعديل إنتاجي أو تغيير قواعد أو ترتيب رسائل أو دمج إلى `main` في هذه المراجعة.
