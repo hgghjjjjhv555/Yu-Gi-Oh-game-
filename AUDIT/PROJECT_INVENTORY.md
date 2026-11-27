@@ -1733,3 +1733,12 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - أُضيفت `TOKENS` إلى `englishCards()` وإلى قائمة passcodes في مستورد العربية. اختبار الترجمة صار يفحص البطاقات والرموز مع استثناء واحد صريح ومحدد: Fireball Token `98596597`؛ أي نقص إضافي في أي من اللغات الست يفشل الاختبار.
 - لا ترجمة مختلقة ولا تعديل على بيانات البطاقة؛ فجوة Fireball Token ما زالت مفتوحة كمصدر ترجمة، بينما فجوة الاختبار/الاستيراد أُغلقت.
 - تقرير التفاصيل `AUDIT/CARD_ASSET_ARABIC_GAPS_2026-11-27.md` محدث بنتيجة #601.
+
+
+## تحديث 2026-11-27 — CI #603 وإغلاق بحث منتجي رسائل OCGCore
+
+- [CI #603](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46019848769) نجح بالكامل على `c5b1fc5f868e9ad6174282be684c0b9af7b8fb71` بعد تحديث تقرير مصفوفة الرسائل.
+- اكتمل بحث producer كامل عند Core commit المثبت `baa3881d0bae48e9994f915f5c931be53c1ba8ef` عبر وحدات C++ التنفيذية والرؤوس ذات الصلة. لم يُعثر على `new_message(...)` producer لـ`CREATE_RELATION` أو`RELEASE_RELATION` أو`CUSTOM_MSG` أو`START` أوmessage-type `WAITING`.
+- أُغلقت هذه الخمسة كـprotocol constants بلا producer في نسخة Core المثبتة؛ لا adapter تخميني. `OcgProcessResult.WAITING` يبقى مسار التحكم الصحيح في `session.advance()`، ولا يساوي رسالة `OcgMessageType.WAITING`.
+- ما زالت المصفوفة الساكنة تعرض 17 review_required لأنها تبحث عن مراجع التطبيق لا عن منتجي Core؛ لم نخفف scanner. بقيت مراجعة UI للرسائل `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `DAMAGE_STEP_START`, `HAND_RES`, `PLAYER_HINT`, `RANDOM_SELECTED`, `SHOW_HINT`، بينما `TAG_SWAP` خارج وضع التطبيق و`MATCH_KILL` خارج نطاق single-duel ما لم يضف match series.
+- لا تعديل Runtime أو Core أو Lua أو قواعد المبارزة في هذه الجولة.
