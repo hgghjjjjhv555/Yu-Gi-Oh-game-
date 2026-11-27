@@ -2098,6 +2098,7 @@ test('CARD_SELECTED from real Duel.HintSelection carries locations without expos
       'CARD_SELECTED must be emitted during the resolved chain link, after CHAINED and before CHAIN_SOLVED');
     const selectionEvents = uiEvents.filter((event): event is Extract<UIEvent, { t: 'selection' }> => event.t === 'selection');
     assert.equal(selectionEvents.length, 1, 'the location marker must be emitted once after the batch sync');
+    assert.ok(selectionEvents[0], 'the post-sync location event must exist');
     assert.deepEqual(selectionEvents[0].locations.map(({ controller, zone, sequence }) => ({ controller, zone, sequence })),
       [{ controller: 0, zone: 'mzone', sequence: 0 }, { controller: 1, zone: 'gy', sequence: 0 }],
       'a MOVE earlier in the same Core batch must resolve against the post-sync Graveyard projection');
@@ -2328,6 +2329,7 @@ test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque fac
       'RANDOM_SELECTED must be emitted while the chain link resolves, after CHAINED and before CHAIN_SOLVED');
     const selectionEvents = uiEvents.filter((event): event is Extract<UIEvent, { t: 'selection' }> => event.t === 'selection');
     assert.equal(selectionEvents.length, 1, 'RANDOM_SELECTED must be delivered after sync');
+    assert.ok(selectionEvents[0], 'the random-selection presentation event must exist');
     assert.equal(selectionEvents[0].player, 1, 'the presentation event must preserve the Core recipient');
     assert.deepEqual(selectionEvents[0].locations.map(({ controller, zone, sequence }) => ({ controller, zone, sequence })),
       [{ controller: 1, zone: 'szone', sequence: card.sequence }],
