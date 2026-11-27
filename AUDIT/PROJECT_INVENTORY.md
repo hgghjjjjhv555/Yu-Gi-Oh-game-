@@ -1795,3 +1795,13 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - حدود الإثبات: لا يثبت packet loss/reconnect/gap timeout أو byte-level memory budget. حد 10,000 حزمة عددي، والحد الوارد 32 KiB لكل رسالة لا يساوي حداً إجمالياً لذاكرة الطابور.
 - الخطوة التالية: اختبار الانتظار المنضبط للـsequence المفقود، ثم تقييم timeout/fail-closed وميزانية الذاكرة.
 - PR #2 يبقى Draft/Open/Not merged؛ لا تغيير في main ولا نشر Production.
+
+
+## Phase 86 — انتظار sequence المفقود واستئناف replay (2026-11-28)
+
+- اختبار `spectator waits for a missing sequence and resumes without skipping the gap` يثبت أن sequence=1 يبقى مخزناً عند غياب sequence=0، ثم يستهلك القراران بالترتيب عند وصول الحزمة الناقصة.
+- [CI #661](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46071226262) نجح بالكامل على commit `970c25ee71e82e0dbba6f5caa383f653c8c23b0e`، وشمل Unit وSelf-check وOCGCore/duel integration وFuzz وCPU benchmark وProduction build واختبارات Chromium وManifest وMessage Matrix وArtifact upload.
+- التقرير: [Phase 86](../docs/AUDIT_PHASE86_AR.md).
+- الحدود: لا يثبت فقد الحزمة نهائياً أو timeout/reconnect أو ميزانية ذاكرة إجمالية بالبايت. حدود 10,000 packet و32 KiB/message و2,000 live catch-up message مستقلة.
+- التالي: مراجعة النقل الفعلي ومسارات reconnect ثم قياس/تحديد حد ذاكرة بالبايت واختبارات ضغط قبل أي تغيير بروتوكولي.
+- لا تغيير في قواعد المبارزة أو OCGCore الرسمي أو Lua/بيانات البطاقات أو `main` أو Production؛ PR #2 يبقى Draft/Open/Not merged.
