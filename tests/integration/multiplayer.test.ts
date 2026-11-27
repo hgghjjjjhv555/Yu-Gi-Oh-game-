@@ -332,6 +332,52 @@ test('watch-host isolates a slow spectator overflow from an already synchronized
   host.close();
 });
 
+
+test('watch-host keeps in-flight catch-up bytes charged while transport send is pending', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const sent: Record<string, unknown>[] = [];
+  let releaseFirstDecision!: () => void;
+  let firstDecisionStarted!: () => void;
+  const firstDecisionGate = new Promise<void>(resolve => { releaseFirstDecision = resolve; });
+  const firstDecisionEntered = new Promise<void>(resolve => { firstDecisionStarted = resolve; });
+  const room = testWatchRoom(async (raw, targets) => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    sent.push(message);
+    if (targets.includes('draining-viewer') && message.type === 'decision'
+      && (message.packet as DecisionPacket).seq === 0) {
+      firstDecisionStarted();
+      await firstDecisionGate;
+    }
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'draining-viewer');
+
+  const counters = Array(9000).fill(1);
+  const firstPacket: DecisionPacket = { seq: 0, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } };
+  const packetBytes = new TextEncoder().encode(encode({ type: 'decision', game: 1, packet: firstPacket })).byteLength;
+  assert.ok(packetBytes < 28 * 1024, 'each live signed message remains below the wire cap');
+  const initialCount = Math.floor((2 * 1024 * 1024 - packetBytes * 2) / packetBytes);
+  assert.ok(initialCount > 1);
+  for (let seq = 0; seq < initialCount; seq++) {
+    network.onDecision?.({ ...firstPacket, seq });
+  }
+
+  await firstDecisionEntered;
+  const overflowPacket: DecisionPacket = { seq: initialCount, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } };
+  network.onDecision?.(overflowPacket);
+  assert.ok(sent.some(message => message.type === 'refused' && message.reason === 'sync-overflow'),
+    'new live traffic must count against bytes still held by the in-flight batch');
+  releaseFirstDecision();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(host.spectators, 0);
+  host.close();
+});
+
 test('spectator buffers the full host history cap and aborts beyond the shared bound', async () => {
   const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
   const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
