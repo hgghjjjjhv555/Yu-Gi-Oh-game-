@@ -95,6 +95,9 @@ export class OcgDuel {
   private cardCodes = new WeakMap<Card, number>();
   /** Per-location/controller field slots affected by set-card shuffles before the next authoritative sync. */
   private pendingSetShuffles = new Map<number, SetShuffleScope>();
+  /** Selection notifications are resolved only after the complete Core message batch has synced. */
+  private deferredUiEvents?: ({ kind: 'event'; event: UIEvent }
+    | { kind: 'selection'; player: Side | null; locations: Location[]; valid: boolean })[];
   private chain = new Map<number, Card>();
   /** Chain links disabled while resolving (distinct from activation-negated links). */
   private disabledChainLinks = new Set<number>();
@@ -151,6 +154,52 @@ export class OcgDuel {
   }
 
   private side(player: number) { return player === 0 ? this.engineFirst : opp(this.engineFirst); }
+  private async emitUiEvent(event: UIEvent) {
+    if (this.deferredUiEvents) this.deferredUiEvents.push({ kind: 'event', event });
+    else await this.emit(event);
+  }
+  private deferSelection(player: Side | null, locations: readonly OcgCardLoc[]) {
+    this.deferredUiEvents ??= [];
+    this.deferredUiEvents.push({
+      kind: 'selection', player,
+      locations: locations.map(({ controller, location, sequence }) => ({ controller, location, sequence })),
+      valid: true,
+    });
+  }
+  private invalidateDeferredSelections() {
+    for (const item of this.deferredUiEvents ?? []) if (item.kind === 'selection') item.valid = false;
+  }
+  private async flushDeferredUiEvents() {
+    const pending = this.deferredUiEvents;
+    this.deferredUiEvents = undefined;
+    if (!pending) return;
+    for (const item of pending) {
+      if (this.stopped) return;
+      if (item.kind === 'event') {
+        await this.emit(item.event);
+        continue;
+      }
+      if (!item.valid) continue;
+      const locations = item.locations.flatMap(location => {
+        const zone = zoneOf(location);
+        const card = this.lookup(location);
+        const controller = this.side(location.controller);
+        if (!zone || !card || card.zone !== zone || card.ctrl !== controller || card.slot !== location.sequence) return [];
+        return [{ uid: card.uid, controller, zone, sequence: location.sequence }];
+      });
+      if (locations.length) await this.emitUiEvent({ t: 'selection', player: item.player, locations });
+    }
+  }
+  private selectionLocationInvalidated(type: M) {
+    switch (type) {
+      case M.MOVE: case M.REMOVE_CARDS: case M.SWAP: case M.SWAP_GRAVE_DECK:
+      case M.SHUFFLE_HAND: case M.SHUFFLE_EXTRA: case M.SHUFFLE_SET_CARD:
+      case M.REVERSE_DECK: case M.DRAW: case M.CHAIN_END: case M.WIN:
+        return true;
+      default:
+        return false;
+    }
+  }
   name(side: Side) { return this.players[side].name; }
   banishedFor(side: Side) {
     return [...this.players[0].banished, ...this.players[1].banished].filter(card => card.owner === side);
@@ -185,8 +234,8 @@ export class OcgDuel {
     }
   }
   /** Add a duel-log line. `kind` picks its colour in the log (see LOG_KINDS); it rides along as an invisible first character. */
-  log(text: string, kind: LogKind = 'note') { const line = LOG_MARK[kind] + text; this.logLines.push(line); void this.emit({ t: 'log', text: line }); }
-  stop() { this.stopped = true; this.session?.close(); }
+  log(text: string, kind: LogKind = 'note') { const line = LOG_MARK[kind] + text; this.logLines.push(line); void this.emitUiEvent({ t: 'log', text: line }); }
+  stop() { this.stopped = true; this.deferredUiEvents = undefined; this.session?.close(); }
   /** Called when the core rejects an answer, with what was asked and answered (for error reports). */
   onRejected?: (info: RejectedAnswer) => void;
   /** Set OCGCORE_TRACE=1 to emit raw core messages, prompts, responses and projected board snapshots as JSON lines. */
@@ -472,19 +521,26 @@ export class OcgDuel {
           : '{player} Special Summons {card}.',
       { player: this.name(card.ctrl), card: cardName(card.def) }), 'play');
       this.lastSummon = card.ctrl;
-      if (how === 'ritual') await this.emit({ t: 'ritual', card });
+      if (how === 'ritual') await this.emitUiEvent({ t: 'ritual', card });
       if (how === 'fusion') {
         const delayed = !materials.length && this.solving ? this.delayedMaterials.get(this.solving.uid) : undefined;
         if (delayed) this.delayedMaterials.delete(this.solving!.uid);
-        await this.emit({ t: 'fusion', card, materials: delayed ?? materials });
+        await this.emitUiEvent({ t: 'fusion', card, materials: delayed ?? materials });
       }
-      await this.emit({ t: 'summon', card, how });
+      await this.emitUiEvent({ t: 'summon', card, how });
     }
   }
 
   private async update(message: OcgMessage) {
+    if (this.deferredUiEvents && this.selectionLocationInvalidated(message.type)) this.invalidateDeferredSelections();
     let event: UIEvent | undefined;
     switch (message.type) {
+      case M.CARD_SELECTED:
+        this.deferSelection(null, message.cards);
+        break;
+      case M.RANDOM_SELECTED:
+        this.deferSelection(this.side(message.player), message.cards);
+        break;
       case M.FIELD_DISABLED:
         this.disabledZones = this.engineFirst === 0 ? message.field_mask
           : (message.field_mask >>> 16) | (message.field_mask << 16);
@@ -545,7 +601,7 @@ export class OcgDuel {
           const visibleCode = this.knows(side) ? draw.code : 0;
           this.setDefinition(card, this.definition(visibleCode), visibleCode);
           p.hand.push(card);
-          await this.emit({ t: 'draw', card, player: side });
+          await this.emitUiEvent({ t: 'draw', card, player: side });
         }
         break;
       }
@@ -605,7 +661,7 @@ export class OcgDuel {
         }
         if (this.onField(card) && from !== to) this.delayedMaterials.delete(card.uid);
         if (this.onField(card) && (battleDestroyed || (reason & REASON_DESTROY))) {
-          await this.emit({ t: 'destroy', card, by: battleDestroyed || (reason & REASON_BATTLE) ? 'battle' : 'effect' });
+          await this.emitUiEvent({ t: 'destroy', card, by: battleDestroyed || (reason & REASON_BATTLE) ? 'battle' : 'effect' });
         }
         // A location change resets OCGCore card-target relations. A control change within the same
         // location (e.g. MZONE -> MZONE) deliberately preserves them, matching MoveToField semantics.
@@ -702,7 +758,7 @@ export class OcgDuel {
         // The previous chain link's temporary target glow ends as the next link is announced.
         if (this.chainTargets.length) {
           this.chainTargets = [];
-          await this.emit({ t: 'chainTargets', cards: [] });
+          await this.emitUiEvent({ t: 'chainTargets', cards: [] });
         }
         const card = this.lookup(message);
         if (!card) break;
@@ -878,11 +934,11 @@ export class OcgDuel {
       case M.TOSS_DICE:
         for (const result of message.results) {
           if (this.stopped) break;
-          await this.emit({ t: 'diceRoll', result, rerolled: false });
+          await this.emitUiEvent({ t: 'diceRoll', result, rerolled: false });
         }
         break;
     }
-    if (event && !this.stopped) await this.emit(event);
+    if (event && !this.stopped) await this.emitUiEvent(event);
   }
 
   private sync() {
@@ -1564,10 +1620,11 @@ export class OcgDuel {
         if (this.stopped) break;
         this.sync();
         this.refresh();
+        await this.flushDeferredUiEvents();
         if (next.ended) {
           const player = next.win?.player;
           const winner = player === 0 || player === 1 ? this.side(player) : -1;
-          await this.emit({ t: 'end', winner, reason: next.win?.reason === 16 ? 'Exodia the Forbidden One' : winner === -1 ? 'Draw' : 'Duel complete' });
+          await this.emitUiEvent({ t: 'end', winner, reason: next.win?.reason === 16 ? 'Exodia the Forbidden One' : winner === -1 ? 'Draw' : 'Duel complete' });
           return;
         }
         if (!next.prompt || !('player' in next.prompt)) throw new Error('OCGCore did not return a player decision.');
@@ -1591,7 +1648,7 @@ export class OcgDuel {
         lastResponse = response;
         session.respond(response);
       }
-      if (!this.stopped) await this.emit({ t: 'end', winner: network && this.tp !== 0 ? 0 : 1, reason: network ? 'A player surrendered' : 'You surrendered' });
+      if (!this.stopped) await this.emitUiEvent({ t: 'end', winner: network && this.tp !== 0 ? 0 : 1, reason: network ? 'A player surrendered' : 'You surrendered' });
     } finally { session.close(); }
   }
 }
