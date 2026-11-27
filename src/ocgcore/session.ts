@@ -144,13 +144,8 @@ export function openDuel(core: OcgCoreSync, bundle: Bundle, decks: [number[], nu
         abort(error);
       }
     },
-    field: (): OcgProjectionField => query(() => {
-      const snapshot = core.duelQueryField(handle);
-      return { players: [
-        { deck_size: snapshot.players[0].deck_size },
-        { deck_size: snapshot.players[1].deck_size },
-      ] };
-    }),
+    // Preserve the complete OCGCore field snapshot for consumers that inspect LP, hand sizes and other state.
+    field: () => query(() => core.duelQueryField(handle)),
     moveReason: (loc: { controller: number; location: OcgLocation; sequence: number }, code: number) => query(() => {
       const card = core.duelQuery(handle, { controller: loc.controller as 0 | 1, location: loc.location,
         sequence: loc.sequence, overlaySequence: 0, flags: (OcgQueryFlags.CODE | OcgQueryFlags.REASON) as OcgQueryFlags });
