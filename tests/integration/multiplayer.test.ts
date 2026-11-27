@@ -126,6 +126,39 @@ test('lockstep validates OCGCore prompt and response contracts across all select
   assert.equal(fingerprint(prompt), fingerprint({ ...prompt }));
 });
 
+test('adapter-valid high-cardinality responses remain below the history chunk target', () => {
+  type PromptMessage = Parameters<typeof validResponseFor>[0];
+  const response = (value: unknown) => value as DecisionPacket['response'];
+  const indices = Array.from({ length: 60 }, (_, index) => index);
+  const places = indices.slice(0, 7).map(sequence => ({ player: 0, location: 4, sequence }));
+  const sortBytes = indices;
+  const fixtures: { name: string; message: PromptMessage; response: DecisionPacket['response'] }[] = [
+    { name: 'SELECT_CARD-60', message: { type: M.SELECT_CARD, min: 60, max: 60, can_cancel: false, selects: indices.map(() => ({})) } as PromptMessage, response: response({ type: R.SELECT_CARD, indicies: indices }) },
+    { name: 'SELECT_TRIBUTE-60', message: { type: M.SELECT_TRIBUTE, min: 60, max: 60, selects: indices.map(() => ({ release_param: 1 })) } as PromptMessage, response: response({ type: R.SELECT_TRIBUTE, indicies: indices }) },
+    { name: 'SELECT_SUM-60', message: { type: M.SELECT_SUM, min: 1, max: 60, amount: 60, select_max: false, selects_must: [], selects: indices.map(() => ({ amount: 1 })) } as PromptMessage, response: response({ type: R.SELECT_SUM, indicies: indices }) },
+    { name: 'SELECT_COUNTER-60', message: { type: M.SELECT_COUNTER, count: 60, cards: indices.map(() => ({ count: 1 })) } as PromptMessage, response: response({ type: R.SELECT_COUNTER, counters: indices.map(() => 1) }) },
+    { name: 'SELECT_UNSELECT_CARD-120', message: { type: M.SELECT_UNSELECT_CARD, can_finish: false, can_cancel: false, select_cards: indices.map(() => ({})), unselect_cards: indices.map(() => ({})) } as PromptMessage, response: response({ type: R.SELECT_UNSELECT_CARD, index: 119 }) },
+    { name: 'SELECT_PLACE-7', message: { type: M.SELECT_PLACE, player: 0, count: 7, field_mask: 0 } as PromptMessage, response: response({ type: R.SELECT_PLACE, places }) },
+    { name: 'SELECT_DISFIELD-7', message: { type: M.SELECT_DISFIELD, player: 0, count: 7, field_mask: 0 } as PromptMessage, response: response({ type: R.SELECT_DISFIELD, places }) },
+    { name: 'SORT_CARD-60', message: { type: M.SORT_CARD, cards: indices.map(() => ({})) } as PromptMessage, response: response({ type: R.SELECT_PLACE, places: Array.from({ length: 20 }, (_, index) => ({ player: sortBytes[index * 3], location: sortBytes[index * 3 + 1], sequence: sortBytes[index * 3 + 2] })) }) },
+    { name: 'SELECT_IDLECMD-60', message: { type: M.SELECT_IDLECMD, summons: indices.map(() => ({})), special_summons: [], pos_changes: [], monster_sets: [], spell_sets: [], activates: [], to_bp: false, to_ep: false, shuffle: false } as PromptMessage, response: response({ type: R.SELECT_IDLECMD, action: I.SELECT_SUMMON, index: 59 }) },
+    { name: 'SELECT_BATTLECMD-60', message: { type: M.SELECT_BATTLECMD, attacks: indices.map(() => ({})), chains: [], to_m2: false, to_ep: false } as PromptMessage, response: response({ type: R.SELECT_BATTLECMD, action: B.SELECT_BATTLE, index: 59 }) },
+    { name: 'SELECT_CHAIN-60', message: { type: M.SELECT_CHAIN, forced: true, selects: indices.map(() => ({})) } as PromptMessage, response: response({ type: R.SELECT_CHAIN, index: 59 }) },
+    { name: 'SELECT_OPTION-256', message: { type: M.SELECT_OPTION, options: Array.from({ length: 256 }, (_, index) => BigInt(index)) } as PromptMessage, response: response({ type: R.SELECT_OPTION, index: 255 }) },
+    { name: 'ANNOUNCE_NUMBER-256', message: { type: M.ANNOUNCE_NUMBER, options: Array.from({ length: 256 }, (_, index) => BigInt(index)) } as PromptMessage, response: response({ type: R.ANNOUNCE_NUMBER, value: 255 }) },
+    { name: 'ANNOUNCE_ATTRIB-7', message: { type: M.ANNOUNCE_ATTRIB, available: 127, count: 7 } as PromptMessage, response: response({ type: R.ANNOUNCE_ATTRIB, attributes: [1, 2, 4, 8, 16, 32, 64] }) },
+    { name: 'ANNOUNCE_RACE-8', message: { type: M.ANNOUNCE_RACE, available: 255, count: 8 } as PromptMessage, response: response({ type: R.ANNOUNCE_RACE, races: [1, 2, 4, 8, 16, 32, 64, 128] }) },
+  ];
+  const results = fixtures.map((fixture, seq) => {
+    assert.equal(validResponseFor(fixture.message, fixture.response), true, fixture.name + ' must satisfy the adapter response contract');
+    const packet: DecisionPacket = { seq, prompt: fingerprint(fixture.message), response: fixture.response };
+    const bytes = new TextEncoder().encode(encode(packet)).byteLength;
+    assert.ok(bytes <= 8 * 1024, fixture.name + ' serialized packet must fit the 8 KiB history chunk target');
+    return { prompt: fixture.name, packet_utf8_bytes: bytes };
+  });
+  mkdirSync('reports', { recursive: true });
+  writeFileSync('reports/spectator-legal-response-boundaries.json', JSON.stringify({ schema_version: 1, scope: 'synthetic adapter-valid maximum-cardinality fixtures; not a claim that every fixture is emitted by OCGCore', fixtures: results, max_packet_utf8_bytes: Math.max(...results.map(result => result.packet_utf8_bytes)) }, null, 2) + '\n');
+});
 test('lockstep rejects an out-of-turn packet that arrives while the local prompt is still open', async () => {
   const link = new Lockstep(seed, async () => {});
   const response = { type: R.SELECT_YESNO, yes: true } as const;
@@ -191,6 +224,77 @@ test('lockstep abort and timeout release pending decisions', async () => {
   await assert.rejects(malformed.exchange(prompt, false, async () => undefined), /synchronization/);
 });
 
+test('spectator fails closed when aggregate queued decision bytes exceed the byte budget', async () => {
+  const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
+  const counters = Array(1500).fill(1);
+  const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } });
+  const onePacketBytes = new TextEncoder().encode(encode(packet(0))).byteLength;
+  assert.ok(onePacketBytes < 4 * 1024 * 1024);
+  assert.ok(onePacketBytes * 1500 > 4 * 1024 * 1024, 'fixture must exceed the aggregate queued byte budget before the count cap');
+  const replay = new SpectatorNetwork(seed);
+  for (let seq = 0; seq < 1500; seq++) replay.receive(packet(seq));
+  const failed = await replay.exchange(prompt).catch((error: Error) => error);
+  assert.ok(failed instanceof Error);
+  assert.match(failed.message, /out of sync/i);
+});
+
+test('watch-host refuses late catch-up when retained history exceeds the aggregate byte budget', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const messages: Record<string, unknown>[] = [];
+  let onMessage: ((raw: unknown, peer: string) => void) | undefined;
+  const factory = (() => ({
+    makeAction: () => ({
+      send: async (raw: string) => {
+        const envelope = decode(raw) as Record<string, unknown>;
+        const event = envelope.event as ReturnType<typeof identity.sign>;
+        messages.push((decode(event.content) as { message: Record<string, unknown> }).message);
+      },
+      onMessage: (fn: typeof onMessage) => { onMessage = fn; },
+    }),
+    onPeerLeave: () => {}, leave: async () => {},
+  })) as any;
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', factory, {} as any, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  const counters = Array(1500).fill(1);
+  for (let seq = 0; seq < 1500; seq++) network.onDecision?.({ seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } });
+  onMessage?.(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'late-byte-viewer');
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(host.spectators, 0);
+  assert.equal(messages.at(-1)?.reason, 'sync-overflow');
+  host.close();
+});
+
+test('watch-host removes a syncing viewer when serialized live backlog exceeds the byte budget', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const sent: Record<string, unknown>[] = [];
+  let onMessage: ((raw: unknown, peer: string) => void) | undefined;
+  const factory = (() => ({
+    makeAction: () => ({
+      send: async (raw: string) => {
+        const envelope = decode(raw) as Record<string, unknown>;
+        const event = envelope.event as ReturnType<typeof identity.sign>;
+        const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+        sent.push(message);
+        if (message.type === 'setup') await new Promise(resolve => setTimeout(resolve, 50));
+      },
+      onMessage: (fn: typeof onMessage) => { onMessage = fn; },
+    }),
+    onPeerLeave: () => {}, leave: async () => {},
+  })) as any;
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', factory, {} as any, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  onMessage?.(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'slow-byte-viewer');
+  const counters = Array(1500).fill(1);
+  for (let seq = 0; seq < 800; seq++) network.onDecision?.({ seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(host.spectators, 0, 'a viewer exceeding the byte backlog budget is dropped');
+  assert.ok(sent.some(message => message.type === 'refused' && message.reason === 'sync-overflow'));
+  host.close();
+});
 test('spectator buffers the full host history cap and aborts beyond the shared bound', async () => {
   const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
   const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });

@@ -86,6 +86,7 @@ jobs:
             reports/ocgcore-fuzz.json
             reports/ocgcore-cpu-benchmark.json
             reports/spectator-memory-measurement.json
+            reports/spectator-legal-response-boundaries.json
             reports/deck-top-browser-e2e.json
             reports/deck-top-browser-e2e.png
             reports/card-image-browser-e2e.json
