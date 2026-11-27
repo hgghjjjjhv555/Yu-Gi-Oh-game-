@@ -6,7 +6,7 @@ import createCore, { OcgHintType, OcgLocation, OcgMessageType, OcgPosition, OcgR
 import type { Bundle } from '../../src/ocgcore/data';
 import type { OcgDuel } from '../../src/ocgcore/duel';
 import type { OcgMessage, OcgResponse } from 'ocgcore-wasm';
-import { projectionLookup, projectionSession, projectionWrapAnswer, projectionWrapSync, projectionWrapUpdate } from '../helpers/ocgcoreProjectionAccess';
+import { projectionLookup, projectionReadSessionCards, projectionSession, projectionWrapAnswer, projectionWrapSync, projectionWrapUpdate } from '../helpers/ocgcoreProjectionAccess';
 import type { DuelNetwork } from '../../src/multiplayer/lockstep';
 import { cardCatalog } from '../../src/ocgcore/data';
 import { decision } from '../../src/ocgcore/choices';
@@ -89,7 +89,7 @@ function attachProjectionAudit(duel: OcgDuel) {
 
     for (const controller of [0, 1] as const) {
       for (const location of [OcgLocation.MZONE, OcgLocation.SZONE]) {
-        const rows = session.cards(controller, location);
+        const rows = projectionReadSessionCards(duel, controller, location);
         for (let sequence = 0; sequence < rows.length; sequence++) {
           const row = rows[sequence];
           if (!row) continue;
