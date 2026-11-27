@@ -40,7 +40,7 @@ async function run() {
   let browser;
   let page;
   const proxy = createServer(async (request, response) => {
-    const code = new URL(request.url ?? '/', proxyOrigin).pathname.split('/').pop()?.replace(/\\.jpg$/, '');
+    const code = new URL(request.url ?? '/', proxyOrigin).pathname.split('/').pop()?.replace(/\.jpg$/, '');
     response.setHeader('cache-control', 'no-store');
     if (code === '89631140') {
       response.writeHead(200, { 'content-type': 'image/png' });
@@ -94,7 +94,7 @@ async function run() {
     page.on('request', request => {
       if (request.url().startsWith(proxyOrigin + '/cards/')) {
         const requestUrl = new URL(request.url());
-        const code = requestUrl.pathname.split('/').pop()?.replace(/\\.jpg$/, '');
+        const code = requestUrl.pathname.split('/').pop()?.replace(/\.jpg$/, '');
         routedRequests.push({ url: request.url(), pathname: requestUrl.pathname, code });
       }
     });
