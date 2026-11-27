@@ -233,3 +233,32 @@ The downloaded artifact confirms:
 - Card manifest: 3,208 unique records; 3,155 runtime catalog cards and 37 token records; 3,183 exact CDB passcode matches, 16 name-only matches, 9 missing CDB rows; 2,537 exact Lua scripts, 610 normal monsters and 36 tokens needing no per-card script; 11 Arabic passcode records missing Arabic text; 775 source image references but zero runtime art references and only 3 local image matches. External image resolver configuration is not proof of successful remote image retrieval or licensing.
 
 The CI #605 run completed successfully on commit 68c9d81f42164b4031ce30c439f817cbd30264ae: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46025601333. The artifact does not close the remaining card-art, Arabic-text, or tag-duel coverage gaps.
+## CI #606 artifact verification and card-data triage — 2026-11-27
+
+[CI #606](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46026676423) completed with **success** on code commit `0aa98585a9e11c057d95874924d325edea07e5aa`. All 16 workflow stages passed, including the Phaser Deck-top browser regression and artifact generation/upload.
+
+Artifact `15211524235` (`card-coverage-manifest`) was downloaded and inspected. SHA-256: `95e44daa7f8cc716ac099fa3078f218927012be27f9d62b7111456f47924da63`.
+
+### CI evidence
+
+- Unit tests, project self-check, OCGCore/integration, seeded fuzz, CPU benchmark, production build, Chromium E2E, card manifest, message matrix and artifact upload: all successful.
+- Fuzz: 100/100 duels completed; 70,486 prompts and 70,486 submitted/accepted responses; zero unanswered/rejected responses; 70,586 field snapshots and chain snapshot checks; 7,111 UID MOVE identity checks with zero mismatch; 2,856,506 projected-card checks with zero field-state mismatch; zero chain snapshot mismatches.
+- Nine chain sessions had no CHAIN_END, but every one was terminated by terminal WIN; zero such sessions followed other termination. The raw trace includes a terminal ordering where WIN can preempt the normal chain-end marker; do not “fix” this by changing Core message order or erasing duel history.
+- CPU: 100/100 duels completed, 50/50 mirrored pairs valid, zero draws and rejected responses. Hard won 81, Normal 19. This compares the existing one-ply heuristic with/without judgement noise; it is not evidence of broad strategic competence.
+- Phaser browser regression: 12/12 scenarios passed, no page errors. The test exercises the real Vite app and Phaser DuelScene with seeded projected Deck-top markers; it explicitly does not replace live Core traces for every Deck-top transition.
+
+### Latest card-data classification
+
+The generated manifest contains 3,208 records: 3,155 runtime catalog cards, 37 runtime token records and 16 source-only records. Bundle availability was confirmed (3,343 CDB rows, 2,683 Lua scripts).
+
+- CDB: 3,183 exact passcode matches, 16 name-only candidate matches and 9 missing/unavailable rows.
+- Lua: 2,537 exact passcode scripts; 610 normal monsters and 36 tokens are categorized as not requiring per-card scripts; 16 name-only candidates remain unverified. No exact-CDB row was flagged as missing its expected script.
+- Arabic: 3,190 records have both Arabic name and text; 11 passcode-bearing records lack Arabic name/text; another 7 records lack a passcode and therefore cannot be assessed by passcode. The 11 passcode-bearing records are legacy catalog entries and a token/legacy mix, including Blue-Eyes White Dragon, Celtic Guardian, Dark Magician (two source IDs), Fireball Token, Flame Swordsman, Gaia The Fierce Knight, Launcher Spider, Pendulum Machine, Polymerization and Tiger Axe. Do not copy a translation between different passcodes solely because the English names match.
+- The 9 missing CDB records are not a single undifferentiated runtime failure: 8 runtime-catalog records are explicitly excluded by the manifest as no_duel_data; the remaining record is source-only. Do not add fabricated CDB rows or Lua scripts to make the counts green.
+- Images: 775 legacy source image references, zero runtime art references and 3 local filename matches. An external resolver is configured for 3,201 passcode-bearing records, but remote retrieval was not verified and licensing remains unverified. Configuration is not successful-image evidence.
+
+### Interpretation and next gate
+
+The manifest explicitly distinguishes legacy/source-only cards from playable runtime catalog entries and records excluded for lack of duel data. The 16 name-only CDB candidates are not exact passcode matches and must not be converted into aliases without per-record identity evidence; duplicate names can represent different printings/passcodes. Likewise, Arabic gaps and missing art are content/asset work, not justification to alter OCGCore rules.
+
+The next safe work item is a source-level trace of the card-art pipeline from cardImagePasscode() through the Phaser/UI texture loader, including fallback behavior, cache/error handling and actual remote-fetch verification in a controlled CI test. Keep remote image licensing as a separate review. No production code, card data, Lua assets, Core behavior, rules or tests were changed for this artifact review.
