@@ -1331,3 +1331,78 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - The current `attachProjectionAudit(duel: object)` still contains broad `any` access for the duel, intercepted messages, and target-location mapping. This is a remaining test-only typing debt, not evidence of a production runtime defect.
 - Required ordering invariant for a safe typed replacement: inspect each typed OCG message before delegating to the original `update`; then delegate to original `sync` before checking post-sync UID/equip/target state. Preserve the existing invalidation behavior for `REMOVE_CARDS` and shuffle/swap messages. Do not change production OCGCore message order.
 - No code change to `attachProjectionAudit` is claimed in this entry. The next implementation batch must add narrow typed wrappers/readers and malformed-input guards, then pass the full CI workflow before being accepted.
+
+
+## 34. إعادة تثبيت الحالة من GitHub — 2026-11-27 (مراجعة استئناف كاملة)
+
+### 34.1 الحالة الحالية المباشرة
+- فرع التدقيق: `audit/engine-quality-roadmap-20261123`.
+- HEAD: `4f2f279240404f64e23e64f849997f60af4e4325`.
+- `main`: `dea523b07dc69c222358606f8c5887d98094d956`.
+- فرع R6: `audit/r6-forensic-2026-11-22` عند `999ba47ae32a166d23565d2040ed6c0e677c3d73`.
+- أشجار Git recursive غير مبتورة: فرع التدقيق 593 entries، main 542، R6 566. هذه أعداد عناصر Git tree (ملفات ومجلدات)، وليست أعداد الملفات وحدها.
+- PR #2: Open / Draft / Not merged، head يطابق HEAD أعلاه، base هو main. GitHub يعرض 562 commits و74 changed files (+20,613 / -344). لا merge ولا تعديل main.
+- ملف الجرد هذا كان 1,334 سطراً قبل هذا الملحق؛ يجب اعتبار أي HEAD أو run مذكور قبل هذا الملحق لقطة تاريخية.
+
+### 34.2 CI inventory — جلب كامل للصفحات
+- جرى جلب كل صفحات Actions runs: 664 تشغيلًا، موزعة على فرع التدقيق 523 وعلى R6 عدد 141.
+- المحصلة الإجمالية لكل التشغيلات المسترجعة: 188 success، و278 cancelled، و198 failure. هذه الأعداد تجمع الفرعين وكل التاريخ؛ لا تعني أن الفرع الحالي لديه 198 عيباً، ولا يجوز جمع cancelled مع failures.
+- أحدث تشغيل هو GitHub run number **523**، Run ID `45965492535`، على HEAD الحالي أعلاه، والنتيجة النهائية **completed / success**.
+- التشغيل #523: كل الخطوات نجحت، وتشمل npm ci/Node 24، تجهيز OCGCore pinned، Unit، Self-check، OCGCore/duel Integration، seeded prompt/response fuzz، CPU benchmark، production build، تثبيت Playwright/Chromium، Phaser Deck-top browser regression، Card Manifest، OCGCore message/prompt matrix، ورفع artifact.
+- Artifact: ID `15182344440`، SHA256 ZIP `5b4b1fee2f32f33e065546b90ed037a16cfb8c80d82bc617fb8356afc70f86aa`; يتضمن 8 تقارير/صور، ورابطه: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45965492535/artifacts/15182344440
+- الاختبارات الستة التي كانت تفشل في #519 ظهرت جميعها ناجحة بالاسم في log #523:
+  1. equip/target UIDs stay synchronized through activation and destruction after every core transition batch
+  2. Snatch Steal preserves the equipped monster UID through control transfer and returns it after Equip destruction
+  3. real OCGCore SWAP preserves equipped target UID through sequence exchange and later Equip destruction
+  4. a target that leaves MZONE and returns before resolution keeps its UID but loses the old chain relation
+  5. a targeted monster that is banished face-down and returns before an earlier link resolves keeps its UID but loses the old relation
+  6. an equipped monster keeps its Equip UID through an opposing Enemy Controller move before an earlier MST link destroys the Equip
+- #519: Run ID `45963296114`, failure على commit `492510385c1e77d73f8dc7c7faa5974d862ba2cb` بسبب helper لم يربط native `session.cards` في `projectionSession`; لم يكن فشل Core. الإصلاحان: helper commit `6a3cf20674afddc13b4886ee8556db500f4d18a2`، واختبار commit `4f2f279240404f64e23e64f849997f60af4e4325`. #523 يثبت الآن أن الستة اجتازت OCGCore/duel integration.
+- #522 Run ID `45965455586` ملغى عند تحديث الفرع؛ لا يصنف نجاحاً أو فشلاً.
+- تنبيه تصحيح ترقيم: Run ID `45893199803` الذي سُمّي في بعض الملاحظات السابقة CI #503 يظهر في GitHub الرسمي كـrun number **506**، وRun ID `45893634406` الذي سُمّي سابقاً #504 يظهر كـrun number **507**. استخدم GitHub run_number الرسمي مع Run ID؛ صحح المراجع المستقبلية ولا تعِد كتابة التاريخ دون إبقاء التوضيح.
+- جميع نتائج CI تظل مرتبطة بالـcommit الذي اختبرته؛ لا تثبت Android أو WebRTC/TURN أو Nostr end-to-end أو Discord OAuth أو Cloudflare Preview/Production أو النشر.
+
+### 34.3 لقطة Manifest الفعلية من #523
+- Runtime catalog: 3,155؛ runtime token records: 37؛ unique IDs: 3,208؛ legacy YGO catalog: 1,110.
+- OCGCore bundle available: 3,343 CDB rows و2,683 Lua scripts.
+- CDB: 3,183 exact passcode match، 16 name-only candidates غير مؤكدة، 9 missing/unavailable.
+- Lua: 2,537 direct scripts، 610 normal monsters لا تحتاج effect script، 36 token records لا تحتاج script، 16 name-only Lua candidates غير مؤكدة، 9 CDB missing without exact script؛ exact CDB/script required missing = 0.
+- صور: 775 source image references، 3 local filename matches، 0 runtime art refs صريحة؛ external resolver configured لـ3,201 لا يثبت قابلية جلب الصور.
+- العربية: 3,190 سجل اسم/نص، 11 passcode بلا ترجمة مطابقة، و7 سجلات بلا passcode.
+- 653 بطاقة مدرجة في premade character decks؛ smoke exercised 1,115؛ OCGCore fuzz observed 650 (لا يعني سلوك كل بطاقة مثبتاً).
+- OCGCore Message Matrix: 94 message types، و17 review_required؛ هذا تصنيف مراجعة وليس عدد Bugs.
+- قيود Manifest: source catalog وruntime catalog مجموعتان مختلفتان؛ الاسم وحده لا يثبت CDB/Lua؛ الصور الخارجية/المراجع القديمة لا تثبت وجود art محلي أو ترخيصه؛ fuzz observation لا يساوي behavioral validation.
+
+### 34.4 مراجعة Projection الحالية
+- `tests/helpers/ocgcoreProjectionAccess.ts`: 357 سطراً، صفر نصوص `any` وصفر `as any`.
+- `tests/engine/ocgcoreProjection.test.ts`: 1,220 سطراً، صفر `any` وصفر `as any`.
+- أضيف native `session.cards` reader في `projectionSession` مع `Reflect.apply` على session الأصلية وحارس `assertCardRows`، مع الإبقاء على خطأ fixture الاصطناعي عند عدم وجود reader.
+- أضيف اختبار يثبت استدعاء قارئ البطاقات الأصلي بالـcontroller/location الصحيحين ورفض نتيجة مشوهة ليست Array.
+- `tests/integration/ocgcore-runtime-gaps.test.ts`: 7,098 سطراً، ما زال يحوي 20 استعمالاً لـ`as any` (والكلمة any في التعليقات/الأنواع أكثر من ذلك). لا تزال هذه ديون typing في test code؛ لا تحذفها آلياً ولا تعتبرها عيوب production.
+- `attachProjectionAudit(duel: OcgDuel)` يستخدم حالياً typed wrappers وقراءة session cards عبر helper، ويحافظ على ترتيب inspect-before-update وsync-before-assert. لكن بقية الملف فيها وصولات داخل observer/اختبارات أخرى عبر `as any`؛ يجب تصنيف الـ20 استعمالاً كلٌّ على حدة قبل إصلاحها.
+- CI #523 نجح بعد ربط native reader، بما في ذلك اختبارات Equip/Target الستة أعلاه.
+
+### 34.5 فحص أولي لاتساق المشروع
+- شجرة الفرع الحالية تضم 593 tree entries، وأقسام التطبيق الرئيسية ظاهرة: `src/app`, `src/data`, `src/engine`, `src/i18n`, `src/multiplayer`, `src/ocgcore`, `src/scenes`, `src/ui`, `tests`, `scripts`, `assets`, `worker`, `docs`, `AUDIT`.
+- `package.json`: Node engine 24.x؛ TypeScript 5.6.3، Vite 8.3.8، Phaser 3.90.0، ocgcore-wasm 0.1.6، trystero 0.27.0، nostr-tools ^2.26.0. CI يثبت dependencies عبر npm ci.
+- TypeScript: `strict: true`, `noEmit: true`, `skipLibCheck: true`; tsconfig.build يشمل `src` فقط. اختبارات TS تنفذ عبر tsx، ولذلك نجاح build لا يعني أن جميع test files مشمولة في typecheck مستقل.
+- Workflow واحد `.github/workflows/quality-gates.yml` على Node 24؛ يشغل Unit، self-check، integration، OCGCore fuzz، CPU benchmark، build، Chromium E2E، manifests/matrix وartifact upload. لا توجد في هذا workflow بوابات حية لـAndroid/WebRTC/Discord/Cloudflare production.
+- README يذكر `game-data/` و`.recovery/` كمصادر خام خارج المستودع؛ tree الحالي لا يحتوي مجلد `game-data` ولا `.recovery`. لذلك `verify:original` وعمليات import/coverage التي تعتمد على تلك الملفات لا يمكن اعتبارها متاحة من clone وحده. لا تنشئ ملفات بديلة لتجاوز الحاجز.
+- `wrangler.jsonc` يحدد موارد Cloudflare وD1/DO/Rate Limit وأسماء قواعد بيانات ومعرفات؛ وجود config ليس دليلاً على اتصال/نشر أو صلاحية الأسرار. لا تتصل ببيئة بعيدة دون إذن.
+- `README.md` يصف بعض مسارات multiplayer والـWorker؛ يجب مقارنة كل وصف بالـruntime الحالي، وعدم تحويل وجود dependency أو endpoint إلى ادعاء تكامل end-to-end.
+
+### 34.6 ما ثبت وما بقي بعد إعادة الفحص
+**ثبت على HEAD الحالي عبر CI #523:** Unit، self-check، OCGCore/duel integration، seeded fuzz، CPU benchmark الداخلي، production build، Chromium/Phaser Deck-top browser regression، Manifest، Message Matrix ورفع artifact؛ كما اجتازت حالات Equip/Target الست المذكورة.
+
+**لم يثبت بعد:** Android/WebView وجهاز فعلي؛ WebRTC/ICE/TURN بين شبكتين؛ Nostr event signed publish/receive end-to-end؛ Discord OAuth مع تطبيق اختبار؛ Cloudflare Preview/D1 عن بعد؛ replay/lockstep بين عميلين مستقلين؛ قياسات ذاكرة/FPS/حرارة على هاتف؛ كل قواعد/بطاقات/Prompts OCGCore؛ توفر الصور الخارجية وترخيصها؛ استعادة raw game-data/recovery أو إعادة إنتاج baseline التاريخي من تلك الملفات.
+
+### 34.7 خطة المراجعة الشاملة التالية
+1. إكمال خريطة commits منذ merge-base مع main، وربط commits PR #2 (562 وفق GitHub PR metadata) بالمراحل والملفات والاختبارات؛ لا تعتبر أرقام المراحل متصلة أو مكتملة من وجود التقارير فقط.
+2. مقارنة محتوى الملفات الحرجة بين main وR6 وفرع التدقيق، وتحديد أي اختلافات غير موثقة أو ملفات حالة متعارضة.
+3. مراجعة الكود بحسب المسارات: app/scene lifecycle، card catalog/effects، engine rules/selftest، OCGCore WASM/session/messages/choices/projection/CPU، multiplayer lockstep/replay/spectator/relay، Worker/D1/OAuth/TURN، assets/i18n/storage، scripts/build/import/coverage.
+4. جرد كل `as any` وnon-null assertion وcasts وcatch-empty وTODO/disabled checks في src/tests/scripts/worker، مع تصنيف المخاطر وعدم تعديل آلي.
+5. قراءة كل تقارير المراحل 0–76 وربطها بcommit/CI/artifact؛ الفجوات المعروفة في ملفات المرحلة 0/20/24/29/38 يجب أن تبقى gaps إلى أن يُعثر على مصدرها.
+6. إعادة فحص كل فشل تاريخي على HEAD الحالي أو توثيق سبب عدم انطباقه؛ لا تنسب فشل fixture إلى Core.
+7. تحديث CURRENT_STATE وNEXT_STEPS وAUDIT_MASTER_FINDINGS بعد اكتمال المطابقة، ثم تشغيل CI كامل بعد كل دفعة كود.
+
+**حكم الجولة:** المشروع في وضع أفضل ومسنود ببوابات CI كاملة ناجحة على HEAD الحالي، لكن لا توجد بعد قاعدة أدلة كافية لوصفه بأنه مدقق بالكامل من commit 0 أو أن جميع تكاملاته الحية مكتملة. هذه مراجعة تأسيسية متجددة؛ ستستمر حسب الخطة أعلاه دون تغيير main أو دمج PR.
