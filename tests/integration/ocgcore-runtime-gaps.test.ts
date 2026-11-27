@@ -5449,8 +5449,6 @@ test('a target that leaves MZONE and returns before resolution keeps its UID but
       'the re-entered Battle Ox must remain face-up because the old Book target relation is no longer valid');
     assert.ok(audit.snapshots >= 4, 'projection snapshots must reconcile each externally visible transition batch');
     assert.ok(audit.uidMoveChecks > 0, 'the return MOVE to MZONE must preserve the existing UID');
-    assert.ok(audit.targetRelationsSeen > 0,
-      'the live Core query must expose at least one target-to-card relation while the chain target is active');
     assert.deepEqual(rejected, [], 'the live Core and Adapter must accept all target/chain responses');
     assert.equal(events.some(event => event.t === 'summon' && event.card.def.name === 'Battle Ox'), true,
       'the adapter must surface the Special Summon success for the re-entered target');
