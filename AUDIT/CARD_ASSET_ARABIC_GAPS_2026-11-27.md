@@ -2,8 +2,8 @@
 
 **Date:** 2026-11-27  
 **Branch:** `audit/engine-quality-roadmap-20261123`  
-**Coverage source:** CI #589 artifact `15204684446`  
-**Validated code/docs head:** `dafbc24485ab0101a556b4601774be41acc54d9c`  
+**Coverage source:** CI #601 artifact `15206713821`  
+**Validated code head:** `24f5b29ee8e5f8b0b9a73a6ff2d93e304b0cf261`  
 **Scope:** evidence review only. No card data, passcodes, Lua scripts, translations, images, or runtime code changed.
 
 ## 1. Catalog and OCGCore data
@@ -46,14 +46,14 @@ The seven records without passcodes are:
 
 Do not guess passcodes for the seven records. The ten source-only translation gaps do not affect the current runtime duel catalog. The Fireball Token gap is real in the token catalog, but the token is not currently exercised by the coverage artifact; no verified Arabic translation was found in the project sources or the checked public card references.
 
-### Translation pipeline blind spot
+### Token translation coverage — pipeline gap fixed, source gap remains
 
-- `scripts/import-arabic-card-text.ts` builds its requested passcode set from `bundle.cards` and `CARDS`, not the `TOKENS` catalog.
-- `scripts/card-text-supplement.ts` builds `englishCards()` from `bundle.cards` and `CARDS`, not `TOKENS`.
-- Consequently the “every card the game can show” translation test does not include every token catalog entry. The manifest catches the Fireball Token gap, but the importer/completeness test does not.
-- `assets/i18n/cards/ar.json` has no entry for `98596597`; `scripts/card-text-supplement.json` has no Fireball Token Arabic supplement.
+- Code commit `24f5b29ee8e5f8b0b9a73a6ff2d93e304b0cf261` adds `TOKENS` to `scripts/import-arabic-card-text.ts` and to `englishCards()` in `scripts/card-text-supplement.ts`.
+- `tests/i18n.test.ts` now includes displayable tokens and asserts that the only explicitly tracked missing passcode across the six current locale files is `98596597` (Fireball Token). Any additional missing card/token translation fails the test.
+- No Arabic or other locale translation was invented. The existing locale files still have no sourced Fireball Token entry; the manifest's Arabic gap count remains 11 because it also includes the ten legacy source-only records.
+- The importer now includes token passcodes in its request set; the importer itself was not run against the external translation site in CI.
 
-This is a test/import coverage blind spot, not a reason to invent a translation. Next safe action: extend token coverage in the manifest/import/test pipeline, then either obtain a verifiable translation source or explicitly report the token's English fallback. Do not label the whole Arabic catalog incomplete because of ten source-only records that are not playable in the current runtime.
+The previous silent test/import blind spot is fixed. The underlying Fireball Token translation gap remains explicit and bounded to one token in the runtime display catalog. Do not label the ten source-only records as playable runtime translation defects.
 
 ## 3. Artwork and remote image resolution
 
@@ -86,10 +86,14 @@ Do not download or package remote art as local assets until the source, usage ri
 
 ## 5. Safe next steps
 
-1. Extend the manifest/importer/test coverage to include `TOKENS`, without adding an invented Fireball Token translation.
+1. Obtain a verifiable Fireball Token translation source or keep the single `98596597` fallback exception explicit; do not invent text.
 2. Keep the ten source-only Arabic gaps separate from runtime card completeness.
 3. Keep all eight `NO_DUEL_DATA` cards blocked; do not add guessed CDB rows or scripts.
 4. Run a controlled real-browser image smoke test against a small representative sample (ordinary card, token, alternate art, missing-image case), recording status, decode success and fallback behavior. Keep this separate from the deterministic CI gate if the public proxy is flaky.
 5. Verify the image provider/proxy terms and attribution before making any licensing or redistribution claim.
 6. Re-run the manifest after any approved translation or image change; compare by passcode and SHA-256, not by display name alone.
+
+## 6. CI #601 validation
+
+CI #601 completed successfully on `24f5b29ee8e5f8b0b9a73a6ff2d93e304b0cf261`. Unit tests, self-check, OCGCore/integration, seeded fuzz, CPU benchmark, production build, Chromium E2E, card manifest, OCGCore message matrix and artifact upload all passed. Artifact `15206713821` confirms the same catalog gaps while the revised unit test now includes tokens.
 

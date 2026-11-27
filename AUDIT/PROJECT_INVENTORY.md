@@ -1725,3 +1725,11 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - التقرير الجديد `AUDIT/CARD_ASSET_ARABIC_GAPS_2026-11-27.md` يحصر: 3,155 runtime cards، 37 tokens، 16 source-only records؛ 3,183 exact CDB matches؛ 9 CDB missing (8 محجوبة بـNO_DUEL_DATA وواحدة source-only)؛ 0 exact CDB/script missing؛ 11 Arabic passcode gaps (10 source-only + Fireball Token)؛ 7 records بلا passcode؛ 775 source image refs، 3 local image matches، والـremote fetch/licensing غير مثبتين.
 - اكتُشف blind spot في pipeline: `import-arabic-card-text.ts` و`englishCards()` لا يشملان `TOKENS`، لذلك Fireball Token لا يدخل اختبار اكتمال الترجمة. لم تتم إضافة ترجمة أو passcode تخميني.
 - تقرير مصفوفة الرسائل `AUDIT/OCG_MESSAGE_MATRIX_REVIEW_2026-11-27.md` يثبت اختبارات WASM الموجودة فعلاً ويفصلها عن قرار UI؛ لا تغيير Runtime ولا تعديل لقواعد المبارزة.
+
+
+## تحديث 2026-11-27 — CI #601 وتغطية Tokens
+
+- [CI #601](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46018806593) نجح بالكامل على `24f5b29ee8e5f8b0b9a73a6ff2d93e304b0cf261`: Unit، Self-check، OCGCore/Integration، Fuzz، CPU benchmark، Production build، Chromium E2E، Card manifest، OCGCore matrix ورفع artifact `15206713821`.
+- أُضيفت `TOKENS` إلى `englishCards()` وإلى قائمة passcodes في مستورد العربية. اختبار الترجمة صار يفحص البطاقات والرموز مع استثناء واحد صريح ومحدد: Fireball Token `98596597`؛ أي نقص إضافي في أي من اللغات الست يفشل الاختبار.
+- لا ترجمة مختلقة ولا تعديل على بيانات البطاقة؛ فجوة Fireball Token ما زالت مفتوحة كمصدر ترجمة، بينما فجوة الاختبار/الاستيراد أُغلقت.
+- تقرير التفاصيل `AUDIT/CARD_ASSET_ARABIC_GAPS_2026-11-27.md` محدث بنتيجة #601.
