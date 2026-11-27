@@ -5559,9 +5559,9 @@ test('a targeted monster that is banished face-down and returns before an earlie
       assert.equal(banished.def.name, 'Face-down card', 'the face-down banished card must use the anonymous projection');
       assert.equal(duel.players[0].m.some(card => card?.uid === battleOxUid), false,
         'the target must be absent from MZONE at the intermediate prompt boundary');
-      const internal = duel as any;
-      const removedRows = internal.session.cards(0, OcgLocation.REMOVED);
-      coreRemovedRow = removedRows.find((row: any) => (row.position & 5) === 0);
+      const removedRows = projectionReadSessionCards(duel, 0, OcgLocation.REMOVED);
+      coreRemovedRow = removedRows.find(row => row !== null && row !== undefined
+        && typeof row.position === 'number' && (row.position & 5) === 0);
       assert.ok(coreRemovedRow, 'the authoritative Core REMOVED snapshot must contain the face-down card');
       assert.equal(coreRemovedRow.owner, 0, 'the authoritative REMOVED snapshot must preserve the card owner');
       snapshotsAtBanish = audit.snapshots;
@@ -5578,27 +5578,23 @@ test('a targeted monster that is banished face-down and returns before an earlie
   }, event => events.push(event), 8000, 0, 0);
   const trace = observe(duel);
   const audit = attachProjectionAudit(duel);
-  const internal = duel as any;
-  const originalUpdate = internal.update.bind(duel);
-  internal.update = async (message: any) => {
-    if (message.type === OcgMessageType.MOVE && message.card === battleOxCode) {
-      const before = internal.lookup(message.from);
+  projectionWrapUpdate(duel, async (message, next) => {
+    if (message.type === OcgMessageType.MOVE && message.card === battleOxCode && message.from && message.to) {
+      const before = projectionLookup(duel, message.from);
       assert.equal(before?.uid, battleOxUid, 'each target MOVE must begin with the same projected physical UID');
-      await originalUpdate(message);
-      const after = internal.lookup(message.to);
-      assert.equal(after?.uid, battleOxUid, 'each target MOVE must project the same UID at its exact destination');
+      await next(message);
+      const after = projectionLookup(duel, message.to);
+      assert.ok(after, 'the moved target must remain in the projection at its exact destination');
+      assert.equal(after.uid, battleOxUid, 'each target MOVE must project the same UID at its exact destination');
       projectedMoves.push({ from: message.from.location, to: message.to.location, uid: after.uid });
       return;
     }
-    return originalUpdate(message);
-  };
-  const originalSync = internal.sync.bind(duel);
-  internal.sync = () => {
-    originalSync();
-    if (!internal.session) return;
-    finalRemovedRows = internal.session.cards(0, OcgLocation.REMOVED);
-    finalMonsterRows = internal.session.cards(0, OcgLocation.MZONE);
-  };
+    await next(message);
+  });
+  projectionWrapSync(duel, () => {
+    finalRemovedRows = projectionReadSessionCards(duel, 0, OcgLocation.REMOVED);
+    finalMonsterRows = projectionReadSessionCards(duel, 0, OcgLocation.MZONE);
+  });
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
 
