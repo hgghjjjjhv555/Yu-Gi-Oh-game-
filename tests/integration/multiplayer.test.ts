@@ -1230,3 +1230,44 @@ test('watch-host enforces the exact 2 MiB backlog boundary and stops draining af
     assert.equal(host.spectators, 0);
   }
 });
+
+
+test('watch-host enforces the live catch-up message cap independently of its byte budget', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  let releaseSetup!: () => void;
+  let setupStarted!: () => void;
+  let refused = false;
+  const setupGate = new Promise<void>(resolve => { releaseSetup = resolve; });
+  const setupEntered = new Promise<void>(resolve => { setupStarted = resolve; });
+  const room = testWatchRoom(async raw => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    if (message.type === 'setup') {
+      setupStarted();
+      await setupGate;
+    }
+    if (message.type === 'refused' && message.reason === 'sync-overflow') refused = true;
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'count-limit-viewer');
+  await setupEntered;
+
+  const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
+  const oneMessageBytes = new TextEncoder().encode(encode({
+    type: 'decision', game: 1, packet: packet(0),
+  })).byteLength;
+  assert.ok(oneMessageBytes * 2001 < 2 * 1024 * 1024,
+    'the fixture must exceed the 2,000-message cap while remaining below the 2 MiB byte cap');
+  for (let seq = 0; seq < 2000; seq++) network.onDecision?.(packet(seq));
+  assert.equal(host.spectators, 1, 'exactly 2,000 queued messages remain within the count cap');
+  network.onDecision?.(packet(2000));
+  assert.equal(host.spectators, 0, 'the 2,001st queued message is refused even though the byte budget remains available');
+  assert.equal(refused, true);
+  releaseSetup();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  host.close();
+});
