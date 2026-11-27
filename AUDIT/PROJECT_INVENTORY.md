@@ -1456,21 +1456,36 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - R6 RC-004 (online disconnect) لا يزال غير مشخص؛ اختبارات lockstep المحلية لا تثبت ICE/TURN بين أجهزة عامة.
 
 ### 35.5 حالة الدليل الحالية والديون المفتوحة
-- Current CI #526 يثبت 853 Unit و119 Integration فقط في حدود السيناريوهات المشمولة؛ لا يثبت كل بطاقات OCGCore أو كل rulings.
+- Current CI #528 يثبت 854 Unit و119 Integration في حدود السيناريوهات المشمولة؛ لا يثبت كل بطاقات OCGCore أو كل rulings.
 - Manifest #526: 3,208 unique IDs؛ 3,155 runtime catalog؛ 37 token records؛ 1,110 YGO catalog؛ CDB 3,343 rows؛ Lua 2,683 scripts؛ exact passcode 3,183؛ name-only CDB/Lua candidates 16 غير مؤكدة؛ missing/unavailable 9؛ direct scripts 2,537؛ normal monsters 610 وtokens 36 بلا script منفصل مطلوب؛ exact script-required gaps 0؛ local image matches 3 من 775 source references؛ runtime art references 0؛ Arabic records 3,190 و11 passcode missing و7 without passcode. وجود script/row لا يثبت effect correctness.
 - Message Matrix الحالية 94 message types و17 review_required (تصنيف static review، وليس 17 Bug).
-- Type debt: src/engine/duel.ts وsrc/engine/ai.ts ما زالا يستخدمان any في legacy dynamic effect state/ask return. tests/integration/ocgcore-runtime-gaps.test.ts ما زال به 20 as any؛ لا إزالة آلية.
+- Type debt: src/engine/duel.ts وsrc/engine/ai.ts ما زالا يستخدمان any في legacy dynamic effect state/ask return. tests/integration/ocgcore-runtime-gaps.test.ts ما زال به 10 استعمالات as any بعد إزالة أول 10 على commit 6157079؛ لا إزالة آلية.
 - TypeScript strict=true، لكن tsconfig.build يشمل src فقط؛ نجاح build لا يعني typecheck مستقل لكل test files.
 - current CI browser test لا يغطي touch mobile effect flows. يجب port/adapt R6 smoke مع diagnostics محصورة في Debug mode، ثم CI كامل.
-- التوثيق الأعلى كان متأخراً إلى CI #484/#485؛ تمت مزامنته مع CI #526 في تحديث التوثيق الحالي، وتبقى أي نتائج أقدم سجلات تاريخية.
+- التوثيق الأعلى متزامن الآن مع CI #528 ونتائجه؛ تبقى أي نتائج أقدم سجلات تاريخية.
 
 ### 35.6 خطة الاستمرار
 1. Port/adapt R6 browser smoke and Debug-only diagnostics إلى current branch دون تغيير OCGCore semantics، وإضافة خطوة CI مستقلة.
-2. إعادة فحص كل 20 as any في runtime-gaps test، ثم legacy any في engine/AI بأدوات types واضحة.
+2. مواصلة مراجعة 10 استعمالات as any المتبقية في runtime-gaps test، ثم legacy any في engine/AI بأدوات types واضحة.
 3. مراجعة جميع 94 OCGCore message families، مع فصل handled/ignored/unobserved/terminal.
 4. إعادة تشغيل deterministic chain-mode Smart/Always، replay/lockstep/spectator/hidden-info.
 5. فحص Worker/D1/auth/TURN/Nostr من المصدر ثم بيئة Preview معزولة وبإذن، لا Production.
 6. اختبار Android حقيقي وقياسات heap/FPS/lifecycle عند توفر جهاز.
 7. لا merge PR #2 ولا تعديل main دون إذن صريح.
 
-**الحكم بعد الجولة:** HEAD b50d523 اجتاز CI #526 بالكامل، وأُصلح خلل حقيقي في deck identity/copy-limit. هذا لا يساوي اكتمال تدقيق تاريخ المشروع قبل root snapshot، ولا إثبات mobile/network/cloud integrations. استمر وفق الخطة أعلاه.
+**الحكم بعد الجولة:** HEAD 61570793078aa04785d513a2975ea2f4fad85c72 اجتاز CI #528 بالكامل (854 Unit / 119 Integration)، وأزيلت 10 استعمالات as any من اختبار OCGCore دون تغييرات إنتاجية. هذا لا يساوي اكتمال تدقيق تاريخ المشروع قبل root snapshot، ولا إثبات mobile/network/cloud integrations. استمر وفق الخطة أعلاه.
+
+
+## 36. Typed Projection integration fixtures — 2026-11-27 / CI #528
+
+- Commit: 61570793078aa04785d513a2975ea2f4fad85c72.
+- CI #528 Run ID 45970999295: success كامل على commit نفسه. Unit 854/854، Self-check، OCGCore/Duel Integration 119/119، seeded prompt/response fuzz، CPU benchmark، Production build، Playwright/Chromium، Phaser Deck-top regression، Card/Script/Image/Arabic manifest، OCGCore Message/Prompt Matrix وArtifact upload كلها نجحت.
+- التعديل حصر الوصول إلى OcgDuel.engineFirst وOcgDuel.session خلف projectionSetEngineFirst() وprojectionAttachSession()، مع runtime guard لعقد جلسة openDuel الأصلية.
+- أضيف اختبار سلبي يرفض side=2 ويرفض جلسة غير مكتملة دون استبدال fixture الحالية. استُخدمت projectionUpdate() وprojectionSync() الموجودتان بدلاً من الوصول عبر as any إلى private methods.
+- التغيير شمل ثلاثة ملفات اختبار فقط: tests/helpers/ocgcoreProjectionAccess.ts وtests/engine/ocgcoreProjection.test.ts وtests/integration/ocgcore-runtime-gaps.test.ts. أزيلت 10 من 20 استعمالاً لـas any في ملف Integration؛ بقيت 10 لمراجعتها على دفعات لاحقة. لم يتغير src/ أو سلوك اللعبة أو ترتيب OCGCore أو بيانات البطاقات.
+- سجلات CI أظهرت npm warning أن esbuild@0.28.2 install script غير مدرج في allowScripts؛ التثبيت والـbuild نجحا، ولم تُخفَ رسالة التحذير.
+- حدود الإثبات: CI #528 يثبت بوابات workflow المحددة على هذا commit فقط؛ لا يثبت Android فعلياً أو WebRTC/ICE/TURN بين أجهزة عامة أو Nostr signed publish/receive أو Discord OAuth أو Cloudflare Preview/Production/D1 البعيدة أو صحة كل تأثير بطاقة.
+- PR #2 لا يزال Open/Draft/Not merged؛ HEAD على فرع التدقيق فقط. لا دمج ولا تغيير لـmain.
+- الخطوة التالية: مراجعة الـ10 casts المتبقية individually، بدءاً من update/sync observers وtyped OCGCore prompt/response narrowing؛ لا تحويل جماعي ولا تقليل assertions.
+
+**الحكم:** الدفعة #36 مثبتة باجتياز CI كامل دون تغييرات إنتاجية.

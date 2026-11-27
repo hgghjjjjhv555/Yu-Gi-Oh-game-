@@ -1,11 +1,11 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-## أولويات العمل بعد CI #526
+## أولويات العمل بعد CI #528
 
-1. دمج/تكييف R6 browser smoke في الفرع الحالي، مع اختبار Phaser touch حقيقي لـFlute وRaigeki → Monster Reborn وDeck Editor على 390×844، وإضافة diagnostics مقيدة بـDebug mode فقط. لا تعتبر Deck-top projection E2E بديلاً عنها.
-2. مواصلة مراجعة الفروق بين فرع R6 وفرع التدقيق، ونقل إصلاحات مثبتة فقط؛ لا cherry-pick أعمى ولا تغيير قواعد.
-3. إزالة any وcasts في src/engine/duel.ts وsrc/engine/ai.ts واختبارات Integration على دفعات صغيرة، مع أنواع وحدود حقيقية ودون تعطيل TS أو حذف assertions.
-4. مراجعة attachProjectionAudit وبقية 20 as any في tests/integration/ocgcore-runtime-gaps.test.ts كل استعمال على حدة؛ لا تغييرات واسعة.
+1. مواصلة مراجعة 10 استعمالات as any المتبقية في tests/integration/ocgcore-runtime-gaps.test.ts، بدءاً من update/sync observers وtyped OCGCore prompt/response narrowing؛ كل مجموعة صغيرة مع negative tests وCI كامل.
+2. دمج/تكييف R6 browser smoke في الفرع الحالي، مع اختبار Phaser touch لـFlute وRaigeki → Monster Reborn وDeck Editor على 390×844، وdiagnostics مقيدة بـDebug mode فقط. لا تعتبر Deck-top projection E2E بديلاً عنها.
+3. إزالة legacy any وcasts في src/engine/duel.ts وsrc/engine/ai.ts على دفعات صغيرة، مع أنواع وحدود حقيقية ودون تعطيل TS أو حذف assertions.
+4. مواصلة مراجعة الفروق بين R6 وفرع التدقيق ونقل إصلاحات مثبتة فقط؛ لا cherry-pick أعمى ولا تغيير قواعد.
 5. إعادة بناء Message Matrix لتفريق handled / intentionally ignored / unobserved / process-status؛ مراجعة CREATE_RELATION/RELEASE_RELATION وoptional-chain auto-pass.
 6. مواصلة اختبارات replay/lockstep وspectator/hidden-info؛ التمييز بين local contract وبين network E2E.
 7. فحص Worker/D1/auth/TURN/Nostr من المصدر ثم بيئة Preview معزولة وبإذن، لا Production.
