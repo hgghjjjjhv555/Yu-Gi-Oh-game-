@@ -190,11 +190,11 @@ export class OcgDuel {
       if (locations.length) await this.emitUiEvent({ t: 'selection', player: item.player, locations });
     }
   }
-  private selectionLocationInvalidated(type: M) {
+  private selectionLocationInvalidated(type: OcgMessage['type']) {
     switch (type) {
       case M.MOVE: case M.REMOVE_CARDS: case M.SWAP: case M.SWAP_GRAVE_DECK:
       case M.SHUFFLE_HAND: case M.SHUFFLE_EXTRA: case M.SHUFFLE_SET_CARD:
-      case M.REVERSE_DECK: case M.DRAW: case M.CHAIN_END: case M.WIN:
+      case M.REVERSE_DECK: case M.SHUFFLE_DECK: case M.DRAW: case M.RELOAD_FIELD:
         return true;
       default:
         return false;
@@ -787,6 +787,7 @@ export class OcgDuel {
         break;
       }
       case M.WIN: {
+        if (this.deferredUiEvents?.some(item => item.kind === 'selection')) await this.emitUiEvent({ t: 'selectionClear' });
         // A terminal win can preempt CHAIN_END. Clear only the transient target overlay;
         // preserve chain history/flags while the rest of this Core message batch is consumed.
         if (this.chainTargets.length) event = { t: 'chainTargets', cards: [] };
@@ -794,6 +795,7 @@ export class OcgDuel {
         break;
       }
       case M.CHAIN_END: {
+        if (this.deferredUiEvents?.some(item => item.kind === 'selection')) await this.emitUiEvent({ t: 'selectionClear' });
         this.chain.clear();
         this.disabledChainLinks.clear();
         this.negatedChainLinks.clear();
