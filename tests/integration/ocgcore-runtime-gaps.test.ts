@@ -783,7 +783,7 @@ test('the pinned OCGCore orders simultaneous Sangan and Witch triggers with forc
     assert.equal(legacySortPrompts.length, 0,
       'the pinned OCGCore must not be reported as emitting legacy SORT_CHAIN when it uses SELECT_CHAIN');
     assert.ok(simultaneousPrompt, 'the real core must expose both simultaneous triggers in one forced SELECT_CHAIN prompt');
-    assert.deepEqual(simultaneousPrompt.selects.map((card: any) => card.code).sort((a: number, b: number) => a - b),
+    assert.deepEqual(simultaneousPrompt.selects.map((card) => card.code).sort((a: number, b: number) => a - b),
       [26202165, 78010363], 'the live SELECT_CHAIN prompt must contain Sangan and Witch');
     assert.equal(triggerOrder.length, 2, 'both simultaneous triggers must activate as real chain links');
     assert.deepEqual(triggerOrder.map(item => item.card).sort(), ['Sangan', 'Witch of the Black Forest'].sort());
@@ -954,7 +954,7 @@ test('Honest chains as a Quick Effect in the real Damage Step and its battle cal
     const chainPromptTimelineIndexes = trace.timeline
       .map((entry, index) => entry === 'prompt:SELECT_CHAIN' ? index : -1).filter(index => index >= 0);
     const honestPromptIndex = selectChainMessages.findIndex((message, index) =>
-      message.selects.some((selection: any) => selection.code === 37742478)
+      message.selects.some((selection) => selection.code === 37742478)
       && (chainPromptTimelineIndexes[index] ?? -1) > damageStart);
     const honestPromptTimelineIndex = honestPromptIndex < 0 ? -1 : chainPromptTimelineIndexes[honestPromptIndex];
     const honestChainIndex = honestPromptTimelineIndex < 0
@@ -1145,7 +1145,7 @@ test('Rush Recklessly boosts the attacker during a real Damage Step and changes 
     const chainPromptTimelineIndexes = trace.timeline
       .map((entry, index) => entry === 'prompt:SELECT_CHAIN' ? index : -1).filter(index => index >= 0);
     const rushPromptIndex = selectChainMessages.findIndex((message, index) =>
-      message.selects.some((selection: any) => selection.code === rushCode)
+      message.selects.some((selection) => selection.code === rushCode)
       && (chainPromptTimelineIndexes[index] ?? -1) > damageStepStart);
     assert.ok(attackSelected, 'Battle Ox must attack Gene-Warped Warwolf');
     assert.ok(damageStepStart >= 0, 'the real OCGCore must enter Damage Step');
@@ -1239,7 +1239,7 @@ test('Shrink uses the pinned Project Ignis Damage Step script to reverse a live 
     const chainPromptTimelineIndexes = trace.timeline
       .map((entry, index) => entry === 'prompt:SELECT_CHAIN' ? index : -1).filter(index => index >= 0);
     const shrinkPromptIndex = selectChainMessages.findIndex((message, index) =>
-      message.selects.some((selection: any) => selection.code === shrinkCode)
+      message.selects.some((selection) => selection.code === shrinkCode)
       && (chainPromptTimelineIndexes[index] ?? -1) > damageStepStart);
     const boardState = duel.players.map(player =>
       `${player.name}/side${player.side} monsters=[${player.m.filter(Boolean).map(card => card!.def.name).join(',')}], spells=[${player.s.filter(Boolean).map(card => card!.def.name).join(',')}]`).join(' | ');
@@ -1335,7 +1335,7 @@ test('the pinned core emits SORT_CHAIN for simultaneous attack-cost effects and 
         assert.ok(choice, 'the driver must be able to select ' + wanted + '; offered=' + mapped.choices.map(x => x.label).join(','));
         response = choice.response;
       } else if (prompt.type === OcgMessageType.SELECT_BATTLECMD) {
-        const index = prompt.attacks.findIndex((loc: any) => loc.code === blueCode);
+        const index = prompt.attacks.findIndex((loc) => loc.code === blueCode);
         if (index < 0) {
           const end = mapped.choices.find(item => item.label === 'End turn')
             ?? mapped.choices.find(item => item.label === 'Main Phase 2');
@@ -1351,7 +1351,7 @@ test('the pinned core emits SORT_CHAIN for simultaneous attack-cost effects and 
         }
       } else if (prompt.type === OcgMessageType.SORT_CHAIN) {
         sortPromptCount++;
-        const sortCards = prompt.cards.map((card: any) => card.code);
+        const sortCards = prompt.cards.map((card) => card.code);
         assert.deepEqual(new Set(sortCards), new Set([blueCode, hostCode]),
           'the live SORT_CHAIN prompt must expose the attacker and the independent field-effect handler');
         assert.ok(mapped.selection, 'SORT_CHAIN must map to an ordered permutation prompt');
@@ -1362,7 +1362,7 @@ test('the pinned core emits SORT_CHAIN for simultaneous attack-cost effects and 
           'the pinned ocgcore-wasm 0.1.6 sortResponse bridge must use its verified wire-compatible response');
         responses.push({ type: OcgMessageType[prompt.type], order, responseType: response.type });
       } else if (prompt.type === OcgMessageType.SELECT_CARD) {
-        const index = prompt.selects.findIndex((loc: any) => loc.code === defenderCode);
+        const index = prompt.selects.findIndex((loc) => loc.code === defenderCode);
         if (index >= 0) response = mapped.selection.response([index]);
         else {
           const indices = Array.from({ length: Math.max(prompt.min, 1) }, (_value, i) => i);
@@ -1491,7 +1491,7 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
         }
       } else if (mapped.selection) {
         const targetCode = prompt.type === OcgMessageType.SELECT_CARD
-          ? (prompt.selects.some((loc: any) => loc.code === fieldMonsterCode) ? fieldMonsterCode : discardCode)
+          ? (prompt.selects.some((loc) => loc.code === fieldMonsterCode) ? fieldMonsterCode : discardCode)
           : 0;
         const wantedLabel = targetCode === fieldMonsterCode ? 'Battle Ox'
           : targetCode === discardCode ? 'Blue-Eyes White Dragon' : undefined;
@@ -1610,7 +1610,7 @@ test('three monster effects triggered by the same destruction are offered togeth
       && message.forced && message.selects.length === 3);
     assert.ok(activated, 'Raigeki must resolve on the real core');
     assert.ok(simultaneous, 'the core must expose all three simultaneous monster triggers in one mandatory SELECT_CHAIN prompt');
-    assert.deepEqual(simultaneous.selects.map((card: any) => card.code).sort((a: number, b: number) => a - b),
+    assert.deepEqual(simultaneous.selects.map((card) => card.code).sort((a: number, b: number) => a - b),
       [26202165, 15341821, 78010363].sort((a, b) => a - b));
     assert.equal(triggerOrder.length, 3, 'all three monster triggers must become real links');
     assert.deepEqual(triggerOrder.map(item => item.card).sort(), [...triggerNames].sort());
@@ -1950,7 +1950,7 @@ test('a chained Compulsory Evacuation Device removes Book of Moon target before 
           selected = pass.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CARD) {
-        const index = prompt.selects.findIndex((location: any) => location.code === battleOxCode);
+        const index = prompt.selects.findIndex((location) => location.code === battleOxCode);
         assert.ok(index >= 0, 'both Book of Moon and Compulsory must select the same live Battle Ox');
         assert.ok(mapped.selection?.valid([index]), 'Battle Ox must be a legal target for the current effect');
         response = mapped.selection.response([index]);
@@ -2073,14 +2073,14 @@ test('CARD_SELECTED from real Duel.HintSelection carries locations without expos
     assert.ok(effectActivated, 'the live Battle Ox ignition effect must resolve');
     assert.equal(selected.length, 1, 'Duel.HintSelection must emit one real CARD_SELECTED message');
     assert.equal(selected[0].cards.length, 2, 'the selected group must contain the face-up handler and one set card');
-    const locations = selected[0].cards.map((card: any) => ({
+    const locations = selected[0].cards.map((card) => ({
       controller: card.controller, location: card.location, sequence: card.sequence, position: card.position,
-    })).sort((a: any, b: any) => a.controller - b.controller);
+    })).sort((a, b) => a.controller - b.controller);
     assert.deepEqual(locations, [
       { controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK },
       { controller: 1, location: OcgLocation.SZONE, sequence: 0, position: OcgPosition.FACEDOWN_DEFENSE },
     ], 'CARD_SELECTED must identify the two selected locations, including the facedown position');
-    assert.ok(selected[0].cards.every((card: any) => !Object.hasOwn(card, 'code')),
+    assert.ok(selected[0].cards.every((card) => !Object.hasOwn(card, 'code')),
       'CARD_SELECTED must not include card passcodes; the facedown card identity remains private');
     const chainedIndex = trace.timeline.indexOf('message:CHAINED');
     const selectedIndex = trace.timeline.indexOf('message:CARD_SELECTED');
@@ -2159,7 +2159,7 @@ test('CARD_SELECTED from the attack Processor identifies the attacker before the
           + '; offered=' + mapped.choices.map(item => item.label).join(','));
         response = choice.response;
       } else if (prompt.type === OcgMessageType.SELECT_BATTLECMD) {
-        const index = prompt.attacks.findIndex((location: any) => location.code === attackerCode);
+        const index = prompt.attacks.findIndex((location) => location.code === attackerCode);
         assert.ok(index >= 0, 'Battle Ox must receive a legal attack command');
         const attack = mapped.choices.find(choice =>
           choice.response.type === OcgResponseType.SELECT_BATTLECMD && choice.response.index === index);
@@ -2170,14 +2170,14 @@ test('CARD_SELECTED from the attack Processor identifies the attacker before the
         targetPrompt = prompt;
         assert.equal(prompt.selects.length, 2,
           'the defending player must receive both legal attack targets');
-        assert.deepEqual(prompt.selects.map((location: any) => ({
+        assert.deepEqual(prompt.selects.map((location) => ({
           controller: location.controller, location: location.location, sequence: location.sequence,
-        })).sort((a: any, b: any) => a.sequence - b.sequence), [
+        })).sort((a, b) => a.sequence - b.sequence), [
           { controller: 1, location: OcgLocation.MZONE, sequence: 0 },
           { controller: 1, location: OcgLocation.MZONE, sequence: 1 },
         ], 'the Patrician Processor path must offer the opponent-controlled monster locations');
 
-        const selectedIndex = prompt.selects.findIndex((location: any) => location.code === targetACode);
+        const selectedIndex = prompt.selects.findIndex((location) => location.code === targetACode);
         assert.ok(selectedIndex >= 0, 'the opponent must be able to select the deterministic test target');
         assert.ok(mapped.selection?.valid([selectedIndex]), 'the opponent target selection must satisfy Core bounds');
         response = mapped.selection!.response([selectedIndex]);
@@ -2213,7 +2213,7 @@ test('CARD_SELECTED from the attack Processor identifies the attacker before the
     assert.equal(targetResponseAccepted, true, 'the target selection must be accepted by the real Core');
     assert.equal(selected.length, 1, 'the Patrician attack Processor must emit one CARD_SELECTED message');
     assert.equal(selected[0].cards.length, 1, 'the Processor marker must identify only the attacking monster');
-    assert.deepEqual(selected[0].cards.map((location: any) => ({
+    assert.deepEqual(selected[0].cards.map((location) => ({
       controller: location.controller, location: location.location,
       sequence: location.sequence, position: location.position,
     })), [{
@@ -2225,7 +2225,7 @@ test('CARD_SELECTED from the attack Processor identifies the attacker before the
     assert.ok(timeline.indexOf('message:CARD_SELECTED') >= 0
       && timeline.indexOf('message:CARD_SELECTED') < timeline.indexOf('prompt:SELECT_CARD'),
     'the attacker marker must precede the opponent SELECT_CARD prompt');
-    assert.ok(targetPrompt.selects.some((location: any) => location.code === targetBCode),
+    assert.ok(targetPrompt.selects.some((location) => location.code === targetBCode),
       'the second legal defender must remain available in the opponent selection');
   } finally {
     session.close();
@@ -2577,13 +2577,13 @@ test('pinned original Sangan and Witch mandatory triggers combine with Peten opt
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
         const key = prompt.player + ':' + String(prompt.forced);
         const queue = preferred.get(key) ?? [];
-        const candidateNames = prompt.selects.map((select: any) => namesByCode.get(select.code) ?? String(select.code));
+        const candidateNames = prompt.selects.map((select) => namesByCode.get(select.code) ?? String(select.code));
         if (candidateNames.some(name => triggerCodes.has(name))) {
           triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
         }
         const wanted = queue.find(name => candidateNames.includes(name));
         if (wanted) {
-          const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+          const index = prompt.selects.findIndex((select) => select.code === triggerCodes.get(wanted));
           assert.ok(index >= 0, 'the original-script trigger must be selectable: ' + wanted);
           response = { type: OcgResponseType.SELECT_CHAIN, index };
           queue.splice(queue.indexOf(wanted), 1);
@@ -2761,14 +2761,14 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
         const key = prompt.player + ':' + String(prompt.forced);
         const queue = preferred.get(key) ?? [];
-        const candidateNames = prompt.selects.map((select: any) =>
+        const candidateNames = prompt.selects.map((select) =>
           triggerDefinitions.find(trigger => triggerCodes.get(trigger.name) === select.code)?.name ?? String(select.code));
         if (candidateNames.some(name => triggerCodes.has(name))) {
           triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
         }
-        const wanted = queue.find(name => prompt.selects.some((select: any) => triggerCodes.get(name) === select.code));
+        const wanted = queue.find(name => prompt.selects.some((select) => triggerCodes.get(name) === select.code));
         if (wanted) {
-          const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+          const index = prompt.selects.findIndex((select) => select.code === triggerCodes.get(wanted));
           assert.ok(index >= 0, 'the expected simultaneous trigger must be selectable: ' + wanted);
           response = { type: OcgResponseType.SELECT_CHAIN, index };
           queue.splice(queue.indexOf(wanted), 1);
@@ -2943,14 +2943,14 @@ test('simultaneous triggers reverse SEGOC seat priority when player 1 is the tur
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
         const key = prompt.player + ':' + String(prompt.forced);
         const queue = preferred.get(key) ?? [];
-        const candidateNames = prompt.selects.map((select: any) =>
+        const candidateNames = prompt.selects.map((select) =>
           triggerDefinitions.find(trigger => triggerCodes.get(trigger.name) === select.code)?.name ?? String(select.code));
         if (candidateNames.some(name => triggerCodes.has(name))) {
           triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
         }
-        const wanted = queue.find(name => prompt.selects.some((select: any) => triggerCodes.get(name) === select.code));
+        const wanted = queue.find(name => prompt.selects.some((select) => triggerCodes.get(name) === select.code));
         if (wanted) {
-          const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+          const index = prompt.selects.findIndex((select) => select.code === triggerCodes.get(wanted));
           assert.ok(index >= 0, 'the expected simultaneous trigger must be selectable: ' + wanted);
           response = { type: OcgResponseType.SELECT_CHAIN, index };
           queue.splice(queue.indexOf(wanted), 1);
@@ -3160,17 +3160,17 @@ test('a Quick Effect with an LP cost can negate one of multiple simultaneous Tri
           selected = endTurn.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
-        const triggerChoices = prompt.selects.filter((select: any) =>
+        const triggerChoices = prompt.selects.filter((select) =>
           select.code === sanganCode || select.code === witchCode);
         if (prompt.forced && triggerChoices.length > 0) {
           assert.equal(prompt.player, 0, 'player 0 must order its simultaneous mandatory Trigger Effects');
-          const triggerIndex = prompt.selects.findIndex((select: any) => select.code === sanganCode);
+          const triggerIndex = prompt.selects.findIndex((select) => select.code === sanganCode);
           assert.ok(triggerIndex >= 0, 'Sangan must be selectable as the first simultaneous Trigger link');
           response = { type: OcgResponseType.SELECT_CHAIN, index: triggerIndex };
           selected = 'Sangan before Witch of the Black Forest';
           sanganTriggerOrdered = true;
         } else {
-          const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+          const quickIndex = prompt.selects.findIndex((select) => select.code === battleOxCode);
           if (quickIndex >= 0 && !quickEffectActivated) {
             assert.equal(prompt.player, 1, 'the Quick Effect must be offered to its controller, player 1');
             response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
@@ -3400,7 +3400,7 @@ test('a Quick Effect negates the opponent trigger in a cross-controller simultan
           selected = endTurn.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
-        const triggerIndex = prompt.selects.findIndex((select: any) =>
+        const triggerIndex = prompt.selects.findIndex((select) =>
           select.code === sanganCode || select.code === witchCode);
         if (prompt.forced && triggerIndex >= 0) {
           const selectedCode = prompt.selects[triggerIndex].code;
@@ -3411,7 +3411,7 @@ test('a Quick Effect negates the opponent trigger in a cross-controller simultan
           selected = selectedCode === witchCode ? 'Witch of the Black Forest' : 'Sangan';
           triggerPromptOrder.push(String(expectedPlayer) + ':' + selected);
         } else {
-          const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+          const quickIndex = prompt.selects.findIndex((select) => select.code === battleOxCode);
           if (quickIndex >= 0 && !quickEffectActivated) {
             assert.equal(prompt.player, 1, 'the Quick Effect must be offered to Battle Ox controller, player 1');
             response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
@@ -3674,7 +3674,7 @@ test('a second controller Quick Effect can negate the first Quick Effect in the 
           selected = endTurn.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
-        const triggerIndex = prompt.selects.findIndex((select: any) =>
+        const triggerIndex = prompt.selects.findIndex((select) =>
           select.code === sanganCode || select.code === witchCode);
         if (prompt.forced && triggerIndex >= 0) {
           const selectedCode = prompt.selects[triggerIndex].code;
@@ -3685,14 +3685,14 @@ test('a second controller Quick Effect can negate the first Quick Effect in the 
           selected = selectedCode === witchCode ? 'Witch of the Black Forest' : 'Sangan';
           triggerPromptOrder.push(String(expectedPlayer) + ':' + selected);
         } else {
-          const counterIndex = prompt.selects.findIndex((select: any) => select.code === kuribohCode);
+          const counterIndex = prompt.selects.findIndex((select) => select.code === kuribohCode);
           if (counterIndex >= 0 && !counterQuickEffectActivated) {
             assert.equal(prompt.player, 0, 'Kuriboh counter Quick Effect must be offered to player 0');
             response = { type: OcgResponseType.SELECT_CHAIN, index: counterIndex };
             selected = 'Kuriboh Quick Effect negates Battle Ox';
             counterQuickEffectActivated = true;
           } else {
-          const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+          const quickIndex = prompt.selects.findIndex((select) => select.code === battleOxCode);
           if (quickIndex >= 0 && !quickEffectActivated) {
             assert.equal(prompt.player, 1, 'the Quick Effect must be offered to Battle Ox controller, player 1');
             response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
@@ -3923,15 +3923,15 @@ test('multiple mandatory triggers from both controllers retain SEGOC ordering be
           selected = endTurn.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
-        const candidateNames = prompt.selects.map((select: any) =>
+        const candidateNames = prompt.selects.map((select) =>
           triggerDefinitions.find(trigger => triggerCodes.get(trigger.name) === select.code)?.name ?? String(select.code));
         if (candidateNames.some(name => triggerCodes.has(name))) {
           const key = prompt.player + ':' + String(prompt.forced);
           const queue = preferred.get(key) ?? [];
           triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
-          const wanted = queue.find(name => prompt.selects.some((select: any) => triggerCodes.get(name) === select.code));
+          const wanted = queue.find(name => prompt.selects.some((select) => triggerCodes.get(name) === select.code));
           if (wanted) {
-            const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+            const index = prompt.selects.findIndex((select) => select.code === triggerCodes.get(wanted));
             assert.ok(index >= 0, 'the preferred trigger must be selectable: ' + wanted);
             response = { type: OcgResponseType.SELECT_CHAIN, index };
             queue.splice(queue.indexOf(wanted), 1);
@@ -3947,7 +3947,7 @@ test('multiple mandatory triggers from both controllers retain SEGOC ordering be
             selected = pass.label;
           }
         } else {
-          const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+          const quickIndex = prompt.selects.findIndex((select) => select.code === battleOxCode);
           if (quickIndex >= 0 && !quickEffectActivated) {
             assert.equal(prompt.player, 1, 'Battle Ox Quick Effect must be offered to player 1');
             response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
@@ -4188,15 +4188,15 @@ test('a cross-controller Quick Effect pays a discard and LP cost before negating
           selected = endTurn.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
-        const candidateNames = prompt.selects.map((select: any) =>
+        const candidateNames = prompt.selects.map((select) =>
           triggerDefinitions.find(trigger => triggerCodes.get(trigger.name) === select.code)?.name ?? String(select.code));
         if (candidateNames.some(name => triggerCodes.has(name))) {
           const key = prompt.player + ':' + String(prompt.forced);
           const queue = preferred.get(key) ?? [];
           triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
-          const wanted = queue.find(name => prompt.selects.some((select: any) => triggerCodes.get(name) === select.code));
+          const wanted = queue.find(name => prompt.selects.some((select) => triggerCodes.get(name) === select.code));
           if (wanted) {
-            const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+            const index = prompt.selects.findIndex((select) => select.code === triggerCodes.get(wanted));
             assert.ok(index >= 0, 'the preferred trigger must be selectable: ' + wanted);
             response = { type: OcgResponseType.SELECT_CHAIN, index };
             queue.splice(queue.indexOf(wanted), 1);
@@ -4212,7 +4212,7 @@ test('a cross-controller Quick Effect pays a discard and LP cost before negating
             selected = pass.label;
           }
         } else {
-          const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+          const quickIndex = prompt.selects.findIndex((select) => select.code === battleOxCode);
           if (quickIndex >= 0 && !quickEffectActivated) {
             assert.equal(prompt.player, 1, 'Battle Ox Quick Effect must be offered to player 1');
             response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
@@ -4229,7 +4229,7 @@ test('a cross-controller Quick Effect pays a discard and LP cost before negating
       } else if (prompt.type === OcgMessageType.SELECT_CARD) {
         assert.equal(prompt.player, 1, 'the Quick Effect controller must choose its own discard cost');
         const mapped = decision(prompt, nameForCode, session.describe);
-        const index = prompt.selects.findIndex((location: any) => location.code === discardCode);
+        const index = prompt.selects.findIndex((location) => location.code === discardCode);
         assert.ok(index >= 0, 'the declared Blue-Eyes discard card must be offered by the live Core');
         assert.ok(mapped.selection?.valid([index]), 'Blue-Eyes must be a valid discard selection');
         response = mapped.selection!.response([index]);
@@ -4463,7 +4463,7 @@ test('MATCH_KILL is emitted for a lethal direct attack by a match-kill monster',
           + '; offered=' + mapped.choices.map(item => item.label).join(','));
         response = choice.response;
       } else if (prompt.type === OcgMessageType.SELECT_BATTLECMD) {
-        const index = prompt.attacks.findIndex((loc: any) => loc.code === attackerCode);
+        const index = prompt.attacks.findIndex((loc) => loc.code === attackerCode);
         assert.ok(index >= 0, 'Blue-Eyes must receive a legal direct attack command');
         const attack = mapped.choices.find(choice =>
           choice.response.type === OcgResponseType.SELECT_BATTLECMD && choice.response.index === index);
@@ -4644,16 +4644,16 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
           selected = endTurn.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
-        const candidateNames = prompt.selects.map((select: any) =>
+        const candidateNames = prompt.selects.map((select) =>
           triggerDefinitions.find(trigger => triggerCodes.get(trigger.name) === select.code)?.name ?? String(select.code));
         const triggerChoices = candidateNames.filter(name => triggerCodes.has(name));
         if (triggerChoices.length > 0) {
           const key = prompt.player + ':' + String(prompt.forced);
           triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
           const queue = preferred.get(key) ?? [];
-          const wanted = queue.find(name => prompt.selects.some((select: any) => triggerCodes.get(name) === select.code));
+          const wanted = queue.find(name => prompt.selects.some((select) => triggerCodes.get(name) === select.code));
           if (wanted) {
-            const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+            const index = prompt.selects.findIndex((select) => select.code === triggerCodes.get(wanted));
             assert.ok(index >= 0, 'the expected Trigger must be selectable: ' + wanted);
             response = { type: OcgResponseType.SELECT_CHAIN, index };
             queue.splice(queue.indexOf(wanted), 1);
@@ -4669,7 +4669,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
             selected = pass.label;
           }
         } else {
-          const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+          const quickIndex = prompt.selects.findIndex((select) => select.code === battleOxCode);
           if (quickIndex >= 0 && !quickEffectActivated) {
             assert.equal(prompt.player, 1, 'Battle Ox Quick Effect must be offered to player 1');
             response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
@@ -4930,16 +4930,16 @@ test('two cross-controller Quick Effects with separate LP costs follow mixed SEG
           selected = endTurn.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
-        const candidateNames = prompt.selects.map((select: any) =>
+        const candidateNames = prompt.selects.map((select) =>
           triggerDefinitions.find(trigger => triggerCodes.get(trigger.name) === select.code)?.name ?? String(select.code));
         const triggerChoices = candidateNames.filter(name => triggerCodes.has(name));
         if (triggerChoices.length > 0) {
           const key = prompt.player + ':' + String(prompt.forced);
           triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
           const queue = preferred.get(key) ?? [];
-          const wanted = queue.find(name => prompt.selects.some((select: any) => triggerCodes.get(name) === select.code));
+          const wanted = queue.find(name => prompt.selects.some((select) => triggerCodes.get(name) === select.code));
           if (wanted) {
-            const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+            const index = prompt.selects.findIndex((select) => select.code === triggerCodes.get(wanted));
             assert.ok(index >= 0, 'the expected Trigger must be selectable: ' + wanted);
             response = { type: OcgResponseType.SELECT_CHAIN, index };
             queue.splice(queue.indexOf(wanted), 1);
@@ -4955,8 +4955,8 @@ test('two cross-controller Quick Effects with separate LP costs follow mixed SEG
             selected = pass.label;
           }
         } else {
-          const kuribohIndex = prompt.selects.findIndex((select: any) => select.code === kuribohCode);
-          const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+          const kuribohIndex = prompt.selects.findIndex((select) => select.code === kuribohCode);
+          const quickIndex = prompt.selects.findIndex((select) => select.code === battleOxCode);
           if (kuribohIndex >= 0 && !counterQuickEffectActivated) {
             assert.equal(prompt.player, 0, 'Kuriboh counter Quick Effect must be offered to player 0');
             response = { type: OcgResponseType.SELECT_CHAIN, index: kuribohIndex };
@@ -5186,7 +5186,7 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
       + '; p1Hand=' + JSON.stringify(duel.players[1].hand.map(card => ({ name: card.def.name, zone: card.zone, faceUp: card.faceUp, slot: card.slot })))
       + '; prompts=' + JSON.stringify(trace.prompts.map(prompt => ({
         type: OcgMessageType[prompt.type] ?? String(prompt.type), player: prompt.player, forced: prompt.forced,
-        selects: (prompt.selects ?? []).map((loc: any) => nameForCode(Number(loc.code))),
+        selects: (prompt.selects ?? []).map((loc) => nameForCode(Number(loc.code))),
       }))));
     assert.ok(trace.prompts.some(prompt => prompt.type === OcgMessageType.SELECT_EFFECTYN && prompt.player === 0),
       'Core must expose the delayed Dandylion activation as SELECT_EFFECTYN to the local controller');
@@ -5672,7 +5672,7 @@ test('a targeted monster that is banished face-down and returns before an earlie
     assert.equal(finalBattleOx.faceUp, true, 'the Special Summoned monster must return face-up');
     assert.equal(finalRemovedRows.length, 0,
       'the last live Core REMOVED snapshot must no longer contain the returned target');
-    assert.ok(finalMonsterRows.some((row: any) => row?.code === battleOxCode),
+    assert.ok(finalMonsterRows.some((row) => row?.code === battleOxCode),
       'the last live Core MZONE snapshot must contain the returned Battle Ox');
     assert.ok(audit.snapshots > snapshotsAtBanish,
       'a further authoritative projection snapshot must reconcile the return and chain resolution');
@@ -5827,16 +5827,16 @@ test('nine simultaneous Trigger links are ordered across all SEGOC groups before
           selected = endTurn.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
-        const candidateNames = prompt.selects.map((select: any) =>
+        const candidateNames = prompt.selects.map((select) =>
           triggerDefinitions.find(trigger => triggerCodes.get(trigger.name) === select.code)?.name ?? String(select.code));
         const triggerChoices = candidateNames.filter(name => triggerCodes.has(name));
         if (triggerChoices.length > 0) {
           const key = prompt.player + ':' + String(prompt.forced);
           triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
           const queue = preferred.get(key) ?? [];
-          const wanted = queue.find(name => prompt.selects.some((select: any) => triggerCodes.get(name) === select.code));
+          const wanted = queue.find(name => prompt.selects.some((select) => triggerCodes.get(name) === select.code));
           if (wanted) {
-            const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+            const index = prompt.selects.findIndex((select) => select.code === triggerCodes.get(wanted));
             assert.ok(index >= 0, 'the expected Trigger must be selectable: ' + wanted);
             response = { type: OcgResponseType.SELECT_CHAIN, index };
             queue.splice(queue.indexOf(wanted), 1);
@@ -5850,7 +5850,7 @@ test('nine simultaneous Trigger links are ordered across all SEGOC groups before
             selected = 'Pass remaining optional Triggers';
           }
         } else {
-          const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+          const quickIndex = prompt.selects.findIndex((select) => select.code === battleOxCode);
           if (quickIndex >= 0 && !quickEffectActivated) {
             assert.equal(prompt.player, 0, 'Battle Ox Quick Effect must be offered to the controller after the final opponent Trigger group');
             response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
@@ -6102,16 +6102,16 @@ test('nine simultaneous Trigger links reverse SEGOC across all four groups when 
           selected = endTurn.label;
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
-        const candidateNames = prompt.selects.map((select: any) =>
+        const candidateNames = prompt.selects.map((select) =>
           triggerDefinitions.find(trigger => triggerCodes.get(trigger.name) === select.code)?.name ?? String(select.code));
         const triggerChoices = candidateNames.filter(name => triggerCodes.has(name));
         if (triggerChoices.length > 0) {
           const key = prompt.player + ':' + String(prompt.forced);
           triggerPromptOrder.push({ player: prompt.player, forced: prompt.forced, candidates: candidateNames });
           const queue = preferred.get(key) ?? [];
-          const wanted = queue.find(name => prompt.selects.some((select: any) => triggerCodes.get(name) === select.code));
+          const wanted = queue.find(name => prompt.selects.some((select) => triggerCodes.get(name) === select.code));
           if (wanted) {
-            const index = prompt.selects.findIndex((select: any) => select.code === triggerCodes.get(wanted));
+            const index = prompt.selects.findIndex((select) => select.code === triggerCodes.get(wanted));
             assert.ok(index >= 0, 'the expected Trigger must be selectable: ' + wanted);
             response = { type: OcgResponseType.SELECT_CHAIN, index };
             queue.splice(queue.indexOf(wanted), 1);
@@ -6125,7 +6125,7 @@ test('nine simultaneous Trigger links reverse SEGOC across all four groups when 
             selected = 'Pass remaining optional Triggers';
           }
         } else {
-          const quickIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode);
+          const quickIndex = prompt.selects.findIndex((select) => select.code === battleOxCode);
           if (quickIndex >= 0 && !quickEffectActivated) {
             assert.equal(prompt.player, 1, 'Battle Ox Quick Effect must be offered to player 1 after the final opponent Trigger group');
             response = { type: OcgResponseType.SELECT_CHAIN, index: quickIndex };
@@ -6400,7 +6400,7 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
       }
       projectionSync(adapter);
       if (targetUid === undefined) {
-        targetUid = adapter.players[0].m.find((card: any) => card?.def.name === 'Battle Ox')?.uid;
+        targetUid = adapter.players[0].m.find((card) => card?.def.name === 'Battle Ox')?.uid;
       }
       if (next.ended) break;
 
@@ -6457,7 +6457,7 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
         }
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
         const chainIndex = prompt.player === 1 && enemyControllerSet && mstActivated && !enemyControllerChained
-          ? prompt.selects.findIndex((select: any) => select.code === enemyControllerCode) : -1;
+          ? prompt.selects.findIndex((select) => select.code === enemyControllerCode) : -1;
         if (chainIndex >= 0) {
           assert.ok(enemyControllerSet && mstActivated,
             'Enemy Controller may chain only after it is Set and only in response to the later MST activation');
@@ -6480,14 +6480,14 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
         response = controlChoice.response;
         selected = controlChoice.label;
       } else if (prompt.type === OcgMessageType.SELECT_TRIBUTE) {
-        const index = prompt.selects.findIndex((select: any) => select.code === blueCode && select.controller === 1);
+        const index = prompt.selects.findIndex((select) => select.code === blueCode && select.controller === 1);
         assert.ok(index >= 0, 'Enemy Controller must offer P1 Blue-Eyes as its Tribute cost');
         assert.ok(mapped.selection?.valid([index]), 'the selected Blue-Eyes must satisfy the real Core release cost');
         response = mapped.selection!.response([index]);
         selected = 'Tribute P1 Blue-Eyes';
       } else if (prompt.type === OcgMessageType.SELECT_CARD) {
-        const pendantIndex = prompt.selects.findIndex((select: any) => select.code === pendantCode && select.controller === 1);
-        const targetIndex = prompt.selects.findIndex((select: any) => select.code === battleOxCode && select.controller === 0);
+        const pendantIndex = prompt.selects.findIndex((select) => select.code === pendantCode && select.controller === 1);
+        const targetIndex = prompt.selects.findIndex((select) => select.code === battleOxCode && select.controller === 0);
         const index = pendantIndex >= 0 ? pendantIndex : targetIndex;
         assert.ok(index >= 0, 'Equip activation, MST and Enemy Controller must target only the expected cards');
         assert.ok(mapped.selection?.valid([index]), 'the target selection must satisfy the pinned Core prompt');
@@ -6513,9 +6513,9 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
       && message.type === OcgMessageType.CHAINING && message.code === mstCode);
     const resolved = chainStart < 0 ? [] : messages.slice(chainStart)
       .filter(message => message.type === OcgMessageType.CHAIN_SOLVED).map(message => message.chain_size);
-    const finalTarget = adapter.players[1].m.find((card: any) => card?.uid === targetUid);
-    const finalEquipOnField = adapter.players[1].s.find((card: any) => card?.uid === equipUid);
-    const finalEquipInGrave = adapter.players[1].gy.find((card: any) => card?.uid === equipUid);
+    const finalTarget = adapter.players[1].m.find((card) => card?.uid === targetUid);
+    const finalEquipOnField = adapter.players[1].s.find((card) => card?.uid === equipUid);
+    const finalEquipInGrave = adapter.players[1].gy.find((card) => card?.uid === equipUid);
 
     assert.ok(turns[0] >= 2 && turns[1] >= 1, 'P0 must pass first, P1 must equip/set, then P0 must receive a second turn');
     assert.ok(pendantActivated && enemyControllerSet && mstActivated && enemyControllerChained && chainCompleted,
@@ -7022,7 +7022,7 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
           type: item.type,
           player: item.value.player,
           forced: item.value.forced,
-          selects: item.value.selects?.map((card: any) => card.code),
+          selects: item.value.selects?.map((card) => card.code),
           count: item.value.count,
         })))
         + '; chainPrompts=' + JSON.stringify(chainPrompts)
