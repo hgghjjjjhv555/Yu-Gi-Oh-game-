@@ -262,3 +262,26 @@ The generated manifest contains 3,208 records: 3,155 runtime catalog cards, 37 r
 The manifest explicitly distinguishes legacy/source-only cards from playable runtime catalog entries and records excluded for lack of duel data. The 16 name-only CDB candidates are not exact passcode matches and must not be converted into aliases without per-record identity evidence; duplicate names can represent different printings/passcodes. Likewise, Arabic gaps and missing art are content/asset work, not justification to alter OCGCore rules.
 
 The next safe work item is a source-level trace of the card-art pipeline from cardImagePasscode() through the Phaser/UI texture loader, including fallback behavior, cache/error handling and actual remote-fetch verification in a controlled CI test. Keep remote image licensing as a separate review. No production code, card data, Lua assets, Core behavior, rules or tests were changed for this artifact review.
+## Card-art delivery path review — 2026-11-27
+
+Followed the current branch's card image path from passcode resolution through the Phaser texture loader and menu card panel. This is a source-level review; no remote image fetch was claimed or performed by this review.
+
+### Resolution and delivery path
+
+- `src/data/cardImages.ts` resolves an image passcode in this order: an `ocg_` ID suffix, `CARD_PROVENANCE[id].passcode`, the legacy `YGO_CATALOG` passcode, then the small explicit `CARD_IMAGE_IDS` map. It normalizes the selected value to a decimal string. This is the actual runtime mechanism behind the manifest's external resolver availability; `CardDef.art` is not the source of the normal runtime art URL.
+- `src/ui/animeCard.ts` defines `CARD_BASE` from `VITE_CARD_IMAGE_BASE`, defaulting to the wsrv.nl proxy for YGOPRODeck card images. `CROPPED_BASE` derives the cropped-art endpoint by replacing `/cards/` with `/cards_cropped/`. Anime-style cards paint the fetched art under local frames/icons; the three Egyptian God art images are local whole-card assets.
+- `src/ui/cardLoader.ts` loads images on demand, sets `crossOrigin='anonymous'`, limits concurrent requests using device policy (2/3/6), times out after 8 seconds, resamples to 300×438, and stores Phaser canvas textures in a byte-bounded pinned LRU cache. A failed/timeout image resolves without a face texture; the card remains on its back. Visible card sprites request textures through `setCardTexture()`; the duel deliberately avoids prefetching both complete decks.
+- `DuelScene` calls `setCardTexture()` for visible card sprites and its hologram path separately requests remote hologram PNGs. `CardPanel` also uses `setCardTexture()` for card detail display.
+
+### What is tested, and what is not
+
+- `tests/cards/cardImages.test.ts` verifies token-to-passcode mapping and that effect-created token definitions have image passcodes. It does not issue an HTTP request or prove image bytes are retrievable.
+- `tests/engine/cardTextureCache.test.ts` exercises memory policy, pin counts and LRU eviction. It does not test browser Image loading, remote CORS, timeout behavior, stale scene callbacks or fallback rendering.
+- The current 12-scenario Phaser Deck-top browser regression tests hidden-card visibility and texture selection with seeded projection markers. It is not a remote card-art download test.
+- No dedicated `cardLoader` browser/integration test was found in the branch test tree. The manifest's `external_image_resolver_configured` count therefore remains configuration evidence, not successful retrieval coverage.
+
+### Risk classification and next gate
+
+No demonstrated bug was found in the passcode resolver, on-demand loading strategy or pinned cache from this source review. The confirmed gap is evidence/observability: remote image retrieval, proxy availability, CORS, 404/timeout behavior and licensing are not covered by the current tests. The loader intentionally degrades to a card back on failure, but does not expose a typed failure result to the caller; retry depends on a later call to `setCardTexture()` rather than a dedicated retry policy.
+
+Next safe implementation gate: add focused tests for the loader lifecycle (success, error, timeout, concurrent de-duplication, stale/destroyed Phaser image, cache pin release and retry trigger) without treating fake Image objects as proof of internet integration; then add a separately labelled, bounded real-network smoke check for a small known public card image, recording status, content type, dimensions and CORS behavior. Keep that smoke separate from deterministic core CI if the external provider's availability is not a product-controlled dependency. Do not bulk-download or vendor artwork until source/licensing terms are reviewed.
