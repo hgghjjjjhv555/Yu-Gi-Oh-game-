@@ -1805,3 +1805,12 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - الحدود: لا يثبت فقد الحزمة نهائياً أو timeout/reconnect أو ميزانية ذاكرة إجمالية بالبايت. حدود 10,000 packet و32 KiB/message و2,000 live catch-up message مستقلة.
 - التالي: مراجعة النقل الفعلي ومسارات reconnect ثم قياس/تحديد حد ذاكرة بالبايت واختبارات ضغط قبل أي تغيير بروتوكولي.
 - لا تغيير في قواعد المبارزة أو OCGCore الرسمي أو Lua/بيانات البطاقات أو `main` أو Production؛ PR #2 يبقى Draft/Open/Not merged.
+
+## Phase 87 — تدقيق استمرارية الاتصال وحدود ذاكرة المشاهدة (2026-11-28)
+
+- فحص PrivateRoom يثبت أن onPeerLeave ينهي المبارزة ويطلب إنشاء/الانضمام إلى غرفة جديدة؛ لا توجد استعادة OCGCore state أو reconnect لنفس الجلسة.
+- Lockstep pause/resume يوقفان ويستأنفان watchdog انتظار الرد فقط، ولا يعيدان الاتصال أو مزامنة الطرفين. مغادرة مضيف المشاهدة تنهي Spectator.
+- الحدود المصدرية: 10,000 قرار في history وSpectatorNetwork، 2,000 live catch-up message لكل مشاهد، هدف 8 KiB للـhistory chunk (حتى 100 packet)، حد 28 KiB للـsigned wire وحد 32 KiB للاستقبال، و50 سطر chat. هذه ليست ميزانية إجمالية بالبايت.
+- عند تجاوز 10,000 قرار يمسح المضيف التاريخ ويوقف catch-up الجديد مع استمرار live viewers؛ لا نعتبر ذلك reconnect.
+- لا يوجد قياس منشور لإجمالي UTF-8 bytes أو Heap/Map overhead في replay طويل. التالي قياس test-only على OCGCore WASM حقيقي قبل اختيار سقف bytes.
+- تقرير Phase 87: docs/AUDIT_PHASE87_AR.md. لا تغيير Runtime أو قواعد أو Core/Lua/CDB أو main أو Production.

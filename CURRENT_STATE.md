@@ -530,3 +530,12 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - Artifact #15195864806 (`card-coverage-manifest`, 855,206 bytes، 8 ملفات): [تقارير CI](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45997550262/artifacts/15195864806).
 - PR #2 لا يزال Open/Draft/Not merged؛ رأس فرع التدقيق مستقل عن `main`. لا نشر ولا تغييرات Production.
 - التالي: مواصلة فحص lifecycle الداخلي بعد WIN دون تغيير جديد قبل trace واختبار محددين، ثم الانتقال إلى إثبات تكامل WebRTC/ICE/TURN وNostr publish/receive وDiscord OAuth وCloudflare Preview/remote D1 ببيئات اختبار مصرح بها فقط.
+
+## تحديث 2026-11-28 — الحالة بعد Phase 86 و87
+
+- Phase 86: اختبار انتظار sequence المفقود واستئناف الترتيب اجتاز CI #661 بالكامل على كود commit 970c25ee71e82e0dbba6f5caa383f653c8c23b0e.
+- توثيق Phase 86 والفهرس اجتازا CI #660 بالكامل على commit 3574ba4c2c4e765ece6bbc93598b376afe7b6c9b.
+- Phase 87: تحليل مصدري يؤكد أن disconnect ينهي PrivateRoom، وLockstep pause/resume ليس reconnect، وأن حدود spectator الحالية عددية/لكل رسالة ولا تشكل byte budget إجمالية. التقرير: docs/AUDIT_PHASE87_AR.md.
+- PR #2 ما زال Draft/Open/Not merged؛ main لم يتغير ولا نشر Production.
+- التدقيق التاريخي من قبل Root Commit ce20a1e لا يمكن إثباته عبر git history الأصلي؛ تقرير COMPLETE_PROJECT_AUDIT يقدم جدولاً أرشيفياً 0–48، لكن توجد فجوات مستقلة للمراحل 0 و17 و20 و24 و29 و38، وبعض 1–18 مصدرها أرشيفات قديمة. لم يكتمل تعداد كل commit/CI تاريخياً.
+- لا تزال WebRTC/ICE/TURN بين شبكتين، Nostr publish/receive، Discord OAuth، Cloudflare Preview/D1، Android/APK، offline cold-start، والاختبار على أجهزة فعلية غير مثبتة. لا ندّعي اكتمال المشروع كمنتج.

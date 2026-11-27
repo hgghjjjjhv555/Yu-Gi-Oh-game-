@@ -776,3 +776,13 @@
 - Artifact #15195864806 (`card-coverage-manifest`, 855,206 bytes، 8 ملفات): [تقارير CI](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45997550262/artifacts/15195864806).
 - PR #2 لا يزال Open/Draft/Not merged؛ رأس فرع التدقيق مستقل عن `main`. لا نشر ولا تغييرات Production.
 - التالي: مواصلة فحص lifecycle الداخلي بعد WIN دون تغيير جديد قبل trace واختبار محددين، ثم الانتقال إلى إثبات تكامل WebRTC/ICE/TURN وNostr publish/receive وDiscord OAuth وCloudflare Preview/remote D1 ببيئات اختبار مصرح بها فقط.
+
+# تحديث مثبت — 28 نوفمبر 2026 / Phase 86–87
+
+- Phase 86 test spectator waits for a missing sequence and resumes without skipping the gap اجتاز CI #661 بالكامل على commit 970c25ee71e82e0dbba6f5caa383f653c8c23b0e.
+- توثيق Phase 86 والفهرس المركزي اجتازا CI #660 بالكامل على 3574ba4c2c4e765ece6bbc93598b376afe7b6c9b.
+- Phase 87 source audit: PrivateRoom disconnect terminates the duel; Lockstep pause/resume affects watchdog only; spectator host departure terminates watch. No same-session reconnect/resume path is present.
+- Spectator memory controls are separate: 10,000 history/queued decisions, 2,000 live catch-up messages per viewer, 8 KiB chunk target/100 packets, 28 KiB signed wire, 32 KiB receive limit, 50 chat lines. No aggregate byte budget or measured JS heap ceiling is established.
+- Next: instrument actual long real-WASM replay payload sizes, then design and test byte budgets. Do not choose arbitrary limits before measurement.
+- The full pre-R6 Git history is unavailable from the current root commit. COMPLETE_PROJECT_AUDIT_AR.md reconstructs 0–48 from archives and marks gaps; all historical commits and all old CI failures have not been independently re-audited.
+- PR #2 remains Draft/Open/Not merged. No main or Production changes. AI strategy and comprehensive rules audit remain deferred.

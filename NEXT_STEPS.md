@@ -369,3 +369,13 @@ Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 - Artifact #15195864806 (`card-coverage-manifest`, 855,206 bytes، 8 ملفات): [تقارير CI](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45997550262/artifacts/15195864806).
 - PR #2 لا يزال Open/Draft/Not merged؛ رأس فرع التدقيق مستقل عن `main`. لا نشر ولا تغييرات Production.
 - التالي: مواصلة فحص lifecycle الداخلي بعد WIN دون تغيير جديد قبل trace واختبار محددين، ثم الانتقال إلى إثبات تكامل WebRTC/ICE/TURN وNostr publish/receive وDiscord OAuth وCloudflare Preview/remote D1 ببيئات اختبار مصرح بها فقط.
+
+## تحديث الأولويات بعد Phase 87 — 2026-11-28
+
+1. قياس أحجام DecisionPacket الفعلية من مبارزة OCGCore WASM طويلة: count، max/mean bytes، aggregate bytes، وcatch-up backlog bytes.
+2. وضع حدود byte-level لسجل المضيف وطابور المشاهد/backlog فقط بعد القياس، مع اختبارات boundary وfail-closed.
+3. مراجعة packet المفرد الذي يتجاوز هدف chunk 8 KiB، والتأكد من حد signed wire 28 KiB.
+4. توثيق reconnect كغير مدعوم حالياً؛ لا تنفيذ resume قبل تصميم generation/ack/snapshot reconciliation واختبارات deterministic.
+5. استكمال جرد تاريخ 0–48 والأرشيفات السابقة، وربط مراحل 49–87 بـcommit/test/CI/artifact؛ لا ادعاء أن كل commits فُحصت.
+6. لاحقاً: اختبارات شبكتين فعليتين لـWebRTC/ICE/TURN وNostr signed publish/receive وCloudflare Preview/D1 وDiscord OAuth، ثم Android/APK وoffline على جهاز فعلي.
+7. مراجعة AI/CPU strategy وصحة القواعد الشاملة مؤجلة بطلب المستخدم. لا دمج PR #2 أو تعديل main أو Production.
