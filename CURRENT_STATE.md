@@ -1,6 +1,18 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-## الحالة الحالية المثبتة — 2026-11-27 / CI #532
+
+## الحالة الحالية المثبتة — 2026-11-27 / CI #539
+
+- **HEAD المختبر:** `16cffcfc41aa8736756a51f18c4059ee07eb062b` على فرع `audit/engine-quality-roadmap-20261123`.
+- **[CI #539 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45983607410):** جميع خطوات workflow الـ16 نجحت على هذا الـHEAD. Unit 855/855، OCGCore/Duel Integration 119/119، Self-check، seeded prompt/response fuzz، CPU benchmark، Production build، Playwright/Chromium، Phaser Deck-top regression، Manifest، Message Matrix وArtifact upload.
+- **Type cleanup:** لا توجد أي `as any` casts في `tests/integration/ocgcore-runtime-gaps.test.ts` الآن. بقيت 83 annotation من نوع `: any` في الملف نفسه؛ وهي مرحلة مستقلة تتطلب تدقيقاً حسب نوع البيانات والسياق. آخر دفعة استبدلت 58 annotation واضحة بأنواع `OcgMessage` و`UIEvent` و`OcgResponse`، دون حذف assertions أو تغيير semantics.
+- Manifest: 3,208 unique card IDs. Message Matrix: 94 message types و17 `review_required` (تصنيف static review لا يعني 17 bug).
+- آخر تحذير npm: install script لـ`esbuild@0.28.2` غير مدرج في `allowScripts`؛ التحذير غير مانع، والـlocked install والـbuild نجحا ولم يُخفَ التحذير.
+- PR #2 لا يزال Open/Draft/Not merged، وقاعدته `main`. لا merge ولا تعديل main.
+- **غير مثبت حتى الآن:** Android/WebView على جهاز فعلي، R6 mobile touch smoke على الفرع الحالي، WebRTC/ICE/TURN بين أجهزة عامة، Nostr signed publish/receive، Discord OAuth الحقيقي، Cloudflare Preview/Production/D1 البعيد، جميع البطاقات/rulings، وreplay/lockstep بين عميلين عامين.
+- الجرد التاريخي لا يثبت commits ما قبل root snapshot `ce20a1e` بتاريخ 2026-11-22؛ لذلك لا ندّعي أن كل مراحل 0–449 أعيد تدقيقها commit-by-commit.
+
+## سجل سابق — الحالة بعد CI #532
 
 - **Code HEAD المختبر:** 41d60622fdd737a4bbdbf50417d103c32e141105.
 - **[CI #532 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45973729373):** Unit 854/854، OCGCore/duel integration 119/119، Self-check، seeded prompt/response fuzz، CPU benchmark، Production build، Chromium Deck-top browser regression، Card Manifest (3,208 cards)، OCGCore Message/Prompt Matrix (94 types / 17 review_required) وArtifact upload كلها نجحت.

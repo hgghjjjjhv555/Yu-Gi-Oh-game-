@@ -1,17 +1,17 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-## أولويات العمل بعد CI #532
+## أولويات العمل بعد CI #539
 
-1. مواصلة مراجعة 5 استعمالات as any المتبقية في tests/integration/ocgcore-runtime-gaps.test.ts، بدءاً من قراءة Core REMOVED rows ثم wrap update/sync وcard-code/UID access؛ كل مجموعة صغيرة مع type guards وnegative tests وCI كامل.
-2. دمج/تكييف R6 browser smoke في الفرع الحالي، مع اختبار Phaser touch لـFlute وRaigeki → Monster Reborn وDeck Editor على 390×844، وdiagnostics مقيدة بـDebug mode فقط. لا تعتبر Deck-top projection E2E بديلاً عنها.
-3. إزالة legacy any وcasts في src/engine/duel.ts وsrc/engine/ai.ts على دفعات صغيرة، مع أنواع وحدود حقيقية ودون تعطيل TS أو حذف assertions.
-4. مواصلة مراجعة الفروق بين R6 وفرع التدقيق ونقل إصلاحات مثبتة فقط؛ لا cherry-pick أعمى ولا تغيير قواعد.
-5. إعادة بناء Message Matrix لتفريق handled / intentionally ignored / unobserved / process-status؛ مراجعة CREATE_RELATION/RELEASE_RELATION وoptional-chain auto-pass.
-6. مواصلة اختبارات replay/lockstep وspectator/hidden-info؛ التمييز بين local contract وبين network E2E.
-7. فحص Worker/D1/auth/TURN/Nostr من المصدر ثم بيئة Preview معزولة وبإذن، لا Production.
-8. اختبار Android حقيقي وقياسات heap/FPS/lifecycle عند توفر جهاز.
+1. مراجعة 83 annotation من نوع `: any` المتبقية في `tests/integration/ocgcore-runtime-gaps.test.ts`، بعد التأكد أن `as any` أصبحت صفراً. ابدأ بمجموعات prompt discriminants وcard-row snapshots؛ استنتج الأنواع من `OcgMessage` و`OcgResponse` و`openDuel().cards` و`UIEvent`، وأضف type guards/negative tests فقط عندما يوجد boundary حقيقي.
+2. لا تخلط بين test-only cleanup وبين type debt في الإنتاج: راجع legacy dynamic effect state وask return في `src/engine/duel.ts` و`src/engine/ai.ts` لاحقاً على دفعات مستقلة، دون تعطيل TS أو تغيير سلوك effects.
+3. دمج/تكييف R6 browser smoke في الفرع الحالي، مع اختبار Phaser touch لـFlute وRaigeki → Monster Reborn وDeck Editor على 390×844، وdiagnostics مقيدة بـDebug mode فقط. لا تعتبر Deck-top projection E2E بديلاً عنها.
+4. مواصلة مراجعة 94 OCGCore message families وفصل handled / intentionally ignored / unobserved / terminal؛ راجع CREATE_RELATION/RELEASE_RELATION وoptional-chain auto-pass دون handlers تخمينية.
+5. مواصلة اختبارات replay/lockstep وspectator/hidden-info؛ التمييز بين local contract وبين network E2E.
+6. فحص Worker/D1/auth/TURN/Nostr من المصدر ثم بيئة Preview معزولة وبإذن، لا Production.
+7. اختبار Android حقيقي وقياسات heap/FPS/lifecycle عند توفر جهاز.
 
 ابدأ دائماً بفحص branch/HEAD/PR/CI، ولا تغلق بنداً إلا بدليل على commit محدد. لا تدمج PR #2 ولا تعدل main دون إذن صريح.
+
 
 
 سجل تاريخي بتاريخ 2026-11-26: الملخص التالي يعكس CI #484 فقط؛ الأولويات الحالية مثبتة في القسم أعلاه والجرد المركزي.

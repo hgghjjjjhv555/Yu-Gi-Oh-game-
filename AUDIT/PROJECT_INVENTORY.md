@@ -1516,3 +1516,18 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - الخطوة التالية: تدقيق 5 casts المتبقية، بدءاً من قراءة Core REMOVED rows ثم wrap update/sync وcard-code/UID access؛ إضافة runtime guards لأي helper جديدة ثم CI كامل.
 
 **الحكم:** الدفعة #38 اجتازت CI الكامل دون تغييرات Production.
+
+## 39. Typed OCGCore trace collections and responses — 2026-11-27 / CI #539
+
+- Previous verified HEAD: `06d27f4c16af92d83d9be1f94ce7028365af3e92`; CI #538 Run ID 45977430582 completed successfully.
+- Commit: `16cffcfc41aa8736756a51f18c4059ee07eb062b`.
+- [CI #539 completed / success](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45983607410) on this exact commit. All 16 workflow steps passed: locked install, pinned OCGCore, Unit 855/855, Self-check, OCGCore/Duel Integration 119/119, seeded prompt/response fuzz, CPU benchmark, production build, Playwright/Chromium, Phaser Deck-top browser regression, card/script/image/Arabic manifest, OCGCore message/prompt matrix and artifact upload.
+- In `tests/integration/ocgcore-runtime-gaps.test.ts`, replaced 58 broad `: any` annotations with API-backed types: 24 message arrays as `OcgMessage[]`, 8 UI event arrays as `UIEvent[]`, one response array as `OcgResponse[]`, and 25 response locals as `OcgResponse | undefined`. The `UIEvent` type is imported from the actual engine event union; OCGCore message/response types come from pinned `ocgcore-wasm@0.1.6`.
+- Current exact scan of that file: **0 `as any` casts** remain; **83 `: any` annotations** remain for separate review. Do not conflate the two counts. This batch changes types only; no assertions, test cases, engine behavior, production files, card data, game rules or OCGCore ordering were changed.
+- CI log confirms Unit 855/855 and Integration 119/119; both have zero failures/cancellations/skips. Manifest contains 3,208 unique card IDs; Message Matrix covers 94 message types with 17 static `review_required` classifications (not 17 confirmed bugs).
+- npm emitted a non-blocking install-script warning for `esbuild@0.28.2` not being covered by `allowScripts`; locked install and production build succeeded. Warning was not suppressed or auto-approved.
+- Evidence boundary: this CI proves only the listed workflow gates on this commit. It does not prove Android/WebView on a physical device, public-device WebRTC/ICE/TURN, Nostr signed publish/receive, real Discord OAuth, remote Cloudflare Preview/Production/D1, every card ruling/effect, or two-client public-network replay/lockstep.
+- PR #2 remains Open/Draft/Not merged; HEAD remains on the audit branch. No merge and no change to `main`.
+- Next: review the remaining 83 `: any` annotations by semantic group. Prioritize typed prompt/message discriminants and card-row query shapes; use exact API-derived types and negative tests where a boundary helper is added. Do not mass-delete annotations or replace them with inaccurate casts.
+
+**الحكم:** الدفعة #39 اجتازت CI الكامل على commit نفسه، مع 855 Unit و119 Integration، ودون أي تعديل إنتاجي.
