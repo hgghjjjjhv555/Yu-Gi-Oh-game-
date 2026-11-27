@@ -1828,3 +1828,113 @@ test('Armor Exe removes one Spell Counter from multiple original card sources th
     duel.stop();
   }
 });
+
+
+test('the real OCGCore WASM emits MATCH_KILL before WIN for lethal direct battle damage', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const blueEyes = CARDS.find(card => card.name === 'Blue-Eyes White Dragon');
+  assert.ok(blueEyes, 'the fixture host monster must exist in the runtime catalog');
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyesCode = codeFor(blueEyes.id);
+
+  // This is the minimal match-kill effect from the official Victory Dragon script.
+  // The duel, battle calculation, damage processing, message writer and WIN resolution
+  // all run in the pinned OCGCore WASM; only this fixture card script is supplied by the test.
+  const matchKillScript = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e1=Effect.CreateEffect(c)',
+    '  e1:SetType(EFFECT_TYPE_SINGLE)',
+    '  e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)',
+    '  e1:SetCode(EFFECT_MATCH_KILL)',
+    '  c:RegisterEffect(e1)',
+    'end',
+    '',
+  ].join('\\n');
+  const fixtureBundle: Bundle = {
+    ...bundle,
+    scripts: { ...bundle.scripts, ['c' + blueEyesCode + '.lua']: matchKillScript },
+  };
+
+  const core = await createCore({ sync: true });
+  const deck = { main: Array(20).fill(blueEyes.id), extra: [] as string[] };
+  const rawTrace: string[] = [];
+  const damage: { player: number; amount: number }[] = [];
+  const matchKillCodes: number[] = [];
+  let win: { player: number; reason: number } | undefined;
+  let opponentLpAtWin: number | undefined;
+  let ended: { winner: number; reason: string } | undefined;
+  let attackSelected = false;
+  const rejected: string[] = [];
+
+  const duel = new OcgDuel([deck, deck], ['You', 'Opponent'], async prompt => {
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'main' && prompt.phase === 'M1') {
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'BP') ?? SURRENDER;
+    }
+    if (prompt.t === 'main' && prompt.phase === 'BP') {
+      const attack = prompt.actions.find(action => action.a === 'attack' && action.card.def.id === blueEyes.id);
+      assert.ok(attack, 'OCGCore must offer the face-up match-kill monster a direct attack');
+      attackSelected = true;
+      return attack;
+    }
+    return SURRENDER;
+  }, event => {
+    if (event.t === 'end') ended = { winner: event.winner, reason: event.reason };
+  }, 1000, 0, 0);
+
+  const internals = duel as unknown as {
+    update: (message: OcgMessage) => Promise<void>;
+    session?: { field: () => { players: readonly [{ lp?: number }, { lp?: number }] } };
+  };
+  const update = internals.update.bind(duel);
+  internals.update = async message => {
+    if (message.type === OcgMessageType.DAMAGE) {
+      rawTrace.push('DAMAGE');
+      damage.push({ player: message.player, amount: message.amount });
+    } else if (message.type === OcgMessageType.MATCH_KILL) {
+      rawTrace.push('MATCH_KILL');
+      matchKillCodes.push(message.code);
+    } else if (message.type === OcgMessageType.WIN) {
+      rawTrace.push('WIN');
+      win = { player: message.player, reason: message.reason };
+      const lp = internals.session?.field().players[1].lp;
+      if (typeof lp === 'number') opponentLpAtWin = lp | 0;
+    }
+    await update(message);
+  };
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, fixtureBundle, {
+      hand: [],
+      monsters: [blueEyes.id],
+      opponentMonsters: [],
+      traps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261127', '811', '821', '823'],
+      exchange: async (_message, _local, answer) => answer(),
+    });
+
+    assert.ok(attackSelected, 'the fixture must execute the direct attack through the real battle command prompt');
+    assert.deepEqual(rejected, [], 'the pinned Core must accept every response without RETRY');
+    assert.equal(damage.length, 1, 'one lethal direct battle-damage event must be emitted');
+    assert.deepEqual(damage[0], { player: 1, amount: 3000 });
+    assert.deepEqual(matchKillCodes, [blueEyesCode], 'MATCH_KILL must identify the effect-bearing attacker');
+    assert.ok(win, 'the Core must emit the terminal WIN message after MATCH_KILL');
+    assert.equal(win.player, 0, 'the attacking player must be the Core winner');
+    assert.ok(Number.isInteger(win.reason), 'the raw WIN reason must be retained and inspectable');
+    assert.ok(opponentLpAtWin !== undefined && opponentLpAtWin <= 0,
+      'the authoritative Core field snapshot at WIN must show opponent LP at or below zero');
+    assert.deepEqual(rawTrace, ['DAMAGE', 'MATCH_KILL', 'WIN'],
+      'the raw adapter-observed order must be damage, match-kill marker, then terminal WIN');
+    assert.deepEqual(ended, { winner: 0, reason: 'Duel complete' },
+      'the public duel result must agree with the raw Core winner');
+    assert.equal(duel.players[1].lp, 0,
+      'the UI projection must clamp lethal negative LP to zero without changing Core result');
+  } finally {
+    duel.stop();
+  }
+});
