@@ -85,6 +85,7 @@ jobs:
             reports/ocg-message-matrix.md
             reports/ocgcore-fuzz.json
             reports/ocgcore-cpu-benchmark.json
+            reports/spectator-memory-measurement.json
             reports/deck-top-browser-e2e.json
             reports/deck-top-browser-e2e.png
             reports/card-image-browser-e2e.json

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import createCore, { OcgMessageType as M, OcgResponseType as R, SelectIdleCMDAction as I, SelectBattleCMDAction as B } from 'ocgcore-wasm';
 import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
@@ -702,6 +702,15 @@ test('spectators replay the duel exactly, live or joining after the start, and s
   const identity = testWatchIdentity();
   const host = new WatchHost('ABCDEFGH2345', factory('host'), {} as any, identity.sign);
   host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [deckA, deckB], first: 0, seed }, a);
+  const measuredPackets = { count: 0, totalUtf8Bytes: 0, maxUtf8Bytes: 0 };
+  const hostDecision = a.onDecision;
+  a.onDecision = packet => {
+    const bytes = new TextEncoder().encode(encode(packet)).byteLength;
+    measuredPackets.count++;
+    measuredPackets.totalUtf8Bytes += bytes;
+    measuredPackets.maxUtf8Bytes = Math.max(measuredPackets.maxUtf8Bytes, bytes);
+    hostDecision?.(packet);
+  };
   const ask = async (p: Prompt) => {
     if (p.t === 'main') return p.actions.find(action => action.a === 'summon' && !action.tributes)
       ?? p.actions.find(action => action.a === 'phase' && action.to === 'EP');
@@ -734,6 +743,21 @@ test('spectators replay the duel exactly, live or joining after the start, and s
   const left = new OcgDuel([deckA, deckB], ['A', 'B'], ask, event => { leftEvents.push(event); }, 8000, 0, 0);
   const right = new OcgDuel([deckB, deckA], ['B', 'A'], ask, () => {}, 8000, 0, 0);
   await Promise.all([left.run(cores[0], bundle, undefined, 0, a), right.run(cores[1], bundle, undefined, 1, b)]);
+  assert.ok(measuredPackets.count > 0, 'the real OCGCore duel must emit measured host decisions');
+  assert.ok(measuredPackets.maxUtf8Bytes > 0, 'decision payload byte measurement must be non-zero');
+  const measurement = {
+    schema_version: 1,
+    scope: 'one deterministic real OCGCore WASM duel; in-memory transport harness, not a live network test',
+    turns: left.turn,
+    decision_packets: measuredPackets.count,
+    total_utf8_bytes: measuredPackets.totalUtf8Bytes,
+    max_packet_utf8_bytes: measuredPackets.maxUtf8Bytes,
+    mean_packet_utf8_bytes: Number((measuredPackets.totalUtf8Bytes / measuredPackets.count).toFixed(2)),
+    seed,
+  };
+  mkdirSync('reports', { recursive: true });
+  writeFileSync('reports/spectator-memory-measurement.json', JSON.stringify(measurement, null, 2) + '\\n');
+  console.log('[spectator-memory-measurement]', JSON.stringify(measurement));
   // a second spectator arrives after the last decision: the history brings it to the same end
   const late = watch('late', cores[3]);
   for (const { duel, events, chat } of await Promise.all([live, late])) {
