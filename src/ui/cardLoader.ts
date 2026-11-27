@@ -4,6 +4,7 @@ import { BACK, CH, CW, cardKey } from './cardArt';
 import { animeAssets, animeCards, CARD_BASE, CROPPED_BASE, paintAnimeCard } from './animeCard';
 import { getCard } from '../ocgcore/catalog';
 import { ScopedInFlight } from './scopedInFlight';
+import { isCurrentCardImage, waitForCardImage } from './cardImageLifecycle';
 import { cardTexturePolicy, PinnedLruTextureCache } from './cardTextureCache';
 
 // Keep image decoding deliberately small on low-memory phones. A 300×438 RGBA card can occupy a decoded
@@ -53,23 +54,10 @@ export function loadCard(textures: Phaser.Textures.TextureManager, id: string): 
   return inflight.run(textures, key, () => new Promise<void>((resolve) => {
     waiting.push(() => {
       const img = new Image();
-      img.crossOrigin = 'anonymous';
-      let settled = false;
-      const done = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timeout);
-        img.onload = img.onerror = null;
-        running--;
-        resolve();
-        next();
-      };
-      const timeout = setTimeout(() => { done(); img.removeAttribute('src'); }, 8000);
-      img.onload = async () => {
-        try {
+      void waitForCardImage(img, `${anime ? CROPPED_BASE : CARD_BASE}${pass}.jpg`, 8000)
+        .then(async status => {
+          if (status !== 'loaded') return;
           if (anime) await animeAssets();
-          // The timeout may fire while anime assets are loading; a timed-out request must not mutate an old scene later.
-          if (settled) return;
           if (!textures.exists(key)) {
             const canvas = document.createElement('canvas');
             canvas.width = CW;
@@ -84,12 +72,13 @@ export function loadCard(textures: Phaser.Textures.TextureManager, id: string): 
               cacheFor(textures).touch(key, CARD_TEXTURE_BYTES);
             }
           }
-        } catch (error) {
-          console.warn('Could not prepare card artwork', id, error);
-        } finally { done(); }
-      };
-      img.onerror = done;
-      img.src = `${anime ? CROPPED_BASE : CARD_BASE}${pass}.jpg`;
+        })
+        .catch(error => console.warn('Could not prepare card artwork', id, error))
+        .finally(() => {
+          running--;
+          resolve();
+          next();
+        });
     });
     next();
   }));
@@ -138,7 +127,7 @@ export function setCardTexture(img: Phaser.GameObjects.Image, id: string) {
       }
       return;
     }
-    if (img.active && img.getData('cardId') === id) {
+    if (isCurrentCardImage(img, id)) {
       cache.touch(key, CARD_TEXTURE_BYTES);
       img.setTexture(key);
     }
