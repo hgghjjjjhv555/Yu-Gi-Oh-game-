@@ -525,6 +525,13 @@ const openChainSessionsAfterWin = duelsWithOpenChain
 const openChainSessionsAfterOtherTermination = duelsWithOpenChain
   .filter(duel => !(duel.completed && duel.winner !== null && duel.messageTail.includes('WIN')))
   .reduce((total, duel) => total + duel.chainSessionsStarted - duel.chainSessionsEnded, 0);
+// A terminal WIN may legitimately preempt CHAIN_END; any other unfinished chain session
+// indicates an unexpected lifecycle termination and must fail the seeded stability gate.
+if (openChainSessionsAfterOtherTermination > 0) {
+  failures.push(
+    `\u001b[0m${openChainSessionsAfterOtherTermination} chain session(s) ended without CHAIN_END before a terminal WIN.`,
+  );
+}
 const report = {
   schema_version: 1,
   generated_at: new Date().toISOString(),
