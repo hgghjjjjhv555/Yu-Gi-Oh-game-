@@ -54,3 +54,14 @@ export function isCurrentCardImage(
 ): boolean {
   return image.active && image.getData('cardId') === cardId;
 }
+
+/** Hide a preview only after releasing the face-texture pin it previously owned. */
+export function clearCardImagePreview(
+  image: { setData(key: string, value: unknown): unknown; setTexture(key: string): unknown },
+  release: () => void,
+  backTexture: string,
+): void {
+  release();
+  image.setData('cardId', null);
+  image.setTexture(backTexture);
+}
