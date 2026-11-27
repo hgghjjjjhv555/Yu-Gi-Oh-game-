@@ -2366,7 +2366,7 @@ test('a same-batch SHUFFLE_HAND after CARD_SELECTED invalidates stale location m
     '  Duel.HintSelection(Group.FromCards(e:GetHandler(),hidden))',
     '  Duel.ShuffleHand(1-tp)',
     'end',
-  ].join('\\n');
+  ].join(String.fromCharCode(10))
   const core = await createCore({ sync: true });
   const uiEvents: UIEvent[] = [];
   const rejected: string[] = [];
@@ -2398,6 +2398,64 @@ test('a same-batch SHUFFLE_HAND after CARD_SELECTED invalidates stale location m
     assert.ok(uiEvents.some(event => event.t === 'selectionClear'),
       'the stale marker must be cleared before the synchronized board is exposed');
     assert.deepEqual(rejected, [], 'the Core must accept every prompt and response');
+  } finally {
+    duel.stop();
+  }
+});
+
+test('a same-batch SHUFFLE_SET_CARD after CARD_SELECTED invalidates closed-card locations', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const battleOx = id('Battle Ox');
+  const solemn = id('Solemn Judgment');
+  const battleOxCode = cardCatalog(bundle).codeFor(battleOx);
+  bundle.scripts['c' + battleOxCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_IGNITION)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetCountLimit(1)',
+    '  e:SetOperation(s.shuffle_after_hint)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.shuffle_after_hint(e,tp,eg,ep,ev,re,r,rp)',
+    '  local hidden=Duel.GetFieldCard(1-tp,LOCATION_SZONE,0)',
+    '  Duel.HintSelection(Group.FromCards(e:GetHandler(),hidden))',
+    '  Duel.ShuffleSetCard(1-tp)',
+    'end',
+  ].join(String.fromCharCode(10));
+  const core = await createCore({ sync: true });
+  const uiEvents: UIEvent[] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Battle Ox');
+      return action ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(prompt.min, 1));
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt in set-card shuffle regression: ' + prompt.t);
+  }, event => { uiEvents.push(event); }, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await duel.run(core, bundle, {
+      hand: [], monsters: [battleOx], traps: [], opponentMonsters: [],
+      opponentTraps: [solemn], extra: [],
+    }, 0, seeded('20261127', '431', '433', '439'));
+    assert.ok(trace.messages.some(message => message.type === OcgMessageType.CARD_SELECTED),
+      'Duel.HintSelection must emit its original selection message through real OCGCore');
+    assert.ok(trace.messages.some(message => message.type === OcgMessageType.SHUFFLE_SET_CARD),
+      'Duel.ShuffleSetCard must emit its original hidden set-card shuffle message through real OCGCore');
+    assert.equal(uiEvents.filter(event => event.t === 'selection').length, 0,
+      'the pre-shuffle closed-card location must never resolve to a possibly different set card');
+    assert.ok(uiEvents.some(event => event.t === 'selectionClear'),
+      'the old location marker must be cleared after the set-card shuffle');
+    assert.deepEqual(rejected, [], 'OCGCore must accept every prompt and response');
   } finally {
     duel.stop();
   }
