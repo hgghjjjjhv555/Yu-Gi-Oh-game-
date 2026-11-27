@@ -285,3 +285,38 @@ Followed the current branch's card image path from passcode resolution through t
 No demonstrated bug was found in the passcode resolver, on-demand loading strategy or pinned cache from this source review. The confirmed gap is evidence/observability: remote image retrieval, proxy availability, CORS, 404/timeout behavior and licensing are not covered by the current tests. The loader intentionally degrades to a card back on failure, but does not expose a typed failure result to the caller; retry depends on a later call to `setCardTexture()` rather than a dedicated retry policy.
 
 Next safe implementation gate: add focused tests for the loader lifecycle (success, error, timeout, concurrent de-duplication, stale/destroyed Phaser image, cache pin release and retry trigger) without treating fake Image objects as proof of internet integration; then add a separately labelled, bounded real-network smoke check for a small known public card image, recording status, content type, dimensions and CORS behavior. Keep that smoke separate from deterministic core CI if the external provider's availability is not a product-controlled dependency. Do not bulk-download or vendor artwork until source/licensing terms are reviewed.
+
+## Supplemental UI review — HAND_RES, DAMAGE_STEP_START and terminal markers
+
+A final pass compared the flagged protocol rows with the current `OcgDuel.update()`, the typed `UIEvent` union and the `DuelScene.onDuelEvent()` dispatcher.
+
+### HAND_RES — decoded, but no result presentation
+
+- The real-WASM Transmission Gear fixture reaches the live Damage Step, receives two `ROCK_PAPER_SCISSORS` prompts per round, then receives one `HAND_RES` message containing two valid choices (values 1–3).
+- `choices.ts` has a prompt adapter for `ROCK_PAPER_SCISSORS`, but `OcgDuel.update()` has no `HAND_RES` case and `UIEvent` has no RPS-result event. The selected choices therefore do not currently produce a result banner/highlight in the duel UI.
+- This is a presentation omission only. Core already resolves the effect; do not calculate the winner again in the UI or use the result to change game state. If product UX wants the reveal, add a typed presentation-only event carrying the two selections and test exact message order plus spectator/backlog behavior.
+
+### DAMAGE_STEP_START — no separate event, authoritative batch sync
+
+- The marker itself has no payload and is not converted to a `UIEvent`.
+- The duel runner consumes the ordered message batch, then synchronizes the authoritative Core snapshot before the next player decision. Existing real-WASM traces verify post-marker chain windows for Honest, Rush Recklessly and Shrink.
+- This supports the current field-state refresh path for the tested windows. It does not prove a dedicated damage-step animation or cover every card/effect window. Do not add a speculative event unless a trace demonstrates stale state or missing user feedback.
+
+### MATCH_KILL — terminal result remains WIN-driven
+
+- The Core emits `MATCH_KILL` before terminal `WIN` in the existing real-WASM regression. The app does not create a separate match-series event from `MATCH_KILL`; the duel result is emitted from the terminal session result.
+- This is correct for the currently configured single-duel flow. The message's reason-card code could support future match-series UI, but adding best-of semantics without a match controller would be incorrect.
+
+### Updated presentation decision inventory
+
+The flagged rows with a meaningful product/UI decision are now explicit:
+- `AI_NAME`: decide whether Lua-provided CPU naming should override the configured opponent name.
+- `SHOW_HINT`: decide whether script-provided hints need a transient popup.
+- `PLAYER_HINT`: decide whether effect-provided player descriptions need a persistent add/remove hint surface.
+- `CARD_SELECTED` and `RANDOM_SELECTED`: decide whether to add transient selection highlights; keep the payload location-only and never reveal facedown identities.
+- `HAND_RES`: decide whether to display the two RPS selections after the real Core result.
+- `CHAINED`: decide whether a separate chain-history commit marker is needed beyond the existing `CHAINING` activation and `CHAIN_SOLVED` resolution UI.
+- `DAMAGE_STEP_START`: no separate state adapter currently justified by the tested post-batch sync, but a dedicated visual indicator remains a product choice.
+- `TAG_SWAP`: implement only if a Tag/Relay duel mode becomes a supported product mode.
+
+No runtime/UI behavior was changed in this supplemental review. No OCGCore message order, duel rules, card data or Lua assets were changed.
