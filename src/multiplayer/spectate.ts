@@ -204,6 +204,7 @@ export class WatchHost {
         if (!pending.length) break;
         this.backlog.set(peer, []);
         for (const message of pending) {
+          if (this.closed || !this.viewers.has(peer)) break;
           if (!await this.send(message, [peer])) throw new Error('Could not deliver spectator live backlog.');
           // Keep in-flight messages charged until delivery completes. New live decisions can
           // arrive while send() is awaiting transport; releasing the whole batch up front
