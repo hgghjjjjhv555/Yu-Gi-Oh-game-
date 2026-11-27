@@ -1083,3 +1083,66 @@ test('spectator waits for a missing sequence and resumes without skipping the ga
   assert.equal(await replay.exchange(prompt), undefined, 'the buffered later decision follows without being skipped');
   assert.equal(replay.backlog, 0);
 });
+
+
+test('watch-host clears viewer backlog accounting immediately when closed during a pending send', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  let releaseSetup!: () => void;
+  let setupStarted!: () => void;
+  const setupGate = new Promise<void>(resolve => { releaseSetup = resolve; });
+  const setupEntered = new Promise<void>(resolve => { setupStarted = resolve; });
+  const room = testWatchRoom(async raw => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    if (message.type === 'setup') {
+      setupStarted();
+      await setupGate;
+    }
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'closing-viewer');
+  await setupEntered;
+  network.onDecision?.({ seq: 0, prompt: fingerprint(prompt), response: null });
+  assert.equal(host.spectators, 1);
+  host.close();
+  assert.equal(host.spectators, 0, 'close releases viewer membership and backlog accounting synchronously');
+  releaseSetup();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(host.spectators, 0, 'a late completion of the pending send cannot restore closed viewer state');
+});
+
+test('watch-host removes a viewer and clears accounting when catch-up transport send fails', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  let releaseSetup!: () => void;
+  let setupStarted!: () => void;
+  let refused = false;
+  const setupGate = new Promise<void>(resolve => { releaseSetup = resolve; });
+  const setupEntered = new Promise<void>(resolve => { setupStarted = resolve; });
+  const room = testWatchRoom(async raw => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    if (message.type === 'setup') {
+      setupStarted();
+      await setupGate;
+    }
+    if (message.type === 'decision') throw new Error('simulated transport send failure');
+    if (message.type === 'refused' && message.reason === 'sync-overflow') refused = true;
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'failed-send-viewer');
+  await setupEntered;
+  network.onDecision?.({ seq: 0, prompt: fingerprint(prompt), response: null });
+  releaseSetup();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(host.spectators, 0, 'a failed catch-up send removes the affected viewer and its byte counter');
+  assert.equal(refused, true, 'the failed viewer receives a fail-closed refusal when transport permits it');
+  host.close();
+});
