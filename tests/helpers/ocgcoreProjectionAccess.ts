@@ -1,4 +1,4 @@
-import type { OcgLocPos, OcgMessage, OcgResponse } from 'ocgcore-wasm';
+import type { OcgCardLoc, OcgLocPos, OcgMessage, OcgResponse } from 'ocgcore-wasm';
 import type { Card, Prompt, UIEvent } from '../../src/engine/duel';
 import type { CardDef, Side, Zone } from '../../src/engine/types';
 import type { OcgDuel } from '../../src/ocgcore/duel';
@@ -254,6 +254,43 @@ export function projectionSetAsk(duel: OcgDuel, ask: (prompt: Prompt, duel: OcgD
   }
 }
 
+
+
+/** Read one validated projected location through OcgDuel's private lookup boundary. */
+export function projectionLookup(
+  duel: OcgDuel,
+  location: Pick<OcgCardLoc, 'controller' | 'location' | 'sequence'>,
+): Card | null | undefined {
+  if ((location.controller !== 0 && location.controller !== 1)
+    || !Number.isSafeInteger(location.location) || location.location < 0
+    || !Number.isSafeInteger(location.sequence) || location.sequence < 0) {
+    throw new TypeError('Projection lookup requires a valid controller, location and sequence');
+  }
+  const result: unknown = privateMethod<[Pick<OcgCardLoc, 'controller' | 'location' | 'sequence'>], unknown>(
+    duel, 'lookup',
+  )(location);
+  if (result == null) return result;
+  if (typeof result !== 'object' || !('uid' in result)
+    || typeof result.uid !== 'number' || !Number.isSafeInteger(result.uid) || result.uid <= 0) {
+    throw new TypeError('OcgDuel.lookup returned an invalid projected card');
+  }
+  return result as Card;
+}
+
+/** Wrap the projection sync boundary; the audit callback runs only after the original sync completes. */
+export function projectionWrapSync(duel: OcgDuel, afterSync: () => void): void {
+  if (typeof afterSync !== 'function') throw new TypeError('Projection sync audit must be callable');
+  const original: unknown = Reflect.get(duel, 'sync');
+  if (typeof original !== 'function') throw new TypeError('OcgDuel.sync is not callable');
+  const wrapped = (): void => {
+    const result: unknown = Reflect.apply(original, duel, []);
+    if (result !== undefined) throw new TypeError('OcgDuel.sync unexpectedly returned a value');
+    afterSync();
+  };
+  if (!Reflect.set(duel, 'sync', wrapped) || Reflect.get(duel, 'sync') !== wrapped) {
+    throw new TypeError('OcgDuel.sync wrapper could not be installed');
+  }
+}
 
 /** Typed interception boundary for real OcgDuel update messages in integration tests. */
 export function projectionWrapUpdate(
