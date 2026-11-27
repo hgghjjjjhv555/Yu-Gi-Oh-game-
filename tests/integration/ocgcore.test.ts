@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
-import createCore, { OcgLocation, OcgMessageType, OcgResponseType, SelectIdleCMDAction } from 'ocgcore-wasm';
+import createCore, { OcgLocation, OcgMessageType, OcgResponseType, SelectIdleCMDAction, type OcgMessage } from 'ocgcore-wasm';
 import { OPPONENTS } from '../../src/data/decks';
 import { cardCatalog, effectDescription, type Bundle } from '../../src/ocgcore/data';
 import { cpuChoice, decision } from '../../src/ocgcore/choices';
