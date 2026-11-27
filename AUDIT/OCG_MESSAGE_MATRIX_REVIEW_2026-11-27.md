@@ -129,3 +129,39 @@ Pinned source references:
 - Artifact `15208290010`, SHA-256 `3762963cde7fe9a156ebc3b006881402da73af9efbbfff87b530091e00611b0b`.
 
 The new test validates the Core's special match-kill message and the duel winner path. It does **not** claim that the application implements a multi-duel match-series controller; the current app-level end event remains a duel result. The other unresolved message rows above remain open and are not closed by this test.
+
+
+## Pinned Core producer-search closure — 2026-11-27
+
+A second, repository-wide top-level C++ producer search was completed against the exact pinned Core revision `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`, using the GitHub source files at that immutable ref (not `master`).
+
+Search coverage included every top-level implementation unit in the repository:
+`card.cpp`, `effect.cpp`, `field.cpp`, `interpreter.cpp`, `libcard.cpp`, `libduel.cpp`, `libeffect.cpp`, `libgroup.cpp`, `ocgapi.cpp`, `operations.cpp`, `playerop.cpp`, `processor.cpp`, `processor_visit.cpp`, `scriptlib.cpp`, and `duel.cpp`; the related public/internal headers were also checked, including `ocgapi_constants.h`, `duel.h`, `field.h`, `card.h`, `processor_unit.h`, and `scriptlib.h`.
+
+The exact protocol constants exist in `ocgapi_constants.h`:
+- `MSG_WAITING = 3`, `MSG_START = 4`
+- `MSG_CREATE_RELATION = 122`, `MSG_RELEASE_RELATION = 123`
+- `MSG_CUSTOM_MSG = 180`
+
+But none of those five identifiers appears at a `new_message(...)` producer call in any of the inspected implementation units. The complete top-level `new_message(...)` call-site inventory was reviewed; emitted call sites use other message constants. The only `new_message` occurrence in `duel.cpp` is the generic message-construction function definition, not a producer for one of these five message types.
+
+### Revised disposition
+
+| Message | Pinned-source result | App disposition |
+|---|---|---|
+| `CREATE_RELATION` | Protocol constant only; no producer call found in the pinned top-level Core implementation | No app adapter justified. Keep the parser-union row documented as legacy/unemitted by this pinned Core build; re-open if a future Core revision adds a writer |
+| `RELEASE_RELATION` | Protocol constant only; no producer call found | Same disposition; do not duplicate authoritative equip/target/query projection with a speculative relation event |
+| `CUSTOM_MSG` | Protocol constant only; no producer call found in the pinned Core implementation | No custom-message UI path justified. Treat as an extension slot, not an emitted event in this build |
+| `START` | Protocol constant only; no `MSG_START` producer call found | No message adapter justified; duel startup is initiated through the Core API's `startDuel` call and processor queue |
+| `WAITING` | Protocol constant only; no `MSG_WAITING` producer call found | Do not conflate it with `OcgProcessResult.WAITING`. The latter is the process status handled by `session.advance()` and is how the application receives a pending player prompt |
+
+This closes the **static producer-search** question for these five identifiers at the pinned revision. It does not claim that every possible custom fork, future Core version, or external extension cannot emit them. The wrapper's broad message union can retain legacy variants without requiring the application to handle events the pinned producer does not generate.
+
+### Scope boundary
+
+- This is source-level evidence at the exact pinned Core revision, not a claim about all YGOPro forks.
+- No Core, wrapper, application runtime, card data, Lua asset, or rules code was changed.
+- No synthetic message was added to prove absence.
+- Existing real-WASM integration scenarios continue to exercise the actual `startDuel` / `duelProcess` / prompt lifecycle. The app's `WAITING` handling remains tied to `OcgProcessResult.WAITING`, not an `OcgMessageType.WAITING` event.
+- The five rows may be removed from the manual open-investigation list, but the generated matrix can still flag them because it intentionally measures explicit runtime references, not pinned-Core producer reachability. Do not weaken the matrix's static scanner to hide that distinction.
+
