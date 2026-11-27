@@ -6063,7 +6063,7 @@ test('nine simultaneous Trigger links reverse SEGOC across all four groups when 
       traps: [], extra: [], codeFor,
     });
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
-  const zoneCodes = (cards: any[]) => cards.map(card => Number(card?.code)).filter(code => Number.isFinite(code) && code > 0);
+  const zoneCodes = (cards: OcgSessionCards) => cards.map(card => Number(card?.code)).filter(code => Number.isFinite(code) && code > 0);
 
   try {
     for (let guard = 0; guard < 180; guard++) {
