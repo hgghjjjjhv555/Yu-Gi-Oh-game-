@@ -1775,3 +1775,13 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - [CI #653](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46068350305) succeeded completely on code commit `f59b487930ff7f5bdd33d7ec57c3133bb794f68e`, including integration, fuzz, CPU benchmark, production build, both Phaser browser suites, manifest, message matrix, and artifact upload.
 - Report: `docs/AUDIT_PHASE83_AR.md`.
 - Boundaries: test-only Lua; no changes to Core/WASM, official card scripts, card data, rules, production spectator protocol, UI visuals, `main`, or deployment. Packet loss/reordering/reconnect, mid-chain late join, and long-backlog memory bounds remain unverified.
+
+
+## Phase 84 — توحيد حد سجل المضيف وطابور المشاهد (2026-11-28)
+
+- رأس الكود الذي اختُبر: fc3301f1c436eefd985ab297c3e5b5cda3c9ad01؛ [CI #656](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46069346836) نجح بالكامل على هذا الرأس.
+- كان WatchHost يحتفظ بما يصل إلى 10,000 قرار بينما كان SpectatorNetwork يتوقف عند 2,048 حزمة. وُحّد MAX_BUFFERED مع MAX_WATCH_HISTORY لتجنب رفض سجل كامل ضمن الحد الذي يعلنه المضيف.
+- اختبار التكامل يقبل 10,000 حزمة متسلسلة، يتحقق من بقاء أول حزمة قابلة لإعادة القراءة، ثم يثبت fail-closed عند الحزمة 10,001. لا حذف اختبارات ولا تخفيف assertions.
+- التقرير: [Phase 84](../docs/AUDIT_PHASE84_AR.md).
+- حدود الإثبات: حد عددي فقط، لا حد بايتات؛ لا يثبت packet loss/reordering/reconnect أو ضغط الذاكرة. رفع الحد يزيد الذاكرة الممكنة، ولذلك المرحلة التالية تدقق تسلسل الحزم وحجمها/backpressure.
+- لا تغيير لقواعد اللعبة أو OCGCore أو Lua الرسمية أو main، ولا نشر. PR #2 يبقى Draft/Open/Not merged.
