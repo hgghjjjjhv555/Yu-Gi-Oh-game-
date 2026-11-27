@@ -3,8 +3,8 @@
 **Date:** 2026-11-27  
 **Branch:** `audit/engine-quality-roadmap-20261123`  
 **Application review base:** `c667c6f5076af5627c06a26b44cb712023ea11cb`  
-**Latest matrix CI:** [#588](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46014471314), commit `14b89a79fce6657dbcaf5300ec7e7f1a630243cc`  
-**Artifact:** `15205152423` (card-coverage-manifest; includes generated matrix)  
+**Latest matrix CI:** [#589](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46015103941), commit `dafbc24485ab0101a556b4601774be41acc54d9c`  
+**Artifact:** `15204684446` (card-coverage-manifest; includes generated matrix)  
 **Pinned package:** `ocgcore-wasm@0.1.6`  
 **Pinned wrapper source:** `n1xx1/ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`  
 **Pinned Core source:** `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`  
@@ -34,7 +34,7 @@ The exact 17 generated entries are:
 | `CHAINED` | `processor.cpp` emits chain count after insertion; wrapper parses `chain_size` | Real chain marker distinct from `CHAINING`; compare ordering and observable state in a real chain trace |
 | `DAMAGE_STEP_START` | `processor.cpp` emits at damage-step start; wrapper parses a marker without payload | Real timing marker; verify damage-step windows and chain policy with real traces |
 | `HAND_RES` | `playerop.cpp` packs the two RPS results into one byte; wrapper unpacks them | Real RPS result message; determine whether any supported script path invokes the RPS processor |
-| `MATCH_KILL` | `operations.cpp` emits when direct battle damage from an effect carrying `EFFECT_MATCH_KILL` reduces LP to zero; payload is the reason card code | Real special match-kill signal; high-priority semantic review against WIN and final winner result |
+| `MATCH_KILL` | `operations.cpp` emits when direct battle damage from an effect carrying `EFFECT_MATCH_KILL` reduces LP to zero; payload is the reason card code | Existing real-WASM test observes it before terminal `WIN` and confirms the winner. EDOPro forwards/stores it only for `best_of > 1`; the current app has no multi-duel match controller, so do not add match semantics without a match feature |
 | `TAG_SWAP` | `field.cpp` emits during tag swap/relay handling, including deck/hand/Extra information | Real Core writer, but app initializes `MODE_GOAT` and creates cards with `duelist: 0`; tag duels are not configured here |
 | `REFRESH_DECK` | Pinned wrapper docs label it “Not used”; parser only exposes the tag | Wrapper-documented unused for this pinned contract |
 | `REQUEST_DECK` | Pinned wrapper docs mark it deprecated/not used; no active parser behavior | Wrapper-documented unused for this pinned contract |
@@ -54,20 +54,43 @@ The exact 17 generated entries are:
 6. `TAG_SWAP` is outside the currently configured tag-duel setup. This does not establish that the Core cannot emit it in other modes.
 7. The matrix generator is static. A test reference means a test mentions a message type; it does not prove payload variants or end-to-end behavior.
 
-## 4. Required evidence gates — still open
+## 4. Existing real-WASM coverage and client comparison
 
-- **Highest priority: `MATCH_KILL`.** Build a deterministic fixture using the actual pinned Core/Lua producer and assert raw message order, LP result, WIN payload, and final winner. Do not fabricate the message in a mock.
-- **Chain/timing:** real-WASM traces for `CHAINED` and `DAMAGE_STEP_START`; compare them with existing CHAINING/CHAIN_SOLVING/CHAIN_SOLVED/CHAIN_END and timing-hint behavior.
-- **Visibility:** real-WASM producers for `CARD_SELECTED` and `RANDOM_SELECTED`; assert owner/opponent/spectator visibility before adding any UI event.
-- **Hints:** establish whether shipped scripts invoke `Debug.SetAIName`, `Debug.ShowHint`, or client-hint effects; then capture payload and timing.
-- **RPS:** search loaded scripts for `Duel.RockPaperScissors`; if present, trace `ROCK_PAPER_SCISSORS` and `HAND_RES` end to end.
-- **Dormant protocol candidates:** complete pinned-source and loaded-Lua searches for `CREATE_RELATION`, `RELEASE_RELATION`, `CUSTOM_MSG`, `START`, and message-type `WAITING`. Preserve `review_required` until evidence proves a safe classification.
-- **Tag mode:** do not add fake tag-mode tests. If tag duels enter product scope, add real initialization and swap fixtures then.
-- Regenerate the matrix and run the full CI after any code/test change. Do not change Core event order, rules, card data, or test strictness to force a pass.
+The current `tests/integration/ocgcore-runtime-gaps.test.ts` already contains real pinned-WASM scenarios for:
+- `ROCK_PAPER_SCISSORS` prompt and `HAND_RES` result ordering inside a real damage-step window.
+- `CARD_SELECTED` location-only payload and its order relative to `CHAINED`.
+- `RANDOM_SELECTED` player/location payload.
+- `PLAYER_HINT` add/remove operations, including the full 64-bit description identifier.
+- `MATCH_KILL` emitted before terminal `WIN` for the direct-lethal match-kill effect.
+- `AI_NAME` and `SHOW_HINT` exact string payloads.
+- `CHAINED` and `DAMAGE_STEP_START` ordering markers in the real message timeline.
 
-## 5. CI #588 validation
+These tests prove real Core emission, wrapper decoding, and observed order for those scenarios. They do **not** prove that the UI must render every message, nor that every possible card/script can emit them. Do not duplicate these fixtures just to increase counts.
 
-CI #588 completed with conclusion `success` on `14b89a79fce6657dbcaf5300ec7e7f1a630243cc`. The workflow job `Node 24 · OCGCore · CPU · build · manifest` completed successfully. Its artifact `15205152423` was uploaded. This validates the workflow on that commit; it does not close the 17 message classifications or prove external integrations.
+A comparison against EDOPro at `edo9300/edopro@c5a1fcac37fa2bfb4aec6f09b81a569e695d0a7d` clarifies typical client intent (reference only, not a requirement to copy its UI):
+- `duelclient.cpp`: `PLAYER_HINT` maintains player description hints; `CARD_SELECTED` and `RANDOM_SELECTED` briefly highlight cards; `CHAINED` commits the current chain link; `MATCH_KILL` stores the reason-card code.
+- `single_mode.cpp`: `AI_NAME` updates the CPU opponent name and `SHOW_HINT` displays a popup; `TAG_SWAP` refreshes the tag player's piles.
+- `generic_duel.cpp`: `MATCH_KILL` is forwarded to the match layer only when `best_of > 1`; `DAMAGE_STEP_START` refreshes relevant field state, while the main client handler itself is a no-op for that marker.
+
+Current app comparison:
+- `CHAINING` already creates the active chain entry and emits the activation/log event; `CHAINED` has no adapter case. The remaining question is chain-history/UI timing, not whether the active link exists.
+- `sync()` refreshes the authoritative field after the complete Core message batch; this may cover the field-refresh purpose of `DAMAGE_STEP_START`, but keep that equivalence tied to the tested batch lifecycle.
+- No current best-of match controller or tag-duel mode is configured. `MATCH_KILL` and `TAG_SWAP` therefore do not justify changing single-duel rules.
+
+## 5. Next decision gate
+
+1. Do not add duplicate Core fixtures for messages already covered by the real-WASM tests above.
+2. Decide whether the product requires visible player-description hints (`PLAYER_HINT`), transient card highlights (`CARD_SELECTED` / `RANDOM_SELECTED`), CPU naming (`AI_NAME`) or script popups (`SHOW_HINT`). If yes, add typed UI state/events with hidden-card privacy preserved and regression tests; if not, document them as deliberate presentation omissions.
+3. Keep `CHAINED` as a chain-history/UI timing review. Do not change current `CHAINING`/Core ordering without a trace proving the user-visible defect.
+4. Keep `DAMAGE_STEP_START` as a synchronization review only; test that batch-end `sync()` preserves the required MZONE snapshot and prompt timing.
+5. Treat `MATCH_KILL` as out of scope for the current single-duel flow unless best-of match support is added. The existing `WIN` path remains authoritative for the duel result.
+6. Keep `TAG_SWAP` out of scope while the app initializes `MODE_GOAT` and no tag-duel mode is configured.
+7. For `CREATE_RELATION`, `RELEASE_RELATION`, `CUSTOM_MSG`, `START`, and message-type `WAITING`, complete the pinned-source search before classifying them as unreachable or harmless.
+8. Regenerate the matrix and run full CI after any adapter or test changes. Do not change Core event order, rules, card data, or test strictness to force a pass.
+
+## 6. CI #589 validation
+
+CI #589 completed with conclusion `success` on `dafbc24485ab0101a556b4601774be41acc54d9c`. All 16 workflow stages passed, including unit/self-check, OCGCore/integration, seeded fuzz, CPU benchmark, production build, Chromium E2E, card coverage manifest, message matrix and artifact upload. Artifact `15204684446` contains the refreshed manifest and matrix. This validates the docs/current code head; it does not close the UI decisions or external integrations.
 
 ## References
 

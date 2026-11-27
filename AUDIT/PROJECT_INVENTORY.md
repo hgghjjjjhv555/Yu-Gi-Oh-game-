@@ -1717,3 +1717,11 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - تمت مطابقة الأنواع مع wrapper source revision `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1` وCore commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef`. وجدنا writers فعلية لـAI_NAME وSHOW_HINT وPLAYER_HINT وCARD_SELECTED وRANDOM_SELECTED وCHAINED وDAMAGE_STEP_START وHAND_RES وMATCH_KILL وTAG_SWAP. هذه النتائج تعني أن تلك الرسائل ليست افتراضياً “غير مستخدمة”؛ لكن يلزم إثبات استعمالها في المسارات والبطاقات التي يدعمها التطبيق.
 - `ROCK_PAPER_SCISSORS` خارج الـ17 لأنه prompt adapter موجود؛ `HAND_RES` هو نتيجة RPS. `WAITING` كـ`OcgProcessResult` مختلف عن `OcgMessageType.WAITING`.
 - لم يتغير كود Runtime أو قواعد المبارزة. تقرير التفاصيل: `AUDIT/OCG_MESSAGE_MATRIX_REVIEW_2026-11-27.md`.
+
+
+## تحديث 2026-11-27 — CI #589 ومراجعة التغطية العربية/الصور
+
+- [CI #589](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46015103941) نجح بالكامل على `dafbc24485ab0101a556b4601774be41acc54d9c`: unit، self-check، OCGCore/integration، fuzz، CPU benchmark، production build، Chromium E2E، card manifest، OCG message matrix ورفع artifact `15204684446`.
+- التقرير الجديد `AUDIT/CARD_ASSET_ARABIC_GAPS_2026-11-27.md` يحصر: 3,155 runtime cards، 37 tokens، 16 source-only records؛ 3,183 exact CDB matches؛ 9 CDB missing (8 محجوبة بـNO_DUEL_DATA وواحدة source-only)؛ 0 exact CDB/script missing؛ 11 Arabic passcode gaps (10 source-only + Fireball Token)؛ 7 records بلا passcode؛ 775 source image refs، 3 local image matches، والـremote fetch/licensing غير مثبتين.
+- اكتُشف blind spot في pipeline: `import-arabic-card-text.ts` و`englishCards()` لا يشملان `TOKENS`، لذلك Fireball Token لا يدخل اختبار اكتمال الترجمة. لم تتم إضافة ترجمة أو passcode تخميني.
+- تقرير مصفوفة الرسائل `AUDIT/OCG_MESSAGE_MATRIX_REVIEW_2026-11-27.md` يثبت اختبارات WASM الموجودة فعلاً ويفصلها عن قرار UI؛ لا تغيير Runtime ولا تعديل لقواعد المبارزة.
