@@ -1624,3 +1624,12 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - اختبار التكامل الحالي يستخدم Core حقيقياً لكن in-memory transport؛ لذلك لا يثبت WebRTC/TURN حقيقياً. أضفنا مقارنة تسلسل UIEvents وتفاصيل activate/resolve/chainTargets/log/end بين المضيف والمشاهد في commit `250a63de95b3bb5fb0679e5fa75a829a02bd0684`.
 - CI #572 على commit الاختبار كان قيد التشغيل عند إعداد هذا التحديث؛ النتيجة غير معتمدة بعد.
 - لا تغيير في OCGCore أو القواعد أو بروتوكول الشبكة، ولا دمج في `main`.
+
+
+## Replay / Spectator — متابعة 2026-11-27 (التحقق النهائي)
+
+- حدود التاريخ: 10,000 قرار؛ بعده يرفض late catch-up بوضوح مع استمرار البث الحي للمشاهدين الحاليين. Backlog أثناء catch-up محدود بـ2,000 رسالة، وSpectatorNetwork buffer بـ2,048 قراراً.
+- فحص الخصوصية: وضع المشاهد يفعّل revealAll عمداً لعرض اليدين وExtra Deck والبطاقات Set للطرفين. لا يجعل ذلك Deck المخفي أو البطاقات المنفية المخفية معروفة؛ Deck-top العام فقط يظهر وفق رسائل OCGCore العامة. هذا سلوك وضع المشاهدة المقصود، وليس خصماً عادياً.
+- التحقق من هوية المضيف قائم على توقيع Nostr والـpubkey والـkind/tags/watch code وchallenge لكل مشاهد. الاختبارات تغطي unsigned/wrong-host/wrong-challenge/replayed-peer/overflow.
+- اختبار mirrored OCGCore حقيقي موجود ويقارن draws/summons/result والملعب والمقابر، واختبار Spectator الجديد يقارن UIEvent trace المضيف والمشاهد حتى WIN.
+- CI #573 نجح بالكامل على commit `75e3f763c01737b4611ddb4ce947d94e94b38db9`: 16 خطوة نجاح. لا يثبت WebRTC/ICE/TURN الحقيقي.
