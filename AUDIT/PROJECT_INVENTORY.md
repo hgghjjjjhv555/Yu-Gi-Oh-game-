@@ -1742,3 +1742,16 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - أُغلقت هذه الخمسة كـprotocol constants بلا producer في نسخة Core المثبتة؛ لا adapter تخميني. `OcgProcessResult.WAITING` يبقى مسار التحكم الصحيح في `session.advance()`، ولا يساوي رسالة `OcgMessageType.WAITING`.
 - ما زالت المصفوفة الساكنة تعرض 17 review_required لأنها تبحث عن مراجع التطبيق لا عن منتجي Core؛ لم نخفف scanner. بقيت مراجعة UI للرسائل `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `DAMAGE_STEP_START`, `HAND_RES`, `PLAYER_HINT`, `RANDOM_SELECTED`, `SHOW_HINT`، بينما `TAG_SWAP` خارج وضع التطبيق و`MATCH_KILL` خارج نطاق single-duel ما لم يضف match series.
 - لا تعديل Runtime أو Core أو Lua أو قواعد المبارزة في هذه الجولة.
+
+
+## تحديث مثبت — 2026-11-27 / Phase 79 / CI #630
+
+- فرع التدقيق بعد توثيق Phase 79: `6b5de53915590110e33f8e4b13814bc4848ee346`.
+- كود اختبار صور البطاقات اجتاز [CI #630](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46052120810) على `695679a7e47a04aa596f9d91d17fedeeb6417cf9`، والنتيجة الكاملة Success لكل خطوات workflow.
+- اختبار Chromium الجديد: 9/9؛ تحميل CORS صحيح، انتقال البطاقة من الظهر إلى الوجه، رفض CORS بلا ACAO، HTTP 404، مهلة 8 ثوان، إعادة التعيين ومنع callback المتأخر، وتدمير Phaser GameObject أثناء التحميل ومنع تعديله بعد التدمير.
+- الاختبار يستدعي `setCardTexture/loadCard` الحقيقيين وPhaser TextureManager داخل تطبيق Vite الحقيقي، لكنه يستخدم خادم HTTP محلياً وPNG ثابتة؛ لا يثبت توافر wsrv.nl/CDN أو صحة كل صور البطاقات أو الترخيص.
+- تقرير المرحلة: [docs/AUDIT_PHASE79_AR.md](../docs/AUDIT_PHASE79_AR.md). Artifact #15223894942، SHA256 `103032b9e85d1f242ca6590b88e81006ed8eb9d9170aa397efc90415aa890fbf`.
+- مصفوفة OCGCore المجددة: 94 نوعاً و17 `review_required`. هذه 17 ليست 17 Bug؛ مراجعة المنتج الثابت وUI disposition موجودة في `AUDIT/OCG_MESSAGE_MATRIX_REVIEW_2026-11-27.md`. 5 ثوابت بروتوكولية بلا writer في pinned Core، و6 رسائل لها نقص عرض موثق، وTAG_SWAP فجوة مشروطة بوضع Tag.
+- Manifest الحالي: 3,208 IDs؛ 3,155 runtime catalog cards؛ 37 token records؛ 16 source-only؛ 3,183 exact CDB matches؛ 16 name-only candidates غير مثبتة؛ 9 missing/unavailable؛ 775 legacy image refs؛ 0 runtime art refs؛ 3 local image matches؛ 3,201 image resolver configured. لا تعتبر إعداد resolver إثبات تحميل.
+- PR #2 ما زال Draft/Open/Not merged. `main` لم يتغير، ولم يتم نشر أو تعديل خدمات Production.
+- المتبقي المباشر: فحص خارجي محدود منفصل لخدمة الصورة (لا يضاف إلى deterministic CI)، ومراجعة حقوق الصور. بعدهما تستمر معالجة قرارات UI العرضية فقط إذا كانت مطلوبة للمنتج. AI/CPU strategic strength والتحقق الشامل لقواعد Yu-Gi-Oh! ما زالا مؤجلين حسب طلب المستخدم.
