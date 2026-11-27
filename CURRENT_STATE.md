@@ -421,3 +421,17 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - CI #241: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45402319458
 - CI #239: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45401116422
 - CI #237: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45399486148 (CARD_SELECTED Processor proof).
+
+ 
+## تحديث الحالة — 2026-11-27 / CI #549
+
+- Commit الإصلاح: `2f2295e70dc037e4bcfd94ab43de3237b2d5fb5a`; CI #549 Run ID `45991398998` اكتمل بنجاح.
+- اجتازت جميع خطوات Workflow: `npm ci` (0 vulnerabilities)، تحضير OCGCore المثبت، Unit **855/855**، Self-check، OCGCore/Duel Integration **119/119**، seeded prompt/response fuzz، CPU benchmark، Production Build، Chromium/Phaser Deck-top **12/12**، Card Manifest، Message Matrix ورفع Artifact.
+- Fuzz: **100/100** مبارزة مكتملة؛ **70,486/70,486** استجابة مقبولة؛ 0 unanswered و0 rejected؛ **2,856,506** projected-card checks. هذه عينة seeded وليست إثباتاً لكل البطاقات أو كل مسارات الشبكة.
+- Manifest: 3,208 unique IDs؛ CDB 3,343 rows؛ 2,683 Lua scripts؛ 3,183 exact CDB passcode matches؛ 16 name-only candidates غير متحققة؛ 9 missing/unavailable؛ 775 source image references مقابل 3 local matches و0 runtime art references؛ 11 passcodes بلا Arabic match.
+- Message Matrix: 94 نوع رسالة؛ 17 static handler-review classifications، وليست 17 عيوباً مثبتة.
+- Browser E2E: 12/12؛ Chromium/Playwright 1.65.1؛ لا page errors. الاختبار يشغل Vite/Phaser الحقيقيين لكنه يزرع projected Deck-top markers؛ لا يحل محل live trace لكل انتقال Core.
+- CI #548 كان قد فشل بسبب assertion جديدة تفترض ظهور targetCards في query row؛ حُذفت تلك الفرضية غير المثبتة فقط في commit #549. بقيت assertions الحية لـ IsRelateToEffect وإبطال العلاقة وترتيب MOVE وثبات UID ومصالحة Projection. لا تغيير Production أو قواعد اللعبة.
+- [CI #549](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45991398998)؛ [Artifact](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45991398998/artifacts/15193803105).
+- حدود الإثبات الخارجية ما زالت قائمة: Android/WebView فعلي، WebRTC/ICE/TURN بين أجهزة عامة، Nostr signed publish/receive، Discord OAuth الحقيقي، Cloudflare Preview/Production وD1 البعيدة، واختبار عميلين عبر شبكة عامة.
+- PR #2 يبقى Open/Draft/Not merged؛ لا تغيير في main أو Production.
