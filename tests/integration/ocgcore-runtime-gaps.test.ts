@@ -2045,12 +2045,14 @@ test('CARD_SELECTED from real Duel.HintSelection carries locations without expos
     'end',
     'function s.hint(e,tp,eg,ep,ev,re,r,rp)',
     '  local hidden=Duel.GetFieldCard(1-tp,LOCATION_SZONE,0)',
+    '  Duel.SendtoGrave(hidden,REASON_EFFECT)',
     '  Duel.HintSelection(Group.FromCards(e:GetHandler(),hidden))',
     'end',
   ].join('\n');
 
   let effectActivated = false;
   const rejected: string[] = [];
+  const uiEvents: UIEvent[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Battle Ox');
@@ -2066,7 +2068,8 @@ test('CARD_SELECTED from real Duel.HintSelection carries locations without expos
     if (prompt.t === 'yesno') return true;
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected prompt ' + prompt.t);
-  }, () => {}, 8000, 0, 0);
+  }, event => { uiEvents.push(event); }, 8000, 0, 0);
+  duel.revealAll = true; // Exercise the spectator/reveal-all path without permitting identity in this event.
   const trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
@@ -2093,6 +2096,18 @@ test('CARD_SELECTED from real Duel.HintSelection carries locations without expos
     const solvedIndex = trace.timeline.indexOf('message:CHAIN_SOLVED');
     assert.ok(chainedIndex >= 0 && selectedIndex > chainedIndex && solvedIndex > selectedIndex,
       'CARD_SELECTED must be emitted during the resolved chain link, after CHAINED and before CHAIN_SOLVED');
+    const selectionEvents = uiEvents.filter((event): event is Extract<UIEvent, { t: 'selection' }> => event.t === 'selection');
+    assert.equal(selectionEvents.length, 1, 'the location marker must be emitted once after the batch sync');
+    assert.deepEqual(selectionEvents[0].locations.map(({ controller, zone, sequence }) => ({ controller, zone, sequence })),
+      [{ controller: 0, zone: 'mzone', sequence: 0 }, { controller: 1, zone: 'gy', sequence: 0 }],
+      'a MOVE earlier in the same Core batch must resolve against the post-sync Graveyard projection');
+    assert.ok(selectionEvents[0].locations.every(location => !Object.hasOwn(location, 'code')
+      && !Object.hasOwn(location, 'name') && !Object.hasOwn(location, 'def')),
+      'the event must expose only projected UID and location, even when revealAll is enabled');
+    const resolveEventIndex = uiEvents.findIndex(event => event.t === 'resolve');
+    const selectionEventIndex = uiEvents.findIndex(event => event.t === 'selection');
+    assert.ok(resolveEventIndex < 0 || selectionEventIndex < resolveEventIndex,
+      'the deferred selection marker must preserve its Core order before the later CHAIN_SOLVED UI event');
     assert.deepEqual(rejected, [], 'OCGCore must accept the activation and all live responses');
   } finally {
     duel.stop();
