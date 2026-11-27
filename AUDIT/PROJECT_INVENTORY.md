@@ -1654,3 +1654,10 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - Game `PROTOCOL` / duel revision validation runs only after the Trystero transport hello; it cannot guarantee stale incompatible Trystero clients reach that check. No service-worker/PWA update registration was found in tracked source, but deployed cache headers and real stale-tab behavior were not verified.
 - Trystero documents that direct WebRTC peers can learn each other's public (and sometimes local) IP addresses. The game does not force `iceTransportPolicy: 'relay'`; this is a documented privacy/performance trade-off, not a proven defect. TURN-only mode was not enabled.
 - No code change made: mixed-version rollout policy and IP-hiding behavior need product decisions and real-browser/network evidence.
+
+
+## Trystero room error / handshake follow-up — 2026-11-27
+
+- Appended a source-level follow-up to `AUDIT/WEBRTC_NOSTR_DISCORD_CLOUDFLARE_READINESS_2026-11-27.md` covering `room.onError`, peer-leave termination, send/receive failure handling, 20-second start/ack timeout, 30-second waiting notice, and lobby retry visibility.
+- Confirmed a minor UX limitation: after hello, a start/ack timeout leaves `opponent` populated, so the lobby offers Leave/Cancel rather than its special Try again action; manual room recreation remains possible. The waiting timer can also supersede an earlier no-opponent diagnostic. Neither observation demonstrates a duel-state corruption or engine defect.
+- No production code or tests changed; no WebRTC, public relay, TURN, OAuth, or remote Cloudflare resource was contacted. Real two-network verification remains open.
