@@ -65,7 +65,10 @@ async function run() {
     page.setDefaultTimeout(45000);
 
     await page.route(proxyOrigin + '/cards/**', async route => {
-      const code = new URL(route.request().url()).pathname.split('/').pop()?.replace(/\.jpg$/, '');
+      const requestUrl = new URL(route.request().url());
+      const code = requestUrl.pathname.split('/').pop()?.replace(/\.jpg$/, '');
+      const routeCase = ['89631140', '89631141', '89631142', '89631143', '89631146'].includes(code ?? '') ? code : 'success';
+      routedRequests.push({ url: route.request().url(), pathname: requestUrl.pathname, code, routeCase });
       const cors = { 'access-control-allow-origin': appUrl.slice(0, -1), 'cache-control': 'no-store' };
       if (code === '89631140') {
         await route.fulfill({ status: 200, contentType: 'image/png', body: png });
