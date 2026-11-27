@@ -1545,3 +1545,17 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - Next: review the remaining 83 `: any` annotations by semantic group. Prioritize typed prompt/message discriminants and card-row query shapes; use exact API-derived types and negative tests where a boundary helper is added. Do not mass-delete annotations or replace them with inaccurate casts.
 
 **الحكم:** الدفعة #39 اجتازت CI الكامل على commit نفسه، مع 855 Unit و119 Integration، ودون أي تعديل إنتاجي.
+
+ 
+## 40. ProjectionSessionFixture/query guards — 2026-11-27 / CI #549
+
+- Verified branch head before documentation: `2f2295e70dc037e4bcfd94ab43de3237b2d5fb5a`; CI #549 Run ID `45991398998` completed/success.
+- All workflow gates passed: Unit **855/855**; OCGCore/Duel Integration **119/119**; Self-check; seeded fuzz **100/100** duels, **70,486** accepted responses, zero unanswered/rejected, **2,856,506** projected-card checks; CPU benchmark; Production Build; Chromium Deck-top browser regression **12/12**; Manifest; Message Matrix; artifact upload.
+- OCGCore assets prepared from pinned data: duel bundle 3,343 cards / 2,683 Lua scripts.
+- Manifest records 3,208 unique IDs, 3,183 exact CDB passcode matches, 16 unverified name-only candidates, 9 missing/unavailable, 775 source image references, 3 local matches, 0 runtime art references, and 11 Arabic passcode gaps. These are inventory metrics, not behavioral validation.
+- Matrix reports 94 message types and 17 static review_required classifications; not confirmed defects.
+- Browser E2E covers 12 Deck-top visibility scenarios in real Vite/Phaser but seeds projected markers; it does not replace live Core trace coverage of every transition.
+- CI #548's only new failure was an unsupported expectation that the target query row expose `targetCards` in the target leave/re-entry scenario. Commit #549 removes only that new assumption. Existing runtime checks for `IsRelateToEffect`, stale-relation invalidation, stable UID, MOVE order and projection reconciliation remain.
+- No Production source, card data, game rules or OCGCore ordering changed in this correction. PR #2 remains Draft/Open/Not merged; main untouched.
+- [CI #549](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45991398998); [Artifact #15193803105](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45991398998/artifacts/15193803105).
+- Next review: trace `duelQuery` / `duelQueryLocation` output mapping in `src/ocgcore/session.ts` and its projection consumers before asserting target/equip relation fields.
