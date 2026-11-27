@@ -110,6 +110,14 @@ export function projectionSession(duel: OcgDuel): ProjectionSessionFixture {
   let cardsReader: OcgCardsReader = () => {
     throw new Error('Projection card query fixture was not configured');
   };
+  const nativeCards: unknown = Reflect.get(candidate, 'cards');
+  if (typeof nativeCards === 'function') {
+    cardsReader = (controller, location) => {
+      const rows: unknown = Reflect.apply(nativeCards, candidate, [controller, location]);
+      assertCardRows(rows);
+      return rows;
+    };
+  }
 
   const fixture: ProjectionSessionFixture = {
     get field() { return fieldReader; },
