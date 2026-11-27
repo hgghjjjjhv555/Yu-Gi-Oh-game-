@@ -6,7 +6,7 @@ import createCore, { OcgHintType, OcgLocation, OcgMessageType, OcgPosition, OcgR
 import type { Bundle } from '../../src/ocgcore/data';
 import type { OcgDuel } from '../../src/ocgcore/duel';
 import type { OcgMessage, OcgResponse } from 'ocgcore-wasm';
-import { projectionWrapAnswer, projectionWrapUpdate } from '../helpers/ocgcoreProjectionAccess';
+import { projectionLookup, projectionSession, projectionWrapAnswer, projectionWrapSync, projectionWrapUpdate } from '../helpers/ocgcoreProjectionAccess';
 import type { DuelNetwork } from '../../src/multiplayer/lockstep';
 import { cardCatalog } from '../../src/ocgcore/data';
 import { decision } from '../../src/ocgcore/choices';
@@ -52,73 +52,71 @@ function observe(duel: OcgDuel): OcgObservationTrace {
   return trace;
 }
 
-function attachProjectionAudit(duel: object) {
-  const internal = duel as any;
+function attachProjectionAudit(duel: OcgDuel) {
   const pendingMoveUids = new Map<number, { controller: number; location: number; sequence: number }>();
   const stats = { snapshots: 0, uidMoveChecks: 0, equipRelationsSeen: 0, targetRelationsSeen: 0 };
-  const originalUpdate = internal.update.bind(duel);
-  internal.update = async (message: any) => {
-    const name = OcgMessageType[message.type] ?? String(message.type);
-    if (name === 'MOVE' && message.from && message.to
+
+  projectionWrapUpdate(duel, async (message, next) => {
+    if (message.type === OcgMessageType.MOVE && 'from' in message && 'to' in message
+      && message.from && message.to
       && [OcgLocation.MZONE, OcgLocation.SZONE, OcgLocation.GRAVE, OcgLocation.REMOVED].includes(message.to.location)) {
-      const moved = internal.lookup(message.from);
+      const moved = projectionLookup(duel, message.from);
       if (moved) pendingMoveUids.set(moved.uid, {
         controller: message.to.controller, location: message.to.location, sequence: message.to.sequence,
       });
-    } else if (name === 'REMOVE_CARDS') {
-      for (const location of message.cards ?? []) {
-        const removed = internal.lookup(location);
+    } else if (message.type === OcgMessageType.REMOVE_CARDS && 'cards' in message) {
+      for (const location of message.cards) {
+        const removed = projectionLookup(duel, location);
         if (removed) pendingMoveUids.delete(removed.uid);
       }
-    } else if (['SWAP', 'SHUFFLE_SET_CARD', 'SHUFFLE_HAND', 'SHUFFLE_EXTRA'].includes(name)) {
+    } else if ([OcgMessageType.SWAP, OcgMessageType.SHUFFLE_SET_CARD,
+      OcgMessageType.SHUFFLE_HAND, OcgMessageType.SHUFFLE_EXTRA].includes(message.type)) {
       pendingMoveUids.clear();
     }
-    return originalUpdate(message);
-  };
+    await next(message);
+  });
 
-  const originalSync = internal.sync.bind(duel);
-  internal.sync = () => {
-    originalSync();
-    const session = internal.session;
-    if (!session) return;
+  projectionWrapSync(duel, () => {
+    const session = projectionSession(duel);
     stats.snapshots++;
     for (const [uid, location] of pendingMoveUids) {
-      const projected = internal.lookup(location);
+      const projected = projectionLookup(duel, location);
       assert.equal(projected?.uid, uid,
         'Card UID ' + uid + ' must survive MOVE to ' + location.controller + ':' + location.location + ':' + location.sequence);
       stats.uidMoveChecks++;
     }
     pendingMoveUids.clear();
 
-    for (const controller of [0, 1]) {
+    for (const controller of [0, 1] as const) {
       for (const location of [OcgLocation.MZONE, OcgLocation.SZONE]) {
         const rows = session.cards(controller, location);
         for (let sequence = 0; sequence < rows.length; sequence++) {
           const row = rows[sequence];
           if (!row) continue;
-          const card = internal.lookup({ controller, location, sequence });
+          const card = projectionLookup(duel, { controller, location, sequence });
           assert.ok(card, 'Projected card is missing at ' + controller + ':' + location + ':' + sequence);
           const equip = row.equipCard
-            ? internal.lookup({ controller: row.equipCard.controller, location: row.equipCard.location, sequence: row.equipCard.sequence })
+            ? projectionLookup(duel, { controller: row.equipCard.controller, location: row.equipCard.location, sequence: row.equipCard.sequence })
             : undefined;
           assert.equal(card.equipTo, equip && equip !== card ? equip.uid : undefined,
             'Equip UID relation diverged at ' + controller + ':' + location + ':' + sequence);
           if (equip) stats.equipRelationsSeen++;
 
           const targets = [...new Set((row.targetCards ?? [])
-            .map((target: any) => internal.lookup({ controller: target.controller, location: target.location, sequence: target.sequence })?.uid)
-            .filter((uid: number | undefined) => uid !== undefined && uid !== card.uid))].sort((a: number, b: number) => a - b);
-          const projectedTargets = [...(card.targetedCards ?? [])].sort((a: number, b: number) => a - b);
+            .map(target => projectionLookup(duel, {
+              controller: target.controller, location: target.location, sequence: target.sequence,
+            })?.uid)
+            .filter((uid): uid is number => uid !== undefined && uid !== card.uid))].sort((a, b) => a - b);
+          const projectedTargets = [...(card.targetedCards ?? [])].sort((a, b) => a - b);
           assert.deepEqual(projectedTargets, targets,
             'Target UID relations diverged at ' + controller + ':' + location + ':' + sequence);
           if (targets.length) stats.targetRelationsSeen++;
         }
       }
     }
-  };
+  });
   return stats;
 }
-
 
 
 test('pinned Convulsion of Nature publishes both reversed Deck top cards through OCGCore', { timeout: 20000 }, async () => {
