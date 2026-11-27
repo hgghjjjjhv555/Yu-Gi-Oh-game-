@@ -1645,3 +1645,12 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - No reproducible production-code defect was established, so no production source change was made. No external services, remote D1, Preview/Production deployment, or public relay was contacted.
 - PR #2 remains Open/Draft/Not merged; `main` remains untouched.
 - Next safe gate: dedicated Cloudflare Preview + preview-only D1/test OAuth app, then two real browsers/devices on distinct networks to capture ICE candidate selection and relay publish/subscribe/reconnect behavior.
+
+
+### Trystero compatibility / ICE privacy follow-up (2026-11-27)
+
+- Follow-up appended to `WEBRTC_NOSTR_DISCORD_CLOUDFLARE_READINESS_2026-11-27.md`.
+- Lockfile pins Trystero 0.27.0; upstream release notes explicitly mark the 0.27.0 signaling wire protocol incompatible with 0.26.x. The in-repo comment about older builds sharing relay endpoints does not mean cross-version protocol compatibility.
+- Game `PROTOCOL` / duel revision validation runs only after the Trystero transport hello; it cannot guarantee stale incompatible Trystero clients reach that check. No service-worker/PWA update registration was found in tracked source, but deployed cache headers and real stale-tab behavior were not verified.
+- Trystero documents that direct WebRTC peers can learn each other's public (and sometimes local) IP addresses. The game does not force `iceTransportPolicy: 'relay'`; this is a documented privacy/performance trade-off, not a proven defect. TURN-only mode was not enabled.
+- No code change made: mixed-version rollout policy and IP-hiding behavior need product decisions and real-browser/network evidence.
