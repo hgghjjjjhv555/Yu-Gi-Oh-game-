@@ -1,8 +1,22 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 — أحدث تحقق مكتمل [CI #484 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080) على Commit c7df7570fc3b23396cee2d5b994c4fbd054bbce9. Unit 841/841، Integration 118/118، Fuzz 100/100، CPU benchmark 100/100، Browser E2E 12/12، Build وManifest وMessage Matrix نجحت. PR #2 Draft ومفتوح وغير مدمج؛ التفاصيل والقيود الحالية في `AUDIT/PROJECT_INVENTORY.md`.
+## أولويات العمل بعد CI #526
 
-## الأولويات الحالية بعد CI #484
+1. دمج/تكييف R6 browser smoke في الفرع الحالي، مع اختبار Phaser touch حقيقي لـFlute وRaigeki → Monster Reborn وDeck Editor على 390×844، وإضافة diagnostics مقيدة بـDebug mode فقط. لا تعتبر Deck-top projection E2E بديلاً عنها.
+2. مواصلة مراجعة الفروق بين فرع R6 وفرع التدقيق، ونقل إصلاحات مثبتة فقط؛ لا cherry-pick أعمى ولا تغيير قواعد.
+3. إزالة any وcasts في src/engine/duel.ts وsrc/engine/ai.ts واختبارات Integration على دفعات صغيرة، مع أنواع وحدود حقيقية ودون تعطيل TS أو حذف assertions.
+4. مراجعة attachProjectionAudit وبقية 20 as any في tests/integration/ocgcore-runtime-gaps.test.ts كل استعمال على حدة؛ لا تغييرات واسعة.
+5. إعادة بناء Message Matrix لتفريق handled / intentionally ignored / unobserved / process-status؛ مراجعة CREATE_RELATION/RELEASE_RELATION وoptional-chain auto-pass.
+6. مواصلة اختبارات replay/lockstep وspectator/hidden-info؛ التمييز بين local contract وبين network E2E.
+7. فحص Worker/D1/auth/TURN/Nostr من المصدر ثم بيئة Preview معزولة وبإذن، لا Production.
+8. اختبار Android حقيقي وقياسات heap/FPS/lifecycle عند توفر جهاز.
+
+ابدأ دائماً بفحص branch/HEAD/PR/CI، ولا تغلق بنداً إلا بدليل على commit محدد. لا تدمج PR #2 ولا تعدل main دون إذن صريح.
+
+
+سجل تاريخي بتاريخ 2026-11-26: الملخص التالي يعكس CI #484 فقط؛ الأولويات الحالية مثبتة في القسم أعلاه والجرد المركزي.
+
+## سجل أولويات تاريخي بعد CI #484
 
 1. إزالة استخدامات `any` الجديدة (301 occurrence) بأنواع حقيقية وtype guards، مع الحفاظ على كل assertions.
 2. إعادة تصميم OCG message matrix لتمييز handled / intentionally ignored / unobserved / process-status، ومراجعة CREATE_RELATION وRELEASE_RELATION.

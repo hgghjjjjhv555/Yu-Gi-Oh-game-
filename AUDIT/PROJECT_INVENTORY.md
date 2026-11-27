@@ -1406,3 +1406,71 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 7. تحديث CURRENT_STATE وNEXT_STEPS وAUDIT_MASTER_FINDINGS بعد اكتمال المطابقة، ثم تشغيل CI كامل بعد كل دفعة كود.
 
 **حكم الجولة:** المشروع في وضع أفضل ومسنود ببوابات CI كاملة ناجحة على HEAD الحالي، لكن لا توجد بعد قاعدة أدلة كافية لوصفه بأنه مدقق بالكامل من commit 0 أو أن جميع تكاملاته الحية مكتملة. هذه مراجعة تأسيسية متجددة؛ ستستمر حسب الخطة أعلاه دون تغيير main أو دمج PR.
+
+
+## 35. مراجعة الجذور والفروع والهوية القانونية للبطاقات — 2026-11-27
+
+### 35.1 الجذر التاريخي وحدود عبارة «من البداية»
+- Git merge-base بين فرع التدقيق وmain هو ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081 بعنوان Add verified R6 project، ولا يظهر له parent؛ أي أن المستودع المتاح يبدأ من snapshot بتاريخ 2026-11-22، ولا يتيح Git history أقدم يمكن مراجعته commit-by-commit.
+- يمكن تدقيق كل ما هو متاح منذ root commit وربط تقارير المراحل الأقدم، لكن لا يمكن الادعاء بإعادة بناء تاريخ المشروع الأصلي قبل 2026-11-22 من هذا المستودع وحده.
+- docs/COMPLETE_PROJECT_AUDIT_AR.md نفسه يذكر أن 0–18 أرشيفية/ملخصة، وأن تقارير بعض المراحل 0/20/24/29/38 غير متوفرة، وأن 19–48 لا تشكل سلسلة commits كاملة. مراحل 49–76 لها ملفات مرحلة مفصلة؛ وجود الملف لا يعني إعادة تنفيذ كل سيناريو.
+- لا تخلط CI run number #449 مع «المرحلة #449». المرحلة الأعلى في ملفات التقارير هي 76؛ CI #526 هو تشغيل GitHub Actions.
+
+### 35.2 مقارنة Git الحالية
+- HEAD المختبر #526: b50d5230110f5f826219edb7ec07faaf8fddb785.
+- main: dea523b07dc69c222358606f8c5887d98094d956.
+- PR #2: Open / Draft / Not merged؛ 565 commits ahead من merge-base، 2 commits behind main، 79 changed files، +20,804 / -363، GitHub mergeable=true وmergeable_state=clean. لا يعني ذلك أن PR دُمج أو أن كل الاختبارات الحية اكتملت.
+- main لديه commitين بعد merge-base: 0fcd أضاف CPU benchmark، ثم dea523 تراجع عن الإضافة العرضية في main؛ فرع التدقيق يحتفظ بالـbenchmark ضمن PR.
+- R6 branch HEAD: 999ba47ae32a166d23565d2040ed6c0e677c3d73. هو فرع forensic مستقل ومتباعد، وله 21 ملفاً إضافياً و34 ملفاً مشتركاً بمحتوى مختلف عن فرع التدقيق في المقارنة السابقة؛ لا cherry-pick شامل.
+- Git tree counts: فرع التدقيق 593 entries / 543 blobs؛ main 542 / 496؛ R6 566 / 517. لا توجد ملفات main محذوفة من شجرة التدقيق في مقارنة الملفات التي جرى جلبها.
+- CI Actions inventory بعد #526: 667 تشغيلًا؛ 526 على فرع التدقيق و141 على R6؛ الإجمالي 190 success و199 failure و278 cancelled. هذه أرقام تاريخية لكل التشغيلات والفرعين وليست عدد العيوب الحالية.
+
+### 35.3 اكتشاف خلل تجاوز حد نسخ البطاقات وإصلاحه
+- مقارنة R6 مع الفرع الحالي كشفت أن R6 كان يحتوي canonicalization غير موجودة في الفرع الحالي. تأكدت المطابقة من بيانات sourceCards.ts وcardImagePasscode() نفسها، لا من تشابه الاسم:
+  - ygo_720 وygo_104727 → passcode 76792184.
+  - ygo_105231 وocg_29762407 → passcode 29762407.
+  - ygo_105242 وocg_89194033 → passcode 89194033.
+- قبل الإصلاح كان validateDeck يعدّ IDs منفصلة، ما يسمح نظرياً بتجاوز حد 3 نسخ عند توزيع النسخ بين alias وcanonical ID. هذا خلل قانونية deck مثبت من منطق المصدر، وليس تغييراً في قواعد البطاقة.
+- إصلاح commit 61f0e7634e9bb5ca5b8cfa9fb5d47d28c32ffda4:
+  - CARD_ID_ALIAS_TO_CANONICAL يعلن العلاقات الثلاث.
+  - cardIdentityKey() يستخدم OCGCore passcode كهوية فعلية، مع fallback للـID عندما لا يوجد passcode.
+  - copyLimit() يطبق أشد حد بين كل تمثيلات البطاقة ذات passcode واحد.
+  - validateDeck() يجمع نسخ Main وExtra حسب الهوية الفيزيائية.
+  - Deck Editor يخفي alias المكرر ويحسب badges/limits عبر الهوية الموحدة.
+  - passcode-only import يختار canonical ID.
+  - IDs القديمة تبقى مقروءة في saved decks؛ لا migration قسرية ولا تغيير أسماء محفوظة.
+- أضيفت اختبارات Unit للتحقق من alias map، بقاء IDs المحفوظة، حد 3 عبر alias/canonical، وأشد copy limit؛ واختبار import canonicalization؛ واختبار Integration يقارن live CDB code لكل زوج.
+- CI #525 Run ID 45967269379 فشل 1 من 853 Unit: اختبار starter round-trip توقع alias ID القديم حرفياً بعد passcode import. الاختبارات الثلاثة الجديدة للهوية/القانونية نجحت. لم يكن الفشل في Core أو deck validator.
+- commit b50d5230110f5f826219edb7ec07faaf8fddb785 صحح round-trip assertion ليقارن canonical physical identity، مع إبقاء اختبار منفصل أن saved alias IDs تظل valid.
+- CI #526 Run ID 45967523042: success كامل على HEAD b50d523؛ Unit 853/853، OCGCore/duel integration 119/119، Self-check، seeded prompt-response fuzz، CPU benchmark، Production build، Chromium browser regression، Manifest، Message Matrix وArtifact upload كلها نجحت.
+- اختبارات alias المحددة التي ظهرت ناجحة في #526: passcode-only imports normalize aliases؛ saved IDs share identity؛ deck validation combines aliases؛ strictest per-card limit؛ declared aliases map to same live OCGCore passcode.
+- Artifact #526: 15182918998، 855,184 bytes.
+
+### 35.4 مراجعة الفروق بين فرع R6 والفرع الحالي
+- R6 يحتوي scripts/browserSmoke.mjs (556 سطراً) واختبار Chromium touch 390×844 يمر عبر RPS، أول prompt حي من OCGCore، Deck Editor create/add/remove/long-press/pointercancel/filter/pagination، Flute + Lord of D. + Blue-Eyes، وRaigeki → Graveyard → Monster Reborn.
+- هذا الاختبار يعتمد Debug-only DOM diagnostics في نسخة R6 من DuelScene.ts (duelPromptSequence، duelSelectionMap، duelZoneMap، duelPositionMap، duelAuditBoard وغيرها). هذه diagnostics والسكريبت غير موجودة في فرع التدقيق الحالي؛ لا تعتبر نتائج R6 دليلاً على أن current HEAD نفذها.
+- الحالي يشغل scripts/test-browser-e2e.mjs على Chromium 1440×900 reduced motion. الاختبار يستخدم window.__game، يوقف duel، ويزرع Projection markers لتجربة visibility/Deck-top. التقرير نفسه يصرح أنه لا يثبت كل انتقال live Core. لذلك current browser gate لا يثبت Flute/Reborn عبر touch أو Android.
+- R6 docs/EFFECTS.md أصلح وثيقة قديمة؛ الوثيقة الحالية في الفرع كانت تقول «do not embed OCGCore/Lua» بينما README نفسه يذكر أن OCGCore/WASM هو المحرك الحي، كما أن README كان يحمل Vite 5 badge رغم Vite 8، ويقول في قسم Card data إن Lua scripts لا تُنفذ. جرى تحديث README وdocs/EFFECTS.md في commit التوثيق الحالي لتوحيد الحقيقة.
+- R6 RC-009 الخاص بـCHAIN_DISABLED كان أقدم من معالجة الفرع الحالي: current src/ocgcore/duel.ts يحتفظ بعلامتي disabledChainLinks وnegatedChainLinks حتى CHAIN_SOLVED ويصدر resolve واحداً، مع اختبار current يفرق activation negation عن effect disable. لا تنقل R6 implementation القديمة فوق هذا المسار.
+- R6 RC-003 (Smart/Auto قد يمرر optional chain windows) لا يزال موضوع مقارنة deterministic بين Smart وAlways، وليس إثبات Bug عام.
+- R6 RC-004 (online disconnect) لا يزال غير مشخص؛ اختبارات lockstep المحلية لا تثبت ICE/TURN بين أجهزة عامة.
+
+### 35.5 حالة الدليل الحالية والديون المفتوحة
+- Current CI #526 يثبت 853 Unit و119 Integration فقط في حدود السيناريوهات المشمولة؛ لا يثبت كل بطاقات OCGCore أو كل rulings.
+- Manifest #526: 3,208 unique IDs؛ 3,155 runtime catalog؛ 37 token records؛ 1,110 YGO catalog؛ CDB 3,343 rows؛ Lua 2,683 scripts؛ exact passcode 3,183؛ name-only CDB/Lua candidates 16 غير مؤكدة؛ missing/unavailable 9؛ direct scripts 2,537؛ normal monsters 610 وtokens 36 بلا script منفصل مطلوب؛ exact script-required gaps 0؛ local image matches 3 من 775 source references؛ runtime art references 0؛ Arabic records 3,190 و11 passcode missing و7 without passcode. وجود script/row لا يثبت effect correctness.
+- Message Matrix الحالية 94 message types و17 review_required (تصنيف static review، وليس 17 Bug).
+- Type debt: src/engine/duel.ts وsrc/engine/ai.ts ما زالا يستخدمان any في legacy dynamic effect state/ask return. tests/integration/ocgcore-runtime-gaps.test.ts ما زال به 20 as any؛ لا إزالة آلية.
+- TypeScript strict=true، لكن tsconfig.build يشمل src فقط؛ نجاح build لا يعني typecheck مستقل لكل test files.
+- current CI browser test لا يغطي touch mobile effect flows. يجب port/adapt R6 smoke مع diagnostics محصورة في Debug mode، ثم CI كامل.
+- التوثيق الأعلى كان متأخراً إلى CI #484/#485؛ تمت مزامنته مع CI #526 في تحديث التوثيق الحالي، وتبقى أي نتائج أقدم سجلات تاريخية.
+
+### 35.6 خطة الاستمرار
+1. Port/adapt R6 browser smoke and Debug-only diagnostics إلى current branch دون تغيير OCGCore semantics، وإضافة خطوة CI مستقلة.
+2. إعادة فحص كل 20 as any في runtime-gaps test، ثم legacy any في engine/AI بأدوات types واضحة.
+3. مراجعة جميع 94 OCGCore message families، مع فصل handled/ignored/unobserved/terminal.
+4. إعادة تشغيل deterministic chain-mode Smart/Always، replay/lockstep/spectator/hidden-info.
+5. فحص Worker/D1/auth/TURN/Nostr من المصدر ثم بيئة Preview معزولة وبإذن، لا Production.
+6. اختبار Android حقيقي وقياسات heap/FPS/lifecycle عند توفر جهاز.
+7. لا merge PR #2 ولا تعديل main دون إذن صريح.
+
+**الحكم بعد الجولة:** HEAD b50d523 اجتاز CI #526 بالكامل، وأُصلح خلل حقيقي في deck identity/copy-limit. هذا لا يساوي اكتمال تدقيق تاريخ المشروع قبل root snapshot، ولا إثبات mobile/network/cloud integrations. استمر وفق الخطة أعلاه.

@@ -1,9 +1,20 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-آخر تحديث: 2026-11-26 — أحدث تحقق مكتمل [CI #484 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080) على Commit c7df7570fc3b23396cee2d5b994c4fbd054bbce9. Unit 841/841، Integration 118/118، Fuzz 100/100، CPU benchmark 100/100، Browser E2E 12/12، Build وManifest وMessage Matrix نجحت. PR #2 Draft ومفتوح وغير مدمج؛ التفاصيل والقيود الحالية في `AUDIT/PROJECT_INVENTORY.md`.
+## الحالة الحالية المثبتة — 2026-11-27 / CI #526
+
+- **Code HEAD المختبر:** b50d5230110f5f826219edb7ec07faaf8fddb785.
+- **[CI #526 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45967523042):** Unit 853/853، OCGCore/duel integration 119/119، Self-check، seeded prompt/response fuzz، CPU benchmark، Production build، Chromium Deck-top browser regression، Card Manifest، OCGCore Message/Prompt Matrix وArtifact upload كلها نجحت.
+- إصلاح جديد مثبت: توحيد ثلاث مجموعات معرفات بطاقات قديمة/حديثة حسب OCGCore passcode، مع الحفاظ على IDs القديمة في saved decks، إخفاء duplicate alias من Deck Editor، canonical IDs عند الاستيراد، واحتساب copy limits حسب الهوية الفيزيائية. الاختبارات تغطي alias mapping، deck validation، strictest limit، passcode import، وlive CDB mapping.
+- CI #525 فشل في اختبار round-trip واحد فقط (852/853) لأن الاختبار توقع ID قديم حرفياً بعد استيراد passcode؛ لم يكن فشل محرك أو قانونية. صُحح الاختبار للمقارنة بهوية البطاقة canonical مع إبقاء اختبار حفظ IDs القديمة، ثم نجح #526 بالكامل.
+- PR #2 ما زال Open/Draft/Not merged. HEAD يبعد 565 commit عن merge-base ce20a1e، وmain أحدث منه باثنين؛ GitHub يعرض PR mergeable/clean. لا دمج ولا تعديل لـmain.
+- **حدود مهمة:** شجرة Git المتاحة تبدأ من root commit ce20a1e بتاريخ 2026-11-22 بلا parents؛ لا يوجد Git history أقدم في هذا المستودع يمكنه إثبات مراحل المشروع قبل هذا الاستيراد. ملفات المراحل 0–18 أرشيفية، و19–48 فيها فجوات تقارير؛ لذلك لا أدعي أن كل «0–449» أعيدت مراجعته commit-by-commit.
+- **ما لم يثبت:** Android فعلي؛ R6 mobile browser smoke على فرعنا الحالي؛ WebRTC/ICE/TURN بين جهازين على الإنترنت؛ Nostr signed publish/receive؛ Discord OAuth حقيقي؛ Cloudflare Preview/Production/D1 بعيد؛ كل بطاقة/ruling؛ replay/lockstep بين عميلين عامين. راجع الجرد المركزي للقائمة التفصيلية.
 
 
-## الحالة الراهنة بعد CI #484
+سجل تاريخي بتاريخ 2026-11-26: الملخص التالي كان آخر حالة عند CI #484؛ لا يُستخدم بديلاً عن الحالة الحالية المثبتة أعلاه. التفاصيل التاريخية محفوظة في `AUDIT/PROJECT_INVENTORY.md`.
+
+
+## سجل تاريخي — الحالة بعد CI #484
 
 - أحدث بوابة مكتملة على HEAD الحالي: [CI #484]( https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080 ) — نجاح كامل.
 - Fuzz وCPU benchmark وProduction build وBrowser E2E وManifest وMessage Matrix نجحت؛ لا تزال 9 Chain sessions تنتهي عند terminal WIN دون CHAIN_END، كما هو موثق بالقسم 49 من الجرد المركزي.

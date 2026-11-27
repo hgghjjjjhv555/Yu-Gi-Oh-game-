@@ -1,11 +1,22 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
-**آخر تحديث:** 2026-11-26 — [CI #485 ناجح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45880161692) على HEAD `cb911060b23624ac8e551cf52a06ac55a3bc31a1`؛ جميع خطوات Workflow اكتملت بنجاح. آخر تشغيل ذي أرقام تفصيلية هو [CI #484](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080) على commit الأب `c7df7570fc3b23396cee2d5b994c4fbd054bbce9`: Unit 841/841، Integration 118/118، Fuzz 100/100، CPU 100/100، Browser 12/12، Build وManifest وMatrix نجحت. PR #2 Draft ومفتوح وغير مدمج. المرجع الحالي للتفاصيل: `AUDIT/PROJECT_INVENTORY.md`.
+## الحالة الحالية المثبتة — 2026-11-27 / CI #526
 
-**أحدث تحقق كامل:** CI #485 — جميع خطوات Workflow نجحت على HEAD الحالي؛ CI #484 هو آخر تشغيل موثق بأرقام تفصيلية. 9 Chain sessions لم ترسل CHAIN_END قبل terminal WIN؛ لا توجد other-termination cases، ويستمر فحص seed 2026112300081 دون تصنيفها كخلل مثبت.
+- **Code HEAD المختبر:** b50d5230110f5f826219edb7ec07faaf8fddb785.
+- **[CI #526 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45967523042):** Unit 853/853، OCGCore/duel integration 119/119، Self-check، seeded prompt/response fuzz، CPU benchmark، Production build، Chromium Deck-top browser regression، Card Manifest، OCGCore Message/Prompt Matrix وArtifact upload كلها نجحت.
+- إصلاح جديد مثبت: توحيد ثلاث مجموعات معرفات بطاقات قديمة/حديثة حسب OCGCore passcode، مع الحفاظ على IDs القديمة في saved decks، إخفاء duplicate alias من Deck Editor، canonical IDs عند الاستيراد، واحتساب copy limits حسب الهوية الفيزيائية. الاختبارات تغطي alias mapping، deck validation، strictest limit، passcode import، وlive CDB mapping.
+- CI #525 فشل في اختبار round-trip واحد فقط (852/853) لأن الاختبار توقع ID قديم حرفياً بعد استيراد passcode؛ لم يكن فشل محرك أو قانونية. صُحح الاختبار للمقارنة بهوية البطاقة canonical مع إبقاء اختبار حفظ IDs القديمة، ثم نجح #526 بالكامل.
+- PR #2 ما زال Open/Draft/Not merged. HEAD يبعد 565 commit عن merge-base ce20a1e، وmain أحدث منه باثنين؛ GitHub يعرض PR mergeable/clean. لا دمج ولا تعديل لـmain.
+- **حدود مهمة:** شجرة Git المتاحة تبدأ من root commit ce20a1e بتاريخ 2026-11-22 بلا parents؛ لا يوجد Git history أقدم في هذا المستودع يمكنه إثبات مراحل المشروع قبل هذا الاستيراد. ملفات المراحل 0–18 أرشيفية، و19–48 فيها فجوات تقارير؛ لذلك لا أدعي أن كل «0–449» أعيدت مراجعته commit-by-commit.
+- **ما لم يثبت:** Android فعلي؛ R6 mobile browser smoke على فرعنا الحالي؛ WebRTC/ICE/TURN بين جهازين على الإنترنت؛ Nostr signed publish/receive؛ Discord OAuth حقيقي؛ Cloudflare Preview/Production/D1 بعيد؛ كل بطاقة/ruling؛ replay/lockstep بين عميلين عامين. راجع الجرد المركزي للقائمة التفصيلية.
+
+
+**سجل تاريخي بتاريخ 2026-11-26:** الملخص التالي يعكس CI #485/#484 فقط؛ الحالة المثبتة الأحدث في القسم السابق والجرد المركزي.
+
+**تحقق تاريخي:** CI #485 كان أحدث تحقق عند تحرير هذا السجل في 2026-11-26. لا يُستخدم لتحديد HEAD الحالي.
 
 **قاعدة القرار:** وجود الكود لا يثبت نجاح الوظيفة. لا يُغلق أي بند إلا بدليل من طبقة التشغيل الحقيقية وبـCI كامل؛ ولا يُستنتج Bug من سيناريو لم يُثبت بعد. نتائج فرع التدقيق لا تُنسب إلى `main`.
-## الحالة الراهنة بعد CI #485
+## سجل تاريخي — الحالة بعد CI #485
 
 - [CI #485](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45880161692) اكتمل بنجاح على HEAD `cb911060b23624ac8e551cf52a06ac55a3bc31a1`؛ جميع الخطوات نجحت. آخر أرقام تفصيلية منشورة من [CI #484](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45879396080) على commit الأب: Unit 841/841؛ Integration 118/118؛ Fuzz 100/100؛ CPU 100/100؛ Build وBrowser E2E 12/12 وManifest وMatrix.
 - PR #2 لا يزال Open/Draft/Not merged. لا تنسب هذه النتائج إلى main.
