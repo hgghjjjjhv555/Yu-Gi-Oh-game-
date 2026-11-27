@@ -165,3 +165,32 @@ This closes the **static producer-search** question for these five identifiers a
 - Existing real-WASM integration scenarios continue to exercise the actual `startDuel` / `duelProcess` / prompt lifecycle. The app's `WAITING` handling remains tied to `OcgProcessResult.WAITING`, not an `OcgMessageType.WAITING` event.
 - The five rows may be removed from the manual open-investigation list, but the generated matrix can still flag them because it intentionally measures explicit runtime references, not pinned-Core producer reachability. Do not weaken the matrix's static scanner to hide that distinction.
 
+
+## DuelScene UI adapter review — 2026-11-27
+
+Reviewed the current branch's `src/scenes/DuelScene.ts` event dispatcher (`onDuelEvent`) against `src/ocgcore/duel.ts` and the `UIEvent` union in `src/engine/duel.ts`.
+
+### Confirmed adapter behavior
+
+- `chainTargets` is not an unhandled UI event: `DuelScene` calls `refreshHighlights()`, and that highlight path reads the OCGCore duel's transient `chainTargets` UIDs and applies the chain-target glow to currently projected sprites.
+- `activate` refreshes highlights and runs the activation animation; `resolve` displays chain resolution/negation/disabled banners where applicable.
+- `log` is handled by refreshing an already-open Duel Log (close/reopen); the log text itself is retained in `duel.logLines`. This is not a missing log path.
+- `DAMAGE_STEP_START` has no dedicated `UIEvent` or animation. The Core message batch is processed in order, then `run()` calls `sync()` and `refresh()` before requesting the next player decision. Current UI therefore relies on the authoritative post-batch field snapshot rather than a separate damage-step event.
+
+### Confirmed presentation omissions
+
+The following messages are covered by real pinned-WASM runtime tests for payload decoding/emission, but have no corresponding typed app event or `DuelScene` presentation handler:
+
+- `PLAYER_HINT`: no player-description hint state/display.
+- `SHOW_HINT`: no script-provided hint popup.
+- `AI_NAME`: no dynamic CPU-name update.
+- `CARD_SELECTED` and `RANDOM_SELECTED`: no transient card-selection highlight driven by these Core notifications.
+- `CHAINED`: no separate chain-history commit/timing event; active chain activation is already represented by `CHAINING` and its `activate` event.
+
+These are verified UI/presentation omissions, not demonstrated duel-rule or Core-state defects. The current UI already has a persistent Duel Log, chain activation/resolution presentation, and transient chain-target highlighting. No production adapter change is justified without a product decision about which extra hints/highlights/history are required. If implemented later, card-location resolution must preserve hidden-card privacy and avoid exposing codes or identities for facedown opponent cards.
+
+### Verification boundary
+
+- Real-WASM tests in `tests/integration/ocgcore-runtime-gaps.test.ts` cover `CARD_SELECTED` (including attack-processor ordering), `RANDOM_SELECTED`, `PLAYER_HINT`, `AI_NAME`, `SHOW_HINT`, `CHAINED`, and `DAMAGE_STEP_START` payload/order scenarios.
+- CI #603 completed successfully with all 16 workflow stages. It validates the current branch head and existing tests; it does not turn the listed presentation omissions into implemented UI features.
+- No production code, Core message order, card data, Lua assets, or duel rules were changed during this UI review.
