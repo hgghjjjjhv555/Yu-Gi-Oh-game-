@@ -1,4 +1,5 @@
 import test from 'node:test';
+import type { joinRoom, Room } from 'trystero';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -13,6 +14,23 @@ import type { Prompt, UIEvent } from '../../src/engine/duel';
 
 const seed: [string, string, string, string] = ['101', '202', '303', '404'];
 const prompt = { type: M.SELECT_YESNO, player: 0, description: 1n } as const;
+function testWatchRoom(send: (raw: string, targets: string[]) => Promise<void>) {
+  let receiveMessage: ((raw: string, context: { peerId: string }) => void) | undefined;
+  const room = {
+    makeAction: (_name: string) => ({
+      send: async (raw: string, options: { target: string | string[] }) =>
+        send(raw, Array.isArray(options.target) ? options.target : [options.target]),
+      onMessage: (handler: (raw: string, context: { peerId: string }) => void) => { receiveMessage = handler; },
+    }),
+    onPeerLeave: (_handler: (context: { peerId: string }) => void) => {},
+    leave: async () => {},
+  };
+  return {
+    factory: (() => room as unknown as Room) as typeof joinRoom,
+    config: {} as Parameters<typeof joinRoom>[0],
+    receive: (raw: string, peer: string) => receiveMessage?.(raw, { peerId: peer }),
+  };
+}
 function testWatchIdentity() {
   const secret = generateSecretKey();
   const pubkey = getPublicKey(secret);
@@ -242,24 +260,17 @@ test('watch-host refuses late catch-up when retained history exceeds the aggrega
   const { WatchHost } = await import('../../src/multiplayer/spectate');
   const identity = testWatchIdentity();
   const messages: Record<string, unknown>[] = [];
-  let onMessage: ((raw: unknown, peer: string) => void) | undefined;
-  const factory = (() => ({
-    makeAction: () => ({
-      send: async (raw: string) => {
-        const envelope = decode(raw) as Record<string, unknown>;
-        const event = envelope.event as ReturnType<typeof identity.sign>;
-        messages.push((decode(event.content) as { message: Record<string, unknown> }).message);
-      },
-      onMessage: (fn: typeof onMessage) => { onMessage = fn; },
-    }),
-    onPeerLeave: () => {}, leave: async () => {},
-  })) as any;
+  const room = testWatchRoom(async raw => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    messages.push((decode(event.content) as { message: Record<string, unknown> }).message);
+  });
   const network = new Lockstep(seed, async () => {});
-  const host = new WatchHost('ABCDEFGH2345', factory, {} as any, identity.sign);
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
   host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
   const counters = Array(1500).fill(1);
   for (let seq = 0; seq < 1500; seq++) network.onDecision?.({ seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } });
-  onMessage?.(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'late-byte-viewer');
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'late-byte-viewer');
   await new Promise(resolve => setTimeout(resolve, 20));
   assert.equal(host.spectators, 0);
   assert.equal(messages.at(-1)?.reason, 'sync-overflow');
@@ -270,24 +281,17 @@ test('watch-host removes a syncing viewer when serialized live backlog exceeds t
   const { WatchHost } = await import('../../src/multiplayer/spectate');
   const identity = testWatchIdentity();
   const sent: Record<string, unknown>[] = [];
-  let onMessage: ((raw: unknown, peer: string) => void) | undefined;
-  const factory = (() => ({
-    makeAction: () => ({
-      send: async (raw: string) => {
-        const envelope = decode(raw) as Record<string, unknown>;
-        const event = envelope.event as ReturnType<typeof identity.sign>;
-        const message = (decode(event.content) as { message: Record<string, unknown> }).message;
-        sent.push(message);
-        if (message.type === 'setup') await new Promise(resolve => setTimeout(resolve, 50));
-      },
-      onMessage: (fn: typeof onMessage) => { onMessage = fn; },
-    }),
-    onPeerLeave: () => {}, leave: async () => {},
-  })) as any;
+  const room = testWatchRoom(async (raw, targets) => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    sent.push(message);
+    if (targets.includes('slow-byte-viewer') && message.type === 'setup') await new Promise(resolve => setTimeout(resolve, 50));
+  });
   const network = new Lockstep(seed, async () => {});
-  const host = new WatchHost('ABCDEFGH2345', factory, {} as any, identity.sign);
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
   host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
-  onMessage?.(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'slow-byte-viewer');
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'slow-byte-viewer');
   const counters = Array(1500).fill(1);
   for (let seq = 0; seq < 800; seq++) network.onDecision?.({ seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } });
   await new Promise(resolve => setTimeout(resolve, 100));
@@ -295,6 +299,39 @@ test('watch-host removes a syncing viewer when serialized live backlog exceeds t
   assert.ok(sent.some(message => message.type === 'refused' && message.reason === 'sync-overflow'));
   host.close();
 });
+
+test('watch-host isolates a slow spectator overflow from an already synchronized spectator', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const sent = new Map<string, Record<string, unknown>[]>();
+  const room = testWatchRoom(async (raw, targets) => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    for (const peer of targets) {
+      const peerMessages = sent.get(peer) ?? [];
+      peerMessages.push(message);
+      sent.set(peer, peerMessages);
+      if (peer === 'slow-byte-viewer' && message.type === 'setup') await new Promise(resolve => setTimeout(resolve, 50));
+    }
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'slow-byte-viewer');
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '10112233445566778899aabbccddeeff' }), 'healthy-viewer');
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.ok(sent.get('healthy-viewer')?.some(message => message.type === 'setup'), 'the healthy viewer completes its initial setup');
+  const counters = Array(1500).fill(1);
+  for (let seq = 0; seq < 800; seq++) network.onDecision?.({ seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(host.spectators, 1, 'only the slow viewer is removed after its own backlog overflows');
+  assert.ok(sent.get('slow-byte-viewer')?.some(message => message.type === 'refused' && message.reason === 'sync-overflow'));
+  assert.equal(sent.get('healthy-viewer')?.filter(message => message.type === 'decision').length, 800,
+    'the healthy spectator receives every live decision despite the other viewer overflowing');
+  host.close();
+});
+
 test('spectator buffers the full host history cap and aborts beyond the shared bound', async () => {
   const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
   const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
