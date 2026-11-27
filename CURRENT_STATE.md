@@ -1,17 +1,19 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-## الحالة الحالية المثبتة — 2026-11-27 / CI #528
+## الحالة الحالية المثبتة — 2026-11-27 / CI #530
 
-- **Code HEAD المختبر:** 61570793078aa04785d513a2975ea2f4fad85c72.
-- **[CI #528 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45970999295):** Unit 854/854، OCGCore/duel integration 119/119، Self-check، seeded prompt/response fuzz، CPU benchmark، Production build، Chromium Deck-top browser regression، Card Manifest، OCGCore Message/Prompt Matrix وArtifact upload كلها نجحت.
+- **Code HEAD المختبر:** 2e26e19bb981747221863bbea25df39ec4849c92.
+- **[CI #530 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45972433977):** Unit 854/854، OCGCore/duel integration 119/119، Self-check، seeded prompt/response fuzz، CPU benchmark، Production build، Chromium Deck-top browser regression، Card Manifest، OCGCore Message/Prompt Matrix وArtifact upload كلها نجحت.
 - إصلاح جديد مثبت: توحيد ثلاث مجموعات معرفات بطاقات قديمة/حديثة حسب OCGCore passcode، مع الحفاظ على IDs القديمة في saved decks، إخفاء duplicate alias من Deck Editor، canonical IDs عند الاستيراد، واحتساب copy limits حسب الهوية الفيزيائية. الاختبارات تغطي alias mapping، deck validation، strictest limit، passcode import، وlive CDB mapping.
 - CI #525 فشل في اختبار round-trip واحد فقط (852/853) لأن الاختبار توقع ID قديم حرفياً بعد استيراد passcode؛ لم يكن فشل محرك أو قانونية. صُحح الاختبار للمقارنة بهوية البطاقة canonical مع إبقاء اختبار حفظ IDs القديمة، ثم نجح #526 بالكامل.
-- PR #2 ما زال Open/Draft/Not merged؛ GitHub يعرض 567 commits و81 changed files و+21,083/-406 على PR الحالي. قاعدة PR هي main عند dea523b07dc69c222358606f8c5887d98094d956. لا دمج ولا تعديل لـmain.
+- PR #2 ما زال Open/Draft/Not merged، وHEAD الحالي ضمن فرع التدقيق فقط. قاعدة PR هي main؛ لا دمج ولا تعديل لـmain.
 - **حدود مهمة:** شجرة Git المتاحة تبدأ من root commit ce20a1e بتاريخ 2026-11-22 بلا parents؛ لا يوجد Git history أقدم في هذا المستودع يمكنه إثبات مراحل المشروع قبل هذا الاستيراد. ملفات المراحل 0–18 أرشيفية، و19–48 فيها فجوات تقارير؛ لذلك لا أدعي أن كل «0–449» أعيدت مراجعته commit-by-commit.
 - **ما لم يثبت:** Android فعلي؛ R6 mobile browser smoke على فرعنا الحالي؛ WebRTC/ICE/TURN بين جهازين على الإنترنت؛ Nostr signed publish/receive؛ Discord OAuth حقيقي؛ Cloudflare Preview/Production/D1 بعيد؛ كل بطاقة/ruling؛ replay/lockstep بين عميلين عامين. راجع الجرد المركزي للقائمة التفصيلية.
 
 - أزال commit 61570793078aa04785d513a2975ea2f4fad85c72 10 من أصل 20 as any من OCGCore runtime integration tests. أضيف projectionSetEngineFirst() وprojectionAttachSession() مع runtime guards واختبار سلبي؛ واستخدمت helpers typed الحالية لـupdate/sync. بقيت 10 casts. لا تغييرات production.
 - npm أصدر warning غير مانع لـesbuild@0.28.2 install script غير المدرج في allowScripts؛ CI والـbuild نجحا.
+- أزال commit 2e26e19bb981747221863bbea25df39ec4849c92 استعمالين من as any باستعمال projectionWrapUpdate typed لمراقبي update. بقيت 8 من أصل 20 casts في ملف Integration؛ لا تغييرات production. CI #530 اجتاز 854/854 Unit و119/119 Integration وكل بوابات workflow.
+- npm warning الخاص بـesbuild@0.28.2 install script ما زال غير مانع؛ CI وProduction build نجحا.
 
 سجل تاريخي بتاريخ 2026-11-26: الملخص التالي كان آخر حالة عند CI #484؛ لا يُستخدم بديلاً عن الحالة الحالية المثبتة أعلاه. التفاصيل التاريخية محفوظة في `AUDIT/PROJECT_INVENTORY.md`.
 
