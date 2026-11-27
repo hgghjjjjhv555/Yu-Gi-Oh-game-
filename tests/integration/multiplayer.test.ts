@@ -791,3 +791,17 @@ test('spectator replay orders out-of-order packets, ignores exact duplicates and
   assert.match(failure.message, /conflicting decisions/i,
     'the same sequence with different signed decision content fails closed');
 });
+
+
+test('spectator waits for a missing sequence and resumes without skipping the gap', async () => {
+  const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
+  const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
+  const replay = new SpectatorNetwork(seed);
+  const first = replay.exchange(prompt);
+  replay.receive(packet(1));
+  assert.equal(replay.backlog, 2, 'the later packet is buffered while sequence zero is still missing');
+  replay.receive(packet(0));
+  assert.equal(await first, undefined, 'arrival of the missing sequence resolves the waiting exchange');
+  assert.equal(await replay.exchange(prompt), undefined, 'the buffered later decision follows without being skipped');
+  assert.equal(replay.backlog, 0);
+});
