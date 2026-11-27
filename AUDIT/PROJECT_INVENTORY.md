@@ -1661,3 +1661,15 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - Appended a source-level follow-up to `AUDIT/WEBRTC_NOSTR_DISCORD_CLOUDFLARE_READINESS_2026-11-27.md` covering `room.onError`, peer-leave termination, send/receive failure handling, 20-second start/ack timeout, 30-second waiting notice, and lobby retry visibility.
 - Confirmed a minor UX limitation: after hello, a start/ack timeout leaves `opponent` populated, so the lobby offers Leave/Cancel rather than its special Try again action; manual room recreation remains possible. The waiting timer can also supersede an earlier no-opponent diagnostic. Neither observation demonstrates a duel-state corruption or engine defect.
 - No production code or tests changed; no WebRTC, public relay, TURN, OAuth, or remote Cloudflare resource was contacted. Real two-network verification remains open.
+
+
+## CI #578 artifact review and terminal-chain fuzz gate — 2026-11-27
+
+- Added `AUDIT/CI_ARTIFACT_REVIEW_2026-11-27.md` with evidence extracted from artifact `15203865693` for run #578 / commit `b04b773e27aacf27769a40634251cb683949c21d`.
+- Seeded OCGCore fuzz: 100/100 duels complete; 70,486 prompts/responses; 0 rejected responses; 70,586 snapshots; 2,856,506 projected cards checked; 0 field-state mismatches; 7,111 unambiguous MOVE UID checks and 0 mismatches; 653 unique observed passcodes.
+- Nine chain sessions ended without `CHAIN_END` only because a terminal `WIN` preempted it; zero sessions were left open after another termination. Source review confirms the adapter consumes the full message batch before terminal handling, preserves chain history at WIN, and closes the WASM session in `finally`.
+- Strengthened `tests/ocgFuzz.ts`: the seeded fuzz gate now fails if a chain session remains open after any nonterminal termination. Terminal WIN preemption remains separately permitted. This change is after CI #578 and awaits its own CI run.
+- Matrix remains 94 types with 17 review items; these are unclassified source-reference cases, not 17 confirmed defects. The exact list and evidence boundaries are in the new report.
+- Card manifest remains 3,208 records: 3,155 runtime cards, 37 tokens, 16 source-only; 3,183 exact CDB matches; 16 name-only CDB candidates; 9 CDB-missing records; 11 passcode-specific Arabic gaps; 775 legacy image references but 0 runtime art refs and only 3 local image matches. No guessed card rows, scripts, translations, or images were added.
+- CPU benchmark: 100 mirrored duels; hard policy 81 wins vs normal 19; both share the same depth-1 heuristic and normal adds ±120 noise. This is a comparative sample, not a strategic-strength proof.
+- Phaser browser regression: 12/12 Chromium scenarios passed with zero page errors; projected Deck-top markers are seeded for rendering checks, so this is not a substitute for all live Core traces.
