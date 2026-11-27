@@ -1313,3 +1313,21 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - أُغلقت فئة الوصولات الخاصة بـProjection session والـcollections والـevent hooks والـchain/ask في هذين الملفين.
 - انتقل التدقيق إلى بقية ملفات الاختبارات والـhelpers، مع جرد casts غير الآمنة والـtype escapes وتصنيفها حسب مواضعها الفعلية قبل أي تعديل.
 - لا تُجرِ استبدالاً عاماً للـcasts؛ كل دفعة تحتاج contract مستمداً من المصدر واختبارات سلبية مناسبة، ثم CI كامل.
+
+## 33. CI #516 — observer typed boundary (verified 2026-11-27)
+
+- Run ID: `45904822631`.
+- Result: `completed / success`.
+- Tested HEAD: `c57b0605cc7edc62bc81b7ec91d08d6dfbe44b94`.
+- All 16 primary workflow steps passed: Node 24 setup, checkout, locked dependencies, pinned Project Ignis OCGCore data, unit tests, project self-check, OCGCore/duel integration, seeded prompt/response fuzz, CPU benchmark, production build, Playwright/Chromium setup, Phaser Deck-top browser regression, card/script/image/Arabic manifest, OCGCore message/prompt matrix, and artifact upload.
+- This verifies the observer-wrapper typed change in `tests/integration/ocgcore-runtime-gaps.test.ts` for the workflow gates on this exact commit. It does not establish Android-device coverage, WebRTC/TURN, Nostr event end-to-end, Discord OAuth, Cloudflare Preview/Production, or external deployment.
+
+### Follow-up source audit: attachProjectionAudit (inspected, not yet changed)
+
+- `OcgDuel.update(message)` is a private async method with the source contract `(message: OcgMessage) => Promise<void>`.
+- `OcgDuel.sync()` is a private synchronous method; it reads the active session's authoritative field and card-location snapshots.
+- `OcgDuel.lookup(location)` is a private projection lookup. The test audit currently uses it for UID continuity and Equip/Target relationship checks.
+- `openDuel()` returns a session whose `cards(controller, location)` and `field()` readers are the authoritative query boundary; types should be derived from `ReturnType<typeof openDuel>`, not recreated as guessed row shapes.
+- The current `attachProjectionAudit(duel: object)` still contains broad `any` access for the duel, intercepted messages, and target-location mapping. This is a remaining test-only typing debt, not evidence of a production runtime defect.
+- Required ordering invariant for a safe typed replacement: inspect each typed OCG message before delegating to the original `update`; then delegate to original `sync` before checking post-sync UID/equip/target state. Preserve the existing invalidation behavior for `REMOVE_CARDS` and shuffle/swap messages. Do not change production OCGCore message order.
+- No code change to `attachProjectionAudit` is claimed in this entry. The next implementation batch must add narrow typed wrappers/readers and malformed-input guards, then pass the full CI workflow before being accepted.
