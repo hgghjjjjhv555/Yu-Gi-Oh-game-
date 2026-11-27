@@ -49,6 +49,32 @@ test('projection session fixture rejects malformed field and card-query snapshot
   assert.throws(() => session.cards(0, OcgLocation.MZONE), /must return an array/);
 });
 
+test('projection session audit reads and validates the native session card query', () => {
+  const duel = adapter();
+  const calls: { controller: number; location: number }[] = [];
+  Reflect.set(duel, 'session', {
+    rows: new Map(),
+    moveReason: () => 0,
+    cards: (controller: 0 | 1, location: OcgLocation) => {
+      calls.push({ controller, location });
+      return [];
+    },
+  });
+
+  const session = projectionSession(duel);
+  assert.deepEqual(session.cards(0, OcgLocation.MZONE), []);
+  assert.deepEqual(calls, [{ controller: 0, location: OcgLocation.MZONE }]);
+
+  const malformed = adapter();
+  Reflect.set(malformed, 'session', {
+    rows: new Map(),
+    moveReason: () => 0,
+    cards: () => 'not a card-row array',
+  });
+  assert.throws(() => projectionSession(malformed).cards(0, OcgLocation.MZONE),
+    /Projection card query must return an array/);
+});
+
 test('projection collection access rejects malformed UID indexes and card-code inputs', () => {
   const duel = adapter();
   const card = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 1920));
