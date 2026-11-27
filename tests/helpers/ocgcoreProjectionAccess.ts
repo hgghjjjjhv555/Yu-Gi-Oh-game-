@@ -69,7 +69,7 @@ export interface ProjectionSessionFixture {
 }
 
 function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
-  return typeof value === 'object' && value !== null;
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function assertFieldFixture(value: unknown): asserts value is ProjectionFieldFixture {
