@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OPPONENTS, STARTERS, countDeckKind, loadDecks, saveDecks, sortDeckIds, validateDeck } from '../../src/data/decks';
 import { CARD_MAP as ENGINE_CARD_MAP, getCard, getToken } from '../../src/data/cards';
-import { CARD_ID_ALIAS_TO_CANONICAL, CARD_MAP as OCG_CARD_MAP, cardIdentityKey, copyLimit, DECK_EDITOR_HIDDEN_CARD_IDS, getCard as getOcgCard } from '../../src/ocgcore/catalog';
+import { CARD_ID_ALIAS_TO_CANONICAL, CARD_MAP as OCG_CARD_MAP, NO_DUEL_DATA, cardIdentityKey, copyLimit, DECK_EDITOR_HIDDEN_CARD_IDS, getCard as getOcgCard } from '../../src/ocgcore/catalog';
 import { YGO_CATALOG } from '../../src/data/ygoCatalog';
 import { PREVIOUS_PREMADE } from '../../src/data/premadeDecks';
 
@@ -14,6 +14,20 @@ test('official non-game ticket cards stay outside the playable runtime catalog',
   assert.equal(OCG_CARD_MAP[id], undefined);
   assert.ok(validateDeck({ main: [id], extra: [] }, { enforceBanlist: false })
     .some(error => error.includes('Unknown card')));
+});
+
+test('runtime cards without pinned OCGCore data remain blocked from duel decks', () => {
+  const expectedIds = [
+    'ygo_105925', 'ygo_105929', 'ygo_106533', 'ygo_106534',
+    'ygo_106958', 'ygo_106959', 'ygo_107374', 'ygo_107375',
+  ];
+  assert.deepEqual([...NO_DUEL_DATA].sort(), expectedIds);
+  for (const id of expectedIds) {
+    assert.ok(OCG_CARD_MAP[id], `${id} must remain in the reference catalog`);
+    const errors = validateDeck({ main: [id], extra: [] }, { enforceBanlist: false });
+    assert.ok(errors.some(error => error.includes('cannot be used in duels')),
+      `${id} must be rejected because its pinned OCGCore card data is unavailable`);
+  }
 });
 
 test('premade decks are distinct, legal, and match their opponents', () => {
