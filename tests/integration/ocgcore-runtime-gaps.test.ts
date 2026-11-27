@@ -2347,7 +2347,7 @@ test('pinned phase triggers resolve mandatory Marie before optional Sinister Ser
       return Math.max(0, fallback);
     }
     if (prompt.t === 'yesno') {
-      const rawPrompt = trace.prompts[trace.prompts.length - 1] as any;
+      const rawPrompt = trace.prompts[trace.prompts.length - 1];
       if (rawPrompt?.type === OcgMessageType.SELECT_EFFECTYN && rawPrompt.code === serpentCode) sinisterChosen = true;
       return true;
     }
@@ -2380,22 +2380,24 @@ test('pinned phase triggers resolve mandatory Marie before optional Sinister Ser
     const serpentEffectPromptIndex = trace.prompts.findIndex(message => message.type === OcgMessageType.SELECT_EFFECTYN
       && message.code === serpentCode);
     const serpentEffectResponse = serpentEffectPromptIndex >= 0
-      ? trace.answers[serpentEffectPromptIndex]?.response as any : undefined;
+      ? trace.answers[serpentEffectPromptIndex]?.response : undefined;
 
     // The pinned Core handles Standby Phase effects through PhaseEvent, not PointEvent:
     // it selects and resolves one phase trigger, then re-checks the phase for the next one.
     // The mandatory and optional effects therefore resolve as consecutive one-link chains.
     const standbyPromptIndex = trace.prompts.findIndex(message => message.type === OcgMessageType.SELECT_CHAIN
-      && message.selects?.some((card: any) => card.code === marieCode)
-      && message.selects?.some((card: any) => card.code === serpentCode));
+      && message.selects.some(card => card.code === marieCode)
+      && message.selects.some(card => card.code === serpentCode));
     const standbyPrompt = standbyPromptIndex >= 0 ? trace.prompts[standbyPromptIndex] : undefined;
-    const standbyResponse = standbyPromptIndex >= 0 ? trace.answers[standbyPromptIndex]?.response as any : undefined;
+    const standbyResponse = standbyPromptIndex >= 0 ? trace.answers[standbyPromptIndex]?.response : undefined;
     const marieChain = trace.messages.slice(Math.max(0, triggerStart), marieChainEnd + 1);
     const serpentChain = trace.messages.slice(Math.max(0, serpentStart), serpentChainEnd + 1);
     const triggerDiagnostic = JSON.stringify({
       marieChainEnd, serpentStart, serpentChainEnd,
-      standbyCandidates: standbyPrompt?.selects?.map((card: any) => card.code) ?? [],
-      standbyResponse: standbyResponse ? { type: standbyResponse.type, index: standbyResponse.index ?? null } : null,
+      standbyCandidates: standbyPrompt?.type === OcgMessageType.SELECT_CHAIN
+        ? standbyPrompt.selects.map(card => card.code) : [],
+      standbyResponse: standbyResponse?.type === OcgResponseType.SELECT_CHAIN
+        ? { type: standbyResponse.type, index: standbyResponse.index } : null,
       triggerMessages: trace.messages.flatMap((message, index) => {
         if (![OcgMessageType.CHAINING, OcgMessageType.CHAIN_SOLVED, OcgMessageType.CHAIN_END].includes(message.type)) return [];
         return [{ index, type: OcgMessageType[message.type], code: message.code ?? null, chain_size: message.chain_size ?? null }];
@@ -2407,8 +2409,9 @@ test('pinned phase triggers resolve mandatory Marie before optional Sinister Ser
       'Graceful Charity must put both original-script Trigger cards into the Graveyard');
     assert.ok(triggerStart >= 0, 'the original mandatory Marie trigger must form a real chain link');
     assert.ok(marieChainEnd > triggerStart, 'the mandatory Marie chain must finish before the optional phase trigger');
-    assert.ok(standbyPrompt, 'the raw Core SELECT_CHAIN must offer both original-script phase triggers together');
-    assert.deepEqual(standbyPrompt.selects.map((card: any) => card.code), [marieCode, serpentCode],
+    assert.ok(standbyPrompt?.type === OcgMessageType.SELECT_CHAIN,
+      'the raw Core SELECT_CHAIN must offer both original-script phase triggers together');
+    assert.deepEqual(standbyPrompt.selects.map(card => card.code), [marieCode, serpentCode],
       'the pinned Core must order the mandatory Marie candidate before optional Sinister Serpent');
     assert.deepEqual(standbyResponse, { type: OcgResponseType.SELECT_CHAIN, index: 0 },
       'the adapter must select the mandatory candidate while the Core marks this phase prompt forced');
