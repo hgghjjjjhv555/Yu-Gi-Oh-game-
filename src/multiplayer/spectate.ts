@@ -233,7 +233,7 @@ export class SpectatorNetwork implements DuelNetwork {
   private accepted = new Map<number, string>();
   // A late viewer may receive a whole game before its WASM replay catches up; keep the bound finite but above the
   // largest expected live/catch-up burst (the host itself retains at most MAX_WATCH_HISTORY decisions).
-  private static readonly MAX_BUFFERED = 2048;
+  private static readonly MAX_BUFFERED = MAX_WATCH_HISTORY;
   private waiter?: { seq: number; resolve: (packet: DecisionPacket) => void; reject: (error: Error) => void };
   private failure?: Error;
   constructor(public seed: DuelNetwork['seed']) {}
