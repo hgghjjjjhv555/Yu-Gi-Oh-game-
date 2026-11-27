@@ -262,3 +262,18 @@ Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 4. استمر بإزالة annotations `: any` المتبقية في `tests/integration/ocgcore-runtime-gaps.test.ts` بمجموعات صغيرة حسب دلالة النوع، بعد فحص كل موضع؛ لا mass replace ولا cast بديل.
 5. راجع 17 رسالة `review_required` في Message Matrix باعتبارها تصنيف مراجعة ساكن، وحدد لكل واحدة Writer فعلي/عدم وجوده ومسار Adapter/اختبار runtime قبل إضافة أي handler.
 6. لا تعِد سيناريوهات التغطية المغلقة في CI #549 وما قبله. كل دفعة تليها CI كاملة، ولا دمج PR #2 أو تعديل main/Production.
+
+ 
+## تصحيح عقد لقطة الحقل ونتيجة CI #45994175932 — 2026-11-27
+
+- **CI #459941 ناجح بالكامل** على `25b19dc3656f9a0324eb784fc328ee34676d1a52`: [التشغيل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45994175932).
+- Unit **855/855**؛ Self-check ناجح؛ OCGCore/Duel Integration **119/119**؛ Fuzz **100/100** مبارزة مكتملة؛ CPU benchmark؛ Production Build؛ Chromium/Phaser browser **12/12**؛ Manifest وMessage Matrix ورفع Artifact جميعها ناجحة.
+- تصحيح مهم: `session.field()` يحتفظ بكامل نتيجة `duelQueryField` الأصلية، بما فيها LP وhand sizes وسائر الحقول. لا تختزل واجهة الجلسة الأصلية إلى deck_size؛ بعض مستهلكيها واختبارات OCGCore تعتمد حقولاً أخرى. العقد `OcgProjectionField` في المقابل هو واجهة Fixture ضيقة فقط للحقول التي يستهلكها `OcgDuel.sync()`. اختبار `fakeCore` أصبح يعيد لاعبين اثنين وdeck_size واقعيين. هذا يصحح الافتراض السابق بأن كل field snapshot يمكن اختزاله إلى deck_size.
+- Fuzz: **70,486** prompt/response؛ 0 unanswered و0 rejected؛ **70,586** field snapshot checks؛ **6,991** Core/Projection chain links؛ **7,111** UID move checks بلا mismatch؛ **2,856,506** projected-card checks بلا field-state mismatch. توجد **35** raw chain snapshot count differences، لكن **0** chain snapshot mismatches؛ فروق العدّ الخام تشخيصية لأن Adapter يحتفظ بالروابط المحلولة كسجل حتى CHAIN_END.
+- ملاحظة مراجعة: رصد Fuzz **9** chain sessions لا تصل إلى CHAIN_END، وكلها بعد terminal WIN، مقابل **0** بعد أي termination آخر. المبارزات المعنية اكتملت ورُصد WIN؛ هذا لا يثبت وحده خللاً، لكنه يبقى نقطة مراجعة لسلوك إغلاق chain history عند نهاية المبارزة ولا يجوز إخفاؤه ضمن نجاح Fuzz.
+- CPU sample: 100 مبارزة، 50 لكل ترتيب بداية؛ Hard 81 فوزاً / 19 خسارة / 0 تعادل؛ Normal 19 / 81 / 0. متوسط قرار 0.3352ms مقابل 0.2877ms، وp95 1.1323ms مقابل 1.1309ms. هذه عينة داخلية محدودة وليست حكماً عاماً على قوة CPU.
+- Browser E2E: **12/12** على Chromium وPlaywright 1.65.1، canvas 1440×900، `pageErrors=[]` و`overlayCleared=true`. الاختبار يشغّل Vite/Phaser الحقيقيين لكنه يزرع projected Deck-top markers؛ live Core writer/payload له تغطية Integration منفصلة.
+- Manifest: 3,208 unique IDs؛ 3,343 CDB rows؛ 2,683 Lua scripts؛ 16 name-only Lua candidates غير متحققة؛ 9 missing/unavailable؛ 775 source image references مقابل 3 local matches و0 runtime art refs؛ 11 passcodes بلا Arabic match. Message Matrix: 94 نوعاً، 17 review_required classifications وليست عيوباً مؤكدة.
+- Artifact #15195038058 (855,206 bytes، 8 files): [تحميل تقارير CI](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45994175932/artifacts/15195038058).
+- التغييرات محصورة في عقد types/fixtures واختبارات، دون تغيير قواعد اللعبة أو Lua أو سلوك OCGCore. PR #2 ما زال Open/Draft/Not merged؛ main وProduction لم يتغيرا.
+- التالي: مراجعة terminal chain-session accounting بعد WIN، ثم متابعة تدقيق query relationship mapping وحقول equip/target من مصدر Core دون افتراضات غير مدعومة.
