@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isCurrentCardImage, waitForCardImage, type CardImageElement } from '../../src/ui/cardImageLifecycle';
+import * as lifecycle from '../../src/ui/cardImageLifecycle';
+
 
 class FakeImage implements CardImageElement {
   crossOrigin: string | null = null;
@@ -65,4 +67,16 @@ test('late image completion cannot update a destroyed scene image or a reassigne
   image.active = true;
   cardId = 'ocg_46986414';
   assert.equal(isCurrentCardImage(image, 'ocg_89631139'), false);
+});
+
+test('clearing a preview releases its face-texture pin before switching to the back', () => {
+  const calls: string[] = [];
+  const image = {
+    setData: (key: string, value: unknown) => { calls.push(`data:${key}:${String(value)}`); return image; },
+    setTexture: (key: string) => { calls.push(`texture:${key}`); return image; },
+  };
+  // The callback is the same releaseCardTexture(image) operation used by CardPanel.
+  const { clearCardImagePreview } = lifecycle;
+  clearCardImagePreview(image, () => calls.push('release-pin'), 'card-back');
+  assert.deepEqual(calls, ['release-pin', 'data:cardId:null', 'texture:card-back']);
 });
