@@ -184,7 +184,7 @@ async function run() {
       const destroyedState = { active: destroyedImage.active, texture: destroyedImage.texture?.key ?? null };
       await new Promise(resolve => setTimeout(resolve, 700));
       check('Destroy pending image: Phaser destroys the GameObject before the request resolves',
-        !destroyedImage.active && destroyedImage.scene === null);
+        !destroyedImage.active && !destroyedImage.scene, `active=${destroyedImage.active}; scene=${String(destroyedImage.scene)}`);
       check('Destroy pending image: late completion does not mutate the destroyed GameObject',
         destroyedImage.active === destroyedState.active && (destroyedImage.texture?.key ?? null) === destroyedState.texture);
 
