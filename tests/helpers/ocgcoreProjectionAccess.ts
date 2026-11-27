@@ -92,6 +92,32 @@ function assertCardRows(value: unknown): asserts value is OcgCardRows {
   }
 }
 
+function assertNativeSession(value: unknown): asserts value is OcgSession {
+  if (!isRecord(value) || !(value.rows instanceof Map)
+    || typeof value.field !== 'function' || typeof value.cards !== 'function'
+    || typeof value.advance !== 'function' || typeof value.respond !== 'function'
+    || typeof value.describe !== 'function' || typeof value.moveReason !== 'function'
+    || typeof value.close !== 'function') {
+    throw new TypeError('Projection adapter requires a valid native OCGCore session');
+  }
+}
+
+/** Set the adapter's player orientation after validating the private projection boundary. */
+export function projectionSetEngineFirst(duel: OcgDuel, side: number): void {
+  if (side !== 0 && side !== 1) throw new TypeError('Projection engine-first side must be 0 or 1');
+  if (!Reflect.set(duel, 'engineFirst', side) || Reflect.get(duel, 'engineFirst') !== side) {
+    throw new TypeError('OcgDuel engine-first side could not be configured');
+  }
+}
+
+/** Attach an openDuel session to a projection adapter after validating its native session contract. */
+export function projectionAttachSession(duel: OcgDuel, session: unknown): void {
+  assertNativeSession(session);
+  if (!Reflect.set(duel, 'session', session) || Reflect.get(duel, 'session') !== session) {
+    throw new TypeError('OcgDuel native session could not be attached');
+  }
+}
+
 /**
  * Returns a typed facade for projection-only tests. It validates the private session metadata and
  * checks every field/card-query result before exposing it to sync(). This fixture is not an OCGCore

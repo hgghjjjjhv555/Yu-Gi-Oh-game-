@@ -4,7 +4,7 @@ import { OcgLocation, OcgMessageType, OcgPosition, OcgType } from 'ocgcore-wasm'
 import { OcgDuel } from '../../src/ocgcore/duel';
 import type { Card, Player, Prompt, UIEvent } from '../../src/engine/duel';
 import type { DatabaseRow } from '../../src/ocgcore/data';
-import { projectionCard, projectionCardCount, projectionDefinition, projectionHasCard, projectionPut, projectionSession, projectionSetAsk, projectionSetCardCode, projectionSetChainFlag, projectionSetChainLink, projectionSetDefinition, projectionSetEmitter, projectionChainFlags, projectionSolvingCard, projectionSync, projectionUpdate } from '../helpers/ocgcoreProjectionAccess';
+import { projectionAttachSession, projectionCard, projectionCardCount, projectionDefinition, projectionHasCard, projectionPut, projectionSession, projectionSetAsk, projectionSetCardCode, projectionSetChainFlag, projectionSetChainLink, projectionSetDefinition, projectionSetEmitter, projectionChainFlags, projectionSetEngineFirst, projectionSolvingCard, projectionSync, projectionUpdate } from '../helpers/ocgcoreProjectionAccess';
 
 const tokenRow: DatabaseRow = {
   id: '1920', alias: '0', setcode: '0', type: String(OcgType.MONSTER | OcgType.NORMAL | OcgType.TOKEN),
@@ -38,6 +38,20 @@ function adapter(rows: DatabaseRow[] = [tokenRow]) {
   });
   return duel;
 }
+
+test('projection adapter setup rejects invalid orientation and malformed native sessions', () => {
+  const duel = adapter();
+  projectionSetEngineFirst(duel, 0);
+  assert.equal(Reflect.get(duel, 'engineFirst'), 0);
+  assert.throws(() => projectionSetEngineFirst(duel, 2), /side must be 0 or 1/);
+
+  const originalSession = Reflect.get(duel, 'session');
+  assert.throws(() => projectionAttachSession(duel, {
+    rows: new Map(), moveReason: () => 0,
+  }), /valid native OCGCore session/);
+  assert.equal(Reflect.get(duel, 'session'), originalSession,
+    'a malformed session must not replace the existing projection fixture');
+});
 
 test('projection session fixture rejects malformed field and card-query snapshots', () => {
   const duel = adapter();

@@ -6,7 +6,7 @@ import createCore, { OcgHintType, OcgLocation, OcgMessageType, OcgPosition, OcgR
 import type { Bundle } from '../../src/ocgcore/data';
 import type { OcgDuel } from '../../src/ocgcore/duel';
 import type { OcgMessage, OcgResponse } from 'ocgcore-wasm';
-import { projectionLookup, projectionReadSessionCards, projectionSession, projectionWrapAnswer, projectionWrapSync, projectionWrapUpdate } from '../helpers/ocgcoreProjectionAccess';
+import { projectionAttachSession, projectionLookup, projectionReadSessionCards, projectionSession, projectionSetEngineFirst, projectionSync, projectionUpdate, projectionWrapAnswer, projectionWrapSync, projectionWrapUpdate } from '../helpers/ocgcoreProjectionAccess';
 import type { DuelNetwork } from '../../src/multiplayer/lockstep';
 import { cardCatalog } from '../../src/ocgcore/data';
 import { decision } from '../../src/ocgcore/choices';
@@ -342,8 +342,8 @@ test('a negated Normal Summon is not surfaced as a successful UI summon', { time
     });
   const events: any[] = [];
   const adapter = new OcgDuel([deck(), deck()], ['You', 'CPU'], null, event => { events.push(event); }, 8000, 0, 0);
-  (adapter as any).engineFirst = 0;
-  (adapter as any).session = session;
+  projectionSetEngineFirst(adapter, 0);
+  projectionAttachSession(adapter, session);
   const messages: any[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
   let solemnActivated = false;
@@ -356,8 +356,8 @@ test('a negated Normal Summon is not surfaced as a successful UI summon', { time
     for (let guard = 0; guard < 80 && !chainEnded; guard++) {
       const next = session.advance();
       messages.push(...next.messages);
-      for (const message of next.messages) await (adapter as any).update(message);
-      (adapter as any).sync();
+      for (const message of next.messages) await projectionUpdate(adapter, message);
+      projectionSync(adapter);
       if (next.ended) break;
       chainEnded = next.messages.some(message => message.type === OcgMessageType.CHAIN_END);
       if (chainEnded) break;
@@ -438,8 +438,8 @@ test('a successful Normal Summon is surfaced after the Core success marker', { t
     });
   const events: any[] = [];
   const adapter = new OcgDuel([deck(), deck()], ['You', 'CPU'], null, event => { events.push(event); }, 8000, 0, 0);
-  (adapter as any).engineFirst = 0;
-  (adapter as any).session = session;
+  projectionSetEngineFirst(adapter, 0);
+  projectionAttachSession(adapter, session);
   const messages: any[] = [];
   let summonChosen = false;
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
@@ -448,8 +448,8 @@ test('a successful Normal Summon is surfaced after the Core success marker', { t
     for (let guard = 0; guard < 40; guard++) {
       const next = session.advance();
       messages.push(...next.messages);
-      for (const message of next.messages) await (adapter as any).update(message);
-      (adapter as any).sync();
+      for (const message of next.messages) await projectionUpdate(adapter, message);
+      projectionSync(adapter);
       if (next.ended || messages.some(message => message.type === OcgMessageType.SUMMONED)) break;
       const prompt = next.prompt;
       assert.ok(prompt, 'the live core must either end or provide its next prompt');
@@ -6279,8 +6279,8 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
     });
   const events: any[] = [];
   const adapter = new OcgDuel([deck(), deck()], ['P0', 'P1'], null, event => { events.push(event); }, 8000, 0, 0);
-  (adapter as any).engineFirst = 0;
-  (adapter as any).session = session;
+  projectionSetEngineFirst(adapter, 0);
+  projectionAttachSession(adapter, session);
   const audit = attachProjectionAudit(adapter);
   const internal = adapter as any;
   const originalUpdate = internal.update.bind(adapter);
