@@ -1633,3 +1633,15 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - التحقق من هوية المضيف قائم على توقيع Nostr والـpubkey والـkind/tags/watch code وchallenge لكل مشاهد. الاختبارات تغطي unsigned/wrong-host/wrong-challenge/replayed-peer/overflow.
 - اختبار mirrored OCGCore حقيقي موجود ويقارن draws/summons/result والملعب والمقابر، واختبار Spectator الجديد يقارن UIEvent trace المضيف والمشاهد حتى WIN.
 - CI #573 نجح بالكامل على commit `75e3f763c01737b4611ddb4ce947d94e94b38db9`: 16 خطوة نجاح. لا يثبت WebRTC/ICE/TURN الحقيقي.
+
+
+## WebRTC / TURN / Nostr / Discord / Cloudflare readiness — 2026-11-27
+
+- Added [WEBRTC_NOSTR_DISCORD_CLOUDFLARE_READINESS_2026-11-27.md](WEBRTC_NOSTR_DISCORD_CLOUDFLARE_READINESS_2026-11-27.md).
+- CI #574 / Run ID `46006044607` completed successfully on exact HEAD `a78a22b8941f42732d7e3b66eefbc5cf5e773599`; its single quality job and all steps passed.
+- Static review traced Trystero room signaling, Nostr lobby and game relay, `/turn` short-lived Cloudflare TURN credential loading, disconnect lifecycle, Discord OAuth/session/account routes, and Wrangler D1/DO/rate-limit declarations.
+- Important boundary: PrivateRoom deliberately terminates and closes on peer leave; it does not resume an in-flight duel or perform a peer-replacement/ICE restart recovery. Lobby SimplePool has reconnect enabled, but current tests do not prove real relay reconnection.
+- TURN configuration and Worker behavior have meaningful unit coverage, but those tests mock upstream fetch/limiter; no real ICE candidate pair or TURN traversal was proven. Likewise Nostr tests do not prove public relay delivery/reconnect, Discord route tests do not prove a real OAuth round-trip, and local/in-memory D1 tests do not prove Cloudflare Preview/Production resources.
+- No reproducible production-code defect was established, so no production source change was made. No external services, remote D1, Preview/Production deployment, or public relay was contacted.
+- PR #2 remains Open/Draft/Not merged; `main` remains untouched.
+- Next safe gate: dedicated Cloudflare Preview + preview-only D1/test OAuth app, then two real browsers/devices on distinct networks to capture ICE candidate selection and relay publish/subscribe/reconnect behavior.
