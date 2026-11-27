@@ -11,12 +11,18 @@ import { tmpdir } from 'node:os';
 import { gunzipSync } from 'node:zlib';
 import { CARDS } from '../src/ocgcore/catalog';
 import { cardImagePasscode } from '../src/data/cardImages';
+import { TOKENS } from '../src/data/cards';
 import { supplement } from './card-text-supplement';
 
 const bundle = JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8')) as { cards: { id: string }[] };
+const tokenPasscodes = Object.values(TOKENS).map((token) => {
+  const passcode = cardImagePasscode(token.id);
+  if (!passcode) throw new Error(`Token ${token.name} (${token.id}) has no passcode for Arabic text import`);
+  return Number(passcode);
+});
 const wanted = [...new Set([...bundle.cards.map((card) => Number(card.id)), ...CARDS.flatMap((card) => {
   try { return [Number(cardImagePasscode(card.id))]; } catch { return []; }
-})])].sort((a, b) => a - b);
+}), ...tokenPasscodes])].sort((a, b) => a - b);
 
 /** passcode → [name, text], or null when the site has no page for it. */
 const cachePath = resolve(tmpdir(), 'duel-origins-arab-duelists.json');
