@@ -6,6 +6,7 @@ import createCore, { OcgHintType, OcgLocation, OcgMessageType, OcgPosition, OcgR
 import type { Bundle } from '../../src/ocgcore/data';
 import type { OcgDuel } from '../../src/ocgcore/duel';
 import type { OcgMessage, OcgResponse } from 'ocgcore-wasm';
+import type { UIEvent } from '../../src/engine/duel';
 import { projectionAttachSession, projectionCardCode, projectionLookup, projectionReadSessionCards, projectionReadSessionField, projectionSession, projectionSetEngineFirst, projectionSync, projectionUpdate, projectionWrapAnswer, projectionWrapSync, projectionWrapUpdate } from '../helpers/ocgcoreProjectionAccess';
 import type { DuelNetwork } from '../../src/multiplayer/lockstep';
 import { cardCatalog } from '../../src/ocgcore/data';
@@ -152,7 +153,7 @@ test('pinned Convulsion of Nature publishes both reversed Deck top cards through
     'the original script must apply the Core reverse-deck field effect');
 
   const core = await createCore({ sync: true });
-  const uiEvents: any[] = [];
+  const uiEvents: UIEvent[] = [];
   const rejected: string[] = [];
   const snapshots: { coreDeckSizes: number[]; projectedDeckSizes: number[]; afterReverse: boolean }[] = [];
   let convulsionActivated = false;
@@ -264,7 +265,7 @@ test('a negated Normal Summon emits SUMMONING but not the successful SUMMONED ma
     [[], []], 8000, [BigInt('20261124'), 211n, 223n, 227n], {
       hand: [battleOx], monsters: [], traps: [], opponentMonsters: [], opponentTraps: [solemn], extra: [], codeFor,
     });
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
   let solemnActivated = false;
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
@@ -282,7 +283,7 @@ test('a negated Normal Summon emits SUMMONING but not the successful SUMMONED ma
       const prompt = next.prompt;
       assert.ok(prompt, 'the live core must either end or provide its next prompt');
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD && prompt.player === 0) {
@@ -354,11 +355,11 @@ test('a negated Normal Summon is not surfaced as a successful UI summon', { time
     [[], []], 8000, [BigInt('20261124'), 229n, 233n, 239n], {
       hand: [battleOx], monsters: [], traps: [], opponentMonsters: [], opponentTraps: [solemn], extra: [], codeFor,
     });
-  const events: any[] = [];
+  const events: UIEvent[] = [];
   const adapter = new OcgDuel([deck(), deck()], ['You', 'CPU'], null, event => { events.push(event); }, 8000, 0, 0);
   projectionSetEngineFirst(adapter, 0);
   projectionAttachSession(adapter, session);
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
   let solemnActivated = false;
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
@@ -378,7 +379,7 @@ test('a negated Normal Summon is not surfaced as a successful UI summon', { time
       const prompt = next.prompt;
       assert.ok(prompt, 'the live core must either end or provide its next prompt');
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD && prompt.player === 0) {
@@ -450,11 +451,11 @@ test('a successful Normal Summon is surfaced after the Core success marker', { t
     [[], []], 8000, [BigInt('20261124'), 241n, 251n, 257n], {
       hand: [battleOx], monsters: [], traps: [], opponentMonsters: [], extra: [], codeFor,
     });
-  const events: any[] = [];
+  const events: UIEvent[] = [];
   const adapter = new OcgDuel([deck(), deck()], ['You', 'CPU'], null, event => { events.push(event); }, 8000, 0, 0);
   projectionSetEngineFirst(adapter, 0);
   projectionAttachSession(adapter, session);
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   let summonChosen = false;
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
 
@@ -468,7 +469,7 @@ test('a successful Normal Summon is surfaced after the Core success marker', { t
       const prompt = next.prompt;
       assert.ok(prompt, 'the live core must either end or provide its next prompt');
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       if (prompt.type === OcgMessageType.SELECT_IDLECMD && prompt.player === 0) {
         const action = mapped.choices.find(choice => choice.label.includes('Summon · Battle Ox'));
         assert.ok(action, 'player 0 must receive a legal Normal Summon action for Battle Ox');
@@ -988,7 +989,7 @@ test('four-link counter-trap chain pays discard and LP costs, negates two activa
       hand: [pot], monsters: [], traps: [seven], opponentMonsters: [],
       opponentHand: [blueEyes()], opponentTraps: [jammer, solemn], extra: [], codeFor,
     });
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
   let jammerActivated = false;
   let sevenActivated = false;
@@ -1008,7 +1009,7 @@ test('four-link counter-trap chain pays discard and LP costs, negates two activa
       const prompt = next.prompt;
       assert.ok(prompt, 'the live core must either end or provide its next prompt');
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -1302,8 +1303,8 @@ test('the pinned core emits SORT_CHAIN for simultaneous attack-cost effects and 
       hand: [], monsters: [blueEyes, fieldCostHost], opponentMonsters: [defender],
       traps: [], extra: [], codeFor,
     });
-  const messages: any[] = [];
-  const responses: any[] = [];
+  const messages: OcgMessage[] = [];
+  const responses: OcgResponse[] = [];
   const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
   const playerTurns = [0, 0];
   let sortPromptCount = 0;
@@ -1324,7 +1325,7 @@ test('the pinned core emits SORT_CHAIN for simultaneous attack-cost effects and 
       const prompt = next.prompt;
       assert.ok(prompt, 'OCGCore must provide a prompt or finish the duel');
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         // The first turn is deliberately skipped. Battle Phase attacks are not legal on turn 1.
@@ -1423,7 +1424,7 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
       hand: [pot, discardCard], monsters: [], traps: [jammer, solemn],
       opponentMonsters: [fieldMonster], opponentHand: [], opponentTraps: [book, seven], extra: [], codeFor,
     });
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
   let jammerActivated = false;
   let bookActivated = false;
@@ -1446,7 +1447,7 @@ test('five-link chain combines a Quick-Play Spell, discard and LP costs, and two
       const prompt = next.prompt;
       assert.ok(prompt, 'the real core must finish or request the next input');
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -1886,7 +1887,7 @@ test('a chained Compulsory Evacuation Device removes Book of Moon target before 
       hand: [pot], monsters: [], traps: [compulsory],
       opponentMonsters: [battleOx], opponentHand: [], opponentTraps: [book], extra: [], codeFor,
     });
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const transitions: { messageTypes: string[]; solvedLinks: number[]; p1Mzone: number[]; p1Hand: number[] }[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
   let potActivated = false;
@@ -1913,7 +1914,7 @@ test('a chained Compulsory Evacuation Device removes Book of Moon target before 
       const prompt = next.prompt;
       assert.ok(prompt, 'the live core must either end or provide its next prompt');
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -2125,7 +2126,7 @@ test('CARD_SELECTED from the attack Processor identifies the attacker before the
       hand: [], monsters: [attacker], traps: [],
       opponentMonsters: [targetA, targetB], opponentTraps: [], extra: [], codeFor,
     });
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const timeline: string[] = [];
   const playerTurns = [0, 0];
   let attackSelected = false;
@@ -2149,7 +2150,7 @@ test('CARD_SELECTED from the attack Processor identifies the attacker before the
       const promptName = OcgMessageType[prompt.type] ?? String(prompt.type);
       timeline.push('prompt:' + promptName);
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         const wanted = prompt.player === 0 && playerTurns[0] >= 2 ? 'Battle Phase' : 'End turn';
@@ -2508,7 +2509,7 @@ test('pinned original Sangan and Witch mandatory triggers combine with Peten opt
   const chosenTriggers: string[] = [];
   const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
   const promptTrace: string[] = [];
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const playerTurns = [0, 0];
   let darkHoleActivated = false;
   let finalChainEnded = false;
@@ -2558,7 +2559,7 @@ test('pinned original Sangan and Witch mandatory triggers combine with Peten opt
       if (!prompt) continue;
       promptTrace.push(OcgMessageType[prompt.type] + ':P' + ('player' in prompt ? prompt.player : '?')
         + ('forced' in prompt ? ':forced=' + prompt.forced : ''));
-      let response: any;
+      let response: OcgResponse | undefined;
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         const mapped = decision(prompt,
@@ -2716,7 +2717,7 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
   const chosenTriggers: string[] = [];
   const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
   const promptTrace: string[] = [];
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   let iterations = 0;
   let endedEarly = false;
   const core = await createCore({ sync: true });
@@ -2745,7 +2746,7 @@ test('simultaneous triggers respect turn-player mandatory/opponent mandatory/opt
       const prompt = next.prompt;
       if (!prompt) continue;
       promptTrace.push(`${OcgMessageType[prompt.type]}:P${'player' in prompt ? prompt.player : '?'}${'forced' in prompt ? ':forced=' + prompt.forced : ''}`);
-      let response: any;
+      let response: OcgResponse | undefined;
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         const mapped = decision(prompt, code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code), session.describe);
@@ -2889,7 +2890,7 @@ test('simultaneous triggers reverse SEGOC seat priority when player 1 is the tur
   const chosenTriggers: string[] = [];
   const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
   const promptTrace: string[] = [];
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const playerTurns = [0, 0];
   let iterations = 0;
   let darkHoleActivated = false;
@@ -2924,7 +2925,7 @@ test('simultaneous triggers reverse SEGOC seat priority when player 1 is the tur
       if (!prompt) continue;
       promptTrace.push(OcgMessageType[prompt.type] + ':P' + ('player' in prompt ? prompt.player : '?')
         + ('forced' in prompt ? ':forced=' + prompt.forced : ''));
-      let response: any;
+      let response: OcgResponse | undefined;
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         const mapped = decision(prompt,
@@ -3109,7 +3110,7 @@ test('a Quick Effect with an LP cost can negate one of multiple simultaneous Tri
       monsters: [sangan, witch], opponentMonsters: [battleOx],
       traps: [], extra: [], codeFor,
     });
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const transitions: { messageTypes: string[]; p0Mzone: number[]; p0Grave: number[]; p1Mzone: number[] }[] = [];
   const prompts: { player: number; type: string; selected: string }[] = [];
   const playerTurns = [0, 0];
@@ -3142,7 +3143,7 @@ test('a Quick Effect with an LP cost can negate one of multiple simultaneous Tri
       const prompt = next.prompt;
       if (!prompt) continue;
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -3342,7 +3343,7 @@ test('a Quick Effect negates the opponent trigger in a cross-controller simultan
       monsters: [sangan], opponentMonsters: [witch, battleOx],
       traps: [], extra: [], codeFor,
     });
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const transitions: {
     messageTypes: string[];
     p0Mzone: number[];
@@ -3382,7 +3383,7 @@ test('a Quick Effect negates the opponent trigger in a cross-controller simultan
       const prompt = next.prompt;
       if (!prompt) continue;
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -3615,7 +3616,7 @@ test('a second controller Quick Effect can negate the first Quick Effect in the 
       monsters: [sangan, kuriboh], opponentMonsters: [witch, battleOx],
       traps: [], extra: [], codeFor,
     });
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const transitions: {
     messageTypes: string[];
     p0Mzone: number[];
@@ -3656,7 +3657,7 @@ test('a second controller Quick Effect can negate the first Quick Effect in the 
       const prompt = next.prompt;
       if (!prompt) continue;
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -3856,7 +3857,7 @@ test('multiple mandatory triggers from both controllers retain SEGOC ordering be
   ]);
   const chosenTriggers: string[] = [];
   const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const transitions: {
     messageTypes: string[];
     p0Mzone: number[];
@@ -3904,7 +3905,7 @@ test('multiple mandatory triggers from both controllers retain SEGOC ordering be
 
       const prompt = next.prompt;
       if (!prompt) continue;
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -4121,7 +4122,7 @@ test('a cross-controller Quick Effect pays a discard and LP cost before negating
   ]);
   const chosenTriggers: string[] = [];
   const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const transitions: {
     messageTypes: string[];
     p0Mzone: number[];
@@ -4169,7 +4170,7 @@ test('a cross-controller Quick Effect pays a discard and LP cost before negating
 
       const prompt = next.prompt;
       if (!prompt) continue;
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -4436,7 +4437,7 @@ test('MATCH_KILL is emitted for a lethal direct attack by a match-kill monster',
     [BigInt('20261124'), 373n, 379n, 383n], {
       hand: [], monsters: [attacker], traps: [], opponentMonsters: [], opponentTraps: [], extra: [], codeFor,
     });
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const playerTurns = [0, 0];
   let attackSelected = false;
 
@@ -4453,7 +4454,7 @@ test('MATCH_KILL is emitted for a lethal direct attack by a match-kill monster',
       const mapped = decision(prompt,
         code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code),
         session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         const wanted = prompt.player === 0 && playerTurns[0] >= 2 ? 'Battle Phase' : 'End turn';
@@ -4577,7 +4578,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
   ]);
   const chosenTriggers: string[] = [];
   const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const transitions: {
     messageTypes: string[];
     p0Mzone: number[];
@@ -4626,7 +4627,7 @@ test('SEGOC optional Triggers from both controllers precede a Quick Effect negat
       const prompt = next.prompt;
       if (!prompt) continue;
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -4862,7 +4863,7 @@ test('two cross-controller Quick Effects with separate LP costs follow mixed SEG
   ]);
   const chosenTriggers: string[] = [];
   const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const transitions: {
     messageTypes: string[];
     p0Mzone: number[];
@@ -4912,7 +4913,7 @@ test('two cross-controller Quick Effects with separate LP costs follow mixed SEG
       const prompt = next.prompt;
       if (!prompt) continue;
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -5107,7 +5108,7 @@ test('MISSED_EFFECT is emitted by Duel.BreakEffect while delayed Triggers surviv
     'end',
   ].join('\n');
 
-  const events: any[] = [];
+  const events: UIEvent[] = [];
   const logs: string[] = [];
   const rejected: string[] = [];
   let darkHoleActivated = false;
@@ -5231,7 +5232,7 @@ test('AI_NAME and SHOW_HINT Core messages preserve their Lua text payloads', { t
     'end',
   ].join('\n');
 
-  const events: any[] = [];
+  const events: UIEvent[] = [];
   let darkHoleActivated = false;
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
@@ -5347,7 +5348,7 @@ test('a target that leaves MZONE and returns before resolution keeps its UID but
   let bookActivated = false;
   let compulsoryActivated = false;
   let battleOxUid: number | undefined;
-  const events: any[] = [];
+  const events: UIEvent[] = [];
   const rejected: string[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
@@ -5529,7 +5530,7 @@ test('a targeted monster that is banished face-down and returns before an earlie
   let finalRemovedRows: any[] = [];
   let finalMonsterRows: any[] = [];
   const projectedMoves: { from: number; to: number; uid: number }[] = [];
-  const events: any[] = [];
+  const events: UIEvent[] = [];
   const rejected: string[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
@@ -5761,7 +5762,7 @@ test('nine simultaneous Trigger links are ordered across all SEGOC groups before
   ]);
   const chosenTriggers: string[] = [];
   const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const transitions: {
     messageTypes: string[];
     p0Mzone: number[];
@@ -5809,7 +5810,7 @@ test('nine simultaneous Trigger links are ordered across all SEGOC groups before
       const prompt = next.prompt;
       if (!prompt) continue;
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -6032,7 +6033,7 @@ test('nine simultaneous Trigger links reverse SEGOC across all four groups when 
   ]);
   const chosenTriggers: string[] = [];
   const triggerPromptOrder: { player: number; forced: boolean; candidates: string[] }[] = [];
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const transitions: {
     messageTypes: string[];
     p0Mzone: number[];
@@ -6084,7 +6085,7 @@ test('nine simultaneous Trigger links reverse SEGOC across all four groups when 
       const prompt = next.prompt;
       if (!prompt) continue;
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -6284,7 +6285,7 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
       opponentExtra: [],
       codeFor,
     });
-  const events: any[] = [];
+  const events: UIEvent[] = [];
   const adapter = new OcgDuel([deck(), deck()], ['P0', 'P1'], null, event => { events.push(event); }, 8000, 0, 0);
   projectionSetEngineFirst(adapter, 0);
   projectionAttachSession(adapter, session);
@@ -6416,7 +6417,7 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
       if (!prompt) continue;
       const mapped = decision(prompt, code => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code),
         session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
       let selected = '';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
@@ -6574,7 +6575,7 @@ test('Wall of Revealing Light announces its LP cost through the original Lua scr
       opponentMonsters: [], extra: [], codeFor: debugCodeFor,
     });
 
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const rejected: string[] = [];
   let activated = false;
   let numberPromptCount = 0;
@@ -6597,7 +6598,7 @@ test('Wall of Revealing Light announces its LP cost through the original Lua scr
       const prompt = next.prompt;
       assert.ok(prompt, 'the live Core must return its next player prompt');
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         if (prompt.player === 0 && !activated) {
@@ -6695,7 +6696,7 @@ test('The Puppet Magic of Dark Ruler selects an exact Level sum through original
       traps: [], opponentMonsters: [], extra: [], codeFor: debugCodeFor,
     });
 
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const rejected: string[] = [];
   let activated = false;
   let targetPromptCount = 0;
@@ -6719,7 +6720,7 @@ test('The Puppet Magic of Dark Ruler selects an exact Level sum through original
       const prompt = next.prompt;
       assert.ok(prompt, 'the live Core must return its next player prompt');
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         if (prompt.player === 0 && !activated) {
@@ -6883,7 +6884,7 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
       codeFor,
     });
 
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const chronology: { kind: 'message' | 'prompt'; type: string; value: any }[] = [];
   const chainPrompts: { player: number; forced: boolean; codes: number[] }[] = [];
   const triggerGroupPrompts: { player: number; forced: boolean; codes: number[] }[] = [];
@@ -6924,7 +6925,7 @@ test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent acros
       const promptName = OcgMessageType[prompt.type] ?? String(prompt.type);
       chronology.push({ kind: 'prompt', type: promptName, value: prompt });
       const mapped = decision(prompt, nameForCode, session.describe);
-      let response: any;
+      let response: OcgResponse | undefined;
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         assert.equal(prompt.player, 0, 'player 0 must receive the initial Main Phase action');
