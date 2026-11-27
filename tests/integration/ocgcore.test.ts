@@ -1869,9 +1869,10 @@ test('the real OCGCore WASM emits MATCH_KILL before WIN for lethal direct battle
   const turns: number[] = [];
   const rejected: string[] = [];
 
-  // first=1 makes Core player 0 the CPU side; it takes the first turn and attacks deterministically.
+  // The human takes the first turn and passes; the CPU attacks on its second-player turn.
   const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'chain') return null;
+    if (prompt.t === 'main') return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     return SURRENDER;
   }, event => {
     if (event.t === 'turn') turns.push(event.player);
@@ -1895,7 +1896,7 @@ test('the real OCGCore WASM emits MATCH_KILL before WIN for lethal direct battle
     } else if (message.type === OcgMessageType.WIN) {
       rawTrace.push('WIN');
       win = { player: message.player, reason: message.reason };
-      const lp = internals.session?.field().players[1].lp;
+      const lp = internals.session?.field().players[0].lp;
       if (typeof lp === 'number') opponentLpAtWin = lp | 0;
     }
     await update(message);
@@ -1905,23 +1906,23 @@ test('the real OCGCore WASM emits MATCH_KILL before WIN for lethal direct battle
   try {
     await duel.run(core, fixtureBundle, {
       hand: [],
-      monsters: [blueEyes.id],
-      opponentMonsters: [],
+      monsters: [],
+      opponentMonsters: [blueEyes.id],
       traps: [],
       extra: [],
-    }, 1, {
+    }, 0, {
       seed: ['20261127', '811', '821', '823'],
       exchange: async (_message, _local, answer) => answer(),
     });
 
-    assert.equal(turns[0], 1, 'the CPU side must receive the first turn for the deterministic direct attack');
+    assert.deepEqual(turns.slice(0, 2), [0, 1], 'the human must take the first turn and the CPU the second turn');
     assert.ok(directAttackObserved, 'the raw Core trace must contain an ATTACK message with no target');
     assert.deepEqual(rejected, [], 'the pinned Core must accept every response without RETRY');
     assert.equal(damage.length, 1, 'one lethal direct battle-damage event must be emitted');
-    assert.deepEqual(damage[0], { player: 1, amount: 3000 });
+    assert.deepEqual(damage[0], { player: 0, amount: 3000 });
     assert.deepEqual(matchKillCodes, [blueEyesCode], 'MATCH_KILL must identify the effect-bearing attacker');
     assert.ok(win, 'the Core must emit the terminal WIN message after MATCH_KILL');
-    assert.equal(win.player, 0, 'the attacking Core player must be the winner');
+    assert.equal(win.player, 1, 'the attacking Core player must be the winner');
     assert.ok(Number.isInteger(win.reason), 'the raw WIN reason must be retained and inspectable');
     assert.ok(opponentLpAtWin !== undefined && opponentLpAtWin <= 0,
       'the authoritative Core field snapshot at WIN must show opponent LP at or below zero');
