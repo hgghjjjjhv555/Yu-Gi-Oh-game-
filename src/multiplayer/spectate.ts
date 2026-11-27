@@ -27,6 +27,10 @@ const MAX_HISTORY_CHUNK_BYTES = 8 * 1024;
 const MAX_SIGNED_WIRE_BYTES = 28 * 1024;
 /** Keep replay memory bounded; existing viewers continue live when catch-up history is exhausted. */
 const MAX_WATCH_HISTORY = 10_000;
+/** Serialized decision payload retained for one watch history; margin is based on measured OCGCore packets. */
+const MAX_WATCH_HISTORY_BYTES = 4 * 1024 * 1024;
+/** Serialized live messages held per viewer while its history snapshot is delivered. */
+const MAX_SYNC_BACKLOG_BYTES = 2 * 1024 * 1024;
 /** Chat lines a spectator who joins late still gets. */
 const CHAT_KEPT = 50;
 const CODE = /^[A-HJ-NP-Z2-9]{12}$/;
@@ -98,10 +102,12 @@ export class WatchHost {
   /** Viewers receiving the initial snapshot are held out of live broadcasts until catch-up finishes. */
   private syncing = new Set<string>();
   private backlog = new Map<string, unknown[]>();
+  private backlogBytes = new Map<string, number>();
   /** Requests can arrive while the players are in the lobby, just before the first setup is ready. */
   private challenges = new Map<string, { challenge: string; revision: string }>();
   private setup?: WatchSetup;
   private history: DecisionPacket[] = [];
+  private historyBytes = 0;
   private historyComplete = true;
   private chatLog: { side: 0 | 1; text: string }[] = [];
   private static readonly MAX_SYNC_BACKLOG = 2000;
@@ -110,7 +116,7 @@ export class WatchHost {
     this.room = factory({ ...config, maxUsers: MAX_SPECTATORS + 1, password: code }, watchRoomId(code));
     this.action = this.room.makeAction('watch');
     this.action.onMessage((raw, { peerId }) => this.receive(raw, peerId));
-    this.room.onPeerLeave(({ peerId }) => { this.viewers.delete(peerId); this.syncing.delete(peerId); this.backlog.delete(peerId); this.challenges.delete(peerId); });
+    this.room.onPeerLeave(({ peerId }) => { this.viewers.delete(peerId); this.syncing.delete(peerId); this.backlog.delete(peerId); this.backlogBytes.delete(peerId); this.challenges.delete(peerId); });
   }
   get spectators() { return this.viewers.size + this.challenges.size; }
   /** A new duel (or rematch) in this room: spectators already watching switch to it. */
@@ -118,13 +124,16 @@ export class WatchHost {
     if (this.closed) return;
     this.setup = { ...setup, game: (this.setup?.game ?? 0) + 1 };
     this.history = [];
+    this.historyBytes = 0;
     this.historyComplete = true;
     const game = this.setup.game;
     network.onDecision = packet => {
       if (this.closed || this.setup?.game !== game) return;
       if (this.historyComplete) {
-        if (this.history.length >= MAX_WATCH_HISTORY) { this.history = []; this.historyComplete = false; }
-        else this.history.push(packet);
+        const packetBytes = byteLength(encode(packet));
+        if (this.history.length >= MAX_WATCH_HISTORY || this.historyBytes + packetBytes > MAX_WATCH_HISTORY_BYTES) {
+          this.history = []; this.historyBytes = 0; this.historyComplete = false;
+        } else { this.history.push(packet); this.historyBytes += packetBytes; }
       }
       this.broadcast({ type: 'decision', game, packet });
     };
@@ -167,6 +176,7 @@ export class WatchHost {
     this.viewers.add(peer);
     this.syncing.add(peer);
     this.backlog.set(peer, []);
+    this.backlogBytes.set(peer, 0);
     void this.catchUp(peer, challenge);
   }
   /** The setup, then the decisions so far in chunks; new decisions follow through broadcast. */
@@ -188,29 +198,34 @@ export class WatchHost {
         const pending = this.backlog.get(peer) ?? [];
         if (!pending.length) break;
         this.backlog.set(peer, []);
+        this.backlogBytes.set(peer, 0);
         for (const message of pending) {
           if (!await this.send(message, [peer])) throw new Error('Could not deliver spectator live backlog.');
         }
       }
       this.syncing.delete(peer);
       this.backlog.delete(peer);
+      this.backlogBytes.delete(peer);
     } catch {
-      this.viewers.delete(peer); this.syncing.delete(peer); this.backlog.delete(peer);
+      this.viewers.delete(peer); this.syncing.delete(peer); this.backlog.delete(peer); this.backlogBytes.delete(peer);
       void this.send({ type: 'refused', reason: 'sync-overflow' }, [peer]);
     }
   }
   private broadcast(value: unknown) {
     if (!this.viewers.size) return;
+    const messageBytes = byteLength(encode(value));
     const live: string[] = [];
     for (const peer of this.viewers) {
       if (!this.syncing.has(peer)) { live.push(peer); continue; }
       const queue = this.backlog.get(peer);
-      if (!queue || queue.length >= WatchHost.MAX_SYNC_BACKLOG) {
-        this.viewers.delete(peer); this.syncing.delete(peer); this.backlog.delete(peer);
+      const queuedBytes = this.backlogBytes.get(peer) ?? 0;
+      if (!queue || queue.length >= WatchHost.MAX_SYNC_BACKLOG || queuedBytes + messageBytes > MAX_SYNC_BACKLOG_BYTES) {
+        this.viewers.delete(peer); this.syncing.delete(peer); this.backlog.delete(peer); this.backlogBytes.delete(peer);
         void this.send({ type: 'refused', reason: 'sync-overflow' }, [peer]);
         continue;
       }
       queue.push(value);
+      this.backlogBytes.set(peer, queuedBytes + messageBytes);
     }
     if (live.length) void this.send(value, live);
   }
@@ -234,6 +249,8 @@ export class SpectatorNetwork implements DuelNetwork {
   // A late viewer may receive a whole game before its WASM replay catches up; keep the bound finite but above the
   // largest expected live/catch-up burst (the host itself retains at most MAX_WATCH_HISTORY decisions).
   private static readonly MAX_BUFFERED = MAX_WATCH_HISTORY;
+  private static readonly MAX_BUFFERED_BYTES = MAX_WATCH_HISTORY_BYTES;
+  private queuedBytes = 0;
   private waiter?: { seq: number; resolve: (packet: DecisionPacket) => void; reject: (error: Error) => void };
   private failure?: Error;
   constructor(public seed: DuelNetwork['seed']) {}
@@ -241,6 +258,11 @@ export class SpectatorNetwork implements DuelNetwork {
   get backlog() { return this.received - this.seq; }
   receive(packet: DecisionPacket) {
     if (this.failure || !validPacket(packet) || packet.seq < this.seq) return;
+    const packetBytes = byteLength(encode(packet));
+    if (packetBytes > SpectatorNetwork.MAX_BUFFERED_BYTES) {
+      this.abort(t('The duel replay exceeds the spectator memory bound. Reload the page and watch again.'));
+      return;
+    }
     const signature = fingerprint(packet);
     const prior = this.accepted.get(packet.seq);
     if (prior) {
@@ -249,7 +271,8 @@ export class SpectatorNetwork implements DuelNetwork {
     }
     const waitingForThis = this.waiter?.seq === packet.seq;
     if (packet.seq > this.seq + SpectatorNetwork.MAX_BUFFERED
-      || (!waitingForThis && this.queued.size >= SpectatorNetwork.MAX_BUFFERED)) {
+      || (!waitingForThis && (this.queued.size >= SpectatorNetwork.MAX_BUFFERED
+        || this.queuedBytes + packetBytes > SpectatorNetwork.MAX_BUFFERED_BYTES))) {
       this.abort(t('The duel went out of sync. Reload the page and watch again.'));
       return;
     }
@@ -257,19 +280,21 @@ export class SpectatorNetwork implements DuelNetwork {
     while (this.accepted.size > SpectatorNetwork.MAX_BUFFERED + 16) this.accepted.delete(this.accepted.keys().next().value!);
     this.received = Math.max(this.received, packet.seq + 1);
     if (waitingForThis) { this.waiter!.resolve(packet); this.waiter = undefined; }
-    else this.queued.set(packet.seq, packet);
+    else { this.queued.set(packet.seq, packet); this.queuedBytes += packetBytes; }
   }
   abort(reason: string) {
     if (!this.failure) { this.failure = new Error(reason); this.failure.name = DUEL_ENDED; }
     this.waiter?.reject(this.failure);
     this.waiter = undefined;
     this.queued.clear();
+    this.queuedBytes = 0;
     this.accepted.clear();
   }
   async exchange(message: OcgMessage): Promise<OcgResponse | undefined> {
     if (this.failure) throw this.failure;
     const seq = this.seq;
-    const packet = this.queued.get(seq) ?? await new Promise<DecisionPacket>((resolve, reject) => { this.waiter = { seq, resolve, reject }; });
+    const queued = this.queued.get(seq);
+    const packet = queued ?? await new Promise<DecisionPacket>((resolve, reject) => { this.waiter = { seq, resolve, reject }; });
     if (this.failure) throw this.failure;
     if (packet.prompt !== fingerprint(message)) {
       this.abort(t('The duel went out of sync. Reload the page and watch again.'));
@@ -279,7 +304,7 @@ export class SpectatorNetwork implements DuelNetwork {
       this.abort(t('The duel replay contains an invalid choice. Reload the page and watch again.'));
       throw this.failure;
     }
-    this.queued.delete(seq);
+    if (queued) { this.queued.delete(seq); this.queuedBytes -= byteLength(encode(queued)); }
     this.seq++;
     return packet.response ?? undefined;
   }
