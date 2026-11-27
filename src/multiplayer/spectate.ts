@@ -198,9 +198,15 @@ export class WatchHost {
         const pending = this.backlog.get(peer) ?? [];
         if (!pending.length) break;
         this.backlog.set(peer, []);
-        this.backlogBytes.set(peer, 0);
         for (const message of pending) {
           if (!await this.send(message, [peer])) throw new Error('Could not deliver spectator live backlog.');
+          // Keep in-flight messages charged until delivery completes. New live decisions can
+          // arrive while send() is awaiting transport; releasing the whole batch up front
+          // would let that transient in-flight batch escape the per-viewer byte budget.
+          if (this.backlogBytes.has(peer)) {
+            const remaining = (this.backlogBytes.get(peer) ?? 0) - byteLength(encode(message));
+            this.backlogBytes.set(peer, Math.max(0, remaining));
+          }
         }
       }
       this.syncing.delete(peer);
