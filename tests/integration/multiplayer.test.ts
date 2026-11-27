@@ -722,7 +722,8 @@ test('spectators replay the duel exactly, live or joining after the start, and s
   // the players' chat reaches spectators, the guest's lines as side 1
   await new Promise(r => setTimeout(r, 20));
   host.chat(1, 'good luck!');
-  const left = new OcgDuel([deckA, deckB], ['A', 'B'], ask, () => {}, 8000, 0, 0);
+  const leftEvents: UIEvent[] = [];
+  const left = new OcgDuel([deckA, deckB], ['A', 'B'], ask, event => { leftEvents.push(event); }, 8000, 0, 0);
   const right = new OcgDuel([deckB, deckA], ['B', 'A'], ask, () => {}, 8000, 0, 0);
   await Promise.all([left.run(cores[0], bundle, undefined, 0, a), right.run(cores[1], bundle, undefined, 1, b)]);
   // a second spectator arrives after the last decision: the history brings it to the same end
@@ -730,6 +731,20 @@ test('spectators replay the duel exactly, live or joining after the start, and s
   for (const { duel, events, chat } of await Promise.all([live, late])) {
     assert.deepEqual(chat, ['B: good luck!'], 'live, or from the chat kept for late spectators');
     assert.ok(events.some(e => e.t === 'end'), 'the replay reaches the end');
+    assert.deepEqual(events.map(event => event.t), leftEvents.map(event => event.t),
+      'live and late spectators reproduce the host OCGCore event sequence through WIN');
+    const terminalTrace = (items: UIEvent[]) => items.flatMap(event => {
+      switch (event.t) {
+        case 'activate': return [[event.t, event.card.def.id, event.link, event.player]];
+        case 'resolve': return [[event.t, event.card.def.id, event.link, event.negated, event.disabled ?? false]];
+        case 'chainTargets': return [[event.t, event.cards.map(card => card.def.id)]];
+        case 'log': return [[event.t, event.text]];
+        case 'end': return [[event.t, event.winner, event.reason]];
+        default: return [];
+      }
+    });
+    assert.deepEqual(terminalTrace(events), terminalTrace(leftEvents),
+      'activation, resolution, target, log and terminal result details survive deterministic replay');
     assert.equal(duel.turn, left.turn);
     for (const side of [0, 1] as const) {
       assert.deepEqual(duel.players[side].m.map(c => c && [c.def.name, c.pos]), left.players[side].m.map(c => c && [c.def.name, c.pos]));
