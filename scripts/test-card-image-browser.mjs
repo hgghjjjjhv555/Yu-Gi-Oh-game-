@@ -70,7 +70,7 @@ async function run() {
     title: 'Real Phaser card-image loader browser regression',
     status: 'running',
     browser: 'Chromium',
-    proxy: 'Playwright-controlled cross-origin endpoint at 127.0.0.1:4180',
+    proxy: 'Real local cross-origin HTTP server at 127.0.0.1:4180',
     scenarios: [],
     routedRequests,
     limitations: [
