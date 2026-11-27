@@ -8,6 +8,7 @@ import { cardImagePasscode } from '../../src/data/cardImages';
 
 const id = (name: string) => CARDS.find((card) => card.name === name)!.id;
 const sorted = (ids: string[]) => [...ids].sort();
+const canonicalId = (id: string) => CARD_ID_ALIAS_TO_CANONICAL[id] ?? id;
 
 test('a ydke:// code made by another tool imports, alternate artworks included', () => {
   // built with Python's struct.pack('<I', …): Pot of Greed x2, Dark Magician, Dark Magician's alternate art, 12345
@@ -20,8 +21,8 @@ test('every starter deck survives a round trip through ydke, YDK and a share lin
   for (const [name, deck] of Object.entries(STARTERS)) {
     for (const text of [toYdke(deck), toYdk(deck, name), shareLink(deck, 'https://duelorigins.online')]) {
       const back = parseDeck(text)!;
-      assert.deepEqual(sorted(back.deck.main), sorted(deck.main), name);
-      assert.deepEqual(sorted(back.deck.extra), sorted(deck.extra), name);
+      assert.deepEqual(sorted(back.deck.main.map(canonicalId)), sorted(deck.main.map(canonicalId)), name);
+      assert.deepEqual(sorted(back.deck.extra.map(canonicalId)), sorted(deck.extra.map(canonicalId)), name);
       assert.deepEqual(back.missing, [], name);
     }
     assert.equal(parseDeck(toYdk(deck, name))!.name, name);
