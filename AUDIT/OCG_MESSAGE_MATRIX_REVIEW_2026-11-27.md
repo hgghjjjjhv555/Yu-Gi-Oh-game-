@@ -194,3 +194,42 @@ These are verified UI/presentation omissions, not demonstrated duel-rule or Core
 - Real-WASM tests in `tests/integration/ocgcore-runtime-gaps.test.ts` cover `CARD_SELECTED` (including attack-processor ordering), `RANDOM_SELECTED`, `PLAYER_HINT`, `AI_NAME`, `SHOW_HINT`, `CHAINED`, and `DAMAGE_STEP_START` payload/order scenarios.
 - CI #603 completed successfully with all 16 workflow stages. It validates the current branch head and existing tests; it does not turn the listed presentation omissions into implemented UI features.
 - No production code, Core message order, card data, Lua assets, or duel rules were changed during this UI review.
+
+## Follow-up review of remaining message-matrix rows — 2026-11-27
+
+The CI #605 artifact (card-coverage-manifest, artifact ID 15211598577, SHA-256 33a823aae42a135e3a3385f7d1616fc61010d1a1bf680cec84e0f27eacf31b5d) was downloaded and inspected after all 16 workflow stages passed.
+
+### Matrix snapshot
+
+The generated matrix still contains 94 protocol message types: 21 prompt cases, 55 duel-update cases, 12 answer branches, 2 session-result handlers, 2 other runtime references, 67 rows with test references, and 17 rows marked review_required.
+
+The generated manifest is a static source-reference scan, not runtime completeness. Its 17 flagged rows include already-reviewed UI presentation omissions (AI_NAME, CARD_SELECTED, CHAINED, PLAYER_HINT, RANDOM_SELECTED, SHOW_HINT) and previously producer-searched constants (CREATE_RELATION, CUSTOM_MSG, RELEASE_RELATION, START, WAITING). These remain flagged because the generator measures explicit application runtime references; this is not a new finding that the earlier review was invalid.
+
+### Additional pinned-Core producer check
+
+Re-checked the remaining relevant constants against every top-level implementation unit at immutable revision edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef:
+
+- MSG_TAG_SWAP is genuinely emitted twice by field.cpp (tag-player swap/next-player paths). The payload carries player ID, Main Deck size, Extra Deck size, Pendulum Extra count, hand size, optional reversed-deck top code, and replacement hand/Extra Deck card codes and positions. This is a real Core message, unlike the protocol-only constants below.
+- MSG_REQUEST_DECK (8) has no producer call in the inspected implementation units.
+- MSG_REFRESH_DECK (34) has no producer call in the inspected implementation units.
+
+The current app matrix has no explicit runtime handler or test reference for TAG_SWAP. This is a concrete tag-duel protocol coverage gap if tag duels are intended to be supported; it is not evidence of a defect in the currently exercised standard two-player duel path. No tag-duel feature or product requirement was found in the branch source search, so no speculative adapter was added. A correct future implementation must reconcile all affected zones and hidden-information rules from the complete payload, not simply swap displayed deck counts.
+
+REQUEST_DECK and REFRESH_DECK remain protocol constants without a producer in this pinned Core implementation. They do not justify speculative app handlers for this build.
+
+### Updated disposition
+
+- Keep TAG_SWAP explicitly tracked as a conditional feature gap: unsupported/unverified for tag-duel mode, not a blocker demonstrated in standard duels.
+- Keep REQUEST_DECK and REFRESH_DECK classified as protocol constants without a producer in this pinned Core revision.
+- Do not lower the generated matrix gate or relabel these rows as handled.
+- No production code, Core, wrapper, assets, card data, or rules were changed.
+
+### CI #605 artifact findings
+
+The downloaded artifact confirms:
+- OCGCore fuzz: 100/100 duels completed; 70,486 prompts and responses; zero unanswered or rejected responses; 70,586 field/chain snapshot checks; 7,111 UID MOVE identity checks with zero mismatches; 2,856,506 projected-card checks with zero field mismatches; zero chain snapshot mismatches. Nine open chain sessions occurred only after terminal WIN; none after other termination.
+- CPU benchmark: 100/100 completed, 50/50 mirrored pairs valid, zero draws/rejections; Hard 81 wins and Normal 19. This remains a paired comparison of the current one-ply policies, not proof of strategic depth.
+- Message matrix: 94 message types, 17 still marked for review for the reasons above.
+- Card manifest: 3,208 unique records; 3,155 runtime catalog cards and 37 token records; 3,183 exact CDB passcode matches, 16 name-only matches, 9 missing CDB rows; 2,537 exact Lua scripts, 610 normal monsters and 36 tokens needing no per-card script; 11 Arabic passcode records missing Arabic text; 775 source image references but zero runtime art references and only 3 local image matches. External image resolver configuration is not proof of successful remote image retrieval or licensing.
+
+The CI #605 run completed successfully on commit 68c9d81f42164b4031ce30c439f817cbd30264ae: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46025601333. The artifact does not close the remaining card-art, Arabic-text, or tag-duel coverage gaps.
