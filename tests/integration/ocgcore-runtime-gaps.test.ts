@@ -262,6 +262,7 @@ test('a negated Normal Summon emits SUMMONING but not the successful SUMMONED ma
   const { codeFor } = cardCatalog(bundle);
   const battleOx = id('Battle Ox');
   const solemn = id('Solemn Judgment');
+  const mirrorForce = id('Mirror Force');
   const battleOxCode = codeFor(battleOx);
   const solemnCode = codeFor(solemn);
   assert.ok(bundle.scripts[`c${solemnCode}.lua`], 'the pinned Solemn Judgment Lua script must be present');
@@ -2420,9 +2421,9 @@ test('a same-batch SHUFFLE_SET_CARD after CARD_SELECTED invalidates closed-card 
     '  c:RegisterEffect(e)',
     'end',
     'function s.shuffle_after_hint(e,tp,eg,ep,ev,re,r,rp)',
-    '  local hidden=Duel.GetFieldCard(1-tp,LOCATION_SZONE,0)',
-    '  Duel.HintSelection(Group.FromCards(e:GetHandler(),hidden))',
-    '  Duel.ShuffleSetCard(1-tp)',
+    '  local hidden_group=Duel.GetFieldGroup(1-tp,LOCATION_SZONE,0)',
+    '  Duel.HintSelection(Group.FromCards(e:GetHandler(),hidden_group:GetFirst()))',
+    '  Duel.ShuffleSetCard(hidden_group)',
     'end',
   ].join(String.fromCharCode(10));
   const core = await createCore({ sync: true });
@@ -2445,7 +2446,7 @@ test('a same-batch SHUFFLE_SET_CARD after CARD_SELECTED invalidates closed-card 
   try {
     await duel.run(core, bundle, {
       hand: [], monsters: [battleOx], traps: [], opponentMonsters: [],
-      opponentTraps: [solemn], extra: [],
+      opponentTraps: [solemn, mirrorForce], extra: [],
     }, 0, seeded('20261127', '431', '433', '439'));
     assert.ok(trace.messages.some(message => message.type === OcgMessageType.CARD_SELECTED),
       'Duel.HintSelection must emit its original selection message through real OCGCore');
