@@ -1830,3 +1830,12 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - Artifact 15234617532 يحتوي ocgcore-fuzz.json المحدث. التقرير: docs/AUDIT_PHASE89_AR.md.
 - الحدود: in-memory harness؛ لا signatures/envelope/heap overhead/chat/catch-up backlog/network خارجي. بعض Prompt families نادرة، لذلك max=113 B ليس global maximum.
 - التالي: worst-case legal response fixtures، ثم stress test لسجل 10,000 packet وقياس catch-up backlog قبل وضع byte budgets.
+
+## Phase 90 — serialized-byte budgets for spectator replay (2026-11-28)
+
+- Added 4 MiB serialized decision-history/queued-decision budget and 2 MiB per-viewer live catch-up backlog budget. UTF-8 bytes are counted using the production encoder; queue accounting is decremented on consumption and cleared on abort.
+- Overflow is fail-closed for the affected late joiner/viewer; the host's existing live duel is not changed. The host marks its retained history incomplete after the history cap and refuses new late catch-up.
+- [CI #671](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46076261092) passed all workflow steps on `175e66f7709ca1d91b9117b7e0933666903f976c`, including unit, self-check, OCGCore integration, seeded fuzz, CPU benchmark, production build, both Chromium suites, manifests, message matrix and artifact upload.
+- Report: [Phase 90](../docs/AUDIT_PHASE90_AR.md).
+- Limits: serialized JSON bytes are not JavaScript heap bytes; accepted-signature maps, object overhead, setup/chat and transport buffers are not included. The 2 MiB limit is per viewer, not a global host cap. Real packet loss/reconnect/ICE/TURN remains unproven. Next: multi-viewer isolation and queue-accounting stress, then network-level validation.
+- PR remains Draft/Open/Not merged; no main or Production changes.
