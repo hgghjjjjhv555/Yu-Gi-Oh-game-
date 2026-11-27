@@ -27,7 +27,8 @@
     "test:ocgcore": "npm run prepare:ocgcore && node --import tsx --test tests/integration/ocgcore.test.ts",
     "test:all": "npm run test:unit && npm run test:integration",
     "test:browser": "node scripts/test-browser-e2e.mjs",
-    "smoke:card-image:external": "node scripts/smoke-card-image.mjs"
+    "smoke:card-image:external": "node scripts/smoke-card-image.mjs",
+    "test:browser:images": "node scripts/test-card-image-browser.mjs"
   },
   "dependencies": {
     "@sentry/browser": "11.12.0",
