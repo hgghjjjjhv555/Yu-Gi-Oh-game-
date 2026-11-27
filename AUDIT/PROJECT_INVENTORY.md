@@ -1765,3 +1765,13 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - لا تنزيل جماعي أو إعادة استضافة أو تغيير لمسار الصور الحالي قبل توضيح إذن الاستخدام وحقوق الصورة؛ لا نكسر fallback الحالي.
 - أُكملت مراجعة UI protocol بإضافة HAND_RES: نتيجة RPS تصل من Core لكن لا تُعرض حالياً؛ أي تحسين محتمل يجب أن يبقى presentation-only ولا يعيد حساب نتيجة المبارزة. التفاصيل في `AUDIT/OCG_MESSAGE_MATRIX_REVIEW_2026-11-27.md`.
 - PR #2 ما زال Draft/Open/Not merged، و`main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`. لا نشر أو تغييرات Production.
+
+
+## Phase 83 — late spectator replay after SHUFFLE_SET_CARD (2026-11-27)
+
+- Added a deterministic late-join integration regression: the host completes a real pinned OCGCore WASM duel, buffers its prompt/response decision history, and a second real OCGCore WASM spectator replays the entire backlog through `SpectatorNetwork`.
+- Test-only Lua issues `Duel.HintSelection` for a facedown card and then calls `Duel.ShuffleSetCard` on the actual two-card set group. Both host and spectator Core traces must contain `CARD_SELECTED` and `SHUFFLE_SET_CARD`; neither UI stream may emit a stale `selection`, and each must emit `selectionClear`.
+- Spectator replay is run with `revealAll` enabled; all backlog packets must be consumed and no prompt response may be rejected.
+- [CI #653](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46068350305) succeeded completely on code commit `f59b487930ff7f5bdd33d7ec57c3133bb794f68e`, including integration, fuzz, CPU benchmark, production build, both Phaser browser suites, manifest, message matrix, and artifact upload.
+- Report: `docs/AUDIT_PHASE83_AR.md`.
+- Boundaries: test-only Lua; no changes to Core/WASM, official card scripts, card data, rules, production spectator protocol, UI visuals, `main`, or deployment. Packet loss/reordering/reconnect, mid-chain late join, and long-backlog memory bounds remain unverified.
