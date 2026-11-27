@@ -69,3 +69,26 @@ This is repository CI evidence only; it does not establish public-network connec
 ## Change safety
 
 No code or game-rule changes were made. No external network service was contacted. PR #2 remains open/draft and unmerged; `main` is unchanged.
+
+
+## Follow-up: Trystero wire compatibility and peer-IP privacy
+
+### Dependency compatibility
+
+- The lockfile pins `trystero@0.27.0`.
+- Trystero's 0.27.0 release notes explicitly state that its signaling wire protocol is incompatible with 0.26.x peers. The release also consolidates relay options under `relayConfig`.
+- This project uses a shared `APP_ID` namespace and the same signaling relay pool, and `client.ts` contains a comment that older builds still meet on those relays. That statement is only about relay discovery/endpoints; it must not be interpreted as wire compatibility between 0.26.x and 0.27.0.
+- The game's `PROTOCOL` and `duel.revision` checks happen in the application hello after Trystero has established its transport. They cannot guarantee that a stale client with an incompatible Trystero wire protocol reaches that hello.
+- Repository scan found no registered service worker or custom service-worker/PWA update mechanism. This does not establish the deployed Cloudflare/browser cache policy, nor prove that stale tabs are common; an already-open old tab can nevertheless remain on its loaded JavaScript until reloaded.
+- Disposition: compatibility risk for mixed-version open tabs, not a demonstrated current production outage. No protocol/APP_ID change was made because it would alter room discovery and requires a deliberate rollout/compatibility policy.
+
+### Peer IP visibility
+
+- Trystero's current security guidance explains that direct WebRTC peers exchange ICE candidates and can learn each other's public (and sometimes local) IP addresses. TURN-only transport can hide peer addresses from the other participant, but requires working TURN credentials and changes connection routing.
+- Current game rooms do not set `rtcConfig.iceTransportPolicy = 'relay'`; they allow normal direct ICE and optionally pass TURN servers. This is appropriate for direct P2P performance but means opponent IP visibility is an inherent privacy trade-off.
+- Disposition: document as a product/privacy decision. Do not force relay-only mode without explicit product direction, real TURN availability evidence, and bandwidth/cost/reliability testing.
+
+## Follow-up verification limits
+
+- Source inspection confirms the absence of a service-worker registration in the tracked app entry and Vite config; it cannot determine deployed CDN cache headers or browser tab update behavior.
+- The Trystero release compatibility statement is upstream dependency evidence; no real mixed-version browser session was run.
