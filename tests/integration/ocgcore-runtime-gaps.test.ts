@@ -262,7 +262,6 @@ test('a negated Normal Summon emits SUMMONING but not the successful SUMMONED ma
   const { codeFor } = cardCatalog(bundle);
   const battleOx = id('Battle Ox');
   const solemn = id('Solemn Judgment');
-  const mirrorForce = id('Mirror Force');
   const battleOxCode = codeFor(battleOx);
   const solemnCode = codeFor(solemn);
   assert.ok(bundle.scripts[`c${solemnCode}.lua`], 'the pinned Solemn Judgment Lua script must be present');
@@ -2409,6 +2408,7 @@ test('a same-batch SHUFFLE_SET_CARD after CARD_SELECTED invalidates closed-card 
   const bundle = readBundle();
   const battleOx = id('Battle Ox');
   const solemn = id('Solemn Judgment');
+  const mirrorForce = id('Mirror Force');
   const battleOxCode = cardCatalog(bundle).codeFor(battleOx);
   bundle.scripts['c' + battleOxCode + '.lua'] = [
     'local s,id=GetID()',
