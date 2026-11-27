@@ -57,7 +57,6 @@ export function projectionSync(duel: OcgDuel): void {
 
 
 type OcgSession = ReturnType<typeof openDuel>;
-type OcgFieldSnapshot = ReturnType<OcgSession['field']>;
 type OcgCardRows = ReturnType<OcgSession['cards']>;
 type OcgCardsReader = OcgSession['cards'];
 
