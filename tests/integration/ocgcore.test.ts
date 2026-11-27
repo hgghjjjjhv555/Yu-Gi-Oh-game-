@@ -1851,7 +1851,7 @@ test('the real OCGCore WASM emits MATCH_KILL before WIN for lethal direct battle
     '  c:RegisterEffect(e1)',
     'end',
     '',
-  ].join('\\n');
+  ].join('\n');
   const fixtureBundle: Bundle = {
     ...bundle,
     scripts: { ...bundle.scripts, ['c' + blueEyesCode + '.lua']: matchKillScript },
