@@ -2,7 +2,7 @@ import type { OcgCardLoc, OcgLocPos, OcgMessage, OcgResponse } from 'ocgcore-was
 import type { Card, Prompt, UIEvent } from '../../src/engine/duel';
 import type { CardDef, Side, Zone } from '../../src/engine/types';
 import type { OcgDuel } from '../../src/ocgcore/duel';
-import type { openDuel } from '../../src/ocgcore/session';
+import type { OcgProjectionField, openDuel } from '../../src/ocgcore/session';
 
 type Method<Args extends unknown[], Result> = (...args: Args) => Result;
 
@@ -62,9 +62,7 @@ type OcgCardRows = ReturnType<OcgSession['cards']>;
 type OcgCardsReader = OcgSession['cards'];
 
 /** Minimal field contract consumed by OcgDuel.sync(); deliberately not a live OCGCore field. */
-export interface ProjectionFieldFixture {
-  players: readonly [{ deck_size: number }, { deck_size: number }];
-}
+export type ProjectionFieldFixture = OcgProjectionField;
 
 export interface ProjectionSessionFixture {
   field: () => ProjectionFieldFixture;
@@ -207,7 +205,7 @@ export function projectionSession(duel: OcgDuel): ProjectionSessionFixture {
         assertFieldFixture(snapshot);
         return snapshot;
       };
-      const coreReader = () => checkedReader() as OcgFieldSnapshot;
+      const coreReader = () => checkedReader();
       if (!Reflect.set(candidate, 'field', coreReader) || Reflect.get(candidate, 'field') !== coreReader) {
         throw new TypeError('Projection session field reader could not be installed');
       }
