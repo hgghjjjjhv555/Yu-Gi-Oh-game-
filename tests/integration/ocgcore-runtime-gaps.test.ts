@@ -2283,6 +2283,7 @@ test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque fac
 
   let activated = false;
   const rejected: string[] = [];
+  const uiEvents: UIEvent[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Battle Ox');
@@ -2298,7 +2299,8 @@ test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque fac
     if (prompt.t === 'yesno') return true;
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected prompt ' + prompt.t);
-  }, () => {}, 8000, 0, 0);
+  }, event => { uiEvents.push(event); }, 8000, 0, 0);
+  duel.revealAll = true; // Full-information spectator state must not leak through selection events.
   const trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
@@ -2324,12 +2326,80 @@ test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque fac
     const solvedIndex = trace.timeline.indexOf('message:CHAIN_SOLVED');
     assert.ok(chainedIndex >= 0 && selectedIndex > chainedIndex && solvedIndex > selectedIndex,
       'RANDOM_SELECTED must be emitted while the chain link resolves, after CHAINED and before CHAIN_SOLVED');
+    const selectionEvents = uiEvents.filter((event): event is Extract<UIEvent, { t: 'selection' }> => event.t === 'selection');
+    assert.equal(selectionEvents.length, 1, 'RANDOM_SELECTED must be delivered after sync');
+    assert.equal(selectionEvents[0].player, 1, 'the presentation event must preserve the Core recipient');
+    assert.deepEqual(selectionEvents[0].locations.map(({ controller, zone, sequence }) => ({ controller, zone, sequence })),
+      [{ controller: 1, zone: 'szone', sequence: card.sequence }],
+      'the selected facedown card must resolve to its post-sync slot, not its identity');
+    assert.ok(selectionEvents[0].locations.every(location => !Object.hasOwn(location, 'code')
+      && !Object.hasOwn(location, 'name') && !Object.hasOwn(location, 'def')),
+      'spectator revealAll must not add card identity to the location-only event');
     assert.deepEqual(rejected, [], 'OCGCore must accept the live effect and its responses');
   } finally {
     duel.stop();
   }
 });
 
+
+test('a same-batch SHUFFLE_HAND after CARD_SELECTED invalidates stale location markers', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const battleOx = id('Battle Ox');
+  const book = id('Book of Moon');
+  const solemn = id('Solemn Judgment');
+  const battleOxCode = cardCatalog(bundle).codeFor(battleOx);
+  bundle.scripts['c' + battleOxCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_IGNITION)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetCountLimit(1)',
+    '  e:SetOperation(s.shuffle_after_hint)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.shuffle_after_hint(e,tp,eg,ep,ev,re,r,rp)',
+    '  local hidden=Duel.GetFieldCard(1-tp,LOCATION_HAND,0)',
+    '  Duel.HintSelection(Group.FromCards(e:GetHandler(),hidden))',
+    '  Duel.ShuffleHand(1-tp)',
+    'end',
+  ].join('\\n');
+  const core = await createCore({ sync: true });
+  const uiEvents: UIEvent[] = [];
+  const rejected: string[] = [];
+  const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Battle Ox');
+      return action ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(prompt.min, 1));
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected prompt in selection shuffle regression: ' + prompt.t);
+  }, event => { uiEvents.push(event); }, 8000, 0, 0);
+  const trace = observe(duel);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await duel.run(core, bundle, {
+      hand: [], monsters: [battleOx], traps: [], opponentMonsters: [],
+      opponentHand: [book, solemn], extra: [],
+    }, 0, seeded('20261127', '401', '409', '419'));
+    assert.ok(trace.messages.some(message => message.type === OcgMessageType.CARD_SELECTED),
+      'the original Duel.HintSelection call must reach the real Core');
+    assert.ok(trace.messages.some(message => message.type === OcgMessageType.SHUFFLE_HAND),
+      'the later original Duel.ShuffleHand call must emit a real shuffle message');
+    assert.equal(uiEvents.filter(event => event.t === 'selection').length, 0,
+      'a location marker preceding a same-batch reorder must fail closed, never highlight a different card');
+    assert.ok(uiEvents.some(event => event.t === 'selectionClear'),
+      'the stale marker must be cleared before the synchronized board is exposed');
+    assert.deepEqual(rejected, [], 'the Core must accept every prompt and response');
+  } finally {
+    duel.stop();
+  }
+});
 
 test('pinned phase triggers resolve mandatory Marie before optional Sinister Serpent in one Standby Phase', { timeout: 25000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
