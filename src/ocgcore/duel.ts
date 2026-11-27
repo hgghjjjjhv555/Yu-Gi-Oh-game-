@@ -730,6 +730,13 @@ export class OcgDuel {
         if (card) event = { t: 'resolve', card, link: message.chain_size, negated, disabled };
         break;
       }
+      case M.WIN: {
+        // A terminal win can preempt CHAIN_END. Clear only the transient target overlay;
+        // preserve chain history/flags while the rest of this Core message batch is consumed.
+        if (this.chainTargets.length) event = { t: 'chainTargets', cards: [] };
+        this.chainTargets = [];
+        break;
+      }
       case M.CHAIN_END: {
         this.chain.clear();
         this.disabledChainLinks.clear();
