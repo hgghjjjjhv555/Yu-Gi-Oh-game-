@@ -143,6 +143,21 @@ export function projectionSession(duel: OcgDuel): ProjectionSessionFixture {
   return fixture;
 }
 
+/** Read validated card rows from the active OCGCore session without treating it as a fixture facade. */
+export function projectionReadSessionCards(
+  duel: OcgDuel,
+  controller: Parameters<OcgCardsReader>[0],
+  location: Parameters<OcgCardsReader>[1],
+): OcgCardRows {
+  const candidate: unknown = Reflect.get(duel, 'session');
+  if (!isRecord(candidate)) throw new TypeError('OcgDuel has no active session metadata');
+  const reader: unknown = Reflect.get(candidate, 'cards');
+  if (typeof reader !== 'function') throw new TypeError('OcgDuel session cards reader is not callable');
+  const rows: unknown = Reflect.apply(reader, candidate, [controller, location]);
+  assertCardRows(rows);
+  return rows;
+}
+
 /** Store a visible passcode against a projected Card after validating the WeakMap boundary. */
 export function projectionSetCardCode(duel: OcgDuel, card: Card, code: number): void {
   if (!Number.isSafeInteger(code) || code <= 0 || !Number.isSafeInteger(card.uid)) {
