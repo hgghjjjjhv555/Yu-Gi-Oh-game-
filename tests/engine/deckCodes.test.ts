@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STARTERS } from '../../src/data/decks';
-import { CARDS } from '../../src/ocgcore/catalog';
+import { CARD_ID_ALIAS_TO_CANONICAL, CARDS } from '../../src/ocgcore/catalog';
 import { cardForPasscode, parseDeck, shareLink, toYdk, toYdke } from '../../src/data/deckCodes';
 import { cardImagePasscode } from '../../src/data/cardImages';
 
@@ -42,4 +42,14 @@ test('text with no deck is not a deck', () => {
   assert.equal(parseDeck('ydke://!!!')!.deck.main.length, 0);
   assert.equal(parseDeck('ydke://@@@!!!'), null);
   assert.equal(cardForPasscode('0'), undefined);
+});
+
+test('passcode-only imports normalize declared legacy aliases to canonical IDs', () => {
+  for (const [alias, canonical] of Object.entries(CARD_ID_ALIAS_TO_CANONICAL)) {
+    const code = cardImagePasscode(alias);
+    assert.ok(code, `${alias} must have an OCGCore passcode`);
+    assert.equal(cardForPasscode(code!), canonical);
+    const parsed = parseDeck(toYdke({ main: [alias], extra: [] }));
+    assert.deepEqual(parsed?.deck.main, [canonical]);
+  }
 });

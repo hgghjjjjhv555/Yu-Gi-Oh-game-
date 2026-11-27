@@ -1,7 +1,7 @@
 import type { DeckList } from '../engine/duel';
 import type { Difficulty } from '../engine/ai';
 import type { CardDef } from '../engine/types';
-import { CARD_MAP, copyLimit, getCard, isExtraDeckCard, NO_DUEL_DATA } from '../ocgcore/catalog';
+import { CARD_MAP, cardIdentityKey, copyLimit, getCard, isExtraDeckCard, NO_DUEL_DATA } from '../ocgcore/catalog';
 import { PREMADE, PREVIOUS_PREMADE } from './premadeDecks';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
@@ -42,17 +42,21 @@ export function validateDeck(d: DeckList, opts: { enforceBanlist?: boolean } = {
   if (d.main.length < 40) errs.push(t('Main Deck has {n} cards (minimum 40).', { n: d.main.length }));
   if (d.main.length > 60) errs.push(t('Main Deck has {n} cards (maximum 60).', { n: d.main.length }));
   if (d.extra.length > 15) errs.push(t('Fusion Deck has {n} cards (maximum 15).', { n: d.extra.length }));
-  const counts: Record<string, number> = {};
+  const counts = new Map<string, { card: CardDef; count: number }>();
   for (const id of [...d.main, ...d.extra]) {
     if (!CARD_MAP[id]) { errs.push(t('Unknown card "{id}".', { id })); continue; }
-    if (NO_DUEL_DATA.has(id)) errs.push(t('{card} cannot be used in duels.', { card: cardName(getCard(id)) }));
-    counts[id] = (counts[id] ?? 0) + 1;
+    const card = getCard(id);
+    if (NO_DUEL_DATA.has(id)) errs.push(t('{card} cannot be used in duels.', { card: cardName(card) }));
+    const key = cardIdentityKey(id);
+    const current = counts.get(key);
+    if (current) current.count++;
+    else counts.set(key, { card, count: 1 });
   }
   for (const id of d.main) if (CARD_MAP[id] && isExtraDeckCard(getCard(id))) errs.push(t('{card} belongs in the Fusion Deck.', { card: cardName(getCard(id)) }));
   for (const id of d.extra) if (CARD_MAP[id] && !isExtraDeckCard(getCard(id))) errs.push(t('{card} cannot be in the Fusion Deck.', { card: cardName(getCard(id)) }));
-  for (const [id, n] of Object.entries(counts)) {
-    const lim = copyLimit(getCard(id), enforceBanlist);
-    if (n > lim) errs.push(t('{card}: {n} copies (limit {limit}).', { card: cardName(getCard(id)), n, limit: lim }));
+  for (const { card, count } of counts.values()) {
+    const limit = copyLimit(card, enforceBanlist);
+    if (count > limit) errs.push(t('{card}: {n} copies (limit {limit}).', { card: cardName(card), n: count, limit }));
   }
   return [...new Set(errs)];
 }

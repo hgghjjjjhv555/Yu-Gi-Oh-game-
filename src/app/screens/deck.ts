@@ -1,4 +1,4 @@
-import { CARD_MAP, CARDS, copyLimit, getCard, isExtraDeckCard, NO_DUEL_DATA } from '../../ocgcore/catalog';
+import { CARD_MAP, CARDS, cardIdentityKey, copyLimit, DECK_EDITOR_HIDDEN_CARD_IDS, getCard, isExtraDeckCard, NO_DUEL_DATA } from '../../ocgcore/catalog';
 import { countDeckKind, loadDecks, saveDecks, selectedDeck, setSelectedDeck, sortDeckIds, validateDeck } from '../../data/decks';
 import type { DeckList } from '../../engine/duel';
 import type { Attr, CardDef, Race } from '../../engine/types';
@@ -159,7 +159,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
   let pressTimer: ReturnType<typeof window.setTimeout> | undefined;
   let pressPointer: number | undefined;
 
-  const count = (id: string) => [...deck.main, ...deck.extra].filter((x) => x === id).length;
+  const count = (id: string) => { const identity = cardIdentityKey(id); return [...deck.main, ...deck.extra].filter((entry) => cardIdentityKey(entry) === identity).length; };
   const refreshStatus = () => {
     if (!alive) return;
     const errors = validateDeck(deck);
@@ -215,7 +215,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
   const poolCards = (): CardDef[] => {
     const level = LEVELS[filter.level];
     const list = CARDS.filter((c) => {
-      if (NO_DUEL_DATA.has(c.id)) return false;
+      if (NO_DUEL_DATA.has(c.id) || DECK_EDITOR_HIDDEN_CARD_IDS.has(c.id)) return false;
       if (filter.kind !== 'all' && c.kind !== filter.kind) return false;
       if (filter.mtype && (c.kind !== 'monster' || c.mtype !== MTYPES[filter.mtype].toLowerCase())) return false;
       if (filter.attr && c.attr !== ATTRS[filter.attr]) return false;

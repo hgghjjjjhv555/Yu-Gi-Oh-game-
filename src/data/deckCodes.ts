@@ -3,7 +3,7 @@
 // through their passcode (and alternate artworks through PASSCODE_ALIASES). Side decks are not used here: dropped on
 // import, empty on export.
 import type { DeckList } from '../engine/duel';
-import { CARDS, getCard, isExtraDeckCard, NO_DUEL_DATA } from '../ocgcore/catalog';
+import { CARD_ID_ALIAS_TO_CANONICAL, CARDS, getCard, isExtraDeckCard, NO_DUEL_DATA } from '../ocgcore/catalog';
 import { cardImagePasscode } from './cardImages';
 import { PASSCODE_ALIASES } from './passcodeAliases';
 
@@ -14,8 +14,10 @@ export function cardForPasscode(passcode: string | number): string | undefined {
     byPasscode = new Map();
     for (const card of CARDS) {
       const code = cardImagePasscode(card.id);
-      // three passcodes have an old video-game entry beside the real card: the real (ocg_) one wins, else the first
-      if (code && !NO_DUEL_DATA.has(card.id) && (!byPasscode.has(code) || card.id.startsWith('ocg_'))) byPasscode.set(code, card.id);
+      // Preserve old IDs in saved decks, but passcode-only imports choose the declared canonical ID.
+      const canonicalId = CARD_ID_ALIAS_TO_CANONICAL[card.id] ?? card.id;
+      if (code && !NO_DUEL_DATA.has(card.id)
+        && (!byPasscode.has(code) || canonicalId.startsWith('ocg_'))) byPasscode.set(code, canonicalId);
     }
   }
   const code = String(Number(passcode));

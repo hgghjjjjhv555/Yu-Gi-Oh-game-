@@ -2,6 +2,7 @@
 import type { CardDef } from '../engine/types';
 import { SOURCE_CARDS } from '../data/sourceCards';
 import { BANLIST } from '../data/banlist';
+import { cardImagePasscode } from '../data/cardImages';
 import { t } from '../i18n';
 
 const specials: CardDef[] = [
@@ -22,6 +23,31 @@ const withUnknownStats = (card: CardDef): CardDef => card.atk !== UNKNOWN_STAT &
   : { ...card, atk: card.atk === UNKNOWN_STAT ? undefined : card.atk, def: card.def === UNKNOWN_STAT ? undefined : card.def };
 
 export const CARDS: CardDef[] = [...SOURCE_CARDS.map(withUnknownStats), ...specials];
+
+/** Old source IDs retained for saved decks; each alias is the same physical OCGCore card. */
+export const CARD_ID_ALIAS_TO_CANONICAL: Readonly<Record<string, string>> = Object.freeze({
+  ygo_720: 'ygo_104727',       // Dark Magic Ritual → Black Magic Ritual
+  ygo_105231: 'ocg_29762407', // Cathedral of Nobles → Temple of the Kings
+  ygo_105242: 'ocg_89194033', // Mystical Beast Serket → Mystical Beast of Serket
+});
+export const DECK_EDITOR_HIDDEN_CARD_IDS: ReadonlySet<string> = new Set(Object.keys(CARD_ID_ALIAS_TO_CANONICAL));
+
+/** A physical card is identified by its OCGCore passcode, not by a legacy catalog ID or display name. */
+const identityKey = (id: string) => {
+  const passcode = cardImagePasscode(id);
+  const code = passcode === null ? NaN : Number(passcode);
+  return Number.isSafeInteger(code) && code > 0 ? `ocg:${code}` : `id:${id}`;
+};
+export function cardIdentityKey(id: string): string { return identityKey(id); }
+
+const cardsByIdentity = new Map<string, CardDef[]>();
+for (const card of CARDS) {
+  const key = identityKey(card.id);
+  const group = cardsByIdentity.get(key) ?? [];
+  group.push(card);
+  cardsByIdentity.set(key, group);
+}
+
 /**
  * Cards that cannot be played by the current OCGCore data set, plus official non-game cards that explicitly cannot
  * be used in a Duel. They remain in the catalog for collection/reference purposes but must fail deck validation.
@@ -35,7 +61,15 @@ export function getCard(id: string): CardDef {
   return card;
 }
 export const isExtraDeckCard = (card: CardDef) => card.mtype === 'fusion';
-export const copyLimit = (card: CardDef, enforceBanlist = true) => card.limit ?? (enforceBanlist ? BANLIST.get(card.name.toLowerCase()) : undefined) ?? 3;
+function individualCopyLimit(card: CardDef, enforceBanlist: boolean): number {
+  return card.limit ?? (enforceBanlist ? BANLIST.get(card.name.toLowerCase()) : undefined) ?? 3;
+}
+
+/** Aliases share one copy count; the strictest configured limit in the identity group always wins. */
+export function copyLimit(card: CardDef, enforceBanlist = true): number {
+  const members = cardsByIdentity.get(identityKey(card.id)) ?? [card];
+  return Math.min(...members.map(member => individualCopyLimit(member, enforceBanlist)));
+}
 
 /** The card's type in brackets, in the interface language: [Dragon/Effect], Spell Card (Field). */
 export function typeLine(card: CardDef): string {
