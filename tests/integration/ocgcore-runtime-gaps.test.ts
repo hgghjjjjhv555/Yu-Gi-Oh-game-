@@ -7,7 +7,7 @@ import type { Bundle } from '../../src/ocgcore/data';
 import type { OcgDuel } from '../../src/ocgcore/duel';
 import type { OcgMessage, OcgResponse } from 'ocgcore-wasm';
 import type { UIEvent } from '../../src/engine/duel';
-import { projectionAttachSession, projectionCardCode, projectionLookup, projectionReadSessionCards, projectionReadSessionField, projectionSession, projectionSetEngineFirst, projectionSync, projectionUpdate, projectionWrapAnswer, projectionWrapSync, projectionWrapUpdate } from '../helpers/ocgcoreProjectionAccess';
+import { projectionAttachSession, projectionCardCode, projectionLookup, projectionReadSessionCards, projectionReadSessionField, projectionSetEngineFirst, projectionSync, projectionUpdate, projectionWrapAnswer, projectionWrapSync, projectionWrapUpdate } from '../helpers/ocgcoreProjectionAccess';
 import type { DuelNetwork } from '../../src/multiplayer/lockstep';
 import { cardCatalog } from '../../src/ocgcore/data';
 import { decision } from '../../src/ocgcore/choices';
@@ -97,7 +97,8 @@ function attachProjectionAudit(duel: OcgDuel) {
   });
 
   projectionWrapSync(duel, () => {
-    const session = projectionSession(duel);
+    const field = projectionReadSessionField(duel);
+    assert.ok(field, 'the live OCGCore field snapshot must be available during projection audit');
     stats.snapshots++;
     for (const [uid, location] of pendingMoveUids) {
       const projected = projectionLookup(duel, location);
