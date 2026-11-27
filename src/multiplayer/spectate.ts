@@ -260,7 +260,7 @@ export class SpectatorNetwork implements DuelNetwork {
     if (this.failure || !validPacket(packet) || packet.seq < this.seq) return;
     const packetBytes = byteLength(encode(packet));
     if (packetBytes > SpectatorNetwork.MAX_BUFFERED_BYTES) {
-      this.abort(t('The duel replay exceeds the spectator memory bound. Reload the page and watch again.'));
+      this.abort(t('The duel went out of sync. Reload the page and watch again.'));
       return;
     }
     const signature = fingerprint(packet);
