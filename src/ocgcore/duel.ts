@@ -532,7 +532,11 @@ export class OcgDuel {
   }
 
   private async update(message: OcgMessage) {
-    if (this.deferredUiEvents && this.selectionLocationInvalidated(message.type)) this.invalidateDeferredSelections();
+    if (this.deferredUiEvents && this.selectionLocationInvalidated(message.type)) {
+      const hadPendingSelection = this.deferredUiEvents.some(item => item.kind === 'selection' && item.valid);
+      this.invalidateDeferredSelections();
+      if (hadPendingSelection) await this.emitUiEvent({ t: 'selectionClear' });
+    }
     let event: UIEvent | undefined;
     switch (message.type) {
       case M.CARD_SELECTED:
