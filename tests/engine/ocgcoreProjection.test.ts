@@ -463,6 +463,21 @@ test('BECOME_TARGET replaces the transient chain target list without mutating pe
   assert.deepEqual(targetEvent.cards.map(card => card.uid), [target.uid]);
 });
 
+test('WIN clears transient chain targets when terminal Core output preempts CHAIN_END', async () => {
+  const duel = adapter([normalRow]);
+  const target = projectionCard(duel, 1, 'mzone', projectionDefinition(duel, 1504));
+  const emitted: UIEvent[] = [];
+  duel.chainTargets = [target.uid];
+  projectionSetEmitter(duel, async event => { emitted.push(event); });
+
+  await projectionUpdate(duel, { type: OcgMessageType.WIN, player: 1, reason: 0 });
+
+  assert.deepEqual(duel.chainTargets, [], 'a terminal WIN must not leave an active chain-target highlight');
+  const clearEvent = emitted.at(-1);
+  assert.ok(clearEvent && clearEvent.t === 'chainTargets');
+  assert.deepEqual(clearEvent.cards, []);
+});
+
 test('CHAIN_END clears transient chain targets and emits a visual clear event', async () => {
   const duel = adapter([normalRow]);
   const target = projectionCard(duel, 1, 'mzone', projectionDefinition(duel, 1504));
