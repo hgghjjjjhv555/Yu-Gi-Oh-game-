@@ -13,6 +13,20 @@ import { decision } from '../../src/ocgcore/choices';
 import { openDuel } from '../../src/ocgcore/session';
 import { CARDS } from '../../src/ocgcore/catalog';
 
+type SwapMessage = Extract<OcgMessage, { type: OcgMessageType.SWAP }>;
+type CardProjectionSnapshot = {
+  uid: number;
+  code: number | undefined;
+  name: string;
+  slot: number;
+};
+type SwapDiagnostic = {
+  card1: SwapMessage['card1'] & { current: CardProjectionSnapshot | undefined };
+  card2: SwapMessage['card2'] & { current: CardProjectionSnapshot | undefined };
+  afterCard1?: CardProjectionSnapshot | undefined;
+  afterCard2?: CardProjectionSnapshot | undefined;
+};
+
 const readBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
 const id = (name: string) => {
   const card = CARDS.find(candidate => candidate.name === name);
@@ -1763,36 +1777,34 @@ test('real OCGCore SWAP preserves equipped target UID through sequence exchange 
   }, () => {}, 8000, 0, 0);
 
   const audit = attachProjectionAudit(duel);
-  const internal = duel as any;
-  const swapDiagnostics: any[] = [];
-  const originalUpdate = internal.update.bind(duel);
-  internal.update = async (message: any) => {
+  const swapDiagnostics: SwapDiagnostic[] = [];
+  const snapshot = (location: SwapMessage['card1']): CardProjectionSnapshot | undefined => {
+    const card = projectionLookup(duel, location);
+    return card ? {
+      uid: card.uid,
+      code: projectionCardCode(duel, card),
+      name: card.def.name,
+      slot: card.slot,
+    } : undefined;
+  };
+  projectionWrapUpdate(duel, async (message, next) => {
     const name = OcgMessageType[message.type] ?? String(message.type);
     wire.push(name);
-    let diagnostic: any;
-    if (name === 'SWAP') {
-      const first = internal.lookup(message.card1);
-      const second = internal.lookup(message.card2);
+    let diagnostic: SwapDiagnostic | undefined;
+    if (message.type === OcgMessageType.SWAP) {
       diagnostic = {
-        card1: { ...message.card1, current: first && { uid: first.uid, code: internal.cardCodes.get(first), name: first.def.name, slot: first.slot } },
-        card2: { ...message.card2, current: second && { uid: second.uid, code: internal.cardCodes.get(second), name: second.def.name, slot: second.slot } },
+        card1: { ...message.card1, current: snapshot(message.card1) },
+        card2: { ...message.card2, current: snapshot(message.card2) },
       };
       swapDiagnostics.push(diagnostic);
     }
-    const result = await originalUpdate(message);
-    if (diagnostic) {
-      const first = internal.lookup(message.card1);
-      const second = internal.lookup(message.card2);
-      Object.assign(diagnostic, {
-        afterCard1: first && { uid: first.uid, code: internal.cardCodes.get(first), name: first.def.name, slot: first.slot },
-        afterCard2: second && { uid: second.uid, code: internal.cardCodes.get(second), name: second.def.name, slot: second.slot },
-      });
+    await next(message);
+    if (diagnostic && message.type === OcgMessageType.SWAP) {
+      diagnostic.afterCard1 = snapshot(message.card1);
+      diagnostic.afterCard2 = snapshot(message.card2);
     }
-    return result;
-  };
-  const originalSync = internal.sync.bind(duel);
-  internal.sync = () => {
-    originalSync();
+  });
+  projectionWrapSync(duel, () => {
     const blueCard = duel.players[0].m.find(card => card?.def.name === 'Blue-Eyes White Dragon');
     const oxCard = duel.players[0].m.find(card => card?.def.name === 'Battle Ox');
     const equipCard = duel.players[0].s.find(card => card?.def.name === 'Black Pendant');
@@ -1803,7 +1815,7 @@ test('real OCGCore SWAP preserves equipped target UID through sequence exchange 
       assert.equal(oxCard.slot, 0, 'Battle Ox must occupy Blue-Eyes original sequence after SWAP');
       assert.equal(blueCard.uid, blueUid, 'SWAP must preserve Blue-Eyes physical Card UID; diagnostics='
         + JSON.stringify({ swapDiagnostics, field: duel.players[0].m.map(card => card && ({
-          uid: card.uid, name: card.def.name, slot: card.slot, code: internal.cardCodes.get(card),
+          uid: card.uid, name: card.def.name, slot: card.slot, code: projectionCardCode(duel, card),
         })) }));
       assert.equal(oxCard.uid, battleOxUid, 'SWAP must preserve Battle Ox physical Card UID');
       assert.equal(equipCard.equipTo, blueCard.uid, 'the Equip relation must continue to point to Blue-Eyes UID after SWAP');
@@ -1818,7 +1830,7 @@ test('real OCGCore SWAP preserves equipped target UID through sequence exchange 
       assert.equal(blueCard.equipTo, undefined, 'the destroyed Equip must not leave a stale outgoing Equip UID');
       destroyedEquipSnapshotObserved = true;
     }
-  };
+  });
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
   try {
