@@ -61,6 +61,27 @@ test('projection session fixture rejects malformed field and card-query snapshot
 
   Reflect.set(session, 'cards', () => 'not a card-row array');
   assert.throws(() => session.cards(0, OcgLocation.MZONE), /must return an array/);
+
+  const malformedRows: unknown[][] = [
+    [{ code: 'not-a-passcode' }],
+    [{ position: 'face-up' }],
+    [{ attack: Number.NaN }],
+    [{ owner: -1 }],
+    [{ isPublic: 1 }],
+    [{ counters: { 1: -1 } }],
+    [{ equipCard: { controller: 2, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK } }],
+    [{ targetCards: [{ controller: 0, location: OcgLocation.MZONE, sequence: -1, position: OcgPosition.FACEUP_ATTACK }] }],
+    [{ targetCards: {} }],
+  ];
+  for (const rows of malformedRows) {
+    Reflect.set(duel, 'session', {
+      rows: new Map(),
+      moveReason: () => 0,
+      cards: () => rows,
+    });
+    assert.throws(() => projectionSession(duel).cards(0, OcgLocation.MZONE),
+      /invalid (?:row|code|position|attack|owner|isPublic|counters|equipCard|targetCards)/);
+  }
 });
 
 test('projection session audit reads and validates the native session card query', () => {

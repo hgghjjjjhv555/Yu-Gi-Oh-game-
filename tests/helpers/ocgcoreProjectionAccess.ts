@@ -83,12 +83,65 @@ function assertFieldFixture(value: unknown): asserts value is ProjectionFieldFix
   }
 }
 
+function assertOptionalInteger(
+  row: Record<PropertyKey, unknown>,
+  key: string,
+  minimum?: number,
+): void {
+  const value = row[key];
+  if (value === undefined) return;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)
+    || (minimum !== undefined && value < minimum)) {
+    throw new TypeError(`Projection card query contains an invalid ${key} value`);
+  }
+}
+
+function assertQueryCardLocation(value: unknown, label: string): void {
+  if (!isRecord(value) || Array.isArray(value)
+    || (value.controller !== 0 && value.controller !== 1)
+    || typeof value.location !== 'number' || !Number.isSafeInteger(value.location) || value.location < 0
+    || typeof value.sequence !== 'number' || !Number.isSafeInteger(value.sequence) || value.sequence < 0
+    || typeof value.position !== 'number' || !Number.isSafeInteger(value.position) || value.position < 0) {
+    throw new TypeError(`Projection card query contains an invalid ${label} location`);
+  }
+}
+
+function assertCardRow(value: unknown): void {
+  if (!isRecord(value) || Array.isArray(value)) {
+    throw new TypeError('Projection card query contains an invalid row');
+  }
+  assertOptionalInteger(value, 'code', 0);
+  assertOptionalInteger(value, 'position', 0);
+  assertOptionalInteger(value, 'attack');
+  assertOptionalInteger(value, 'defense');
+  assertOptionalInteger(value, 'owner', 0);
+
+  if (value.isPublic !== undefined && typeof value.isPublic !== 'boolean') {
+    throw new TypeError('Projection card query contains an invalid isPublic value');
+  }
+  if (value.counters !== undefined) {
+    if (!isRecord(value.counters) || Array.isArray(value.counters)
+      || Object.values(value.counters).some(count =>
+        typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0)) {
+      throw new TypeError('Projection card query contains invalid counters');
+    }
+  }
+  if (value.equipCard !== undefined && value.equipCard !== null) {
+    assertQueryCardLocation(value.equipCard, 'equipCard');
+  }
+  if (value.targetCards !== undefined) {
+    if (!Array.isArray(value.targetCards)) {
+      throw new TypeError('Projection card query contains invalid targetCards');
+    }
+    for (const target of value.targetCards) assertQueryCardLocation(target, 'targetCards');
+  }
+}
+
 function assertCardRows(value: unknown): asserts value is OcgCardRows {
   if (!Array.isArray(value)) throw new TypeError('Projection card query must return an array');
   for (const row of value) {
-    if (row != null && typeof row !== 'object') {
-      throw new TypeError('Projection card query contains an invalid row');
-    }
+    if (row === null) continue;
+    assertCardRow(row);
   }
 }
 
