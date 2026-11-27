@@ -529,7 +529,7 @@ const openChainSessionsAfterOtherTermination = duelsWithOpenChain
 // indicates an unexpected lifecycle termination and must fail the seeded stability gate.
 if (openChainSessionsAfterOtherTermination > 0) {
   failures.push(
-    `\u001b[0m${openChainSessionsAfterOtherTermination} chain session(s) ended without CHAIN_END before a terminal WIN.`,
+    `${openChainSessionsAfterOtherTermination} chain session(s) ended without CHAIN_END before a terminal WIN.`,
   );
 }
 const report = {
