@@ -6,8 +6,8 @@ import * as lifecycle from '../../src/ui/cardImageLifecycle';
 
 class FakeImage implements CardImageElement {
   crossOrigin: string | null = null;
-  onload: (() => void) | null = null;
-  onerror: (() => void) | null = null;
+  onload: ((event: Event) => void) | null = null;
+  onerror: ((event: Event) => void) | null = null;
   private source = '';
   removed = false;
   get src() { return this.source; }
@@ -15,8 +15,8 @@ class FakeImage implements CardImageElement {
   removeAttribute(name: string) {
     if (name === 'src') { this.source = ''; this.removed = true; }
   }
-  succeed() { this.onload?.(); }
-  fail() { this.onerror?.(); }
+  succeed() { this.onload?.(new Event('load')); }
+  fail() { this.onerror?.(new Event('error')); }
 }
 
 test('card image request accepts a successful CORS-enabled image and clears handlers', async () => {
