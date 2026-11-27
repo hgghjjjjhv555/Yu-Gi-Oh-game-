@@ -6289,11 +6289,18 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
   projectionSetEngineFirst(adapter, 0);
   projectionAttachSession(adapter, session);
   const audit = attachProjectionAudit(adapter);
-  const internal = adapter as any;
-  const originalUpdate = internal.update.bind(adapter);
-  const messages: any[] = [];
+  const messages: OcgMessage[] = [];
   const wire: string[] = [];
-  const equipEvidence: any[] = [];
+  const equipEvidence: {
+    card: unknown;
+    target: unknown;
+    targetUid: number | undefined;
+    targetCardUid: number | undefined;
+    targetName: string | undefined;
+    equipUid: number | undefined;
+    equipName: string | undefined;
+    equipTargetUid: number | undefined;
+  }[] = [];
   const turns = [0, 0];
   const rejected: string[] = [];
   let pendantActivated = false;
@@ -6311,14 +6318,14 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
   let chainCompleted = false;
   let iterations = 0;
 
-  internal.update = async (message: any) => {
+  projectionWrapUpdate(adapter, async (message, next) => {
     const processed = processedIndex++;
     const name = OcgMessageType[message.type] ?? String(message.type);
     wire.push(name);
     if (message.type === OcgMessageType.EQUIP) {
-      await originalUpdate(message);
-      const equipCard = internal.lookup(message.card);
-      const targetCard = internal.lookup(message.target);
+      await next(message);
+      const equipCard = projectionLookup(adapter, message.card);
+      const targetCard = projectionLookup(adapter, message.target);
       equipEvidence.push({
         card: message.card, target: message.target,
         targetUid, targetCardUid: targetCard?.uid, targetName: targetCard?.def.name,
@@ -6334,20 +6341,20 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
       return;
     }
 
-    await originalUpdate(message);
+    await next(message);
 
     if (message.type === OcgMessageType.MOVE && message.card === battleOxCode
       && message.from?.location === OcgLocation.MZONE && message.to?.location === OcgLocation.MZONE
       && message.from?.controller === 0 && message.to?.controller === 1) {
       controlMoveIndex = processed;
-      const movedTarget = internal.lookup(message.to);
-      const equippedSpell = equipUid === undefined ? undefined : internal.byUid(equipUid);
+      const movedTarget = projectionLookup(adapter, message.to);
+      const equippedSpell = equipUid === undefined ? undefined : adapter.byUid(equipUid);
       assert.ok(targetUid !== undefined, 'the physical Battle Ox UID must be captured from its initial authoritative projection');
       assert.ok(movedTarget, 'the control-moved Battle Ox must exist at the MOVE destination');
       assert.equal(movedTarget.uid, targetUid, 'the control move must preserve the initially captured physical UID');
       assert.equal(movedTarget.ctrl, 1, 'Enemy Controller must transfer the monster to P1');
       assert.equal(movedTarget.zone, 'mzone');
-      const spellZones = [0, 1].map(side => adapter.players[side].s.map((card: any) => card && ({
+      const spellZones = [0, 1].map(side => adapter.players[side].s.map(card => card && ({
         name: card.def.name, uid: card.uid, ctrl: card.ctrl, zone: card.zone, slot: card.slot, equipTo: card.equipTo,
       })));
       assert.ok(equippedSpell, 'Black Pendant must remain projected while the target changes controller; targetUid='
@@ -6356,7 +6363,7 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
       assert.equal(equippedSpell.zone, 'szone');
       assert.equal(equippedSpell.equipTo, targetUid,
         'a same-zone control transfer must preserve the live Equip UID relation');
-      assert.ok(internal.equipsOf(movedTarget).some((card: any) => card.uid === equipUid),
+      assert.ok(adapter.equipsOf(movedTarget).some(card => card.uid === equipUid),
         'the adapter must still resolve the equipped card from the target after control moves');
       equipRelationSurvivedControlMove = true;
     }
@@ -6364,19 +6371,19 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
     if (message.type === OcgMessageType.MOVE && message.card === pendantCode
       && message.from?.location === OcgLocation.SZONE && message.to?.location === OcgLocation.GRAVE) {
       equipDestroyMoveIndex = processed;
-      const movedEquip = internal.byUid(equipUid);
-      const movedTarget = internal.byUid(targetUid);
+      const movedEquip = equipUid === undefined ? undefined : adapter.byUid(equipUid);
+      const movedTarget = targetUid === undefined ? undefined : adapter.byUid(targetUid);
       assert.ok(movedEquip, 'the destroyed Equip card must preserve its UID in the Graveyard');
       assert.equal(movedEquip.zone, 'gy');
       assert.equal(movedEquip.equipTo, undefined,
         'leaving SZONE for the Graveyard must clear the Equip relation');
       assert.ok(movedTarget, 'the target monster must remain present after Equip destruction');
       assert.equal(movedTarget.ctrl, 1, 'destroying the independent Equip must not undo Enemy Controller');
-      assert.equal(internal.equipsOf(movedTarget).some((card: any) => card.uid === equipUid), false,
+      assert.equal(adapter.equipsOf(movedTarget).some(card => card.uid === equipUid), false,
         'the destroyed Equip must no longer appear as attached to Battle Ox');
       equipRelationClearedAfterDestruction = true;
     }
-  };
+  });
 
   try {
     for (let guard = 0; guard < 180; guard++) {
@@ -6388,9 +6395,9 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
         if (message.type === OcgMessageType.NEW_TURN && (message.player === 0 || message.player === 1)) {
           turns[message.player]++;
         }
-        await internal.update(message);
+        await projectionUpdate(adapter, message);
       }
-      internal.sync();
+      projectionSync(adapter);
       if (targetUid === undefined) {
         targetUid = adapter.players[0].m.find((card: any) => card?.def.name === 'Battle Ox')?.uid;
       }
@@ -6532,7 +6539,7 @@ test('an equipped monster keeps its Equip UID through an opposing Enemy Controll
     assert.equal(finalEquipOnField, undefined, 'Black Pendant must no longer be on the field after MST resolves');
     assert.ok(finalEquipInGrave, 'the Equip card itself must end in P1 Graveyard');
     assert.equal(finalEquipInGrave.equipTo, undefined);
-    assert.equal(internal.equipsOf(finalTarget).some((card: any) => card.uid === equipUid), false,
+    assert.equal(adapter.equipsOf(finalTarget).some(card => card.uid === equipUid), false,
       'the destroyed Equip must not remain attached in the projected board');
     assert.ok(audit.snapshots >= 5, 'initial Equip, turns, control and final destruction must be reconciled');
     assert.ok(audit.uidMoveChecks >= 2, 'both the MZONE control move and Equip-to-Graveyard move must preserve their UIDs');
