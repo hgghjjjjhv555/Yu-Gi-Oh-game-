@@ -1682,3 +1682,11 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - Chromium Deck-top E2E passed 12/12; CPU benchmark 100/100 duels completed, Hard 81 wins vs Normal 19, zero draws/rejections. This is not a general strategy-strength claim.
 - CDB review: eight runtime CDB-missing records are explicitly blocked by `NO_DUEL_DATA`; `Glory of the King's Hand` is source-only; 16 name-only CDB candidates are legacy source-only. Do not fabricate rows/scripts.
 - Current status and next actions are summarized in `CURRENT_STATE.md`, `NEXT_STEPS.md`, and `AUDIT/CI_ARTIFACT_REVIEW_2026-11-27.md`.
+
+
+## CI #584 — current code head verified (2026-11-27)
+
+- [CI #584 success](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46012257211) on `3970eeff470b54dfbdf8b9912396061f39afa480`; all 16 workflow steps succeeded.
+- Added `tests/engine/decks.test.ts` guard for all eight `NO_DUEL_DATA` IDs: each remains referenceable but is rejected by `validateDeck`. Unit test passed; no game rules/data changed.
+- Fuzz guard also passed: 100/100 duels; 0 rejected/unanswered; 0 nonterminal open chain sessions; 9 terminal WIN preemptions; 0 field/chain/UID mismatches.
+- Artifact `15204408523`; SHA-256 `65262915e817f222ac966223c67ba104cffc7662b84696fc8d9682d59a2cfc98`. Current state and next steps are indexed in `CURRENT_STATE.md` and `NEXT_STEPS.md`.

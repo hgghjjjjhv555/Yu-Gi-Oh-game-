@@ -1,3 +1,24 @@
+# NEXT_STEPS — الأولويات الحالية بعد CI #584 (27 نوفمبر 2026)
+
+1. **OCGCore Message Matrix:** تصنيف الأنواع الـ17 المتبقية بالرجوع إلى مصدر `ocgcore-wasm@0.1.6` المثبت ومخرجات Core الفعلية؛ فرّق بين process-status وunused وunsupported modes وinformational markers وmissing adapter. لا تخفض `review_required` دون دليل.
+2. **CDB / card provenance:** حسم التسعة بلا CDB exact match؛ الثمانية runtime entries محظورة عبر `NO_DUEL_DATA` واختبارها اجتاز CI #584، و`Glory of the King's Hand` source-only. راجع الـ16 name-only legacy records دون اختراع passcodes أو scripts.
+3. **Arabic coverage:** سد 11 فجوة ترجمة مرتبطة بـpasscode (10 legacy source-only وFireball Token)، وافصلها عن 7 سجلات بلا passcode لا يمكن وصلها آلياً.
+4. **Art pipeline:** إضافة/تحديد runtime art references، اختبار fetch فعلي في بيئة آمنة، وتدقيق الترخيص؛ 775 legacy refs و3 local matches لا تثبت اكتمال الصور.
+5. **Runtime card coverage:** اربط الـ653 passcodes المرصودة في Fuzz مع Manifest وPrompt families؛ observation ليست إثباتاً لصحة effect، وعدم observation ليس Bug.
+6. **Rulings / chain / replay:** وسّع differential Core ↔ Projection ↔ replay traces للبطاقات والـrulings والـhidden information؛ لا تغيّر OCGCore event ordering ولا rules لإرضاء الاختبارات.
+7. **External integration gates:** حضّر Preview-only Cloudflare/D1 وOAuth test app، ثم اختبار جهازين على شبكتين مختلفتين لقياس ICE selected pair (direct/TURN) وNostr signed publish/receive؛ لا Production أو بيانات اعتماد حقيقية دون تصريح.
+8. **Mobile/offline:** R6 mobile touch، Android/WebView/APK، وoffline cold-start على جهاز فعلي.
+9. لا تدمج PR #2 ولا تعدل `main` أو Production، ولا تحذف/تخفف اختبارات.
+
+## آخر بوابة CI
+
+- [CI #584](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46012257211) ناجح على `3970eeff470b54dfbdf8b9912396061f39afa480`؛ جميع الخطوات الـ16 اكتملت بنجاح.
+- Unit وSelf-check وOCGCore Integration وFuzz وCPU وBuild وBrowser E2E وManifest وMessage Matrix وArtifact upload كلها ناجحة.
+- اختبار `NO_DUEL_DATA` الجديد يثبت منع المعرفات الثمانية من Deck المبارزة.
+- Fuzz: 100/100 duels؛ 70,486/70,486 responses؛ 0 rejected/unanswered؛ 0 nonterminal open chains؛ 9 terminal WIN preemptions مسموحة؛ 0 field/UID/chain mismatch.
+- Artifact `15204408523`; تفاصيله في `AUDIT/CI_ARTIFACT_REVIEW_2026-11-27.md`.
+- كل نتائج التشغيل المذكورة من GitHub Actions runner، وليس تشغيل npm محلياً من بيئة المساعد.
+
 # NEXT_STEPS — الأولويات الحالية بعد CI #582 (27 نوفمبر 2026)
 
 1. **OCGCore Message Matrix:** تصنيف الأنواع الـ17 المتبقية بالرجوع إلى مصدر `ocgcore-wasm@0.1.6` المثبت ومخرجات Core الفعلية؛ فرّق بين process-status وunused وunsupported modes وinformational markers وmissing adapter. لا تخفض `review_required` دون دليل.

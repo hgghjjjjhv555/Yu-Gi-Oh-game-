@@ -163,3 +163,12 @@ Run #578 is strong evidence for the tested seeded adapter paths, CPU policy comp
 - Browser regression passed 12/12 scenarios; CPU benchmark completed 100 mirrored duels with Hard 81 wins / Normal 19 wins / zero draws or rejected responses. The policies share the same depth-1 heuristic; Normal adds ±120 judgement noise, so this is a comparative sample only.
 - Card-data nuance confirmed from `src/ocgcore/catalog.ts` and `src/data/decks.ts`: eight of the nine CDB-missing runtime records are listed in `NO_DUEL_DATA` and rejected by deck validation; the ninth, `Glory of the King's Hand`, is source-only and absent from the runtime catalog. The 16 name-only CDB candidates are also legacy source-only records. No speculative CDB rows, scripts, or passcodes were added.
 - This CI verifies the strengthened fuzz gate and documentation head; it does not close the 17 message classifications, all-card/ruling coverage, image fetching/licensing, or external network/mobile gates.
+
+
+## CI #584 — no-duel-data deck guard and full verification (2026-11-27)
+
+- Added a focused unit test in `tests/engine/decks.test.ts` that locks the expected eight `NO_DUEL_DATA` IDs, verifies each remains in the reference catalog, and verifies `validateDeck` rejects it from a playable deck. This guards the existing policy without removing reference data or inventing CDB rows.
+- [CI #584](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46012257211) passed all 16 workflow steps on `3970eeff470b54dfbdf8b9912396061f39afa480`, including the new Unit test and the strengthened OCGCore fuzz gate.
+- Artifact `15204408523`, SHA-256 `65262915e817f222ac966223c67ba104cffc7662b84696fc8d9682d59a2cfc98`.
+- Fuzz artifact: 100/100 duels; 70,486 prompts/responses; zero rejected/unanswered; 70,586 snapshots; 2,856,506 projected cards; zero field, chain, or UID mismatches; 7,111 UID checks; zero nonterminal open chain sessions; nine terminal WIN preemptions; `failures=[]`.
+- Browser regression passed; the matrix remains 94 message types / 17 review_required. This does not close the message classification, all-card/ruling, image fetch/licensing, or external integration gates.
