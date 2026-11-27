@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import createCore, { OcgLocation, OcgMessageType, OcgPosition, OcgResponseType } from 'ocgcore-wasm';
 import { OPPONENTS } from '../src/data/decks';
+import { encode, fingerprint } from '../src/multiplayer/protocol';
 import type { Bundle } from '../src/ocgcore/data';
 import { OcgDuel, SURRENDER } from '../src/ocgcore/duel';
 import type { Card, Prompt } from '../src/engine/duel';
@@ -82,11 +83,18 @@ const chainSizeHistogram: Record<string, number> = {};
 const chainEventTrace: { duel: number; type: string; chain_size: number | null }[] = [];
 const chainTraceCounts: Record<string, number> = {};
 const observedCardCounts: Record<string, number> = {};
+const decisionPacketSizes: number[] = [];
+const decisionPacketSizesByPrompt: Record<string, { count: number; total_bytes: number; max_bytes: number }> = {};
+let decisionPacketCount = 0;
+let decisionPacketBytesTotal = 0;
+let maxDecisionPacketBytes = 0;
+let maxDuelDecisionPacketBytes = 0;
 const duelMetrics: {
   index: number; seed: number; human: string; rival: string; prompts: number; responses: number;
   rejected: number; decisionMs: number; humanInteractions: number; fuzzGuardSurrenders: number; lastHumanPromptType: string;
   chainEvents: number; chainLinks: number; chainSessionsStarted: number; chainSessionsEnded: number;
   turns: number; winner: number | null; reason: string; completed: boolean; messageTail: string[];
+  decisionPackets: number; decisionPacketBytes: number; maxDecisionPacketBytes: number;
 }[] = [];
 let promptCount = 0;
 let responseCount = 0;
@@ -141,7 +149,24 @@ for (let i = 0; i < N; i++) {
   const human = OPPONENTS[Math.floor(rng() * OPPONENTS.length)];
   const rival = rivals[Math.floor(rng() * rivals.length)];
   const log: string[] = [];
-  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, chainEvents: 0, chainLinks: 0, chainSessionsStarted: 0, chainSessionsEnded: 0, winner: null as number | null, reason: 'unknown', completed: false, messageTail: [] as string[] };
+  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, chainEvents: 0, chainLinks: 0, chainSessionsStarted: 0, chainSessionsEnded: 0, winner: null as number | null, reason: 'unknown', completed: false, messageTail: [] as string[], decisionPackets: 0, decisionPacketBytes: 0, maxDecisionPacketBytes: 0 };
+  let decisionSequence = 0;
+  const recordDecisionPacket = (message: { player: number; type: number; [key: string]: unknown }, response: unknown) => {
+    const packet = { seq: decisionSequence++, prompt: fingerprint(message), response: response ?? null };
+    const bytes = new TextEncoder().encode(encode(packet)).byteLength;
+    const promptType = OcgMessageType[message.type] ?? String(message.type);
+    const promptStats = decisionPacketSizesByPrompt[promptType] ??= { count: 0, total_bytes: 0, max_bytes: 0 };
+    decisionPacketCount++;
+    decisionPacketBytesTotal += bytes;
+    maxDecisionPacketBytes = Math.max(maxDecisionPacketBytes, bytes);
+    decisionPacketSizes.push(bytes);
+    promptStats.count++;
+    promptStats.total_bytes += bytes;
+    promptStats.max_bytes = Math.max(promptStats.max_bytes, bytes);
+    metrics.decisionPackets++;
+    metrics.decisionPacketBytes += bytes;
+    metrics.maxDecisionPacketBytes = Math.max(metrics.maxDecisionPacketBytes, bytes);
+  };
   const rawAsk = randomHuman(rng);
   const askMetrics = { interactions: 0, guardSurrenders: 0, lastPromptType: '' };
   const ask = async (prompt: Prompt) => {
@@ -434,6 +459,7 @@ for (let i = 0; i < N; i++) {
     increment(promptTypesByActor, `${actor}:${messageType}`);
     try {
       const response = await answer(message);
+      recordDecisionPacket(message, response);
       if (response) {
         metrics.responses++;
         responseCount++;
@@ -462,6 +488,7 @@ for (let i = 0; i < N; i++) {
     increment(promptTypesByActor, `${actor}:${messageType}`);
     try {
       const response = fallback(message);
+      recordDecisionPacket(message, response);
       metrics.responses++;
       responseCount++;
       const responseType = response.type === undefined
@@ -505,6 +532,7 @@ for (let i = 0; i < N; i++) {
   } catch (error) {
     failures.push(`seed ${seed}: ${human.name} (random human) vs ${rival.name}: ${(error as Error).message}\n    ${log.slice(-14).join('\n    ')}`);
   } finally {
+    maxDuelDecisionPacketBytes = Math.max(maxDuelDecisionPacketBytes, metrics.decisionPacketBytes);
     duelMetrics.push({
       index: i, seed, human: human.name, rival: rival.name, prompts: metrics.prompts,
       responses: metrics.responses, rejected: metrics.rejected, decisionMs: Number(metrics.decisionMs.toFixed(3)),
@@ -513,6 +541,7 @@ for (let i = 0; i < N; i++) {
       chainEvents: metrics.chainEvents, chainLinks: metrics.chainLinks,
       chainSessionsStarted: metrics.chainSessionsStarted, chainSessionsEnded: metrics.chainSessionsEnded,
       messageTail: metrics.messageTail, turns: duel.turn, winner: metrics.winner, reason: metrics.reason, completed: metrics.completed,
+      decisionPackets: metrics.decisionPackets, decisionPacketBytes: metrics.decisionPacketBytes, maxDecisionPacketBytes: metrics.maxDecisionPacketBytes,
     });
   }
 }
@@ -532,6 +561,10 @@ if (openChainSessionsAfterOtherTermination > 0) {
     `${openChainSessionsAfterOtherTermination} chain session(s) ended without CHAIN_END before a terminal WIN.`,
   );
 }
+const sortedDecisionPacketSizes = [...decisionPacketSizes].sort((a, b) => a - b);
+const percentileDecisionPacketBytes = (percentile: number) => sortedDecisionPacketSizes.length
+  ? sortedDecisionPacketSizes[Math.ceil(sortedDecisionPacketSizes.length * percentile) - 1]
+  : null;
 const report = {
   schema_version: 1,
   generated_at: new Date().toISOString(),
@@ -559,6 +592,13 @@ const report = {
     field_state_mismatch_gate_enabled: true,
     prompts: promptCount,
     submitted_responses: attempted,
+    decision_packets: decisionPacketCount,
+    decision_packet_total_utf8_bytes: decisionPacketBytesTotal,
+    decision_packet_mean_utf8_bytes: decisionPacketCount ? Number((decisionPacketBytesTotal / decisionPacketCount).toFixed(2)) : null,
+    decision_packet_p95_utf8_bytes: percentileDecisionPacketBytes(0.95),
+    decision_packet_p99_utf8_bytes: percentileDecisionPacketBytes(0.99),
+    decision_packet_max_utf8_bytes: maxDecisionPacketBytes,
+    max_single_duel_decision_packet_bytes: maxDuelDecisionPacketBytes,
     unanswered_prompts: Math.max(0, promptCount - attempted),
     human_interactions: duelMetrics.reduce((total, duel) => total + duel.humanInteractions, 0),
     fuzz_guard_surrenders: duelMetrics.reduce((total, duel) => total + duel.fuzzGuardSurrenders, 0),
@@ -594,6 +634,7 @@ const report = {
   chain_event_trace_sample: chainEventTrace,
   response_types: responseTypes,
   response_types_by_actor: responseTypesByActor,
+  decision_packet_sizes_by_prompt: decisionPacketSizesByPrompt,
   rejected_by_prompt: rejectedByPrompt,
   rejected_by_actor: rejectedByActor,
   field_mismatches_by_field: fieldMismatchesByField,
@@ -605,6 +646,8 @@ const report = {
   limitations: [
     'This is a seeded OCGCore adapter legality/stability fuzz run against random legal human choices and the current CPU policy, not a strategic CPU win-rate benchmark.',
     'Acceptance rate is submitted responses minus responses later reported rejected by OCGCore; it does not measure whether a legal choice was strategically good.',
+    'Decision packet byte metrics serialize {seq, prompt fingerprint, response} with the production protocol encoder; the fuzz harness is in-memory and excludes signatures, transport envelopes, JavaScript heap overhead and concurrent catch-up queues.',
+    'Packet size distribution is observed across this configured seeded duel sample; it is not a proof of a global maximum legal response size.',
     'Timing measures local answer-selection code in the CI runner, not Android device performance.',
     'UID continuity is asserted for unambiguous MOVE destinations in field, Graveyard and banished zones; opaque shuffle/reorder messages are excluded.',
     'Core OcgFieldState.chain is compared with Adapter chain links after excluding link IDs already marked CHAIN_SOLVED; the adapter retains solved links as chain history until CHAIN_END, so raw history-count differences are diagnostic only.',
