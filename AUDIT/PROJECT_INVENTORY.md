@@ -1697,3 +1697,14 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - [CI #585 success](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46012936274) on documentation refresh commit `44065499a279e44151535bb92e2b40be2cbc5600`; all 16 workflow steps succeeded.
 - No code changes were introduced after CI #584; the latest code-tested head remains `3970eeff470b54dfbdf8b9912396061f39afa480`, including the `NO_DUEL_DATA` deck-validation test.
 - Current top-level status is summarized in `CURRENT_STATE.md` and `NEXT_STEPS.md`; PR #2 remains Draft and unmerged.
+
+
+## تحديث مثبت — 2026-11-27 / CI #586 ومراجعة أولية لرسائل OCGCore
+
+- HEAD التوثيقي `c667c6f5076af5627c06a26b44cb712023ea11cb` اجتاز [CI #586](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46013511794)؛ الحالة completed/success على الفرع `audit/engine-quality-roadmap-20261123`. هذه نتيجة CI على commit توثيقي، وليست إثباتاً لتكامل خارجي أو إغلاق كل الفجوات.
+- أعيدت مراجعة `src/ocgcore/duel.ts` و`src/ocgcore/session.ts` و`scripts/ocgMessageMatrix.ts` مباشرة من HEAD الحالي. المصفوفة الساكنة تحصي 17 نوع رسالة بلا مرجع Runtime صريح؛ هذا تصنيف لمراجعة المعالج، لا يعني 17 عيباً مثبتاً.
+- جرى تصحيح حصر الأسماء: الـ17 هي `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `REQUEST_DECK`, `ROCK_PAPER_SCISSORS`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
+- توثيق wrapper المثبت `ocgcore-wasm@0.1.6` يصف `REFRESH_DECK` و`REQUEST_DECK` بأنهما Not used. `session.advance()` يعالج `OcgProcessResult.WAITING` كحالة تدفق تحكم ويستخرج prompt من آخر رسالة؛ لا ينبغي الخلط بين حالة العملية وبين نوع رسالة WAITING في الـunion.
+- `openDuel()` يضبط `MODE_GOAT` ويضيف البطاقات بـ`duelist: 0`؛ لذلك `TAG_SWAP` خارج نمط المبارزة الذي يهيئه التطبيق حالياً. لا يُعمم ذلك على أوضاع غير مدعومة أو على كل استعمالات Core.
+- بقيت رسائل `CHAINED`, `CREATE_RELATION`, `CARD_SELECTED`, `RANDOM_SELECTED`, `DAMAGE_STEP_START`, `HAND_RES`, `ROCK_PAPER_SCISSORS`, `AI_NAME`, `PLAYER_HINT`, `SHOW_HINT`, `CUSTOM_MSG`, `START`, `MATCH_KILL` ووجود `WAITING` كـmessage بحاجة إلى تحليل payload/trace قبل تقرير تجاهلها أو إضافة adapter. لا تغييرات Runtime في هذه الجولة.
+- التقرير التفصيلي: `AUDIT/OCG_MESSAGE_MATRIX_REVIEW_2026-11-27.md`.
