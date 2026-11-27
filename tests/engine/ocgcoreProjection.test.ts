@@ -135,7 +135,11 @@ test('projection native field and card-code readers reject malformed session and
 
   const duel = adapter();
   const card = projectionCard(duel, 0, 'hand', projectionDefinition(duel, 1920));
-  assert.equal(projectionCardCode(duel, card), undefined);
+  assert.equal(projectionCardCode(duel, card), 1920,
+    'the Card fixture registers its initial visible passcode');
+  Reflect.set(duel, 'cardCodes', new WeakMap<Card, number>());
+  assert.equal(projectionCardCode(duel, card), undefined,
+    'an empty WeakMap represents a card without a visible passcode');
   projectionSetCardCode(duel, card, 1920);
   assert.equal(projectionCardCode(duel, card), 1920);
 
