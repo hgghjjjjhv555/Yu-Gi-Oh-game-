@@ -450,3 +450,13 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - Artifact #15195038058 (855,206 bytes، 8 files): [تحميل تقارير CI](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45994175932/artifacts/15195038058).
 - التغييرات محصورة في عقد types/fixtures واختبارات، دون تغيير قواعد اللعبة أو Lua أو سلوك OCGCore. PR #2 ما زال Open/Draft/Not merged؛ main وProduction لم يتغيرا.
 - التالي: مراجعة terminal chain-session accounting بعد WIN، ثم متابعة تدقيق query relationship mapping وحقول equip/target من مصدر Core دون افتراضات غير مدعومة.
+
+ 
+## إعادة تحقق مستقلة بعد توثيق عقد field — CI #45994831740 (2026-11-27)
+
+- أعاد GitHub Actions تشغيل جميع بوابات CI على رأس الفرع `7c62241d7224f621cbfdba6c01b1b17ad79f11ab` ونجحت جميع الخطوات: Unit، Self-check، OCGCore/Duel Integration، seeded fuzz، CPU benchmark، Production Build، Playwright/Chromium Phaser regression، coverage manifest، message matrix، artifact upload. [CI #459948](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45994831740).
+- هذا يثبت أن توثيق نتائج #459941 لا يترك شجرة الفرع في حالة CI مكسورة. لا يضيف دليلاً جديداً على تغطية الأجهزة/الشبكات/Production.
+- راجعت مسار `OcgDuel.sync()`: يقرأ كامل `duelQueryField`، ويقرأ MZONE/SZONE لكلا اللاعبين مع أعلام `EQUIP_CARD` و`TARGET_CARD`، يبني جميع بطاقات المواقع أولاً، ثم يحل controller/location/sequence إلى UIDs في pass ثانٍ. هذا الترتيب يحمي العلاقات العابرة بين اللاعبين من فشل lookup بسبب ترتيب الإسقاط.
+- اختبارات Integration الحية موجودة فعلاً: تدقيق كل snapshot يطابق علاقات equip/target بين Query وProjection؛ سيناريو Black Pendant + SWAP يثبت ثبات Equip relation بعد تبديل تسلسل الوحوش؛ وسيناريو Enemy Controller + MST يثبت استمرار العلاقة عبر انتقال التحكم ثم إزالتها فقط عند مغادرة Equip لـSZONE. لذلك لا أضيف assertion اصطناعياً بأن `targetCards` يجب أن يظهر في كل chain-target scenario؛ رسالة `BECOME_TARGET` هي مسار مستقل للأهداف المؤقتة.
+- Fuzz يرصد 9 chain sessions غير متبوعة بـ`CHAIN_END`، وكلها بعد terminal `WIN`، ولا توجد حالات غير نهائية. فحص adapter يؤكد أنه يمسح chain/negated/disabled/solving state عند `CHAIN_END`، بينما لا توجد حالة `WIN` في switch الحالي. لا نغيّر ذلك الآن: قد يكون OCGCore ينهي المبارزة قبل إرسال CHAIN_END، وقد تكون إبقاء آخر chain history بعد WIN مقصودة للعرض. تبقى هذه ملاحظة بروتوكول/UX تحتاج trace محدداً قبل أي تغيير، وليست فشلاً في CI ولا دليل فساد حالة.
+- النتيجة: لا تعديل إنتاجي جديد في هذه الدورة؛ الحفاظ على full field snapshot والعلاقات الحالية. المرحلة التالية: فحص lifecycle عند terminal WIN مع تتبع raw Core message order وتحديد ما إذا كان chain history مطلوباً بعد النهاية، ثم الانتقال إلى تغطية الشبكات/التشغيل الخارجي التي لا تثبتها اختبارات CI المحلية.
