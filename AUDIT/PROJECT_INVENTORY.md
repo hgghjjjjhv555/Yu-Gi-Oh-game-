@@ -1755,3 +1755,13 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - Manifest الحالي: 3,208 IDs؛ 3,155 runtime catalog cards؛ 37 token records؛ 16 source-only؛ 3,183 exact CDB matches؛ 16 name-only candidates غير مثبتة؛ 9 missing/unavailable؛ 775 legacy image refs؛ 0 runtime art refs؛ 3 local image matches؛ 3,201 image resolver configured. لا تعتبر إعداد resolver إثبات تحميل.
 - PR #2 ما زال Draft/Open/Not merged. `main` لم يتغير، ولم يتم نشر أو تعديل خدمات Production.
 - المتبقي المباشر: فحص خارجي محدود منفصل لخدمة الصورة (لا يضاف إلى deterministic CI)، ومراجعة حقوق الصور. بعدهما تستمر معالجة قرارات UI العرضية فقط إذا كانت مطلوبة للمنتج. AI/CPU strategic strength والتحقق الشامل لقواعد Yu-Gi-Oh! ما زالا مؤجلين حسب طلب المستخدم.
+
+
+## تحديث مثبت — 2026-11-27 / CI #634 / سياسة صور البطاقات
+
+- رأس الفرع الحالي عند هذا التحديث: `fecb56dd7ad32335575c74b530ea7af5cdab46ea`.
+- [CI #634](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46053881590) نجح بالكامل على هذا الرأس، بما في ذلك اختبار صور Chromium 9/9 ومصفوفة الرسائل والـmanifest.
+- أُضيف ملحق رسمي لمراجعة صور البطاقات: دليل YGOPRODeck يوصي بعدم hotlink المتكرر، ويطلب تنزيل/إعادة استضافة الصور، ويحذر من IP blacklist؛ وwsrv.nl يسمح باستخدام خدمته كـbest-effort/as-is ويحدد حدود uncached requests. هذا يرفع مخاطرة سياسة المزود وحقوق الصور لكنه لا يثبت عطل تحميل أو مخالفة قانونية. التفاصيل والمصادر في `AUDIT/CARD_ASSET_ARABIC_GAPS_2026-11-27.md`.
+- لا تنزيل جماعي أو إعادة استضافة أو تغيير لمسار الصور الحالي قبل توضيح إذن الاستخدام وحقوق الصورة؛ لا نكسر fallback الحالي.
+- أُكملت مراجعة UI protocol بإضافة HAND_RES: نتيجة RPS تصل من Core لكن لا تُعرض حالياً؛ أي تحسين محتمل يجب أن يبقى presentation-only ولا يعيد حساب نتيجة المبارزة. التفاصيل في `AUDIT/OCG_MESSAGE_MATRIX_REVIEW_2026-11-27.md`.
+- PR #2 ما زال Draft/Open/Not merged، و`main` ثابت على `dea523b07dc69c222358606f8c5887d98094d956`. لا نشر أو تغييرات Production.
