@@ -98,3 +98,17 @@ CI #589 completed with conclusion `success` on `dafbc24485ab0101a556b4601774be41
 - Wrapper: `n1xx1/ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`, especially message types and parser.
 - Core: `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`, especially `libdebug.cpp`, `libduel.cpp`, `libgroup.cpp`, `operations.cpp`, `playerop.cpp`, `processor.cpp`, and `field.cpp`.
 - Pinned wrapper API docs: https://jsr.io/@n1xx1/ocgcore-wasm/doc/all_symbols
+
+
+## MATCH_KILL real-WASM regression fixture
+
+- Added `tests/integration/ocgcore.test.ts` coverage that starts the pinned WASM Core, performs a lethal direct attack, and observes the actual `DAMAGE`, `MATCH_KILL`, and `WIN` messages in adapter order.
+- The test injects only a minimal Lua effect registration for `EFFECT_MATCH_KILL` into an in-memory copy of the duel bundle. The registration is copied from the official `Victory Dragon` script at CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`. It does not replace the WASM Core, fabricate messages, or alter project/runtime assets.
+- The fixture asserts the attacker passcode in `MATCH_KILL`, the direct-attack `ATTACK` message, damage recipient/amount, authoritative opponent LP at the `WIN` boundary, raw WIN player/reason, UI winner mapping, and the projected zero-LP display.
+- The first CI attempt (#594) exposed a test-harness setup error: the fixture did not drive the CPU side into its Battle Phase. The harness was changed to make the CPU side the first player and to require a raw direct-attack message before accepting the result.
+- **Current verification status:** the corrected test is committed on the audit branch; the next complete CI run must pass before this row can be marked closed. No production code, card data, official Lua assets, or duel rules were changed.
+
+Pinned source references:
+- Core writer: `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef/operations.cpp` — emits `MSG_MATCH_KILL` after lethal direct battle damage when the reason card is affected by `EFFECT_MATCH_KILL`.
+- Core constant: `effect_constants.h` defines `EFFECT_MATCH_KILL = 300`.
+- Official script: `ProjectIgnis/CardScripts@9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c44910027.lua`.
