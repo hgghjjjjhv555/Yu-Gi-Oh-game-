@@ -1849,3 +1849,14 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - Report: [Phase 91](../docs/AUDIT_PHASE91_AR.md).
 - Next: verify backlog byte accounting through drain/send failure/abort and exact-limit boundaries; then multi-viewer stress and real transport validation.
 - PR #2 remains Draft/Open/Not merged. No main or Production changes; AI strategy and comprehensive rules audit remain deferred.
+
+
+## Phase 92 — محاسبة bytes أثناء catch-up ووقت drain (2026-11-28)
+
+- [CI #678](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46081623310) اكتمل بنجاح على commit الكود `4191175cfd1e3d711a1a1c52bacfb7e8c8047cc4`، وجميع خطوات workflow نجحت: Unit، self-check، OCGCore/duel integration، seeded prompt/response fuzz، CPU benchmark، production build، اختبارات Chromium لـDeck-top وcard-image loader، manifest، OCGCore message/prompt matrix وartifact upload.
+- أضيف اختبار `watch-host keeps in-flight catch-up bytes charged while transport send is pending`: يثبت أن الحزمة التي دخلت `send()` تبقى محسوبة ضمن حد 2 MiB حتى يكتمل الإرسال؛ وتدفق قرارات جديدة لا يستطيع استغلال بايتات ما زالت قيد الإرسال.
+- أضيف اختبار `watch-host releases successfully delivered bytes before admitting the next live packet`: يوقف إرسال الحزمة الأولى والثانية بالتتابع، ويتحقق أن نجاح الأولى يحرر حجمها قبل قبول حزمة بديلة مساوية الحجم، ثم يثبت استكمال drain دون إسقاط المشاهد.
+- الاختباران يستخدمان WatchHost الحقيقي على مستوى التطبيق وtyped in-memory transport harness؛ لا يثبتان سلوك WebRTC/Trystero/relay أو الشبكة الخارجية أو JS heap.
+- لا تغيير لقواعد المبارزة أو ترتيب OCGCore أو بيانات البطاقات/Lua الرسمية. لا تغيير لـmain ولا نشر؛ PR #2 يبقى Draft/Open/Not merged.
+- المتبقي: حدود 2 MiB الدقيقة (أقل من الحد/الحد تماماً/أول بايت فوقه)، ضغط عدة مشاهدين مستقلين، وحد count cap بصورة مستقلة، وفشل send وإغلاق/إلغاء catch-up وتنظيف جميع الخرائط والعدادات. بعد ذلك يلزم تقييم النقل الحقيقي منفصلاً.
+- التقرير: [Phase 92](../docs/AUDIT_PHASE92_AR.md).
