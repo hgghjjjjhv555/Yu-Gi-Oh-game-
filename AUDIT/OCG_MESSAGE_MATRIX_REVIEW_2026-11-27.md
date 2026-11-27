@@ -106,9 +106,26 @@ CI #589 completed with conclusion `success` on `dafbc24485ab0101a556b4601774be41
 - The test injects only a minimal Lua effect registration for `EFFECT_MATCH_KILL` into an in-memory copy of the duel bundle. The registration is copied from the official `Victory Dragon` script at CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`. It does not replace the WASM Core, fabricate messages, or alter project/runtime assets.
 - The fixture asserts the attacker passcode in `MATCH_KILL`, the direct-attack `ATTACK` message, damage recipient/amount, authoritative opponent LP at the `WIN` boundary, raw WIN player/reason, UI winner mapping, and the projected zero-LP display.
 - The first CI attempt (#594) exposed a test-harness setup error: the fixture did not drive the CPU side into its Battle Phase. The harness was changed to make the CPU side the first player and to require a raw direct-attack message before accepting the result.
-- **Current verification status:** the corrected test is committed on the audit branch; the next complete CI run must pass before this row can be marked closed. No production code, card data, official Lua assets, or duel rules were changed.
+- **Verification status: PASS.** CI #599 ran the corrected test successfully. It observed one direct attack, one 3000-point damage event to Core player 0, `MATCH_KILL.card` equal to passcode `89631139`, then `WIN` for Core player 1; the Core snapshot showed the losing player's LP at or below zero, and the public duel result mapped to UI side 1. The UI projection showed LP 0. No response was rejected. No production code, card data, official Lua assets, or duel rules were changed.
 
 Pinned source references:
 - Core writer: `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef/operations.cpp` — emits `MSG_MATCH_KILL` after lethal direct battle damage when the reason card is affected by `EFFECT_MATCH_KILL`.
 - Core constant: `effect_constants.h` defines `EFFECT_MATCH_KILL = 300`.
 - Official script: `ProjectIgnis/CardScripts@9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c44910027.lua`.
+
+
+## MATCH_KILL verification result — CI #599
+
+[CI #599](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46017456546) completed with **success** on code commit `c202d2d4dc90a1e7d609fa08bccbcf2b401912e4`. All workflow steps completed successfully:
+
+- Unit tests: success.
+- Project self-check: success.
+- OCGCore / duel integration: **120/120 passed**, including the new real-WASM MATCH_KILL test.
+- Seeded OCGCore fuzz: **100/100 duels completed**, 70,486 prompts and 70,486 responses, zero unanswered or rejected responses, 70,586 field/chain snapshot checks, 7,111 UID identity checks with zero mismatch, 2,856,506 projected-card checks with zero field mismatch, and zero chain snapshot mismatch. Nine unfinished chain sessions occurred only after terminal WIN; zero followed nonterminal termination.
+- CPU benchmark: 100/100 duels completed, 50 valid mirrored pairs, Hard 81 wins / Normal 19 wins, zero draws or rejected responses. This is the existing fixed heuristic benchmark, not a general strategic-strength claim.
+- Production build: success.
+- Chromium browser regression: **12/12 scenarios passed**, no page errors.
+- Card manifest and OCGCore message matrix generation: success.
+- Artifact `15208290010`, SHA-256 `3762963cde7fe9a156ebc3b006881402da73af9efbbfff87b530091e00611b0b`.
+
+The new test validates the Core's special match-kill message and the duel winner path. It does **not** claim that the application implements a multi-duel match-series controller; the current app-level end event remains a duel result. The other unresolved message rows above remain open and are not closed by this test.
