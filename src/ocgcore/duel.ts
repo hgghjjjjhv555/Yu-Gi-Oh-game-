@@ -252,7 +252,7 @@ export class OcgDuel {
   }
   /** Add a duel-log line. `kind` picks its colour in the log (see LOG_KINDS); it rides along as an invisible first character. */
   log(text: string, kind: LogKind = 'note') { const line = LOG_MARK[kind] + text; this.logLines.push(line); void this.emitUiEvent({ t: 'log', text: line }); }
-  stop() { this.stopped = true; this.deferredUiEvents = undefined; this.session?.close(); }
+  stop() { this.stopped = true; this.deferredUiEvents = undefined; this.selectionPresentationActive = false; this.session?.close(); }
   /** Called when the core rejects an answer, with what was asked and answered (for error reports). */
   onRejected?: (info: RejectedAnswer) => void;
   /** Set OCGCORE_TRACE=1 to emit raw core messages, prompts, responses and projected board snapshots as JSON lines. */
@@ -816,7 +816,7 @@ export class OcgDuel {
         break;
       }
       case M.CHAIN_END: {
-        if (this.deferredUiEvents?.some(item => item.kind === 'selection')) await this.emitUiEvent({ t: 'selectionClear' });
+        await this.clearSelectionPresentation();
         this.chain.clear();
         this.disabledChainLinks.clear();
         this.negatedChainLinks.clear();
