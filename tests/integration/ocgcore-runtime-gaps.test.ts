@@ -874,12 +874,10 @@ test('equip/target UIDs stay synchronized through activation and destruction aft
     throw new Error('Unexpected prompt ' + prompt.t);
   }, () => {}, 8000, 0, 0);
   const audit = attachProjectionAudit(duel);
-  const internal = duel as any;
-  const originalUpdate = internal.update.bind(duel);
-  internal.update = async (message: any) => {
+  projectionWrapUpdate(duel, async (message, next) => {
     wire.push(OcgMessageType[message.type] ?? String(message.type));
-    return originalUpdate(message);
-  };
+    await next(message);
+  });
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
   try {
@@ -1663,12 +1661,10 @@ test('Snatch Steal preserves the equipped monster UID through control transfer a
   }, 8000, 0, 0);
   const audit = attachProjectionAudit(duel);
   const wire: string[] = [];
-  const internal = duel as any;
-  const originalUpdate = internal.update.bind(duel);
-  internal.update = async (message: any) => {
+  projectionWrapUpdate(duel, async (message, next) => {
     wire.push(OcgMessageType[message.type] ?? String(message.type));
-    return originalUpdate(message);
-  };
+    await next(message);
+  });
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
   try {
