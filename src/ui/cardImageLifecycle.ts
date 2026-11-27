@@ -1,8 +1,8 @@
 /** A single bounded browser image request used by the Phaser card-art loader. */
 export interface CardImageElement {
   crossOrigin: string | null;
-  onload: (() => void) | null;
-  onerror: (() => void) | null;
+  onload: ((event: Event) => void) | null;
+  onerror: ((event: Event) => void) | null;
   src: string;
   removeAttribute(name: string): void;
 }
@@ -37,8 +37,8 @@ export function waitForCardImage(
     }, timeoutMs);
 
     image.crossOrigin = 'anonymous';
-    image.onload = () => finish('loaded');
-    image.onerror = () => finish('error');
+    image.onload = (_event: Event) => finish('loaded');
+    image.onerror = (_event: Event) => finish('error');
     try {
       image.src = source;
     } catch {
