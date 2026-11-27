@@ -368,8 +368,10 @@ test('watch-host keeps in-flight catch-up bytes charged while transport send is 
   }
 
   await firstDecisionEntered;
-  const overflowPacket: DecisionPacket = { seq: initialCount, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } };
-  network.onDecision?.(overflowPacket);
+  for (let offset = 0; offset < 4; offset++) {
+    const overflowPacket: DecisionPacket = { seq: initialCount + offset, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } };
+    network.onDecision?.(overflowPacket);
+  }
   assert.ok(sent.some(message => message.type === 'refused' && message.reason === 'sync-overflow'),
     'new live traffic must count against bytes still held by the in-flight batch');
   releaseFirstDecision();
