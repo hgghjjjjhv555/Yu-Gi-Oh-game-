@@ -156,6 +156,11 @@ export class WatchHost {
     if (this.closed) return;
     this.closed = true;
     this.challenges.clear();
+    // Release per-viewer accounting immediately, even if a transport send is still pending.
+    this.viewers.clear();
+    this.syncing.clear();
+    this.backlog.clear();
+    this.backlogBytes.clear();
     void this.room.leave().catch(() => {});
   }
   private receive(raw: unknown, peer: string) {
