@@ -3,6 +3,7 @@ import type { CardDef } from '../engine/types';
 import { typeLine } from '../ocgcore/catalog';
 import { ATTR_COLOR, BACK, CH, CW } from './cardArt';
 import { releaseCardTexture, setCardTexture } from './cardLoader';
+import { clearCardImagePreview } from './cardImageLifecycle';
 import { cardStat } from './cardStat';
 import { COL, FONT_B, FONT_H, panel, ScrollBar } from './theme';
 import { isRTL, t as tr } from '../i18n';
@@ -122,8 +123,7 @@ export class CardPanel {
     const concealed = info.hidden || def?.id === '';
     if (!def || concealed) {
       // A hidden/cleared preview no longer uses the face texture; release its cache pin immediately.
-      releaseCardTexture(this.img);
-      this.img.setData('cardId', null).setTexture(BACK);
+      clearCardImagePreview(this.img, () => releaseCardTexture(this.img), BACK);
       this.name.setText(concealed ? tr('Face-down card') : '').setColor(COL.goldTxt);
       this.type.setText('');
       this.attributeIcon.setVisible(false);
