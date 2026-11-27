@@ -1615,3 +1615,12 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - تمت مراجعة Query/Projection لعلاقات Equip/Target ومسارات MOVE وREMOVE_CARDS وPOS_CHANGE. اختبارات Projection تغطي العلاقات، وتوجد اختبارات OCGCore حية لـEquip + Enemy Controller + MST ولـBook of Moon + Compulsory banish/return.
 - CI #569 / Run ID `45998209597` اكتمل بنجاح على رأس PR #2 وقت المراجعة، وجميع خطوات الوظيفة الست عشرة نجحت. لا يثبت تكامل الشبكات العامة أو OAuth أو Cloudflare Preview/Production/D1 البعيدة أو Android.
 - لم يحدث تعديل إنتاجي أو تغيير قواعد أو ترتيب رسائل أو دمج إلى `main` في هذه المراجعة.
+
+
+## Replay / Spectator — 2026-11-27
+
+- راجعنا `WatchHost` و`SpectatorNetwork` و`Lockstep` ومسار `DuelScene`: النقل يعيد قرارات Lockstep فقط، والمشاهد يعيد تشغيل OCGCore WASM لإعادة توليد activate/resolve/log/chainTargets/WIN؛ لا يُنقل UIEvent log مستقلاً.
+- WatchHost يحد التاريخ بـ10,000 قرار ويرفض late catch-up بعد overflow مع استمرار البث الحي للمشاهدين الحاليين. SpectatorNetwork يتحقق من seq وprompt fingerprint وصحة response ويحد buffer بـ2048.
+- اختبار التكامل الحالي يستخدم Core حقيقياً لكن in-memory transport؛ لذلك لا يثبت WebRTC/TURN حقيقياً. أضفنا مقارنة تسلسل UIEvents وتفاصيل activate/resolve/chainTargets/log/end بين المضيف والمشاهد في commit `250a63de95b3bb5fb0679e5fa75a829a02bd0684`.
+- CI #572 على commit الاختبار كان قيد التشغيل عند إعداد هذا التحديث؛ النتيجة غير معتمدة بعد.
+- لا تغيير في OCGCore أو القواعد أو بروتوكول الشبكة، ولا دمج في `main`.
