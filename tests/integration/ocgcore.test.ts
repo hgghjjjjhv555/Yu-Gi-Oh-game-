@@ -1892,7 +1892,7 @@ test('the real OCGCore WASM emits MATCH_KILL before WIN for lethal direct battle
       damage.push({ player: message.player, amount: message.amount });
     } else if (message.type === OcgMessageType.MATCH_KILL) {
       rawTrace.push('MATCH_KILL');
-      matchKillCodes.push(message.code);
+      matchKillCodes.push(message.card);
     } else if (message.type === OcgMessageType.WIN) {
       rawTrace.push('WIN');
       win = { player: message.player, reason: message.reason };
