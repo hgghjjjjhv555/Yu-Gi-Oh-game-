@@ -5531,7 +5531,7 @@ test('a targeted monster that is banished face-down and returns before an earlie
   let banishCheckpoint = false;
   let snapshotsAtBanish = 0;
   let uidChecksAtBanish = 0;
-  let coreRemovedRow: OcgSessionCardRow;
+  let coreRemovedRow: OcgSessionCardRow | undefined;
   let finalRemovedRows: OcgSessionCards = [];
   let finalMonsterRows: OcgSessionCards = [];
   const projectedMoves: { from: number; to: number; uid: number }[] = [];
