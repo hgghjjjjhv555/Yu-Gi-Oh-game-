@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -38,7 +39,33 @@ async function run() {
 
   let browser;
   let page;
+  const proxy = createServer(async (request, response) => {
+    const code = new URL(request.url ?? '/', proxyOrigin).pathname.split('/').pop()?.replace(/\\.jpg$/, '');
+    response.setHeader('cache-control', 'no-store');
+    if (code === '89631140') {
+      response.writeHead(200, { 'content-type': 'image/png' });
+      response.end(png);
+    } else if (code === '89631141') {
+      response.writeHead(404, { 'access-control-allow-origin': appUrl.slice(0, -1) });
+      response.end('not found');
+    } else if (code === '89631142') {
+      await delay(8500);
+      response.destroy();
+    } else {
+      if (code === '89631143' || code === '89631146') await delay(450);
+      response.writeHead(200, {
+        'content-type': 'image/png',
+        'access-control-allow-origin': appUrl.slice(0, -1),
+      });
+      response.end(png);
+    }
+  });
+  await new Promise((resolve, reject) => {
+    proxy.once('error', reject);
+    proxy.listen(4180, '127.0.0.1', resolve);
+  });
   const routedRequests = [];
+
   const report = {
     title: 'Real Phaser card-image loader browser regression',
     status: 'running',
@@ -64,24 +91,11 @@ async function run() {
     page = await context.newPage();
     page.setDefaultTimeout(45000);
 
-    await page.route(proxyOrigin + '/cards/**', async route => {
-      const requestUrl = new URL(route.request().url());
-      const code = requestUrl.pathname.split('/').pop()?.replace(/\.jpg$/, '');
-      const routeCase = ['89631140', '89631141', '89631142', '89631143', '89631146'].includes(code ?? '') ? code : 'success';
-      routedRequests.push({ url: route.request().url(), pathname: requestUrl.pathname, code, routeCase });
-      const cors = { 'access-control-allow-origin': appUrl.slice(0, -1), 'cache-control': 'no-store' };
-      if (code === '89631140') {
-        await route.fulfill({ status: 200, contentType: 'image/png', body: png });
-      } else if (code === '89631141') {
-        await route.fulfill({ status: 404, headers: cors, body: 'not found' });
-      } else if (code === '89631142') {
-        await delay(8500);
-        try { await route.abort(); } catch { /* The loader timeout may already have cancelled this request. */ }
-      } else if (code === '89631143' || code === '89631146') {
-        await delay(450);
-        try { await route.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: png }); } catch { /* Request may have been cancelled. */ }
-      } else {
-        await route.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: png });
+    page.on('request', request => {
+      if (request.url().startsWith(proxyOrigin + '/cards/')) {
+        const requestUrl = new URL(request.url());
+        const code = requestUrl.pathname.split('/').pop()?.replace(/\\.jpg$/, '');
+        routedRequests.push({ url: request.url(), pathname: requestUrl.pathname, code });
       }
     });
 
@@ -189,6 +203,7 @@ async function run() {
     throw error;
   } finally {
     await browser?.close().catch(() => undefined);
+    await new Promise(resolve => proxy.close(resolve));
     if (server.exitCode === null) server.kill('SIGTERM');
   }
 }
