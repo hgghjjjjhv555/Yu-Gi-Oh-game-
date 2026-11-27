@@ -5,6 +5,10 @@ import {
 import type { DebugSetup } from '../engine/debug';
 import { cardCatalog, cardData, effectDescription, type Bundle } from './data';
 
+export interface OcgProjectionField {
+  readonly players: readonly [{ readonly deck_size: number }, { readonly deck_size: number }];
+}
+
 export function openDuel(core: OcgCoreSync, bundle: Bundle, decks: [number[], number[]], extra: [number[], number[]],
   startingLP: number, seed: [bigint, bigint, bigint, bigint], debug?: DebugSetup & { codeFor: (id: string) => number; grave?: string[] }) {
   const { rows } = cardCatalog(bundle);
@@ -140,7 +144,13 @@ export function openDuel(core: OcgCoreSync, bundle: Bundle, decks: [number[], nu
         abort(error);
       }
     },
-    field: () => query(() => core.duelQueryField(handle)),
+    field: (): OcgProjectionField => query(() => {
+      const snapshot = core.duelQueryField(handle);
+      return { players: [
+        { deck_size: snapshot.players[0].deck_size },
+        { deck_size: snapshot.players[1].deck_size },
+      ] };
+    }),
     moveReason: (loc: { controller: number; location: OcgLocation; sequence: number }, code: number) => query(() => {
       const card = core.duelQuery(handle, { controller: loc.controller as 0 | 1, location: loc.location,
         sequence: loc.sequence, overlaySequence: 0, flags: (OcgQueryFlags.CODE | OcgQueryFlags.REASON) as OcgQueryFlags });
