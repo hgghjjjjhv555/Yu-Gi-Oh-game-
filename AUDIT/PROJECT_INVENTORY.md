@@ -1814,3 +1814,10 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - عند تجاوز 10,000 قرار يمسح المضيف التاريخ ويوقف catch-up الجديد مع استمرار live viewers؛ لا نعتبر ذلك reconnect.
 - لا يوجد قياس منشور لإجمالي UTF-8 bytes أو Heap/Map overhead في replay طويل. التالي قياس test-only على OCGCore WASM حقيقي قبل اختيار سقف bytes.
 - تقرير Phase 87: docs/AUDIT_PHASE87_AR.md. لا تغيير Runtime أو قواعد أو Core/Lua/CDB أو main أو Production.
+## Phase 88 — قياس حجم قرارات المشاهدة من OCGCore WASM الحقيقي (2026-11-28)
+
+- أضيف قياس test-only إلى اختبار تكامل يشغّل OCGCore/WASM حقيقياً مع in-memory transport harness؛ يقيس عدد DecisionPacket وحجم JSON UTF-8 ومجموعه وأكبر/متوسط packet.
+- القياس: 85 دوراً، 518 packet، مجموع 39,750 bytes، أكبر packet 112 bytes، متوسط 76.74 bytes؛ seed 101/202/303/404.
+- [CI #666](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46073308774) نجح بالكامل على commit 93bea90bd0caab16b4a8c6d061860869a135903a. Artifact ID 15234810013 يتضمن reports/spectator-memory-measurement.json.
+- هذا قياس لعينة واحدة، ولا يشمل JS heap overhead أو signatures/setup/chat أو catch-up backlog المتزامن أو شبكة حقيقية. لا يبرر وحده اختيار سقف ذاكرة إجمالي.
+- التقرير: docs/AUDIT_PHASE88_AR.md. التالي توسيع القياس إلى 100 Fuzz duel متعدد decks/seeds وقياس catch-up backlog قبل وضع byte budgets.

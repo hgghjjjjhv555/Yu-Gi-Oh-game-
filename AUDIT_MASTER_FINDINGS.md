@@ -786,3 +786,10 @@
 - Next: instrument actual long real-WASM replay payload sizes, then design and test byte budgets. Do not choose arbitrary limits before measurement.
 - The full pre-R6 Git history is unavailable from the current root commit. COMPLETE_PROJECT_AUDIT_AR.md reconstructs 0–48 from archives and marks gaps; all historical commits and all old CI failures have not been independently re-audited.
 - PR #2 remains Draft/Open/Not merged. No main or Production changes. AI strategy and comprehensive rules audit remain deferred.
+# تحديث مثبت — 28 نوفمبر 2026 / Phase 88
+
+- CI #666 نجح بالكامل على 93bea90bd0caab16b4a8c6d061860869a135903a.
+- قياس test-only من مبارزة OCGCore/WASM حقيقية عبر in-memory harness: 85 دوراً، 518 DecisionPacket، 39,750 UTF-8 bytes إجمالي، max 112 bytes، mean 76.74 bytes.
+- Artifact 15234810013 يحتوي measurement JSON؛ ZIP SHA-256 9b9aad311e50edb80ea9877c22db549354343eadd3d8ece9617aee932de92cd3.
+- القياس عينة واحدة ولا يثبت أعلى payload أو JS heap أو backlog المتزامن أو transport خارجي؛ لا نختار byte budget بعد.
+- الخطوة التالية: توسيع القياس إلى 100 Fuzz duels متعددة decks/seeds، وقياس catch-up backlog bytes قبل أي حد جديد.

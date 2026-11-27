@@ -539,3 +539,9 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - PR #2 ما زال Draft/Open/Not merged؛ main لم يتغير ولا نشر Production.
 - التدقيق التاريخي من قبل Root Commit ce20a1e لا يمكن إثباته عبر git history الأصلي؛ تقرير COMPLETE_PROJECT_AUDIT يقدم جدولاً أرشيفياً 0–48، لكن توجد فجوات مستقلة للمراحل 0 و17 و20 و24 و29 و38، وبعض 1–18 مصدرها أرشيفات قديمة. لم يكتمل تعداد كل commit/CI تاريخياً.
 - لا تزال WebRTC/ICE/TURN بين شبكتين، Nostr publish/receive، Discord OAuth، Cloudflare Preview/D1، Android/APK، offline cold-start، والاختبار على أجهزة فعلية غير مثبتة. لا ندّعي اكتمال المشروع كمنتج.
+## تحديث 2026-11-28 — Phase 88
+
+- CI #666 نجح بالكامل على 93bea90bd0caab16b4a8c6d061860869a135903a، بما في ذلك اختبار القياس الجديد وتكامل OCGCore وFuzz وCPU وBuild وChromium وManifest/Matrix وartifact upload.
+- القياس الحقيقي الأول: 85 دوراً و518 DecisionPacket؛ 39,750 bytes إجمالي JSON UTF-8؛ max 112 bytes؛ mean 76.74 bytes. Artifact 15234810013.
+- هذه عينة واحدة مع in-memory transport وليست حد ذاكرة شامل أو اختبار شبكة حقيقية. لا نعتمد سقف bytes منها وحدها.
+- التالي: قياس Fuzz متعدد المباريات والـdecks/seeds، ثم قياس backlog أثناء catch-up.

@@ -379,3 +379,11 @@ Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 5. استكمال جرد تاريخ 0–48 والأرشيفات السابقة، وربط مراحل 49–87 بـcommit/test/CI/artifact؛ لا ادعاء أن كل commits فُحصت.
 6. لاحقاً: اختبارات شبكتين فعليتين لـWebRTC/ICE/TURN وNostr signed publish/receive وCloudflare Preview/D1 وDiscord OAuth، ثم Android/APK وoffline على جهاز فعلي.
 7. مراجعة AI/CPU strategy وصحة القواعد الشاملة مؤجلة بطلب المستخدم. لا دمج PR #2 أو تعديل main أو Production.
+## تحديث الأولويات بعد Phase 88 — 2026-11-28
+
+1. توسيع قياس DecisionPacket إلى 100 seeded OCGCore Fuzz duels عبر decks متعددة: total/max/p95/mean bytes لكل duel ولكل packet family.
+2. قياس catch-up backlog bytes لكل viewer أثناء إرسال history ثم live decisions/chat/end؛ تضمين signatures/envelope في القياس.
+3. بناء worst-case legal response fixtures لكل Prompt family (Deck/GY/field bounds) واختبار packet المفرد وحدود chunk/wire.
+4. بعد اكتمال القياس فقط، تحديد MAX_WATCH_HISTORY_BYTES وMAX_SYNC_BACKLOG_BYTES وMAX_SPECTATOR_BUFFERED_BYTES مع fail-closed tests.
+5. لا reconnect/resume حتى يُعتمد تصميم generation/ack/snapshot reconciliation؛ السلوك الحالي إنهاء المبارزة وإعادة إنشاء الغرفة.
+6. استكمال التدقيق التاريخي 0–48 والأرشيفات، ثم التكاملات الحقيقية WebRTC/ICE/TURN وNostr وOAuth/D1 وAndroid/Offline. AI/rules audit ما زال مؤجلاً.
