@@ -97,3 +97,21 @@ Do not download or package remote art as local assets until the source, usage ri
 
 CI #601 completed successfully on `24f5b29ee8e5f8b0b9a73a6ff2d93e304b0cf261`. Unit tests, self-check, OCGCore/integration, seeded fuzz, CPU benchmark, production build, Chromium E2E, card manifest, OCGCore message matrix and artifact upload all passed. Artifact `15206713821` confirms the same catalog gaps while the revised unit test now includes tokens.
 
+
+
+## 7. Official provider guidance checked — 2026-11-27
+
+A fresh review of the providers' own public documentation changes the risk classification of the current remote-art path:
+
+- YGOPRODeck's current API guide explicitly says **not to continually hotlink images**, instructs users to download and re-host them, and warns that failure can result in an IP blacklist. It also says to download/store API data locally to minimize requests. This is provider usage guidance, not a copyright license or permission from the underlying rights holder. Source: https://app.ygoprodeck.com/api-guide/ (checked 2026-11-27; image warning at lines 91–105).
+- The application currently uses the default `wsrv.nl` proxy to request YGOPRODeck images dynamically. wsrv.nl states that its free service may be used in products but is provided as-is/best-effort; it caches processed images temporarily (normally 7–31 days), may filter origin domains, and limits uncached requests to 2,500 images per visitor IP per 10 minutes. It does not provide an SLA. Source: https://wsrv.nl/faq/ (checked 2026-11-27; lines 22, 35–40, 48–55, 71–73, 90–106).
+- The proxy service's permission to use wsrv.nl does **not** establish permission to copy, transform, cache, redistribute, or bundle the underlying Yu-Gi-Oh! card artwork. The official YGOPRODeck guide itself is not an art-rights grant from KONAMI/4K Media.
+- A direct fetch of one public YGOPRODeck image was viewable during this review, but the configured wsrv.nl URL could not be verified through the available web reader. Neither observation is a real app/browser external smoke test, and neither establishes availability for the 3,201 configured passcodes.
+
+### Updated risk and safe action
+
+**Risk: elevated provider-policy and rights uncertainty; not a proven runtime defect.**
+
+Do not bulk-download/re-host artwork or increase remote request volume. Do not remove the existing fallback or change the production URL path solely on this documentation review. Before shipping the current remote-art path broadly, obtain provider clarification/permission for the intended access pattern and obtain a rights basis for the underlying artwork. If permission cannot be established, prefer user-owned/licensed artwork or a neutral local fallback rather than assuming that a proxy or API availability grants image rights.
+
+The deterministic Phase 79 browser test remains valid for loader/CORS lifecycle behavior, but it is deliberately not a substitute for external-provider validation or legal review. No external endpoint was modified, no artwork was downloaded into the repository, and no production code was changed.
