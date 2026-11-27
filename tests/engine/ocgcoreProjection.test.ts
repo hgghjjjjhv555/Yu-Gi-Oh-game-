@@ -152,6 +152,26 @@ test('projection native field and card-code readers reject malformed session and
   });
   assert.throws(() => projectionReadSessionField(malformedField), /two valid player deck sizes/);
 
+  const arrayPlayer = Object.assign([], { deck_size: 0 });
+  const arraySnapshot = Object.assign([], {
+    players: [{ deck_size: 0 }, { deck_size: 0 }],
+  });
+  const malformedSnapshots: unknown[] = [
+    { players: [] },
+    { players: [{ deck_size: 0 }] },
+    { players: [{ deck_size: 0 }, { deck_size: 0 }, { deck_size: 0 }] },
+    { players: [{ deck_size: 0 }, arrayPlayer] },
+    { players: [{ deck_size: 0 }, { deck_size: 1.5 }] },
+    { players: [{ deck_size: 0 }, { deck_size: Number.MAX_SAFE_INTEGER + 1 }] },
+    { players: [{ deck_size: 0 }, { deck_size: '1' }] },
+    arraySnapshot,
+  ];
+  for (const snapshot of malformedSnapshots) {
+    const malformed = adapter();
+    Reflect.set(malformed, 'session', { rows: new Map(), field: () => snapshot });
+    assert.throws(() => projectionReadSessionField(malformed), /two valid player deck sizes/);
+  }
+
   const missingReader = adapter();
   assert.throws(() => projectionReadSessionField(missingReader), /field reader is not callable/);
 
