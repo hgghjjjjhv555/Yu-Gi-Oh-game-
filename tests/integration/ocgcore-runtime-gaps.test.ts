@@ -2462,6 +2462,102 @@ test('a same-batch SHUFFLE_SET_CARD after CARD_SELECTED invalidates closed-card 
   }
 });
 
+test('a late spectator replays the real OCGCore set-card shuffle without reviving stale closed-card selections', { timeout: 30000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
+  const { fingerprint } = await import('../../src/multiplayer/protocol');
+  const bundle = readBundle();
+  const battleOx = id('Battle Ox');
+  const solemn = id('Solemn Judgment');
+  const mirrorForce = id('Mirror Force');
+  const battleOxCode = cardCatalog(bundle).codeFor(battleOx);
+  bundle.scripts['c' + battleOxCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_IGNITION)',
+    '  e:SetRange(LOCATION_MZONE)',
+    '  e:SetCountLimit(1)',
+    '  e:SetOperation(s.shuffle_after_hint)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.shuffle_after_hint(e,tp,eg,ep,ev,re,r,rp)',
+    '  local hidden_group=Duel.GetFieldGroup(1-tp,LOCATION_SZONE,0)',
+    '  Duel.HintSelection(Group.FromCards(e:GetHandler(),hidden_group:GetFirst()))',
+    '  Duel.ShuffleSetCard(hidden_group)',
+    'end',
+  ].join(String.fromCharCode(10));
+  const setup = {
+    hand: [], monsters: [battleOx], traps: [], opponentMonsters: [],
+    opponentTraps: [solemn, mirrorForce], extra: [],
+  };
+  const seed = ['20261127', '431', '433', '439'] as const;
+  const packets: { seq: number; prompt: string; response: OcgResponse | null }[] = [];
+  const hostEvents: UIEvent[] = [];
+  const hostRejected: string[] = [];
+  const host = new OcgDuel([deck(), deck()], ['Host', 'Guest'], async prompt => {
+    if (prompt.t === 'main') {
+      const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Battle Ox');
+      return action ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(prompt.min, 1));
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected host prompt in spectator shuffle replay: ' + prompt.t);
+  }, event => { hostEvents.push(event); }, 8000, 0, 0);
+  projectionWrapAnswer(host, async (message, next) => {
+    const response = await next(message);
+    packets.push({ seq: packets.length, prompt: fingerprint(message), response: response ?? null });
+    return response;
+  });
+  const hostTrace = observe(host);
+  host.onRejected = info => hostRejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await host.run(await createCore({ sync: true }), bundle, setup, 0, seeded(...seed));
+    assert.ok(hostTrace.messages.some(message => message.type === OcgMessageType.CARD_SELECTED),
+      'the host Core must emit the original closed-card selection marker');
+    assert.ok(hostTrace.messages.some(message => message.type === OcgMessageType.SHUFFLE_SET_CARD),
+      'the host Core must emit the real set-card shuffle');
+    assert.equal(hostEvents.filter(event => event.t === 'selection').length, 0,
+      'the host must not publish a stale closed-card selection after the shuffle');
+    assert.ok(hostEvents.some(event => event.t === 'selectionClear'),
+      'the host must publish the selection clear after the shuffle');
+    assert.ok(packets.length > 0, 'the completed host duel must have a non-empty decision history');
+    assert.deepEqual(hostRejected, [], 'the host Core must accept all prompt responses');
+
+    // This is the late-join path: all signed-history payloads have been accepted before the
+    // spectator starts replaying the duel. The spectator receives decisions, never UI events.
+    const network = new SpectatorNetwork(seed);
+    for (const packet of packets) network.receive(packet);
+    assert.equal(network.backlog, packets.length,
+      'the spectator network must buffer the complete historical decision sequence');
+
+    const spectatorEvents: UIEvent[] = [];
+    const spectatorRejected: string[] = [];
+    const spectator = new OcgDuel([deck(), deck()], ['Host', 'Guest'], null,
+      event => { spectatorEvents.push(event); }, 8000, 0, 0);
+    spectator.revealAll = true;
+    const spectatorTrace = observe(spectator);
+    spectator.onRejected = info => spectatorRejected.push(info.prompt + '#' + info.attempt);
+    await spectator.run(await createCore({ sync: true }), bundle, setup, 0, network);
+
+    assert.ok(spectatorTrace.messages.some(message => message.type === OcgMessageType.CARD_SELECTED),
+      'the late spectator WASM replay must independently emit CARD_SELECTED');
+    assert.ok(spectatorTrace.messages.some(message => message.type === OcgMessageType.SHUFFLE_SET_CARD),
+      'the late spectator WASM replay must independently emit SHUFFLE_SET_CARD');
+    assert.equal(spectatorEvents.filter(event => event.t === 'selection').length, 0,
+      'full-information spectator replay must not revive the pre-shuffle hidden-card location');
+    assert.ok(spectatorEvents.some(event => event.t === 'selectionClear'),
+      'the spectator replay must preserve the post-shuffle selection clear');
+    assert.equal(network.backlog, 0, 'the spectator must consume every historical decision in order');
+    assert.deepEqual(spectatorRejected, [], 'the spectator Core must accept every replayed decision');
+  } finally {
+    host.stop();
+  }
+});
+
 test('pinned phase triggers resolve mandatory Marie before optional Sinister Serpent in one Standby Phase', { timeout: 25000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const bundle = readBundle();
