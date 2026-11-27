@@ -1,17 +1,22 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-## أولويات العمل بعد CI #539
+## أولويات العمل بعد CI #544 — 27 نوفمبر 2026
 
-1. مراجعة 83 annotation من نوع `: any` المتبقية في `tests/integration/ocgcore-runtime-gaps.test.ts`، بعد التأكد أن `as any` أصبحت صفراً. ابدأ بمجموعات prompt discriminants وcard-row snapshots؛ استنتج الأنواع من `OcgMessage` و`OcgResponse` و`openDuel().cards` و`UIEvent`، وأضف type guards/negative tests فقط عندما يوجد boundary حقيقي.
-2. لا تخلط بين test-only cleanup وبين type debt في الإنتاج: راجع legacy dynamic effect state وask return في `src/engine/duel.ts` و`src/engine/ai.ts` لاحقاً على دفعات مستقلة، دون تعطيل TS أو تغيير سلوك effects.
-3. دمج/تكييف R6 browser smoke في الفرع الحالي، مع اختبار Phaser touch لـFlute وRaigeki → Monster Reborn وDeck Editor على 390×844، وdiagnostics مقيدة بـDebug mode فقط. لا تعتبر Deck-top projection E2E بديلاً عنها.
-4. مواصلة مراجعة 94 OCGCore message families وفصل handled / intentionally ignored / unobserved / terminal؛ راجع CREATE_RELATION/RELEASE_RELATION وoptional-chain auto-pass دون handlers تخمينية.
-5. مواصلة اختبارات replay/lockstep وspectator/hidden-info؛ التمييز بين local contract وبين network E2E.
-6. فحص Worker/D1/auth/TURN/Nostr من المصدر ثم بيئة Preview معزولة وبإذن، لا Production.
-7. اختبار Android حقيقي وقياسات heap/FPS/lifecycle عند توفر جهاز.
+1. ابدأ بمراجعة حدود `ProjectionSessionFixture` و`assertCardRows`: الاختبارات السلبية الحالية ترفض غياب session، field snapshot غير الصالح، والـcard query غير المصفوفي/primitive rows. افحص تعريفات `ocgcore-wasm@0.1.6` الفعلية قبل تشديد shape validation للـcode/position/counters/equipCard/targetCards؛ أضف اختبارات سلبية دقيقة دون رفض snapshots صحيحة أو اختراع schema.
+2. راجع `attachProjectionAudit` وCore-vs-Projection reconciliation على traces حقيقية، مع فصل 35 raw chain snapshot count differences المعروفة عن chain snapshot mismatches (صفر في CI #544). لا تغير ordering أو rules.
+3. ابدأ cross-reference لنتائج Fuzz الـ653 passcodes المرصودة مع Manifest/Message Matrix، مع عدم اعتبار observed card validated behavior أو unobserved card bug.
+4. استكمل P1-01: Runtime coverage للبطاقات والسكربتات الأصلية عبر Prompt families، وفصل Lua fixtures عن الأدلة الإنتاجية.
+5. استكمل P1-02: Core ↔ Projection ↔ UID ↔ hidden information وReplay/Lockstep/Spectator؛ الاختبارات المحلية لا تثبت عميلين على شبكتين.
+6. استكمل جرد R6 mobile touch، Android/WebView، Nostr signed publish/receive، WebRTC/ICE/TURN، Discord OAuth، Cloudflare Preview/D1 في بيئات اختبار معزولة ومصرح بها فقط.
+7. لا تدمج PR #2، ولا تعدل main أو Production، ولا تخفف الاختبارات.
 
-ابدأ دائماً بفحص branch/HEAD/PR/CI، ولا تغلق بنداً إلا بدليل على commit محدد. لا تدمج PR #2 ولا تعدل main دون إذن صريح.
+## بوابة CI الأخيرة
 
+- [CI #544](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45986538619) على `e30a89fb6393c4fda4597f01b084240abd18b080` اكتمل success.
+- Unit 855/855؛ Integration 119/119؛ Self-check وFuzz وCPU benchmark وProduction Build وChromium browser regression وManifest وMessage Matrix وArtifact upload نجحت.
+- Fuzz: 100/100 duels؛ 70,486/70,486 prompt responses؛ صفر rejected/unanswered؛ 70,586 snapshots؛ 6,991 Core/Projection chain links؛ 7,111 UID checks؛ 2,856,506 projected-card checks؛ صفر mismatch.
+- Artifact 15192146169 (855,201 bytes).
+- آخر ملف مستهدف type cleanup: 0 `: any` و0 `as any`; لا تغييرات Production.
 
 
 سجل تاريخي بتاريخ 2026-11-26: الملخص التالي يعكس CI #484 فقط؛ الأولويات الحالية مثبتة في القسم أعلاه والجرد المركزي.

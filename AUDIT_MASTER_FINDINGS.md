@@ -1,17 +1,21 @@
 # YGO Duel Origins — سجل المشاكل الهندسي الموحد
 
 
-## الحالة الحالية المثبتة — 2026-11-27 / CI #539
+## الحالة الحالية المثبتة — 2026-11-27 / CI #544
 
-- **HEAD المختبر:** `16cffcfc41aa8736756a51f18c4059ee07eb062b` على فرع `audit/engine-quality-roadmap-20261123`.
-- **[CI #539 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45983607410):** جميع خطوات workflow الـ16 نجحت على هذا الـHEAD. Unit 855/855، OCGCore/Duel Integration 119/119، Self-check، seeded prompt/response fuzz، CPU benchmark، Production build، Playwright/Chromium، Phaser Deck-top regression، Manifest، Message Matrix وArtifact upload.
-- **Type cleanup:** لا توجد أي `as any` casts في `tests/integration/ocgcore-runtime-gaps.test.ts` الآن. بقيت 83 annotation من نوع `: any` في الملف نفسه؛ وهي مرحلة مستقلة تتطلب تدقيقاً حسب نوع البيانات والسياق. آخر دفعة استبدلت 58 annotation واضحة بأنواع `OcgMessage` و`UIEvent` و`OcgResponse`، دون حذف assertions أو تغيير semantics.
-- Manifest: 3,208 unique card IDs. Message Matrix: 94 message types و17 `review_required` (تصنيف static review لا يعني 17 bug).
-- آخر تحذير npm: install script لـ`esbuild@0.28.2` غير مدرج في `allowScripts`؛ التحذير غير مانع، والـlocked install والـbuild نجحا ولم يُخفَ التحذير.
-- PR #2 لا يزال Open/Draft/Not merged، وقاعدته `main`. لا merge ولا تعديل main.
-- **غير مثبت حتى الآن:** Android/WebView على جهاز فعلي، R6 mobile touch smoke على الفرع الحالي، WebRTC/ICE/TURN بين أجهزة عامة، Nostr signed publish/receive، Discord OAuth الحقيقي، Cloudflare Preview/Production/D1 البعيد، جميع البطاقات/rulings، وreplay/lockstep بين عميلين عامين.
-- الجرد التاريخي لا يثبت commits ما قبل root snapshot `ce20a1e` بتاريخ 2026-11-22؛ لذلك لا ندّعي أن كل مراحل 0–449 أعيد تدقيقها commit-by-commit.
-
+- **HEAD المختبر:** `e30a89fb6393c4fda4597f01b084240abd18b080` على فرع `audit/engine-quality-roadmap-20261123`.
+- **[CI #544 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45986538619):** Run ID `45986538619`، جميع خطوات الـworkflow نجحت، وDeploy Preview status = success.
+- **Unit:** 855/855؛ **OCGCore/Duel Integration:** 119/119؛ Self-check نجح؛ Production Build نجح؛ Playwright/Chromium Deck-top browser regression نجح 12/12.
+- **OCGCore seeded fuzz:** 100/100 مبارزة اكتملت؛ 70,486 prompt و70,486 response، صفر unanswered وzero rejected responses وzero fuzz guard surrender؛ 70,586 field snapshots؛ 6,991/6,991 Core/Projection chain links؛ 7,111 UID move identity checks دون mismatch؛ 2,856,506 projected-card checks دون field-state mismatch؛ 653 بطاقة مرصودة في رسائل/Prompts/لقطات المحرك. بقيت 35 فروق raw chain snapshot counts موثقة، مع صفر chain snapshot mismatches.
+- **CPU benchmark الداخلي:** 50 زوجاً صالحاً؛ Hard بدأ أولاً 50 مرة وNormal 50 مرة. النتيجة Hard 81 فوزاً / 19 خسارة / 0 تعادل، وNormal 19 فوزاً / 81 خسارة / 0 تعادل؛ متوسط زمن القرار 0.3246ms و0.2777ms، وp95 1.1149ms و1.1129ms. هذه مقارنة benchmark داخلية ولا تثبت عمق بحث أكبر أو تفوقاً عاماً خارج Decks/Seeds/البيئة المحددة.
+- **Browser E2E:** 12/12 في Chromium 1.65.1، Canvas 1440×900، pageErrors=[]، overlayCleared=true. الاختبار يشغل Vite وPhaser الحقيقيين لكنه يزرع Deck-top markers في Projection؛ لا يحل محل trace حي لكل انتقال DECK_TOP.
+- **Manifest:** 3,208 unique IDs؛ CDB 3,343 rows؛ Lua 2,683 scripts؛ 3,183 exact CDB passcode matches؛ 16 name-only candidates غير مثبتة؛ 9 missing/unavailable؛ 775 source image references مقابل 3 local image matches و0 runtime art refs؛ 3,190 سجل اسم/نص عربي و11 بطاقة ذات passcode بلا Arabic match. هذه أرقام تغطية وليست دليلاً على صلاحية كل بطاقة/صورة.
+- **Message Matrix:** 94 نوعاً، 17 `review_required`؛ تصنيف مراجعة ساكن وليس 17 Bug.
+- **Artifact:** [card-coverage-manifest #15192146169](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45986538619/artifacts/15192146169)، 855,201 bytes، SHA256 `b12499aa7a489c24e551a6848394b14432db9a4fadb180edbc8aade525175447`.
+- **Type cleanup:** `tests/integration/ocgcore-runtime-gaps.test.ts` أصبح يحتوي 0 annotation من نوع `: any` و0 `as any`; جميع Unit/Integration وCI #544 اجتازت بعد التغييرات. التعديلات test-only، ولم تتغير قواعد المبارزة أو ملفات الإنتاج.
+- PR #2 لا يزال Open/Draft/Not merged، ورأسه `e30a89f` وقاعدته `main`. لا دمج ولا تعديل main.
+- **غير مثبت:** Android/WebView على جهاز فعلي، R6 mobile touch smoke على الفرع الحالي، WebRTC/ICE/TURN بين أجهزة عامة، Nostr signed publish/receive، Discord OAuth الحقيقي، Cloudflare Production/D1 البعيد، جميع البطاقات/rulings، replay/lockstep بين عميلين عامين.
+- لا يثبت هذا التشغيل تدقيق commits أو مراحل 0–449 كاملة؛ تاريخ المستودع المتاح يبدأ من root snapshot المذكور في الجرد.
 ## سجل سابق — الحالة بعد CI #532
 
 - **Code HEAD المختبر:** 41d60622fdd737a4bbdbf50417d103c32e141105.

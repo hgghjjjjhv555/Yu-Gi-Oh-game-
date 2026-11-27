@@ -1,5 +1,19 @@
 # YGO Duel Origins — الفهرس المركزي الشامل للمشروع
 
+## تحديث مثبت — 2026-11-27 / CI #544
+
+- HEAD `e30a89fb6393c4fda4597f01b084240abd18b080` على فرع التدقيق.
+- [CI #544](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45986538619) كامل ناجح: Unit 855/855، Integration 119/119، Self-check، OCGCore Fuzz 100/100، CPU Benchmark، Production Build، Chromium Deck-top regression 12/12، Manifest، Message Matrix وArtifact upload.
+- Fuzz: 70,586 snapshots؛ 6,991 Core/Projection chain links؛ 7,111 UID move checks؛ 2,856,506 projected-card checks؛ صفر chain/UID/field mismatch؛ 70,486/70,486 responses؛ صفر rejected/unanswered؛ 653 observed passcodes. 35 raw chain snapshot count differences لا تعني chain mismatch.
+- CPU benchmark: 50 valid pairs؛ Hard 81/19، Normal 19/81، no draws؛ قياس داخلي محدود بالـdecks/seeds/runtime.
+- Manifest: 3,208 IDs، 3,343 CDB rows، 2,683 Lua scripts، 3,183 exact CDB matches، 16 name-only unverified، 9 missing/unavailable؛ 775 source image refs، 3 local matches، 0 runtime art refs؛ 3,190 Arabic records و11 missing passcode matches.
+- Matrix: 94 message types / 17 review_required (ليس عدد Bugs).
+- Artifact [15192146169](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45986538619/artifacts/15192146169)، 855,201 bytes، SHA256 `b12499aa7a489c24e551a6848394b14432db9a4fadb180edbc8aade525175447`.
+- `tests/integration/ocgcore-runtime-gaps.test.ts`: 0 `: any` و0 `as any`; CI #544 اجتاز على آخر commit. تغييرات النوع test-only.
+- PR #2 Open/Draft/Not merged؛ لا merge ولا تغيير main. لا يثبت CI #544 Android أو شبكات عامة/OAuth/Production أو كل البطاقات.
+- Next: تدقيق nested card-row guards بعد الرجوع لتعريفات WASM الفعلية، ثم Core/Projection traces وReplay/Lockstep/Spectator.
+
+
 **تاريخ الإنشاء:** 2026-11-26  
 **المستودع:** https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-  
 **الفرع:** `audit/engine-quality-roadmap-20261123`
