@@ -380,6 +380,71 @@ test('watch-host keeps in-flight catch-up bytes charged while transport send is 
   host.close();
 });
 
+
+test('watch-host releases successfully delivered bytes before admitting the next live packet', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  let releaseFirst!: () => void;
+  let releaseSecond!: () => void;
+  let firstStarted!: () => void;
+  let secondStarted!: () => void;
+  let allDecisionsSent!: () => void;
+  const firstGate = new Promise<void>(resolve => { releaseFirst = resolve; });
+  const secondGate = new Promise<void>(resolve => { releaseSecond = resolve; });
+  const firstSend = new Promise<void>(resolve => { firstStarted = resolve; });
+  const secondSend = new Promise<void>(resolve => { secondStarted = resolve; });
+  const counters = Array(1000).fill(1);
+  const packetAt = (seq: number): DecisionPacket => ({
+    seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters },
+  });
+  const packetBytes = new TextEncoder().encode(encode({
+    type: 'decision', game: 1, packet: packetAt(10_000_000),
+  })).byteLength;
+  const budget = 2 * 1024 * 1024;
+  const initialCount = Math.floor(budget / packetBytes);
+  assert.ok(initialCount > 2 && initialCount < 2000,
+    'the fixture should exercise the byte budget before the independent packet-count cap');
+
+  let decisionSends = 0;
+  const drained = new Promise<void>(resolve => { allDecisionsSent = resolve; });
+  const room = testWatchRoom(async (raw, targets) => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    if (!targets.includes('drain-accounting-viewer') || message.type !== 'decision') return;
+    const seq = (message.packet as DecisionPacket).seq;
+    decisionSends++;
+    if (seq === 10_000_000) { firstStarted(); await firstGate; }
+    if (seq === 10_000_001) { secondStarted(); await secondGate; }
+    if (decisionSends === initialCount + 1) allDecisionsSent();
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'drain-accounting-viewer');
+
+  network.onDecision?.(packetAt(10_000_000));
+  await firstSend;
+  for (let offset = 1; offset < initialCount; offset++) network.onDecision?.(packetAt(10_000_000 + offset));
+
+  releaseFirst();
+  await secondSend;
+  // All packets have the same encoded size (their sequence numbers are eight digits).
+  // Once packet 10,000,000 is delivered, one replacement packet must fit exactly within
+  // the space it released. If delivered bytes remain charged, this packet is refused.
+  const replacement = packetAt(20_000_000);
+  assert.equal(new TextEncoder().encode(encode({
+    type: 'decision', game: 1, packet: replacement,
+  })).byteLength, packetBytes);
+  network.onDecision?.(replacement);
+  assert.equal(host.spectators, 1, 'successfully delivered bytes are released before new traffic is admitted');
+
+  releaseSecond();
+  await drained;
+  assert.equal(host.spectators, 1, 'the viewer remains connected after the complete backlog drains');
+  host.close();
+});
+
 test('spectator buffers the full host history cap and aborts beyond the shared bound', async () => {
   const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
   const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
