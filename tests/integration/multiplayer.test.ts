@@ -191,18 +191,26 @@ test('lockstep abort and timeout release pending decisions', async () => {
   await assert.rejects(malformed.exchange(prompt, false, async () => undefined), /synchronization/);
 });
 
-test('spectator decision buffering is bounded and aborts oversized gaps', async () => {
+test('spectator buffers the full host history cap and aborts beyond the shared bound', async () => {
   const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
   const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
   const replay = new SpectatorNetwork(seed);
   replay.receive(packet(0));
   assert.equal(await replay.exchange(prompt), undefined, 'a valid queued null decision remains replayable');
+
+  const fullHistory = new SpectatorNetwork(seed);
+  for (let seq = 0; seq < 10_000; seq++) fullHistory.receive(packet(seq));
+  assert.equal(fullHistory.backlog, 10_000,
+    'a late spectator can buffer the complete maximum history retained by WatchHost');
+  assert.equal(await fullHistory.exchange(prompt), undefined,
+    'the first historical decision remains replayable after the complete bounded snapshot is accepted');
+
   const overflow = new SpectatorNetwork(seed);
-  for (let seq = 0; seq < 2048; seq++) overflow.receive(packet(seq));
-  overflow.receive(packet(2048));
+  for (let seq = 0; seq <= 10_000; seq++) overflow.receive(packet(seq));
   const failed = await overflow.exchange(prompt).catch((error: Error) => error);
   assert.ok(failed instanceof Error);
-  assert.match(failed.message, /out of sync/i);
+  assert.match(failed.message, /out of sync/i,
+    'a sequence beyond the shared host/spectator history bound fails closed');
 });
 
 test('spectator rejects unsigned, wrong-host and wrong-challenge setup messages', async () => {
