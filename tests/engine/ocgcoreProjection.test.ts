@@ -71,6 +71,7 @@ test('projection session fixture rejects malformed field and card-query snapshot
     [{ counters: { 1: -1 } }],
     [{ equipCard: { controller: 2, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK } }],
     [{ targetCards: [{ controller: 0, location: OcgLocation.MZONE, sequence: -1, position: OcgPosition.FACEUP_ATTACK }] }],
+    [{ equipCard: { controller: 0, location: OcgLocation.MZONE, sequence: 0 } }],
     [{ targetCards: {} }],
   ];
   for (const rows of malformedRows) {
@@ -975,12 +976,12 @@ test('SWAP moves card objects to the post-swap field locations and updates contr
     if (location !== OcgLocation.MZONE) return location === OcgLocation.SZONE ? [null, null, null, null, null, null] : [];
     if (controller === 0) return [
       { code: 900002, position: OcgPosition.FACEUP_ATTACK, owner: 1, isPublic: true, counters: { 7: 1 },
-        equipCard: { controller: 1, location: OcgLocation.MZONE, sequence: 0 }, targetCards: [] },
+        equipCard: { controller: 1, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK }, targetCards: [] },
       null, null, null, null,
     ];
     return [
       { code: 900001, position: OcgPosition.FACEUP_ATTACK, owner: 0, isPublic: true, counters: { 1: 2 },
-        equipCard: null, targetCards: [{ controller: 0, location: OcgLocation.MZONE, sequence: 0 }] },
+        equipCard: null, targetCards: [{ controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK }] },
       null, null, null, null,
     ];
   };
