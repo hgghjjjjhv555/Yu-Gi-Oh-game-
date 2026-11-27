@@ -1,9 +1,9 @@
 # CURRENT_STATE — Yu-Gi-Oh Game
 
-## الحالة الحالية المثبتة — 2026-11-27 / CI #530
+## الحالة الحالية المثبتة — 2026-11-27 / CI #532
 
-- **Code HEAD المختبر:** 2e26e19bb981747221863bbea25df39ec4849c92.
-- **[CI #530 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45972433977):** Unit 854/854، OCGCore/duel integration 119/119، Self-check، seeded prompt/response fuzz، CPU benchmark، Production build، Chromium Deck-top browser regression، Card Manifest، OCGCore Message/Prompt Matrix وArtifact upload كلها نجحت.
+- **Code HEAD المختبر:** 41d60622fdd737a4bbdbf50417d103c32e141105.
+- **[CI #532 نجاح كامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45973729373):** Unit 854/854، OCGCore/duel integration 119/119، Self-check، seeded prompt/response fuzz، CPU benchmark، Production build، Chromium Deck-top browser regression، Card Manifest (3,208 cards)، OCGCore Message/Prompt Matrix (94 types / 17 review_required) وArtifact upload كلها نجحت.
 - إصلاح جديد مثبت: توحيد ثلاث مجموعات معرفات بطاقات قديمة/حديثة حسب OCGCore passcode، مع الحفاظ على IDs القديمة في saved decks، إخفاء duplicate alias من Deck Editor، canonical IDs عند الاستيراد، واحتساب copy limits حسب الهوية الفيزيائية. الاختبارات تغطي alias mapping، deck validation، strictest limit، passcode import، وlive CDB mapping.
 - CI #525 فشل في اختبار round-trip واحد فقط (852/853) لأن الاختبار توقع ID قديم حرفياً بعد استيراد passcode؛ لم يكن فشل محرك أو قانونية. صُحح الاختبار للمقارنة بهوية البطاقة canonical مع إبقاء اختبار حفظ IDs القديمة، ثم نجح #526 بالكامل.
 - PR #2 ما زال Open/Draft/Not merged، وHEAD الحالي ضمن فرع التدقيق فقط. قاعدة PR هي main؛ لا دمج ولا تعديل لـmain.
@@ -14,6 +14,8 @@
 - npm أصدر warning غير مانع لـesbuild@0.28.2 install script غير المدرج في allowScripts؛ CI والـbuild نجحا.
 - أزال commit 2e26e19bb981747221863bbea25df39ec4849c92 استعمالين من as any باستعمال projectionWrapUpdate typed لمراقبي update. بقيت 8 من أصل 20 casts في ملف Integration؛ لا تغييرات production. CI #530 اجتاز 854/854 Unit و119/119 Integration وكل بوابات workflow.
 - npm warning الخاص بـesbuild@0.28.2 install script ما زال غير مانع؛ CI وProduction build نجحا.
+
+- أزال commit 41d60622fdd737a4bbdbf50417d103c32e141105 ثلاثة casts أخرى باستعمال narrowing discriminated unions لـOcgMessage/OcgResponse؛ بقيت 5 `as any` من أصل 20. CI #532 أكد 854/854 Unit و119/119 Integration وكل بوابات workflow. لا تغييرات Production.
 
 سجل تاريخي بتاريخ 2026-11-26: الملخص التالي كان آخر حالة عند CI #484؛ لا يُستخدم بديلاً عن الحالة الحالية المثبتة أعلاه. التفاصيل التاريخية محفوظة في `AUDIT/PROJECT_INVENTORY.md`.
 

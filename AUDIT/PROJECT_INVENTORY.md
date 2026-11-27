@@ -1456,24 +1456,24 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - R6 RC-004 (online disconnect) لا يزال غير مشخص؛ اختبارات lockstep المحلية لا تثبت ICE/TURN بين أجهزة عامة.
 
 ### 35.5 حالة الدليل الحالية والديون المفتوحة
-- Current CI #528 يثبت 854 Unit و119 Integration في حدود السيناريوهات المشمولة؛ لا يثبت كل بطاقات OCGCore أو كل rulings.
+- Current CI #532 يثبت 854 Unit و119 Integration في حدود السيناريوهات المشمولة؛ لا يثبت كل بطاقات OCGCore أو كل rulings.
 - Manifest #526: 3,208 unique IDs؛ 3,155 runtime catalog؛ 37 token records؛ 1,110 YGO catalog؛ CDB 3,343 rows؛ Lua 2,683 scripts؛ exact passcode 3,183؛ name-only CDB/Lua candidates 16 غير مؤكدة؛ missing/unavailable 9؛ direct scripts 2,537؛ normal monsters 610 وtokens 36 بلا script منفصل مطلوب؛ exact script-required gaps 0؛ local image matches 3 من 775 source references؛ runtime art references 0؛ Arabic records 3,190 و11 passcode missing و7 without passcode. وجود script/row لا يثبت effect correctness.
 - Message Matrix الحالية 94 message types و17 review_required (تصنيف static review، وليس 17 Bug).
-- Type debt: src/engine/duel.ts وsrc/engine/ai.ts ما زالا يستخدمان any في legacy dynamic effect state/ask return. tests/integration/ocgcore-runtime-gaps.test.ts ما زال به 8 استعمالات as any بعد إزالة 12 من أصل 20 على commits 6157079 و2e26e19؛ لا إزالة آلية.
+- Type debt: src/engine/duel.ts وsrc/engine/ai.ts ما زالا يستخدمان any في legacy dynamic effect state/ask return. tests/integration/ocgcore-runtime-gaps.test.ts ما زال به 5 استعمالات as any بعد إزالة 15 من أصل 20 على commits 6157079 و2e26e19 و41d6062؛ لا إزالة آلية. إضافة إلى ذلك توجد annotations `: any` قديمة منفصلة لا تدخل في عدد casts هذا.
 - TypeScript strict=true، لكن tsconfig.build يشمل src فقط؛ نجاح build لا يعني typecheck مستقل لكل test files.
 - current CI browser test لا يغطي touch mobile effect flows. يجب port/adapt R6 smoke مع diagnostics محصورة في Debug mode، ثم CI كامل.
-- التوثيق الأعلى متزامن الآن مع CI #530 ونتائجه؛ تبقى أي نتائج أقدم سجلات تاريخية.
+- التوثيق الأعلى متزامن الآن مع CI #532 ونتائجه؛ تبقى أي نتائج أقدم سجلات تاريخية.
 
 ### 35.6 خطة الاستمرار
 1. Port/adapt R6 browser smoke and Debug-only diagnostics إلى current branch دون تغيير OCGCore semantics، وإضافة خطوة CI مستقلة.
-2. مواصلة مراجعة 8 استعمالات as any المتبقية في runtime-gaps test، ثم legacy any في engine/AI بأدوات types واضحة.
+2. مواصلة مراجعة 5 استعمالات as any المتبقية في runtime-gaps test، ثم legacy any في engine/AI بأدوات types واضحة.
 3. مراجعة جميع 94 OCGCore message families، مع فصل handled/ignored/unobserved/terminal.
 4. إعادة تشغيل deterministic chain-mode Smart/Always، replay/lockstep/spectator/hidden-info.
 5. فحص Worker/D1/auth/TURN/Nostr من المصدر ثم بيئة Preview معزولة وبإذن، لا Production.
 6. اختبار Android حقيقي وقياسات heap/FPS/lifecycle عند توفر جهاز.
 7. لا merge PR #2 ولا تعديل main دون إذن صريح.
 
-**الحكم بعد الجولة:** HEAD 2e26e19bb981747221863bbea25df39ec4849c92 اجتاز CI #530 بالكامل (854 Unit / 119 Integration)، وأزيلت 12 من أصل 20 استعمالاً as any من اختبار OCGCore دون تغييرات إنتاجية؛ بقيت 8. هذا لا يساوي اكتمال تدقيق تاريخ المشروع قبل root snapshot، ولا إثبات mobile/network/cloud integrations. استمر وفق الخطة أعلاه.
+**الحكم بعد الجولة:** HEAD 41d60622fdd737a4bbdbf50417d103c32e141105 اجتاز CI #532 بالكامل (854 Unit / 119 Integration)، وأزيلت 15 من أصل 20 استعمالاً as any من اختبار OCGCore دون تغييرات إنتاجية؛ بقيت 5. هذا لا يساوي اكتمال تدقيق تاريخ المشروع قبل root snapshot، ولا إثبات mobile/network/cloud integrations. استمر وفق الخطة أعلاه.
 
 
 ## 36. Typed Projection integration fixtures — 2026-11-27 / CI #528
@@ -1502,3 +1502,17 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - الخطوة التالية: مراجعة casts الثمانية المتبقية، مع فصل typed response narrowing عن private session/lookup/sync access؛ لا استبدال شامل ولا تقليل assertions.
 
 **الحكم:** الدفعة #37 اجتازت CI الكامل دون أي تعديل إنتاجي.
+
+## 38. Typed OCGCore prompt/response narrowing — 2026-11-27 / CI #532
+
+- Commit: 41d60622fdd737a4bbdbf50417d103c32e141105.
+- CI #532 Run ID 45973729373: completed / success على commit نفسه. سجل Unit 854/854 وIntegration 119/119، مع نجاح Self-check وseeded prompt/response fuzz وCPU benchmark وProduction build وPlaywright/Chromium وPhaser Deck-top regression وManifest (3,208 cards) وMessage Matrix (94 types؛ 17 تحتاج handler review) وArtifact upload.
+- أزيلت 3 casts إضافية من `as any` بالاعتماد على discriminated unions المثبتة في الحزمة المثبتة `ocgcore-wasm@0.1.6`: OcgMessage.SELECT_CHAIN وOcgResponse.SELECT_CHAIN وSELECT_EFFECTYN. تم تضييق النوع قبل قراءة selects/code/index، ولم يجرِ استبدال cast بآخر.
+- التغيير في `tests/integration/ocgcore-runtime-gaps.test.ts` فقط؛ بقيت 5 استعمالات `as any` من أصل 20. لم تتغير Production source أو بيانات البطاقات أو قواعد اللعبة أو ترتيب رسائل OCGCore.
+- لا تزال في الملف نفسه annotations `: any` قديمة منفصلة (رُصدت 159 عند المراجعة الحالية قبل التوثيق)؛ هذا رقم أوسع ومختلف عن casts الخمسة، ويحتاج جرداً وإزالة تدريجية مستقلة لا استبدالاً آلياً.
+- سجل CI أظهر npm warning غير مانع بشأن `esbuild@0.28.2` install script غير المدرج في `allowScripts`؛ تثبيت الاعتماديات والـbuild نجحا. لا تُخفِ الرسالة ولا توافق عليها تلقائياً دون مراجعة سياسة المشروع.
+- حدود الإثبات: CI #532 يغطي بوابات هذا workflow على commit المحدد، ولا يثبت Android أو WebRTC/ICE/TURN بين أجهزة عامة أو Nostr signed publish/receive أو Discord OAuth أو Cloudflare Preview/Production/D1 البعيدة أو صحة جميع effects/rulings.
+- PR #2 ما زال Open/Draft/Not merged؛ لا merge ولا تعديل `main`.
+- الخطوة التالية: تدقيق 5 casts المتبقية، بدءاً من قراءة Core REMOVED rows ثم wrap update/sync وcard-code/UID access؛ إضافة runtime guards لأي helper جديدة ثم CI كامل.
+
+**الحكم:** الدفعة #38 اجتازت CI الكامل دون تغييرات Production.

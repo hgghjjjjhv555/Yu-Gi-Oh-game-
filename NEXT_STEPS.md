@@ -1,8 +1,8 @@
 # NEXT_STEPS — Yu-Gi-Oh Game
 
-## أولويات العمل بعد CI #530
+## أولويات العمل بعد CI #532
 
-1. مواصلة مراجعة 8 استعمالات as any المتبقية في tests/integration/ocgcore-runtime-gaps.test.ts، بدءاً من typed OCGCore prompt/response narrowing وprivate session/lookup/sync boundaries؛ كل مجموعة صغيرة مع type guards وCI كامل.
+1. مواصلة مراجعة 5 استعمالات as any المتبقية في tests/integration/ocgcore-runtime-gaps.test.ts، بدءاً من قراءة Core REMOVED rows ثم wrap update/sync وcard-code/UID access؛ كل مجموعة صغيرة مع type guards وnegative tests وCI كامل.
 2. دمج/تكييف R6 browser smoke في الفرع الحالي، مع اختبار Phaser touch لـFlute وRaigeki → Monster Reborn وDeck Editor على 390×844، وdiagnostics مقيدة بـDebug mode فقط. لا تعتبر Deck-top projection E2E بديلاً عنها.
 3. إزالة legacy any وcasts في src/engine/duel.ts وsrc/engine/ai.ts على دفعات صغيرة، مع أنواع وحدود حقيقية ودون تعطيل TS أو حذف assertions.
 4. مواصلة مراجعة الفروق بين R6 وفرع التدقيق ونقل إصلاحات مثبتة فقط؛ لا cherry-pick أعمى ولا تغيير قواعد.
