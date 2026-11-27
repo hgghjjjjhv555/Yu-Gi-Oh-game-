@@ -55,7 +55,7 @@ function fakeCore(options: FakeOptions = {}) {
     duelQueryField: () => {
       state.queryCalls++;
       if (options.queryError) throw options.queryError;
-      return { players: [] };
+      return { players: [{ deck_size: 0 }, { deck_size: 0 }] };
     },
     duelQuery: () => null,
     duelQueryLocation: (_handle: number, query: { flags: number }) => { state.locationFlags = query.flags; return []; },
@@ -107,7 +107,7 @@ test('the response state machine blocks duplicate advances and preserves the pro
   assert.throws(() => session.advance(), /ended/i);
   assert.throws(() => session.respond({} as OcgResponse), /pending/i);
   // Read-only inspection remains available after END until the owner closes the handle.
-  assert.deepEqual(session.field(), { players: [] });
+  assert.deepEqual(session.field(), { players: [{ deck_size: 0 }, { deck_size: 0 }] });
   session.close();
   assert.equal(state.destroyCalls, 1);
   assert.equal(state.responseCalls, 3);
