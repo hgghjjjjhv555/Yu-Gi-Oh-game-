@@ -72,7 +72,7 @@ async function run() {
       } else if (code === '89631142') {
         await delay(8500);
         try { await route.abort(); } catch { /* The loader timeout may already have cancelled this request. */ }
-      } else if (code === '89631143') {
+      } else if (code === '89631143' || code === '89631146') {
         await delay(450);
         try { await route.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: png }); } catch { /* Request may have been cancelled. */ }
       } else {
