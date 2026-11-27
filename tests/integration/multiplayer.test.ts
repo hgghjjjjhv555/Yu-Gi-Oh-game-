@@ -1146,3 +1146,87 @@ test('watch-host removes a viewer and clears accounting when catch-up transport 
   assert.equal(refused, true, 'the failed viewer receives a fail-closed refusal when transport permits it');
   host.close();
 });
+
+
+test('watch-host enforces the exact 2 MiB backlog boundary and stops draining after close', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const budget = 2 * 1024 * 1024;
+  const messageBytes = (packet: DecisionPacket) => new TextEncoder().encode(encode({
+    type: 'decision', game: 1, packet,
+  })).byteLength;
+  const packetOfSize = (seq: number, targetBytes: number): DecisionPacket => {
+    const empty: DecisionPacket = { seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters: [] } };
+    const emptyBytes = messageBytes(empty);
+    for (let digits = 1; digits <= 7; digits++) {
+      const count = (targetBytes - emptyBytes - digits + 2) / 2;
+      if (!Number.isInteger(count) || count < 1) continue;
+      const counters = Array(count).fill(1) as number[];
+      counters[count - 1] = 10 ** (digits - 1);
+      const packet: DecisionPacket = { seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } };
+      if (messageBytes(packet) === targetBytes) return packet;
+    }
+    throw new Error(`Could not construct a DecisionPacket of exactly ${targetBytes} serialized bytes.`);
+  };
+
+  for (const target of [budget - 1, budget, budget + 1]) {
+    const identity = testWatchIdentity();
+    let releaseSetup!: () => void;
+    let releaseFirstDecision!: () => void;
+    let setupStarted!: () => void;
+    let firstDecisionStarted!: () => void;
+    const setupGate = new Promise<void>(resolve => { releaseSetup = resolve; });
+    const firstDecisionGate = new Promise<void>(resolve => { releaseFirstDecision = resolve; });
+    const setupEntered = new Promise<void>(resolve => { setupStarted = resolve; });
+    const firstDecisionEntered = new Promise<void>(resolve => { firstDecisionStarted = resolve; });
+    let decisionSends = 0;
+    const room = testWatchRoom(async raw => {
+      const envelope = decode(raw) as Record<string, unknown>;
+      const event = envelope.event as ReturnType<typeof identity.sign>;
+      const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+      if (message.type === 'setup') {
+        setupStarted();
+        await setupGate;
+      }
+      if (message.type === 'decision') {
+        decisionSends++;
+        if (decisionSends === 1) {
+          firstDecisionStarted();
+          await firstDecisionGate;
+        }
+      }
+    });
+    const network = new Lockstep(seed, async () => {});
+    const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+    host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+    room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), `boundary-${target}`);
+    await setupEntered;
+
+    const standardBytes = 2400;
+    const standardCount = Math.floor((target - 500) / standardBytes);
+    const remainder = target - standardCount * standardBytes;
+    const packets = Array.from({ length: standardCount }, (_, index) => packetOfSize(10_000_000 + index, standardBytes));
+    packets.push(packetOfSize(20_000_000, remainder));
+    assert.equal(packets.reduce((sum, packet) => sum + messageBytes(packet), 0), target,
+      'the generated backlog must have the exact requested serialized byte count');
+    assert.ok(packets.length < 2000, 'the fixture must remain below the independent message-count cap');
+    for (const packet of packets) network.onDecision?.(packet);
+
+    assert.equal(host.spectators, target <= budget ? 1 : 0,
+      target <= budget ? 'one byte below and exactly at the limit are accepted' : 'the first byte above the limit is rejected');
+    releaseSetup();
+    if (target <= budget) {
+      await firstDecisionEntered;
+      assert.equal(host.spectators, 1);
+      host.close();
+      releaseFirstDecision();
+      await new Promise(resolve => setTimeout(resolve, 10));
+      assert.equal(decisionSends, 1, 'closing during an in-flight send stops the rest of the queued batch');
+    } else {
+      await new Promise(resolve => setTimeout(resolve, 10));
+      assert.equal(decisionSends, 0, 'an overflowed viewer is not sent any queued decisions');
+      host.close();
+      releaseFirstDecision();
+    }
+    assert.equal(host.spectators, 0);
+  }
+});
