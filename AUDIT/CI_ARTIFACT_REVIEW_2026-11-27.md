@@ -153,3 +153,13 @@ The test seeds projected Deck-top markers to exercise rendering and visibility. 
 ## Final assessment
 
 Run #578 is strong evidence for the tested seeded adapter paths, CPU policy comparison, and Deck-top browser rendering. It does not close the 17-message classification, card-data provenance, art/licensing, broad rules coverage, or external integration gates. No card data, ruling, OCGCore event order, or production network behavior was changed in this review.
+
+
+## CI #582 verification of the strengthened chain gate — 2026-11-27
+
+- The new nonterminal unterminated-chain assertion in `tests/ocgFuzz.ts` was exercised by [CI #582](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46010906754) on commit `7a25a9db43a52bf01ff3ba0eb1b6b05127786006`; all 16 workflow steps passed.
+- Artifact `15203942626`, SHA-256 `7d332ed6cae97de56f3244bed13dcf833ae40b331f213bd03e00e78eaf70807c`.
+- Fuzz output confirms 100/100 duels completed, 70,486 prompts and responses, zero rejected/unanswered responses, zero field-state mismatches, 7,111 UID MOVE checks with zero mismatches, and `chain_sessions_without_end_after_other_termination=0`. The nine unterminated chain sessions remain exclusively terminal WIN preemptions; the new gate passed with `failures=[]`.
+- Browser regression passed 12/12 scenarios; CPU benchmark completed 100 mirrored duels with Hard 81 wins / Normal 19 wins / zero draws or rejected responses. The policies share the same depth-1 heuristic; Normal adds ±120 judgement noise, so this is a comparative sample only.
+- Card-data nuance confirmed from `src/ocgcore/catalog.ts` and `src/data/decks.ts`: eight of the nine CDB-missing runtime records are listed in `NO_DUEL_DATA` and rejected by deck validation; the ninth, `Glory of the King's Hand`, is source-only and absent from the runtime catalog. The 16 name-only CDB candidates are also legacy source-only records. No speculative CDB rows, scripts, or passcodes were added.
+- This CI verifies the strengthened fuzz gate and documentation head; it does not close the 17 message classifications, all-card/ruling coverage, image fetching/licensing, or external network/mobile gates.

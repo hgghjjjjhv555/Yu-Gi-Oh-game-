@@ -1,3 +1,22 @@
+# NEXT_STEPS — الأولويات الحالية بعد CI #582 (27 نوفمبر 2026)
+
+1. **OCGCore Message Matrix:** تصنيف الأنواع الـ17 المتبقية بالرجوع إلى مصدر `ocgcore-wasm@0.1.6` المثبت ومخرجات Core الفعلية؛ فرّق بين process-status وunused وunsupported modes وinformational markers وmissing adapter. لا تخفض `review_required` دون دليل.
+2. **CDB / card provenance:** حسم التسعة بلا CDB exact match؛ الثمانية runtime entries محظورة حالياً عبر `NO_DUEL_DATA`، و`Glory of the King's Hand` source-only. راجع الـ16 name-only legacy records دون اختراع passcodes أو scripts.
+3. **Arabic coverage:** سد 11 فجوة ترجمة مرتبطة بـpasscode (10 legacy source-only وFireball Token)، وافصلها عن 7 سجلات بلا passcode لا يمكن وصلها آلياً.
+4. **Art pipeline:** إضافة/تحديد runtime art references، اختبار fetch فعلي في بيئة آمنة، وتدقيق الترخيص؛ 775 legacy refs و3 local matches لا تثبت اكتمال الصور.
+5. **Runtime card coverage:** اربط الـ653 passcodes المرصودة في Fuzz مع Manifest وPrompt families؛ observation ليست إثباتاً لصحة effect، وعدم observation ليس Bug.
+6. **Rulings / chain / replay:** وسّع differential Core ↔ Projection ↔ replay traces للبطاقات والـrulings والـhidden information؛ لا تغيّر OCGCore event ordering ولا rules لإرضاء الاختبارات.
+7. **External integration gates:** حضّر Preview-only Cloudflare/D1 وOAuth test app، ثم اختبار جهازين على شبكتين مختلفتين لقياس ICE selected pair (direct/TURN) وNostr signed publish/receive؛ لا Production أو بيانات اعتماد حقيقية دون تصريح.
+8. **Mobile/offline:** R6 mobile touch، Android/WebView/APK، وoffline cold-start على جهاز فعلي.
+9. لا تدمج PR #2 ولا تعدل `main` أو Production، ولا تحذف/تخفف اختبارات.
+
+## آخر بوابة CI
+
+- [CI #582](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46010906754) ناجح على `7a25a9db43a52bf01ff3ba0eb1b6b05127786006`، وكل الخطوات الـ16 مكتملة بنجاح.
+- بوابة Fuzz الجديدة الخاصة بالـnonterminal unterminated chain اجتازت 100 مبارزة؛ 0 open chain sessions بعد nonterminal termination، و9 terminal WIN preemptions مسموحة.
+- Artifact: `15203942626`; تفاصيله في `AUDIT/CI_ARTIFACT_REVIEW_2026-11-27.md`.
+- لا يوجد npm محلي تم تشغيله من بيئة المساعد؛ كل نتائج التنفيذ أعلاه من GitHub Actions runner.
+
 # NEXT_STEPS — Yu-Gi-Oh Game
 
 ## أولويات العمل بعد CI #544 — 27 نوفمبر 2026

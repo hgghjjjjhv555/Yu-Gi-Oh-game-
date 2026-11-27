@@ -1673,3 +1673,12 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - Card manifest remains 3,208 records: 3,155 runtime cards, 37 tokens, 16 source-only; 3,183 exact CDB matches; 16 name-only CDB candidates; 9 CDB-missing records; 11 passcode-specific Arabic gaps; 775 legacy image references but 0 runtime art refs and only 3 local image matches. No guessed card rows, scripts, translations, or images were added.
 - CPU benchmark: 100 mirrored duels; hard policy 81 wins vs normal 19; both share the same depth-1 heuristic and normal adds ±120 noise. This is a comparative sample, not a strategic-strength proof.
 - Phaser browser regression: 12/12 Chromium scenarios passed with zero page errors; projected Deck-top markers are seeded for rendering checks, so this is not a substitute for all live Core traces.
+
+
+## CI #582 — latest verified head (2026-11-27)
+
+- [CI #582 success](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46010906754) on `7a25a9db43a52bf01ff3ba0eb1b6b05127786006`; all 16 workflow steps succeeded.
+- The new `tests/ocgFuzz.ts` guard for chain sessions left open after nonterminal termination passed the seeded 100-duel run. Artifact `15203942626` records zero such sessions, zero field-state mismatches, zero UID mismatches, and zero rejected responses; nine chain sessions without `CHAIN_END` were terminal WIN preemptions only.
+- Chromium Deck-top E2E passed 12/12; CPU benchmark 100/100 duels completed, Hard 81 wins vs Normal 19, zero draws/rejections. This is not a general strategy-strength claim.
+- CDB review: eight runtime CDB-missing records are explicitly blocked by `NO_DUEL_DATA`; `Glory of the King's Hand` is source-only; 16 name-only CDB candidates are legacy source-only. Do not fabricate rows/scripts.
+- Current status and next actions are summarized in `CURRENT_STATE.md`, `NEXT_STEPS.md`, and `AUDIT/CI_ARTIFACT_REVIEW_2026-11-27.md`.

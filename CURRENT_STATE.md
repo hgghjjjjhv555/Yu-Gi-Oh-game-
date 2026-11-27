@@ -1,3 +1,19 @@
+# الحالة المثبتة الأحدث — 27 نوفمبر 2026 بعد CI #582
+
+- **رأس فرع التدقيق:** `7a25a9db43a52bf01ff3ba0eb1b6b05127786006` على `audit/engine-quality-roadmap-20261123`.
+- **[CI #582 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46010906754):** جميع خطوات الـworkflow الـ16 نجحت على الرأس أعلاه، بما فيها Unit وSelf-check وOCGCore Integration وFuzz وCPU benchmark وProduction build وChromium Browser E2E وManifest وMessage Matrix ورفع Artifact.
+- **Fuzz gate الجديد مُختبر بنجاح:** 100/100 مبارزة مكتملة؛ 70,486/70,486 prompt-response؛ صفر استجابة مرفوضة أو غير مجابة؛ 70,586 snapshots؛ 2,856,506 projected cards؛ صفر field-state mismatch؛ 7,111 UID MOVE checks دون mismatch؛ 653 passcodes مرصودة.
+- **Chain lifecycle:** 9 جلسات انتهت دون `CHAIN_END`، وجميعها سبقتها/رافقتها رسالة `WIN` نهائية؛ صفر جلسات مفتوحة بعد إنهاء غير نهائي. بوابة Fuzz الآن تفشل عند أي جلسة غير منتهية بعد إنهاء غير نهائي، وCI #582 أكد نجاحها. لا نفرض `CHAIN_END` اصطناعياً ولا نمسح chain history قبل استهلاك دفعة الرسائل النهائية.
+- **CPU benchmark:** 100 مبارزة مزدوجة؛ Hard 81 فوزاً و19 خسارة، Normal 19 فوزاً و81 خسارة، صفر تعادل/رفض. المقارنة بين heuristic نفسها مع ضوضاء ±120 في Normal وعمق 1 فقط؛ ليست إثباتاً لتفوق استراتيجي عام.
+- **Browser E2E:** 12/12 سيناريو Chromium ناجح، بلا page errors؛ Deck-top markers تُزرع في Projection لاختبار الرندر/الإخفاء، ولا تغني عن traces حية لكل انتقال Core.
+- **Manifest:** 3,208 records؛ 3,155 runtime cards؛ 37 tokens؛ 16 source-only؛ 3,183 exact CDB matches؛ 16 name-only legacy candidates؛ 9 بلا CDB مطابق؛ 2,537 exact Lua scripts؛ 610 Normal monsters و36 Tokens لا تحتاج سكربتاً منفصلاً؛ 11 passcode-specific Arabic gaps؛ 775 legacy image references و0 runtime art refs و3 local image matches.
+- **تفسير CDB الناقص:** ثمانية من التسعة runtime records بلا CDB exact match موجودة في `NO_DUEL_DATA` ويمنعها تحقق Deck من اللعب؛ التاسع `Glory of the King's Hand` سجل source-only غير موجود في runtime catalog. لا نضيف CDB أو Lua أو passcodes تخميناً.
+- **Message Matrix:** 94 نوعاً؛ 17 review_required. هذه حالات source-reference تحتاج تصنيفاً وليست 17 عيباً مثبتاً.
+- **Artifact #582:** [تحميل/عرض التقارير من CI](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46010906754)، artifact ID `15203942626`, SHA-256 `7d332ed6cae97de56f3244bed13dcf833ae40b331f213bd03e00e78eaf70807c`.
+- PR #2 ما زال Open/Draft/Not merged؛ `main` بقي عند `dea523b07dc69c222358606f8c5887d98094d956`. لم يحدث دمج أو نشر أو اتصال بخدمات Production.
+- غير مثبت حتى الآن: Android/WebView على جهاز فعلي، WebRTC/ICE/TURN بين شبكتين فعليتين، Nostr signed publish/receive، Discord OAuth حقيقي، Cloudflare Preview/Production/D1 البعيد، Offline cold-start، وجميع بطاقات/rulings.
+- لا يثبت CI #582 اكتمال سجل 0#–449؛ Git history المتاح يبدأ من root snapshot ولا يتيح إثبات المراحل القديمة غير الموجودة في الشجرة.
+
 # CURRENT_STATE — Yu-Gi-Oh Game
 
 
