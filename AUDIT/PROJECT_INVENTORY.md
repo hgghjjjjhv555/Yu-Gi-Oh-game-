@@ -1821,3 +1821,12 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - [CI #666](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46073308774) نجح بالكامل على commit 93bea90bd0caab16b4a8c6d061860869a135903a. Artifact ID 15234810013 يتضمن reports/spectator-memory-measurement.json.
 - هذا قياس لعينة واحدة، ولا يشمل JS heap overhead أو signatures/setup/chat أو catch-up backlog المتزامن أو شبكة حقيقية. لا يبرر وحده اختيار سقف ذاكرة إجمالي.
 - التقرير: docs/AUDIT_PHASE88_AR.md. التالي توسيع القياس إلى 100 Fuzz duel متعدد decks/seeds وقياس catch-up backlog قبل وضع byte budgets.
+## Phase 89 — توزيع أحجام DecisionPacket عبر 100 مبارزة OCGCore Fuzz (2026-11-28)
+
+- أضيف قياس test-only إلى seeded fuzz harness يستخدم encode/fingerprint الإنتاجيين لقياس {seq,prompt,response} لكل packet، وإجمالي النتائج وبحسب Prompt family.
+- CI #668 نجح بالكامل على commit 7ea536729e62bcbe11fd3203cae5124ff2e9b4bb. 100/100 مبارزة اكتملت؛ 70,486 packet؛ 0 rejected response.
+- القياس: إجمالي 5,484,811 UTF-8 bytes؛ mean 77.81 B؛ P95=111 B؛ P99=112 B؛ max=113 B؛ أكبر duel aggregate=116,521 B في 1,493 packet.
+- أكبر العائلات: SELECT_CHAIN 48,930/max75 B؛ SELECT_IDLECMD 11,507/max86 B؛ SELECT_PLACE 3,709/max113 B؛ SELECT_CARD 2,095/max84 B.
+- Artifact 15234617532 يحتوي ocgcore-fuzz.json المحدث. التقرير: docs/AUDIT_PHASE89_AR.md.
+- الحدود: in-memory harness؛ لا signatures/envelope/heap overhead/chat/catch-up backlog/network خارجي. بعض Prompt families نادرة، لذلك max=113 B ليس global maximum.
+- التالي: worst-case legal response fixtures، ثم stress test لسجل 10,000 packet وقياس catch-up backlog قبل وضع byte budgets.

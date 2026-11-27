@@ -793,3 +793,10 @@
 - Artifact 15234810013 يحتوي measurement JSON؛ ZIP SHA-256 9b9aad311e50edb80ea9877c22db549354343eadd3d8ece9617aee932de92cd3.
 - القياس عينة واحدة ولا يثبت أعلى payload أو JS heap أو backlog المتزامن أو transport خارجي؛ لا نختار byte budget بعد.
 - الخطوة التالية: توسيع القياس إلى 100 Fuzz duels متعددة decks/seeds، وقياس catch-up backlog bytes قبل أي حد جديد.
+# تحديث مثبت — 28 نوفمبر 2026 / Phase 89
+
+- CI #668 نجح بالكامل على 7ea536729e62bcbe11fd3203cae5124ff2e9b4bb.
+- 100/100 OCGCore Fuzz duels completed، 70,486 serialized DecisionPacket، 5,484,811 UTF-8 bytes إجمالي، mean 77.81، P95 111، P99 112، max 113 bytes، أكبر aggregate لمبارزة واحدة 116,521 bytes.
+- 16 Prompt families رُصدت؛ بعض families نادرة جداً (SELECT_SUM 3، SELECT_DISFIELD 3، ANNOUNCE_RACE 3)، فلا نعتبر sample exhaustive.
+- لا تشمل القياسات signatures/envelope/heap overhead/catch-up backlog. لا byte budget معتمد بعد.
+- التالي: worst-case legal response tests، 10k history byte stress، وdelayed catch-up backlog measurement.

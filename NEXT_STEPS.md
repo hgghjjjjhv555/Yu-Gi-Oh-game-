@@ -387,3 +387,11 @@ Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 4. بعد اكتمال القياس فقط، تحديد MAX_WATCH_HISTORY_BYTES وMAX_SYNC_BACKLOG_BYTES وMAX_SPECTATOR_BUFFERED_BYTES مع fail-closed tests.
 5. لا reconnect/resume حتى يُعتمد تصميم generation/ack/snapshot reconciliation؛ السلوك الحالي إنهاء المبارزة وإعادة إنشاء الغرفة.
 6. استكمال التدقيق التاريخي 0–48 والأرشيفات، ثم التكاملات الحقيقية WebRTC/ICE/TURN وNostr وOAuth/D1 وAndroid/Offline. AI/rules audit ما زال مؤجلاً.
+## تحديث الأولويات بعد Phase 89 — 2026-11-28
+
+1. اختبار worst-case legal response fixtures لكل Prompt عالي cardinality: SELECT_CARD, SELECT_SUM, SELECT_TRIBUTE, SELECT_UNSELECT_CARD, SELECT_COUNTER, SELECT_PLACE، مع قيود Core الفعلية.
+2. اختبار WatchHost history حتى 10,000 packet وقياس مجموع UTF-8 bytes؛ التحقق من overflow transition وعدم فقد active live viewers.
+3. محاكاة delayed transport أثناء catch-up وقياس live backlog bytes لكل viewer، بما فيها decision/chat/end.
+4. قياس outer signed wire/envelope overhead وحدود per-message، وعدم الخلط بينها وبين packet payload.
+5. بعد هذه القياسات فقط، اختيار MAX_WATCH_HISTORY_BYTES وMAX_SPECTATOR_BUFFERED_BYTES وMAX_SYNC_BACKLOG_BYTES مع fail-closed boundary tests.
+6. لا reconnect/resume حتى اعتماد تصميم session generation/ack/snapshot reconciliation. AI/CPU strategy وصحة جميع القواعد ما زالت مؤجلة.

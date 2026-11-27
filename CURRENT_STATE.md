@@ -545,3 +545,9 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - القياس الحقيقي الأول: 85 دوراً و518 DecisionPacket؛ 39,750 bytes إجمالي JSON UTF-8؛ max 112 bytes؛ mean 76.74 bytes. Artifact 15234810013.
 - هذه عينة واحدة مع in-memory transport وليست حد ذاكرة شامل أو اختبار شبكة حقيقية. لا نعتمد سقف bytes منها وحدها.
 - التالي: قياس Fuzz متعدد المباريات والـdecks/seeds، ثم قياس backlog أثناء catch-up.
+## تحديث 2026-11-28 — Phase 89
+
+- CI #668 نجح بالكامل على 7ea536729e62bcbe11fd3203cae5124ff2e9b4bb.
+- قياس 100 مبارزة OCGCore/WASM Fuzz: 70,486 DecisionPacket، إجمالي 5,484,811 bytes، mean 77.81 B، P95 111 B، P99 112 B، max 113 B، أكبر duel aggregate 116,521 B.
+- 100/100 duels completed و0 rejected responses. القياس يشمل 16 Prompt family، وبعضها نادر.
+- هذه أحجام serialized payload وليست heap/network envelope؛ لا تثبت catch-up backlog أو أقصى كل response قانوني. byte budgets ما زالت غير معتمدة.
