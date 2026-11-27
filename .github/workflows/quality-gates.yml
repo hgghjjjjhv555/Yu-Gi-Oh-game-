@@ -64,6 +64,9 @@ jobs:
       - name: Run Phaser Deck-top browser regression
         run: npm run test:browser
 
+      - name: Run real Phaser card-image loader browser regression
+        run: npm run test:browser:images
+
       - name: Generate card, script, image and Arabic coverage manifest
         run: npm run audit:cards
 
@@ -84,5 +87,6 @@ jobs:
             reports/ocgcore-cpu-benchmark.json
             reports/deck-top-browser-e2e.json
             reports/deck-top-browser-e2e.png
+            reports/card-image-browser-e2e.json
           if-no-files-found: warn
           retention-days: 14
