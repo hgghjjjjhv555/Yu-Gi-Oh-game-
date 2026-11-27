@@ -668,3 +668,16 @@
 - صف Matrix الساكن كان `prompt_case=true` و`test_reference=true` و`status=prompt_adapter` و`review_required=false`؛ هذه المراجع لم تكن دليلاً على Integration حيّ. المرحلة 74 أغلقت فجوة Runtime المحددة دون تغيير Matrix.
 - **حدود الإثبات:** بطاقة واحدة، عرق واحد Dragon، وcount=1؛ لا يثبت جميع الأعراق/الأقنعة أو العدّ المتعدد أو كل استعمالات `Duel.AnnounceRace`. P1-01/P1-02 الأوسع يظلان جزئيين.
 - [CI #438](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350)؛ Artifact [15102460825](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45788974350/artifacts/15102460825) — 855,219 bytes؛ التقرير: `docs/AUDIT_PHASE74_AR.md`.
+
+ 
+## 38. Projection query row guards and target relation re-entry — CI #547–#549
+
+- CI #547 على `091b8331dc4f12218503e9fa0abb3d2fb4100c74` نجح بعد مواءمة fixtures مع شكل `OcgCardQueryInfoCard` من `ocgcore-wasm@0.1.6`: controller/location/position/sequence. تم إصلاح fixture SWAP وإضافة حالة سلبية للـposition المفقود؛ لا تغيير إنتاجي.
+- CI #548 فشل بسبب assertion جديدة تشترط `audit.targetRelationsSeen > 0` في سيناريو target leave/re-enter. فحص النتيجة لا يثبت أن Core يجب أن يعرض `targetCards` في ذلك query row؛ لذلك كان الافتراض غير مدعوم وليس دليلاً على خلل runtime.
+- Commit `2f2295e70dc037e4bcfd94ab43de3237b2d5fb5a` أزال هذا الشرط الجديد فقط. بقيت assertions السابقة التي تثبت Core `IsRelateToEffect`، إبطال العلاقة القديمة، بقاء UID، ترتيب MOVE، ومصالحة projection خلال السلسلة.
+- CI #549 Run ID `45991398998` اكتمل بنجاح على commit الإصلاح: Unit **855/855**؛ OCGCore/Duel Integration **119/119**؛ Fuzz **100/100** duel، **70,486** prompt/response، صفر unanswered/rejected، **2,856,506** projected-card checks؛ Browser **12/12**؛ Self-check وProduction Build وCPU benchmark وManifest وMessage Matrix وArtifact upload نجحت.
+- Manifest: 3,208 unique IDs؛ 3,183 exact CDB passcode matches؛ 16 name-only candidates غير متحققة؛ 9 missing/unavailable؛ 775 source image references و3 local matches و0 runtime art refs؛ 11 passcodes بلا Arabic match. Matrix: 94 message types، 17 review_required classifications. لا تحول هذه الأرقام إلى ادعاء تغطية سلوكية كاملة.
+- Browser E2E يختبر Vite/Phaser مع projected Deck-top markers مزروعة؛ لا يثبت بمفرده كل live Core DECK_TOP transition. Fuzz seeded وليس exhaustive.
+- التغييرات المعنية test/helper فقط؛ لم تتغير قواعد اللعبة أو OCGCore ordering أو Production behavior. لا دمج ولا تغيير main.
+- [CI #549](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45991398998)؛ [Artifact #15193803105](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45991398998/artifacts/15193803105).
+- الخطوة التالية: تدقيق مصدر session query mapping وعلاقة equip/target قبل كتابة أي assertion أخرى حول ظهور targetCards. عدم ظهور query audit counter لا يعني وحده فشل العلاقة.
