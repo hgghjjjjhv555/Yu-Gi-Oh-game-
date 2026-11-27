@@ -159,7 +159,7 @@ export class OcgDuel {
     if (this.deferredUiEvents) this.deferredUiEvents.push({ kind: 'event', event });
     else await this.emit(event);
   }
-  private deferSelection(player: Side | null, locations: readonly OcgCardLoc[]) {
+  private deferSelection(player: Side | null, locations: readonly OcgLocPos[]) {
     this.deferredUiEvents ??= [];
     if (this.selectionPresentationActive) {
       this.selectionPresentationActive = false;
