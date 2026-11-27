@@ -1,3 +1,17 @@
+# آخر تحقق مثبت — 27 نوفمبر 2026 بعد CI #585
+
+- **آخر HEAD كود تم اختباره:** `3970eeff470b54dfbdf8b9912396061f39afa480`، ويتضمن اختبار حماية بطاقات `NO_DUEL_DATA` الثماني.
+- **[CI #584 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46012257211)** على HEAD الكود أعلاه؛ جميع خطوات workflow الـ16 نجحت.
+- **[CI #585 ناجح بالكامل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46012936274)** على تحديث التوثيق `44065499a279e44151535bb92e2b40be2cbc5600`؛ جميع الخطوات الـ16 نجحت، ولم يتغير كود اللعبة بين #584 و#585.
+- **اختبار NO_DUEL_DATA:** يثبت أن المعرفات الثمانية المحددة تبقى في كتالوج المراجع لكنها تُرفض من Deck المبارزة؛ اجتاز Unit في #584 و#585.
+- **Fuzz:** 100/100 مبارزة مكتملة؛ 70,486/70,486 prompt-response؛ 0 rejected/unanswered؛ 70,586 snapshots؛ 2,856,506 projected-card checks؛ 0 field mismatch؛ 7,111 UID MOVE checks و0 mismatch؛ 0 nonterminal open chain sessions؛ 9 terminal WIN preemptions فقط.
+- **CPU:** 100 مبارزة؛ Hard 81 فوزاً و19 خسارة، Normal 19 فوزاً و81 خسارة؛ 0 تعادل/رفض. heuristic نفسها بعمق 1، وNormal يضيف ±120 noise؛ ليست قوة استراتيجية عامة.
+- **Browser:** 12/12 Chromium Deck-top scenarios، دون page errors؛ markers مزروعة في Projection.
+- **Manifest / Matrix:** 3,208 records؛ 3,155 runtime cards؛ 37 tokens؛ 16 source-only؛ 3,183 exact CDB matches؛ 16 name-only legacy candidates؛ 9 بلا CDB exact؛ 11 Arabic passcode gaps؛ 775 legacy image refs و0 runtime art refs و3 local matches. Matrix 94 message types / 17 review_required.
+- ثمانية من التسعة runtime records بلا CDB exact match محظورة عبر `NO_DUEL_DATA`؛ التاسع `Glory of the King's Hand` source-only. لا بيانات أو scripts تخمينية.
+- PR #2 ما زال Open/Draft/Not merged؛ لا دمج أو نشر أو تعديل `main`. الخدمات الخارجية، Android، Offline، WebRTC/ICE/TURN، Nostr publish/receive، Discord OAuth وCloudflare Preview/Production/D1 ما زالت غير مثبتة.
+- لا يثبت هذا اكتمال سجل 0#–449؛ Git history المتاح يبدأ من root snapshot ولا يتيح إثبات المراحل القديمة غير الموجودة.
+
 # الحالة المثبتة الأحدث — 27 نوفمبر 2026 بعد CI #584
 
 - **HEAD الحالي على فرع التدقيق:** `3970eeff470b54dfbdf8b9912396061f39afa480`؛ PR #2 ما زال Draft ومفتوحاً وغير مدمج.

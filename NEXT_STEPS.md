@@ -1,3 +1,23 @@
+# NEXT_STEPS — الأولويات الحالية بعد CI #585 (27 نوفمبر 2026)
+
+1. **OCGCore Message Matrix:** تصنيف الأنواع الـ17 المتبقية بالرجوع إلى مصدر `ocgcore-wasm@0.1.6` المثبت ومخرجات Core الفعلية؛ فرّق بين process-status وunused وunsupported modes وinformational markers وmissing adapter. لا تخفض `review_required` دون دليل.
+2. **CDB / card provenance:** حسم التسعة بلا CDB exact match؛ الثمانية runtime entries محظورة ومختبرة عبر `NO_DUEL_DATA`، و`Glory of the King's Hand` source-only. راجع الـ16 name-only legacy records دون اختراع passcodes أو scripts.
+3. **Arabic coverage:** سد 11 فجوة ترجمة مرتبطة بـpasscode (10 legacy source-only وFireball Token)، وافصلها عن 7 سجلات بلا passcode لا يمكن وصلها آلياً.
+4. **Art pipeline:** إضافة/تحديد runtime art references، اختبار fetch فعلي في بيئة آمنة، وتدقيق الترخيص؛ 775 legacy refs و3 local matches لا تثبت اكتمال الصور.
+5. **Runtime card coverage:** اربط الـ653 passcodes المرصودة في Fuzz مع Manifest وPrompt families؛ observation ليست إثباتاً لصحة effect، وعدم observation ليس Bug.
+6. **Rulings / chain / replay:** وسّع differential Core ↔ Projection ↔ replay traces للبطاقات والـrulings والـhidden information؛ لا تغيّر OCGCore event ordering ولا rules لإرضاء الاختبارات.
+7. **External integration gates:** حضّر Preview-only Cloudflare/D1 وOAuth test app، ثم اختبار جهازين على شبكتين مختلفتين لقياس ICE selected pair (direct/TURN) وNostr signed publish/receive؛ لا Production أو بيانات اعتماد حقيقية دون تصريح.
+8. **Mobile/offline:** R6 mobile touch، Android/WebView/APK، وoffline cold-start على جهاز فعلي.
+9. لا تدمج PR #2 ولا تعدل `main` أو Production، ولا تحذف/تخفف اختبارات.
+
+## آخر بوابة CI
+
+- CI #584 على `3970eeff470b54dfbdf8b9912396061f39afa480` ناجح بالكامل، بما في ذلك اختبار `NO_DUEL_DATA` الجديد.
+- CI #585 على تحديث التوثيق `44065499a279e44151535bb92e2b40be2cbc5600` ناجح بالكامل؛ لا تغييرات كود بين التشغيلين.
+- Fuzz 100/100؛ 70,486 responses؛ صفر rejected/unanswered؛ صفر nonterminal open chains؛ تسع terminal WIN preemptions؛ صفر field/chain/UID mismatch.
+- آخر Artifact code run #584: `15204408523`; details in `AUDIT/CI_ARTIFACT_REVIEW_2026-11-27.md`.
+- نتائج التنفيذ من GitHub Actions runner؛ لم أشغّل npm محلياً.
+
 # NEXT_STEPS — الأولويات الحالية بعد CI #584 (27 نوفمبر 2026)
 
 1. **OCGCore Message Matrix:** تصنيف الأنواع الـ17 المتبقية بالرجوع إلى مصدر `ocgcore-wasm@0.1.6` المثبت ومخرجات Core الفعلية؛ فرّق بين process-status وunused وunsupported modes وinformational markers وmissing adapter. لا تخفض `review_required` دون دليل.

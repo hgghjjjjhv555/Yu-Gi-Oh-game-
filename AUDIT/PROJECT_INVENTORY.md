@@ -1690,3 +1690,10 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - Added `tests/engine/decks.test.ts` guard for all eight `NO_DUEL_DATA` IDs: each remains referenceable but is rejected by `validateDeck`. Unit test passed; no game rules/data changed.
 - Fuzz guard also passed: 100/100 duels; 0 rejected/unanswered; 0 nonterminal open chain sessions; 9 terminal WIN preemptions; 0 field/chain/UID mismatches.
 - Artifact `15204408523`; SHA-256 `65262915e817f222ac966223c67ba104cffc7662b84696fc8d9682d59a2cfc98`. Current state and next steps are indexed in `CURRENT_STATE.md` and `NEXT_STEPS.md`.
+
+
+## CI #585 — documentation refresh verified (2026-11-27)
+
+- [CI #585 success](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46012936274) on documentation refresh commit `44065499a279e44151535bb92e2b40be2cbc5600`; all 16 workflow steps succeeded.
+- No code changes were introduced after CI #584; the latest code-tested head remains `3970eeff470b54dfbdf8b9912396061f39afa480`, including the `NO_DUEL_DATA` deck-validation test.
+- Current top-level status is summarized in `CURRENT_STATE.md` and `NEXT_STEPS.md`; PR #2 remains Draft and unmerged.
