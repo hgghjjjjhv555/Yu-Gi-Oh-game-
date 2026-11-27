@@ -470,3 +470,15 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - Artifact #15195908182 (`card-coverage-manifest`, 855,215 bytes): [تقارير CI](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45996540148/artifacts/15195908182).
 - فرع التدقيق منفصل عن `main`؛ PR #2 ما زال Open/Draft/Not merged. لم يحدث نشر أو اتصال Production.
 - التالي: تدقيق lifecycle لسلاسل Chain بعد terminal WIN من raw Core message trace، ثم استكمال تدقيق query relationship mapping وواجهات الاتصال الخارجية. لا نغيّر حالة chain أو سلوك المبارزة بناءً على عداد Fuzz وحده.
+
+
+## تنظيف Target Overlay عند WIN — CI #45997550262 (2026-11-27)
+
+- أظهر Fuzz trace أن **9** جلسات Chain لم تستقبل `CHAIN_END` قبل نهاية المبارزة، وجميعها انتهت بـ`WIN`. في seed `2026112300066` ظهرت `BECOME_TARGET` في آخر chain قبل `CHAIN_SOLVED` ثم `WIN`، ما كان يترك overlay الهدف المؤقت قائماً لأن التنظيف السابق كان مرتبطاً بـ`CHAIN_END` فقط.
+- أضيفت معالجة `M.WIN` في `OcgDuel.update()` لمسح `chainTargets` وإرسال `chainTargets: []` عند وجود overlay. لا تمسح هذه المعالجة chain history أو negated/disabled flags أثناء استكمال بقية رسائل Core في الدفعة، ولا تغيّر قواعد اللعبة أو ترتيب الرسائل أو بيانات البطاقات.
+- أضيف اختبار Projection يثبت أن WIN يمسح التمييز المؤقت ويرسل حدث الإزالة. **CI #459975 ناجح بالكامل** على `078ffb3a42c6f3e4f1815a81db30f01d1eaef176`: Unit، Self-check، OCGCore/Duel Integration، seeded fuzz، CPU benchmark، Production Build، Playwright/Chromium Deck-top، coverage manifest، message matrix، ورفع Artifact. [CI #459975](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45997550262).
+- Fuzz: **100/100** مبارزة مكتملة، **70,486** prompt/response، 0 unanswered، 0 rejected، **70,586** field snapshot checks، **6,991** Core/Projection chain links، 0 chain snapshot mismatch، **7,111** UID move checks بلا mismatch، و**2,856,506** projected-card checks بلا field mismatch. بقاء 9 جلسات دون CHAIN_END بعد WIN يظل ملاحظة lifecycle، وليس دليلاً على أن الرسائل غير صحيحة؛ التنظيف المرئي للـoverlay أصبح مغطى.
+- Browser E2E **12/12** على Chromium؛ `pageErrors=[]` و`overlayCleared=true`. الاختبار يشغّل Vite/Phaser الحقيقيين ويزرع projected Deck-top markers؛ لا يستبدل live Core trace.
+- Artifact #15195864806 (`card-coverage-manifest`, 855,206 bytes، 8 ملفات): [تقارير CI](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45997550262/artifacts/15195864806).
+- PR #2 لا يزال Open/Draft/Not merged؛ رأس فرع التدقيق مستقل عن `main`. لا نشر ولا تغييرات Production.
+- التالي: مواصلة فحص lifecycle الداخلي بعد WIN دون تغيير جديد قبل trace واختبار محددين، ثم الانتقال إلى إثبات تكامل WebRTC/ICE/TURN وNostr publish/receive وDiscord OAuth وCloudflare Preview/remote D1 ببيئات اختبار مصرح بها فقط.
