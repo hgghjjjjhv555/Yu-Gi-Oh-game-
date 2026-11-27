@@ -1703,8 +1703,17 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 
 - HEAD التوثيقي `c667c6f5076af5627c06a26b44cb712023ea11cb` اجتاز [CI #586](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46013511794)؛ الحالة completed/success على الفرع `audit/engine-quality-roadmap-20261123`. هذه نتيجة CI على commit توثيقي، وليست إثباتاً لتكامل خارجي أو إغلاق كل الفجوات.
 - أعيدت مراجعة `src/ocgcore/duel.ts` و`src/ocgcore/session.ts` و`scripts/ocgMessageMatrix.ts` مباشرة من HEAD الحالي. المصفوفة الساكنة تحصي 17 نوع رسالة بلا مرجع Runtime صريح؛ هذا تصنيف لمراجعة المعالج، لا يعني 17 عيباً مثبتاً.
-- جرى تصحيح حصر الأسماء: الـ17 هي `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `REQUEST_DECK`, `ROCK_PAPER_SCISSORS`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`.
+- جرى تثبيت القائمة الدقيقة من artifact #586: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `RANDOM_SELECTED`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`. تصحيح سابق: `ROCK_PAPER_SCISSORS` ليس ضمن الـ17 لأنه يملك Prompt adapter في `src/ocgcore/choices.ts`؛ العنصر السابع عشر الذي كان ناقصاً في الحصر النصي هو `RELEASE_RELATION`.
 - توثيق wrapper المثبت `ocgcore-wasm@0.1.6` يصف `REFRESH_DECK` و`REQUEST_DECK` بأنهما Not used. `session.advance()` يعالج `OcgProcessResult.WAITING` كحالة تدفق تحكم ويستخرج prompt من آخر رسالة؛ لا ينبغي الخلط بين حالة العملية وبين نوع رسالة WAITING في الـunion.
 - `openDuel()` يضبط `MODE_GOAT` ويضيف البطاقات بـ`duelist: 0`؛ لذلك `TAG_SWAP` خارج نمط المبارزة الذي يهيئه التطبيق حالياً. لا يُعمم ذلك على أوضاع غير مدعومة أو على كل استعمالات Core.
 - بقيت رسائل `CHAINED`, `CREATE_RELATION`, `CARD_SELECTED`, `RANDOM_SELECTED`, `DAMAGE_STEP_START`, `HAND_RES`, `ROCK_PAPER_SCISSORS`, `AI_NAME`, `PLAYER_HINT`, `SHOW_HINT`, `CUSTOM_MSG`, `START`, `MATCH_KILL` ووجود `WAITING` كـmessage بحاجة إلى تحليل payload/trace قبل تقرير تجاهلها أو إضافة adapter. لا تغييرات Runtime في هذه الجولة.
 - التقرير التفصيلي: `AUDIT/OCG_MESSAGE_MATRIX_REVIEW_2026-11-27.md`.
+
+
+## تحديث لاحق — CI #588 / مراجعة Core وWrapper
+
+- [CI #588](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46014471314) نجح بالكامل على commit `14b89a79fce6657dbcaf5300ec7e7f1a630243cc`؛ Unit، Self-check، OCGCore/integration، seeded fuzz، CPU benchmark، production build، Chromium E2E، manifest، message matrix وartifact upload كلها ناجحة.
+- Artifact #586 `15204484871` يثبت Matrix: 94 message types، 21 prompt cases، 55 duel update cases، 12 answer branches، 2 session result handlers، 2 other runtime refs، 66 test refs، و17 review_required.
+- تمت مطابقة الأنواع مع wrapper source revision `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1` وCore commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef`. وجدنا writers فعلية لـAI_NAME وSHOW_HINT وPLAYER_HINT وCARD_SELECTED وRANDOM_SELECTED وCHAINED وDAMAGE_STEP_START وHAND_RES وMATCH_KILL وTAG_SWAP. هذه النتائج تعني أن تلك الرسائل ليست افتراضياً “غير مستخدمة”؛ لكن يلزم إثبات استعمالها في المسارات والبطاقات التي يدعمها التطبيق.
+- `ROCK_PAPER_SCISSORS` خارج الـ17 لأنه prompt adapter موجود؛ `HAND_RES` هو نتيجة RPS. `WAITING` كـ`OcgProcessResult` مختلف عن `OcgMessageType.WAITING`.
+- لم يتغير كود Runtime أو قواعد المبارزة. تقرير التفاصيل: `AUDIT/OCG_MESSAGE_MATRIX_REVIEW_2026-11-27.md`.
