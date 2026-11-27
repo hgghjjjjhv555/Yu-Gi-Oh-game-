@@ -98,6 +98,7 @@ export class OcgDuel {
   /** Selection notifications are resolved only after the complete Core message batch has synced. */
   private deferredUiEvents?: ({ kind: 'event'; event: UIEvent }
     | { kind: 'selection'; player: Side | null; locations: Location[]; valid: boolean })[];
+  private selectionPresentationActive = false;
   private chain = new Map<number, Card>();
   /** Chain links disabled while resolving (distinct from activation-negated links). */
   private disabledChainLinks = new Set<number>();
@@ -160,6 +161,10 @@ export class OcgDuel {
   }
   private deferSelection(player: Side | null, locations: readonly OcgCardLoc[]) {
     this.deferredUiEvents ??= [];
+    if (this.selectionPresentationActive) {
+      this.selectionPresentationActive = false;
+      this.deferredUiEvents.push({ kind: 'event', event: { t: 'selectionClear' } });
+    }
     this.deferredUiEvents.push({
       kind: 'selection', player,
       locations: locations.map(({ controller, location, sequence }) => ({ controller, location, sequence })),
@@ -168,6 +173,15 @@ export class OcgDuel {
   }
   private invalidateDeferredSelections() {
     for (const item of this.deferredUiEvents ?? []) if (item.kind === 'selection') item.valid = false;
+  }
+  private async clearSelectionPresentation(force = false) {
+    const pending = this.deferredUiEvents?.some(item => item.kind === 'selection' && item.valid) ?? false;
+    const alreadyQueued = this.deferredUiEvents?.some(item =>
+      item.kind === 'event' && item.event.t === 'selectionClear') ?? false;
+    if ((force || pending || this.selectionPresentationActive) && !alreadyQueued) {
+      await this.emitUiEvent({ t: 'selectionClear' });
+    }
+    this.selectionPresentationActive = false;
   }
   private async flushDeferredUiEvents() {
     const pending = this.deferredUiEvents;
@@ -187,7 +201,10 @@ export class OcgDuel {
         if (!zone || !card || card.zone !== zone || card.ctrl !== controller || card.slot !== location.sequence) return [];
         return [{ uid: card.uid, controller, zone, sequence: location.sequence }];
       });
-      if (locations.length) await this.emitUiEvent({ t: 'selection', player: item.player, locations });
+      if (locations.length) {
+        this.selectionPresentationActive = true;
+        await this.emit({ t: 'selection', player: item.player, locations });
+      }
     }
   }
   private selectionLocationInvalidated(type: OcgMessage['type']) {
@@ -532,10 +549,10 @@ export class OcgDuel {
   }
 
   private async update(message: OcgMessage) {
-    if (this.deferredUiEvents && this.selectionLocationInvalidated(message.type)) {
-      const hadPendingSelection = this.deferredUiEvents.some(item => item.kind === 'selection' && item.valid);
-      this.invalidateDeferredSelections();
-      if (hadPendingSelection) await this.emitUiEvent({ t: 'selectionClear' });
+    if (this.selectionLocationInvalidated(message.type)) {
+      const hadPendingSelection = this.deferredUiEvents?.some(item => item.kind === 'selection' && item.valid) ?? false;
+      if (hadPendingSelection) this.invalidateDeferredSelections();
+      await this.clearSelectionPresentation(hadPendingSelection);
     }
     let event: UIEvent | undefined;
     switch (message.type) {
@@ -791,7 +808,7 @@ export class OcgDuel {
         break;
       }
       case M.WIN: {
-        if (this.deferredUiEvents?.some(item => item.kind === 'selection')) await this.emitUiEvent({ t: 'selectionClear' });
+        await this.clearSelectionPresentation();
         // A terminal win can preempt CHAIN_END. Clear only the transient target overlay;
         // preserve chain history/flags while the rest of this Core message batch is consumed.
         if (this.chainTargets.length) event = { t: 'chainTargets', cards: [] };
