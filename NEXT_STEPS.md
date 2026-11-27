@@ -252,3 +252,13 @@ Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 - لا تحذف Assertions ولا تخففها لتجاوز الفشل.
 - سجّل Commit المصدر وRun ID والنتائج والأرقام وحدود الاختبار في تقرير المرحلة.
 - أبقِ PR #2 Draft وغير مدمج، ولا تلمس `main` دون طلب صريح.
+
+ 
+## تحديث بعد CI #549 — 2026-11-27
+
+1. CI #549 ناجح على `2f2295e70dc037e4bcfd94ab43de3237b2d5fb5a`: Unit 855/855، Integration 119/119، Fuzz 100/100 (70,486 prompt responses، صفر unanswered/rejected)، Browser 12/12، Self-check وProduction Build وManifest وMessage Matrix وArtifact.
+2. تابع تدقيق ProjectionSessionFixture و`attachProjectionAudit` من مصدر التنفيذ: راجع `src/ocgcore/session.ts` وكيفية تحويل `duelQuery` و`duelQueryLocation` إلى صفوف projection، ثم راجع جميع مستهلكي `equipCard` و`targetCards`. افصل بين غياب حقول علاقة اختيارية في query result وبين فقدان العلاقة في Core behavior؛ لا تجعل عداد audit وحده oracle.
+3. أضف negative tests فقط للحدود التي يثبت SDK شكلها، واختبارات runtime حقيقية فقط حين يمكن بناء سيناريو Core قابل لإعادة الإنتاج. حافظ على اختبار target leave/re-enter الحالي وعلى assertions الخاصة بـ`IsRelateToEffect` وUID وMOVE ordering.
+4. استمر بإزالة annotations `: any` المتبقية في `tests/integration/ocgcore-runtime-gaps.test.ts` بمجموعات صغيرة حسب دلالة النوع، بعد فحص كل موضع؛ لا mass replace ولا cast بديل.
+5. راجع 17 رسالة `review_required` في Message Matrix باعتبارها تصنيف مراجعة ساكن، وحدد لكل واحدة Writer فعلي/عدم وجوده ومسار Adapter/اختبار runtime قبل إضافة أي handler.
+6. لا تعِد سيناريوهات التغطية المغلقة في CI #549 وما قبله. كل دفعة تليها CI كاملة، ولا دمج PR #2 أو تعديل main/Production.
