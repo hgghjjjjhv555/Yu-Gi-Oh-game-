@@ -1839,3 +1839,13 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - Report: [Phase 90](../docs/AUDIT_PHASE90_AR.md).
 - Limits: serialized JSON bytes are not JavaScript heap bytes; accepted-signature maps, object overhead, setup/chat and transport buffers are not included. The 2 MiB limit is per viewer, not a global host cap. Real packet loss/reconnect/ICE/TURN remains unproven. Next: multi-viewer isolation and queue-accounting stress, then network-level validation.
 - PR remains Draft/Open/Not merged; no main or Production changes.
+
+
+## Phase 91 — slow-spectator isolation (2026-11-28)
+
+- [CI #673](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46080198854) passed every quality-gate step on code commit `cafcfd673e1c60510004ab8a77de397e7b5eea9b`.
+- Added `watch-host isolates a slow spectator overflow from an already synchronized spectator`: when the syncing viewer exceeds its 2 MiB live backlog budget, only that viewer is refused; the synchronized viewer continues receiving all 800 live decisions in the tested scenario.
+- This is WatchHost/application-level isolation with a typed test harness, not proof of real WebRTC/Trystero transport, packet loss, reconnect, ICE/TURN, or JS heap ceiling.
+- Report: [Phase 91](../docs/AUDIT_PHASE91_AR.md).
+- Next: verify backlog byte accounting through drain/send failure/abort and exact-limit boundaries; then multi-viewer stress and real transport validation.
+- PR #2 remains Draft/Open/Not merged. No main or Production changes; AI strategy and comprehensive rules audit remain deferred.
