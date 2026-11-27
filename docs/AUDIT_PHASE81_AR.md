@@ -13,7 +13,7 @@ Implement the adapter lifecycle for `CARD_SELECTED` and `RANDOM_SELECTED`. This 
 - `run()` calls `sync()`, refreshes the projected board, then flushes the buffered events before it asks the next prompt.
 - Locations are resolved only against the synchronized projection. The emitted event contains only projected UID, controller, zone, and sequence; it contains no passcode, name, CardDef, or Card object.
 - If a later message in the same batch can change location identity/order (MOVE, REMOVE_CARDS, SWAP, pile/field shuffle, deck reversal, draw, or field reload), earlier pending selection markers are invalidated and a clear event is queued. This fails closed rather than highlighting a different card after a reorder.
-- Chain completion and terminal WIN queue a clear event after the selection marker, preserving Core chronology.
+- The adapter tracks whether a selection presentation is active across batches. A later MOVE/reorder clears it; a later selection replaces it; CHAIN_END, terminal WIN, and duel teardown clear it. When the clear belongs to the same batch, it is queued after the marker to preserve Core chronology.
 - Scene handling deliberately ignores both new event types for now. Visual behavior is deferred to a later phase.
 
 ## Real-WASM integration coverage added
