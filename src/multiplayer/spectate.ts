@@ -193,10 +193,15 @@ export class WatchHost {
     const history = this.history.slice();
     try {
       if (!await this.send({ type: 'setup', setup, challenge }, [peer])) throw new Error('Could not deliver spectator setup.');
+      // A peer can leave while any transport send is pending. Do not continue the
+      // catch-up snapshot to a departed viewer after that send settles.
+      if (this.closed || !this.viewers.has(peer)) return;
       for (const lines of chatChunks(chat)) {
+        if (this.closed || !this.viewers.has(peer)) return;
         if (!await this.send({ type: 'chatlog', lines }, [peer])) throw new Error('Could not deliver spectator chat history.');
       }
       for (const packets of historyChunks(history, setup.game)) {
+        if (this.closed || !this.viewers.has(peer)) return;
         if (!await this.send({ type: 'history', game: setup.game, packets }, [peer])) throw new Error('Could not deliver spectator decision history.');
       }
       while (!this.closed && this.viewers.has(peer)) {
@@ -219,8 +224,9 @@ export class WatchHost {
       this.backlog.delete(peer);
       this.backlogBytes.delete(peer);
     } catch {
+      const stillWatching = this.viewers.has(peer);
       this.viewers.delete(peer); this.syncing.delete(peer); this.backlog.delete(peer); this.backlogBytes.delete(peer);
-      void this.send({ type: 'refused', reason: 'sync-overflow' }, [peer]);
+      if (!this.closed && stillWatching) void this.send({ type: 'refused', reason: 'sync-overflow' }, [peer]);
     }
   }
   private broadcast(value: unknown) {
