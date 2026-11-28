@@ -94,6 +94,59 @@ async function waitForVite(server, output) {
   throw new Error('The Trystero browser fixture did not become ready:\\n' + output());
 }
 
+async function instrumentRtc(context) {
+  await context.addInitScript(() => {
+    const NativePeerConnection = window.RTCPeerConnection;
+    if (typeof NativePeerConnection !== 'function') return;
+    const records = [];
+    Object.defineProperty(window, '__rtcTelemetry', { value: records, configurable: false });
+    window.RTCPeerConnection = class InstrumentedPeerConnection extends NativePeerConnection {
+      constructor(...args) {
+        super(...args);
+        const record = { peerConnection: this, ice: [], connection: [], gathering: [] };
+        const capture = (key, value) => {
+          if (!record[key].includes(value)) record[key].push(value);
+        };
+        const update = () => {
+          capture('ice', this.iceConnectionState);
+          capture('connection', this.connectionState);
+          capture('gathering', this.iceGatheringState);
+        };
+        update();
+        this.addEventListener('iceconnectionstatechange', update);
+        this.addEventListener('connectionstatechange', update);
+        this.addEventListener('icegatheringstatechange', update);
+        records.push(record);
+      }
+    };
+    window.__readRtcTelemetry = async () => Promise.all(records.map(async record => {
+      let selectedPairs = [];
+      try {
+        const stats = await record.peerConnection.getStats();
+        selectedPairs = [...stats.values()]
+          .filter(item => item.type === 'candidate-pair' && item.state === 'succeeded'
+            && (item.selected === true || item.nominated === true))
+          .map(item => {
+            const local = stats.get(item.localCandidateId);
+            const remote = stats.get(item.remoteCandidateId);
+            return {
+              localCandidateType: local?.candidateType ?? null,
+              remoteCandidateType: remote?.candidateType ?? null,
+              state: item.state,
+              selected: item.selected === true,
+            };
+          });
+      } catch { /* A peer may already be closed while the report is collected. */ }
+      return {
+        ice: [...record.ice],
+        connection: [...record.connection],
+        gathering: [...record.gathering],
+        selectedPairs,
+      };
+    }));
+  });
+}
+
 async function run() {
   await mkdir(resolve(root, 'reports'), { recursive: true });
   let output = '';
@@ -233,6 +286,7 @@ async function run() {
     });
     const contextA = await browser.newContext();
     const contextB = await browser.newContext();
+    await Promise.all([instrumentRtc()]);
     contexts.push(contextA, contextB);
     const pageA = await contextA.newPage();
     const pageB = await contextB.newPage();
@@ -293,6 +347,7 @@ async function run() {
 
     const privateContextA = await browser.newContext();
     const privateContextB = await browser.newContext();
+    await Promise.all([instrumentRtc(privateContextA)]);
     contexts.push(privateContextA, privateContextB);
     const privatePageA = await privateContextA.newPage();
     const privatePageB = await privateContextB.newPage();
@@ -330,6 +385,20 @@ async function run() {
     check('Actual PrivateRoom clients complete the ready/start/ack handshake',
       await privatePageA.evaluate(() => window.__privateRoomState.started) &&
       await privatePageB.evaluate(() => window.__privateRoomState.started));
+
+    await Promise.all([
+      privatePageA.waitForFunction(() => window.__rtcTelemetry?.some(record => record.ice.includes('connected') || record.ice.includes('completed')), null, { timeout: 30000 }),
+      privatePageB.waitForFunction(() => window.__rtcTelemetry?.some(record => record.ice.includes('connected') || record.ice.includes('completed')), null, { timeout: 30000 }),
+    ]);
+    const [hostRtc, guestRtc] = await Promise.all([
+      privatePageA.evaluate(() => window.__readRtcTelemetry()),
+      privatePageB.evaluate(() => window.__readRtcTelemetry()),
+    ]);
+    const hasConnectedIce = (records) => records.some(record => record.ice.includes('connected') || record.ice.includes('completed'));
+    check('Both real PrivateRoom peers reach a connected/completed ICE state',
+      hasConnectedIce(hostRtc) && hasConnectedIce(guestRtc),
+      JSON.stringify({ host: hostRtc, guest: guestRtc }));
+    report.ice = { host: hostRtc, guest: guestRtc, scope: 'local Worker relay, Chromium WebRTC, empty ICE server list; no public STUN/TURN claim' };
 
     const [hostYes, guestYes] = await Promise.all([
       privatePageA.evaluate(() => window.__privateRoomExchange({ local: true, yes: true, description: 101 })),
@@ -405,8 +474,19 @@ async function run() {
     check('PrivateRoom fails closed and notifies its host when the real peer transport disappears',
       disconnectState.endCount === 1 && !!disconnectState.error, JSON.stringify(disconnectState));
 
+    await privatePageB.waitForFunction(() => window.__rtcTelemetry?.some(record => record.connection.includes('closed')), null, { timeout: 10000 });
+    const [hostAfterLeaveRtc, guestAfterLeaveRtc] = await Promise.all([
+      privatePageA.evaluate(() => window.__readRtcTelemetry()),
+      privatePageB.evaluate(() => window.__readRtcTelemetry()),
+    ]);
+    check('The departing peer closes its real RTCPeerConnection after leaving the room',
+      guestAfterLeaveRtc.some(record => record.connection.includes('closed')),
+      JSON.stringify(guestAfterLeaveRtc));
+    report.ice.afterPeerLeave = { host: hostAfterLeaveRtc, guest: guestAfterLeaveRtc };
+
     const interruptContextA = await browser.newContext();
     const interruptContextB = await browser.newContext();
+    await Promise.all([instrumentRtc()]);
     contexts.push(interruptContextA, interruptContextB);
     const interruptPageA = await interruptContextA.newPage();
     const interruptPageB = await interruptContextB.newPage();
@@ -477,6 +557,7 @@ async function run() {
 
     const errorContextA = await browser.newContext();
     const errorContextB = await browser.newContext();
+    await Promise.all([instrumentRtc()]);
     contexts.push(errorContextA, errorContextB);
     const errorPageA = await errorContextA.newPage();
     const errorPageB = await errorContextB.newPage();
