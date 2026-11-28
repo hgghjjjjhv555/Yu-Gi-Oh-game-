@@ -1870,3 +1870,15 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - النطاق: typed in-memory transport harness واختبارات WatchHost؛ لا يثبت WebRTC/Trystero/relay أو packet loss/reconnect/ICE/TURN. البايتات UTF-8 للرسالة المرمزة، وليست heap memory.
 - Phase 93 اجتازت بوابة الجودة كاملة؛ المشروع ككل غير مكتمل، ولا دمج في `main`.
 - التالي: Phase 94 — اختبار استقلال عدة مشاهدين متزامنين بميزانيات catch-up منفصلة، بحيث لا يسبب تجاوز مشاهد واحد إسقاط الآخرين أو تغيير طوابيرهم.
+
+
+## Phase 94 — عزل مشاهدَي catch-up متزامنين (2026-11-28)
+
+- Commit الاختبار النهائي: `3d5ab77d9b1fc92a0a213ad948f4d226f2725ddc`.
+- [CI #690](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46087596998) نجح بالكامل على رأس الكود أعلاه: Unit، self-check، OCGCore/duel integration، seeded fuzz، CPU benchmark، production build، Playwright/Chromium، Deck-top وcard-image E2E، manifests، OCGCore message/prompt matrix وartifact upload.
+- اختبار متزامن يبدأ فيه مشاهدان catch-up قبل اكتمال إرسال setup لأي منهما. الأول يجمع 1,500 قراراً ثم يتجاوز حد 2,000 عند إضافة القرار 2,001؛ الثاني يبدأ عند seq=1,500 ويحتفظ بطابور مستقل من 501 قرار.
+- يتحقق الاختبار من أن رفض sync-overflow يصل إلى `slow-viewer` فقط، وأن `healthy-viewer` يبقى عضواً ويستقبل بالضبط seq 1500..2000 بالترتيب، وأن المشاهد المرفوض لا يستقبل قرارات catch-up لاحقة.
+- نطاق الإثبات: WatchHost الحقيقي مع typed in-memory transport harness؛ لا يثبت WebRTC/Trystero أو relay خارجي أو ICE/TURN أو packet loss/reconnect. لا يقيس JS heap.
+- التقرير: `docs/AUDIT_PHASE94_AR.md`. Phase 93 موثقة في `docs/AUDIT_PHASE93_AR.md`.
+- التالي: Phase 95 — فحص/اختبار استقرار جلسة النقل عند disconnect/reconnect وتأخر/تكرار/فقد الرسائل والإلغاء أثناء المزامنة، مع الفصل بين سلوك التطبيق والنقل الحقيقي.
+- PR #2 يبقى Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
