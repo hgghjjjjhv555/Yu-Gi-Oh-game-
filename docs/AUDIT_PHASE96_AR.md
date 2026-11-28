@@ -1,9 +1,9 @@
-# Phase 96 — تكامل محلي حقيقي لـCloudflare Worker Relay وTrystero/WebRTC
+# Phase 96 — تكامل محلي حقيقي لـWorker Relay وTrystero وPrivateRoom/Lockstep عبر WebRTC
 
 **التاريخ:** 2026-11-28  
 **الفرع:** `audit/engine-quality-roadmap-20261123`  
-**Commit الاختبار النهائي:** `5270e558c6e6c4c0eb37382cc2cf70129970f69a`  
-**CI:** [Run #700 — success](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46090222727)
+**Commit الكود النهائي:** `22c4b5aa69ce0de075d39133c455db2bf69209d6`  
+**CI:** [Run #704 — success](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46091167788)
 
 ## البيئة المعزولة
 
@@ -30,11 +30,20 @@
 - نجح الإرسال العكسي من B إلى A.
 - عند مغادرة B، رصد A حدث peerLeave.
 - لا توجد أخطاء داخل Trystero أو page errors.
-- تم التحقق أن signaling sockets الخاصة بـTrystero تشير فقط إلى `ws://127.0.0.1:8788/relay`. اتصالات Vite HMR المحلية مستثناة صراحةً من هذا الفحص.
+- تم التحقق أن signaling sockets الخاصة بـTrystero تشير فقط إلى `ws://127.0.0.1:8788/relay`. اتصالات Vite HMR المحلية مستثناة صراحةً.
+
+## نتائج PrivateRoom/Lockstep الفعليين فوق Trystero
+
+- شُغّل عميلان حقيقيان من `PrivateRoom` في Chromium مع room factory يستخدم Trystero الحقيقي وWorker relay المحلي.
+- اكتمل hello handshake، ثم ready/start/ack handshake للطرفين.
+- اكتمل تبادل قرار Lockstep في الاتجاه الأول: قرار host-local بقيمة yes=true وصل إلى guest remote بالقيمة نفسها.
+- اكتمل التبادل العكسي: guest-local yes=false وصل إلى host remote دون تغيير.
+- عند إسقاط نقل guest مباشرةً دون إرسال application-level leave، اكتشف المضيف مغادرة peer، وأنهى الجلسة مرة واحدة، وفشل مغلقاً برسالة تطلب العودة إلى الردهة وإنشاء/الانضمام إلى غرفة جديدة.
+- signaling الخاص بـTrystero وPrivateRoom بقي محصوراً في relay المحلي، ولم تظهر page errors أو أخطاء تطبيق أثناء handshakes والتبادلات.
 
 ## التحقق الكامل
 
-نجح [GitHub Actions CI #700](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46090222727) بالكامل، بما يشمل Unit، self-check، OCGCore/duel integration، seeded fuzz، CPU benchmark، production build، Playwright/Chromium، Phaser Deck-top وcard-image regressions، اختبار Worker Relay/WebSocket/Trystero/WebRTC، manifests، OCGCore message/prompt matrix وartifact upload.
+نجح [GitHub Actions CI #704](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46091167788) بالكامل. شمل Unit، self-check، OCGCore/duel integration، seeded fuzz، CPU benchmark، production build، Playwright/Chromium، Phaser Deck-top وcard-image regressions، Worker Durable Object/WebSocket، Trystero/WebRTC، PrivateRoom/Lockstep، manifests، OCGCore message/prompt matrix وartifact upload.
 
 تقرير التشغيل الآلي `reports/worker-relay-integration.json` يرفع ضمن artifact `card-coverage-manifest`.
 
@@ -42,16 +51,16 @@
 
 - `turnConfig: []`؛ لم يستخدم الاختبار STUN أو TURN. نجح اتصال WebRTC محلياً عبر host candidates على نفس runner، ولا يثبت NAT traversal عبر الإنترنت.
 - لا يثبت Cloudflare Preview/Production أو public relays أو production Durable Objects أو TURN credentials.
-- يختبر Trystero مباشرة، وليس `PrivateRoom` و`Lockstep` وOCGCore في مباراة كاملة عبر هذا النقل.
+- قرارات Lockstep في هذا الاختبار تستخدم رسائل `SELECT_YESNO` اصطناعية صحيحة الشكل لاختبار النقل والبروتوكول؛ لم يُشغّل OCGCore WASM duel داخل جلسة WebRTC هذه. اختبارات OCGCore/WASM الحقيقية تبقى منفصلة في بوابة التكامل الحالية.
 - لا يثبت مصادقة المستخدم أو توقيع/تشفير رسائل التطبيق end-to-end.
 - حدث Nostr في الاختبار تم توقيعه والتحقق منه في العميل قبل الإرسال؛ الاختبار لا يضيف ادعاءً بأن Worker Relay يتحقق تشفيرياً من التوقيع.
 
 ## التشغيل السابق والفشل المصحح
 
-CI #699 كشف أن فحص websocket URLs احتسب Vite HMR websocket المحلي كأنه signaling خارجي. تم تصحيح الفحص ليقبل فقط relay المحلي وVite HMR المحلي، مع اشتراط وجود اتصالَي relay فعليين على الأقل. لا يمثل ذلك خللاً في WebRTC أو Worker؛ CI #700 اجتاز الفحص المصحح.
+CI #699 كشف أن فحص websocket URLs احتسب Vite HMR websocket المحلي كأنه signaling خارجي. تم تصحيح الفحص ليقبل فقط relay المحلي وVite HMR المحلي، مع اشتراط وجود اتصالات relay فعلية. لا يمثل ذلك خللاً في WebRTC أو Worker؛ CI #700 اجتاز الفحص المصحح، ثم وسّع CI #704 الاختبار ليشمل PrivateRoom/Lockstep.
 
 ## التالي
 
-Phase 97: تدقيق TURN endpoint وICE policy، ثم ربط PrivateRoom/Lockstep الفعليين باختبار peer-to-peer حقيقي في بيئة معزولة. يبقى اختبار NAT/TURN الخارجي وCloudflare Preview/Production منفصلاً، ولا يتم استخدام credentials أو relays عامة أو إجراء نشر دون صلاحية صريحة.
+Phase 97: تشغيل OCGCore WASM الحقيقي داخل مباراة PrivateRoom عبر peer-to-peer، وإثبات تطابق الرسائل والقرارات والـLP/WIN عبر الطرفين، ثم تدقيق TURN endpoint وICE policy. يبقى اختبار NAT/TURN الخارجي وCloudflare Preview/Production منفصلاً، ولا يتم استخدام credentials أو relays عامة أو إجراء نشر دون صلاحية صريحة.
 
-**الحالة:** Phase 96 مكتملة ضمن نطاق تكامل محلي حقيقي واجتازت CI #700. لا يعني ذلك اكتمال تكامل الإنترنت أو الإنتاج أو المشروع ككل. PR #2 ما زال Draft/Open/Not merged؛ لا دمج إلى `main` ولا نشر Production.
+**الحالة:** Phase 96 مكتملة ضمن نطاق تكامل محلي حقيقي واجتازت CI #704. لا يعني ذلك اكتمال تكامل الإنترنت أو الإنتاج أو المشروع ككل. PR #2 ما زال Draft/Open/Not merged؛ لا دمج إلى `main` ولا نشر Production.
