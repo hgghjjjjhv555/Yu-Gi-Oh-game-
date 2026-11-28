@@ -11,6 +11,7 @@ const origin = 'http://127.0.0.1:8788';
 const relayUrl = origin + '/relay';
 const reportPath = resolve(root, 'reports/worker-relay-integration.json');
 const appUrl = 'http://127.0.0.1:4179/tests/browser/trystero-peer.html';
+const privateAppUrl = 'http://127.0.0.1:4179/tests/browser/private-room-peer.html';
 const vite = resolve(root, 'node_modules/vite/bin/vite.js');
 const wrangler = resolve(root, 'node_modules/wrangler/bin/wrangler.js');
 
@@ -247,6 +248,71 @@ async function run() {
     check('Both Trystero peers report no internal transport errors',
       trysteroErrors.every(errors => errors.length === 0), JSON.stringify(trysteroErrors));
     check('Both Trystero browser peers complete without uncaught page errors', pageErrors.length === 0, pageErrors.join(' | '));
+
+    const privateContextA = await browser.newContext();
+    const privateContextB = await browser.newContext();
+    contexts.push(privateContextA, privateContextB);
+    const privatePageA = await privateContextA.newPage();
+    const privatePageB = await privateContextB.newPage();
+    privatePageA.setDefaultTimeout(30000);
+    privatePageB.setDefaultTimeout(30000);
+    privatePageA.on('websocket', socket => websocketUrls.push(socket.url()));
+    privatePageB.on('websocket', socket => websocketUrls.push(socket.url()));
+    privatePageA.on('pageerror', error => pageErrors.push('PrivateRoom A: ' + error.message));
+    privatePageB.on('pageerror', error => pageErrors.push('PrivateRoom B: ' + error.message));
+    const roomCode = 'ABCDEFGH2345';
+    await Promise.all([
+      privatePageA.goto(privateAppUrl + '?host=1&code=' + roomCode, { waitUntil: 'domcontentloaded' }),
+      privatePageB.goto(privateAppUrl + '?host=0&code=' + roomCode, { waitUntil: 'domcontentloaded' }),
+    ]);
+    await Promise.all([
+      privatePageA.waitForFunction(() => !!window.__privateRoomState, null, { timeout: 15000 }),
+      privatePageB.waitForFunction(() => !!window.__privateRoomState, null, { timeout: 15000 }),
+    ]);
+    await Promise.all([
+      privatePageA.waitForFunction(() => window.__privateRoomState.opponent, null, { timeout: 30000 }),
+      privatePageB.waitForFunction(() => window.__privateRoomState.opponent, null, { timeout: 30000 }),
+    ]);
+    check('Actual PrivateRoom clients complete the duel hello handshake over Trystero',
+      await privatePageA.evaluate(() => window.__privateRoomState.opponent) &&
+      await privatePageB.evaluate(() => window.__privateRoomState.opponent));
+
+    await Promise.all([
+      privatePageA.evaluate(() => window.__privateRoomSetReady()),
+      privatePageB.evaluate(() => window.__privateRoomSetReady()),
+    ]);
+    await Promise.all([
+      privatePageA.waitForFunction(() => window.__privateRoomState.started, null, { timeout: 30000 }),
+      privatePageB.waitForFunction(() => window.__privateRoomState.started, null, { timeout: 30000 }),
+    ]);
+    check('Actual PrivateRoom clients complete the ready/start/ack handshake',
+      await privatePageA.evaluate(() => window.__privateRoomState.started) &&
+      await privatePageB.evaluate(() => window.__privateRoomState.started));
+
+    const [hostYes, guestYes] = await Promise.all([
+      privatePageA.evaluate(() => window.__privateRoomExchange({ local: true, yes: true, description: 101 })),
+      privatePageB.evaluate(() => window.__privateRoomExchange({ local: false, yes: false, description: 101 })),
+    ]);
+    check('PrivateRoom + Lockstep carries host-local decision to guest remote peer',
+      hostYes.yes === true && guestYes.yes === true, JSON.stringify({ hostYes, guestYes }));
+
+    const [hostNo, guestNo] = await Promise.all([
+      privatePageA.evaluate(() => window.__privateRoomExchange({ local: false, yes: true, description: 202 })),
+      privatePageB.evaluate(() => window.__privateRoomExchange({ local: true, yes: false, description: 202 })),
+    ]);
+    check('PrivateRoom + Lockstep carries guest-local decision to host remote peer',
+      hostNo.yes === false && guestNo.yes === false, JSON.stringify({ hostNo, guestNo }));
+
+    await privatePageB.evaluate(() => window.__privateRoomDisconnectTransport());
+    await privatePageA.waitForFunction(() => window.__privateRoomState.endCount === 1, null, { timeout: 15000 });
+    check('PrivateRoom fails closed and notifies its host when the real peer transport disappears',
+      await privatePageA.evaluate(() => window.__privateRoomState.endCount === 1));
+    const privateErrors = await Promise.all([
+      privatePageA.evaluate(() => window.__privateRoomState.error),
+      privatePageB.evaluate(() => window.__privateRoomState.error),
+    ]);
+    check('PrivateRoom handshake and Lockstep exchange complete without application errors',
+      privateErrors.every(error => !error), JSON.stringify(privateErrors));
 
     report.status = 'passed';
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
