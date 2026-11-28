@@ -1278,8 +1278,8 @@ test('watch-host isolates simultaneous syncing viewers with independent catch-up
   const identity = testWatchIdentity();
   const setupGates = new Map<string, () => void>();
   const setupEntered = new Map<string, () => void>();
-  const decisionSends = new Map<string, number>();
-  let firstRefused = false;
+  const decisionSequences = new Map<string, number[]>();
+  const refusedTargets = new Set<string>();
   const room = testWatchRoom(async (raw, targets) => {
     const envelope = decode(raw) as Record<string, unknown>;
     const event = envelope.event as ReturnType<typeof identity.sign>;
@@ -1291,9 +1291,15 @@ test('watch-host isolates simultaneous syncing viewers with independent catch-up
       await new Promise<void>(resolve => setupGates.set(key, resolve));
     }
     if (message.type === 'decision') {
-      for (const peer of targets) decisionSends.set(peer, (decisionSends.get(peer) ?? 0) + 1);
+      const seq = (message.packet as DecisionPacket).seq;
+      for (const peer of targets) {
+        const received = decisionSequences.get(peer) ?? [];
+        received.push(seq);
+        decisionSequences.set(peer, received);
+      }
     }
-    if (message.type === 'refused' && message.reason === 'sync-overflow') firstRefused = true;
+    if (message.type === 'refused' && message.reason === 'sync-overflow')
+      for (const peer of targets) refusedTargets.add(peer);
   });
   const network = new Lockstep(seed, async () => {});
   const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
@@ -1312,14 +1318,15 @@ test('watch-host isolates simultaneous syncing viewers with independent catch-up
   await secondSetup;
   for (let seq = 1500; seq < 2001; seq++) network.onDecision?.(packet(seq));
   assert.equal(host.spectators, 1, 'the first viewer exceeds its own 2,000-message backlog while the later viewer remains within its 501-message backlog');
-  assert.equal(firstRefused, true, 'only the slow viewer is refused for its own backlog overflow');
+  assert.deepEqual([...refusedTargets], ['slow-viewer'], 'only the viewer whose own backlog overflowed is refused');
 
   setupGates.get(firstChallenge)?.();
   setupGates.get(secondChallenge)?.();
-  for (let attempt = 0; attempt < 100 && (decisionSends.get('healthy-viewer') ?? 0) < 501; attempt++)
+  for (let attempt = 0; attempt < 100 && (decisionSequences.get('healthy-viewer')?.length ?? 0) < 501; attempt++)
     await new Promise(resolve => setTimeout(resolve, 1));
-  assert.equal(decisionSends.get('slow-viewer') ?? 0, 0, 'the removed viewer receives no catch-up decisions after its setup completes');
-  assert.equal(decisionSends.get('healthy-viewer'), 501, 'the healthy viewer receives exactly its own queued suffix in sequence');
+  assert.deepEqual(decisionSequences.get('slow-viewer') ?? [], [], 'the removed viewer receives no catch-up decisions after its setup completes');
+  assert.deepEqual(decisionSequences.get('healthy-viewer'), Array.from({ length: 501 }, (_, index) => index + 1500),
+    'the healthy viewer receives only its own queued suffix in exact sequence order');
   assert.equal(host.spectators, 1, 'one viewer overflow does not remove the independently syncing viewer');
   host.close();
 
