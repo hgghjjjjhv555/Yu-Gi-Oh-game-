@@ -1,6 +1,6 @@
 # تحديث الحالة — 28 نوفمبر 2026 / CI #726 وPhase 100
 
-- **HEAD الحالي:** `1ac76f31b0b5be3eb523e9445b607f9e5a782d0b` على `audit/engine-quality-roadmap-20261123`.
+- **HEAD الحالي:** `4119a23bc1f7611f336716971e6b28ce70bce09a` على `audit/engine-quality-roadmap-20261123`.
 - **PR #2:** Draft/Open/Not merged؛ قاعدة PR هي `main`. لم يحدث دمج أو تعديل لـ`main`.
 - **CI #726:** أربع محاولات للوظيفة نفسها انتهت قبل تنفيذ أي خطوة. GitHub API أظهر لكل محاولة `runner_id=0`, واسم Runner فارغاً، و`steps=[]`، وزمن تنفيذ 1–2 ثانية. تنزيل السجل يعيد `404 BlobNotFound`. هذا يثبت فشل تخصيص Runner قبل بدء job، وليس فشل كود أو اختبار. لا يوجد إصلاح برمجي لهذا السبب.
 - **Phase 100:** أضيف قياس حقيقي لحالات ICE وRTCPeerConnection داخل Chromium إلى `scripts/test-worker-relay.mjs`: connected/completed للطرفين، وclosed للطرف المغادر، مع جمع selected candidate pair عند توفره. التغيير test-only ولم يغير كود الإنتاج.
