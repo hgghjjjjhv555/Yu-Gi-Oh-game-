@@ -61,7 +61,7 @@
   window.__privateRoomState = state;
   window.__privateRoomCode = code;
   window.__privateRoomSetReady = () => room.setReady();
-  window.__privateRoomTriggerPeerError = () => privateRoomErrorHandler?.({ code: 'peer-error', message: 'Simulated peer transport error.' });
+  window.__privateRoomInjectPeerErrorCallback = () => privateRoomErrorHandler?.({ code: 'peer-error', message: 'Simulated peer transport error.' });
   window.__privateRoomExchange = async ({ local, yes, description }) => {
     if (!room.network) throw new Error('PrivateRoom did not create its Lockstep network.');
     const prompt = { type: M.SELECT_YESNO, player: 0, description: BigInt(description) };
