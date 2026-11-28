@@ -49,6 +49,7 @@
   room.onStart = match => {
     state.started = true;
     state.first = match.first;
+    state.seed = match.network.seed;
     state.deck = match.deck;
     state.opponentDeck = match.opponentDeck;
     state.names = [match.name, match.opponent];
