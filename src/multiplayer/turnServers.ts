@@ -2,7 +2,8 @@ import { fetchAndReadWithTimeout } from '../fetchWithTimeout';
 
 const TURN_CREDENTIAL_TTL_MS = 12 * 60 * 60_000;
 const EMPTY_RETRY_TTL_MS = 60_000;
-const REQUEST_TIMEOUT_MS = 5_000;
+// The Worker allows up to 8 seconds for Cloudflare TURN credential issuance; leave response overhead before aborting.
+const REQUEST_TIMEOUT_MS = 10_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
