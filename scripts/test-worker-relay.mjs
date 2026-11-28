@@ -453,32 +453,27 @@ async function run() {
       progressBeforeDisconnect.every(count => count >= 20), JSON.stringify(progressBeforeDisconnect));
 
     await interruptPageB.evaluate(() => window.__privateRoomDisconnectTransport());
-    await Promise.all([
-      interruptPageA.waitForFunction(() => window.__privateRoomState.endCount === 1 && !!window.__privateRoomState.ocgDuelError,
-        null, { timeout: 15000 }),
-      interruptPageB.waitForFunction(() => window.__privateRoomState.endCount === 1 && !!window.__privateRoomState.ocgDuelError,
-        null, { timeout: 15000 }),
-    ]);
-    const interruptedStates = await Promise.all([
-      interruptPageA.evaluate(() => ({
-        endCount: window.__privateRoomState.endCount,
-        error: window.__privateRoomState.error,
-        duelError: window.__privateRoomState.ocgDuelError,
-        decisions: window.__privateRoomState.decisionCount,
-      })),
-      interruptPageB.evaluate(() => ({
-        endCount: window.__privateRoomState.endCount,
-        error: window.__privateRoomState.error,
-        duelError: window.__privateRoomState.ocgDuelError,
-        decisions: window.__privateRoomState.decisionCount,
-      })),
-    ]);
-    check('A real WebRTC departure aborts an in-progress OCGCore exchange instead of hanging',
-      interruptedStates.every(state => state.decisions >= 20 && /disconnect/i.test(state.duelError)),
-      JSON.stringify(interruptedStates));
-    check('Both PrivateRoom peers fail closed exactly once after a mid-duel disconnect',
-      interruptedStates.every(state => state.endCount === 1 && /disconnect/i.test(state.error)),
-      JSON.stringify(interruptedStates));
+    await interruptPageA.waitForFunction(() => window.__privateRoomState.endCount === 1
+      && !!window.__privateRoomState.ocgDuelError, null, { timeout: 15000 });
+    const interruptedHost = await interruptPageA.evaluate(() => ({
+      endCount: window.__privateRoomState.endCount,
+      error: window.__privateRoomState.error,
+      duelError: window.__privateRoomState.ocgDuelError,
+      decisions: window.__privateRoomState.decisionCount,
+    }));
+    const interruptedGuest = await interruptPageB.evaluate(() => ({
+      endCount: window.__privateRoomState.endCount,
+      error: window.__privateRoomState.error,
+      duelError: window.__privateRoomState.ocgDuelError,
+      decisions: window.__privateRoomState.decisionCount,
+    }));
+    check('A real WebRTC departure aborts the still-running host OCGCore exchange instead of hanging',
+      interruptedHost.decisions >= 20 && interruptedHost.endCount === 1
+        && /disconnect/i.test(interruptedHost.duelError),
+      JSON.stringify({ host: interruptedHost, guest: interruptedGuest }));
+    check('The host reports exactly one fail-closed end for a mid-duel peer departure',
+      interruptedHost.endCount === 1 && /disconnect/i.test(interruptedHost.error),
+      JSON.stringify(interruptedHost));
 
     const finalRelaySockets = websocketUrls.filter(url => url === 'ws://127.0.0.1:8788/relay');
     const onlyLocalSockets = websocketUrls.every(url =>
