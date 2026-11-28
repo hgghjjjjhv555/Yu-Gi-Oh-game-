@@ -1921,3 +1921,16 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - الحدود: `turnConfig: []`، دون STUN/TURN أو NAT traversal أو public relay أو Cloudflare Preview/Production. لا same-session reconnect ولا إثبات AI strength أو جميع قواعد البطاقات.
 - التالي: Phase 98 — تدقيق ICE/TURN config وfallback والـtimeouts واختبارات محلية؛ لا credentials أو خدمات إنتاج دون تصريح منفصل.
 - PR #2 ما زال Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
+
+
+## Phase 98 — ICE/TURN loader وWorker fail-closed (2026-11-28)
+
+- Commit الكود `4e5256a1b8546aa539cb2f3b172a676dec7c25c7`; [CI #717](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46117464502) اجتاز جميع البوابات.
+- اكتُشف تفاوت المهلة: Worker ينتظر مزود Cloudflare حتى 8s بينما المتصفح كان يقطع الطلب بعد 5s؛ تم رفع مهلة المتصفح إلى 10s لتشمل مهلة Worker والـresponse overhead، مع بقاء استهلاك body تحت deadline واحد.
+- تدقيق `turnServers.ts`: طلبات متزامنة coalesced، cache credentials الصالحة 12h، empty/failure retry بعد 1m، body timeout، URL/port/protocol/credential normalization، ورفض timeout config غير صالح.
+- تدقيق `worker/index.js`: `GET /turn`، no-store، لا credentials دون secrets، TTL upstream 86400s، واشتراط TURN_RATE_LIMITER قبل مزود Cloudflare مع fail-closed عند غيابه أو فشله.
+- تكامل Worker محلي: no secrets → 200 empty no-store، POST → 405 Allow GET، fake placeholders + missing limiter → 503 no-store قبل أي provider request. القيم placeholder غير صالحة للاختبار فقط؛ لا secrets حقيقية أو اتصال خارجي.
+- الحدود: لا Cloudflare Realtime credential issuance، ولا TURN relay allocation أو relay ICE candidate أو NAT traversal خارجي. Phase 97 كان `turnConfig: []` على host candidates محلية.
+- التقرير: `docs/AUDIT_PHASE98_AR.md`.
+- التالي: Phase 99 — TURN خارجي عبر test credentials وموافقة صريحة، ثم إثبات relay candidate وNAT traversal؛ لا Production.
+- PR #2 ما زال Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
