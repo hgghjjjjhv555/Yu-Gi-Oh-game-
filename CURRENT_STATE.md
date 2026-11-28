@@ -1,5 +1,19 @@
 # الحالة المركزية المثبتة — 28 نوفمبر 2026
 
+- **HEAD قبل مزامنة الحالة النهائية:** `223d041edeea55e1e069b11d0e9aa786611f07bc`. هذا التحديث توثيقي ولا يغير كود اللعبة.
+- **فرع العمل:** `audit/engine-quality-roadmap-20261123`. **PR #2:** Open / Draft / Not merged. لا تعديل أو دمج في `main`.
+- **Phase 100:** أضيف ICE/RTCPeerConnection telemetry؛ browser fresh-room test ينشئ غرفتين جديدتين، يثبت peer identity وReady/Start وLockstep exchange وleave، ويتحقق من seed متطابق بين طرفي الغرفة ومختلف عن seed الغرفة المنتهية والغرفة الجديدة الأخرى. أضيف unit fake-timer test لمهلة انتظار الاتصال 30s ومهلة المصافحة الابتدائية 20s.
+- **حدود الإثبات:** اختبار fake-timer يثبت semantics للمؤقتات وليس النقل الحقيقي. Browser test يستخدم Chromium/Trystero/Worker relay المحلي لكنه لم يعمل على Runner ناجح. Rematch timeout لم تختبر منفصلة. Phase 100 غير مكتملة.
+- **CI #753:** run `46127031060` على `400a51d7f9f48dff25c51c4b4ca4c6365e2463f3`; job `140923794534` انتهى failure مع `steps=[]`. التغييرات الأحدث الخاصة بالـseed لم يشغلها CI. CI #749–#752 أيضاً بلا خطوات؛ Runner provisioning blocker متكرر، وليس فشل كود مثبتاً أو نجاحاً.
+- **المراجع المركزية:** `NEXT_STEPS.md`, `AUDIT/PROJECT_INVENTORY.md`, `docs/AUDIT_PHASE100_AR.md`. راجع Phase 100 report لتفاصيل commits وحدود الإثبات.
+- **الترتيب التالي:** إثبات CI/artifacts على HEAD → OCGCore Message Matrix → Core/Projection/Replay → بيانات/بطاقات/ترجمة/صور → التكاملات الخارجية test-only → CPU/rulings → Android/offline/performance → release gate.
+- **Phase Ledger 0–100:** فهرس أدلة وليس إعادة تنفيذ كاملة؛ فجوات 0–18 و20 و24 و29 و38 لا تزال غير مثبتة.
+- **قيود ثابتة:** لا merge إلى main، لا دمج R6، لا Production، لا أسرار حقيقية، لا تخفيف اختبارات، ولا تغيير قواعد Yu-Gi-Oh! أو ترتيب OCGCore.
+
+---
+
+# الحالة المركزية المثبتة — 28 نوفمبر 2026
+
 - **HEAD عند آخر مراجعة للحالة:** `a16c39e53ad904641cb384a8258bbb64a47e0917` على `audit/engine-quality-roadmap-20261123`. هذا التحديث توثيقي فقط.
 - **PR #2:** Open / Draft / Not merged. base `main`; لا تعديل أو دمج لـ`main`.
 - **CI #752:** run `46126984195` على HEAD أعلاه انتهى failure؛ job `140923642802` بلا خطوات (`steps=[]`). لا سجل تنفيذ متاح. بالتالي لم يبدأ checkout/tests وفق الأدلة الظاهرة؛ لا نعتبره نجاحاً أو فشل كود.
