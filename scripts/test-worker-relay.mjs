@@ -286,7 +286,7 @@ async function run() {
     });
     const contextA = await browser.newContext();
     const contextB = await browser.newContext();
-    await Promise.all([instrumentRtc()]);
+    await Promise.all([instrumentRtc(contextA), instrumentRtc(contextB)]);
     contexts.push(contextA, contextB);
     const pageA = await contextA.newPage();
     const pageB = await contextB.newPage();
@@ -347,7 +347,7 @@ async function run() {
 
     const privateContextA = await browser.newContext();
     const privateContextB = await browser.newContext();
-    await Promise.all([instrumentRtc(privateContextA)]);
+    await Promise.all([instrumentRtc(privateContextA), instrumentRtc(privateContextB)]);
     contexts.push(privateContextA, privateContextB);
     const privatePageA = await privateContextA.newPage();
     const privatePageB = await privateContextB.newPage();
@@ -486,7 +486,7 @@ async function run() {
 
     const interruptContextA = await browser.newContext();
     const interruptContextB = await browser.newContext();
-    await Promise.all([instrumentRtc()]);
+    await Promise.all([instrumentRtc(interruptContextA), instrumentRtc(interruptContextB)]);
     contexts.push(interruptContextA, interruptContextB);
     const interruptPageA = await interruptContextA.newPage();
     const interruptPageB = await interruptContextB.newPage();
@@ -557,7 +557,7 @@ async function run() {
 
     const errorContextA = await browser.newContext();
     const errorContextB = await browser.newContext();
-    await Promise.all([instrumentRtc()]);
+    await Promise.all([instrumentRtc(errorContextA), instrumentRtc(errorContextB)]);
     contexts.push(errorContextA, errorContextB);
     const errorPageA = await errorContextA.newPage();
     const errorPageB = await errorContextB.newPage();
