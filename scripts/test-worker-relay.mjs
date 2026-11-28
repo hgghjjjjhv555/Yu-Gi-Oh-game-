@@ -111,6 +111,8 @@ async function run() {
 
   const sockets = [];
   let viteServer;
+  let turnGuardServer;
+  let turnGuardOutput = '';
   let viteOutput = '';
   let browser;
   const contexts = [];
@@ -121,7 +123,7 @@ async function run() {
     runtime: 'Wrangler local workerd + real Durable Object + Node WebSocket + Trystero + Chromium WebRTC + PrivateRoom/Lockstep clients',
     checks: [],
     boundaries: [
-      'Uses an isolated wrangler.relay-test.jsonc configuration with a local Durable Object and local rate-limit binding.',
+      'Uses isolated local Wrangler configurations with a local Durable Object and local relay rate-limit binding; a separate TURN guard worker uses fake non-valid placeholder credentials and deliberately omits TURN_RATE_LIMITER to prove fail-closed behavior before any provider call.',
       'No production D1, production Durable Object namespace, production TURN credentials, public relay, or external signaling service is used.',
       'This proves the Worker relay WebSocket route, ephemeral NIP-01 fan-out, local /turn no-credential fallback and method guard, Trystero signaling, local browser WebRTC data channels, real PrivateRoom/Lockstep exchanges, and a complete real OCGCore WASM duel on both peers.',
       'Both Trystero peers use only the local relay and an empty ICE-server list; this does not prove public-Internet NAT traversal, TURN service, or production Cloudflare deployment. The OCGCore duel uses the pinned real WASM engine and duel.json.gz; it is not a mocked engine.',
@@ -148,6 +150,32 @@ async function run() {
     check('Local Worker /turn rejects non-GET methods and advertises Allow: GET',
       turnMethod.status === 405 && turnMethod.headers.get('allow') === 'GET'
         && turnMethod.headers.get('cache-control') === 'no-store');
+
+    turnGuardServer = spawn(process.execPath, [
+      wrangler, 'dev', '--config', 'wrangler.turn-guard-test.jsonc', '--local',
+      '--ip', '127.0.0.1', '--port', '8789', '--log-level', 'info',
+      '--persist-to', resolve(root, '.wrangler/turn-guard-integration-state'),
+    ], {
+      cwd: root,
+      env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    turnGuardServer.stdout.on('data', chunk => { turnGuardOutput = (turnGuardOutput + chunk.toString()).slice(-8000); });
+    turnGuardServer.stderr.on('data', chunk => { turnGuardOutput = (turnGuardOutput + chunk.toString()).slice(-8000); });
+    let turnGuardResponse;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      if (turnGuardServer.exitCode !== null) throw new Error('TURN guard Worker exited early:\n' + turnGuardOutput);
+      try {
+        const response = await fetch('http://127.0.0.1:8789/turn', { cache: 'no-store' });
+        if (response.status === 503) { turnGuardResponse = response; break; }
+      } catch { /* Wrangler is starting. */ }
+      await delay(500);
+    }
+    if (!turnGuardResponse) throw new Error('TURN guard Worker did not reach its fail-closed response:\n' + turnGuardOutput);
+    const turnGuardBody = await turnGuardResponse.json();
+    check('Worker fails closed before provider access when TURN credentials exist but the rate-limit binding is absent',
+      turnGuardBody?.error === 'TURN rate limiting is unavailable'
+        && turnGuardResponse.headers.get('cache-control') === 'no-store');
 
     const publisher = createSocket();
     const subscriber = createSocket();
@@ -408,6 +436,14 @@ async function run() {
         delay(5000),
       ]);
       if (viteServer.exitCode === null) viteServer.kill('SIGKILL');
+    }
+    if (turnGuardServer && turnGuardServer.exitCode === null) {
+      turnGuardServer.kill('SIGTERM');
+      await Promise.race([
+        new Promise(resolveExit => turnGuardServer.once('exit', resolveExit)),
+        delay(5000),
+      ]);
+      if (turnGuardServer.exitCode === null) turnGuardServer.kill('SIGKILL');
     }
     if (server.exitCode === null) {
       server.kill('SIGTERM');
