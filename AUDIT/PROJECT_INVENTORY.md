@@ -1897,14 +1897,14 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - PR #2 يبقى Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
 
 
-## Phase 96 — تكامل Worker Relay محلي وTrystero/WebRTC فعلي (2026-11-28)
+## Phase 96 — Worker Relay + Trystero/WebRTC + PrivateRoom/Lockstep محلياً (2026-11-28)
 
-- Commit الاختبار النهائي: `5270e558c6e6c4c0eb37382cc2cf70129970f69a`; [CI #700](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46090222727) نجاح كامل.
-- أضيف `wrangler.relay-test.jsonc` ببيئة معزولة: Durable Object محلي `GameRelay`، rate-limit محلي، SESSION_SECRET اختباري، بلا D1 أو binding إنتاج.
-- أضيف `scripts/test-worker-relay.mjs` و`npm run test:worker-relay`; CI يثبت Wrangler `4.169.0` وPlaywright `1.65.1` بإصدارات مثبتة.
-- اختبار Worker الحقيقي عبر workerd/DO و3 WebSocket clients: اشتراكات NIP-01 مستقلة، حدث Nostr ephemeral موقّع وصالح، OK، fan-out للمطابق فقط، عدم الإرسال لمشترك غير مطابق، ورفض event غير ephemeral.
-- اختبار متصفح Chromium بعميلَي Trystero حقيقيين على Vite fixture: اكتشاف كل peer للآخر، إرسال بيانات A→B وB→A عبر WebRTC data channel، رصد peer leave، وعدم وجود أخطاء داخلية أو page errors. إشارات Trystero محصورة في `ws://127.0.0.1:8788/relay`؛ اتصال Vite HMR المحلي منفصل.
-- [التقرير](docs/AUDIT_PHASE96_AR.md)؛ artifact `worker-relay-integration.json` يرفع مع تقارير CI.
-- الحدود: `turnConfig: []`؛ اختبار host-candidate محلي على نفس runner، لا STUN/TURN أو NAT traversal عبر الإنترنت، ولا public relays أو Cloudflare production/Preview. الاختبار يستعمل Trystero مباشرة وليس PrivateRoom/Lockstep داخل مباراة كاملة، ولا يثبت المصادقة أو تشفير/توقيع رسائل التطبيق end-to-end.
-- التالي: Phase 97 — تدقيق TURN endpoint وICE policy، وإعداد اختبار معزول لتكامل PrivateRoom/Lockstep عبر peer حقيقي، ثم تحديد متطلبات اختبار NAT/TURN خارجي. لا استخدام credentials أو public relay أو Preview/Production دون صلاحية صريحة.
+- آخر commit اجتاز CI: `22c4b5aa69ce0de075d39133c455db2bf69209d6`; [CI #704](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46091167788) نجاح كامل.
+- `wrangler.relay-test.jsonc` يشغّل Worker/workerd وDurable Object `GameRelay` وrate-limit محلياً فقط، دون D1 أو credentials أو namespaces إنتاج.
+- `scripts/test-worker-relay.mjs` / `npm run test:worker-relay` يثبت NIP-01 عبر WebSocket حقيقي: اشتراكات مستقلة، حدث ephemeral موقّع، OK/fan-out للمطابق فقط، وعدم إرسال لغير المطابق، ورفض event غير ephemeral.
+- Chromium/Trystero الحقيقي: peer discovery، data channel A→B وB→A، peerLeave، بلا أخطاء. signaling محصور في relay المحلي.
+- Chromium/PrivateRoom + Lockstep الحقيقيان: hello ثم ready/start/ack، تبادل SELECT_YESNO في الاتجاهين عبر Lockstep، واكتشاف disconnect الحقيقي وإنهاء الجلسة fail-closed مرة واحدة.
+- تقرير CI الآلي `reports/worker-relay-integration.json` يرفع كـartifact. التقرير العربي: `docs/AUDIT_PHASE96_AR.md`.
+- حدود الإثبات: `turnConfig: []` وhost ICE candidates محلية؛ لا STUN/TURN أو NAT traversal خارجي أو public relay أو Cloudflare Preview/Production. Lockstep يستخدم prompt SELECT_YESNO اصطناعي الشكل؛ لم يتم تشغيل OCGCore WASM duel داخل جلسة WebRTC هذه، ولا يثبت auth أو توقيع/تشفير رسائل التطبيق end-to-end.
+- التالي: Phase 97 — مباراة OCGCore WASM حقيقية فوق PrivateRoom/Lockstep/WebRTC، مع مطابقة الرسائل وLP/WIN بين الطرفين، ثم تدقيق TURN/ICE. أي اختبار NAT/TURN خارجي أو Preview/Production يتطلب بيئة وصلاحية منفصلة.
 - PR #2 يبقى Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
