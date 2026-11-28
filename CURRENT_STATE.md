@@ -1,3 +1,17 @@
+# الحالة المركزية المثبتة — 28 نوفمبر 2026 / HEAD 6ce4341f8fdf9b11e1603e4ffb7afb0fa7c4fcef
+
+- **HEAD الفعلي لفرع التدقيق:** `6ce4341f8fdf9b11e1603e4ffb7afb0fa7c4fcef` على `audit/engine-quality-roadmap-20261123` (رأس PR #2 وفق بيانات تشغيل GitHub Actions #741).
+- **PR #2:** Open / Draft / Not merged؛ base `main` عند `dea523b07dc69c222358606f8c5887d98094d956` وفق بيانات PR الحالية. لا تعديل أو دمج في `main`.
+- **CI #741:** run `46125607569` على HEAD أعلاه؛ الوظيفة `140919407404` انتهت failure بلا أي خطوات (`steps=[]`) وسجلها غير متاح (`BlobNotFound`). لا يمكن تصنيفها فشلاً برمجياً أو نجاحاً؛ Runner لم يقدم سجلاً يثبت بدء checkout/tests. راجع [CI #741](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46125607569).
+- **CI #738/#739:** على commits `7f9adfb` و`5f700e3`، انتهت الوظائف قبل الخطوات؛ محاولة إعادة تشغيل #739 أيضاً بلا خطوات. تكرار المشكلة موثق.
+- **Phase 100:** أضيف instrumentation لحالات ICE/RTCPeerConnection وcandidate pair، واختبار غرفتين جديدتين مستقلتين مع أسماء ورموز مختلفة، ready/start handshake وتبادل Lockstep، وإغلاق صريح للغرف. commits: `2340f061`, `7f9adfb9`, `5f700e39`; تحديث تقرير المرحلة: `6ce4341f`. كل ذلك test/fixture/docs؛ لم يتغير منطق الإنتاج.
+- **Phase 100 غير مكتملة:** الاختبارات الجديدة لم تحصل على Runner ناجح؛ لم تُثبت بعد حدود handshake 20s وconnection-wait 30s، ولا ICE artifact ناجح. لا إثبات NAT/STUN/TURN عام أو أجهزة على شبكتين.
+- **تعارض السجل عولج في هذه الجولة:** النسخ السابقة من CURRENT_STATE/NEXT_STEPS/PROJECT_INVENTORY كانت تشير إلى HEAD أقدم؛ هذا التحديث يجعلها تشير إلى الرأس أعلاه مع إبقاء السجل التاريخي أدناه.
+- **CI ناجح سابقاً:** #584/#585 ونتائج #721 تخص commits أقدم ومحددة النطاق؛ لا تعتبر بوابة CI ناجحة لـHEAD الحالي.
+- **القرار:** لا merge، لا production، لا أسرار، لا تغيير قواعد اللعبة. أكمل Phase 100، ثم Message Matrix، Core/Projection/Replay، بيانات البطاقات والترجمة والصور، التكاملات الخارجية في بيئات اختبار مصرح بها، وبعدها CPU/rulings، ثم Android/offline/performance.
+
+---
+
 # تحديث الحالة — 28 نوفمبر 2026 / CI #726 وPhase 100
 
 - **HEAD الحالي:** `4119a23bc1f7611f336716971e6b28ce70bce09a` على `audit/engine-quality-roadmap-20261123`.
