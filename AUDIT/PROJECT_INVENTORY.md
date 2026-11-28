@@ -1,3 +1,13 @@
+## تحديث مثبت — 2026-11-28 / Phase 99–100
+
+- HEAD فرع التدقيق: `4c50b2ab2caf2bbca52f2f5511e3486b61bedd64`.
+- PR #2: Open/Draft/Not merged؛ لا دمج أو تعديل لـ`main`.
+- Phase 99: [CI #721](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46118363354) نجح بالكامل على `5b801f2ab4773e09a7f065edccd2d15b74ec0cbb)، مثبتاً انقطاع peer حقيقياً أثناء OCGCore WASM/Lockstep محلياً.
+- CI #726: أربع محاولات انتهت قبل تخصيص Runner؛ GitHub API أظهر `runner_id=0`, `runner_name=""`, `steps=[]`, ومدة 1–2 ثانية لكل محاولة. سجلات الوظيفة غير موجودة (`404 BlobNotFound`). التشخيص: Runner allocation failure قبل تنفيذ أي خطوة، وليس فشل كود مثبتاً.
+- Phase 100: أضيف test-only instrumentation لقياس ICE وconnection/gathering states وselected candidate pair داخل Chromium، مع assertions على ICE connected/completed للطرفين وRTCPeerConnection closed للطرف المغادر. لم يُشغّل CI على HEAD الحالي؛ لا تصنيف نجاح أو اكتمال بعد.
+- تقرير المرحلة: `docs/AUDIT_PHASE100_AR.md`. الخطوة المطلوبة: تشغيل GitHub Actions يدوياً على HEAD الحالي ومراجعة artifacts.
+- حدود غير مثبتة: NAT/STUN/TURN عام، أجهزة على شبكتين، same-session reconnect، مهلات 20/30 ثانية، Cloudflare Production.
+  
 # YGO Duel Origins — الفهرس المركزي الشامل للمشروع
 
 ## تحديث مثبت — 2026-11-27 / CI #544
