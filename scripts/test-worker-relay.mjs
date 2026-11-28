@@ -115,10 +115,10 @@ async function run() {
   let browser;
   const contexts = [];
   const report = {
-    title: 'Local Cloudflare Worker + Durable Object Nostr relay integration',
+    title: 'Local Worker Relay + Trystero WebRTC + PrivateRoom/Lockstep integration',
     status: 'running',
     endpoint: relayUrl,
-    runtime: 'Wrangler local workerd + real Durable Object + Node WebSocket + Trystero + Chromium WebRTC clients',
+    runtime: 'Wrangler local workerd + real Durable Object + Node WebSocket + Trystero + Chromium WebRTC + PrivateRoom/Lockstep clients',
     checks: [],
     boundaries: [
       'Uses an isolated wrangler.relay-test.jsonc configuration with a local Durable Object and local rate-limit binding.',
