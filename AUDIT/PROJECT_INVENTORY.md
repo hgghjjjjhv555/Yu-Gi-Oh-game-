@@ -1934,3 +1934,14 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - التقرير: `docs/AUDIT_PHASE98_AR.md`.
 - التالي: Phase 99 — TURN خارجي عبر test credentials وموافقة صريحة، ثم إثبات relay candidate وNAT traversal؛ لا Production.
 - PR #2 ما زال Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
+
+
+## Phase 99 — انقطاع peer أثناء OCGCore duel عبر WebRTC (2026-11-28)
+
+- Commit الكود `5b801f2ab4773e09a7f065edccd2d15b74ec0cbb`; [CI #721](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46118363354) نجاح كامل.
+- أضيف زوج Chromium contexts جديد يشغّل OCGCore WASM حقيقياً في الطرفين عبر PrivateRoom/Lockstep/Trystero/WebRTC، ثم يقطع الضيف transport مباشرةً أثناء التبادل دون application-level leave.
+- قبل الانقطاع كان العداد 29/30؛ بعده 35/36. المضيف اكتشف peerLeave، أجهض exchange الجاري، وأبلغ endCount=1 ورسالة disconnect؛ لا تعليق بانتظار القرار المفقود.
+- حدود الإثبات: يثبت remote-host detection؛ الضيف يغادر عبر `room.room.leave()` مباشرةً متجاوزاً دورة PrivateRoom المحلية، لذلك لا ندعي callback محلياً للطرف الذي أغلق النقل بنفسه. لا same-session reconnect أو NAT/TURN خارجي أو Production.
+- التقرير: `docs/AUDIT_PHASE99_AR.md`.
+- التالي: Phase 100 — ICE failure state/timeouts وroom recreation/fail-closed؛ TURN/NAT خارجي يتطلب test credentials وموافقة منفصلة.
+- PR #2 يبقى Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
