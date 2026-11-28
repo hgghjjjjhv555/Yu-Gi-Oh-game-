@@ -1278,7 +1278,6 @@ test('watch-host isolates simultaneous syncing viewers with independent catch-up
   const identity = testWatchIdentity();
   const setupGates = new Map<string, () => void>();
   const setupEntered = new Map<string, () => void>();
-  const setupWaiters = new Map<string, Promise<void>>();
   const decisionSends = new Map<string, number>();
   let firstRefused = false;
   let activeTargets: string[] = [];\n  const room = testWatchRoom(async (raw, targets) => {\n    activeTargets = targets;
@@ -1294,7 +1293,7 @@ test('watch-host isolates simultaneous syncing viewers with independent catch-up
       await new Promise<void>(resolve => setupGates.set(key, resolve));
     }
     if (message.type === 'decision') {
-      for (const peer of activeTargets) decisionSends.set(peer, (decisionSends.get(peer) ?? 0) + 1);
+      for (const peer of targets) decisionSends.set(peer, (decisionSends.get(peer) ?? 0) + 1);
     }
     if (message.type === 'refused' && message.reason === 'sync-overflow') firstRefused = true;
   });
