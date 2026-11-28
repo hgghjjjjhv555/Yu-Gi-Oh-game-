@@ -303,16 +303,29 @@ async function run() {
     check('PrivateRoom + Lockstep carries guest-local decision to host remote peer',
       hostNo.yes === false && guestNo.yes === false, JSON.stringify({ hostNo, guestNo }));
 
-    await privatePageB.evaluate(() => window.__privateRoomDisconnectTransport());
-    await privatePageA.waitForFunction(() => window.__privateRoomState.endCount === 1, null, { timeout: 15000 });
-    check('PrivateRoom fails closed and notifies its host when the real peer transport disappears',
-      await privatePageA.evaluate(() => window.__privateRoomState.endCount === 1));
-    const privateErrors = await Promise.all([
+    const exchangeErrors = await Promise.all([
       privatePageA.evaluate(() => window.__privateRoomState.error),
       privatePageB.evaluate(() => window.__privateRoomState.error),
     ]);
-    check('PrivateRoom handshake and Lockstep exchange complete without application errors',
-      privateErrors.every(error => !error), JSON.stringify(privateErrors));
+    check('PrivateRoom handshake and Lockstep exchanges complete without application errors',
+      exchangeErrors.every(error => !error), JSON.stringify(exchangeErrors));
+
+    await privatePageB.evaluate(() => window.__privateRoomDisconnectTransport());
+    await privatePageA.waitForFunction(() => window.__privateRoomState.endCount === 1, null, { timeout: 15000 });
+    const disconnectState = await privatePageA.evaluate(() => ({
+      endCount: window.__privateRoomState.endCount,
+      error: window.__privateRoomState.error,
+    }));
+    check('PrivateRoom fails closed and notifies its host when the real peer transport disappears',
+      disconnectState.endCount === 1 && !!disconnectState.error, JSON.stringify(disconnectState));
+
+    const finalRelaySockets = websocketUrls.filter(url => url === 'ws://127.0.0.1:8788/relay');
+    const onlyLocalSockets = websocketUrls.every(url =>
+      url === 'ws://127.0.0.1:8788/relay' || url.startsWith('ws://127.0.0.1:4179/'));
+    check('All direct Trystero and PrivateRoom signaling stays on the isolated local relay',
+      finalRelaySockets.length >= 4 && onlyLocalSockets, websocketUrls.join(', '));
+    check('All Trystero and PrivateRoom browser pages finish without uncaught page errors',
+      pageErrors.length === 0, pageErrors.join(' | '));
 
     report.status = 'passed';
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
