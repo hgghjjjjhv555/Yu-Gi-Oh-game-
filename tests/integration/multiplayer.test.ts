@@ -802,7 +802,7 @@ test('private-room connection and handshake timers enforce their documented life
     makeAction: () => ({ send: async () => {}, onMessage: () => {} }),
     onPeerJoin: () => {}, onPeerLeave: () => {}, onError: () => {},
     leave: async () => { waitingLeaves++; },
-  })) as unknown as typeof import('trystero').joinRoom;
+  })) as unknown as typeof joinRoom;
   const waiting = new PrivateRoom('ABCDEFGH2350', { ...hello, host: true }, waitingFactory);
   let waitingChanges = 0;
   let waitingEnds = 0;
@@ -832,7 +832,7 @@ test('private-room connection and handshake timers enforce their documented life
     onPeerJoin: (handler: typeof endpoints[number]['joined']) => { endpoints[side].joined = handler; },
     onPeerLeave: () => {}, onError: () => {},
     leave: async () => { leaves[side]++; },
-  })) as unknown as typeof import('trystero').joinRoom;
+  })) as unknown as typeof joinRoom;
   const host = new PrivateRoom('ABCDEFGH2351', { ...hello, host: true }, pairedFactory(0));
   const guest = new PrivateRoom('ABCDEFGH2351', { ...hello, name: 'Timer Guest', host: false }, pairedFactory(1));
   let hostEnds = 0;
