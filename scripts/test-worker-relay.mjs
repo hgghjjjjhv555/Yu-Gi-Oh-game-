@@ -125,7 +125,7 @@ async function run() {
     boundaries: [
       'Uses isolated local Wrangler configurations with a local Durable Object and local relay rate-limit binding; a separate TURN guard worker uses fake non-valid placeholder credentials and deliberately omits TURN_RATE_LIMITER to prove fail-closed behavior before any provider call.',
       'No production D1, production Durable Object namespace, production TURN credentials, public relay, or external signaling service is used.',
-      'This proves the Worker relay WebSocket route, ephemeral NIP-01 fan-out, local /turn fallback and fail-closed guard, Trystero signaling, local browser WebRTC data channels, a complete real OCGCore WASM duel, and a real mid-duel disconnect abort across both peers.',
+      'This proves the Worker relay WebSocket route, ephemeral NIP-01 fan-out, local /turn fallback and fail-closed guard, Trystero signaling, local browser WebRTC data channels, a complete real OCGCore WASM duel, a real mid-duel peer departure abort, and fatal Trystero peer-error handling.',
       'Both Trystero peers use only the local relay and an empty ICE-server list; this does not prove public-Internet NAT traversal, TURN service, or production Cloudflare deployment. The OCGCore duel uses the pinned real WASM engine and duel.json.gz; it is not a mocked engine.',
     ],
   };
@@ -474,6 +474,62 @@ async function run() {
     check('The host reports exactly one fail-closed end for a mid-duel peer departure',
       interruptedHost.endCount === 1 && /disconnect/i.test(interruptedHost.error),
       JSON.stringify(interruptedHost));
+
+    const errorContextA = await browser.newContext();
+    const errorContextB = await browser.newContext();
+    contexts.push(errorContextA, errorContextB);
+    const errorPageA = await errorContextA.newPage();
+    const errorPageB = await errorContextB.newPage();
+    errorPageA.setDefaultTimeout(30000);
+    errorPageB.setDefaultTimeout(30000);
+    errorPageA.on('websocket', socket => websocketUrls.push(socket.url()));
+    errorPageB.on('websocket', socket => websocketUrls.push(socket.url()));
+    errorPageA.on('pageerror', error => pageErrors.push('Peer error A: ' + error.message));
+    errorPageB.on('pageerror', error => pageErrors.push('Peer error B: ' + error.message));
+    const errorRoomCode = 'ABCDEFGH2347';
+    await Promise.all([
+      errorPageA.goto(privateAppUrl + '?host=1&code=' + errorRoomCode, { waitUntil: 'domcontentloaded' }),
+      errorPageB.goto(privateAppUrl + '?host=0&code=' + errorRoomCode, { waitUntil: 'domcontentloaded' }),
+    ]);
+    await Promise.all([
+      errorPageA.waitForFunction(() => !!window.__privateRoomState, null, { timeout: 15000 }),
+      errorPageB.waitForFunction(() => !!window.__privateRoomState, null, { timeout: 15000 }),
+    ]);
+    await Promise.all([
+      errorPageA.waitForFunction(() => window.__privateRoomState.opponent, null, { timeout: 30000 }),
+      errorPageB.waitForFunction(() => window.__privateRoomState.opponent, null, { timeout: 30000 }),
+    ]);
+    await Promise.all([
+      errorPageA.evaluate(() => window.__privateRoomSetReady()),
+      errorPageB.evaluate(() => window.__privateRoomSetReady()),
+    ]);
+    await Promise.all([
+      errorPageA.waitForFunction(() => window.__privateRoomState.started, null, { timeout: 30000 }),
+      errorPageB.waitForFunction(() => window.__privateRoomState.started, null, { timeout: 30000 }),
+    ]);
+    await Promise.all([
+      errorPageA.evaluate(() => window.__privateRoomStartOcgDuel()),
+      errorPageB.evaluate(() => window.__privateRoomStartOcgDuel()),
+    ]);
+    await Promise.all([
+      errorPageA.waitForFunction(() => window.__privateRoomState.decisionCount >= 20, null, { timeout: 60000 }),
+      errorPageB.waitForFunction(() => window.__privateRoomState.decisionCount >= 20, null, { timeout: 60000 }),
+    ]);
+    const peerErrorProgress = await errorPageA.evaluate(() => window.__privateRoomState.decisionCount);
+    await errorPageA.evaluate(() => window.__privateRoomTriggerPeerError());
+    await errorPageA.waitForFunction(() => window.__privateRoomState.endCount === 1
+      && !!window.__privateRoomState.ocgDuelError, null, { timeout: 15000 });
+    const peerErrorState = await errorPageA.evaluate(() => ({
+      endCount: window.__privateRoomState.endCount,
+      error: window.__privateRoomState.error,
+      duelError: window.__privateRoomState.ocgDuelError,
+      decisions: window.__privateRoomState.decisionCount,
+    }));
+    check('A fatal Trystero peer-error during an active OCGCore duel aborts Lockstep and ends the room once',
+      peerErrorProgress >= 20 && peerErrorState.endCount === 1
+        && /blocking direct connections/i.test(peerErrorState.error)
+        && /blocking direct connections/i.test(peerErrorState.duelError),
+      JSON.stringify({ beforeErrorDecisions: peerErrorProgress, after: peerErrorState }));
 
     const finalRelaySockets = websocketUrls.filter(url => url === 'ws://127.0.0.1:8788/relay');
     const onlyLocalSockets = websocketUrls.every(url =>
