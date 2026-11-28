@@ -1,3 +1,31 @@
+# خطة العمل المركزية — محدثة 2026-11-28
+
+**HEAD عند بدء مزامنة السجلات:** `04fbce275af1cda883d298efa31b2d17cf5aa3cf` على `audit/engine-quality-roadmap-20261123`.  
+**PR #2:** Open / Draft / Not merged. **main:** لا تغيير.
+
+## الترتيب الملزم من الآن
+
+1. **Phase 100:** تثبيت instrumentation وICE telemetry؛ تشغيل اختبار fresh-room isolation المضاف؛ إضافة/تنفيذ اختبار handshake timeout (20s) واختبار connection waiting timeout (30s) بما يطابق السلوك الحالي؛ لا تغيير production timeout semantics قبل إثبات المتطلبات. بعد ذلك مراجعة artifact.
+2. **CI على HEAD المطابق:** لا نعد أي CI ناجحاً إلا إذا بدأ Runner فعلياً، ظهرت جميع الخطوات، نجحت البوابات، وفُحصت artifacts. Runner failure مع `runner_id=0` أو `steps=[]` ليس فشل كود ولا نجاحاً.
+3. **OCGCore Message Matrix:** مراجعة الـ94 نوعاً والـ17 `review_required` من source pinned + producers + traces حقيقية؛ تصنيف unused/status/informational/mode-specific/missing UI adapter. لا خفض للمراجعة دون دليل.
+4. **Core / Projection / Replay:** differential traces، message order، UID/card identity، hidden information، chain/priority، sync boundaries، replay batching وlockstep/spectator. لا تغيّر قواعد OCG أو ترتيب أحداث المحرك.
+5. **Card/data/localization/art:** CDB/Lua provenance، passcode mapping، Arabic coverage، runtime art pipeline؛ كل فجوة بمصدر موثوق وترخيص واضح، لا تخمين أو نسخ صور غير مصرح.
+6. **External integrations:** Cloudflare Preview/D1 test-only، Discord OAuth test app، Nostr signed publish/receive، TURN/WebRTC بين شبكتين؛ بيئة اختبار معزولة ومصرح بها فقط، دون Production أو أسرار حقيقية.
+7. **CPU ثم rules/rulings:** تقييم الاستراتيجية بمباريات قابلة للتكرار ومجموعات Deck/seed متعددة، ثم تغطية البطاقات والتفاعلات والقواعد والـrulings. لا نخلط benchmark الحالي المحدود بإثبات قوة عامة.
+8. **Android / Offline / Performance:** جهاز فعلي، APK/WebView، cold-start offline، استعادة دورة حياة المشاهد والاتصالات، الذاكرة وsoak/performance.
+9. **Release gate:** تدقيق كل الفروع والـPR diff والتعارضات والاختبارات والـartifacts؛ تقرير فجوات نهائي؛ لا merge إلى `main` إلا بموافقة صريحة.
+
+## حالة Phase 100 / CI عند التحديث
+
+- اختبار غرفتين fresh-room isolation أضيف في `scripts/test-worker-relay.mjs`، مع أسماء/رموز فريدة، التحقق من النظير الصحيح، Ready/Start وLockstep exchange، ثم leave.
+- CI #739 run `46125526641` على `5f700e392cb720e3e5295e56bc57d1916c9273e7` ومحاولة rerun job `140919337451`: لا خطوات ولا سجل.
+- CI #741 run `46125607569` على `6ce4341f8fdf9b11e1603e4ffb7afb0fa7c4fcef`: job `140919407404` بلا خطوات؛ logs endpoint BlobNotFound. لم يبدأ إثبات الاختبارات على HEAD.
+- مهلة handshake 20s ومهلة انتظار الاتصال 30s لا تزالان بحاجة إلى اختبار. Phase 100 غير مكتملة.
+- CI #584/#585/#721 تاريخي وعلى commits أقدم؛ لا يثبت HEAD الحالي.
+- لا تدمج R6 ولا تنقل إصلاحاته دون مقارنة patch محدد واختبار regression.
+
+---
+
 # NEXT_STEPS — أولوية 28 نوفمبر 2026
 
 1. **تشغيل CI على HEAD الحالي يدوياً من GitHub Actions:** `4119a23bc1f7611f336716971e6b28ce70bce09a` (قد يصبح HEAD أحدث عند تحديث هذا الملف). يجب أن يبدأ Runner فعلياً وتظهر خطوات workflow الـ16؛ لا تستخدم #721 كبديل عن تشغيل HEAD الحالي.
