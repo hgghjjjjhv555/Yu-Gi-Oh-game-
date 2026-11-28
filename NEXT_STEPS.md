@@ -1,3 +1,36 @@
+# خطة العمل المركزية — تحديث 28 نوفمبر 2026
+
+**آخر HEAD للكود الذي أضيفت إليه اختبارات Phase 100:** `df8c2b8ebb10d0ff9cfc3edfb3f61e95ebf520be`.  
+**آخر تحديث توثيقي:** `2ec8952a56d4febd2781debe6fbd3553a421fce6`.  
+**PR #2:** Open / Draft / Not merged؛ `main` دون تعديل.
+
+## الترتيب الملزم
+
+1. **Phase 100:** مراجعة ICE instrumentation وartifact، اختبار Chromium/Worker الحقيقي، fresh-room isolation، timeout handshake 20s، connection warning 30s. أضيف اختبار مؤقتات unit-level واختبار غرفتين browser-level؛ لا PASS حتى CI ناجح.
+2. **إثبات CI:** لا قبول إلا مع Runner فعلي، كل الخطوات، نجاح البوابات، ومراجعة artifacts. #748 على `df8c2b8` ومحاولة rerun فشلتا بلا خطوات (`steps=[]`, BlobNotFound). لا يُصنف كفشل كود أو نجاح. لا نكرر rerun بلا نهاية؛ نحتفظ به كعائق بنية تحتية.
+3. **Message Matrix:** 94 message types / 17 review_required؛ راجع producers pinned source وtraces الفعلية، صنف كل حالة، ولا تخفض المراجعة دون دليل.
+4. **Core / Projection / Replay:** differential traces، ترتيب الرسائل، UID/card identity، hidden information، chain/priority، sync boundaries، replay batching، lockstep/spectator.
+5. **Card/data/localization/art:** CDB/Lua provenance، passcode mapping، Arabic coverage، runtime art pipeline والترخيص.
+6. **External integrations:** Preview-only Cloudflare/D1، Discord OAuth test app، Nostr signed publish/receive، WebRTC/TURN بين شبكتين، ببيئة اختبار منفصلة ومصرح بها فقط.
+7. **CPU والقواعد/rulings:** قياس استراتيجي قابل للتكرار أولاً، ثم مراجعة تغطية البطاقات والتفاعلات والقواعد.
+8. **Android/offline/performance:** جهاز فعلي، APK/WebView، cold-start، دورة حياة المشاهد والاتصالات، الذاكرة وsoak tests.
+9. **Release gate:** تدقيق PR diff والفروع والتعارضات والاختبارات والـartifacts؛ لا merge إلى `main` إلا بموافقة صريحة.
+
+## تفاصيل Phase 100
+
+- `scripts/test-worker-relay.mjs`: ICE/connection/gathering telemetry وfresh-room scenario بغرفتين مستقلتين مع peers مميزين وLockstep exchange.
+- `tests/browser/private-room-peer.html`: اسم/رمز الغرفة قابلان للتحديد، وexport لترك الغرفة.
+- `tests/integration/multiplayer.test.ts`: اختبار fake-timer لدلالة 30s connection warning (لا يغلق الغرفة) و20s initial handshake timeout (fail/leave/end once). هذا unit test وليس إثبات WebRTC.
+- مهلة Rematch 20s موجودة في المصدر؛ تغطيتها المنفصلة غير مثبتة.
+- #748 run `46126873648` على `df8c2b8` ومحاولة rerun job `140923421890` انتهتا بلا خطوات وسجل غير متاح. راجع `docs/AUDIT_PHASE100_AR.md`.
+- Phase 100 غير مكتملة إلى أن يبدأ Runner وتنجح الاختبارات وتُراجع artifacts.
+
+## حدود ثابتة
+
+لا دمج R6، لا Production، لا أسرار حقيقية، لا تغيير قواعد المبارزة أو ترتيب OCGCore، لا `any` أو تعطيل type-check أو تخفيف assertions، ولا حذف اختبارات.
+
+---
+
 # خطة العمل المركزية — محدثة 2026-11-28
 
 **HEAD عند بدء مزامنة السجلات:** `04fbce275af1cda883d298efa31b2d17cf5aa3cf` على `audit/engine-quality-roadmap-20261123`.  
