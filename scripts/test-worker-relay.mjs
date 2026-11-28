@@ -484,6 +484,76 @@ async function run() {
       JSON.stringify(guestAfterLeaveRtc));
     report.ice.afterPeerLeave = { host: hostAfterLeaveRtc, guest: guestAfterLeaveRtc };
 
+    // Recreate two independent rooms after the first room has been torn down.
+    // Distinct participant names make accidental cross-room peer discovery observable.
+    const freshRooms = [
+      { code: 'ABCDEFGH2348', host: 'Fresh One Host', guest: 'Fresh One Guest', description: 303 },
+      { code: 'ABCDEFGH2349', host: 'Fresh Two Host', guest: 'Fresh Two Guest', description: 404 },
+    ];
+    const freshPeers = [];
+    for (const room of freshRooms) {
+      const hostContext = await browser.newContext();
+      const guestContext = await browser.newContext();
+      await Promise.all([instrumentRtc(hostContext), instrumentRtc(guestContext)]);
+      contexts.push(hostContext, guestContext);
+      const hostPage = await hostContext.newPage();
+      const guestPage = await guestContext.newPage();
+      hostPage.setDefaultTimeout(30000);
+      guestPage.setDefaultTimeout(30000);
+      hostPage.on('websocket', socket => websocketUrls.push(socket.url()));
+      guestPage.on('websocket', socket => websocketUrls.push(socket.url()));
+      hostPage.on('pageerror', error => pageErrors.push(room.code + ' host: ' + error.message));
+      guestPage.on('pageerror', error => pageErrors.push(room.code + ' guest: ' + error.message));
+      await Promise.all([
+        hostPage.goto(privateAppUrl + '?host=1&code=' + room.code + '&name=' + encodeURIComponent(room.host), { waitUntil: 'domcontentloaded' }),
+        guestPage.goto(privateAppUrl + '?host=0&code=' + room.code + '&name=' + encodeURIComponent(room.guest), { waitUntil: 'domcontentloaded' }),
+      ]);
+      await Promise.all([
+        hostPage.waitForFunction(() => !!window.__privateRoomState, null, { timeout: 15000 }),
+        guestPage.waitForFunction(() => !!window.__privateRoomState, null, { timeout: 15000 }),
+      ]);
+      freshPeers.push({ ...room, hostPage, guestPage });
+    }
+    await Promise.all(freshPeers.flatMap(({ hostPage, guestPage }) => [
+      hostPage.waitForFunction(() => window.__privateRoomState.opponent, null, { timeout: 30000 }),
+      guestPage.waitForFunction(() => window.__privateRoomState.opponent, null, { timeout: 30000 }),
+    ]));
+    const freshIdentities = await Promise.all(freshPeers.map(async ({ code, host, guest, hostPage, guestPage }) => ({
+      code,
+      hostOpponent: await hostPage.evaluate(() => window.__privateRoomState.opponent && window.__privateRoomState.opponent.name),
+      guestOpponent: await guestPage.evaluate(() => window.__privateRoomState.opponent && window.__privateRoomState.opponent.name),
+      hostCode: await hostPage.evaluate(() => window.__privateRoomCode),
+      guestCode: await guestPage.evaluate(() => window.__privateRoomCode),
+      expectedHost: host,
+      expectedGuest: guest,
+    })));
+    check('Fresh PrivateRoom instances use distinct room codes and cannot cross-connect their peers',
+      freshIdentities.every(item => item.hostCode === item.code && item.guestCode === item.code
+        && item.hostOpponent === item.expectedGuest && item.guestOpponent === item.expectedHost)
+        && new Set(freshIdentities.map(item => item.code)).size === freshPeers.length,
+      JSON.stringify(freshIdentities));
+    await Promise.all(freshPeers.flatMap(({ hostPage, guestPage }) => [
+      hostPage.evaluate(() => window.__privateRoomSetReady()),
+      guestPage.evaluate(() => window.__privateRoomSetReady()),
+    ]));
+    await Promise.all(freshPeers.flatMap(({ hostPage, guestPage }) => [
+      hostPage.waitForFunction(() => window.__privateRoomState.started, null, { timeout: 30000 }),
+      guestPage.waitForFunction(() => window.__privateRoomState.started, null, { timeout: 30000 }),
+    ]));
+    const freshExchanges = await Promise.all(freshPeers.map(async ({ description, hostPage, guestPage }) => {
+      const [hostResult, guestResult] = await Promise.all([
+        hostPage.evaluate(description => window.__privateRoomExchange({ local: true, yes: true, description }), description),
+        guestPage.evaluate(description => window.__privateRoomExchange({ local: false, yes: false, description }), description),
+      ]);
+      return { description, hostResult, guestResult };
+    }));
+    check('Fresh rooms establish independent Lockstep sessions and exchange decisions without stale-room state',
+      freshExchanges.every(item => item.hostResult.yes === true && item.guestResult.yes === true),
+      JSON.stringify(freshExchanges));
+    await Promise.all(freshPeers.flatMap(({ hostPage, guestPage }) => [
+      hostPage.evaluate(() => window.__privateRoomLeave()),
+      guestPage.evaluate(() => window.__privateRoomLeave()),
+    ]));
     const interruptContextA = await browser.newContext();
     const interruptContextB = await browser.newContext();
     await Promise.all([instrumentRtc(interruptContextA), instrumentRtc(interruptContextB)]);
