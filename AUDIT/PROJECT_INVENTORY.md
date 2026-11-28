@@ -1895,3 +1895,16 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - التقرير: `docs/AUDIT_PHASE95_AR.md`.
 - التالي: Phase 96 — تدقيق وتنفيذ اختبار تكامل transport حقيقي في بيئة CI معزولة، إن أمكن عبر signaling/relay محلي مؤقت وWebRTC حقيقي؛ لا نشر أو إرسال أحداث إلى relays عامة أو لمس خدمات إنتاج دون تصريح منفصل.
 - PR #2 يبقى Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
+
+
+## Phase 96 — تكامل Worker Relay محلي وTrystero/WebRTC فعلي (2026-11-28)
+
+- Commit الاختبار النهائي: `5270e558c6e6c4c0eb37382cc2cf70129970f69a`; [CI #700](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46090222727) نجاح كامل.
+- أضيف `wrangler.relay-test.jsonc` ببيئة معزولة: Durable Object محلي `GameRelay`، rate-limit محلي، SESSION_SECRET اختباري، بلا D1 أو binding إنتاج.
+- أضيف `scripts/test-worker-relay.mjs` و`npm run test:worker-relay`; CI يثبت Wrangler `4.169.0` وPlaywright `1.65.1` بإصدارات مثبتة.
+- اختبار Worker الحقيقي عبر workerd/DO و3 WebSocket clients: اشتراكات NIP-01 مستقلة، حدث Nostr ephemeral موقّع وصالح، OK، fan-out للمطابق فقط، عدم الإرسال لمشترك غير مطابق، ورفض event غير ephemeral.
+- اختبار متصفح Chromium بعميلَي Trystero حقيقيين على Vite fixture: اكتشاف كل peer للآخر، إرسال بيانات A→B وB→A عبر WebRTC data channel، رصد peer leave، وعدم وجود أخطاء داخلية أو page errors. إشارات Trystero محصورة في `ws://127.0.0.1:8788/relay`؛ اتصال Vite HMR المحلي منفصل.
+- [التقرير](docs/AUDIT_PHASE96_AR.md)؛ artifact `worker-relay-integration.json` يرفع مع تقارير CI.
+- الحدود: `turnConfig: []`؛ اختبار host-candidate محلي على نفس runner، لا STUN/TURN أو NAT traversal عبر الإنترنت، ولا public relays أو Cloudflare production/Preview. الاختبار يستعمل Trystero مباشرة وليس PrivateRoom/Lockstep داخل مباراة كاملة، ولا يثبت المصادقة أو تشفير/توقيع رسائل التطبيق end-to-end.
+- التالي: Phase 97 — تدقيق TURN endpoint وICE policy، وإعداد اختبار معزول لتكامل PrivateRoom/Lockstep عبر peer حقيقي، ثم تحديد متطلبات اختبار NAT/TURN خارجي. لا استخدام credentials أو public relay أو Preview/Production دون صلاحية صريحة.
+- PR #2 يبقى Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
