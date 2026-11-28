@@ -1,3 +1,15 @@
+# تحديث الحالة — 28 نوفمبر 2026 / CI #726 وPhase 100
+
+- **HEAD الحالي:** `1ac76f31b0b5be3eb523e9445b607f9e5a782d0b` على `audit/engine-quality-roadmap-20261123`.
+- **PR #2:** Draft/Open/Not merged؛ قاعدة PR هي `main`. لم يحدث دمج أو تعديل لـ`main`.
+- **CI #726:** أربع محاولات للوظيفة نفسها انتهت قبل تنفيذ أي خطوة. GitHub API أظهر لكل محاولة `runner_id=0`, واسم Runner فارغاً، و`steps=[]`، وزمن تنفيذ 1–2 ثانية. تنزيل السجل يعيد `404 BlobNotFound`. هذا يثبت فشل تخصيص Runner قبل بدء job، وليس فشل كود أو اختبار. لا يوجد إصلاح برمجي لهذا السبب.
+- **Phase 100:** أضيف قياس حقيقي لحالات ICE وRTCPeerConnection داخل Chromium إلى `scripts/test-worker-relay.mjs`: connected/completed للطرفين، وclosed للطرف المغادر، مع جمع selected candidate pair عند توفره. التغيير test-only ولم يغير كود الإنتاج.
+- **CI على HEAD الحالي:** لا يوجد تشغيل؛ استعلام Actions حسب HEAD أعاد `total_count=0`. لم تتوفر في جلسة GitHub أداة إنشاء workflow_dispatch على HEAD الجديد، لذلك لا أدعي اجتياز الاختبارات أو اكتمال Phase 100.
+- **المراجع:** `docs/AUDIT_PHASE100_AR.md` للتفاصيل وحدود الإثبات. لا يثبت الاختبار المحلي NAT/STUN/TURN عاماً أو Cloudflare Production أو same-session reconnect أو انتهاء مهلات 20/30 ثانية.
+- **الخطوة التالية:** تشغيل `Engine and Data Quality Gates` يدوياً من GitHub Actions على HEAD الحالي، ثم مراجعة أول خطوة فاشلة/كل النتائج وartifact `worker-relay-integration`. لا تكتمل Phase 100 قبل نجاح القياسات والبوابات.
+
+---
+
 # آخر تحقق مثبت — 27 نوفمبر 2026 بعد CI #585
 
 - **آخر HEAD كود تم اختباره:** `3970eeff470b54dfbdf8b9912396061f39afa480`، ويتضمن اختبار حماية بطاقات `NO_DUEL_DATA` الثماني.
