@@ -1908,3 +1908,16 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - حدود الإثبات: `turnConfig: []` وhost ICE candidates محلية؛ لا STUN/TURN أو NAT traversal خارجي أو public relay أو Cloudflare Preview/Production. Lockstep يستخدم prompt SELECT_YESNO اصطناعي الشكل؛ لم يتم تشغيل OCGCore WASM duel داخل جلسة WebRTC هذه، ولا يثبت auth أو توقيع/تشفير رسائل التطبيق end-to-end.
 - التالي: Phase 97 — مباراة OCGCore WASM حقيقية فوق PrivateRoom/Lockstep/WebRTC، مع مطابقة الرسائل وLP/WIN بين الطرفين، ثم تدقيق TURN/ICE. أي اختبار NAT/TURN خارجي أو Preview/Production يتطلب بيئة وصلاحية منفصلة.
 - PR #2 يبقى Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
+
+
+## Phase 97 — مباراة OCGCore WASM عبر PrivateRoom/Lockstep/WebRTC (2026-11-28)
+
+- Commit الكود `fe14625b59f60853f60b674be6a7cdae526664a6`; [CI #712](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46116752687) نجاح كامل على `fe14625b59f60853f60b674be6a7cdae526664a6`.
+- `tests/browser/private-room-peer.html` يشغّل عميلَي PrivateRoom منفصلين في Chromium. بعد hello وready/start/ack، يحمل كل طرف `loadRuntime()` ومحرك OCGCore WASM و`duel.json.gz` الحقيقيين، وينشئ OcgDuel مستقلاً.
+- المباراة الفعلية عبر Trystero/WebRTC وLockstep: 85 دوراً، 563/563 قراراً متطابقاً، 1,029/1,029 حدث عرض متطابقاً، وWIN واحد متطابق والفائز Local Guest. LP=8000 لكل لاعب، والحقول والمقابر وDeck/hand counts متطابقة حسب هوية اللاعب.
+- خصوصية اليد مثبتة: كل طرف يرى يده فقط، ويد الخصم مخفية. لا تقارن هوية البطاقات المخفية؛ تقارن الأعداد والحالة العامة. disconnect فعلي بعد المباراة ينهي المضيف مرة واحدة fail-closed.
+- CI #710 كشف افتراض مقارنة خاطئاً بين اليد المرئية والمخفية؛ تم تصحيحه إلى hand count + تحقق خصوصية منفصل، ثم نجح CI #712 بالكامل دون تعديل قواعد اللعبة أو تخفيف الاختبارات.
+- التقرير العربي: `docs/AUDIT_PHASE97_AR.md`.
+- الحدود: `turnConfig: []`، دون STUN/TURN أو NAT traversal أو public relay أو Cloudflare Preview/Production. لا same-session reconnect ولا إثبات AI strength أو جميع قواعد البطاقات.
+- التالي: Phase 98 — تدقيق ICE/TURN config وfallback والـtimeouts واختبارات محلية؛ لا credentials أو خدمات إنتاج دون تصريح منفصل.
+- PR #2 ما زال Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
