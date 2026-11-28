@@ -1,5 +1,20 @@
 # الحالة المركزية المثبتة — 28 نوفمبر 2026
 
+- **HEAD قبل هذا التحديث الأخير:** `0f49238be5033a44e045401539bd955b2b85cf69` على `audit/engine-quality-roadmap-20261123`. هذا commit توثيقي جديد للحالة.
+- **CI #758 على HEAD أعلاه:** run `46127128374`; job `140924100698` انتهى failure مع `steps=[]`، ولا يوجد log قابل للتنزيل. لم يبدأ checkout أو تنفيذ tests وفق بيانات الوظيفة. [CI #758](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46127128374).
+- **PR #2:** Open / Draft / Not merged. لا تعديل أو دمج في `main`.
+- **Phase 100:** أضيف ICE/RTCPeerConnection instrumentation؛ fresh-room test ينشئ غرفتين مستقلتين ويتحقق من peer identity وReady/Start وLockstep exchange وleave، ومن تطابق seed داخل كل غرفة واختلافه عن seed الغرفة السابقة والغرفة الأخرى. أضيف unit fake-timer coverage لتحذير الاتصال 30s ومصافحة البداية 20s.
+- **حدود الإثبات:** لم ينفذ Runner الاختبارات الجديدة؛ لا ICE/worker artifact ناجح تمت مراجعته؛ Rematch timeout 20s غير مختبرة منفصلة؛ لا public NAT/STUN/TURN proof. Phase 100 غير مكتملة.
+- **Runner blocker:** #735–#758 تكررت فيها وظائف تنتهي بلا خطوات وسجلات؛ هذا لا يثبت فشل الكود أو نجاحه. لا نستمر في rerun غير محدود ولا نخفف الاختبارات.
+- **المراجع:** `NEXT_STEPS.md`, `AUDIT/PROJECT_INVENTORY.md`, `docs/AUDIT_PHASE100_AR.md` و`docs/PHASE_LEDGER_0_100_2026-11-28.md`.
+- **الترتيب:** إغلاق Phase100 وCI/artifacts → OCGCore Message Matrix → Core/Projection/Replay → card/data/localization/art → external test integrations → CPU/rulings → Android/offline/performance → release gate.
+- **Phase ledger:** فهرس تقارير لا إعادة تنفيذ شاملة؛ فجوات 0–18 و20 و24 و29 و38 غير مثبتة.
+- **القيود:** لا دمج R6 أو PR، لا تعديل main، لا Production، لا أسرار حقيقية، لا تخفيف assertions، ولا تغيير قواعد Yu-Gi-Oh! أو ترتيب OCGCore.
+
+---
+
+# الحالة المركزية المثبتة — 28 نوفمبر 2026
+
 - **HEAD قبل مزامنة الحالة النهائية:** `223d041edeea55e1e069b11d0e9aa786611f07bc`. هذا التحديث توثيقي ولا يغير كود اللعبة.
 - **فرع العمل:** `audit/engine-quality-roadmap-20261123`. **PR #2:** Open / Draft / Not merged. لا تعديل أو دمج في `main`.
 - **Phase 100:** أضيف ICE/RTCPeerConnection telemetry؛ browser fresh-room test ينشئ غرفتين جديدتين، يثبت peer identity وReady/Start وLockstep exchange وleave، ويتحقق من seed متطابق بين طرفي الغرفة ومختلف عن seed الغرفة المنتهية والغرفة الجديدة الأخرى. أضيف unit fake-timer test لمهلة انتظار الاتصال 30s ومهلة المصافحة الابتدائية 20s.
