@@ -11,7 +11,7 @@
 
   const params = new URLSearchParams(location.search);
   const host = params.get('host') === '1';
-  const state = { host, roomCode: params.get('code') || '', opponent: false, started: false, endCount: 0, endReason: '', error: '', errors: [] };
+  const state = { host, roomCode: params.get('code') || '', opponent: false, opponentName: null, started: false, endCount: 0, endReason: '', error: '', errors: [] };
   const code = params.get('code') || newCode();
   const hello = {
     type: 'hello',
@@ -44,6 +44,7 @@
 
   room.onChange = () => {
     state.opponent = !!room.opponent;
+    state.opponentName = room.opponent?.name ?? null;
     state.error = room.error ?? '';
   };
   room.onStart = match => {
