@@ -123,7 +123,7 @@ async function run() {
     boundaries: [
       'Uses an isolated wrangler.relay-test.jsonc configuration with a local Durable Object and local rate-limit binding.',
       'No production D1, production Durable Object namespace, production TURN credentials, public relay, or external signaling service is used.',
-      'This proves the Worker relay WebSocket route, ephemeral NIP-01 fan-out, Trystero signaling, local browser WebRTC data channels, real PrivateRoom/Lockstep exchanges, and a complete real OCGCore WASM duel on both peers.',
+      'This proves the Worker relay WebSocket route, ephemeral NIP-01 fan-out, local /turn no-credential fallback and method guard, Trystero signaling, local browser WebRTC data channels, real PrivateRoom/Lockstep exchanges, and a complete real OCGCore WASM duel on both peers.',
       'Both Trystero peers use only the local relay and an empty ICE-server list; this does not prove public-Internet NAT traversal, TURN service, or production Cloudflare deployment. The OCGCore duel uses the pinned real WASM engine and duel.json.gz; it is not a mocked engine.',
     ],
   };
@@ -135,6 +135,20 @@ async function run() {
 
   try {
     await waitForRelay(server, () => output);
+
+    const turnFallback = await fetch(origin + '/turn', { cache: 'no-store' });
+    const turnFallbackBody = await turnFallback.json();
+    check('Local Worker /turn without configured credentials returns an empty no-store ICE list',
+      turnFallback.status === 200
+        && Array.isArray(turnFallbackBody)
+        && turnFallbackBody.length === 0
+        && turnFallback.headers.get('cache-control') === 'no-store');
+
+    const turnMethod = await fetch(origin + '/turn', { method: 'POST' });
+    check('Local Worker /turn rejects non-GET methods and advertises Allow: GET',
+      turnMethod.status === 405 && turnMethod.headers.get('allow') === 'GET'
+        && turnMethod.headers.get('cache-control') === 'no-store');
+
     const publisher = createSocket();
     const subscriber = createSocket();
     const unrelated = createSocket();
