@@ -1882,3 +1882,16 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - التقرير: `docs/AUDIT_PHASE94_AR.md`. Phase 93 موثقة في `docs/AUDIT_PHASE93_AR.md`.
 - التالي: Phase 95 — فحص/اختبار استقرار جلسة النقل عند disconnect/reconnect وتأخر/تكرار/فقد الرسائل والإلغاء أثناء المزامنة، مع الفصل بين سلوك التطبيق والنقل الحقيقي.
 - PR #2 يبقى Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
+
+
+## Phase 95 — إيقاف catch-up عند مغادرة المشاهد (2026-11-28)
+
+- Commit إصلاح التطبيق: `25a2e4ced09504750407de41cdf67fb3cbfff2fa`; commit اختبار المغادرة: `f3d91a16ce9d686ad13c3679c1c0ec6e7eed79c4`.
+- [CI #692](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46088369461) نجح بالكامل على الرأس النهائي `f3d91a16ce9d686ad13c3679c1c0ec6e7eed79c4`.
+- الإصلاح: بعد انتظار إرسال setup، وقبل كل جزء chatlog/history، يتحقق المضيف أن الجلسة لم تُغلق وأن المشاهد ما زال عضواً. إذا غادر المشاهد أثناء send معلّق، لا تستمر بقية snapshot إليه. فشل catch-up لا يرسل refusal إلى مشاهد غادر بالفعل أو بعد إغلاق المضيف.
+- الاختبار يعلّق setup send، يطلق peerLeave، ثم يستأنف send ويتحقق أن الرسالة الوحيدة التي أُرسلت هي setup، ولا chatlog أو history أو live backlog، وأن المشاهد ومحاسبته أزيلا فوراً.
+- مراجعة التغطية القائمة: Lockstep لديه اختبارات pause/resume للـwatchdog مع استمرار monotonic duel clock، timeout وabort؛ PrivateRoom لديه اختبار disconnect يجهض exchange، يغلق الغرفة مرة واحدة، ويرفض أن يرث peer بديل حالة المبارزة. ترتيب/تكرار/فجوات حزم Spectator مغطاة في Phase 85/86.
+- الحدود: اختبارات التطبيق تستخدم typed in-memory harness؛ لا تثبت WebRTC/Trystero أو ICE/TURN أو relay حقيقياً، ولا تضيف same-session reconnect. سياسة الجلسة الحالية fail-closed وإعادة إنشاء/الانضمام إلى غرفة جديدة.
+- التقرير: `docs/AUDIT_PHASE95_AR.md`.
+- التالي: Phase 96 — تدقيق وتنفيذ اختبار تكامل transport حقيقي في بيئة CI معزولة، إن أمكن عبر signaling/relay محلي مؤقت وWebRTC حقيقي؛ لا نشر أو إرسال أحداث إلى relays عامة أو لمس خدمات إنتاج دون تصريح منفصل.
+- PR #2 يبقى Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
