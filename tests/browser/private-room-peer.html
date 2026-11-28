@@ -54,7 +54,7 @@
     const response = await room.network.exchange(prompt, local, async () => ({ type: R.SELECT_YESNO, yes }));
     return { type: response.type, yes: response.yes };
   };
-  window.__privateRoomRunOcgDuel = async () => {
+  const prepareOcgDuel = async () => {
     if (!room.started || !room.network || !state.deck || !state.opponentDeck) {
       throw new Error('PrivateRoom has not completed its real match handshake.');
     }
@@ -64,7 +64,10 @@
     ]);
     const [core, bundle] = await loadRuntime();
     const decisions = [];
-    room.network.onDecision = packet => decisions.push(packet);
+    room.network.onDecision = packet => {
+      decisions.push(packet);
+      state.decisionCount = decisions.length;
+    };
     const events = [];
     const duel = new OcgDuel(
       [state.deck, state.opponentDeck],
@@ -86,35 +89,58 @@
       event => { events.push(event); },
       8000, 0, 0,
     );
-    await duel.run(core, bundle, undefined, state.first, room.network);
-    const winnerEvent = [...events].reverse().find(event => event.t === 'end');
-    const players = duel.players.map(player => ({
-      name: player.name,
-      lp: player.lp,
-      deck: player.deck.length,
-      handCount: player.hand.length,
-      monsters: player.m.map(card => card ? [card.def.name, card.pos, card.faceUp] : null),
-      spells: [...player.s.map(card => card ? [card.def.name, card.faceUp] : null), player.f ? [player.f.def.name, player.f.faceUp] : null],
-      graveyard: player.gy.map(card => card.def.name),
-      banished: player.banished.map(card => card.def.name),
-    })).sort((a, b) => a.name.localeCompare(b.name));
-    state.ocgDuel = {
-      done: true,
-      turn: duel.turn,
-      phase: duel.phase,
-      winner: winnerEvent && winnerEvent.winner >= 0 ? state.names[winnerEvent.winner] : 'Draw',
-      reason: winnerEvent?.reason ?? '',
-      players,
-      localHand: duel.players[0].hand.map(card => card.def.name),
-      opponentHandHidden: duel.players[1].hand.every(card => !card.def.id),
-      decisions,
-      eventTypes: events.map(event => event.t),
-      endEvents: events.filter(event => event.t === 'end').map(event => ({
-        winner: event.winner >= 0 ? state.names[event.winner] : 'Draw',
-        reason: event.reason,
-      })),
+    const capture = () => {
+      const winnerEvent = [...events].reverse().find(event => event.t === 'end');
+      const players = duel.players.map(player => ({
+        name: player.name,
+        lp: player.lp,
+        deck: player.deck.length,
+        handCount: player.hand.length,
+        monsters: player.m.map(card => card ? [card.def.name, card.pos, card.faceUp] : null),
+        spells: [...player.s.map(card => card ? [card.def.name, card.faceUp] : null), player.f ? [player.f.def.name, player.f.faceUp] : null],
+        graveyard: player.gy.map(card => card.def.name),
+        banished: player.banished.map(card => card.def.name),
+      })).sort((a, b) => a.name.localeCompare(b.name));
+      state.ocgDuel = {
+        done: true,
+        turn: duel.turn,
+        phase: duel.phase,
+        winner: winnerEvent && winnerEvent.winner >= 0 ? state.names[winnerEvent.winner] : 'Draw',
+        reason: winnerEvent?.reason ?? '',
+        players,
+        localHand: duel.players[0].hand.map(card => card.def.name),
+        opponentHandHidden: duel.players[1].hand.every(card => !card.def.id),
+        decisions,
+        eventTypes: events.map(event => event.t),
+        endEvents: events.filter(event => event.t === 'end').map(event => ({
+          winner: event.winner >= 0 ? state.names[event.winner] : 'Draw',
+          reason: event.reason,
+        })),
+      };
+      return state.ocgDuel;
     };
-    return state.ocgDuel;
+    return {
+      run: () => duel.run(core, bundle, undefined, state.first, room.network),
+      capture,
+    };
+  };
+
+  window.__privateRoomRunOcgDuel = async () => {
+    const prepared = await prepareOcgDuel();
+    await prepared.run();
+    return prepared.capture();
+  };
+
+  window.__privateRoomStartOcgDuel = async () => {
+    const prepared = await prepareOcgDuel();
+    state.decisionCount = 0;
+    state.ocgDuelError = '';
+    state.ocgDuelRunning = true;
+    state.ocgDuelPromise = prepared.run().then(() => prepared.capture()).catch(error => {
+      state.ocgDuelError = error instanceof Error ? error.message : String(error);
+      return null;
+    });
+    return { started: true };
   };
   // Leave the transport without sending PrivateRoom's application-level leave packet.
   window.__privateRoomDisconnectTransport = () => room.room.leave();
