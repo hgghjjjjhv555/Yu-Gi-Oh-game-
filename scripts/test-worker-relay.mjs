@@ -125,7 +125,7 @@ async function run() {
     boundaries: [
       'Uses isolated local Wrangler configurations with a local Durable Object and local relay rate-limit binding; a separate TURN guard worker uses fake non-valid placeholder credentials and deliberately omits TURN_RATE_LIMITER to prove fail-closed behavior before any provider call.',
       'No production D1, production Durable Object namespace, production TURN credentials, public relay, or external signaling service is used.',
-      'This proves the Worker relay WebSocket route, ephemeral NIP-01 fan-out, local /turn no-credential fallback and method guard, Trystero signaling, local browser WebRTC data channels, real PrivateRoom/Lockstep exchanges, and a complete real OCGCore WASM duel on both peers.',
+      'This proves the Worker relay WebSocket route, ephemeral NIP-01 fan-out, local /turn fallback and fail-closed guard, Trystero signaling, local browser WebRTC data channels, a complete real OCGCore WASM duel, and a real mid-duel disconnect abort across both peers.',
       'Both Trystero peers use only the local relay and an empty ICE-server list; this does not prove public-Internet NAT traversal, TURN service, or production Cloudflare deployment. The OCGCore duel uses the pinned real WASM engine and duel.json.gz; it is not a mocked engine.',
     ],
   };
@@ -404,6 +404,81 @@ async function run() {
     }));
     check('PrivateRoom fails closed and notifies its host when the real peer transport disappears',
       disconnectState.endCount === 1 && !!disconnectState.error, JSON.stringify(disconnectState));
+
+    const interruptContextA = await browser.newContext();
+    const interruptContextB = await browser.newContext();
+    contexts.push(interruptContextA, interruptContextB);
+    const interruptPageA = await interruptContextA.newPage();
+    const interruptPageB = await interruptContextB.newPage();
+    interruptPageA.setDefaultTimeout(30000);
+    interruptPageB.setDefaultTimeout(30000);
+    interruptPageA.on('websocket', socket => websocketUrls.push(socket.url()));
+    interruptPageB.on('websocket', socket => websocketUrls.push(socket.url()));
+    interruptPageA.on('pageerror', error => pageErrors.push('Interrupt A: ' + error.message));
+    interruptPageB.on('pageerror', error => pageErrors.push('Interrupt B: ' + error.message));
+    const interruptRoomCode = 'ABCDEFGH2346';
+    await Promise.all([
+      interruptPageA.goto(privateAppUrl + '?host=1&code=' + interruptRoomCode, { waitUntil: 'domcontentloaded' }),
+      interruptPageB.goto(privateAppUrl + '?host=0&code=' + interruptRoomCode, { waitUntil: 'domcontentloaded' }),
+    ]);
+    await Promise.all([
+      interruptPageA.waitForFunction(() => !!window.__privateRoomState, null, { timeout: 15000 }),
+      interruptPageB.waitForFunction(() => !!window.__privateRoomState, null, { timeout: 15000 }),
+    ]);
+    await Promise.all([
+      interruptPageA.waitForFunction(() => window.__privateRoomState.opponent, null, { timeout: 30000 }),
+      interruptPageB.waitForFunction(() => window.__privateRoomState.opponent, null, { timeout: 30000 }),
+    ]);
+    await Promise.all([
+      interruptPageA.evaluate(() => window.__privateRoomSetReady()),
+      interruptPageB.evaluate(() => window.__privateRoomSetReady()),
+    ]);
+    await Promise.all([
+      interruptPageA.waitForFunction(() => window.__privateRoomState.started, null, { timeout: 30000 }),
+      interruptPageB.waitForFunction(() => window.__privateRoomState.started, null, { timeout: 30000 }),
+    ]);
+    await Promise.all([
+      interruptPageA.evaluate(() => window.__privateRoomStartOcgDuel()),
+      interruptPageB.evaluate(() => window.__privateRoomStartOcgDuel()),
+    ]);
+    await Promise.all([
+      interruptPageA.waitForFunction(() => window.__privateRoomState.decisionCount >= 20, null, { timeout: 60000 }),
+      interruptPageB.waitForFunction(() => window.__privateRoomState.decisionCount >= 20, null, { timeout: 60000 }),
+    ]);
+    const progressBeforeDisconnect = await Promise.all([
+      interruptPageA.evaluate(() => window.__privateRoomState.decisionCount),
+      interruptPageB.evaluate(() => window.__privateRoomState.decisionCount),
+    ]);
+    check('Two independent OCGCore WASM instances are actively exchanging real Lockstep decisions before interruption',
+      progressBeforeDisconnect.every(count => count >= 20), JSON.stringify(progressBeforeDisconnect));
+
+    await interruptPageB.evaluate(() => window.__privateRoomDisconnectTransport());
+    await Promise.all([
+      interruptPageA.waitForFunction(() => window.__privateRoomState.endCount === 1 && !!window.__privateRoomState.ocgDuelError,
+        null, { timeout: 15000 }),
+      interruptPageB.waitForFunction(() => window.__privateRoomState.endCount === 1 && !!window.__privateRoomState.ocgDuelError,
+        null, { timeout: 15000 }),
+    ]);
+    const interruptedStates = await Promise.all([
+      interruptPageA.evaluate(() => ({
+        endCount: window.__privateRoomState.endCount,
+        error: window.__privateRoomState.error,
+        duelError: window.__privateRoomState.ocgDuelError,
+        decisions: window.__privateRoomState.decisionCount,
+      })),
+      interruptPageB.evaluate(() => ({
+        endCount: window.__privateRoomState.endCount,
+        error: window.__privateRoomState.error,
+        duelError: window.__privateRoomState.ocgDuelError,
+        decisions: window.__privateRoomState.decisionCount,
+      })),
+    ]);
+    check('A real WebRTC departure aborts an in-progress OCGCore exchange instead of hanging',
+      interruptedStates.every(state => state.decisions >= 20 && /disconnect/i.test(state.duelError)),
+      JSON.stringify(interruptedStates));
+    check('Both PrivateRoom peers fail closed exactly once after a mid-duel disconnect',
+      interruptedStates.every(state => state.endCount === 1 && /disconnect/i.test(state.error)),
+      JSON.stringify(interruptedStates));
 
     const finalRelaySockets = websocketUrls.filter(url => url === 'ws://127.0.0.1:8788/relay');
     const onlyLocalSockets = websocketUrls.every(url =>
