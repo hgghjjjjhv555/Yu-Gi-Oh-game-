@@ -1280,7 +1280,7 @@ test('watch-host isolates simultaneous syncing viewers with independent catch-up
   const setupEntered = new Map<string, () => void>();
   const decisionSends = new Map<string, number>();
   let firstRefused = false;
-  let activeTargets: string[] = [];\n  const room = testWatchRoom(async (raw, targets) => {\n    activeTargets = targets;
+  const room = testWatchRoom(async (raw, targets) => {
     const envelope = decode(raw) as Record<string, unknown>;
     const event = envelope.event as ReturnType<typeof identity.sign>;
     const message = (decode(event.content) as { message: Record<string, unknown> }).message;
