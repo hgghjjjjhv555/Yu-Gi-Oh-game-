@@ -1,5 +1,16 @@
 # تحديث الجرد المركزي — 28 نوفمبر 2026
 
+- **Phase 100 test head:** `d692a157965787286b261208bba2269f4f66bcc1`.
+- **Browser coverage added:** ICE/connection telemetry، fresh-room recreation لغرفتين، تحقق من peer identity وReady/Start وLockstep exchange وleave، وseed equality بين طرفي الغرفة الواحدة مع uniqueness عن الغرفة القديمة والغرفة الأخرى.
+- **Unit coverage added:** 30s connection warning semantics و20s initial handshake timeout باستخدام fake timers؛ ليست إثبات نقل WebRTC.
+- **CI #753:** run `46127031060` على `400a51d7f9f48dff25c51c4b4ca4c6365e2463f3`؛ job `140923794534` بلا خطوات. تغييرات seed isolation الأحدث لم يشغلها CI. Phase 100 تبقى REQUIRES_REVALIDATION.
+- **PR #2:** Open/Draft/Not merged؛ main دون تغيير. الخطة: Phase100/CI → Message Matrix → Core/Projection/Replay → data/assets → external test integrations → CPU/rulings → Android/offline/performance → release gate.
+- السجلات التاريخية أدناه مرتبطة بالـcommits/runs الأصلية، ولا تعني نجاح HEAD الحالي.
+
+---
+
+# تحديث الجرد المركزي — 28 نوفمبر 2026
+
 - **HEAD عند المزامنة:** `f863138af2d27b4bd580abc918b6831a2d635822`.
 - **Phase 100:** ICE instrumentation وfresh-room browser scenario وunit fake-timer tests لمهلة 30s وinitial handshake 20s أضيفت؛ جميعها **REQUIRES_REVALIDATION** حتى CI ناجح على commit مطابق وفحص artifact.
 - **CI #748:** run `46126873648` على `df8c2b8ebb10d0ff9cfc3edfb3f61e95ebf520be`; job `140923308264` ومحاولة rerun `140923421890` بلا خطوات، والسجل BlobNotFound. ليس فشل كود مثبتاً ولا نجاحاً.
