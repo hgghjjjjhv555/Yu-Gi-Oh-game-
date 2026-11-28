@@ -1,5 +1,20 @@
 # الحالة المركزية المثبتة — 28 نوفمبر 2026
 
+- **HEAD قبل هذا التحديث المركزي الأخير:** `7360c41a85d6f3048cd23eeb653c3d05a340f49e`. هذا التحديث يوحد سجل الحالة بعد تغييرات Phase 100 الاختبارية؛ لا يغير كود اللعبة.
+- **فرع العمل:** `audit/engine-quality-roadmap-20261123`. **PR #2:** Open / Draft / Not merged. **main:** لم يعدل أو يدمج.
+- **Phase 100:** أضيف ICE/RTCPeerConnection telemetry في Chromium؛ اختبار fresh-room browser ينشئ غرفتين مستقلتين بأسماء/رموز مختلفة، ويتحقق من النظير الصحيح وReady/Start وLockstep exchange وleave؛ اختبار مؤقتات unit-level يثبت تحذير انتظار 30s دون إغلاق تلقائي، ومهلة المصافحة الابتدائية 20s عند غياب ACK مع fail/leave/end once.
+- **حدود الاختبارات:** مؤقتات unit تستخدم fake timers وfactory مضبوط؛ ليست إثباتاً للنقل الحقيقي. اختبار الغرفتين وICE يستخدم Chromium/Trystero/Worker relay المحلي لكنه لم ينفذ على Runner ناجح بعد. مهلة Rematch 20s لم تختبر منفصلة.
+- **CI #748:** run `46126873648` على commit `df8c2b8ebb10d0ff9cfc3edfb3f61e95ebf520be`; job `140923308264` فشل بلا خطوات؛ rerun job `140923421890` أيضاً بلا خطوات. Logs endpoint BlobNotFound. هذا لا يثبت فشل TypeScript/tests أو نجاحها.
+- **CI #741–#748:** عدة runs على HEADs متعاقبة انتهت قبل ظهور أي خطوة؛ Runner allocation/provisioning ما زال عائقاً خارج الاختبارات. لا نكرر المحاولات بلا نهاية، ولا نعتبرها نجاحاً.
+- **الملفات المركزية المتزامنة:** `NEXT_STEPS.md`, `AUDIT/PROJECT_INVENTORY.md`, `docs/AUDIT_PHASE100_AR.md`. خطة العمل التالية مفصلة في `NEXT_STEPS.md`.
+- **الخطوة التالية:** بمجرد توفر Runner، تشغيل CI الكامل على HEAD الحالي وفحص ICE/worker artifacts؛ بعد إثبات ذلك ننتقل إلى OCGCore Message Matrix ثم Core/Projection/Replay. إذا استمر Runner blocker، لا نزعم الإغلاق ولا نغير ترتيب الأولويات من دون تسجيل السبب.
+- **مراحل 0–100:** `docs/PHASE_LEDGER_0_100_2026-11-28.md` فهرس تقارير لا إعادة تدقيق كاملة؛ فجوات المراحل 0–18 و20 و24 و29 و38 ما زالت GAP حتى استرجاع الأدلة.
+- **قيود:** لا دمج R6 أو PR، لا تعديل main، لا Production، لا أسرار حقيقية، لا تخفيف اختبارات، لا تغيير قواعد Yu-Gi-Oh! أو ترتيب OCGCore.
+
+---
+
+# الحالة المركزية المثبتة — 28 نوفمبر 2026
+
 - **HEAD قبل آخر مزامنة توثيقية:** `4e511360e2bf3cdc73478e33da2f374de91c2450` على `audit/engine-quality-roadmap-20261123`. هذا التحديث نفسه ينشئ commit توثيقياً جديداً؛ لا يغيّر كود اللعبة.
 - **PR #2:** Open / Draft / Not merged؛ base `main` عند `dea523b07dc69c222358606f8c5887d98094d956` وفق PR metadata التي فُحصت. لا دمج ولا تعديل لـ`main`.
 - **CI #741:** run `46125607569` على HEAD `6ce4341f8fdf9b11e1603e4ffb7afb0fa7c4fcef`; job `140919407404` أنهى failure بلا خطوات (`steps=[]`) وسجل غير موجود (BlobNotFound). لا يثبت فشل الكود أو نجاحه؛ لم نحصل على تنفيذ اختبارات قابل للمراجعة. [رابط التشغيل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46125607569).
