@@ -22,11 +22,24 @@
     revision: 'local-private-room-lockstep-e2e',
     ready: false,
   };
-  const localRoomFactory = (config, roomId) => joinRoom({
-    ...config,
-    relayConfig: { urls: ['ws://127.0.0.1:8788/relay'] },
-    turnConfig: [],
-  }, roomId);
+  let privateRoomErrorHandler;
+  const localRoomFactory = (config, roomId) => {
+    const joined = joinRoom({
+      ...config,
+      relayConfig: { urls: ['ws://127.0.0.1:8788/relay'] },
+      turnConfig: [],
+    }, roomId);
+    return new Proxy(joined, {
+      get(target, property) {
+        if (property === 'onError') return handler => {
+          privateRoomErrorHandler = handler;
+          return target.onError(handler);
+        };
+        const value = Reflect.get(target, property, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+  };
   const room = new PrivateRoom(code, hello, localRoomFactory, []);
 
   room.onChange = () => {
@@ -48,6 +61,7 @@
   window.__privateRoomState = state;
   window.__privateRoomCode = code;
   window.__privateRoomSetReady = () => room.setReady();
+  window.__privateRoomTriggerPeerError = () => privateRoomErrorHandler?.({ code: 'peer-error', message: 'Simulated peer transport error.' });
   window.__privateRoomExchange = async ({ local, yes, description }) => {
     if (!room.network) throw new Error('PrivateRoom did not create its Lockstep network.');
     const prompt = { type: M.SELECT_YESNO, player: 0, description: BigInt(description) };
