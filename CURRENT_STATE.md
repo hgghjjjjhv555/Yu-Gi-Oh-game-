@@ -675,3 +675,15 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - لم يُعثر على تقارير مرحلة أصلية أو دليل قابل للنسبة بثقة للمراحل 0–10 و14–18 و29 و38. لا تُملأ هذه الفجوات بالتخمين. المراحل 12–13 لها Repair Notes فقط، لا تقارير تحقق كاملة.
 - **Phase 100:** لا تغيير في الحالة؛ لم ينفذ Runner ناجح اختبارات Phase 100 أو أنتج artifacts قابلة للمراجعة. تبقى غير مكتملة.
 - **القرار التالي:** لا نكرر rerun بلا نهاية ولا نعدل workflow أو نخفي فشل provisioning دون دليل. نحتفظ بالترتيب: الحصول على CI runner ينفذ الخطوات على HEAD الحالي → إكمال Phase 100 والتحقق من artifacts → OCGCore Message Matrix → Core/Projection/Replay. لا دمج، لا نشر، ولا تخفيف assertions.
+
+
+---
+
+## تحديث متابعة — 28 نوفمبر 2026، 12:30 (Asia/Baghdad)
+
+- **HEAD موثق:** `b2cf70255119fd901345470444307624451f1200` على `audit/engine-quality-roadmap-20261123`.
+- **CI #762:** run `46129548175` على هذا HEAD؛ الوظيفة `140931493656` انتهت `failure` مع `steps=[]`، وطلب السجل أعاد `404 BlobNotFound`. لم يبدأ Checkout أو إعداد Node أو npm وفق البيانات المتاحة. التصنيف: **RUNNER/PROVISIONING BLOCKED — NOT A CODE FAILURE, NOT A PASS**. [CI #762](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46129548175).
+- **مراجعة workflow:** `.github/workflows/quality-gates.yml` يحتوي خطوة واحدة للـjob على `ubuntu-latest`، وصلاحية `contents: read`، وتسلسل بوابات الاختبار والبناء وChromium/Worker وMessage Matrix. لا يوجد في سجل الوظيفة ما يثبت بدء أي خطوة؛ لذلك لا يمكن نسبة العطل إلى YAML أو المشروع. أداة GitHub المتاحة هنا لا توفر إنشاء `workflow_dispatch` جديد.
+- **استكمال تدقيق مؤقتات Phase 100:** المصدر يحدد مهلة Rematch مستقلة قدرها 20,000ms عبر `dealRematch()`، لكن الاختبار الحالي في `tests/integration/multiplayer.test.ts` يغطي تحذير الاتصال 30,000ms ومصافحة البداية 20,000ms فقط؛ لا توجد حالة منفصلة لمهلة Rematch. هذا نقص تغطية اختبارية، لا خلل إنتاج مثبت. لا تُغلق Phase 100.
+- **القيود والحالة:** لا ICE artifact جديد، لا اختبارات منفذة، لا تغيير في كود اللعبة أو workflow، ولا تعديل لـ`main` أو دمج PR #2.
+- **الخطوة التالية:** إضافة اختبار Rematch timeout منفصل مع إقرار البداية الطبيعي ثم إسكات ACK الخاص ببدء Rematch، ثم CI فعلي على HEAD يتضمنه؛ بالتوازي يلزم حل تخصيص Runner من إعدادات GitHub/الحساب، وهو غير قابل للتغيير من أدوات الجلسة الحالية.
