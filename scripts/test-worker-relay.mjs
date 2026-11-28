@@ -123,8 +123,8 @@ async function run() {
     boundaries: [
       'Uses an isolated wrangler.relay-test.jsonc configuration with a local Durable Object and local rate-limit binding.',
       'No production D1, production Durable Object namespace, production TURN credentials, public relay, or external signaling service is used.',
-      'This proves the Worker relay WebSocket route, ephemeral NIP-01 fan-out, Trystero signaling, and a local browser WebRTC data channel.',
-      'Both Trystero peers use only the local relay and an empty ICE-server list; this does not prove public-Internet NAT traversal, TURN service, or production Cloudflare deployment.',
+      'This proves the Worker relay WebSocket route, ephemeral NIP-01 fan-out, Trystero signaling, local browser WebRTC data channels, real PrivateRoom/Lockstep exchanges, and a complete real OCGCore WASM duel on both peers.',
+      'Both Trystero peers use only the local relay and an empty ICE-server list; this does not prove public-Internet NAT traversal, TURN service, or production Cloudflare deployment. The OCGCore duel uses the pinned real WASM engine and duel.json.gz; it is not a mocked engine.',
     ],
   };
 
@@ -309,6 +309,36 @@ async function run() {
     ]);
     check('PrivateRoom handshake and Lockstep exchanges complete without application errors',
       exchangeErrors.every(error => !error), JSON.stringify(exchangeErrors));
+
+    privatePageA.setDefaultTimeout(180000);
+    privatePageB.setDefaultTimeout(180000);
+    const [hostDuel, guestDuel] = await Promise.all([
+      privatePageA.evaluate(() => window.__privateRoomRunOcgDuel()),
+      privatePageB.evaluate(() => window.__privateRoomRunOcgDuel()),
+    ]);
+    check('Both real OCGCore WASM duels complete through PrivateRoom + Lockstep + WebRTC',
+      hostDuel.done && guestDuel.done && hostDuel.turn > 0 && guestDuel.turn > 0,
+      JSON.stringify({ host: { turn: hostDuel.turn, phase: hostDuel.phase }, guest: { turn: guestDuel.turn, phase: guestDuel.phase } }));
+
+    check('Both peers apply the exact same ordered OCGCore decision packets',
+      hostDuel.decisions.length > 0 && JSON.stringify(hostDuel.decisions) === JSON.stringify(guestDuel.decisions),
+      JSON.stringify({ hostPackets: hostDuel.decisions.length, guestPackets: guestDuel.decisions.length }));
+
+    check('Real OCGCore terminal WIN event and winner agree on both peers',
+      hostDuel.endEvents.length === 1 && guestDuel.endEvents.length === 1
+        && hostDuel.winner === guestDuel.winner
+        && JSON.stringify(hostDuel.endEvents) === JSON.stringify(guestDuel.endEvents),
+      JSON.stringify({ host: hostDuel.endEvents, guest: guestDuel.endEvents }));
+
+    check('Real OCGCore LP, deck, hand, field, graveyard and banished state match by player identity',
+      hostDuel.turn === guestDuel.turn
+        && hostDuel.phase === guestDuel.phase
+        && JSON.stringify(hostDuel.players) === JSON.stringify(guestDuel.players),
+      JSON.stringify({ host: hostDuel.players, guest: guestDuel.players }));
+
+    check('Real OCGCore event projections remain in the same order on both peers',
+      JSON.stringify(hostDuel.eventTypes) === JSON.stringify(guestDuel.eventTypes),
+      JSON.stringify({ hostEvents: hostDuel.eventTypes.length, guestEvents: guestDuel.eventTypes.length }));
 
     await privatePageB.evaluate(() => window.__privateRoomDisconnectTransport());
     await privatePageA.waitForFunction(() => window.__privateRoomState.endCount === 1, null, { timeout: 15000 });
