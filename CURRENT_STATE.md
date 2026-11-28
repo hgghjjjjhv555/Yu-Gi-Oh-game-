@@ -661,3 +661,17 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - أضيفت تفاصيل الاستعادة وحدودها إلى `docs/PHASE_LEDGER_0_100_2026-11-28.md` في commit `4fd6ceefbd3a27d7eb44dadfe2b5469feec0b476`.
 - CI #760 على commit `4fd6ceefbd3a27d7eb44dadfe2b5469feec0b476` انتهى failure؛ الوظيفة `140927943128` أرجعت `steps=[]`، مثل نمط runner provisioning السابق. لم يبدأ checkout أو الاختبارات؛ لا يصنف كفشل كود ولا نجاح.
 - يظل فرع Engine Quality هو فرع العمل الوحيد؛ R6 مصدر استدلال تاريخي فقط. لا cherry-pick/merge تلقائي ولا تغيير لـ`main`.
+
+
+---
+
+## تحديث متابعة — 28 نوفمبر 2026، 12:13 (Asia/Baghdad)
+
+- **HEAD المتحقق:** `fce093d735f4a117b7730efa9e076a9fd8e63d64` على `audit/engine-quality-roadmap-20261123`.
+- **CI #761:** run `46128433487` على HEAD أعلاه؛ job `140928114991` انتهى `failure` مع `steps=[]`. إعادة جلب ملخص الخطوات أعادت مصفوفة فارغة، وسجل الوظيفة غير متاح (BlobNotFound). لا يوجد دليل على بدء checkout أو npm أو الاختبارات؛ لذلك التصنيف **RUNNER/PROVISIONING BLOCKED — NOT A CODE FAILURE, NOT A PASS**.
+- **PR #2:** ما زال Open / Draft / Not merged. لا تغيير في `main`.
+- **استعادة أدلة المراحل من R6:** `PROJECT_REPAIR_LOG.md` يحتوي قسمين مرقمين صراحةً: 11 (تمرير وصف البطاقة وتنظيف مستمعات الواجهة) و12 (تصحيح إلغاء اللمس في Phaser واختيار المناطق). نتائج القسمين كانت اختبارات مساعدة/مجموعات مختارة، لا npm CI أو Browser/Android E2E؛ لذا يسجلان **HISTORICAL REPAIR EVIDENCE — REVALIDATION REQUIRED** ولا يغلقان المرحلتين.
+- `AUDIT_MASTER_FINDINGS.md` يسند ادعاءات إصلاح للمراحل 20 و24، لكنه سجل تجميعي وليس تقريري المرحلة الأصليين. تبقى هذه الأدلة **SECONDARY HISTORICAL CLAIMS** حتى مطابقة commits والاختبارات.
+- لم يُعثر على تقارير مرحلة أصلية أو دليل قابل للنسبة بثقة للمراحل 0–10 و14–18 و29 و38. لا تُملأ هذه الفجوات بالتخمين. المراحل 12–13 لها Repair Notes فقط، لا تقارير تحقق كاملة.
+- **Phase 100:** لا تغيير في الحالة؛ لم ينفذ Runner ناجح اختبارات Phase 100 أو أنتج artifacts قابلة للمراجعة. تبقى غير مكتملة.
+- **القرار التالي:** لا نكرر rerun بلا نهاية ولا نعدل workflow أو نخفي فشل provisioning دون دليل. نحتفظ بالترتيب: الحصول على CI runner ينفذ الخطوات على HEAD الحالي → إكمال Phase 100 والتحقق من artifacts → OCGCore Message Matrix → Core/Projection/Replay. لا دمج، لا نشر، ولا تخفيف assertions.
