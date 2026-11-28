@@ -1284,8 +1284,6 @@ test('watch-host isolates simultaneous syncing viewers with independent catch-up
     const envelope = decode(raw) as Record<string, unknown>;
     const event = envelope.event as ReturnType<typeof identity.sign>;
     const message = (decode(event.content) as { message: Record<string, unknown> }).message;
-    const target = (decode(event.content) as { code: string }).code;
-    void target;
     if (message.type === 'setup') {
       const peer = (message as { challenge?: string }).challenge;
       const key = peer ?? 'unknown';
@@ -1325,8 +1323,4 @@ test('watch-host isolates simultaneous syncing viewers with independent catch-up
   assert.equal(host.spectators, 1, 'one viewer overflow does not remove the independently syncing viewer');
   host.close();
 
-  function argumentsTarget(_raw: string): string[] {
-    // testWatchRoom routes the send callback's targets; this helper is replaced below by captured targets.
-    return [];
-  }
 });
