@@ -28,7 +28,8 @@
     "test:all": "npm run test:unit && npm run test:integration",
     "test:browser": "node scripts/test-browser-e2e.mjs",
     "smoke:card-image:external": "node scripts/smoke-card-image.mjs",
-    "test:browser:images": "node scripts/test-card-image-browser.mjs"
+    "test:browser:images": "node scripts/test-card-image-browser.mjs",
+    "test:worker-relay": "node scripts/test-worker-relay.mjs"
   },
   "dependencies": {
     "@sentry/browser": "11.12.0",
