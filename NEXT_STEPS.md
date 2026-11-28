@@ -1,5 +1,31 @@
 # خطة العمل المركزية — تحديث 28 نوفمبر 2026
 
+**Phase 100 code/test head:** `d692a157965787286b261208bba2269f4f66bcc1` (fresh-room seed isolation assertions).  
+**PR #2:** Open / Draft / Not merged؛ `main` دون تعديل.
+
+## الترتيب الملزم
+
+1. **Phase 100:** ICE instrumentation، fresh-room recreation/isolation، seed/session isolation، 20s handshake timeout، 30s connection waiting warning، ثم مراجعة artifacts. أضيفت assertions لمطابقة seed بين طرفي الغرفة الواحدة واختلافه عن seed الغرفة السابقة والغرفة الأخرى. لا PASS قبل Runner ناجح.
+2. **CI على HEAD المطابق:** Runner فعلي، كل الخطوات، نجاح البوابات، ومراجعة artifacts. CI #753 على `400a51d` انتهى بلا خطوات؛ لا يمثل تشغيل التغييرات الأحدث. لا نكرر rerun بلا نهاية.
+3. **OCGCore Message Matrix:** مراجعة الـ94 نوعاً والـ17 `review_required` من pinned source/producers/traces، مع تصنيف واضح لكل حالة.
+4. **Core / Projection / Replay:** differential traces، message order، UID/card identity، hidden information، chain/priority، sync boundaries، replay batching وlockstep/spectator.
+5. **Card/data/localization/art:** CDB/Lua provenance، passcodes، Arabic coverage، runtime art pipeline والترخيص.
+6. **External integrations:** Preview-only Cloudflare/D1، Discord OAuth test app، Nostr signed publish/receive، WebRTC/TURN بين شبكتين، في بيئة اختبار مصرح بها.
+7. **CPU والقواعد/rulings:** تقييم استراتيجي قابل للتكرار ثم تغطية البطاقات والتفاعلات والقواعد.
+8. **Android/offline/performance:** جهاز فعلي، APK/WebView، cold-start، lifecycle، memory وsoak.
+9. **Release gate:** تدقيق الفروع والـPR diff والتعارضات والاختبارات والـartifacts؛ لا merge دون موافقة صريحة.
+
+## Phase 100 implementation status
+
+- Browser test: غرفتان مستقلتان، أسماء ونظائر مميزة، Ready/Start، Lockstep exchange، leave، seed متطابق داخل كل غرفة ومختلف عن الغرفة السابقة والغرفة الأخرى.
+- Unit test: fake timers للتحذير 30s (لا يغلق الغرفة) والـinitial handshake 20s (fail/leave/end once). Rematch timeout لم تختبر منفصلاً.
+- هذه الاختبارات مصدرية فقط؛ لم يبدأ Runner بتنفيذها. #753 على commit أقدم انتهى `steps=[]`; راجع `docs/AUDIT_PHASE100_AR.md`.
+- لا تغير قواعد OCGCore أو assertions، لا Production ولا أسرار حقيقية ولا دمج R6.
+
+---
+
+# خطة العمل المركزية — تحديث 28 نوفمبر 2026
+
 **آخر HEAD للكود الذي أضيفت إليه اختبارات Phase 100:** `df8c2b8ebb10d0ff9cfc3edfb3f61e95ebf520be`.  
 **آخر تحديث توثيقي:** `2ec8952a56d4febd2781debe6fbd3553a421fce6`.  
 **PR #2:** Open / Draft / Not merged؛ `main` دون تعديل.
