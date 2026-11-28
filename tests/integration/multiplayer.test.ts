@@ -905,13 +905,13 @@ test('private-room rematch handshake timeout closes the room exactly once', asyn
 
     await guest.requestRematch();
     await flushMessages();
+    suppressGuestAck = true;
     await host.requestRematch();
     await flushMessages();
     assert.equal(hostStarts, 1, 'the host must wait for the rematch acknowledgement');
-    assert.equal(guestStarts, 2, 'the guest receives the rematch start before its acknowledgement is lost');
+    assert.equal(guestStarts, 2, 'the guest receives the rematch start but its acknowledgement is suppressed');
     assert.equal(host.hasStarted, false, 'the host must remain pending while the rematch acknowledgement is suppressed');
 
-    suppressGuestAck = true;
     t.mock.timers.tick(19999);
     assert.equal(host.error, '', 'the rematch handshake must remain pending before 20 seconds');
     t.mock.timers.tick(1);
