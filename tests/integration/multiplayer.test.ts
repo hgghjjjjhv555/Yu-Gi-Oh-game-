@@ -1271,3 +1271,63 @@ test('watch-host enforces the live catch-up message cap independently of its byt
   await new Promise(resolve => setTimeout(resolve, 10));
   host.close();
 });
+
+
+test('watch-host isolates simultaneous syncing viewers with independent catch-up backlogs', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const setupGates = new Map<string, () => void>();
+  const setupEntered = new Map<string, () => void>();
+  const setupWaiters = new Map<string, Promise<void>>();
+  const decisionSends = new Map<string, number>();
+  let firstRefused = false;
+  let activeTargets: string[] = [];\n  const room = testWatchRoom(async (raw, targets) => {\n    activeTargets = targets;
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    const target = (decode(event.content) as { code: string }).code;
+    void target;
+    if (message.type === 'setup') {
+      const peer = (message as { challenge?: string }).challenge;
+      const key = peer ?? 'unknown';
+      setupEntered.get(key)?.();
+      await new Promise<void>(resolve => setupGates.set(key, resolve));
+    }
+    if (message.type === 'decision') {
+      for (const peer of activeTargets) decisionSends.set(peer, (decisionSends.get(peer) ?? 0) + 1);
+    }
+    if (message.type === 'refused' && message.reason === 'sync-overflow') firstRefused = true;
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+
+  const firstChallenge = '10112233445566778899aabbccddeeff';
+  const secondChallenge = '20112233445566778899aabbccddeeff';
+  const firstSetup = new Promise<void>(resolve => setupEntered.set(firstChallenge, resolve));
+  const secondSetup = new Promise<void>(resolve => setupEntered.set(secondChallenge, resolve));
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: firstChallenge }), 'slow-viewer');
+  await firstSetup;
+  const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
+  for (let seq = 0; seq < 1500; seq++) network.onDecision?.(packet(seq));
+
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: secondChallenge }), 'healthy-viewer');
+  await secondSetup;
+  for (let seq = 1500; seq < 2001; seq++) network.onDecision?.(packet(seq));
+  assert.equal(host.spectators, 1, 'the first viewer exceeds its own 2,000-message backlog while the later viewer remains within its 501-message backlog');
+  assert.equal(firstRefused, true, 'only the slow viewer is refused for its own backlog overflow');
+
+  setupGates.get(firstChallenge)?.();
+  setupGates.get(secondChallenge)?.();
+  for (let attempt = 0; attempt < 100 && (decisionSends.get('healthy-viewer') ?? 0) < 501; attempt++)
+    await new Promise(resolve => setTimeout(resolve, 1));
+  assert.equal(decisionSends.get('slow-viewer') ?? 0, 0, 'the removed viewer receives no catch-up decisions after its setup completes');
+  assert.equal(decisionSends.get('healthy-viewer'), 501, 'the healthy viewer receives exactly its own queued suffix in sequence');
+  assert.equal(host.spectators, 1, 'one viewer overflow does not remove the independently syncing viewer');
+  host.close();
+
+  function argumentsTarget(_raw: string): string[] {
+    // testWatchRoom routes the send callback's targets; this helper is replaced below by captured targets.
+    return [];
+  }
+});
