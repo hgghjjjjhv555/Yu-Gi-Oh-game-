@@ -330,11 +330,25 @@ async function run() {
         && JSON.stringify(hostDuel.endEvents) === JSON.stringify(guestDuel.endEvents),
       JSON.stringify({ host: hostDuel.endEvents, guest: guestDuel.endEvents }));
 
-    check('Real OCGCore LP, deck, hand, field, graveyard and banished state match by player identity',
+    const hostState = new Map(hostDuel.players.map(player => [player.name, player]));
+    const guestState = new Map(guestDuel.players.map(player => [player.name, player]));
+    const samePublicState = ['Local Host', 'Local Guest'].every(name =>
+      JSON.stringify(hostState.get(name)) === JSON.stringify(guestState.get(name)));
+    const hostHandCount = hostState.get('Local Host')?.handCount;
+    const guestHandCount = guestState.get('Local Guest')?.handCount;
+    check('Real OCGCore LP, deck counts, hand counts, field, graveyard and banished state match by player identity',
       hostDuel.turn === guestDuel.turn
         && hostDuel.phase === guestDuel.phase
-        && JSON.stringify(hostDuel.players) === JSON.stringify(guestDuel.players),
+        && samePublicState
+        && hostDuel.localHand.length === hostHandCount
+        && guestDuel.localHand.length === guestHandCount,
       JSON.stringify({ host: hostDuel.players, guest: guestDuel.players }));
+
+    check('Each OCGCore peer retains its own visible hand while the opponent hand remains hidden',
+      hostDuel.opponentHandHidden && guestDuel.opponentHandHidden
+        && hostDuel.localHand.length > 0 && guestDuel.localHand.length > 0,
+      JSON.stringify({ hostOwnHand: hostDuel.localHand.length, guestOwnHand: guestDuel.localHand.length,
+        hostHidesGuest: hostDuel.opponentHandHidden, guestHidesHost: guestDuel.opponentHandHidden }));
 
     check('Real OCGCore event projections remain in the same order on both peers',
       JSON.stringify(hostDuel.eventTypes) === JSON.stringify(guestDuel.eventTypes),
