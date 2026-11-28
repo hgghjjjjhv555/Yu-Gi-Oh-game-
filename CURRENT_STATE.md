@@ -652,3 +652,12 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - قياس 100 مبارزة OCGCore/WASM Fuzz: 70,486 DecisionPacket، إجمالي 5,484,811 bytes، mean 77.81 B، P95 111 B، P99 112 B، max 113 B، أكبر duel aggregate 116,521 B.
 - 100/100 duels completed و0 rejected responses. القياس يشمل 16 Prompt family، وبعضها نادر.
 - هذه أحجام serialized payload وليست heap/network envelope؛ لا تثبت catch-up backlog أو أقصى كل response قانوني. byte budgets ما زالت غير معتمدة.
+
+## تحديث استعادة أدلة المراحل من R6 — 28 نوفمبر 2026
+
+- فُحصت الشجرة الكاملة لفرع `audit/r6-forensic-2026-11-22` عند `999ba47ae32a166d23565d2040ed6c0e677c3d73` (566 مساراً، دون truncation). لم تظهر تقارير مرقمة جديدة للمراحل الناقصة.
+- عُثر على أدلة مساندة غير مرقمة: `AUDIT_MASTER_FINDINGS.md` (ملخص مطالبات المراحل 16–24 وتحديثات 26–48)، `PROJECT_REPAIR_LOG.md`، `PROJECT_AUDIT.md`، `DEEP_AUDIT_REPORT.md`، `INTEGRATION_AND_PATH_AUDIT.md`، و`audit/NOT_VERIFIED.md`. كما توجد ملاحظات إصلاح Phase 12/13.
+- التفسير: Phase 12/13 لهما ملاحظات إصلاح جزئية؛ Phase 20 و24 لهما ادعاءات ثانوية في سجل المشاكل؛ أما 0–11 و14–18 و29 و38 فما زالت غير مستعادة بأدلة مرحلة كافية. لا يجوز تحويل الملخصات إلى تقارير مكتملة أو استنتاج PASS.
+- أضيفت تفاصيل الاستعادة وحدودها إلى `docs/PHASE_LEDGER_0_100_2026-11-28.md` في commit `4fd6ceefbd3a27d7eb44dadfe2b5469feec0b476`.
+- CI #760 على commit `4fd6ceefbd3a27d7eb44dadfe2b5469feec0b476` انتهى failure؛ الوظيفة `140927943128` أرجعت `steps=[]`، مثل نمط runner provisioning السابق. لم يبدأ checkout أو الاختبارات؛ لا يصنف كفشل كود ولا نجاح.
+- يظل فرع Engine Quality هو فرع العمل الوحيد؛ R6 مصدر استدلال تاريخي فقط. لا cherry-pick/merge تلقائي ولا تغيير لـ`main`.
