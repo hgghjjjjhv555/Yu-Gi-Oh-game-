@@ -96,7 +96,14 @@ export class PrivateRoom {
     this.room.onPeerLeave(({ peerId }) => { if (peerId === this.peer) this.disconnected(); });
     this.room.onError(error => {
       if (this.closed || this.leaving) return;
-      this.error = roomErrorText(error, 'your opponent'); this.onChange();
+      const message = roomErrorText(error, 'your opponent');
+      if (this.started && (error.code === 'peer-connect-failed'
+        || error.code === 'handshake-failed' || error.code === 'peer-error')) {
+        this.fail(message, true);
+        return;
+      }
+      this.error = message;
+      this.onChange();
     });
     this.connectionTimer = setTimeout(() => {
       if (!this.opponent) { this.error = relay.length ? t('Still waiting for a connection. Check the code and keep both tabs open.') : t('Still waiting. Check the code and keep both tabs open, or press Try again.'); this.onChange(); }
