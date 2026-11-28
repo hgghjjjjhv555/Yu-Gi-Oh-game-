@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PrivateRoom and Lockstep peer integration</title></head>
+<body>
+<script type="module">
+  import { joinRoom } from 'trystero';
+  import { OcgMessageType as M, OcgResponseType as R } from 'ocgcore-wasm';
+  import { OPPONENTS } from '../../src/data/decks';
+  import { PrivateRoom } from '../../src/multiplayer/client';
+  import { newCode, PROTOCOL } from '../../src/multiplayer/protocol';
+
+  const params = new URLSearchParams(location.search);
+  const host = params.get('host') === '1';
+  const state = { host, opponent: false, started: false, endCount: 0, endReason: '', error: '', errors: [] };
+  const code = params.get('code') || newCode();
+  const hello = {
+    type: 'hello',
+    protocol: PROTOCOL,
+    host,
+    name: host ? 'Local Host' : 'Local Guest',
+    deck: OPPONENTS[0].deck,
+    revision: 'local-private-room-lockstep-e2e',
+    ready: false,
+  };
+  const localRoomFactory = (config, roomId) => joinRoom({
+    ...config,
+    relayConfig: { urls: ['ws://127.0.0.1:8788/relay'] },
+    turnConfig: [],
+  }, roomId);
+  const room = new PrivateRoom(code, hello, localRoomFactory, []);
+
+  room.onChange = () => {
+    state.opponent = !!room.opponent;
+    state.error = room.error ?? '';
+  };
+  room.onStart = () => {
+    state.started = true;
+  };
+  room.onEnd = reason => {
+    state.endCount++;
+    state.endReason = String(reason ?? '');
+  };
+
+  window.__privateRoomState = state;
+  window.__privateRoomCode = code;
+  window.__privateRoomSetReady = () => room.setReady();
+  window.__privateRoomExchange = async ({ local, yes, description }) => {
+    if (!room.network) throw new Error('PrivateRoom did not create its Lockstep network.');
+    const prompt = { type: M.SELECT_YESNO, player: 0, description: BigInt(description) };
+    const response = await room.network.exchange(prompt, local, async () => ({ type: R.SELECT_YESNO, yes }));
+    return { type: response.type, yes: response.yes };
+  };
+  // Leave the transport without sending PrivateRoom's application-level leave packet.
+  window.__privateRoomDisconnectTransport = () => room.room.leave();
+</script>
+</body>
+</html>
