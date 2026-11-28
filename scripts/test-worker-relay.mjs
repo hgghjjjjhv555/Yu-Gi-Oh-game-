@@ -235,9 +235,17 @@ async function run() {
     await pageA.waitForFunction(() => window.__relayTest.left.length === 1, null, { timeout: 15000 });
     check('Peer departure is observed by the remaining Trystero client',
       await pageA.evaluate(() => window.__relayTest.left.length === 1));
-    check('Browser signaling sockets use only the isolated local relay',
-      websocketUrls.length >= 2 && websocketUrls.every(url => url === 'ws://127.0.0.1:8788/relay'),
-      websocketUrls.join(', '));
+    const relaySockets = websocketUrls.filter(url => url === 'ws://127.0.0.1:8788/relay');
+    const allowedLocalSockets = websocketUrls.every(url =>
+      url === 'ws://127.0.0.1:8788/relay' || url.startsWith('ws://127.0.0.1:4179/'));
+    check('Trystero signaling uses only the isolated local relay (Vite HMR is separately allowed)',
+      relaySockets.length >= 2 && allowedLocalSockets, websocketUrls.join(', '));
+    const trysteroErrors = await Promise.all([
+      pageA.evaluate(() => window.__relayTest.errors),
+      pageB.evaluate(() => window.__relayTest.errors),
+    ]);
+    check('Both Trystero peers report no internal transport errors',
+      trysteroErrors.every(errors => errors.length === 0), JSON.stringify(trysteroErrors));
     check('Both Trystero browser peers complete without uncaught page errors', pageErrors.length === 0, pageErrors.join(' | '));
 
     report.status = 'passed';
