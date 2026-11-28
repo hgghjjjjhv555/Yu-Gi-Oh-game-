@@ -141,6 +141,9 @@ async function instrumentRtc(context) {
         ice: [...record.ice],
         connection: [...record.connection],
         gathering: [...record.gathering],
+        currentIceConnectionState: record.peerConnection.iceConnectionState,
+        currentConnectionState: record.peerConnection.connectionState,
+        signalingState: record.peerConnection.signalingState,
         selectedPairs,
       };
     }));
@@ -474,13 +477,34 @@ async function run() {
     check('PrivateRoom fails closed and notifies its host when the real peer transport disappears',
       disconnectState.endCount === 1 && !!disconnectState.error, JSON.stringify(disconnectState));
 
-    await privatePageB.waitForFunction(() => window.__rtcTelemetry?.some(record => record.connection.includes('closed')), null, { timeout: 10000 });
+    try {
+      await privatePageB.waitForFunction(
+        () => window.__rtcTelemetry?.some(
+          record => record.peerConnection.connectionState === 'closed'
+        ),
+        null,
+        { timeout: 10000 }
+      );
+    } catch (error) {
+      const [hostAfterLeaveRtc, guestAfterLeaveRtc] = await Promise.all([
+        privatePageA.evaluate(() => window.__readRtcTelemetry()),
+        privatePageB.evaluate(() => window.__readRtcTelemetry()),
+      ]);
+      report.ice ??= {};
+      report.ice.afterPeerLeave = {
+        host: hostAfterLeaveRtc,
+        guest: guestAfterLeaveRtc,
+      };
+      report.ice.afterPeerLeaveWaitError =
+        error instanceof Error ? error.message : String(error);
+      throw error;
+    }
     const [hostAfterLeaveRtc, guestAfterLeaveRtc] = await Promise.all([
       privatePageA.evaluate(() => window.__readRtcTelemetry()),
       privatePageB.evaluate(() => window.__readRtcTelemetry()),
     ]);
     check('The departing peer closes its real RTCPeerConnection after leaving the room',
-      guestAfterLeaveRtc.some(record => record.connection.includes('closed')),
+      guestAfterLeaveRtc.some(record => record.currentConnectionState === 'closed'),
       JSON.stringify(guestAfterLeaveRtc));
     report.ice.afterPeerLeave = { host: hostAfterLeaveRtc, guest: guestAfterLeaveRtc };
 
@@ -521,8 +545,8 @@ async function run() {
     ]));
     const freshIdentities = await Promise.all(freshPeers.map(async ({ code, host, guest, hostPage, guestPage }) => ({
       code,
-      hostOpponent: await hostPage.evaluate(() => window.__privateRoomState.opponent && window.__privateRoomState.opponent.name),
-      guestOpponent: await guestPage.evaluate(() => window.__privateRoomState.opponent && window.__privateRoomState.opponent.name),
+      hostOpponent: await hostPage.evaluate(() => window.__privateRoomState.opponentName),
+      guestOpponent: await guestPage.evaluate(() => window.__privateRoomState.opponentName),
       hostCode: await hostPage.evaluate(() => window.__privateRoomCode),
       guestCode: await guestPage.evaluate(() => window.__privateRoomCode),
       expectedHost: host,
