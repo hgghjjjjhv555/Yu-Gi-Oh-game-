@@ -791,6 +791,74 @@ test('private room handshake requires both players ready and delivers decisions'
   } finally { await host.leave(); await guest.leave(); }
 });
 
+test('private-room connection and handshake timers enforce their documented lifecycle', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { PrivateRoom } = await import('../../src/multiplayer/client');
+  const { PROTOCOL } = await import('../../src/multiplayer/protocol');
+  const hello = { type: 'hello' as const, protocol: PROTOCOL, name: 'Timer Host', deck: OPPONENTS[0].deck, revision: 'timer-test', ready: false };
+
+  let waitingLeaves = 0;
+  const waitingFactory = (() => ({
+    makeAction: () => ({ send: async () => {}, onMessage: () => {} }),
+    onPeerJoin: () => {}, onPeerLeave: () => {}, onError: () => {},
+    leave: async () => { waitingLeaves++; },
+  })) as unknown as typeof import('trystero').joinRoom;
+  const waiting = new PrivateRoom('ABCDEFGH2350', { ...hello, host: true }, waitingFactory);
+  let waitingChanges = 0;
+  let waitingEnds = 0;
+  waiting.onChange = () => { waitingChanges++; };
+  waiting.onEnd = () => { waitingEnds++; };
+  t.mock.timers.tick(29999);
+  assert.equal(waitingChanges, 0, 'the connection warning must not fire before 30 seconds');
+  t.mock.timers.tick(1);
+  assert.match(waiting.error, /Still waiting/);
+  assert.equal(waitingChanges, 1);
+  assert.equal(waitingLeaves, 0, 'the 30-second waiting warning must not silently close the room');
+  assert.equal(waitingEnds, 0, 'the waiting warning is not a duel end');
+  await waiting.leave();
+  assert.equal(waitingLeaves, 1);
+
+  const endpoints: { message?: (raw: string, context: { peerId: string }) => void; joined?: (context: { peerId: string }) => void }[] = [{}, {}];
+  const leaves = [0, 0];
+  const pairedFactory = (side: number) => (() => ({
+    makeAction: () => ({
+      send: async (raw: string) => {
+        const message = decode(raw) as { type?: string };
+        if (message.type === 'ack') return;
+        queueMicrotask(() => endpoints[1 - side].message?.(raw, { peerId: String(side) }));
+      },
+      onMessage: (handler: typeof endpoints[number]['message']) => { endpoints[side].message = handler; },
+    }),
+    onPeerJoin: (handler: typeof endpoints[number]['joined']) => { endpoints[side].joined = handler; },
+    onPeerLeave: () => {}, onError: () => {},
+    leave: async () => { leaves[side]++; },
+  })) as unknown as typeof import('trystero').joinRoom;
+  const host = new PrivateRoom('ABCDEFGH2351', { ...hello, host: true }, pairedFactory(0));
+  const guest = new PrivateRoom('ABCDEFGH2351', { ...hello, name: 'Timer Guest', host: false }, pairedFactory(1));
+  let hostEnds = 0;
+  host.onEnd = () => { hostEnds++; };
+  try {
+    endpoints[0].joined?.({ peerId: '1' });
+    endpoints[1].joined?.({ peerId: '0' });
+    await Promise.resolve();
+    await Promise.resolve();
+    await guest.setReady();
+    await host.setReady();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(host.hasStarted, false, 'host must await the peer acknowledgement');
+    t.mock.timers.tick(19999);
+    assert.equal(host.error, '', 'the handshake must remain pending before its deadline');
+    t.mock.timers.tick(1);
+    assert.match(host.error, /did not acknowledge the duel/);
+    assert.equal(hostEnds, 1, 'handshake failure must notify the end once');
+    assert.equal(leaves[0], 1, 'handshake failure must close the host room');
+  } finally {
+    await host.leave();
+    await guest.leave();
+  }
+});
+
 test('private-room disconnect aborts the pending exchange and closes the room exactly once', async () => {
   const { PrivateRoom } = await import('../../src/multiplayer/client');
   const { PROTOCOL } = await import('../../src/multiplayer/protocol');
