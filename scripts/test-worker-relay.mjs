@@ -125,7 +125,7 @@ async function run() {
     boundaries: [
       'Uses isolated local Wrangler configurations with a local Durable Object and local relay rate-limit binding; a separate TURN guard worker uses fake non-valid placeholder credentials and deliberately omits TURN_RATE_LIMITER to prove fail-closed behavior before any provider call.',
       'No production D1, production Durable Object namespace, production TURN credentials, public relay, or external signaling service is used.',
-      'This proves the Worker relay WebSocket route, ephemeral NIP-01 fan-out, local /turn fallback and fail-closed guard, Trystero signaling, local browser WebRTC data channels, a complete real OCGCore WASM duel, a real mid-duel peer departure abort, and fatal Trystero peer-error handling.',
+      'This proves the Worker relay WebSocket route, ephemeral NIP-01 fan-out, local /turn fallback and fail-closed guard, Trystero signaling, local browser WebRTC data channels, a complete real OCGCore WASM duel, a real mid-duel peer departure abort, and injected fatal peer-error callback handling.',
       'Both Trystero peers use only the local relay and an empty ICE-server list; this does not prove public-Internet NAT traversal, TURN service, or production Cloudflare deployment. The OCGCore duel uses the pinned real WASM engine and duel.json.gz; it is not a mocked engine.',
     ],
   };
@@ -516,7 +516,7 @@ async function run() {
       errorPageB.waitForFunction(() => window.__privateRoomState.decisionCount >= 20, null, { timeout: 60000 }),
     ]);
     const peerErrorProgress = await errorPageA.evaluate(() => window.__privateRoomState.decisionCount);
-    await errorPageA.evaluate(() => window.__privateRoomTriggerPeerError());
+    await errorPageA.evaluate(() => window.__privateRoomInjectPeerErrorCallback());
     await errorPageA.waitForFunction(() => window.__privateRoomState.endCount === 1
       && !!window.__privateRoomState.ocgDuelError, null, { timeout: 15000 });
     const peerErrorState = await errorPageA.evaluate(() => ({
@@ -525,7 +525,7 @@ async function run() {
       duelError: window.__privateRoomState.ocgDuelError,
       decisions: window.__privateRoomState.decisionCount,
     }));
-    check('A fatal Trystero peer-error during an active OCGCore duel aborts Lockstep and ends the room once',
+    check('An injected fatal peer-error callback during an active OCGCore duel aborts Lockstep and ends the room once',
       peerErrorProgress >= 20 && peerErrorState.endCount === 1
         && /blocking direct connections/i.test(peerErrorState.error)
         && /blocking direct connections/i.test(peerErrorState.duelError),
