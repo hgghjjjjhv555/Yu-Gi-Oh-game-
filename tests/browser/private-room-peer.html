@@ -92,7 +92,7 @@
       name: player.name,
       lp: player.lp,
       deck: player.deck.length,
-      hand: player.hand.map(card => card.def.name),
+      handCount: player.hand.length,
       monsters: player.m.map(card => card ? [card.def.name, card.pos, card.faceUp] : null),
       spells: [...player.s.map(card => card ? [card.def.name, card.faceUp] : null), player.f ? [player.f.def.name, player.f.faceUp] : null],
       graveyard: player.gy.map(card => card.def.name),
@@ -105,6 +105,8 @@
       winner: winnerEvent && winnerEvent.winner >= 0 ? state.names[winnerEvent.winner] : 'Draw',
       reason: winnerEvent?.reason ?? '',
       players,
+      localHand: duel.players[0].hand.map(card => card.def.name),
+      opponentHandHidden: duel.players[1].hand.every(card => !card.def.id),
       decisions,
       eventTypes: events.map(event => event.t),
       endEvents: events.filter(event => event.t === 'end').map(event => ({
