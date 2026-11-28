@@ -1,3 +1,19 @@
+# الحالة المركزية المثبتة — 28 نوفمبر 2026
+
+- **HEAD قبل آخر مزامنة توثيقية:** `4e511360e2bf3cdc73478e33da2f374de91c2450` على `audit/engine-quality-roadmap-20261123`. هذا التحديث نفسه ينشئ commit توثيقياً جديداً؛ لا يغيّر كود اللعبة.
+- **PR #2:** Open / Draft / Not merged؛ base `main` عند `dea523b07dc69c222358606f8c5887d98094d956` وفق PR metadata التي فُحصت. لا دمج ولا تعديل لـ`main`.
+- **CI #741:** run `46125607569` على HEAD `6ce4341f8fdf9b11e1603e4ffb7afb0fa7c4fcef`; job `140919407404` أنهى failure بلا خطوات (`steps=[]`) وسجل غير موجود (BlobNotFound). لا يثبت فشل الكود أو نجاحه؛ لم نحصل على تنفيذ اختبارات قابل للمراجعة. [رابط التشغيل](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46125607569).
+- **CI #738/#739:** محاولات على commits سابقة انتهت كذلك بلا خطوات؛ rerun #739 لم ينتج سجلاً.
+- **Phase 100:** أضيف ICE/RTCPeerConnection instrumentation، وfresh-room isolation scenario بغرفتين مختلفتين، وأسماء مشاركين محددة، Ready/Start وLockstep exchange وleave. التغييرات test/fixture/docs وليست تعديلاً لمنطق الإنتاج. راجع `docs/AUDIT_PHASE100_AR.md`.
+- **Phase 100 ما زالت غير مكتملة:** لا تشغيل ناجح للاختبارات الجديدة؛ handshake timeout 20s وconnection waiting timeout 30s غير مثبتين؛ artifact ICE غير متاح من CI ناجح؛ لا إثبات NAT/STUN/TURN عام أو شبكتين فعليتين.
+- **الحالة التاريخية:** CI #584/#585/#721 نجح على commits أقدم ونطاقات محددة. لا يعتبر إثباتاً لHEAD الحالي.
+- **سجل المراحل 0–100:** `docs/PHASE_LEDGER_0_100_2026-11-28.md` فهرس وجود أدلة وتقارير وليس إعادة تنفيذ لكل مرحلة؛ الفجوات 0–18 و20 و24 و29 و38 تظل غير مثبتة ما لم نسترجع أدلتها.
+- **مصدر الخطة والحالة:** `NEXT_STEPS.md` و`AUDIT/PROJECT_INVENTORY.md` تمت مزامنتهما مع هذا التحديث، مع إبقاء السجلات التاريخية أدناه.
+- **الترتيب المعتمد:** Phase 100 → CI/artifacts → OCGCore Message Matrix → Core/Projection/Replay → بيانات/ترجمة/صور → تكاملات خارجية test-only → CPU والقواعد/rulings → Android/offline/performance → release gate.
+- **القيود:** لا merge إلى `main`، لا نشر Production، لا أسرار حقيقية، لا تخفيف اختبارات أو تغيير قواعد Yu-Gi-Oh!/ترتيب أحداث OCGCore.
+
+---
+
 # الحالة المركزية المثبتة — 28 نوفمبر 2026 / HEAD 6ce4341f8fdf9b11e1603e4ffb7afb0fa7c4fcef
 
 - **HEAD الفعلي لفرع التدقيق:** `6ce4341f8fdf9b11e1603e4ffb7afb0fa7c4fcef` على `audit/engine-quality-roadmap-20261123` (رأس PR #2 وفق بيانات تشغيل GitHub Actions #741).
