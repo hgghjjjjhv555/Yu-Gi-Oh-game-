@@ -859,6 +859,73 @@ test('private-room connection and handshake timers enforce their documented life
   }
 });
 
+test('private-room rematch handshake timeout closes the room exactly once', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { PrivateRoom } = await import('../../src/multiplayer/client');
+  const { PROTOCOL } = await import('../../src/multiplayer/protocol');
+  const endpoints: { message?: (raw: string, context: { peerId: string }) => void; joined?: (context: { peerId: string }) => void }[] = [{}, {}];
+  const leaves = [0, 0];
+  let suppressGuestAck = false;
+  const factory = (side: number) => (() => ({
+    makeAction: () => ({
+      send: async (raw: string) => {
+        const message = decode(raw) as { type?: string };
+        if (side === 1 && message.type === 'ack' && suppressGuestAck) return;
+        queueMicrotask(() => endpoints[1 - side].message?.(raw, { peerId: String(side) }));
+      },
+      onMessage: (handler: typeof endpoints[number]['message']) => { endpoints[side].message = handler; },
+    }),
+    onPeerJoin: (handler: typeof endpoints[number]['joined']) => { endpoints[side].joined = handler; },
+    onPeerLeave: () => {}, onError: () => {},
+    leave: async () => { leaves[side]++; },
+  })) as unknown as typeof joinRoom;
+  const hello = { type: 'hello' as const, protocol: PROTOCOL, name: 'Rematch Host', deck: OPPONENTS[0].deck, revision: 'rematch-timeout-test', ready: false };
+  const host = new PrivateRoom('ABCDEFGH2352', { ...hello, host: true }, factory(0));
+  const guest = new PrivateRoom('ABCDEFGH2352', { ...hello, name: 'Rematch Guest', host: false }, factory(1));
+  let hostStarts = 0;
+  let guestStarts = 0;
+  let hostEnds = 0;
+  host.onStart = () => { hostStarts++; };
+  guest.onStart = () => { guestStarts++; };
+  host.onEnd = () => { hostEnds++; };
+  const flushMessages = async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  };
+  try {
+    endpoints[0].joined?.({ peerId: '1' });
+    endpoints[1].joined?.({ peerId: '0' });
+    await flushMessages();
+    await guest.setReady();
+    await host.setReady();
+    await flushMessages();
+    assert.equal(hostStarts, 1, 'the initial duel handshake must complete normally');
+    assert.equal(guestStarts, 1, 'both peers must enter the initial duel');
+
+    await guest.requestRematch();
+    await flushMessages();
+    await host.requestRematch();
+    await flushMessages();
+    assert.equal(hostStarts, 1, 'the host must wait for the rematch acknowledgement');
+    assert.equal(guestStarts, 2, 'the guest receives the rematch start before its acknowledgement is lost');
+    assert.equal(host.hasStarted, false, 'the host must remain pending while the rematch acknowledgement is suppressed');
+
+    suppressGuestAck = true;
+    t.mock.timers.tick(19999);
+    assert.equal(host.error, '', 'the rematch handshake must remain pending before 20 seconds');
+    t.mock.timers.tick(1);
+    assert.match(host.error, /did not acknowledge the rematch/);
+    assert.equal(hostEnds, 1, 'rematch timeout must notify the end exactly once');
+    assert.equal(leaves[0], 1, 'rematch timeout must close the host room');
+    await host.leave();
+    assert.equal(leaves[0], 1, 'leave after timeout must remain idempotent');
+  } finally {
+    await host.leave();
+    await guest.leave();
+  }
+});
+
 test('private-room disconnect aborts the pending exchange and closes the room exactly once', async () => {
   const { PrivateRoom } = await import('../../src/multiplayer/client');
   const { PROTOCOL } = await import('../../src/multiplayer/protocol');
