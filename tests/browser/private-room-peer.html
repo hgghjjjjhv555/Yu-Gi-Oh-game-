@@ -18,7 +18,7 @@
     protocol: PROTOCOL,
     host,
     name: host ? 'Local Host' : 'Local Guest',
-    deck: OPPONENTS[0].deck,
+    deck: (host ? OPPONENTS[0] : OPPONENTS[2]).deck,
     revision: 'local-private-room-lockstep-e2e',
     ready: false,
   };
@@ -33,8 +33,12 @@
     state.opponent = !!room.opponent;
     state.error = room.error ?? '';
   };
-  room.onStart = () => {
+  room.onStart = match => {
     state.started = true;
+    state.first = match.first;
+    state.deck = match.deck;
+    state.opponentDeck = match.opponentDeck;
+    state.names = [match.name, match.opponent];
   };
   room.onEnd = reason => {
     state.endCount++;
@@ -49,6 +53,66 @@
     const prompt = { type: M.SELECT_YESNO, player: 0, description: BigInt(description) };
     const response = await room.network.exchange(prompt, local, async () => ({ type: R.SELECT_YESNO, yes }));
     return { type: response.type, yes: response.yes };
+  };
+  window.__privateRoomRunOcgDuel = async () => {
+    if (!room.started || !room.network || !state.deck || !state.opponentDeck) {
+      throw new Error('PrivateRoom has not completed its real match handshake.');
+    }
+    const [{ loadRuntime }, { OcgDuel, SURRENDER }] = await Promise.all([
+      import('/src/ocgcore/runtime.ts'),
+      import('/src/ocgcore/duel.ts'),
+    ]);
+    const [core, bundle] = await loadRuntime();
+    const decisions = [];
+    room.network.onDecision = packet => decisions.push(packet);
+    const events = [];
+    const duel = new OcgDuel(
+      [state.deck, state.opponentDeck],
+      state.names,
+      async prompt => {
+        if (prompt.t === 'main') {
+          return prompt.actions.find(action => action.a === 'summon' && !action.tributes)
+            ?? prompt.actions.find(action => action.a === 'phase' && action.to === 'EP')
+            ?? SURRENDER;
+        }
+        if (prompt.t === 'chain') return null;
+        if (prompt.t === 'select') return prompt.cards.slice(0, prompt.min);
+        if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+        if (prompt.t === 'yesno') return false;
+        if (prompt.t === 'option') return 0;
+        if (prompt.t === 'position') return 'atk';
+        return SURRENDER;
+      },
+      event => { events.push(event); },
+      8000, 0, 0,
+    );
+    await duel.run(core, bundle, undefined, state.first, room.network);
+    const winnerEvent = [...events].reverse().find(event => event.t === 'end');
+    const players = duel.players.map(player => ({
+      name: player.name,
+      lp: player.lp,
+      deck: player.deck.length,
+      hand: player.hand.map(card => card.def.name),
+      monsters: player.m.map(card => card ? [card.def.name, card.pos, card.faceUp] : null),
+      spells: [...player.s.map(card => card ? [card.def.name, card.faceUp] : null), player.f ? [player.f.def.name, player.f.faceUp] : null],
+      graveyard: player.gy.map(card => card.def.name),
+      banished: player.banished.map(card => card.def.name),
+    })).sort((a, b) => a.name.localeCompare(b.name));
+    state.ocgDuel = {
+      done: true,
+      turn: duel.turn,
+      phase: duel.phase,
+      winner: winnerEvent && winnerEvent.winner >= 0 ? state.names[winnerEvent.winner] : 'Draw',
+      reason: winnerEvent?.reason ?? '',
+      players,
+      decisions,
+      eventTypes: events.map(event => event.t),
+      endEvents: events.filter(event => event.t === 'end').map(event => ({
+        winner: event.winner >= 0 ? state.names[event.winner] : 'Draw',
+        reason: event.reason,
+      })),
+    };
+    return state.ocgDuel;
   };
   // Leave the transport without sending PrivateRoom's application-level leave packet.
   window.__privateRoomDisconnectTransport = () => room.room.leave();
