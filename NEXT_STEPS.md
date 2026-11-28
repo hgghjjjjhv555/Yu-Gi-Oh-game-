@@ -1,3 +1,22 @@
+# NEXT_STEPS — أولوية 28 نوفمبر 2026
+
+1. **تشغيل CI على HEAD الحالي يدوياً من GitHub Actions:** `1ac76f31b0b5be3eb523e9445b607f9e5a782d0b` (قد يصبح HEAD أحدث عند تحديث هذا الملف). يجب أن يبدأ Runner فعلياً وتظهر خطوات workflow الـ16؛ لا تستخدم #721 كبديل عن تشغيل HEAD الحالي.
+2. **إغلاق Phase 100:** راجع artifact `worker-relay-integration` وتحقق من وصول الطرفين إلى ICE connected/completed وإغلاق RTCPeerConnection عند المغادرة. إذا فشل اختبار instrumentation، افحص السبب من سجل Runner قبل أي تعديل.
+3. **CI #726:** تم تشخيصه كفشل Runner allocation قبل التنفيذ: أربع محاولات، `runner_id=0`, `runner_name=""`, `steps=[]`, وانتهت في 1–2 ثانية. لا تغييرات كود تعالج هذا الفشل؛ شغّل CI جديداً على HEAD الحالي.
+4. **اختبارات Phase 100 المتبقية:** أضف/نفّذ timeout handshake (20 ثانية) وconnection waiting timeout (30 ثانية) وإعادة إنشاء غرفة جديدة مع إثبات عدم مشاركة Lockstep/seed/session القديم. لا تدّع same-session reconnect.
+5. **حدود الشبكة:** اختبار جهازين على شبكتين فعليتين وقياس direct/STUN/TURN candidate pair يحتاج بيئة خارجية وموافقة/بيانات اختبار. لا Production أو أسرار حقيقية.
+6. بعد إغلاق Phase 100، عُد إلى Message Matrix وCDB/Lua provenance وArabic coverage وruntime art pipeline وCore/Projection/replay differential كما هو موثق في الأولويات التاريخية أدناه.
+7. لا تدمج PR #2 ولا تعدل `main` أو Production، ولا تحذف/تخفف الاختبارات.
+
+## آخر حالة CI
+
+- #721 نجح على commit `5b801f2ab4773e09a7f065edccd2d15b74ec0cbb`، لكنه لا يتضمن كل تغييرات ما بعد Phase 99.
+- #726 على `c6396e2607c0b18277545d5bb4a6d05d9c7d81ec` فشل قبل بدء Runner، وليس دليلاً على فشل test/build.
+- لم يُنشأ تشغيل Actions على HEAD Phase 100 الحالي من خلال أدوات الجلسة؛ يلزم تشغيل يدوي من GitHub Actions.
+- تفاصيل التشخيص والاختبارات الجديدة في `docs/AUDIT_PHASE100_AR.md`.
+
+---
+
 # NEXT_STEPS — الأولويات الحالية بعد CI #585 (27 نوفمبر 2026)
 
 1. **OCGCore Message Matrix:** تصنيف الأنواع الـ17 المتبقية بالرجوع إلى مصدر `ocgcore-wasm@0.1.6` المثبت ومخرجات Core الفعلية؛ فرّق بين process-status وunused وunsupported modes وinformational markers وmissing adapter. لا تخفض `review_required` دون دليل.
