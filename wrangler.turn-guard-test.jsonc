@@ -1,0 +1,10 @@
+{
+  "name": "ygoduelorigins-turn-guard-integration-test",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-10-01",
+  "vars": {
+    "SESSION_SECRET": "local-only-turn-guard-test-secret-32-bytes",
+    "TURN_KEY_ID": "local-test-key-id",
+    "TURN_KEY_API_TOKEN": "local-test-token-not-valid"
+  }
+}
