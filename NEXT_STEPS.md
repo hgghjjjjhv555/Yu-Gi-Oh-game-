@@ -1,6 +1,6 @@
 # NEXT_STEPS — أولوية 28 نوفمبر 2026
 
-1. **تشغيل CI على HEAD الحالي يدوياً من GitHub Actions:** `1ac76f31b0b5be3eb523e9445b607f9e5a782d0b` (قد يصبح HEAD أحدث عند تحديث هذا الملف). يجب أن يبدأ Runner فعلياً وتظهر خطوات workflow الـ16؛ لا تستخدم #721 كبديل عن تشغيل HEAD الحالي.
+1. **تشغيل CI على HEAD الحالي يدوياً من GitHub Actions:** `4119a23bc1f7611f336716971e6b28ce70bce09a` (قد يصبح HEAD أحدث عند تحديث هذا الملف). يجب أن يبدأ Runner فعلياً وتظهر خطوات workflow الـ16؛ لا تستخدم #721 كبديل عن تشغيل HEAD الحالي.
 2. **إغلاق Phase 100:** راجع artifact `worker-relay-integration` وتحقق من وصول الطرفين إلى ICE connected/completed وإغلاق RTCPeerConnection عند المغادرة. إذا فشل اختبار instrumentation، افحص السبب من سجل Runner قبل أي تعديل.
 3. **CI #726:** تم تشخيصه كفشل Runner allocation قبل التنفيذ: أربع محاولات، `runner_id=0`, `runner_name=""`, `steps=[]`, وانتهت في 1–2 ثانية. لا تغييرات كود تعالج هذا الفشل؛ شغّل CI جديداً على HEAD الحالي.
 4. **اختبارات Phase 100 المتبقية:** أضف/نفّذ timeout handshake (20 ثانية) وconnection waiting timeout (30 ثانية) وإعادة إنشاء غرفة جديدة مع إثبات عدم مشاركة Lockstep/seed/session القديم. لا تدّع same-session reconnect.
