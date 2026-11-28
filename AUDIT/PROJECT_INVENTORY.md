@@ -1,3 +1,15 @@
+# تحديث الجرد المركزي — 28 نوفمبر 2026
+
+- **HEAD عند المزامنة:** `f863138af2d27b4bd580abc918b6831a2d635822`.
+- **Phase 100:** ICE instrumentation وfresh-room browser scenario وunit fake-timer tests لمهلة 30s وinitial handshake 20s أضيفت؛ جميعها **REQUIRES_REVALIDATION** حتى CI ناجح على commit مطابق وفحص artifact.
+- **CI #748:** run `46126873648` على `df8c2b8ebb10d0ff9cfc3edfb3f61e95ebf520be`; job `140923308264` ومحاولة rerun `140923421890` بلا خطوات، والسجل BlobNotFound. ليس فشل كود مثبتاً ولا نجاحاً.
+- **CI #735–#748:** نمط runner provisioning failure متكرر في الوظائف المتاحة؛ لا تخفف الاختبارات ولا تنسب الخطأ للكود دون logs/steps.
+- **PR #2:** Open/Draft/Not merged. `main` غير معدل. فرع R6 مرجع انتقائي فقط.
+- **الترتيب المعتمد:** Phase100/CI → Message Matrix → Core/Projection/Replay → Card/data/Arabic/art → external test integrations → CPU/rulings → Android/offline/performance → release gate.
+- التقارير التاريخية أدناه تظل مرتبطة بcommits/runs القديمة؛ وجودها لا يثبت إعادة تنفيذها على HEAD الحالي.
+
+---
+
 # تحديث الحالة المركزية — 2026-11-28
 
 - **HEAD عند المزامنة:** `fe76cc45698e1dbfbd336f821754e4664c45bc18` على `audit/engine-quality-roadmap-20261123`.
