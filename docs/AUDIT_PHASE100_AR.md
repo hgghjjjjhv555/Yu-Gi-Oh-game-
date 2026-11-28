@@ -27,7 +27,7 @@
 - بعد مغادرة peer الحقيقي للغرفة، التحقق من أن RTCPeerConnection لدى الطرف المغادر يصل إلى `closed`.
 - إرفاق القياسات بالتقرير `reports/worker-relay-integration.json` عند نجاح اختبار التكامل.
 - التعديل اختبار/fixture فقط في commit `924ea9bd614fab387deeba51c4b651bc86c31d8f`، ثم إصلاح ربط القياس بكل Chromium context في commit `5561094eea73c3eefba4cecbc5b9c3e30aca99fb`.
-- أضيف هذا التقرير في commit `5ecc8943eacfd5d0ee00cf273838a941a47f7b2d`.
+- أضيف هذا التقرير في commit `4119a23bc1f7611f336716971e6b28ce70bce09a`.
 
 هذه الإضافات لا تعدل كود الإنتاج أو OCGCore أو قواعد المبارزة. وهي تقيس WebRTC الحقيقي داخل Chromium، لا محاكاة ICE.
 
@@ -42,9 +42,9 @@
 
 ## حالة HEAD وتشغيل CI
 
-- HEAD الحالي على فرع التدقيق: `5ecc8943eacfd5d0ee00cf273838a941a47f7b2d`.
+- HEAD الحالي على فرع التدقيق: `4119a23bc1f7611f336716971e6b28ce70bce09a`.
 - PR #2 ما زال Draft/Open/Not merged؛ `main` لم يتغير.
-- استعلام GitHub Actions عن `head_sha=5ecc8943eacfd5d0ee00cf273838a941a47f7b2d` أعاد `total_count=0`؛ لم يبدأ CI على HEAD الجديد.
+- استعلام GitHub Actions عن `head_sha=4119a23bc1f7611f336716971e6b28ce70bce09a` أعاد `total_count=0`؛ لم يبدأ CI على HEAD الجديد.
 - واجهة الأدوات المتاحة في هذه الجلسة تسمح بقراءة التشغيلات وإعادة تشغيل وظيفة قائمة، لكنها لا توفر إجراء `workflow_dispatch` لإنشاء تشغيل جديد على HEAD الحالي. لا أزعم أن CI الحالي اكتمل.
 
 ## المطلوب قبل الإغلاق
