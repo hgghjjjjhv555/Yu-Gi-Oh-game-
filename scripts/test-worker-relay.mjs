@@ -484,6 +484,7 @@ async function run() {
       JSON.stringify(guestAfterLeaveRtc));
     report.ice.afterPeerLeave = { host: hostAfterLeaveRtc, guest: guestAfterLeaveRtc };
 
+    const retiredRoomSeed = await privatePageA.evaluate(() => window.__privateRoomState.seed);
     // Recreate two independent rooms after the first room has been torn down.
     // Distinct participant names make accidental cross-room peer discovery observable.
     const freshRooms = [
@@ -540,6 +541,18 @@ async function run() {
       hostPage.waitForFunction(() => window.__privateRoomState.started, null, { timeout: 30000 }),
       guestPage.waitForFunction(() => window.__privateRoomState.started, null, { timeout: 30000 }),
     ]));
+    const freshSeeds = await Promise.all(freshPeers.map(async ({ code, hostPage, guestPage }) => ({
+      code,
+      host: await hostPage.evaluate(() => window.__privateRoomState.seed),
+      guest: await guestPage.evaluate(() => window.__privateRoomState.seed),
+    })));
+    const freshSeedKeys = freshSeeds.map(item => JSON.stringify(item.host));
+    check('Each recreated room negotiates one shared seed internally, distinct from the retired room and other fresh rooms',
+      freshSeeds.every(item => Array.isArray(item.host) && item.host.length === 4
+        && JSON.stringify(item.host) === JSON.stringify(item.guest)
+        && JSON.stringify(item.host) !== JSON.stringify(retiredRoomSeed))
+        && new Set(freshSeedKeys).size === freshSeeds.length,
+      JSON.stringify({ retiredRoomSeed, freshSeeds }));
     const freshExchanges = await Promise.all(freshPeers.map(async ({ description, hostPage, guestPage }) => {
       const [hostResult, guestResult] = await Promise.all([
         hostPage.evaluate(description => window.__privateRoomExchange({ local: true, yes: true, description }), description),
