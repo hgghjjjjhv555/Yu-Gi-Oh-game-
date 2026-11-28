@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -9,6 +10,8 @@ const root = process.cwd();
 const origin = 'http://127.0.0.1:8788';
 const relayUrl = origin + '/relay';
 const reportPath = resolve(root, 'reports/worker-relay-integration.json');
+const appUrl = 'http://127.0.0.1:4179/tests/browser/trystero-peer.html';
+const vite = resolve(root, 'node_modules/vite/bin/vite.js');
 const wrangler = resolve(root, 'node_modules/wrangler/bin/wrangler.js');
 
 function createSocket() {
@@ -78,6 +81,18 @@ async function waitForRelay(server, output) {
   throw new Error('The local Worker relay did not become ready:\n' + output());
 }
 
+async function waitForVite(server, output) {
+  for (let attempt = 0; attempt < 90; attempt++) {
+    if (server.exitCode !== null) throw new Error('Vite exited before the Trystero fixture became ready:\\n' + output());
+    try {
+      const response = await fetch(appUrl);
+      if (response.ok) return;
+    } catch { /* Vite is still starting. */ }
+    await delay(1000);
+  }
+  throw new Error('The Trystero browser fixture did not become ready:\\n' + output());
+}
+
 async function run() {
   await mkdir(resolve(root, 'reports'), { recursive: true });
   let output = '';
@@ -94,16 +109,21 @@ async function run() {
   server.stderr.on('data', chunk => { output = (output + chunk.toString()).slice(-16000); });
 
   const sockets = [];
+  let viteServer;
+  let viteOutput = '';
+  let browser;
+  const contexts = [];
   const report = {
     title: 'Local Cloudflare Worker + Durable Object Nostr relay integration',
     status: 'running',
     endpoint: relayUrl,
-    runtime: 'Wrangler local workerd + real Durable Object + real Node WebSocket clients',
+    runtime: 'Wrangler local workerd + real Durable Object + Node WebSocket + Trystero + Chromium WebRTC clients',
     checks: [],
     boundaries: [
       'Uses an isolated wrangler.relay-test.jsonc configuration with a local Durable Object and local rate-limit binding.',
       'No production D1, production Durable Object namespace, production TURN credentials, public relay, or external signaling service is used.',
-      'This proves the Worker relay WebSocket route and ephemeral NIP-01 fan-out locally; it does not prove Trystero peer negotiation, WebRTC ICE/TURN, or production Cloudflare deployment.',
+      'This proves the Worker relay WebSocket route, ephemeral NIP-01 fan-out, Trystero signaling, and a local browser WebRTC data channel.',
+      'Both Trystero peers use only the local relay and an empty ICE-server list; this does not prove public-Internet NAT traversal, TURN service, or production Cloudflare deployment.',
     ],
   };
 
@@ -154,6 +174,72 @@ async function run() {
     const rejected = await publisher.next(message => message[0] === 'OK' && message[1] === rejectedEvent.id);
     check('Worker rejects non-ephemeral events instead of broadcasting them', rejected[2] === false);
 
+
+    viteServer = spawn(process.execPath, [vite, '--host', '127.0.0.1', '--port', '4179', '--strictPort'], {
+      cwd: root,
+      env: { ...process.env, CI: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    viteServer.stdout.on('data', chunk => { viteOutput = (viteOutput + chunk.toString()).slice(-12000); });
+    viteServer.stderr.on('data', chunk => { viteOutput = (viteOutput + chunk.toString()).slice(-12000); });
+    await waitForVite(viteServer, () => viteOutput);
+
+    browser = await chromium.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-features=WebRtcHideLocalIpsWithMdns'],
+    });
+    const contextA = await browser.newContext();
+    const contextB = await browser.newContext();
+    contexts.push(contextA, contextB);
+    const pageA = await contextA.newPage();
+    const pageB = await contextB.newPage();
+    pageA.setDefaultTimeout(30000);
+    pageB.setDefaultTimeout(30000);
+    const websocketUrls = [];
+    pageA.on('websocket', socket => websocketUrls.push(socket.url()));
+    pageB.on('websocket', socket => websocketUrls.push(socket.url()));
+    const pageErrors = [];
+    pageA.on('pageerror', error => pageErrors.push('A: ' + error.message));
+    pageB.on('pageerror', error => pageErrors.push('B: ' + error.message));
+
+    await Promise.all([
+      pageA.goto(appUrl, { waitUntil: 'domcontentloaded' }),
+      pageB.goto(appUrl, { waitUntil: 'domcontentloaded' }),
+    ]);
+    await Promise.all([
+      pageA.waitForFunction(() => !!window.__relayTest, null, { timeout: 15000 }),
+      pageB.waitForFunction(() => !!window.__relayTest, null, { timeout: 15000 }),
+    ]);
+    await Promise.all([
+      pageA.waitForFunction(() => window.__relayTest.peers.length === 1, null, { timeout: 30000 }),
+      pageB.waitForFunction(() => window.__relayTest.peers.length === 1, null, { timeout: 30000 }),
+    ]);
+    check('Two real Trystero browser peers discover each other through the local Worker relay',
+      true, 'peer counts=' + await pageA.evaluate(() => window.__relayTest.peers.length) + '/' + await pageB.evaluate(() => window.__relayTest.peers.length));
+
+    await pageA.evaluate(() => window.__sendProbe({ id: 'probe-a-to-b', value: 'real-data-channel' }));
+    await pageB.waitForFunction(() => window.__relayTest.messages.some(item => item.value?.id === 'probe-a-to-b'),
+      null, { timeout: 30000 });
+    const receivedByB = await pageB.evaluate(() => window.__relayTest.messages.find(item => item.value?.id === 'probe-a-to-b'));
+    check('Trystero delivers application data from peer A to peer B over its WebRTC data channel',
+      receivedByB?.value?.value === 'real-data-channel');
+
+    await pageB.evaluate(() => window.__sendProbe({ id: 'probe-b-to-a', value: 'reverse-channel' }));
+    await pageA.waitForFunction(() => window.__relayTest.messages.some(item => item.value?.id === 'probe-b-to-a'),
+      null, { timeout: 30000 });
+    const receivedByA = await pageA.evaluate(() => window.__relayTest.messages.find(item => item.value?.id === 'probe-b-to-a'));
+    check('Trystero delivers application data in the reverse direction over the same peer session',
+      receivedByA?.value?.value === 'reverse-channel');
+
+    await pageB.evaluate(() => window.__leaveProbe());
+    await pageA.waitForFunction(() => window.__relayTest.left.length === 1, null, { timeout: 15000 });
+    check('Peer departure is observed by the remaining Trystero client',
+      await pageA.evaluate(() => window.__relayTest.left.length === 1));
+    check('Browser signaling sockets use only the isolated local relay',
+      websocketUrls.length >= 2 && websocketUrls.every(url => url === 'ws://127.0.0.1:8788/relay'),
+      websocketUrls.join(', '));
+    check('Both Trystero browser peers complete without uncaught page errors', pageErrors.length === 0, pageErrors.join(' | '));
+
     report.status = 'passed';
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
     console.log(JSON.stringify(report, null, 2));
@@ -161,12 +247,23 @@ async function run() {
     report.status = 'failed';
     report.error = error instanceof Error ? error.stack ?? error.message : String(error);
     report.wranglerOutput = output;
+    report.viteOutput = viteOutput;
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
     console.error(report.error);
     console.error(output);
     throw error;
   } finally {
+    for (const context of contexts) await context.close().catch(() => undefined);
+    await browser?.close().catch(() => undefined);
     for (const client of sockets) client.close();
+    if (viteServer && viteServer.exitCode === null) {
+      viteServer.kill('SIGTERM');
+      await Promise.race([
+        new Promise(resolveExit => viteServer.once('exit', resolveExit)),
+        delay(5000),
+      ]);
+      if (viteServer.exitCode === null) viteServer.kill('SIGKILL');
+    }
     if (server.exitCode === null) {
       server.kill('SIGTERM');
       await Promise.race([
