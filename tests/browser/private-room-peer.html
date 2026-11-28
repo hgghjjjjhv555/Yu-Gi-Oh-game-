@@ -11,13 +11,13 @@
 
   const params = new URLSearchParams(location.search);
   const host = params.get('host') === '1';
-  const state = { host, opponent: false, started: false, endCount: 0, endReason: '', error: '', errors: [] };
+  const state = { host, roomCode: params.get('code') || '', opponent: false, started: false, endCount: 0, endReason: '', error: '', errors: [] };
   const code = params.get('code') || newCode();
   const hello = {
     type: 'hello',
     protocol: PROTOCOL,
     host,
-    name: host ? 'Local Host' : 'Local Guest',
+    name: params.get('name') || (host ? 'Local Host' : 'Local Guest'),
     deck: (host ? OPPONENTS[0] : OPPONENTS[2]).deck,
     revision: 'local-private-room-lockstep-e2e',
     ready: false,
