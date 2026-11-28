@@ -1,5 +1,20 @@
 # الحالة المركزية المثبتة — 28 نوفمبر 2026
 
+- **HEAD عند آخر مراجعة للحالة:** `a16c39e53ad904641cb384a8258bbb64a47e0917` على `audit/engine-quality-roadmap-20261123`. هذا التحديث توثيقي فقط.
+- **PR #2:** Open / Draft / Not merged. base `main`; لا تعديل أو دمج لـ`main`.
+- **CI #752:** run `46126984195` على HEAD أعلاه انتهى failure؛ job `140923642802` بلا خطوات (`steps=[]`). لا سجل تنفيذ متاح. بالتالي لم يبدأ checkout/tests وفق الأدلة الظاهرة؛ لا نعتبره نجاحاً أو فشل كود.
+- **CI #748** على كود timeout tests commit `df8c2b8ebb10d0ff9cfc3edfb3f61e95ebf520be` ومحاولة rerun أيضاً بلا خطوات. #749–#752 تكررت فيها الوظائف الفاشلة بلا خطوات. Runner provisioning هو العائق المثبت، وليس لدينا log يسمح بتشخيص سبب داخلي أعمق.
+- **Phase 100:** ICE/RTCPeerConnection instrumentation، fresh-room isolation browser scenario، وunit fake-timer coverage لحد 30s connection warning و20s initial handshake timeout موجودة. التغييرات test/fixture/docs فقط.
+- **Phase 100 غير مكتملة:** لا Runner ناجح نفذ الاختبارات، لا ICE/worker artifact ناجح تمت مراجعته، ولا إثبات public NAT/STUN/TURN. Rematch timeout 20s غير مغطاة منفصلاً.
+- **الملفات المركزية:** `NEXT_STEPS.md`, `AUDIT/PROJECT_INVENTORY.md`, `docs/AUDIT_PHASE100_AR.md` تحتوي الترتيب التفصيلي وتفاصيل الاختبارات وحدود الإثبات.
+- **بعد إغلاق Phase 100 وCI:** OCGCore Message Matrix → Core/Projection/Replay → بيانات/بطاقات/ترجمة/صور → التكاملات الخارجية test-only → CPU/rulings → Android/offline/performance → release gate.
+- **Phase Ledger 0–100:** فهرس تقارير لا إعادة تنفيذ كاملة؛ فجوات 0–18 و20 و24 و29 و38 لا تزال غير مثبتة.
+- **القيود:** لا دمج R6 أو PR، لا تعديل main، لا Production، لا أسرار حقيقية، لا تخفيف اختبارات، ولا تغيير قواعد Yu-Gi-Oh! أو ترتيب OCGCore.
+
+---
+
+# الحالة المركزية المثبتة — 28 نوفمبر 2026
+
 - **HEAD قبل هذا التحديث المركزي الأخير:** `7360c41a85d6f3048cd23eeb653c3d05a340f49e`. هذا التحديث يوحد سجل الحالة بعد تغييرات Phase 100 الاختبارية؛ لا يغير كود اللعبة.
 - **فرع العمل:** `audit/engine-quality-roadmap-20261123`. **PR #2:** Open / Draft / Not merged. **main:** لم يعدل أو يدمج.
 - **Phase 100:** أضيف ICE/RTCPeerConnection telemetry في Chromium؛ اختبار fresh-room browser ينشئ غرفتين مستقلتين بأسماء/رموز مختلفة، ويتحقق من النظير الصحيح وReady/Start وLockstep exchange وleave؛ اختبار مؤقتات unit-level يثبت تحذير انتظار 30s دون إغلاق تلقائي، ومهلة المصافحة الابتدائية 20s عند غياب ACK مع fail/leave/end once.
