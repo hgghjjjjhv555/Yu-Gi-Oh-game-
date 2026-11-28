@@ -1,3 +1,15 @@
+# تحديث الحالة المركزية — 2026-11-28
+
+- **HEAD عند المزامنة:** `fe76cc45698e1dbfbd336f821754e4664c45bc18` على `audit/engine-quality-roadmap-20261123`.
+- **Phase 100:** instrumentation ICE/RTCPeerConnection موجود؛ اختبار غرفتين جديدتين وعزل النظائر وLockstep أضيف؛ الاختبارات لم تُشغل على Runner ناجح. timeout 20s/30s ما زال غير مثبت. الحالة: **REQUIRES_REVALIDATION**.
+- **CI #741:** run `46125607569` على `6ce4341f8fdf9b11e1603e4ffb7afb0fa7c4fcef`; job `140919407404`, `steps=[]`, logs BlobNotFound. فشل تخصيص/بدء job وفق الأدلة المتاحة؛ ليس فشلاً برمجياً ولا نجاحاً.
+- **CI #738/#739:** الوظائف ومحاولة rerun انتهت بلا خطوات؛ تكرار Runner issue.
+- **PR #2:** Open/Draft/Not merged؛ base `main`; لا دمج أو نشر. لا تنقل كامل فرع R6.
+- **الترتيب:** Phase100 → CI/Artifacts → Message Matrix → Core/Projection/Replay → بيانات/ترجمة/صور → التكاملات الخارجية test-only → CPU/rulings → Android/offline/performance → release gate.
+- راجع `CURRENT_STATE.md` للحالة التنفيذية و`NEXT_STEPS.md` لخطة الإغلاق التفصيلية. الأرقام التاريخية أدناه تبقى مرتبطة بcommits وruns المذكورة، ولا تُعامل كدليل HEAD حالي.
+
+---
+
 ## تحديث مثبت — 2026-11-28 / Phase 99–100
 
 - HEAD فرع التدقيق: `4c50b2ab2caf2bbca52f2f5511e3486b61bedd64`.
