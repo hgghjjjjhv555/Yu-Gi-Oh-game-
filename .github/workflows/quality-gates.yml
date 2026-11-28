@@ -67,7 +67,7 @@ jobs:
       - name: Run real Phaser card-image loader browser regression
         run: npm run test:browser:images
 
-      - name: Run local Worker and Durable Object relay integration over real WebSockets
+      - name: Run local Worker Relay, Trystero WebRTC, PrivateRoom and Lockstep integration
         run: npm run test:worker-relay
 
       - name: Generate card, script, image and Arabic coverage manifest
