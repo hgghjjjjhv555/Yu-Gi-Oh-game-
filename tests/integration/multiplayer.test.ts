@@ -16,19 +16,21 @@ const seed: [string, string, string, string] = ['101', '202', '303', '404'];
 const prompt = { type: M.SELECT_YESNO, player: 0, description: 1n } as const;
 function testWatchRoom(send: (raw: string, targets: string[]) => Promise<void>) {
   let receiveMessage: ((raw: string, context: { peerId: string }) => void) | undefined;
+  let peerLeave: ((context: { peerId: string }) => void) | undefined;
   const room = {
     makeAction: (_name: string) => ({
       send: async (raw: string, options: { target: string | string[] }) =>
         send(raw, Array.isArray(options.target) ? options.target : [options.target]),
       onMessage: (handler: (raw: string, context: { peerId: string }) => void) => { receiveMessage = handler; },
     }),
-    onPeerLeave: (_handler: (context: { peerId: string }) => void) => {},
+    onPeerLeave: (handler: (context: { peerId: string }) => void) => { peerLeave = handler; },
     leave: async () => {},
   };
   return {
     factory: (() => room as unknown as Room) as typeof joinRoom,
     config: {} as Parameters<typeof joinRoom>[0],
     receive: (raw: string, peer: string) => receiveMessage?.(raw, { peerId: peer }),
+    peerLeave: (peer: string) => peerLeave?.({ peerId: peer }),
   };
 }
 function testWatchIdentity() {
@@ -1084,6 +1086,43 @@ test('spectator waits for a missing sequence and resumes without skipping the ga
   assert.equal(replay.backlog, 0);
 });
 
+
+
+test('watch-host stops catch-up snapshot delivery when a viewer disconnects during setup', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const sentTypes: string[] = [];
+  let releaseSetup!: () => void;
+  let setupStarted!: () => void;
+  const setupEntered = new Promise<void>(resolve => { setupStarted = resolve; });
+  const room = testWatchRoom(async raw => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    sentTypes.push(String(message.type));
+    if (message.type === 'setup') {
+      setupStarted();
+      await new Promise<void>(resolve => { releaseSetup = resolve; });
+    }
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  host.chat(0, 'catch-up chat');
+  network.onDecision?.({ seq: 0, prompt: fingerprint(prompt), response: null });
+
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '30112233445566778899aabbccddeeff' }), 'departing-viewer');
+  await setupEntered;
+  assert.equal(host.spectators, 1, 'the viewer is registered while its setup send is pending');
+  room.peerLeave('departing-viewer');
+  assert.equal(host.spectators, 0, 'peer departure immediately removes the viewer and its backlog accounting');
+  releaseSetup();
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  assert.deepEqual(sentTypes, ['setup'], 'chat history, decision history, and live backlog are not sent after the viewer leaves');
+  assert.equal(host.spectators, 0);
+  host.close();
+});
 
 test('watch-host clears viewer backlog accounting immediately when closed during a pending send', async () => {
   const { WatchHost } = await import('../../src/multiplayer/spectate');
