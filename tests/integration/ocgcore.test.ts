@@ -1976,6 +1976,7 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
   };
   const battleCommands: { offered: string[]; chosen: string | null; action: number | null }[] = [];
   const targetPrompts: { offered: string[]; response: number[] | null }[] = [];
+  const promptTrace: string[] = [];
   const attacks: string[] = [];
   const rejected: string[] = [];
   let injected = false;
@@ -2004,6 +2005,14 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
   }, 0, {
     seed: ['20261203', '223', '227', '229'],
     exchange: async (message, _local, answer) => {
+      if (message.type === OcgMessageType.SELECT_CARD) {
+        const offered = message.selects.map(loc => namesByCode.get(loc.code) ?? String(loc.code));
+        promptTrace.push('SELECT_CARD p' + message.player + ' min=' + message.min + ' max=' + message.max
+          + ' cancel=' + message.can_cancel + ' offered=' + offered.join(',')
+          + ' locations=' + message.selects.map(loc => loc.controller + ':' + loc.location + ':' + loc.sequence).join(','));
+      } else {
+        promptTrace.push(String(OcgMessageType[message.type]) + ' p' + message.player);
+      }
       const response = await answer();
 
       if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
@@ -2046,7 +2055,9 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
     },
   });
 
-  assert.deepEqual(rejected, ['SELECT_CARD#1'], 'the deliberate invalid target response must be rejected exactly once');
+  assert.deepEqual(rejected, ['SELECT_CARD#1'], 'expected one rejected target-cancel; injected=' + injected
+    + '; fallback=' + fallbackTargetAccepted + '; prompts=' + JSON.stringify(promptTrace)
+    + '; battleCommands=' + JSON.stringify(battleCommands) + '; targets=' + JSON.stringify(targetPrompts));
   assert.equal(injected, true, 'the fixture must reach the real Overdragon attack-target prompt');
   assert.equal(fallbackTargetAccepted, true, 'Core must accept fallback target selection after the rejected cancel');
   assert.equal(overdragonSummons, 1, 'Overdragon must be Fusion Summoned by the real Overload Fusion script');
