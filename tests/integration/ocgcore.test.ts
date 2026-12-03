@@ -1983,9 +1983,12 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
   let fallbackTargetAccepted = false;
   let overdragonSummons = 0;
 
-  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'Zane'], async prompt => {
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'Zane'], async (prompt, currentDuel) => {
     if (prompt.t === 'chain') return null;
-    if (prompt.t === 'main') return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    if (prompt.t === 'main') {
+      if (currentDuel.turn > 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
     if (prompt.t === 'select') return prompt.cards.slice(0, prompt.min);
     throw new Error('Unexpected human prompt ' + prompt.t);
   }, event => {
@@ -2062,7 +2065,7 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
   assert.equal(injected, true, 'the fixture must reach the real Overdragon attack-target prompt');
   assert.equal(fallbackTargetAccepted, true, 'Core must accept fallback target selection after the rejected cancel');
   assert.equal(overdragonSummons, 1, 'Overdragon must be Fusion Summoned by the real Overload Fusion script');
-  assert.deepEqual(targetPrompts[0]?.offered, ['Blue-Eyes White Dragon'],
+  assert.deepEqual(targetPrompts[0]?.offered, ['Blue-Eyes White Dragon', 'Blue-Eyes White Dragon'],
     'Marauding Captain copies must block each other as battle targets, leaving only the high-DEF Blue-Eyes defenders legal; prompts=' + JSON.stringify(promptTrace));
   assert.ok(attacks.includes('Chimeratech Overdragon'), 'fallback-selected target must result in a real Overdragon attack');
   assert.ok(battleCommands.length >= 2, 'Core must offer another BattleCmd after Overdragon completes its first attack');
