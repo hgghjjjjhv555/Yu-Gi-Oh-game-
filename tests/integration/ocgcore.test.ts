@@ -472,7 +472,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
     opponentTraps: [id('Book of Moon'), id('Rush Recklessly')],
     extra: [],
   }, 0, {
-    seed: ['20261203', '1', '2', '3'],
+    seed: ['20261203', '4', '2', '3'],
     exchange: async (message, _local, answer) => {
       const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
       const response = await answer();
@@ -492,10 +492,12 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
           return { name: def.name, kind: def.kind, stype: def.stype, eligible: internals.cpuChains(1, def) };
         });
         // Ignore opening/phase windows where these Quick-Play cards are not legal answers.
-        // The regression targets a real opponent-attack response window.
         if (!eligible.every(item => item.eligible)) return response;
-        assert.equal(internals.activeAttack?.attacker.ctrl, 0, 'the active attack must belong to the human side');
-        assert.equal(internals.activeAttack?.attacker.def.name, 'Spirit Reaper');
+        // Core first offers the summon-response window. Pass it so the fixture preserves both set spells,
+        // then inject only after the subsequent real Spirit Reaper attack has become active.
+        if (!internals.activeAttack) return { type: OcgResponseType.SELECT_CHAIN, index: null };
+        assert.equal(internals.activeAttack.attacker.ctrl, 0, 'the active attack must belong to the human side');
+        assert.equal(internals.activeAttack.attacker.def.name, 'Spirit Reaper');
         if (!injected) {
           assert.deepEqual(offered, ['Book of Moon', 'Rush Recklessly'],
             'Core must offer Book of Moon first and Rush Recklessly second for the deterministic fixture');
