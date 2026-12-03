@@ -425,7 +425,6 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   let attackDeclared = false;
   const mainPromptTrace: string[] = [];
   const timeline: string[] = [];
-  const chainTrace: string[] = [];
   let injected = false;
   let fallbackAccepted = false;
   let specializedChainChoice = '';
@@ -478,16 +477,12 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
     seed: ['20261203', '4', '2', '3'],
     exchange: async (message, _local, answer) => {
       const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
-      const response = await answer();
-      if (message.type === OcgMessageType.SELECT_CHAIN) {
-        const context = duel as unknown as { cpuEffect?: { name: string }; pendingCpuEffect?: { name: string }; activeAttack?: { attacker: { def: { name: string } } } };
-        chainTrace.push(JSON.stringify({ player: message.player, forced: message.forced,
-          offered: message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`),
-          response: response?.type === OcgResponseType.SELECT_CHAIN ? response.index : response?.type,
-          activeAttack: context.activeAttack?.attacker.def.name ?? '<none>',
-          activeEffect: context.cpuEffect?.name ?? '<unset>', pendingEffect: context.pendingCpuEffect?.name ?? '<unset>',
-          rejected: [...rejected], fallbackAccepted }));
+      // Once the retry fixture has accepted Rush, pass later CPU chain windows so a second Quick-Play
+      // cannot replace the effect whose target this test is measuring.
+      if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 1 && fallbackAccepted) {
+        return { type: OcgResponseType.SELECT_CHAIN, index: null };
       }
+      const response = await answer();
 
       if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 1 && !message.forced
         && message.selects.length === 2
@@ -503,11 +498,10 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
           const def = (duel as unknown as { definition: (code: number) => any }).definition(loc.code);
           return { name: def.name, kind: def.kind, stype: def.stype, eligible: internals.cpuChains(1, def) };
         });
-        // Ignore opening/phase windows where these Quick-Play cards are not legal answers.
-        if (!eligible.every(item => item.eligible)) return response;
-        // Core first offers the summon-response window. Pass it so the fixture preserves both set spells,
-        // then inject only after the subsequent real Spirit Reaper attack has become active.
+        // Pass every pre-attack chain window before considering Quick-Play eligibility; this fixture targets
+        // only the real Spirit Reaper attack, not a summon or phase response.
         if (!internals.activeAttack) return { type: OcgResponseType.SELECT_CHAIN, index: null };
+        if (!eligible.every(item => item.eligible)) return response;
         assert.equal(internals.activeAttack.attacker.ctrl, 0, 'the active attack must belong to the human side');
         assert.equal(internals.activeAttack.attacker.def.name, 'Spirit Reaper');
         if (!injected) {
@@ -553,8 +547,10 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   assert.equal(fallbackChainChoice, 'Rush Recklessly');
   assert.equal(targetHint, 551n, 'Rush Recklessly must reach its actual SELECT_CARD target prompt');
   assert.deepEqual(offeredTargets, ['Blue-Eyes White Dragon', 'Vorse Raider'], 'assert the exact legal targets offered by live OCGCore');
+  assert.equal(activeEffectAtTarget, 'Rush Recklessly', 'the inspected target prompt must belong to the effect accepted after Retry');
+  assert.equal(pendingEffectAtTarget, '<unset>', 'the accepted effect context must be promoted before target selection');
   assert.equal(chosenTarget, 'Blue-Eyes White Dragon',
-    `Rush Recklessly should boost the strongest CPU monster; stale effect context chose the weaker target (active=${activeEffectAtTarget}, pending=${pendingEffectAtTarget}); chainTrace=${chainTrace.join(' | ')}`);
+    `Rush Recklessly should boost the strongest CPU monster; selected ${chosenTarget} (active=${activeEffectAtTarget}, pending=${pendingEffectAtTarget})`);
 });
 
 test('CPU chains Compulsory Evacuation Device to remove a strong threat during an opponent spell chain', { timeout: 15000 }, async () => {
