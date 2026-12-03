@@ -422,7 +422,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   const core = await createCore({ sync: true });
   const humanDeck = { main: Array(20).fill(id('Gene-Warped Warwolf')), extra: [] };
   const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
-  let summoned = false;
+  let attackDeclared = false;
   let injected = false;
   let fallbackAccepted = false;
   let specializedChainChoice = '';
@@ -433,10 +433,12 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   const rejected: string[] = [];
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
-      if (!summoned) {
-        const summon = prompt.actions.find(action => action.a === 'summon' && action.card.def.name === 'Gene-Warped Warwolf');
-        if (summon) { summoned = true; return summon; }
-      }
+      const attack = prompt.actions.find(action => action.a === 'attack'
+        && action.card.def.name === 'Gene-Warped Warwolf'
+        && action.target?.def.name === 'Blue-Eyes White Dragon');
+      if (attack) { attackDeclared = true; return attack; }
+      const battlePhase = prompt.actions.find(action => action.a === 'phase' && action.to === 'BP');
+      if (battlePhase) return battlePhase;
       return SURRENDER;
     }
     if (prompt.t === 'chain') return null;
@@ -445,8 +447,8 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
 
   await duel.run(core, bundle, {
-    hand: [id('Gene-Warped Warwolf')],
-    monsters: [],
+    hand: [],
+    monsters: [id('Gene-Warped Warwolf')],
     opponentMonsters: [id('Blue-Eyes White Dragon'), id('Vorse Raider')],
     traps: [],
     opponentTraps: [id('Book of Moon'), id('Rush Recklessly')],
@@ -509,6 +511,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
     },
   });
 
+  assert.equal(attackDeclared, true, 'the human attack must open the real opponent-attack response window');
   assert.deepEqual(rejected, ['SELECT_CHAIN#1']);
   assert.equal(specializedChainChoice, 'Book of Moon');
   assert.equal(fallbackChainChoice, 'Rush Recklessly');
