@@ -432,6 +432,8 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   let targetHint: bigint | undefined;
   let offeredTargets: string[] = [];
   let chosenTarget = '';
+  let activeEffectAtTarget = '<unset>';
+  let pendingEffectAtTarget = '<unset>';
   const rejected: string[] = [];
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async (prompt, currentDuel) => {
     if (prompt.t === 'main') {
@@ -524,6 +526,9 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
         && fallbackAccepted && selectionHint === 551n && !chosenTarget) {
         targetHint = selectionHint;
         offeredTargets = message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`);
+        const context = duel as unknown as { cpuEffect?: { name: string }; pendingCpuEffect?: { name: string } };
+        activeEffectAtTarget = context.cpuEffect?.name ?? '<unset>';
+        pendingEffectAtTarget = context.pendingCpuEffect?.name ?? '<unset>';
         assert.ok(response && response.type === OcgResponseType.SELECT_CARD);
         assert.equal(response.indicies.length, 1);
         chosenTarget = offeredTargets[response.indicies[0]]!;
@@ -539,7 +544,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   assert.equal(targetHint, 551n, 'Rush Recklessly must reach its actual SELECT_CARD target prompt');
   assert.deepEqual(offeredTargets, ['Blue-Eyes White Dragon', 'Vorse Raider'], 'assert the exact legal targets offered by live OCGCore');
   assert.equal(chosenTarget, 'Blue-Eyes White Dragon',
-    'Rush Recklessly should boost the strongest CPU monster; a stale Book of Moon context would prefer the weaker target');
+    `Rush Recklessly should boost the strongest CPU monster; stale effect context chose the weaker target (active=${activeEffectAtTarget}, pending=${pendingEffectAtTarget})`);
 });
 
 test('CPU chains Compulsory Evacuation Device to remove a strong threat during an opponent spell chain', { timeout: 15000 }, async () => {
