@@ -216,13 +216,16 @@ Environment: GitHub source inspection through connected repository tools. No loc
    - The later SELECT_CARD hint 549 handler reads cpuAttacker without requiring choosingAttack to be true.
    - Candidate regression: two CPU attackers (Battle Ox and Blue-Eyes White Dragon) against Dark Magician and Saggi the Dark Clown; inject one invalid SELECT_BATTLECMD response and compare the accepted attacker with the attacker used to score the later target.
 
-2. Mandatory attack-cost response:
-   - The specialized SELECT_UNSELECT_CARD attack-cost branch sets cpuAttackCostPaid before Core accepts index 0.
-   - RETRY clears choosingAttack, so the specialized cost branch no longer runs on fallback.
-   - Generic choices.ts scores selecting a card at +1 and Cancel at -3; cpuPolicy.ts adds difficulty noise independently to each choice.
-   - If the real Core prompt has can_cancel=true, normal/easy fallback can choose Cancel despite an available tribute.
-   - Panther Warrior's current integration test verifies the normal tribute and attack, but does not inject RETRY. The real prompt's can_cancel value has not been captured in this audit.
-   - Candidate tests: a deterministic choices-level test for scoring, then a real-Core Panther Warrior Retry test that records prompt flags, rejected response, fallback response, accepted response, Graveyard cost, and exactly one attack.
+2. Panther Warrior attack-cost Retry:
+   - Exact card script pinned by scripts/prepare-ocgcore.mjs is ProjectIgnis/CardScripts revision 9a5738639924bbbf3b86c4599f3f7e70ea8711a6, file official/c42035044.lua.
+   - On the first unpaid attack-cost prompt, the script passes Duel.IsAttackCostPaid()==0 as BOTH finishable and cancelable arguments to SelectUnselect.
+   - The exact ocgcore-wasm@0.1.6 parser maps these to can_finish and can_cancel. The response serializer maps index:null to -1.
+   - The matching Core's SelectUnselectCard processor accepts -1 when cancelable OR finishable is true; the Lua bridge returns nil to the card script for that result.
+   - Therefore a fallback null response is legal. Because can_finish is true, choices.ts labels it Confirm and scores it +3, versus +1 for choosing a tribute. Hard deterministically chooses Confirm; normal/easy may also choose it due independent noise.
+   - Panther Warrior's script handles nil by calling Duel.AttackCostPaid(2). The matching Core's battle processor sees attack_cost_paid != 1 while attack_cancelable is false and restarts the BattleCmd process. This cancels the current attack attempt rather than executing it. The attack counter is incremented later, after this check, so the canceled attempt is not counted as an attack.
+   - Thus the static evidence proves a fallback decision that cancels the current attack attempt, but does NOT prove a permanent gameplay failure: Core returns to battle-command selection, after which the specialized CPU path can choose the attack again and pay the tribute. Treat this as a fallback-quality/re-prompt behavior to verify, not a confirmed rules bug.
+   - Existing Panther Warrior integration coverage tests only the no-Retry path.
+   - Candidate real-Core regression: inject one invalid response at Panther's first SELECT_UNSELECT_CARD prompt; verify the fallback null is accepted, Core returns to SELECT_BATTLECMD, CPU chooses again, pays exactly one tribute, and emits exactly one actual ATTACK event without looping.
 
 3. Power Bond Fusion target context:
    - cpuFusionTarget() writes cpuFusionMaterialTarget while constructing the specialized response, before Core acceptance.
@@ -264,8 +267,8 @@ Use a per-response pending CPU context and a previously accepted active context.
 
 ### Ordered next tests
 
-1. Deterministic unit test: SELECT_UNSELECT_CARD with one selectable card, no unselectable cards, min=max=1, can_finish=false, can_cancel=true; force normal/easy noise so Cancel wins. This proves the generic scoring behavior, not that Panther's live prompt has those flags.
-2. Real-Core Panther Warrior Retry integration test.
+1. Deterministic unit test: SELECT_UNSELECT_CARD with one selectable card, no unselectable cards, min=max=1, can_finish=true, can_cancel=true; verify null/Confirm is scored +3 and can beat or beat the select response under deterministic noise.
+2. Real-Core Panther Warrior Retry integration test for the cancel-and-reprompt sequence described above.
 3. Real-Core two-attacker SELECT_BATTLECMD Retry test with hint 549 target verification.
 4. Real-Core Power Bond Retry test with Overdragon and Cyber Twin both actually offered.
 5. SELECT_CHAIN Retry test proving the fallback-selected effect and subsequent target handler use the same card.
@@ -298,3 +301,32 @@ The run #768 and #769 commits are documentation-only descendants of source basel
 - Corrected the earlier event-filtered CI observation: d261ad8 had PR workflow #768, which completed SUCCESS.
 - Retrieved job details for workflow #769: unit tests succeeded, self-check was cancelled, and all later execution gates were skipped.
 - Kept all CPU Retry findings at STATIC_ONLY; workflow #769 did not execute OCGCore integration tests.
+
+
+## 16. Exact OCGCore 0.1.6 Retry Source Verification — 2026-12-03
+
+The project's package.json pins ocgcore-wasm 0.1.6. The matching upstream package release commit is 21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1 (package.json version 0.1.6). Its cpp/ygo submodule points to edo9300/ygopro-core commit baa3881d0bae48e9994f915f5c931be53c1ba8ef. The project's scripts/prepare-ocgcore.mjs separately pins ProjectIgnis/CardScripts revision 9a5738639924bbbf3b86c4599f3f7e70ea8711a6.
+
+### Retry message shape
+
+- In the matching Core's playerop.cpp, invalid SelectBattleCmd responses append MSG_RETRY and return FALSE.
+- Invalid SelectUnselectCard responses (disallowed null, malformed response flag, or out-of-range card index) append MSG_RETRY and return FALSE.
+- These invalid-response branches return immediately; they do not append a board-change or accepted-choice message in the same branch.
+- The matching WASM messages.ts maps MSG_RETRY to OcgMessageType.RETRY and decodes SelectUnselectCard flags as can_finish and can_cancel. responses.ts serializes index:null as -1.
+- For these specific invalid SELECT_BATTLECMD and SELECT_UNSELECT_CARD paths, run()'s update(next.messages) before its retry branch has no projected state-changing message to process: session.advance() removes RETRY from returned messages, leaving an empty message list. Do not classify this ordering as a bug based on these paths.
+
+### Panther Warrior's exact cancellation semantics
+
+- Pinned script official/c42035044.lua passes Duel.IsAttackCostPaid()==0 for both finishable and cancelable on the first unpaid attack-cost selection.
+- Matching Core libgroup.cpp reads those flags, queues SelectUnselectCard, then returns nil to Lua when return_cards.canceled is true.
+- The script calls Duel.AttackCostPaid(2) on nil.
+- Matching Core libduel.cpp writes that value to core.attack_cost_paid.
+- Matching Core processor.cpp cancels/restarts the current battle-command attempt when attack_cost_paid != 1 and attack_cancelable is false. It increments the actual attack-state count and attack announce count later, after that check.
+- This confirms fallback can validly cancel the current attempt, but the processor re-prompts for battle commands; it does not establish a permanent lost attack. The required regression test is cancel -> re-prompt -> specialized retry pays tribute -> one actual attack.
+
+Exact upstream source references:
+- ocgcore-wasm 0.1.6 release: https://github.com/n1xx1/ocgcore-wasm/commit/21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1
+- pinned ygopro-core: https://github.com/edo9300/ygopro-core/tree/baa3881d0bae48e9994f915f5c931be53c1ba8ef
+- Panther Warrior pinned script: https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c42035044.lua
+
+Status: exact-source STATIC_ONLY verification; no OCGCore binary was run in this session.
