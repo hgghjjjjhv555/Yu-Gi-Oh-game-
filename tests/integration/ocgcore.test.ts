@@ -578,8 +578,16 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
 
       if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
         const offered = message.attacks.map(card => namesByCode.get(card.code) ?? `code:${card.code}`);
+        const cpuBoardAtPrompt = duel.players[1].m.filter((card): card is NonNullable<typeof card> => card !== null)
+          .map(card => ({ name: card.def.name, atk: duel.atk(card), pos: card.pos, faceUp: card.faceUp }));
+        const humanBoardAtPrompt = duel.players[0].m.filter((card): card is NonNullable<typeof card> => card !== null)
+          .map(card => ({ name: card.def.name, atk: duel.atk(card), pos: card.pos, faceUp: card.faceUp }));
         assert.ok(response && response.type === OcgResponseType.SELECT_BATTLECMD);
-        assert.equal(response.action, SelectBattleCMDAction.SELECT_BATTLE);
+        assert.equal(response.action, SelectBattleCMDAction.SELECT_BATTLE, JSON.stringify({
+          offered, response, to_m2: message.to_m2, to_ep: message.to_ep,
+          cpuBoardAtPrompt, humanBoardAtPrompt,
+          difficulty: (duel as unknown as { cpuDifficulty: readonly string[] }).cpuDifficulty,
+        }));
         assert.notEqual(response.index, null);
         const selected = offered[response.index!];
 
