@@ -1966,7 +1966,7 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
   };
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
-  const names = ['Chimeratech Overdragon', 'Cyber Dragon', 'Cyberdark Edge', 'Blue-Eyes White Dragon', 'Overload Fusion'];
+  const names = ['Chimeratech Overdragon', 'Cyber Dragon', 'Cyberdark Edge', 'Cyberdark Horn', 'Blue-Eyes White Dragon', 'Marauding Captain', 'Overload Fusion'];
   const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
   const core = await createCore({ sync: true });
   const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] as string[] };
@@ -1998,7 +1998,9 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
     hand: [],
     monsters: [],
     defenseMonsters: [id('Blue-Eyes White Dragon'), id('Blue-Eyes White Dragon')],
-    opponentMonsters: [id('Cyber Dragon'), id('Cyberdark Edge')],
+    monsters: [id('Marauding Captain'), id('Marauding Captain')],
+    defenseMonsters: [id('Blue-Eyes White Dragon')],
+    opponentMonsters: [id('Cyber Dragon'), id('Cyberdark Edge'), id('Cyberdark Horn')],
     opponentHand: [id('Overload Fusion')],
     traps: [],
     extra: [],
@@ -2010,8 +2012,9 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
         promptTrace.push('SELECT_CARD p' + message.player + ' min=' + message.min + ' max=' + message.max
           + ' cancel=' + message.can_cancel + ' offered=' + offered.join(',')
           + ' locations=' + message.selects.map(loc => loc.controller + ':' + loc.location + ':' + loc.sequence).join(','));
-      } else {
-        promptTrace.push(String(OcgMessageType[message.type]) + ' p' + message.player);
+      } else if (message.type === OcgMessageType.SELECT_BATTLECMD) {
+        promptTrace.push('SELECT_BATTLECMD p' + message.player + ' attackers='
+          + message.attacks.map(loc => namesByCode.get(loc.code) ?? String(loc.code)).join(','));
       }
       const response = await answer();
 
@@ -2031,7 +2034,7 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
 
       if (message.type === OcgMessageType.SELECT_CARD && message.player === 1
         && message.min === 1 && message.max === 1
-        && message.selects.length === 2
+        && message.selects.length === 1
         && message.selects.every(loc => loc.location === OcgLocation.MZONE && loc.controller === 0)) {
         const offered = message.selects.map(loc => namesByCode.get(loc.code) ?? String(loc.code));
         const selected = response?.type === OcgResponseType.SELECT_CARD && response.indicies
@@ -2061,6 +2064,8 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
   assert.equal(injected, true, 'the fixture must reach the real Overdragon attack-target prompt');
   assert.equal(fallbackTargetAccepted, true, 'Core must accept fallback target selection after the rejected cancel');
   assert.equal(overdragonSummons, 1, 'Overdragon must be Fusion Summoned by the real Overload Fusion script');
+  assert.deepEqual(targetPrompts[0]?.offered, ['Blue-Eyes White Dragon'],
+    'Marauding Captain copies must block each other as battle targets, leaving only the higher-DEF Blue-Eyes target; prompts=' + JSON.stringify(promptTrace));
   assert.ok(attacks.includes('Chimeratech Overdragon'), 'fallback-selected target must result in a real Overdragon attack');
   assert.ok(battleCommands.length >= 2, 'Core must offer another BattleCmd after Overdragon completes its first attack');
   assert.ok(battleCommands[1].offered.includes('Chimeratech Overdragon'),
