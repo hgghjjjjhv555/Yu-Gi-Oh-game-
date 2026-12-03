@@ -113,6 +113,8 @@ export class OcgDuel {
   private nextId = 1;
   private slot?: number;
   private cpuAttacker?: Card;
+  /** A CPU-selected attacker is committed only after the next Core advance accepts its response. */
+  private pendingCpuAttacker?: Card | null;
   private readonly cancelledCpuAttacks = new Set<number>();
   private selectionHint?: { player: number; id: bigint };
   private cpuAttackCostPaid = false;
@@ -1338,7 +1340,6 @@ export class OcgDuel {
         if (cost && this.players[side].lp - cost <= UPKEEP_FLOOR) return { type: R.SELECT_YESNO, yes: false };
       }
       if (message.type === M.SELECT_BATTLECMD) {
-        this.cpuAttacker = undefined;
         this.choosingAttack = false;
         this.attackTarget = undefined;
         const opponent = this.players[opp(side)];
@@ -1359,8 +1360,6 @@ export class OcgDuel {
         if (attack) {
           await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
           if (this.stopped) return;
-          this.cpuAttacker = this.lookup(message.attacks[attack.index]) ?? undefined;
-          this.cpuAttackCostPaid = false;
           this.attackTarget = attack.target;
           this.choosingAttack = true;
           return { type: R.SELECT_BATTLECMD, action: B.SELECT_BATTLE, index: attack.index };
@@ -1636,6 +1635,18 @@ export class OcgDuel {
     try {
       while (!this.stopped) {
         const next = session.advance();
+        if (next.retry) {
+          // The last CPU battle choice was rejected; never promote its provisional attacker.
+          this.pendingCpuAttacker = undefined;
+        } else if (this.pendingCpuAttacker !== undefined) {
+          // Core has accepted the final response from answer()/fallback(); only now is its attacker active.
+          const attacker = this.pendingCpuAttacker;
+          this.pendingCpuAttacker = undefined;
+          this.cpuAttacker = attacker ?? undefined;
+          this.cpuAttackCostPaid = false;
+          this.choosingAttack = !!attacker;
+          if (!attacker) this.attackTarget = undefined;
+        }
         for (const message of next.messages) {
           if (this.stopped) break;
           await this.update(message);
@@ -1664,9 +1675,22 @@ export class OcgDuel {
           this.choosingAttack = false;
           this.attackTarget = undefined;
         } else rejected = 0;
-        const reply = () => rejected >= 2 || (rejected === 1 && !human) ? Promise.resolve(this.fallback(prompt)) : this.answer(prompt);
+        let cpuReplyUsed = false;
+        const reply = () => {
+          if (!human) cpuReplyUsed = true;
+          return rejected >= 2 || (rejected === 1 && !human) ? Promise.resolve(this.fallback(prompt)) : this.answer(prompt);
+        };
         const response = network ? await network.exchange(prompt, this.side(prompt.player) === 0, reply) : await reply();
         if (!response || this.stopped) break;
+        if (cpuReplyUsed && prompt.type === M.SELECT_BATTLECMD) {
+          // Correlate the final (possibly fallback) response to Core's exact attack-list order.
+          const attackIndex = response.type === R.SELECT_BATTLECMD && response.action === B.SELECT_BATTLE
+            ? response.index : null;
+          const attacker = typeof attackIndex === 'number' && Number.isInteger(attackIndex)
+            && attackIndex >= 0 && attackIndex < prompt.attacks.length
+            ? this.lookup(prompt.attacks[attackIndex]) : undefined;
+          this.pendingCpuAttacker = attacker ?? null;
+        }
         this.trace({ event: 'response', turn: this.turn, phase: this.phase, prompt, response, board: null });
         lastResponse = response;
         session.respond(response);
