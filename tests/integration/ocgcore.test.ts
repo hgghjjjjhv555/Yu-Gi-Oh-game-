@@ -793,6 +793,8 @@ test('CPU Retry cancels and re-prompts Panther Warrior before paying its tribute
   const attacks: string[] = [];
   let main2 = false;
   let lastBattleAttacker = '';
+  let attackerAtInjectedCost = '';
+  let repromptBattleAttacker = '';
   let injected = false;
   let fallbackCancelled = false;
   let tributePaidAfterReprompt = false;
@@ -824,6 +826,7 @@ test('CPU Retry cancels and re-prompts Panther Warrior before paying its tribute
         if (response.action === SelectBattleCMDAction.SELECT_BATTLE && response.index !== null) {
           lastBattleAttacker = namesByCode.get(message.attacks[response.index].code) ?? 'unknown';
           battleAttackers.push(lastBattleAttacker);
+          if (fallbackCancelled && !repromptBattleAttacker) repromptBattleAttacker = lastBattleAttacker;
         }
       }
 
@@ -843,6 +846,7 @@ test('CPU Retry cancels and re-prompts Panther Warrior before paying its tribute
         });
 
         if (!injected) {
+          attackerAtInjectedCost = lastBattleAttacker;
           assert.equal(message.can_finish, true, 'Panther cost prompt must allow the pre-cost cancel/finish branch');
           assert.equal(message.can_cancel, true, 'Panther cost prompt must be cancelable before the tribute is paid');
           assert.ok(message.select_cards.some(card => namesByCode.get(card.code) === 'Goblin Attack Force'),
@@ -871,8 +875,12 @@ test('CPU Retry cancels and re-prompts Panther Warrior before paying its tribute
 
   assert.deepEqual(rejected, ['SELECT_UNSELECT_CARD#1']);
   assert.ok(battleAttackers.length >= 2, 'Core must re-prompt BattleCmd after the fallback cancels the current attempt');
-  assert.equal(battleAttackers[0], 'Panther Warrior');
-  assert.equal(battleAttackers[1], 'Panther Warrior');
+  assert.equal(attackerAtInjectedCost, 'Panther Warrior',
+    `the rejected cost prompt must belong to Panther Warrior; battle choices: ${battleAttackers.join(', ')}`);
+  assert.equal(repromptBattleAttacker, 'Panther Warrior',
+    `Core must ask for Panther Warrior again after the cancelled attempt; battle choices: ${battleAttackers.join(', ')}`);
+  assert.ok(battleAttackers.filter(name => name === 'Panther Warrior').length >= 2,
+    `Panther must be selected both before and after the cancel; battle choices: ${battleAttackers.join(', ')}`);
   assert.deepEqual(costResponses.map(item => item.phase), [
     'specialized-before-injection',
     'fallback-after-retry',
