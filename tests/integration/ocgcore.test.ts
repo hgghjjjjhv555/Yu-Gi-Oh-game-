@@ -444,6 +444,8 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
       if (currentDuel.turn < 3) {
         return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
       }
+      const summon = prompt.actions.find(action => action.a === 'summon' && action.card.def.name === 'Spirit Reaper');
+      if (summon) return summon;
       const attack = prompt.actions.find(action => action.a === 'attack'
         && action.card.def.name === 'Spirit Reaper'
         && action.target?.def.name === 'Blue-Eyes White Dragon');
@@ -462,8 +464,8 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
 
   await duel.run(core, bundle, {
-    hand: [],
-    monsters: [id('Spirit Reaper')],
+    hand: [id('Spirit Reaper')],
+    monsters: [],
     opponentMonsters: [id('Blue-Eyes White Dragon'), id('Vorse Raider')],
     traps: [],
     opponentTraps: [id('Book of Moon'), id('Rush Recklessly')],
