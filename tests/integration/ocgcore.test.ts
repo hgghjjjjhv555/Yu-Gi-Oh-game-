@@ -455,6 +455,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
       return SURRENDER;
     }
     if (prompt.t === 'chain') return null;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected human prompt ' + prompt.t);
   }, event => {
     if (event.t === 'phase' || event.t === 'turn') timeline.push(`EVENT ${event.t} ${'phase' in event ? event.phase : ''} ${'turn' in event ? event.turn : ''}`);
