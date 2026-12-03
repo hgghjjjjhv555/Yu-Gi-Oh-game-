@@ -422,6 +422,8 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   const core = await createCore({ sync: true });
   const humanDeck = { main: Array(20).fill(id('Spirit Reaper')), extra: [] };
   const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  let attackDeclared = false;
+  const mainPromptTrace: string[] = [];
   let injected = false;
   let fallbackAccepted = false;
   let specializedChainChoice = '';
@@ -432,13 +434,19 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   const rejected: string[] = [];
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async (prompt, currentDuel) => {
     if (prompt.t === 'main') {
+      mainPromptTrace.push(JSON.stringify({
+        turn: currentDuel.turn, phase: currentDuel.phase,
+        actions: prompt.actions.map(action => action.a === 'attack'
+          ? 'attack:' + action.card.def.name + '->' + (action.target?.def.name ?? 'direct')
+          : action.a === 'phase' ? 'phase:' + action.to : action.a),
+      }));
       if (currentDuel.turn < 3) {
         return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
       }
       const attack = prompt.actions.find(action => action.a === 'attack'
         && action.card.def.name === 'Spirit Reaper'
         && action.target?.def.name === 'Blue-Eyes White Dragon');
-      if (attack) return attack;
+      if (attack) { attackDeclared = true; return attack; }
       const battlePhase = prompt.actions.find(action => action.a === 'phase' && action.to === 'BP');
       if (battlePhase) return battlePhase;
       return SURRENDER;
@@ -514,6 +522,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
     },
   });
 
+  assert.equal(attackDeclared, true, 'human attack action was not offered: ' + mainPromptTrace.join(' | '));
   assert.deepEqual(rejected, ['SELECT_CHAIN#1']);
   assert.equal(specializedChainChoice, 'Book of Moon');
   assert.equal(fallbackChainChoice, 'Rush Recklessly');
