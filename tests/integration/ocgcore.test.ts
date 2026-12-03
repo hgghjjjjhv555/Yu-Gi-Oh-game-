@@ -797,6 +797,7 @@ test('CPU Retry cancels and re-prompts Panther Warrior before paying its tribute
   let repromptBattleAttacker = '';
   let injected = false;
   let fallbackCancelled = false;
+  let tributePaidAfterReprompt = false;
 
   const duel = new OcgDuel([deck, deck], ['You', 'Joey'], async prompt => {
     if (main2) return SURRENDER;
