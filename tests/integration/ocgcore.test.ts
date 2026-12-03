@@ -424,6 +424,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
   let attackDeclared = false;
   const mainPromptTrace: string[] = [];
+  const timeline: string[] = [];
   let injected = false;
   let fallbackAccepted = false;
   let specializedChainChoice = '';
