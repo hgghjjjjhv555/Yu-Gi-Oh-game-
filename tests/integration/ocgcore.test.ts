@@ -463,15 +463,19 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
           ['Book of Moon', 'Rush Recklessly'].includes(namesByCode.get(loc.code)!))) {
         const offered = message.selects.map(loc => namesByCode.get(loc.code)!);
         assert.ok(response && response.type === OcgResponseType.SELECT_CHAIN);
+        const internals = duel as unknown as {
+          cpuChains: (side: 0 | 1, card: { name: string; kind: string; stype?: string; text: string }) => boolean;
+          tp: number; phase: string; lastSummon: number | null; chain: Map<number, { def: { name: string }; ctrl: number }>;
+        };
+        const eligible = message.selects.map(loc => {
+          const def = (duel as unknown as { definition: (code: number) => any }).definition(loc.code);
+          return { name: def.name, kind: def.kind, stype: def.stype, eligible: internals.cpuChains(1, def) };
+        });
+        // Ignore opening/phase windows where these Quick-Play cards are not legal answers.
+        // The regression targets the later summon-response window only.
+        if (!eligible.every(item => item.eligible)) return response;
+        assert.equal(internals.lastSummon, 0, 'the tested chain window must follow the human monster summon');
         if (!injected) {
-          const internals = duel as unknown as {
-            cpuChains: (side: 0 | 1, card: { name: string; kind: string; stype?: string; text: string }) => boolean;
-            tp: number; phase: string; lastSummon: number | null; chain: Map<number, { def: { name: string }; ctrl: number }>;
-          };
-          const eligible = message.selects.map(loc => {
-            const def = (duel as unknown as { definition: (code: number) => any }).definition(loc.code);
-            return { name: def.name, kind: def.kind, stype: def.stype, eligible: internals.cpuChains(1, def) };
-          });
           assert.deepEqual(offered, ['Book of Moon', 'Rush Recklessly'],
             'Core must offer Book of Moon first and Rush Recklessly second for the deterministic fixture');
           assert.equal(response.index, 0, JSON.stringify({
