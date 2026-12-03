@@ -1957,6 +1957,107 @@ test('Power Bond Retry carries the Fusion target accepted by OCGCore into Overdr
   assert.ok(duel.players[1].m.some(card => card?.def.name === 'Chimeratech Overdragon'));
 });
 
+test('a rejected Overdragon target-cancel does not consume its remaining attack', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const names = ['Chimeratech Overdragon', 'Cyber Dragon', 'Cyberdark Edge', 'Blue-Eyes White Dragon', 'Overload Fusion'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] as string[] };
+  const cpuDeck = {
+    main: Array(20).fill(id('Burst Stream of Destruction')),
+    extra: [id('Chimeratech Overdragon')],
+  };
+  const battleCommands: { offered: string[]; chosen: string | null; action: number | null }[] = [];
+  const targetPrompts: { offered: string[]; response: number[] | null }[] = [];
+  const attacks: string[] = [];
+  const rejected: string[] = [];
+  let injected = false;
+  let fallbackTargetAccepted = false;
+  let overdragonSummons = 0;
+
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'Zane'], async prompt => {
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'main') return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    throw new Error('Unexpected human prompt ' + prompt.t);
+  }, event => {
+    if (event.t === 'summon' && event.card.def.name === 'Chimeratech Overdragon') overdragonSummons++;
+    if (event.t === 'attack') attacks.push(event.attacker.def.name);
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  await duel.run(core, bundle, {
+    hand: [],
+    monsters: [],
+    defenseMonsters: [id('Blue-Eyes White Dragon'), id('Blue-Eyes White Dragon')],
+    opponentMonsters: [id('Cyber Dragon'), id('Cyberdark Edge')],
+    opponentHand: [id('Overload Fusion')],
+    traps: [],
+    extra: [],
+  }, 0, {
+    seed: ['20261203', '223', '227', '229'],
+    exchange: async (message, _local, answer) => {
+      const response = await answer();
+
+      if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+        const offered = message.attacks.map(loc => namesByCode.get(loc.code) ?? String(loc.code));
+        const chosen = response?.type === OcgResponseType.SELECT_BATTLECMD
+          && response.action === SelectBattleCMDAction.SELECT_BATTLE
+          && response.index !== null
+          ? namesByCode.get(message.attacks[response.index]?.code ?? -1) ?? 'unknown'
+          : null;
+        battleCommands.push({
+          offered,
+          chosen,
+          action: response?.type === OcgResponseType.SELECT_BATTLECMD ? response.action : null,
+        });
+      }
+
+      if (message.type === OcgMessageType.SELECT_CARD && message.player === 1
+        && message.min === 1 && message.max === 1
+        && message.selects.length === 2
+        && message.selects.every(loc => loc.location === OcgLocation.MZONE && loc.controller === 0)) {
+        const offered = message.selects.map(loc => namesByCode.get(loc.code) ?? String(loc.code));
+        const selected = response?.type === OcgResponseType.SELECT_CARD && response.indicies
+          ? [...response.indicies] : null;
+        targetPrompts.push({ offered, response: selected });
+
+        if (!injected) {
+          assert.equal(response?.type, OcgResponseType.SELECT_CARD);
+          assert.equal(response.indicies, null, 'the specialized battle policy should cancel when every face-up Defense target is stronger');
+          injected = true;
+          return { type: OcgResponseType.SELECT_CARD, indicies: [999] };
+        }
+
+        if (!fallbackTargetAccepted && rejected.includes('SELECT_CARD#1')) {
+          assert.deepEqual(selected, [0], 'fallback must choose a legal target after Core rejects the cancel response');
+          fallbackTargetAccepted = true;
+        }
+      }
+
+      return response;
+    },
+  });
+
+  assert.deepEqual(rejected, ['SELECT_CARD#1'], 'the deliberate invalid target response must be rejected exactly once');
+  assert.equal(injected, true, 'the fixture must reach the real Overdragon attack-target prompt');
+  assert.equal(fallbackTargetAccepted, true, 'Core must accept fallback target selection after the rejected cancel');
+  assert.equal(overdragonSummons, 1, 'Overdragon must be Fusion Summoned by the real Overload Fusion script');
+  assert.ok(attacks.includes('Chimeratech Overdragon'), 'fallback-selected target must result in a real Overdragon attack');
+  assert.ok(battleCommands.length >= 2, 'Core must offer another BattleCmd after Overdragon completes its first attack');
+  assert.ok(battleCommands[1].offered.includes('Chimeratech Overdragon'),
+    'OCGCore must expose Overdragon for its extra attack from two Fusion Materials');
+  assert.equal(battleCommands[1].chosen, 'Chimeratech Overdragon',
+    'a rejected cancel must not leave the attacker marked cancelled; battleCommands='
+      + JSON.stringify(battleCommands) + '; targets=' + JSON.stringify(targetPrompts));
+});
+
 test('Axel CPU preserves Volcanic Shell when its 500 LP cost would reach the safety floor', { timeout: 30000 }, async () => {
   const low = await runAxelVolcanicShellCostDecision(1500, ['20261125', '107', '109', '113']);
   const high = await runAxelVolcanicShellCostDecision(2000, ['20261125', '127', '131', '137']);
