@@ -545,6 +545,7 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
   const rejected: string[] = [];
   const attacks: string[] = [];
   const history: string[] = [];
+  const battlePrompts: string[] = [];
   let main2 = false;
   let injected = false;
   let specializedAttacker = '';
@@ -558,7 +559,9 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
     if (prompt.t === 'chain') return null;
     throw new Error(`Unexpected prompt ${prompt.t}`);
   }, event => {
-    history.push(`${event.t}${'player' in event ? `:P${event.player}` : ''}${'phase' in event ? `:${event.phase}` : ''}${'card' in event ? `:${event.card.def.name}` : ''}`);
+    history.push(event.t === 'attack'
+      ? `attack:${event.attacker.def.name}->${event.target?.def.name ?? 'direct'}:owner=${event.attacker.owner}:ctrl=${event.attacker.ctrl}`
+      : `${event.t}${'player' in event ? `:P${event.player}` : ''}${'phase' in event ? `:${event.phase}` : ''}${'card' in event ? `:${event.card.def.name}` : ''}`);
     if (event.t === 'phase' && event.phase === 'M2') main2 = true;
     if (event.t === 'attack' && event.target) {
       attacks.push(`${event.attacker.def.name} -> ${event.target.def.name}`);
@@ -577,6 +580,10 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
     seed: ['20261203', '31', '37', '41'],
     exchange: async (message, _local, answer) => {
       const response = await answer();
+      if (message.type === OcgMessageType.SELECT_BATTLECMD) {
+        const offered = message.attacks.map(card => namesByCode.get(card.code) ?? `code:${card.code}`);
+        battlePrompts.push(`corePlayer=${message.player}; offered=${JSON.stringify(offered)}; response=${JSON.stringify(response)}; to_m2=${message.to_m2}; to_ep=${message.to_ep}`);
+      }
 
       if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
         const offered = message.attacks.map(card => namesByCode.get(card.code) ?? `code:${card.code}`);
@@ -592,7 +599,7 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
           humanHand: duel.players[0].hand.map(card => card.def.name),
           cpuGrave: duel.players[1].gy.map(card => card.def.name),
           humanGrave: duel.players[0].gy.map(card => card.def.name),
-          turn: duel.turn, tp: duel.tp, phase: duel.phase, history,
+          turn: duel.turn, tp: duel.tp, phase: duel.phase, history, battlePrompts,
           difficulty: (duel as unknown as { cpuDifficulty: readonly string[] }).cpuDifficulty,
         }));
         assert.notEqual(response.index, null);
