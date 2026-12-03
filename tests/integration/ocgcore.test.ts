@@ -1997,7 +1997,7 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
   await duel.run(core, bundle, {
     hand: [],
     monsters: [id('Marauding Captain'), id('Marauding Captain')],
-    defenseMonsters: [id('Blue-Eyes White Dragon')],
+    defenseMonsters: [id('Blue-Eyes White Dragon'), id('Blue-Eyes White Dragon')],
     opponentMonsters: [id('Cyber Dragon'), id('Cyberdark Edge'), id('Cyberdark Horn')],
     opponentHand: [id('Overload Fusion')],
     traps: [],
@@ -2032,7 +2032,7 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
 
       if (message.type === OcgMessageType.SELECT_CARD && message.player === 1
         && message.min === 1 && message.max === 1
-        && message.selects.length === 1
+        && message.selects.length >= 1
         && message.selects.every(loc => loc.location === OcgLocation.MZONE && loc.controller === 0)) {
         const offered = message.selects.map(loc => namesByCode.get(loc.code) ?? String(loc.code));
         const selected = response?.type === OcgResponseType.SELECT_CARD && response.indicies
@@ -2063,7 +2063,7 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
   assert.equal(fallbackTargetAccepted, true, 'Core must accept fallback target selection after the rejected cancel');
   assert.equal(overdragonSummons, 1, 'Overdragon must be Fusion Summoned by the real Overload Fusion script');
   assert.deepEqual(targetPrompts[0]?.offered, ['Blue-Eyes White Dragon'],
-    'Marauding Captain copies must block each other as battle targets, leaving only the higher-DEF Blue-Eyes target; prompts=' + JSON.stringify(promptTrace));
+    'Marauding Captain copies must block each other as battle targets, leaving only the high-DEF Blue-Eyes defenders legal; prompts=' + JSON.stringify(promptTrace));
   assert.ok(attacks.includes('Chimeratech Overdragon'), 'fallback-selected target must result in a real Overdragon attack');
   assert.ok(battleCommands.length >= 2, 'Core must offer another BattleCmd after Overdragon completes its first attack');
   assert.ok(battleCommands[1].offered.includes('Chimeratech Overdragon'),
