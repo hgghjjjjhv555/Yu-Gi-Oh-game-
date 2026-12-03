@@ -579,6 +579,7 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
   }, 0, {
     seed: ['20261203', '31', '37', '41'],
     exchange: async (message, _local, answer) => {
+      const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
       const response = await answer();
       if (message.type === OcgMessageType.SELECT_BATTLECMD) {
         const offered = message.attacks.map(card => namesByCode.get(card.code) ?? `code:${card.code}`);
@@ -587,26 +588,11 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
 
       if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
         const offered = message.attacks.map(card => namesByCode.get(card.code) ?? `code:${card.code}`);
-        const cpuBoardAtPrompt = duel.players[1].m.filter((card): card is NonNullable<typeof card> => card !== null)
-          .map(card => ({ name: card.def.name, atk: duel.atk(card), pos: card.pos, faceUp: card.faceUp }));
-        const humanBoardAtPrompt = duel.players[0].m.filter((card): card is NonNullable<typeof card> => card !== null)
-          .map(card => ({ name: card.def.name, atk: duel.atk(card), pos: card.pos, faceUp: card.faceUp }));
-        assert.ok(response && response.type === OcgResponseType.SELECT_BATTLECMD);
-        assert.equal(response.action, SelectBattleCMDAction.SELECT_BATTLE, JSON.stringify({
-          offered, response, to_m2: message.to_m2, to_ep: message.to_ep,
-          cpuBoardAtPrompt, humanBoardAtPrompt,
-          cpuHand: duel.players[1].hand.map(card => card.def.name),
-          humanHand: duel.players[0].hand.map(card => card.def.name),
-          cpuGrave: duel.players[1].gy.map(card => card.def.name),
-          humanGrave: duel.players[0].gy.map(card => card.def.name),
-          turn: duel.turn, tp: duel.tp, phase: duel.phase, history, battlePrompts,
-          difficulty: (duel as unknown as { cpuDifficulty: readonly string[] }).cpuDifficulty,
-        }));
-        assert.notEqual(response.index, null);
-        const selected = offered[response.index!];
-
         if (!injected) {
-          injected = true;
+          assert.ok(response && response.type === OcgResponseType.SELECT_BATTLECMD);
+          assert.equal(response.action, SelectBattleCMDAction.SELECT_BATTLE);
+          assert.notEqual(response.index, null);
+          const selected = offered[response.index!];
           specializedAttacker = selected!;
           assert.equal(offered[0], 'Battle Ox', `Core attack order: ${offered.join(', ')}`);
           const cpuBoard = duel.players[1].m.filter((card): card is NonNullable<typeof card> => card !== null)
@@ -614,11 +600,12 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
           const humanBoard = duel.players[0].m.filter((card): card is NonNullable<typeof card> => card !== null)
             .map(card => ({ name: card.def.name, atk: duel.atk(card), pos: card.pos, faceUp: card.faceUp }));
           assert.deepEqual(humanBoard.map(card => card.name), ['Dark Magician', 'Saggi the Dark Clown'],
-            `both defender cards must remain available at BattleCmd: ${JSON.stringify(humanBoard)}`);
+            `both defender cards must remain available at initial BattleCmd: ${JSON.stringify(humanBoard)}`);
           assert.equal(specializedAttacker, 'Blue-Eyes White Dragon', JSON.stringify({
             offered, response, cpuBoard, humanBoard,
             difficulty: (duel as unknown as { cpuDifficulty: readonly string[] }).cpuDifficulty,
           }));
+          injected = true;
           return {
             type: OcgResponseType.SELECT_BATTLECMD,
             action: SelectBattleCMDAction.SELECT_BATTLE,
@@ -626,13 +613,17 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
           };
         }
 
-        if (!fallbackCaptured) {
-          fallbackAttacker = selected!;
+        // run() calls onRejected before invoking the fallback callback for the preserved prompt.
+        // Capture that one retry response, then leave later BattleCmd prompts to their normal flow.
+        if (!fallbackCaptured && rejected.includes('SELECT_BATTLECMD#1')) {
+          assert.ok(response && response.type === OcgResponseType.SELECT_BATTLECMD);
+          assert.equal(response.action, SelectBattleCMDAction.SELECT_BATTLE);
+          assert.notEqual(response.index, null);
+          fallbackAttacker = offered[response.index!]!;
           fallbackCaptured = true;
         }
       }
-
-      if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && !targetPrompt.length) {
+      if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n && !targetPrompt.length) {
         targetPrompt = message.selects.map(card => namesByCode.get(card.code) ?? `code:${card.code}`);
       }
       return response;
@@ -643,7 +634,8 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
   assert.equal(specializedAttacker, 'Blue-Eyes White Dragon');
   assert.equal(fallbackAttacker, 'Battle Ox');
   assert.deepEqual(targetPrompt, ['Dark Magician', 'Saggi the Dark Clown']);
-  assert.equal(attacks[0], 'Battle Ox -> Saggi the Dark Clown', `actual attack sequence: ${attacks.join(', ')}`);
+  assert.equal(attacks[0], 'Battle Ox -> Saggi the Dark Clown',
+    `the accepted Battle Ox must score the target using its own 1700 ATK; actual attacks: ${attacks.join(', ')}`);
 });
 
 test('OCGCore choices show coin calls and card effect descriptions in response order', () => {
