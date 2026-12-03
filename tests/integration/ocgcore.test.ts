@@ -417,12 +417,11 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   };
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
-  const names = ['Book of Moon', 'Rush Recklessly', 'Gene-Warped Warwolf', 'Blue-Eyes White Dragon', 'Vorse Raider'];
+  const names = ['Book of Moon', 'Rush Recklessly', 'Spirit Reaper', 'Blue-Eyes White Dragon', 'Vorse Raider'];
   const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
   const core = await createCore({ sync: true });
-  const humanDeck = { main: Array(20).fill(id('Gene-Warped Warwolf')), extra: [] };
+  const humanDeck = { main: Array(20).fill(id('Spirit Reaper')), extra: [] };
   const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
-  let attackDeclared = false;
   let injected = false;
   let fallbackAccepted = false;
   let specializedChainChoice = '';
@@ -433,10 +432,13 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   const rejected: string[] = [];
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
+      if (currentDuel.turn < 3) {
+        return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+      }
       const attack = prompt.actions.find(action => action.a === 'attack'
-        && action.card.def.name === 'Gene-Warped Warwolf'
+        && action.card.def.name === 'Spirit Reaper'
         && action.target?.def.name === 'Blue-Eyes White Dragon');
-      if (attack) { attackDeclared = true; return attack; }
+      if (attack) return attack;
       const battlePhase = prompt.actions.find(action => action.a === 'phase' && action.to === 'BP');
       if (battlePhase) return battlePhase;
       return SURRENDER;
@@ -448,7 +450,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
 
   await duel.run(core, bundle, {
     hand: [],
-    monsters: [id('Gene-Warped Warwolf')],
+    monsters: [id('Spirit Reaper')],
     opponentMonsters: [id('Blue-Eyes White Dragon'), id('Vorse Raider')],
     traps: [],
     opponentTraps: [id('Book of Moon'), id('Rush Recklessly')],
@@ -467,22 +469,23 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
         assert.ok(response && response.type === OcgResponseType.SELECT_CHAIN);
         const internals = duel as unknown as {
           cpuChains: (side: 0 | 1, card: { name: string; kind: string; stype?: string; text: string }) => boolean;
-          tp: number; phase: string; lastSummon: number | null; chain: Map<number, { def: { name: string }; ctrl: number }>;
+          activeAttack?: { attacker: { ctrl: number; def: { name: string } } };
         };
         const eligible = message.selects.map(loc => {
           const def = (duel as unknown as { definition: (code: number) => any }).definition(loc.code);
           return { name: def.name, kind: def.kind, stype: def.stype, eligible: internals.cpuChains(1, def) };
         });
         // Ignore opening/phase windows where these Quick-Play cards are not legal answers.
-        // The regression targets the later summon-response window only.
+        // The regression targets a real opponent-attack response window.
         if (!eligible.every(item => item.eligible)) return response;
-        assert.equal(internals.lastSummon, 0, 'the tested chain window must follow the human monster summon');
+        assert.equal(internals.activeAttack?.attacker.ctrl, 0, 'the active attack must belong to the human side');
+        assert.equal(internals.activeAttack?.attacker.def.name, 'Spirit Reaper');
         if (!injected) {
           assert.deepEqual(offered, ['Book of Moon', 'Rush Recklessly'],
             'Core must offer Book of Moon first and Rush Recklessly second for the deterministic fixture');
           assert.equal(response.index, 0, JSON.stringify({
             response, offered, eligible, tp: internals.tp, phase: internals.phase,
-            lastSummon: internals.lastSummon, chain: [...internals.chain.entries()].map(([link, card]) => ({ link, name: card.def.name, ctrl: card.ctrl })),
+            activeAttacker: internals.activeAttack?.attacker.def.name,
             difficulty: (duel as unknown as { cpuDifficulty: readonly string[] }).cpuDifficulty,
             selectionHint: selectionHint?.toString(),
           }));
@@ -511,7 +514,6 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
     },
   });
 
-  assert.equal(attackDeclared, true, 'the human attack must open the real opponent-attack response window');
   assert.deepEqual(rejected, ['SELECT_CHAIN#1']);
   assert.equal(specializedChainChoice, 'Book of Moon');
   assert.equal(fallbackChainChoice, 'Rush Recklessly');
