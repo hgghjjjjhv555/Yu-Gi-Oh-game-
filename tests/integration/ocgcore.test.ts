@@ -544,6 +544,7 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
   const deck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
   const rejected: string[] = [];
   const attacks: string[] = [];
+  const history: string[] = [];
   let main2 = false;
   let injected = false;
   let specializedAttacker = '';
@@ -557,6 +558,7 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
     if (prompt.t === 'chain') return null;
     throw new Error(`Unexpected prompt ${prompt.t}`);
   }, event => {
+    history.push(`${event.t}${'player' in event ? `:P${event.player}` : ''}${'phase' in event ? `:${event.phase}` : ''}${'card' in event ? `:${event.card.def.name}` : ''}`);
     if (event.t === 'phase' && event.phase === 'M2') main2 = true;
     if (event.t === 'attack' && event.target) {
       attacks.push(`${event.attacker.def.name} -> ${event.target.def.name}`);
@@ -586,6 +588,11 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
         assert.equal(response.action, SelectBattleCMDAction.SELECT_BATTLE, JSON.stringify({
           offered, response, to_m2: message.to_m2, to_ep: message.to_ep,
           cpuBoardAtPrompt, humanBoardAtPrompt,
+          cpuHand: duel.players[1].hand.map(card => card.def.name),
+          humanHand: duel.players[0].hand.map(card => card.def.name),
+          cpuGrave: duel.players[1].gy.map(card => card.def.name),
+          humanGrave: duel.players[0].gy.map(card => card.def.name),
+          turn: duel.turn, tp: duel.tp, phase: duel.phase, history,
           difficulty: (duel as unknown as { cpuDifficulty: readonly string[] }).cpuDifficulty,
         }));
         assert.notEqual(response.index, null);
