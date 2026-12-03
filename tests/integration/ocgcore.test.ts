@@ -1996,8 +1996,6 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
 
   await duel.run(core, bundle, {
     hand: [],
-    monsters: [],
-    defenseMonsters: [id('Blue-Eyes White Dragon'), id('Blue-Eyes White Dragon')],
     monsters: [id('Marauding Captain'), id('Marauding Captain')],
     defenseMonsters: [id('Blue-Eyes White Dragon')],
     opponentMonsters: [id('Cyber Dragon'), id('Cyberdark Edge'), id('Cyberdark Horn')],
