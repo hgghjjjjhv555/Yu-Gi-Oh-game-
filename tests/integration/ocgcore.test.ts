@@ -408,6 +408,100 @@ test('Ground Collapse selects two field zones through the live SELECT_DISFIELD a
   }
 });
 
+test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected one', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const names = ['Book of Moon', 'Rush Recklessly', 'Gene-Warped Warwolf', 'Blue-Eyes White Dragon', 'Vorse Raider'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(id('Gene-Warped Warwolf')), extra: [] };
+  const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  let summoned = false;
+  let injected = false;
+  let fallbackAccepted = false;
+  let specializedChainChoice = '';
+  let fallbackChainChoice = '';
+  let targetHint: bigint | undefined;
+  let offeredTargets: string[] = [];
+  let chosenTarget = '';
+  const rejected: string[] = [];
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!summoned) {
+        const summon = prompt.actions.find(action => action.a === 'summon' && action.card.def.name === 'Gene-Warped Warwolf');
+        if (summon) { summoned = true; return summon; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    throw new Error('Unexpected human prompt ' + prompt.t);
+  }, () => {}, 8000, 0, 0, undefined, ['normal', 'normal']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  await duel.run(core, bundle, {
+    hand: [id('Gene-Warped Warwolf')],
+    monsters: [],
+    opponentMonsters: [id('Blue-Eyes White Dragon'), id('Vorse Raider')],
+    traps: [],
+    opponentTraps: [id('Book of Moon'), id('Rush Recklessly')],
+    extra: [],
+  }, 0, {
+    seed: ['20261203', '1', '2', '3'],
+    exchange: async (message, _local, answer) => {
+      const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+      const response = await answer();
+
+      if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 1 && !message.forced
+        && message.selects.length === 2
+        && message.selects.every(loc => namesByCode.has(loc.code) &&
+          ['Book of Moon', 'Rush Recklessly'].includes(namesByCode.get(loc.code)!))) {
+        const offered = message.selects.map(loc => namesByCode.get(loc.code)!);
+        assert.ok(response && response.type === OcgResponseType.SELECT_CHAIN);
+        if (!injected) {
+          assert.deepEqual(offered, ['Book of Moon', 'Rush Recklessly'],
+            'Core must offer Book of Moon first and Rush Recklessly second for the deterministic fixture');
+          assert.equal(response.index, 0,
+            'the specialized Normal CPU should choose the first equal-score response with the pinned seed');
+          specializedChainChoice = offered[response.index!];
+          injected = true;
+          return { type: OcgResponseType.SELECT_CHAIN, index: 99 };
+        }
+
+        if (!fallbackAccepted && rejected.includes('SELECT_CHAIN#1')) {
+          assert.equal(response.index, 1,
+            'the generic Normal fallback should choose Rush Recklessly with the pinned retry-sequence seed');
+          fallbackChainChoice = offered[response.index!];
+          fallbackAccepted = true;
+        }
+      }
+
+      if (message.type === OcgMessageType.SELECT_CARD && message.player === 1
+        && fallbackAccepted && selectionHint === 551n && !chosenTarget) {
+        targetHint = selectionHint;
+        offeredTargets = message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`);
+        assert.ok(response && response.type === OcgResponseType.SELECT_CARD);
+        assert.equal(response.indicies.length, 1);
+        chosenTarget = offeredTargets[response.indicies[0]]!;
+      }
+      return response;
+    },
+  });
+
+  assert.deepEqual(rejected, ['SELECT_CHAIN#1']);
+  assert.equal(specializedChainChoice, 'Book of Moon');
+  assert.equal(fallbackChainChoice, 'Rush Recklessly');
+  assert.equal(targetHint, 551n, 'Rush Recklessly must reach its actual SELECT_CARD target prompt');
+  assert.deepEqual(offeredTargets, ['Blue-Eyes White Dragon', 'Vorse Raider']);
+  assert.equal(chosenTarget, 'Blue-Eyes White Dragon',
+    'Rush Recklessly should boost the strongest CPU monster; a stale Book of Moon context would prefer the weaker target');
+});
+
 test('CPU chains Compulsory Evacuation Device to remove a strong threat during an opponent spell chain', { timeout: 15000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
