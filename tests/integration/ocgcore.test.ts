@@ -1146,6 +1146,11 @@ test('OcgDuel resets the consecutive rejection counter after Core accepts a resp
       return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     }
     if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
+    if (prompt.t === 'option') return 0;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'yesno') return false;
+    if (prompt.t === 'position') return 'atk';
     throw new Error('Unexpected human prompt ' + prompt.t);
   }, () => {}, 8000, 0, 0);
   duel.onRejected = info => rejected.push(info);
