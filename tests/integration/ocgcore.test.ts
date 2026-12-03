@@ -1985,6 +1985,7 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'Zane'], async prompt => {
     if (prompt.t === 'chain') return null;
     if (prompt.t === 'main') return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    if (prompt.t === 'select') return prompt.cards.slice(0, prompt.min);
     throw new Error('Unexpected human prompt ' + prompt.t);
   }, event => {
     if (event.t === 'summon' && event.card.def.name === 'Chimeratech Overdragon') overdragonSummons++;
