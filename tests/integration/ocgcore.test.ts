@@ -453,7 +453,11 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
     }
     if (prompt.t === 'chain') return null;
     throw new Error('Unexpected human prompt ' + prompt.t);
-  }, () => {}, 8000, 0, 0, undefined, ['normal', 'normal']);
+  }, event => {
+    if (event.t === 'phase' || event.t === 'turn') timeline.push(`EVENT ${event.t} ${'phase' in event ? event.phase : ''} ${'turn' in event ? event.turn : ''}`);
+    if (event.t === 'attack') timeline.push(`EVENT attack ${event.attacker.def.name}->${event.target?.def.name ?? 'direct'}`);
+    if (event.t === 'destroy') timeline.push(`EVENT destroy ${event.card.def.name}`);
+  }, 8000, 0, 0, undefined, ['normal', 'normal']);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
 
   await duel.run(core, bundle, {
@@ -523,7 +527,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   });
 
   assert.equal(attackDeclared, true, 'human attack action was not offered: ' + mainPromptTrace.join(' | '));
-  assert.deepEqual(rejected, ['SELECT_CHAIN#1']);
+  assert.deepEqual(rejected, ['SELECT_CHAIN#1'], `timeline=${timeline.join(' | ')}; injected=${injected}; fallbackAccepted=${fallbackAccepted}`);
   assert.equal(specializedChainChoice, 'Book of Moon');
   assert.equal(fallbackChainChoice, 'Rush Recklessly');
   assert.equal(targetHint, 551n, 'Rush Recklessly must reach its actual SELECT_CARD target prompt');
