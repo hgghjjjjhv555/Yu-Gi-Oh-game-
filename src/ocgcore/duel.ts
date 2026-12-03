@@ -141,6 +141,8 @@ export class OcgDuel {
   private cpuEffect?: CardDef;
   /** Fusion target selected by this CPU; undefined means Core resolved a sole legal target implicitly. */
   private cpuFusionMaterialTarget?: CardDef | null;
+  /** A Fusion target is staged from the final CPU response and committed only after Core accepts it. */
+  private pendingCpuFusionMaterialTarget?: CardDef | null;
   constructor(private decks: [DeckList, DeckList], names: [string, string], private ask: Ask | null,
     private emit: (event: UIEvent) => Promise<void> | void, readonly startingLP = 8000,
     public delay = 200, public nearDelay = 200, private refresh = () => {},
@@ -1185,7 +1187,6 @@ export class OcgDuel {
     const effect = this.cpuEffect;
     if (!effect || effect.kind !== 'spell' || !/fusion summon/i.test(effect.text)) return;
     const powerBond = /^Power Bond$/i.test(effect.name);
-    if (powerBond) this.cpuFusionMaterialTarget = null;
     if (message.min !== 1 || message.max !== 1 || message.selects.length < 1
       || !message.selects.every(loc => loc.location === L.EXTRA && this.side(loc.controller) === side)) return;
     const monsters = [...this.players[side].hand, ...this.players[side].m.filter((card): card is Card => card !== null)]
@@ -1197,8 +1198,6 @@ export class OcgDuel {
     })).sort((a, b) => b.score - a.score);
     for (const candidate of ranked) {
       if (!valid([candidate.index])) continue;
-      const target = this.definition(message.selects[candidate.index]!.code);
-      if (powerBond) this.cpuFusionMaterialTarget = target.name === 'Chimeratech Overdragon' ? target : null;
       return [candidate.index];
     }
     return undefined;
@@ -1636,16 +1635,24 @@ export class OcgDuel {
       while (!this.stopped) {
         const next = session.advance();
         if (next.retry) {
-          // The last CPU battle choice was rejected; never promote its provisional attacker.
+          // Rejected choices must not replace context that Core has already accepted.
           this.pendingCpuAttacker = undefined;
-        } else if (this.pendingCpuAttacker !== undefined) {
-          // Core has accepted the final response from answer()/fallback(); only now is its attacker active.
-          const attacker = this.pendingCpuAttacker;
-          this.pendingCpuAttacker = undefined;
-          this.cpuAttacker = attacker ?? undefined;
-          this.cpuAttackCostPaid = false;
-          this.choosingAttack = !!attacker;
-          if (!attacker) this.attackTarget = undefined;
+          this.pendingCpuFusionMaterialTarget = undefined;
+        } else {
+          if (this.pendingCpuAttacker !== undefined) {
+            // Core has accepted the final response from answer()/fallback(); only now is its attacker active.
+            const attacker = this.pendingCpuAttacker;
+            this.pendingCpuAttacker = undefined;
+            this.cpuAttacker = attacker ?? undefined;
+            this.cpuAttackCostPaid = false;
+            this.choosingAttack = !!attacker;
+            if (!attacker) this.attackTarget = undefined;
+          }
+          if (this.pendingCpuFusionMaterialTarget !== undefined) {
+            // Commit the target represented by the final response, not the specialized answer before exchange.
+            this.cpuFusionMaterialTarget = this.pendingCpuFusionMaterialTarget;
+            this.pendingCpuFusionMaterialTarget = undefined;
+          }
         }
         for (const message of next.messages) {
           if (this.stopped) break;
@@ -1690,6 +1697,17 @@ export class OcgDuel {
             && attackIndex >= 0 && attackIndex < prompt.attacks.length
             ? this.lookup(prompt.attacks[attackIndex]) : undefined;
           this.pendingCpuAttacker = attacker ?? null;
+        }
+        if (cpuReplyUsed && prompt.type === M.SELECT_CARD && this.cpuEffect?.name === 'Power Bond'
+          && prompt.min === 1 && prompt.max === 1 && prompt.selects.length > 0
+          && prompt.selects.every(loc => loc.location === L.EXTRA && this.side(loc.controller) === this.side(prompt.player))) {
+          // Stage from the response that actually leaves exchange(); a rejected specialized choice may be replaced by fallback.
+          const targetIndex = response.type === R.SELECT_CARD && response.indicies?.length === 1
+            ? response.indicies[0] : null;
+          const target = typeof targetIndex === 'number' && Number.isInteger(targetIndex)
+            && targetIndex >= 0 && targetIndex < prompt.selects.length
+            ? this.definition(prompt.selects[targetIndex]!.code) : undefined;
+          this.pendingCpuFusionMaterialTarget = target?.name === 'Chimeratech Overdragon' ? target : null;
         }
         this.trace({ event: 'response', turn: this.turn, phase: this.phase, prompt, response, board: null });
         lastResponse = response;
