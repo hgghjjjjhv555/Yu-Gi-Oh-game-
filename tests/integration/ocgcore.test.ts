@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
-import createCore, { OcgLocation, OcgMessageType, OcgResponseType, SelectIdleCMDAction, type OcgMessage } from 'ocgcore-wasm';
+import createCore, { OcgLocation, OcgMessageType, OcgResponseType, SelectBattleCMDAction, SelectIdleCMDAction, type OcgMessage } from 'ocgcore-wasm';
 import { OPPONENTS } from '../../src/data/decks';
 import { cardCatalog, effectDescription, type Bundle } from '../../src/ocgcore/data';
 import { cpuChoice, decision } from '../../src/ocgcore/choices';
@@ -529,6 +529,84 @@ test('CPU chooses the weaker legal defender instead of attacking the first slot'
     opponentMonsters: [id('Blue-Eyes White Dragon')], traps: [], extra: [],
   }, 0, { seed: ['20261121', '0', '0', '0'], exchange: async (_message, _local, answer) => answer() });
   assert.deepEqual(targets, ['Saggi the Dark Clown']);
+});
+
+test('CPU Retry scores the target using the attacker accepted by OCGCore', { timeout: 10000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const names = ['Battle Ox', 'Blue-Eyes White Dragon', 'Dark Magician', 'Saggi the Dark Clown'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const core = await createCore({ sync: true });
+  const deck = { main: Array(20).fill(id('Burst Stream of Destruction')), extra: [] };
+  const rejected: string[] = [];
+  const attacks: string[] = [];
+  let main2 = false;
+  let injected = false;
+  let specializedAttacker = '';
+  let fallbackAttacker = '';
+  let targetPrompt: string[] = [];
+
+  const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async prompt => {
+    if (main2) return SURRENDER;
+    if (prompt.t === 'main') return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP');
+    if (prompt.t === 'chain') return null;
+    throw new Error(`Unexpected prompt ${prompt.t}`);
+  }, event => {
+    if (event.t === 'phase' && event.phase === 'M2') main2 = true;
+    if (event.t === 'attack' && event.target) {
+      attacks.push(`${event.attacker.def.name} -> ${event.target.def.name}`);
+    }
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+
+  duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
+
+  await duel.run(core, bundle, {
+    hand: [],
+    monsters: [id('Dark Magician'), id('Saggi the Dark Clown')],
+    opponentMonsters: [id('Battle Ox'), id('Blue-Eyes White Dragon')],
+    traps: [],
+    extra: [],
+  }, 0, {
+    seed: ['20261203', '31', '37', '41'],
+    exchange: async (message, _local, answer) => {
+      const response = await answer();
+
+      if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+        const offered = message.attacks.map(card => namesByCode.get(card.code) ?? `code:${card.code}`);
+        assert.ok(response && response.type === OcgResponseType.SELECT_BATTLECMD);
+        assert.equal(response.action, SelectBattleCMDAction.SELECT_BATTLE);
+        assert.notEqual(response.index, null);
+        const selected = offered[response.index!];
+
+        if (!injected) {
+          injected = true;
+          specializedAttacker = selected!;
+          assert.equal(offered[0], 'Battle Ox', `Core attack order: ${offered.join(', ')}`);
+          assert.equal(specializedAttacker, 'Blue-Eyes White Dragon');
+          return {
+            type: OcgResponseType.SELECT_BATTLECMD,
+            action: SelectBattleCMDAction.SELECT_BATTLE,
+            index: 99,
+          };
+        }
+
+        fallbackAttacker = selected!;
+      }
+
+      if (message.type === OcgMessageType.SELECT_CARD && message.player === 1) {
+        targetPrompt = message.selects.map(card => namesByCode.get(card.code) ?? `code:${card.code}`);
+      }
+      return response;
+    },
+  });
+
+  assert.deepEqual(rejected, ['SELECT_BATTLECMD#1']);
+  assert.equal(specializedAttacker, 'Blue-Eyes White Dragon');
+  assert.equal(fallbackAttacker, 'Battle Ox');
+  assert.deepEqual(targetPrompt, ['Dark Magician', 'Saggi the Dark Clown']);
+  assert.deepEqual(attacks, ['Battle Ox -> Saggi the Dark Clown']);
 });
 
 test('OCGCore choices show coin calls and card effect descriptions in response order', () => {
