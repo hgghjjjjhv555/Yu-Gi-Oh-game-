@@ -551,8 +551,8 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   assert.deepEqual(rejected, ['SELECT_CHAIN#1'], `timeline=${timeline.join(' | ')}; injected=${injected}; fallbackAccepted=${fallbackAccepted}`);
   assert.equal(specializedChainChoice, 'Book of Moon');
   assert.equal(fallbackChainChoice, 'Rush Recklessly');
-  assert.equal(targetHint, 551n, `Rush Recklessly must reach its actual SELECT_CARD target prompt; prompts=${followupPromptTrace.join(' | ')}`);
-  assert.deepEqual(offeredTargets, ['Blue-Eyes White Dragon', 'Vorse Raider'], 'assert the exact legal targets offered by live OCGCore');
+  assert.equal(targetHint, 514n, `Rush Recklessly uses HINTMSG_FACEUP (514) for its target prompt; prompts=${followupPromptTrace.join(' | ')}`);
+  assert.deepEqual(offeredTargets, ['Spirit Reaper', 'Blue-Eyes White Dragon', 'Vorse Raider'], 'assert the exact Rush Recklessly targets offered by live OCGCore');
   assert.equal(activeEffectAtTarget, 'Rush Recklessly', 'the inspected target prompt must belong to the effect accepted after Retry');
   assert.equal(pendingEffectAtTarget, '<unset>', 'the accepted effect context must be promoted before target selection');
   assert.equal(chosenTarget, 'Blue-Eyes White Dragon',
