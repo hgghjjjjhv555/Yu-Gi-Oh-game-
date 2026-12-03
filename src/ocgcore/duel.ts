@@ -139,6 +139,8 @@ export class OcgDuel {
   private summonAttempts = 0;
   /** The card the CPU is activating, so its target choices can follow what the card does. */
   private cpuEffect?: CardDef;
+  /** An effect chosen by the CPU; it becomes active only after Core accepts the final exchanged response. */
+  private pendingCpuEffect?: CardDef;
   /** Fusion target selected by this CPU; undefined means Core resolved a sole legal target implicitly. */
   private cpuFusionMaterialTarget?: CardDef | null;
   /** A Fusion target is staged from the final CPU response and committed only after Core accepts it. */
@@ -1329,7 +1331,6 @@ export class OcgDuel {
         await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
         if (this.stopped) return;
         if (pick === undefined) return { type: R.SELECT_CHAIN, index: null };
-        this.cpuEffect = selectedCpuEffect(pick, message.selects.map(loc => this.definition(loc.code)));
         return { type: R.SELECT_CHAIN, index: pick };
       }
       // upkeep costs (Messenger of Peace): stop paying before the LP run out
@@ -1416,13 +1417,6 @@ export class OcgDuel {
       await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
       if (this.stopped) return;
       const response = cpuChoice(prompt, difficulty, this.cpuRandom);
-      if (response.type === R.SELECT_IDLECMD && response.action === I.SELECT_ACTIVATE && message.type === M.SELECT_IDLECMD) {
-        this.cpuEffect = selectedCpuEffect(response.index, message.activates.map(loc => this.definition(loc.code)));
-      }
-      // Forced SELECT_CHAIN prompts use this generic path too; keep their effect context for target selection.
-      if (response.type === R.SELECT_CHAIN && message.type === M.SELECT_CHAIN) {
-        this.cpuEffect = selectedCpuEffect(response.index, message.selects.map(loc => this.definition(loc.code)));
-      }
       return response;
     }
     const ask = (p: Prompt) => this.ask!(p, this);
@@ -1638,7 +1632,12 @@ export class OcgDuel {
           // Rejected choices must not replace context that Core has already accepted.
           this.pendingCpuAttacker = undefined;
           this.pendingCpuFusionMaterialTarget = undefined;
+          this.pendingCpuEffect = undefined;
         } else {
+          if (this.pendingCpuEffect !== undefined) {
+            this.cpuEffect = this.pendingCpuEffect;
+            this.pendingCpuEffect = undefined;
+          }
           if (this.pendingCpuAttacker !== undefined) {
             // Core has accepted the final response from answer()/fallback(); only now is its attacker active.
             const attacker = this.pendingCpuAttacker;
@@ -1697,6 +1696,16 @@ export class OcgDuel {
             && attackIndex >= 0 && attackIndex < prompt.attacks.length
             ? this.lookup(prompt.attacks[attackIndex]) : undefined;
           this.pendingCpuAttacker = attacker ?? null;
+        }
+        if (cpuReplyUsed && prompt.type === M.SELECT_IDLECMD && response.type === R.SELECT_IDLECMD
+          && response.action === I.SELECT_ACTIVATE) {
+          const effect = selectedCpuEffect(response.index, prompt.activates.map(loc => this.definition(loc.code)));
+          if (effect) this.pendingCpuEffect = effect;
+        }
+        if (cpuReplyUsed && prompt.type === M.SELECT_CHAIN && response.type === R.SELECT_CHAIN
+          && response.index !== null) {
+          const effect = selectedCpuEffect(response.index, prompt.selects.map(loc => this.definition(loc.code)));
+          if (effect) this.pendingCpuEffect = effect;
         }
         if (cpuReplyUsed && prompt.type === M.SELECT_CARD && this.cpuEffect?.name === 'Power Bond'
           && prompt.min === 1 && prompt.max === 1 && prompt.selects.length > 0
