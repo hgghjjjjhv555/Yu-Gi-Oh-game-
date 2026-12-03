@@ -214,7 +214,9 @@ Environment: GitHub source inspection through connected repository tools. No loc
    - On RETRY, choosingAttack and attackTarget are cleared, but cpuAttacker is retained.
    - Generic fallback can select a different attack because choices.ts gives each attack the same score.
    - The later SELECT_CARD hint 549 handler reads cpuAttacker without requiring choosingAttack to be true.
-   - Candidate regression: two CPU attackers (Battle Ox and Blue-Eyes White Dragon) against Dark Magician and Saggi the Dark Clown; inject one invalid SELECT_BATTLECMD response and compare the accepted attacker with the attacker used to score the later target.
+   - Exact matching Core source confirms the sequence: playerop.cpp rejects an invalid SelectBattleCmd response with MSG_RETRY; processor.cpp later resolves the accepted BattleCmd index into core.attacker, then emits hint 549 before the target SelectCard prompt.
+   - Because fallback() does not update cpuAttacker, the core-selected attacker can differ from the stale JS Card reference used by the hint-549 scorer. sync() reuses the current Card object at the same zone, so this can be a valid object with the wrong semantic identity, not merely a deleted reference.
+   - Candidate regression: two CPU attackers (Battle Ox and Blue-Eyes White Dragon) against Dark Magician and Saggi the Dark Clown; inject one invalid SELECT_BATTLECMD response and compare the accepted attacker with the attacker used to score the later target. Capture actual message.attacks order; do not assume slot/list order.
 
 2. Panther Warrior attack-cost Retry:
    - Exact card script pinned by scripts/prepare-ocgcore.mjs is ProjectIgnis/CardScripts revision 9a5738639924bbbf3b86c4599f3f7e70ea8711a6, file official/c42035044.lua.
@@ -267,7 +269,7 @@ Use a per-response pending CPU context and a previously accepted active context.
 
 ### Ordered next tests
 
-1. Deterministic unit test: SELECT_UNSELECT_CARD with one selectable card, no unselectable cards, min=max=1, can_finish=true, can_cancel=true; verify null/Confirm is scored +3 and can beat or beat the select response under deterministic noise.
+1. Deterministic unit test: SELECT_UNSELECT_CARD with one selectable card, no unselectable cards, min=max=1, can_finish=true, can_cancel=true; verify null/Confirm is scored +3 and is selected by Hard, and characterize deterministic Normal/Easy seeds.
 2. Real-Core Panther Warrior Retry integration test for the cancel-and-reprompt sequence described above.
 3. Real-Core two-attacker SELECT_BATTLECMD Retry test with hint 549 target verification.
 4. Real-Core Power Bond Retry test with Overdragon and Cyber Twin both actually offered.
@@ -330,3 +332,23 @@ Exact upstream source references:
 - Panther Warrior pinned script: https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c42035044.lua
 
 Status: exact-source STATIC_ONLY verification; no OCGCore binary was run in this session.
+
+
+## 17. SELECT_BATTLECMD / Hint 549 Context Correlation — 2026-12-03
+
+The pinned Core source at edo9300/ygopro-core commit baa3881d0bae48e9994f915f5c931be53c1ba8ef confirms:
+- playerop.cpp SelectBattleCmd validates the submitted command index and emits only MSG_RETRY for an invalid index.
+- processor.cpp battle-command step 1 consumes the accepted index and sets core.attacker from core.attackable_cards[sel].
+- The battle processor later emits HINT_SELECTMSG with hint 549 and queues SelectCard for the actual Core attacker’s target selection.
+- The project answer() path uses its separate cpuAttacker field when handling hint 549. The retry fallback path does not refresh that field from the final fallback SELECT_BATTLECMD response.
+This establishes the static mismatch path. It does not prove a live wrong target until a real-Core test demonstrates it.
+
+Recommended real-Core fixture:
+- CPU side has Battle Ox (1700 ATK) and Blue-Eyes White Dragon (3000 ATK), with no attack-cost effects.
+- Opponent side has Dark Magician (2500 ATK) and Saggi the Dark Clown (600 ATK).
+- Capture the actual SELECT_BATTLECMD attacks order and make the specialized response choose Blue-Eyes, then inject one invalid response.
+- Capture fallback's accepted attack index and identify its actual attacker from the Core message order.
+- Capture the following hint-549 prompt, the response, and the actual ATTACK event.
+- If fallback selected Battle Ox but hint scoring still treats the attacker as Blue-Eyes, the stale attacker may rank Dark Magician above Saggi; the actual Battle Ox should prefer Saggi.
+- Assert that the chosen target is legal and the selected target maximizes the actual attacker's battleScore; include the expected target under the recorded real prompt order.
+Status: STATIC_ONLY; the real Core duel test remains NOT_RUN.
