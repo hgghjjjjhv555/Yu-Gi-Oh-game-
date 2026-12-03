@@ -64,6 +64,12 @@ export function openDuel(core: OcgCoreSync, bundle: Bundle, decks: [number[], nu
         ids.forEach((id, sequence) => core.duelNewCard(handle, { team: controller, duelist: 0, controller,
           code: debug.codeFor(id), location, sequence, position }));
       }
+      debug.defenseMonsters?.forEach((id, sequence) => core.duelNewCard(handle, { team: 0, duelist: 0, controller: 0,
+        code: debug.codeFor(id), location: OcgLocation.MZONE, sequence: debug.monsters.length + sequence,
+        position: OcgPosition.FACEUP_DEFENSE }));
+      debug.opponentDefenseMonsters?.forEach((id, sequence) => core.duelNewCard(handle, { team: 1, duelist: 0, controller: 1,
+        code: debug.codeFor(id), location: OcgLocation.MZONE, sequence: debug.opponentMonsters.length + sequence,
+        position: OcgPosition.FACEUP_DEFENSE }));
       debug.opponentFaceUpTraps?.forEach((id, sequence) => core.duelNewCard(handle, { team: 1, duelist: 0, controller: 1,
         code: debug.codeFor(id), location: OcgLocation.SZONE, sequence: (debug.opponentTraps?.length ?? 0) + sequence,
         position: OcgPosition.FACEUP_ATTACK }));
