@@ -518,7 +518,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   assert.equal(specializedChainChoice, 'Book of Moon');
   assert.equal(fallbackChainChoice, 'Rush Recklessly');
   assert.equal(targetHint, 551n, 'Rush Recklessly must reach its actual SELECT_CARD target prompt');
-  assert.deepEqual(offeredTargets, ['Blue-Eyes White Dragon', 'Vorse Raider']);
+  assert.deepEqual(offeredTargets, ['Gene-Warped Warwolf', 'Blue-Eyes White Dragon', 'Vorse Raider']);
   assert.equal(chosenTarget, 'Blue-Eyes White Dragon',
     'Rush Recklessly should boost the strongest CPU monster; a stale Book of Moon context would prefer the weaker target');
 });
