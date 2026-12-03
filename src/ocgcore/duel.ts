@@ -77,7 +77,7 @@ export const upkeepCost = (card: CardDef) => Number(/pay (\d+) (?:LP|Life Points
 export const UPKEEP_FLOOR = 1000;
 /** Selection hints for effects that remove or take the chosen card: aimed at the opponent's cards. */
 const REMOVAL_HINTS = new Set([502n, 503n, 505n, 507n, 520n]);
-const EQUIP_HINT = 518n, TARGET_HINT = 551n;
+const FACEUP_HINT = 514n, EQUIP_HINT = 518n, TARGET_HINT = 551n;
 
 /** Projects OCGCore state and decisions into the existing Phaser scene's view types. */
 export class OcgDuel {
@@ -1229,7 +1229,10 @@ export class OcgDuel {
     valid: (indices: number[]) => boolean, difficulty: Difficulty) {
     const effect = this.cpuEffect;
     const removal = hint !== undefined && REMOVAL_HINTS.has(hint);
-    const aimed = effect && (hint === EQUIP_HINT || hint === TARGET_HINT || removal);
+    // HINTMSG_FACEUP (514) is also used by target effects such as Rush Recklessly; do not treat
+    // every face-up selection as a target unless the active effect text explicitly says "Target".
+    const faceupTarget = hint === FACEUP_HINT && !!effect && /\btarget\b/i.test(effect.text);
+    const aimed = effect && (hint === EQUIP_HINT || hint === TARGET_HINT || faceupTarget || removal);
     if (!removal && !aimed) return;
     const atOpponent = removal || (effect ? hurtsTarget(effect) || isThreatNeutralizer(effect) : false);
     const lp = this.players[side].lp;
