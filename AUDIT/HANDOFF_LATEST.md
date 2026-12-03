@@ -3,8 +3,9 @@
 Last verified: 2026-12-03
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Current branch HEAD: d261ad866b4479fb85a66d00d042f16d7816f26c
+Latest inspected source state: d261ad866b4479fb85a66d00d042f16d7816f26c (documentation-only child of the source baseline)
 Source/CI baseline: 47f55995790cafb8bff18c40c771a35180eca13b
+The active branch HEAD is the latest audit-handoff documentation commit; verify the live branch ref for its exact SHA.
 PR: #2 — Draft / Open / Not merged
 Main: not modified in this session
 
@@ -26,12 +27,13 @@ Main: not modified in this session
 
 Verified on 2026-12-03 from GitHub:
 - Branch: audit/engine-quality-roadmap-20261123
-- Current HEAD: d261ad866b4479fb85a66d00d042f16d7816f26c
-- Current HEAD commit: docs(audit): add consolidated latest handoff
-- Parent/source baseline: 47f55995790cafb8bff18c40c771a35180eca13b
-- The only difference between the current HEAD and the CI source baseline is the audit handoff document.
-- No production, source, or test code changed between 47f5599 and d261ad8.
-- No workflow run was returned for d261ad8; CI #767 remains evidence for source baseline 47f5599.
+- Source baseline: 47f55995790cafb8bff18c40c771a35180eca13b.
+- d261ad866b4479fb85a66d00d042f16d7816f26c is a documentation-only child of 47f5599.
+- 2c2f4adbca419f5181297fcfc1a040378e501e9b adds this CPU Retry handoff section; it also changes documentation only.
+- No production, source, or test code changed after 47f5599.
+- PR workflow #768 (run ID 46889398876) on d261ad8 completed SUCCESS.
+- PR workflow #769 (run ID 47080575765) on 2c2f4ad was IN_PROGRESS at 2026-12-03 09:53 UTC; no final conclusion was available at that check.
+- CI #767 remains the latest completed run on the actual source-code baseline 47f5599.
 - PR #2: Draft, Open, Not merged.
 
 ## 3. Latest CI Evidence
@@ -69,7 +71,7 @@ Artifact:
 - Reported size: 863240 bytes
 - Download: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46157646099/artifacts/15601324728
 
-CI #767 proves these gates passed on this exact commit. It does not prove production deployment, public NAT/TURN traversal, physical Android operation, or all-card behavioral correctness.
+CI #767 proves these gates passed on source-code commit 47f5599. PR workflow #768 also completed SUCCESS on documentation-only child d261ad8. PR workflow #769 was still IN_PROGRESS on documentation-only child 2c2f4ad at the last recorded check. These workflow results do not prove production deployment, public NAT/TURN traversal, physical Android operation, or all-card behavioral correctness.
 
 ## 4. Worker Relay Evidence
 
@@ -129,7 +131,7 @@ Do not mark a message complete without source and test evidence.
 
 ## 7. Phase 100 Status
 
-CI #767 passed on source baseline 47f55995790cafb8bff18c40c771a35180eca13b and its Worker Relay integration gate passed. Current branch HEAD d261ad866b4479fb85a66d00d042f16d7816f26c is a documentation-only child of that source baseline; no CI run was returned for the documentation commit.
+CI #767 passed on source baseline 47f55995790cafb8bff18c40c771a35180eca13b and its Worker Relay integration gate passed. PR workflow #768 completed SUCCESS on documentation-only child d261ad866b4479fb85a66d00d042f16d7816f26c. PR workflow #769 was IN_PROGRESS on documentation-only child 2c2f4adbca419f5181297fcfc1a040378e501e9b at the last check; do not report it as passed until its conclusion is verified.
 
 Do not declare Phase 100 globally closed until the phase-specific assertions and evidence are reviewed, including:
 - Timeout assertions in the current test source.
@@ -271,8 +273,17 @@ Do not mark any candidate above as a confirmed gameplay defect until a real-Core
 
 ## 13. Audit Change Log — 2026-12-03
 
-- Verified current branch HEAD d261ad866b4479fb85a66d00d042f16d7816f26c; current commit is documentation-only and descends from CI source baseline 47f55995790cafb8bff18c40c771a35180eca13b.
-- Confirmed no workflow run was returned for d261ad8.
+- Verified d261ad866b4479fb85a66d00d042f16d7816f26c as a documentation-only child of CI source baseline 47f55995790cafb8bff18c40c771a35180eca13b.
+- Verified PR workflow #768 on d261ad8 completed SUCCESS.
+- Verified PR workflow #769 on 2c2f4ad was IN_PROGRESS at 2026-12-03 09:53 UTC; its final conclusion remains to be checked.
 - Reviewed duel.ts, session.ts, choices.ts, cpuPolicy.ts, Panther Warrior and Zane integration tests, CPU policy/choices tests, and Session RETRY tests.
 - Recorded CPU Retry/fallback context candidates as STATIC_ONLY.
 - No production or test code changed; no OCGCore execution or test run was performed in this session.
+
+
+## 14. Workflow Status Correction — 2026-12-03
+
+A previous check queried only push-event runs and incorrectly stated that no workflow run existed for d261ad8. A subsequent pull_request-event check found:
+- Run #768 / ID 46889398876, head d261ad866b4479fb85a66d00d042f16d7816f26c: completed SUCCESS.
+- Run #769 / ID 47080575765, head 2c2f4adbca419f5181297fcfc1a040378e501e9b: IN_PROGRESS at the last check (2026-12-03 09:53 UTC).
+The run #768 and #769 commits are documentation-only descendants of source baseline 47f5599. Update the status only after retrieving each run's actual conclusion.
