@@ -425,6 +425,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   let attackDeclared = false;
   const mainPromptTrace: string[] = [];
   const timeline: string[] = [];
+  const followupPromptTrace: string[] = [];
   let injected = false;
   let fallbackAccepted = false;
   let specializedChainChoice = '';
@@ -477,6 +478,11 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
     seed: ['20261203', '4', '2', '3'],
     exchange: async (message, _local, answer) => {
       const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+      if (fallbackAccepted) {
+        const context = duel as unknown as { cpuEffect?: { name: string }; pendingCpuEffect?: { name: string } };
+        const offered = 'selects' in message ? message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`) : [];
+        followupPromptTrace.push(`${OcgMessageType[message.type]} p${message.player} hint=${selectionHint?.toString() ?? '<none>'} offered=${offered.join(',')} active=${context.cpuEffect?.name ?? '<unset>'} pending=${context.pendingCpuEffect?.name ?? '<unset>'}`);
+      }
       // Once the retry fixture has accepted Rush, pass later CPU chain windows so a second Quick-Play
       // cannot replace the effect whose target this test is measuring.
       if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 1 && fallbackAccepted) {
@@ -527,7 +533,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
       }
 
       if (message.type === OcgMessageType.SELECT_CARD && message.player === 1
-        && fallbackAccepted && selectionHint === 551n && !chosenTarget) {
+        && fallbackAccepted && !chosenTarget) {
         targetHint = selectionHint;
         offeredTargets = message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`);
         const context = duel as unknown as { cpuEffect?: { name: string }; pendingCpuEffect?: { name: string } };
@@ -545,7 +551,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   assert.deepEqual(rejected, ['SELECT_CHAIN#1'], `timeline=${timeline.join(' | ')}; injected=${injected}; fallbackAccepted=${fallbackAccepted}`);
   assert.equal(specializedChainChoice, 'Book of Moon');
   assert.equal(fallbackChainChoice, 'Rush Recklessly');
-  assert.equal(targetHint, 551n, 'Rush Recklessly must reach its actual SELECT_CARD target prompt');
+  assert.equal(targetHint, 551n, `Rush Recklessly must reach its actual SELECT_CARD target prompt; prompts=${followupPromptTrace.join(' | ')}`);
   assert.deepEqual(offeredTargets, ['Blue-Eyes White Dragon', 'Vorse Raider'], 'assert the exact legal targets offered by live OCGCore');
   assert.equal(activeEffectAtTarget, 'Rush Recklessly', 'the inspected target prompt must belong to the effect accepted after Retry');
   assert.equal(pendingEffectAtTarget, '<unset>', 'the accepted effect context must be promoted before target selection');
