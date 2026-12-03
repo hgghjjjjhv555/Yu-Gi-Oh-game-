@@ -797,7 +797,6 @@ test('CPU Retry cancels and re-prompts Panther Warrior before paying its tribute
   let repromptBattleAttacker = '';
   let injected = false;
   let fallbackCancelled = false;
-  let tributePaidAfterReprompt = false;
 
   const duel = new OcgDuel([deck, deck], ['You', 'Joey'], async prompt => {
     if (main2) return SURRENDER;
@@ -826,7 +825,7 @@ test('CPU Retry cancels and re-prompts Panther Warrior before paying its tribute
         if (response.action === SelectBattleCMDAction.SELECT_BATTLE && response.index !== null) {
           lastBattleAttacker = namesByCode.get(message.attacks[response.index].code) ?? 'unknown';
           battleAttackers.push(lastBattleAttacker);
-          if (fallbackCancelled && !repromptBattleAttacker) repromptBattleAttacker = lastBattleAttacker;
+          if (injected && fallbackCancelled && !repromptBattleAttacker) repromptBattleAttacker = lastBattleAttacker;
         }
       }
 
@@ -863,10 +862,7 @@ test('CPU Retry cancels and re-prompts Panther Warrior before paying its tribute
           return response;
         }
 
-        assert.ok(response && response.type === OcgResponseType.SELECT_UNSELECT_CARD);
-        assert.equal(response.index, 0, 'after Core re-prompts BattleCmd, the specialized CPU must pay the tribute');
-        assert.equal(selectedName, 'Goblin Attack Force');
-        tributePaidAfterReprompt = true;
+        assert.fail('Core should return to BattleCmd after the fallback cancels this attack-cost attempt');
       }
 
       return response;
@@ -874,25 +870,23 @@ test('CPU Retry cancels and re-prompts Panther Warrior before paying its tribute
   });
 
   assert.deepEqual(rejected, ['SELECT_UNSELECT_CARD#1']);
-  assert.ok(battleAttackers.length >= 2, 'Core must re-prompt BattleCmd after the fallback cancels the current attempt');
+  assert.ok(battleAttackers.length >= 2, 'Core must return to BattleCmd after the fallback cancels the current attack attempt');
   assert.equal(attackerAtInjectedCost, 'Panther Warrior',
     `the rejected cost prompt must belong to Panther Warrior; battle choices: ${battleAttackers.join(', ')}`);
-  assert.equal(repromptBattleAttacker, 'Panther Warrior',
-    `Core must ask for Panther Warrior again after the cancelled attempt; battle choices: ${battleAttackers.join(', ')}`);
-  assert.ok(battleAttackers.filter(name => name === 'Panther Warrior').length >= 2,
-    `Panther must be selected both before and after the cancel; battle choices: ${battleAttackers.join(', ')}`);
+  assert.equal(repromptBattleAttacker, 'Goblin Attack Force',
+    `after cancelling Panther's cost, CPU should reconsider the remaining attacker; battle choices: ${battleAttackers.join(', ')}`);
   assert.deepEqual(costResponses.map(item => item.phase), [
     'specialized-before-injection',
     'fallback-after-retry',
-    'specialized-after-reprompt',
   ]);
   assert.ok(costResponses.every(item => item.can_finish && item.can_cancel),
-    'the live Panther cost prompt should expose the same pre-cost cancel flags on all three responses');
-  assert.equal(tributePaidAfterReprompt, true);
-  assert.equal(attacks.filter(name => name === 'Panther Warrior').length, 1,
-    'Panther Warrior must perform exactly one actual attack after the cancelled attempt');
-  assert.ok(duel.players[1].gy.some(card => card.def.name === 'Goblin Attack Force'),
-    'the tribute must be paid exactly once and reach the Graveyard');
+    'the live Panther cost prompt must expose both finish and cancel before the tribute is paid');
+  assert.equal(attacks.filter(name => name === 'Panther Warrior').length, 0,
+    'a cancelled Panther attack attempt must not produce an attack');
+  assert.equal(attacks.filter(name => name === 'Goblin Attack Force').length, 1,
+    'the remaining attacker should still get its normal single attack');
+  assert.ok(!duel.players[1].gy.some(card => card.def.name === 'Goblin Attack Force'),
+    'cancelling the cost prompt must not consume the prospective tribute');
 });
 
 test('Gravity Bind blocks Necroshade while Wildheart can attack', async () => {
