@@ -862,7 +862,10 @@ test('CPU Retry cancels and re-prompts Panther Warrior before paying its tribute
           return response;
         }
 
-        assert.fail('Core should return to BattleCmd after the fallback cancels this attack-cost attempt');
+        assert.ok(response && response.type === OcgResponseType.SELECT_UNSELECT_CARD);
+        assert.equal(response.index, 0, 'after Core re-prompts BattleCmd and reselects Panther, the CPU must pay the tribute');
+        assert.equal(selectedName, 'Goblin Attack Force');
+        tributePaidAfterReprompt = true;
       }
 
       return response;
@@ -873,20 +876,22 @@ test('CPU Retry cancels and re-prompts Panther Warrior before paying its tribute
   assert.ok(battleAttackers.length >= 2, 'Core must return to BattleCmd after the fallback cancels the current attack attempt');
   assert.equal(attackerAtInjectedCost, 'Panther Warrior',
     `the rejected cost prompt must belong to Panther Warrior; battle choices: ${battleAttackers.join(', ')}`);
-  assert.equal(repromptBattleAttacker, 'Goblin Attack Force',
-    `after cancelling Panther's cost, CPU should reconsider the remaining attacker; battle choices: ${battleAttackers.join(', ')}`);
+  assert.equal(repromptBattleAttacker, 'Panther Warrior',
+    `after cancelling the first attempt, Core must ask for Panther again before its accepted attack; battle choices: ${battleAttackers.join(', ')}`);
+  assert.ok(battleAttackers.filter(name => name === 'Panther Warrior').length >= 2,
+    `Panther must be selected before and after the cancelled attempt; battle choices: ${battleAttackers.join(', ')}`);
   assert.deepEqual(costResponses.map(item => item.phase), [
     'specialized-before-injection',
     'fallback-after-retry',
+    'specialized-after-reprompt',
   ]);
   assert.ok(costResponses.every(item => item.can_finish && item.can_cancel),
     'the live Panther cost prompt must expose both finish and cancel before the tribute is paid');
-  assert.equal(attacks.filter(name => name === 'Panther Warrior').length, 0,
-    'a cancelled Panther attack attempt must not produce an attack');
-  assert.equal(attacks.filter(name => name === 'Goblin Attack Force').length, 1,
-    'the remaining attacker should still get its normal single attack');
-  assert.ok(!duel.players[1].gy.some(card => card.def.name === 'Goblin Attack Force'),
-    'cancelling the cost prompt must not consume the prospective tribute');
+  assert.equal(tributePaidAfterReprompt, true);
+  assert.equal(attacks.filter(name => name === 'Panther Warrior').length, 1,
+    'Panther must perform exactly one actual attack after the cancelled attempt');
+  assert.equal(duel.players[1].gy.filter(card => card.def.name === 'Goblin Attack Force').length, 1,
+    'the Goblin tribute must be paid exactly once after the retry and reach the Graveyard');
 });
 
 test('Gravity Bind blocks Necroshade while Wildheart can attack', async () => {
@@ -1595,7 +1600,7 @@ test('Power Bond Retry carries the Fusion target accepted by OCGCore into Overdr
   const zaneDeck = {
     // Draw only inert Spells so the fixture has exactly three available Machine materials.
     main: Array(20).fill(id('Burst Stream of Destruction')),
-    extra: [id('Chimeratech Overdragon'), id('Cyber Twin Dragon')],
+    extra: [id('Cyber Twin Dragon'), id('Chimeratech Overdragon')],
   };
   let powerBondActivations = 0;
   let overdragonSummons = 0;
