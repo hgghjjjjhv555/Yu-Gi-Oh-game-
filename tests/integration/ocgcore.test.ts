@@ -774,6 +774,119 @@ test('CPU resolves Panther Warrior tribute before selecting its attack target', 
   assert.ok(duel.players[1].gy.some(card => card.def.name === 'Goblin Attack Force'));
 });
 
+test('CPU Retry cancels and re-prompts Panther Warrior before paying its tribute once', { timeout: 10000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const names = ['Panther Warrior', 'Goblin Attack Force', 'Vorse Raider', 'Saggi the Dark Clown'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const core = await createCore({ sync: true });
+  const deck = { main: Array(20).fill(id('Burst Stream of Destruction')), extra: [] };
+  const rejected: string[] = [];
+  const battleAttackers: string[] = [];
+  const costResponses: { phase: string; can_finish: boolean; can_cancel: boolean; selected: string | null }[] = [];
+  const attacks: string[] = [];
+  let main2 = false;
+  let lastBattleAttacker = '';
+  let injected = false;
+  let fallbackCancelled = false;
+  let tributePaidAfterReprompt = false;
+
+  const duel = new OcgDuel([deck, deck], ['You', 'Joey'], async prompt => {
+    if (main2) return SURRENDER;
+    if (prompt.t === 'main') return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP');
+    if (prompt.t === 'chain') return null;
+    throw new Error('Unexpected human prompt ' + prompt.t);
+  }, event => {
+    if (event.t === 'phase' && event.phase === 'M2') main2 = true;
+    if (event.t === 'attack') attacks.push(event.attacker.def.name);
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  await duel.run(core, bundle, {
+    hand: [],
+    monsters: [id('Vorse Raider'), id('Saggi the Dark Clown')],
+    opponentMonsters: [id('Panther Warrior'), id('Goblin Attack Force')],
+    traps: [],
+    extra: [],
+  }, 0, {
+    seed: ['20261121', '0', '0', '0'],
+    exchange: async (message, _local, answer) => {
+      const response = await answer();
+
+      if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+        assert.ok(response && response.type === OcgResponseType.SELECT_BATTLECMD);
+        if (response.action === SelectBattleCMDAction.SELECT_BATTLE && response.index !== null) {
+          lastBattleAttacker = namesByCode.get(message.attacks[response.index].code) ?? 'unknown';
+          battleAttackers.push(lastBattleAttacker);
+        }
+      }
+
+      if (message.type === OcgMessageType.SELECT_UNSELECT_CARD && message.player === 1
+        && lastBattleAttacker === 'Panther Warrior'
+        && message.min === 1 && message.max === 1 && message.select_cards.length > 0
+        && message.unselect_cards.length === 0) {
+        const selectedName = response?.type === OcgResponseType.SELECT_UNSELECT_CARD
+          && typeof response.index === 'number'
+          ? namesByCode.get(message.select_cards[response.index]?.code ?? -1) ?? 'unknown'
+          : null;
+        costResponses.push({
+          phase: !injected ? 'specialized-before-injection' : !fallbackCancelled ? 'fallback-after-retry' : 'specialized-after-reprompt',
+          can_finish: message.can_finish,
+          can_cancel: message.can_cancel,
+          selected: selectedName,
+        });
+
+        if (!injected) {
+          assert.equal(message.can_finish, true, 'Panther cost prompt must allow the pre-cost cancel/finish branch');
+          assert.equal(message.can_cancel, true, 'Panther cost prompt must be cancelable before the tribute is paid');
+          assert.ok(message.select_cards.some(card => namesByCode.get(card.code) === 'Goblin Attack Force'),
+            'Goblin Attack Force must be an available tribute');
+          assert.equal(selectedName, 'Goblin Attack Force', 'specialized CPU should initially choose Goblin Attack Force');
+          injected = true;
+          return { type: OcgResponseType.SELECT_UNSELECT_CARD, index: 999 };
+        }
+
+        if (!fallbackCancelled) {
+          assert.ok(response && response.type === OcgResponseType.SELECT_UNSELECT_CARD);
+          assert.equal(response.index, null, 'Hard fallback should confirm/cancel the current attack-cost attempt');
+          fallbackCancelled = true;
+          return response;
+        }
+
+        assert.ok(response && response.type === OcgResponseType.SELECT_UNSELECT_CARD);
+        assert.equal(response.index, 0, 'after Core re-prompts BattleCmd, the specialized CPU must pay the tribute');
+        assert.equal(selectedName, 'Goblin Attack Force');
+        tributePaidAfterReprompt = true;
+      }
+
+      return response;
+    },
+  });
+
+  assert.deepEqual(rejected, ['SELECT_UNSELECT_CARD#1']);
+  assert.ok(battleAttackers.length >= 2, 'Core must re-prompt BattleCmd after the fallback cancels the current attempt');
+  assert.equal(battleAttackers[0], 'Panther Warrior');
+  assert.equal(battleAttackers[1], 'Panther Warrior');
+  assert.deepEqual(costResponses.map(item => item.phase), [
+    'specialized-before-injection',
+    'fallback-after-retry',
+    'specialized-after-reprompt',
+  ]);
+  assert.ok(costResponses.every(item => item.can_finish && item.can_cancel),
+    'the live Panther cost prompt should expose the same pre-cost cancel flags on all three responses');
+  assert.equal(tributePaidAfterReprompt, true);
+  assert.equal(attacks.filter(name => name === 'Panther Warrior').length, 1,
+    'Panther Warrior must perform exactly one actual attack after the cancelled attempt');
+  assert.ok(duel.players[1].gy.some(card => card.def.name === 'Goblin Attack Force'),
+    'the tribute must be paid exactly once and reach the Graveyard');
+});
+
 test('Gravity Bind blocks Necroshade while Wildheart can attack', async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name.toLowerCase() === name.toLowerCase())!.id;
