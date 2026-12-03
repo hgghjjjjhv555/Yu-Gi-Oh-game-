@@ -1083,6 +1083,109 @@ test('a rejected answer is asked again instead of ending the duel', { timeout: 1
   assert.equal(mains, 2);
 });
 
+test('OcgDuel permits three consecutive Core rejections and throws on the fourth', { timeout: 10000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const core = await createCore({ sync: true });
+  const deck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  const rejected: { prompt: string; human: boolean; attempt: number }[] = [];
+  let injectedResponses = 0;
+  const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    if (prompt.t === 'chain') return null;
+    throw new Error('Unexpected human prompt ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(info);
+
+  await assert.rejects(duel.run(core, readBundle(), undefined, 0, {
+    seed: ['20261203', '181', '191', '193'],
+    exchange: async (message, _local, answer) => {
+      const response = await answer();
+      if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 0) {
+        injectedResponses++;
+        assert.ok(response && response.type === OcgResponseType.SELECT_IDLECMD);
+        return {
+          type: OcgResponseType.SELECT_IDLECMD,
+          action: SelectIdleCMDAction.SELECT_SUMMON,
+          index: 99,
+        };
+      }
+      return response;
+    },
+  }), /OCGCore rejected the selection/);
+
+  assert.equal(injectedResponses, 4,
+    'exactly four invalid responses should reach Core; the fifth response must not be sent');
+  assert.deepEqual(rejected.map(info => [info.prompt, info.human, info.attempt]), [
+    ['SELECT_IDLECMD', true, 1],
+    ['SELECT_IDLECMD', true, 2],
+    ['SELECT_IDLECMD', true, 3],
+    ['SELECT_IDLECMD', true, 4],
+  ]);
+});
+
+test('OcgDuel resets the consecutive rejection counter after Core accepts a response', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const core = await createCore({ sync: true });
+  const deck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  const rejected: { prompt: string; human: boolean; attempt: number }[] = [];
+  const attemptsByTurn = new Map<number, number>();
+  const acceptedTurns: number[] = [];
+  const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async (prompt, currentDuel) => {
+    if (prompt.t === 'main') {
+      if (currentDuel.turn >= 5) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    throw new Error('Unexpected human prompt ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(info);
+
+  await duel.run(core, readBundle(), undefined, 0, {
+    seed: ['20261203', '197', '199', '211'],
+    exchange: async (message, _local, answer) => {
+      if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 0) {
+        const turn = duel.turn;
+        if (turn >= 5) return answer();
+        const attempt = (attemptsByTurn.get(turn) ?? 0) + 1;
+        attemptsByTurn.set(turn, attempt);
+        if (attempt <= 2) {
+          await answer();
+          return {
+            type: OcgResponseType.SELECT_IDLECMD,
+            action: SelectIdleCMDAction.SELECT_SUMMON,
+            index: 99,
+          };
+        }
+        if (attempt === 3) acceptedTurns.push(turn);
+      }
+      return answer();
+    },
+  });
+
+  assert.equal(acceptedTurns.length, 2,
+    'two separate human turns must each accept a response after two consecutive Core rejections; turns='
+      + JSON.stringify(acceptedTurns));
+  assert.equal(new Set(acceptedTurns).size, 2, 'the accepted responses must occur on two different turns');
+  assert.deepEqual(rejected.map(info => [info.prompt, info.human, info.attempt]), [
+    ['SELECT_IDLECMD', true, 1],
+    ['SELECT_IDLECMD', true, 2],
+    ['SELECT_IDLECMD', true, 1],
+    ['SELECT_IDLECMD', true, 2],
+  ]);
+  assert.deepEqual(acceptedTurns.map(turn => attemptsByTurn.get(turn)), [3, 3],
+    'each turn must progress on its third response after the consecutive rejection count is reset');
+});
+
 test('Destiny Mirage checking cards milled from the Deck does not stop the duel', { timeout: 10000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name.toLowerCase() === name.toLowerCase())!.id;
