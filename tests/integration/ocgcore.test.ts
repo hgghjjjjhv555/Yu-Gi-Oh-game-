@@ -425,6 +425,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   let attackDeclared = false;
   const mainPromptTrace: string[] = [];
   const timeline: string[] = [];
+  const chainTrace: string[] = [];
   let injected = false;
   let fallbackAccepted = false;
   let specializedChainChoice = '';
@@ -478,6 +479,15 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
     exchange: async (message, _local, answer) => {
       const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
       const response = await answer();
+      if (message.type === OcgMessageType.SELECT_CHAIN) {
+        const context = duel as unknown as { cpuEffect?: { name: string }; pendingCpuEffect?: { name: string }; activeAttack?: { attacker: { def: { name: string } } } };
+        chainTrace.push(JSON.stringify({ player: message.player, forced: message.forced,
+          offered: message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`),
+          response: response?.type === OcgResponseType.SELECT_CHAIN ? response.index : response?.type,
+          activeAttack: context.activeAttack?.attacker.def.name ?? '<none>',
+          activeEffect: context.cpuEffect?.name ?? '<unset>', pendingEffect: context.pendingCpuEffect?.name ?? '<unset>',
+          rejected: [...rejected], fallbackAccepted }));
+      }
 
       if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 1 && !message.forced
         && message.selects.length === 2
@@ -544,7 +554,7 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
   assert.equal(targetHint, 551n, 'Rush Recklessly must reach its actual SELECT_CARD target prompt');
   assert.deepEqual(offeredTargets, ['Blue-Eyes White Dragon', 'Vorse Raider'], 'assert the exact legal targets offered by live OCGCore');
   assert.equal(chosenTarget, 'Blue-Eyes White Dragon',
-    `Rush Recklessly should boost the strongest CPU monster; stale effect context chose the weaker target (active=${activeEffectAtTarget}, pending=${pendingEffectAtTarget})`);
+    `Rush Recklessly should boost the strongest CPU monster; stale effect context chose the weaker target (active=${activeEffectAtTarget}, pending=${pendingEffectAtTarget}); chainTrace=${chainTrace.join(' | ')}`);
 });
 
 test('CPU chains Compulsory Evacuation Device to remove a strong threat during an opponent spell chain', { timeout: 15000 }, async () => {
