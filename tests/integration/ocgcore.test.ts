@@ -2029,7 +2029,7 @@ test('a rejected Overdragon target-cancel does not consume its remaining attack'
         targetPrompts.push({ offered, response: selected });
 
         if (!injected) {
-          assert.equal(response?.type, OcgResponseType.SELECT_CARD);
+          assert.ok(response && response.type === OcgResponseType.SELECT_CARD);
           assert.equal(response.indicies, null, 'the specialized battle policy should cancel when every face-up Defense target is stronger');
           injected = true;
           return { type: OcgResponseType.SELECT_CARD, indicies: [999] };
