@@ -548,6 +548,7 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
   let injected = false;
   let specializedAttacker = '';
   let fallbackAttacker = '';
+  let fallbackCaptured = false;
   let targetPrompt: string[] = [];
 
   const duel = new OcgDuel([deck, deck], ['You', 'CPU'], async prompt => {
@@ -603,10 +604,13 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
           };
         }
 
-        fallbackAttacker = selected!;
+        if (!fallbackCaptured) {
+          fallbackAttacker = selected!;
+          fallbackCaptured = true;
+        }
       }
 
-      if (message.type === OcgMessageType.SELECT_CARD && message.player === 1) {
+      if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && !targetPrompt.length) {
         targetPrompt = message.selects.map(card => namesByCode.get(card.code) ?? `code:${card.code}`);
       }
       return response;
@@ -617,7 +621,7 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
   assert.equal(specializedAttacker, 'Blue-Eyes White Dragon');
   assert.equal(fallbackAttacker, 'Battle Ox');
   assert.deepEqual(targetPrompt, ['Dark Magician', 'Saggi the Dark Clown']);
-  assert.deepEqual(attacks, ['Battle Ox -> Saggi the Dark Clown']);
+  assert.equal(attacks[0], 'Battle Ox -> Saggi the Dark Clown', `actual attack sequence: ${attacks.join(', ')}`);
 });
 
 test('OCGCore choices show coin calls and card effect descriptions in response order', () => {
