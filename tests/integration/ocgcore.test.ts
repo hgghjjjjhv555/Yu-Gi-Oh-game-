@@ -584,7 +584,14 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
           injected = true;
           specializedAttacker = selected!;
           assert.equal(offered[0], 'Battle Ox', `Core attack order: ${offered.join(', ')}`);
-          assert.equal(specializedAttacker, 'Blue-Eyes White Dragon');
+          const cpuBoard = duel.players[1].m.filter((card): card is NonNullable<typeof card> => card !== null)
+            .map(card => ({ name: card.def.name, atk: duel.atk(card), pos: card.pos, faceUp: card.faceUp }));
+          const humanBoard = duel.players[0].m.filter((card): card is NonNullable<typeof card> => card !== null)
+            .map(card => ({ name: card.def.name, atk: duel.atk(card), pos: card.pos, faceUp: card.faceUp }));
+          assert.equal(specializedAttacker, 'Blue-Eyes White Dragon', JSON.stringify({
+            offered, response, cpuBoard, humanBoard,
+            difficulty: (duel as unknown as { cpuDifficulty: readonly string[] }).cpuDifficulty,
+          }));
           return {
             type: OcgResponseType.SELECT_BATTLECMD,
             action: SelectBattleCMDAction.SELECT_BATTLE,
