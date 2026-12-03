@@ -464,10 +464,22 @@ test('CPU Chain Retry scores the accepted Quick-Play effect, not the rejected on
         const offered = message.selects.map(loc => namesByCode.get(loc.code)!);
         assert.ok(response && response.type === OcgResponseType.SELECT_CHAIN);
         if (!injected) {
+          const internals = duel as unknown as {
+            cpuChains: (side: 0 | 1, card: { name: string; kind: string; stype?: string; text: string }) => boolean;
+            tp: number; phase: string; lastSummon: number | null; chain: Map<number, { def: { name: string }; ctrl: number }>;
+          };
+          const eligible = message.selects.map(loc => {
+            const def = (duel as unknown as { definition: (code: number) => any }).definition(loc.code);
+            return { name: def.name, kind: def.kind, stype: def.stype, eligible: internals.cpuChains(1, def) };
+          });
           assert.deepEqual(offered, ['Book of Moon', 'Rush Recklessly'],
             'Core must offer Book of Moon first and Rush Recklessly second for the deterministic fixture');
-          assert.equal(response.index, 0,
-            'the specialized Normal CPU should choose the first equal-score response with the pinned seed');
+          assert.equal(response.index, 0, JSON.stringify({
+            response, offered, eligible, tp: internals.tp, phase: internals.phase,
+            lastSummon: internals.lastSummon, chain: [...internals.chain.entries()].map(([link, card]) => ({ link, name: card.def.name, ctrl: card.ctrl })),
+            difficulty: (duel as unknown as { cpuDifficulty: readonly string[] }).cpuDifficulty,
+            selectionHint: selectionHint?.toString(),
+          }));
           specializedChainChoice = offered[response.index!];
           injected = true;
           return { type: OcgResponseType.SELECT_CHAIN, index: 99 };
