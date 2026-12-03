@@ -29,11 +29,13 @@ Verified on 2026-12-03 from GitHub:
 - Branch: audit/engine-quality-roadmap-20261123
 - Source baseline: 47f55995790cafb8bff18c40c771a35180eca13b.
 - d261ad866b4479fb85a66d00d042f16d7816f26c is a documentation-only child of 47f5599.
-- 2c2f4adbca419f5181297fcfc1a040378e501e9b adds this CPU Retry handoff section; it also changes documentation only.
+- 2c2f4adbca419f5181297fcfc1a040378e501e9b adds the CPU Retry handoff section; it changes documentation only.
+- 85c9b6f6f2bd21d4a56a715dbfdab98bd1f78399 corrects workflow status in the handoff; it also changes documentation only.
 - No production, source, or test code changed after 47f5599.
 - PR workflow #768 (run ID 46889398876) on d261ad8 completed SUCCESS.
-- PR workflow #769 (run ID 47080575765) on 2c2f4ad was IN_PROGRESS at 2026-12-03 09:53 UTC; no final conclusion was available at that check.
-- CI #767 remains the latest completed run on the actual source-code baseline 47f5599.
+- PR workflow #769 (run ID 47080575765) on 2c2f4ad completed CANCELLED. Its Node/dependency setup, OCGCore data preparation, and unit-test step completed successfully; project self-check was cancelled; OCGCore integration, fuzz, CPU benchmark, build, browser, and Worker Relay steps were skipped.
+- No workflow run was returned for 85c9b6f at the last query.
+- CI #767 remains the latest fully completed full quality-gate run on source-code baseline 47f5599; #768 is a successful run on a docs-only child.
 - PR #2: Draft, Open, Not merged.
 
 ## 3. Latest CI Evidence
@@ -71,7 +73,7 @@ Artifact:
 - Reported size: 863240 bytes
 - Download: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/46157646099/artifacts/15601324728
 
-CI #767 proves these gates passed on source-code commit 47f5599. PR workflow #768 also completed SUCCESS on documentation-only child d261ad8. PR workflow #769 was still IN_PROGRESS on documentation-only child 2c2f4ad at the last recorded check. These workflow results do not prove production deployment, public NAT/TURN traversal, physical Android operation, or all-card behavioral correctness.
+CI #767 proves these gates passed on source-code commit 47f5599. PR workflow #768 completed SUCCESS on documentation-only child d261ad8. PR workflow #769 on documentation-only child 2c2f4ad completed CANCELLED after unit tests passed; self-check was cancelled and downstream integration/build/browser gates were skipped. These workflow results do not prove production deployment, public NAT/TURN traversal, physical Android operation, or all-card behavioral correctness.
 
 ## 4. Worker Relay Evidence
 
@@ -131,7 +133,7 @@ Do not mark a message complete without source and test evidence.
 
 ## 7. Phase 100 Status
 
-CI #767 passed on source baseline 47f55995790cafb8bff18c40c771a35180eca13b and its Worker Relay integration gate passed. PR workflow #768 completed SUCCESS on documentation-only child d261ad866b4479fb85a66d00d042f16d7816f26c. PR workflow #769 was IN_PROGRESS on documentation-only child 2c2f4adbca419f5181297fcfc1a040378e501e9b at the last check; do not report it as passed until its conclusion is verified.
+CI #767 passed on source baseline 47f55995790cafb8bff18c40c771a35180eca13b and its Worker Relay integration gate passed. PR workflow #768 completed SUCCESS on documentation-only child d261ad866b4479fb85a66d00d042f16d7816f26c. PR workflow #769 on documentation-only child 2c2f4adbca419f5181297fcfc1a040378e501e9b completed CANCELLED: unit tests passed, project self-check was cancelled, and subsequent integration/build/browser gates were skipped.
 
 Do not declare Phase 100 globally closed until the phase-specific assertions and evidence are reviewed, including:
 - Timeout assertions in the current test source.
@@ -275,7 +277,8 @@ Do not mark any candidate above as a confirmed gameplay defect until a real-Core
 
 - Verified d261ad866b4479fb85a66d00d042f16d7816f26c as a documentation-only child of CI source baseline 47f55995790cafb8bff18c40c771a35180eca13b.
 - Verified PR workflow #768 on d261ad8 completed SUCCESS.
-- Verified PR workflow #769 on 2c2f4ad was IN_PROGRESS at 2026-12-03 09:53 UTC; its final conclusion remains to be checked.
+- Verified PR workflow #769 on 2c2f4ad completed CANCELLED. Unit tests passed; project self-check was cancelled; OCGCore integration, fuzz, benchmark, build, browser, and Worker Relay steps were skipped.
+- No workflow run was returned for documentation correction commit 85c9b6f at the last query.
 - Reviewed duel.ts, session.ts, choices.ts, cpuPolicy.ts, Panther Warrior and Zane integration tests, CPU policy/choices tests, and Session RETRY tests.
 - Recorded CPU Retry/fallback context candidates as STATIC_ONLY.
 - No production or test code changed; no OCGCore execution or test run was performed in this session.
@@ -283,7 +286,15 @@ Do not mark any candidate above as a confirmed gameplay defect until a real-Core
 
 ## 14. Workflow Status Correction — 2026-12-03
 
-A previous check queried only push-event runs and incorrectly stated that no workflow run existed for d261ad8. A subsequent pull_request-event check found:
+A previous check queried only push-event runs and incorrectly stated that no workflow run existed for d261ad8. The pull_request-event checks established:
 - Run #768 / ID 46889398876, head d261ad866b4479fb85a66d00d042f16d7816f26c: completed SUCCESS.
-- Run #769 / ID 47080575765, head 2c2f4adbca419f5181297fcfc1a040378e501e9b: IN_PROGRESS at the last check (2026-12-03 09:53 UTC).
-The run #768 and #769 commits are documentation-only descendants of source baseline 47f5599. Update the status only after retrieving each run's actual conclusion.
+- Run #769 / ID 47080575765, head 2c2f4adbca419f5181297fcfc1a040378e501e9b: completed CANCELLED.
+For run #769, the unit-test step completed SUCCESS, project self-check was CANCELLED, and OCGCore integration, fuzz, CPU benchmark, production build, browser, and Worker Relay steps were SKIPPED. Do not treat this as a full quality-gate pass.
+The run #768 and #769 commits are documentation-only descendants of source baseline 47f5599. No workflow run was returned for docs-only correction commit 85c9b6f at the last query.
+
+
+## 15. Audit Change Log — CI Follow-up
+
+- Corrected the earlier event-filtered CI observation: d261ad8 had PR workflow #768, which completed SUCCESS.
+- Retrieved job details for workflow #769: unit tests succeeded, self-check was cancelled, and all later execution gates were skipped.
+- Kept all CPU Retry findings at STATIC_ONLY; workflow #769 did not execute OCGCore integration tests.
