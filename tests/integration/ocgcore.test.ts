@@ -539,7 +539,9 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
   const names = ['Battle Ox', 'Blue-Eyes White Dragon', 'Dark Magician', 'Saggi the Dark Clown'];
   const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
   const core = await createCore({ sync: true });
-  const deck = { main: Array(20).fill(id('Burst Stream of Destruction')), extra: [] };
+  // Use inert monsters in the Deck: Burst Stream of Destruction would clear the opponent's setup
+  // before the Battle Phase because the CPU controls Blue-Eyes White Dragon.
+  const deck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
   const rejected: string[] = [];
   const attacks: string[] = [];
   let main2 = false;
@@ -588,6 +590,8 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
             .map(card => ({ name: card.def.name, atk: duel.atk(card), pos: card.pos, faceUp: card.faceUp }));
           const humanBoard = duel.players[0].m.filter((card): card is NonNullable<typeof card> => card !== null)
             .map(card => ({ name: card.def.name, atk: duel.atk(card), pos: card.pos, faceUp: card.faceUp }));
+          assert.deepEqual(humanBoard.map(card => card.name), ['Dark Magician', 'Saggi the Dark Clown'],
+            `both defender cards must remain available at BattleCmd: ${JSON.stringify(humanBoard)}`);
           assert.equal(specializedAttacker, 'Blue-Eyes White Dragon', JSON.stringify({
             offered, response, cpuBoard, humanBoard,
             difficulty: (duel as unknown as { cpuDifficulty: readonly string[] }).cpuDifficulty,
