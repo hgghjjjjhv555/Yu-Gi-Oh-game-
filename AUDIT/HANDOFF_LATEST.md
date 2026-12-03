@@ -1,9 +1,10 @@
 # YGO Duel Origins — Master Audit Handoff
 
-Last verified: 2026-12-02
+Last verified: 2026-12-03
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Verified HEAD: 47f55995790cafb8bff18c40c771a35180eca13b
+Current branch HEAD: d261ad866b4479fb85a66d00d042f16d7816f26c
+Source/CI baseline: 47f55995790cafb8bff18c40c771a35180eca13b
 PR: #2 — Draft / Open / Not merged
 Main: not modified in this session
 
@@ -12,7 +13,8 @@ Main: not modified in this session
 - Work only on audit/engine-quality-roadmap-20261123.
 - Never merge PR #2 or modify main without explicit authorization.
 - Audit first; repair only confirmed defects.
-- Show the complete diff and obtain approval before every repository write.
+- Continue audit and test planning without asking for approval at every step. Show the complete diff before repository writes.
+- Repair only confirmed defects; run the relevant real tests before committing production-code changes.
 - Never weaken assertions or fabricate OCGCore, card data, or test success.
 - Preserve existing audit evidence and historical records.
 - Separate GitHub CI evidence from historical Manus-local evidence.
@@ -22,12 +24,15 @@ Main: not modified in this session
 
 ## 2. Current Repository State
 
-Verified on 2026-12-02 from GitHub:
+Verified on 2026-12-03 from GitHub:
 - Branch: audit/engine-quality-roadmap-20261123
-- HEAD: 47f55995790cafb8bff18c40c771a35180eca13b
-- Commit: test: strengthen worker relay RTC telemetry assertions
+- Current HEAD: d261ad866b4479fb85a66d00d042f16d7816f26c
+- Current HEAD commit: docs(audit): add consolidated latest handoff
+- Parent/source baseline: 47f55995790cafb8bff18c40c771a35180eca13b
+- The only difference between the current HEAD and the CI source baseline is the audit handoff document.
+- No production, source, or test code changed between 47f5599 and d261ad8.
+- No workflow run was returned for d261ad8; CI #767 remains evidence for source baseline 47f5599.
 - PR #2: Draft, Open, Not merged.
-- No repository files were changed during the audit that produced this handoff.
 
 ## 3. Latest CI Evidence
 
@@ -124,7 +129,7 @@ Do not mark a message complete without source and test evidence.
 
 ## 7. Phase 100 Status
 
-CI #767 passed on the exact current HEAD and its Worker Relay integration gate passed.
+CI #767 passed on source baseline 47f55995790cafb8bff18c40c771a35180eca13b and its Worker Relay integration gate passed. Current branch HEAD d261ad866b4479fb85a66d00d042f16d7816f26c is a documentation-only child of that source baseline; no CI run was returned for the documentation commit.
 
 Do not declare Phase 100 globally closed until the phase-specific assertions and evidence are reviewed, including:
 - Timeout assertions in the current test source.
@@ -169,7 +174,7 @@ The inventory and phase ledger contain historical snapshots. This handoff is the
 3. Trace Core / Projection / Replay / Lockstep: event order, UID lifecycle, hidden information, and replay determinism.
 4. Review card database gaps, Lua coverage, Arabic text, image lifecycle, and asset licensing.
 5. Audit external services separately: public WebRTC/NAT/TURN, Nostr, Discord OAuth, and Cloudflare deployment.
-6. Continue CPU strategy and ruling coverage.
+6. Close the CPU Retry/fallback context audit and add real-Core regression coverage before resuming broader CPU strategy and ruling coverage.
 7. Start Android, offline, and performance work after engine/data gates.
 8. Perform release-readiness audit only after outstanding gaps are resolved.
 
@@ -181,3 +186,93 @@ The inventory and phase ledger contain historical snapshots. This handoff is the
 - Verified 94 OCG message types / 15 requiring handler review.
 - Verified card manifest generation and artifact upload.
 - Added this handoff file on the audit branch only.
+
+
+## 12. CPU Retry / Fallback Context Audit (2026-12-03)
+
+Audit status: STATIC_ONLY.
+Audited ref: audit/engine-quality-roadmap-20261123.
+Audited source baseline: 47f55995790cafb8bff18c40c771a35180eca13b.
+Current branch HEAD at audit time: d261ad866b4479fb85a66d00d042f16d7816f26c (documentation-only child).
+Environment: GitHub source inspection through connected repository tools. No local Node runtime, OCGCore WASM, or real duel execution was available in this audit session. No source or test files were changed, and no test result is claimed.
+
+### Retry control flow observed in source
+
+- src/ocgcore/session.ts preserves the last player prompt when OCGCore emits RETRY; the next advance returns that same prompt with retry=true.
+- src/ocgcore/duel.ts run() increments the consecutive rejection counter, reports onRejected, and throws when the counter exceeds three. A non-retry advance resets the counter.
+- On retry, run() clears slot, choosingAttack, and attackTarget, then chooses fallback for a CPU prompt. The fallback path calls cpuChoice() directly rather than re-running the specialized branches in answer().
+- The current Session unit test verifies prompt preservation across RETRY. The integration retry test injects an invalid SELECT_IDLECMD answer for the human seat; it does not exercise CPU fallback or the four-rejection boundary.
+
+### CPU context risks identified — all STATIC_ONLY, not runtime-confirmed
+
+1. Attack selection context:
+   - The specialized SELECT_BATTLECMD branch writes cpuAttacker before Core accepts the response.
+   - On RETRY, choosingAttack and attackTarget are cleared, but cpuAttacker is retained.
+   - Generic fallback can select a different attack because choices.ts gives each attack the same score.
+   - The later SELECT_CARD hint 549 handler reads cpuAttacker without requiring choosingAttack to be true.
+   - Candidate regression: two CPU attackers (Battle Ox and Blue-Eyes White Dragon) against Dark Magician and Saggi the Dark Clown; inject one invalid SELECT_BATTLECMD response and compare the accepted attacker with the attacker used to score the later target.
+
+2. Mandatory attack-cost response:
+   - The specialized SELECT_UNSELECT_CARD attack-cost branch sets cpuAttackCostPaid before Core accepts index 0.
+   - RETRY clears choosingAttack, so the specialized cost branch no longer runs on fallback.
+   - Generic choices.ts scores selecting a card at +1 and Cancel at -3; cpuPolicy.ts adds difficulty noise independently to each choice.
+   - If the real Core prompt has can_cancel=true, normal/easy fallback can choose Cancel despite an available tribute.
+   - Panther Warrior's current integration test verifies the normal tribute and attack, but does not inject RETRY. The real prompt's can_cancel value has not been captured in this audit.
+   - Candidate tests: a deterministic choices-level test for scoring, then a real-Core Panther Warrior Retry test that records prompt flags, rejected response, fallback response, accepted response, Graveyard cost, and exactly one attack.
+
+3. Power Bond Fusion target context:
+   - cpuFusionTarget() writes cpuFusionMaterialTarget while constructing the specialized response, before Core acceptance.
+   - If the specialized response selects Cyber Twin Dragon and is rejected, the stored value becomes null.
+   - Generic fallback for SELECT_CARD uses chooseCpuSelection(); normal/hard select the first valid index. If that index is Chimeratech Overdragon, fallback can summon Overdragon while the stored context still says the selected target was not Overdragon.
+   - cpuOverdragonMaterialResponse() treats null differently from undefined and therefore will not apply its Overdragon-specific material policy in that mismatch.
+   - Existing Zane tests cover normal Cyber Twin selection and an Overdragon-only Extra Deck material decision, but not both targets plus RETRY.
+   - Candidate test: expose both targets in the real Core prompt, verify their actual order rather than assuming Extra Deck order, inject one invalid target response, verify fallback's accepted target, then inspect actual Overdragon material count and summon.
+
+4. SELECT_CHAIN / effect context:
+   - answer() stores cpuEffect for selected chain responses before the next Core advance confirms acceptance.
+   - fallback() returns cpuChoice() directly and does not rebuild cpuEffect from its final response.
+   - A rejected chain response followed by a different fallback chain choice can leave target-selection logic referring to the rejected effect. This remains a conditional STATIC_ONLY risk; no real chain Retry test was run.
+
+5. Other speculative state:
+   - cancelledCpuAttacks can be mutated before the corresponding cancel response is confirmed.
+   - cpuEffect and cpuFusionMaterialTarget are cleared on CHAIN_END, not specifically rolled back on RETRY.
+   - These fields need explicit accepted/pending semantics; indiscriminately clearing all state on RETRY would also erase previously accepted effect context.
+
+### Test coverage reviewed
+
+- tests/engine/choices.test.ts verifies SELECT_UNSELECT_CARD response indexes, but not mandatory-cost Cancel scoring under difficulty noise.
+- tests/engine/cpuPolicy.test.ts verifies noise and legal-selection behavior, but not the attack-cost prompt.
+- tests/engine/ocgcoreSession.test.ts verifies the Session prompt is preserved across RETRY.
+- tests/integration/ocgcore.test.ts contains a rejected-answer test for human SELECT_IDLECMD, a normal Panther Warrior tribute test, normal Cyber Twin Power Bond coverage, and Overdragon-only material coverage.
+- tests/integration/ocgcore.test.ts also special-cases one SELECT_UNSELECT_CARD attack-cost shape in the direct Core CPU smoke test; that is not a test of OcgDuel.run() fallback.
+- tests/integration/cpu.test.ts does not add CPU Retry coverage.
+- These files were inspected statically in this session; their tests were not executed here.
+
+### Recommended repair architecture
+
+Use a per-response pending CPU context and a previously accepted active context.
+
+- Derive the pending context from the final response returned by network.exchange(), not from the original answer() response before a possible replacement.
+- On the next session.advance(): discard pending context when retry=true; promote it when retry=false, before handling the next prompt's messages.
+- Have both answer() and fallback() produce context deltas. Fallback must describe the actual response it returns.
+- Preserve already accepted contexts, such as an accepted Power Bond chain link, while discarding only the rejected decision's pending delta.
+- Do not update local CPU context for human or remote-player responses. Use prompt/player-to-side mapping, not the network local boolean alone.
+
+### Ordered next tests
+
+1. Deterministic unit test: SELECT_UNSELECT_CARD with one selectable card, no unselectable cards, min=max=1, can_finish=false, can_cancel=true; force normal/easy noise so Cancel wins. This proves the generic scoring behavior, not that Panther's live prompt has those flags.
+2. Real-Core Panther Warrior Retry integration test.
+3. Real-Core two-attacker SELECT_BATTLECMD Retry test with hint 549 target verification.
+4. Real-Core Power Bond Retry test with Overdragon and Cyber Twin both actually offered.
+5. SELECT_CHAIN Retry test proving the fallback-selected effect and subsequent target handler use the same card.
+6. run() retry-boundary tests: three consecutive rejections are retried, the fourth throws, and a successful advance resets the counter.
+
+Do not mark any candidate above as a confirmed gameplay defect until a real-Core regression test demonstrates it. Do not begin broader generic chain audit before this CPU Retry group is closed.
+
+## 13. Audit Change Log — 2026-12-03
+
+- Verified current branch HEAD d261ad866b4479fb85a66d00d042f16d7816f26c; current commit is documentation-only and descends from CI source baseline 47f55995790cafb8bff18c40c771a35180eca13b.
+- Confirmed no workflow run was returned for d261ad8.
+- Reviewed duel.ts, session.ts, choices.ts, cpuPolicy.ts, Panther Warrior and Zane integration tests, CPU policy/choices tests, and Session RETRY tests.
+- Recorded CPU Retry/fallback context candidates as STATIC_ONLY.
+- No production or test code changed; no OCGCore execution or test run was performed in this session.
