@@ -116,6 +116,8 @@ export class OcgDuel {
   /** A CPU-selected attacker is committed only after the next Core advance accepts its response. */
   private pendingCpuAttacker?: Card | null;
   private readonly cancelledCpuAttacks = new Set<number>();
+  /** A canceled attack becomes persistent only after Core accepts the final cancel response. */
+  private pendingCancelledCpuAttack?: number;
   private selectionHint?: { player: number; id: bigint };
   private cpuAttackCostPaid = false;
   private attackTarget?: Card | null;
@@ -1400,7 +1402,7 @@ export class OcgDuel {
         this.choosingAttack = false;
         this.attackTarget = undefined;
         if (ranked[0]?.score <= 0 && message.can_cancel) {
-          this.cancelledCpuAttacks.add(attacker.uid);
+          this.pendingCancelledCpuAttack = attacker.uid;
           return { type: R.SELECT_CARD, indicies: null };
         }
         if (ranked.length) return { type: R.SELECT_CARD, indicies: [ranked[0].index] };
@@ -1636,7 +1638,12 @@ export class OcgDuel {
           this.pendingCpuAttacker = undefined;
           this.pendingCpuFusionMaterialTarget = undefined;
           this.pendingCpuEffect = undefined;
+          this.pendingCancelledCpuAttack = undefined;
         } else {
+          if (this.pendingCancelledCpuAttack !== undefined) {
+            this.cancelledCpuAttacks.add(this.pendingCancelledCpuAttack);
+            this.pendingCancelledCpuAttack = undefined;
+          }
           if (this.pendingCpuEffect !== undefined) {
             this.cpuEffect = this.pendingCpuEffect;
             this.pendingCpuEffect = undefined;
@@ -1690,6 +1697,11 @@ export class OcgDuel {
           return rejected >= 2 || (rejected === 1 && !human) ? Promise.resolve(this.fallback(prompt)) : this.answer(prompt);
         };
         const response = network ? await network.exchange(prompt, this.side(prompt.player) === 0, reply) : await reply();
+        if (cpuReplyUsed && this.pendingCancelledCpuAttack !== undefined
+          && !(prompt.type === M.SELECT_CARD && response?.type === R.SELECT_CARD && response.indicies === null)) {
+          // The local answer may have proposed a cancel that exchange() replaced with another final response.
+          this.pendingCancelledCpuAttack = undefined;
+        }
         if (!response || this.stopped) break;
         if (cpuReplyUsed && prompt.type === M.SELECT_BATTLECMD) {
           // Correlate the final (possibly fallback) response to Core's exact attack-list order.
