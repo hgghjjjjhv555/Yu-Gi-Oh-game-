@@ -1579,6 +1579,119 @@ test("Zane's CPU chooses Cyber Twin Dragon for its stronger Power Bond Fusion", 
 
 
 
+test('Power Bond Retry carries the Fusion target accepted by OCGCore into Overdragon material choices', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const names = ['Chimeratech Overdragon', 'Cyber Twin Dragon', 'Cyber Dragon', 'Cyberdark Edge'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  const zaneDeck = {
+    // Draw only inert Spells so the fixture has exactly three available Machine materials.
+    main: Array(20).fill(id('Burst Stream of Destruction')),
+    extra: [id('Chimeratech Overdragon'), id('Cyber Twin Dragon')],
+  };
+  let powerBondActivations = 0;
+  let overdragonSummons = 0;
+  const fusionMaterials: string[][] = [];
+  const rejected: string[] = [];
+  const targetChoices: { offered: string[]; response: string | null; stage: string }[] = [];
+  const materialChoices: { can_finish: boolean; selected: number; candidates: number; response: number | null }[] = [];
+  let injected = false;
+  let fallbackTargetAccepted = false;
+
+  const duel = new OcgDuel([humanDeck, zaneDeck], ['You', 'Zane'], async (prompt, currentDuel) => {
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'main') {
+      if (overdragonSummons > 0 || currentDuel.turn > 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    throw new Error('Unexpected prompt ' + prompt.t);
+  }, event => {
+    if (event.t === 'activate' && event.card.def.name === 'Power Bond') powerBondActivations++;
+    if (event.t === 'fusion' && event.card.def.name === 'Chimeratech Overdragon') {
+      fusionMaterials.push(event.materials.map(card => card.def.name));
+    }
+    if (event.t === 'summon' && event.card.def.name === 'Chimeratech Overdragon') overdragonSummons++;
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  await duel.run(core, bundle, {
+    hand: [],
+    monsters: Array(5).fill(id('Blue-Eyes White Dragon')),
+    opponentMonsters: [id('Cyber Dragon')],
+    opponentHand: [id('Power Bond'), id('Cyber Dragon'), id('Cyberdark Edge')],
+    traps: [],
+    extra: [],
+  }, 0, {
+    seed: ['20261203', '157', '163', '167'],
+    exchange: async (message, _local, answer) => {
+      const response = await answer();
+
+      if (message.type === OcgMessageType.SELECT_CARD && message.player === 1
+        && message.min === 1 && message.max === 1
+        && message.selects.length === 2
+        && message.selects.every(loc => loc.location === OcgLocation.EXTRA && loc.controller === 1)
+        && message.selects.some(loc => namesByCode.get(loc.code) === 'Chimeratech Overdragon')
+        && message.selects.some(loc => namesByCode.get(loc.code) === 'Cyber Twin Dragon')) {
+        const offered = message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`);
+        assert.ok(response && response.type === OcgResponseType.SELECT_CARD);
+        assert.equal(response.indicies.length, 1);
+        const responseTarget = namesByCode.get(message.selects[response.indicies[0]]!.code) ?? 'unknown';
+
+        if (!injected) {
+          targetChoices.push({ offered, response: responseTarget, stage: 'specialized-before-retry' });
+          assert.deepEqual(offered, ['Chimeratech Overdragon', 'Cyber Twin Dragon'],
+            'the fixture must expose Overdragon first so fallback chooses it by the normal shortest-valid selection');
+          assert.equal(responseTarget, 'Cyber Twin Dragon',
+            'with three Machine materials, specialized Power Bond scoring should prefer Cyber Twin Dragon');
+          injected = true;
+          return { type: OcgResponseType.SELECT_CARD, indicies: [999] };
+        }
+
+        if (!fallbackTargetAccepted && rejected.includes('SELECT_CARD#1')) {
+          targetChoices.push({ offered, response: responseTarget, stage: 'fallback-after-retry' });
+          assert.equal(responseTarget, 'Chimeratech Overdragon',
+            'the generic fallback should choose the first legal Extra Deck card');
+          fallbackTargetAccepted = true;
+        }
+      }
+
+      if (message.type === OcgMessageType.SELECT_UNSELECT_CARD && message.player === 1 && fallbackTargetAccepted) {
+        materialChoices.push({
+          can_finish: message.can_finish,
+          selected: message.unselect_cards.length,
+          candidates: message.select_cards.length,
+          response: response?.type === OcgResponseType.SELECT_UNSELECT_CARD ? response.index : null,
+        });
+      }
+      return response;
+    },
+  });
+
+  const finalThirdMaterialPrompt = materialChoices.find(choice =>
+    choice.can_finish && choice.selected === 2 && choice.candidates === 1);
+  assert.deepEqual(rejected, ['SELECT_CARD#1']);
+  assert.equal(powerBondActivations, 1);
+  assert.equal(targetChoices.length, 2, 'both the specialized and fallback Fusion target responses must be captured');
+  assert.equal(targetChoices[0].response, 'Cyber Twin Dragon');
+  assert.equal(targetChoices[1].response, 'Chimeratech Overdragon');
+  assert.ok(finalThirdMaterialPrompt,
+    'Core must allow a third Overdragon material after two have been selected; prompts=' + JSON.stringify(materialChoices));
+  assert.equal(finalThirdMaterialPrompt.response, 0,
+    'the accepted Overdragon target should use its specialized material policy to take the third material against five opposing monsters');
+  assert.deepEqual(fusionMaterials.map(materials => materials.length), [3],
+    'Overdragon must resolve with all three available Machine materials after fallback selected it');
+  assert.equal(overdragonSummons, 1);
+  assert.ok(duel.players[1].m.some(card => card?.def.name === 'Chimeratech Overdragon'));
+});
+
 test('Axel CPU preserves Volcanic Shell when its 500 LP cost would reach the safety floor', { timeout: 30000 }, async () => {
   const low = await runAxelVolcanicShellCostDecision(1500, ['20261125', '107', '109', '113']);
   const high = await runAxelVolcanicShellCostDecision(2000, ['20261125', '127', '131', '137']);
