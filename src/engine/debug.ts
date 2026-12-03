@@ -7,6 +7,10 @@ export interface DebugSetup {
   monsters: string[];
   traps: string[];
   opponentMonsters: string[];
+  /** Face-up Defense Position monsters on player 0's field (OCGCore fixture setup only). */
+  defenseMonsters?: string[];
+  /** Face-up Defense Position monsters on player 1's field (OCGCore fixture setup only). */
+  opponentDefenseMonsters?: string[];
   /** Initial cards in the opponent's hand (OCGCore fixture setup only). */
   opponentHand?: string[];
   extra: string[];
