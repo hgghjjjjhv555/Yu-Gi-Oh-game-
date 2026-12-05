@@ -1,0 +1,1828 @@
+# YGO Duel Origins — الملف المرجعي الشامل للتدقيق وسجل المراحل والإصلاحات والمتبقي
+
+**تاريخ إعداد هذه النسخة:** 6 ديسمبر 2026  
+**المستودع:** `hgghjjjjhv555/Yu-Gi-Oh-game-`  
+**فرع التدقيق:** `audit/engine-quality-roadmap-20261123`  
+**رأس الفرع المثبت من PR #2:** `c187d95f9bf4502068afa9c9eb8917849baa128b`  
+**Commit الجذر في النطاق المعروض من Git:** `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`  
+**PR:** [#2 — Engine Quality, CPU Strategy, and OCGCore Coverage](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2)  
+**الحالة الحية وقت التحقق:** Open / Draft / Not merged. لا تعديل على `main` ولا نشر Production.
+
+---
+
+## 0. غرض الملف وحدوده وقواعد تفسير الأدلة
+
+هذا الملف هو نقطة التسليم المركزية الواحدة التي تجمع ما أمكن التحقق منه من تاريخ المشروع، سجل المراحل، تقارير التدقيق، إصلاحات المصدر والاختبارات، تشغيلات CI، مراجعة الفرع الحالي، وما بقي. المقصود من «0 إلى #905 وما بعده» يجب ضبطه بدقة؛ توجد ثلاثة عدادات مختلفة لا يجوز دمجها:
+
+1. **مراحل المشروع:** توجد تقارير مرقمة من Phase 0 إلى Phase 100، مع فجوات تاريخية موضحة أدناه.
+2. **تاريخ Git/PR:** المقارنة الحالية تعرض 905 commits متقدمة عن `main`. وعند سرد commits على الفرع من GitHub ظهرت 906 سجلات متضمنة commit الجذر/نقطة الالتقاء، أي 905 commits بعد ذلك الجذر. هذا هو معنى العدد 905 في المقارنة، وليس معناه أن لدينا 905 مرحلة.
+3. **ترقيم نقاط التدقيق في المحادثات:** وصل سجل المحادثات المحتفظ به إلى النقطة #905 قبل الانتقال إلى #906 وما بعدها. لا تتوافر في سياق هذه الجلسة كل نصوص جميع نقاط الحوار من #0 إلى #904. لذلك لن أنشئ محتوى مختلقاً لهذه النقاط أو أساويها بأرقام commits. سجل ما يمكن استعادته فعلاً في القسم 14.
+
+### قواعد الحالة المستخدمة
+
+- **PASS:** الاختبار أو البوابة المقصودة نجحت فعلاً على commit محدد، مع Run ID معروف.
+- **FAIL:** فشل اختبار/Assertion أو سلوك موثق على المصدر/وقت الاختبار. لا يُستخدم لوصف مشكلة Runner قبل بدء الخطوات.
+- **BLOCKED:** تعذر بدء التحقق أو منعه عائق خارجي/تشغيلي، مع توثيق ما حدث.
+- **CANCELLED:** التشغيل بدأ لكنه أُلغي؛ لا يساوي PASS ولا FAIL.
+- **NOT_RUN:** لا يوجد دليل على تنفيذ الاختبار المطلوب.
+- **STATIC_ONLY:** استنتاج من قراءة المصدر أو المصدر الخارجي المثبت دون إعادة إنتاج Runtime مستقلة.
+- **COVERED:** توجد اختبارات/تغطية مصدرية ذات صلة؛ لا يعني أن الاختبارات شُغلت في هذه الجلسة أو على HEAD الحالي.
+- **REQUIRES_REVALIDATION:** الدليل تاريخي أو على commit أقدم ويحتاج إعادة تحقق على HEAD الحالي.
+- **GAP / UNKNOWN:** لم يُعثر على تقرير/مصدر كافٍ لإثبات محتوى المرحلة.
+
+### قواعد سلامة لا يجوز تجاوزها
+
+- OCGCore/WASM الحقيقي والبيانات المثبتة والسكربتات الرسمية المثبتة مطلوبة عند ادعاء صحة Runtime أو سلوك بطاقة. لا تُستبدل بمحرك وهمي أو CDB أو نجاح اصطناعي.
+- لا تخفيف Assertions لإسكات فشل، ولا حذف اختبارات حرجة، ولا تحويل اختبار حقيقي إلى Mock عند تعذر البيئة.
+- يجب فصل Core raw messages عن Adapter/Projection وعن UI وعن transport، وعدم اعتبار نجاح طبقة واحدة دليلاً على بقية الطبقات.
+- لا تُنسب نتائج فرع التدقيق إلى `main`.
+- لا يتم merge أو push أو تغيير `main` أو نشر Production ضمن هذا الملف.
+- قيد العمل السابق: أي تعديل في كود المشروع يجب أن يعرض Diff أولاً وينتظر موافقة المستخدم. إنشاء هذا الملف محلياً لا يغيّر المستودع.
+
+---
+
+## 1. حالة GitHub الحية التي بُني عليها هذا الملف
+
+| البند | القيمة المثبتة |
+|---|---|
+| Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
+| Branch | `audit/engine-quality-roadmap-20261123` |
+| PR | #2 |
+| PR state | `open` |
+| Draft | `true` |
+| Merged | `false` |
+| Base | `main` |
+| Base SHA المسجل على PR | `dea523b07dc69c222358606f8c5887d98094d956` |
+| Head SHA | `c187d95f9bf4502068afa9c9eb8917849baa128b` |
+| Commits في PR | 905 |
+| Compare status | `diverged` |
+| Ahead / Behind | 905 / 2 |
+| Merge base | `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081` |
+| آخر تحديث PR المعروض من GitHub | 3 ديسمبر 2026 16:27:27 UTC |
+
+**تفسير مهم:** `905 ahead / 2 behind` وصف ancestry مقارنةً بـ`main`. لا يعني أن جميع 905 commits فُحصت تغييراتها سطراً بسطر، ولا يعني أن 905 اختبار أو مرحلة. كما أن وجود commitين خلف `main` لا يبرر rebase أو merge آلياً؛ سبق أن وُثّق أن التفرع يتضمن حذف/إرجاع ملف benchmark على `main` مع إبقاء branch-specific quality gate، ولذلك يلزم تحليل ancestry/diff مستقل قبل أي تغيير في اتجاه الدمج.
+
+### سجل الوصول الكامل إلى commits
+
+تم جلب سجل commit endpoint على الفرع بصفحات GitHub API: الصفحات 1–9 تضم 100 commit لكل صفحة، والصفحة 10 تضم 6 commits. الإجمالي 906 سجلات بما فيها commit الجذر، أي 905 commits بعد الجذر. كل صفحة تعرض SHA ورسالة commit وتاريخ المؤلف، ويمكن إعادة فتحها مباشرة:
+
+1. [Commit history page 1 — أحدث 100 commit](https://api.github.com/repos/hgghjjjjhv555/Yu-Gi-Oh-game-/commits?sha=audit%2Fengine-quality-roadmap-20261123&per_page=100&page=1)
+2. [Commit history page 2](https://api.github.com/repos/hgghjjjjhv555/Yu-Gi-Oh-game-/commits?sha=audit%2Fengine-quality-roadmap-20261123&per_page=100&page=2)
+3. [Commit history page 3](https://api.github.com/repos/hgghjjjjhv555/Yu-Gi-Oh-game-/commits?sha=audit%2Fengine-quality-roadmap-20261123&per_page=100&page=3)
+4. [Commit history page 4](https://api.github.com/repos/hgghjjjjhv555/Yu-Gi-Oh-game-/commits?sha=audit%2Fengine-quality-roadmap-20261123&per_page=100&page=4)
+5. [Commit history page 5](https://api.github.com/repos/hgghjjjjhv555/Yu-Gi-Oh-game-/commits?sha=audit%2Fengine-quality-roadmap-20261123&per_page=100&page=5)
+6. [Commit history page 6](https://api.github.com/repos/hgghjjjjhv555/Yu-Gi-Oh-game-/commits?sha=audit%2Fengine-quality-roadmap-20261123&per_page=100&page=6)
+7. [Commit history page 7](https://api.github.com/repos/hgghjjjjhv555/Yu-Gi-Oh-game-/commits?sha=audit%2Fengine-quality-roadmap-20261123&per_page=100&page=7)
+8. [Commit history page 8](https://api.github.com/repos/hgghjjjjhv555/Yu-Gi-Oh-game-/commits?sha=audit%2Fengine-quality-roadmap-20261123&per_page=100&page=8)
+9. [Commit history page 9](https://api.github.com/repos/hgghjjjjhv555/Yu-Gi-Oh-game-/commits?sha=audit%2Fengine-quality-roadmap-20261123&per_page=100&page=9)
+10. [Commit history page 10 — آخر 6 سجلات وتتضمن root](https://api.github.com/repos/hgghjjjjhv555/Yu-Gi-Oh-game-/commits?sha=audit%2Fengine-quality-roadmap-20261123&per_page=100&page=10)
+
+**ما تثبته هذه القائمة:** وجود commits وتواريخها ورسائلها وترتيبها. **ما لا تثبته:** قراءة كل patch، صحة كل commit، اجتياز الاختبارات لكل commit، أو أن كل طلب تدقيق حواري #0–#905 مطابق لصف commit. وتبقى مراجعة كل Diff/نتيجة مستقلة مطلوبة إذا كان الهدف اعتماداً forensic لكل commit.
+
+### وضع CI على HEAD الحالي c187d95
+
+تم الاستعلام عن تشغيل `pull_request` المرتبط مباشرةً بالـHEAD:
+
+- **CI #819 / Run ID `47150811993`** — حالته النهائية `cancelled`.
+- Job ID: `144411427573`.
+- الخطوات التي انتهت بنجاح:
+  1. Set up job.
+  2. Check out repository.
+  3. Set up Node.js 24.
+  4. Install locked dependencies.
+  5. Prepare pinned Project Ignis OCGCore data.
+  6. Run unit tests.
+  7. Run project self-check.
+  8. Run OCGCore and duel integration tests.
+- الخطوة التالية `Run seeded OCGCore prompt and response fuzz gate` انتهت `cancelled`.
+- CPU benchmark، Production build، تثبيت Playwright/Chromium، Phaser Deck-top browser regression، card-image loader browser regression، Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep integration، Manifest، Message Matrix انتهت `skipped`.
+- Artifact upload ظهر `success`، لكنه لا يحوّل التشغيل إلى quality-gate success.
+
+**التصنيف الصحيح لـ#819:** `CANCELLED / PARTIAL PASS`. لدينا دليل نجاح لوحدة الاختبارات وself-check وOCGCore/duel integration على `c187d95` فقط. لا يوجد في #819 دليل PASS على Fuzz أو CPU أو build أو browser أو Worker Relay أو manifest أو matrix. لا يوجد combined commit status أخضر من استعلام الحالة المجمعة، وكانت قائمة status فارغة.
+
+رابط التشغيل: [GitHub Actions #819](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/47150811993).
+
+---
+
+## 2. ما قبل Root Commit وما الذي يمكن توثيقه بأمان
+
+سجل Git الأصلي المتاح في المستودع يبدأ من root snapshot `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081` المؤرخ 22 نوفمبر 2026 تقريباً ولا توجد parents أقدم في هذا المسار. لهذا السبب:
+
+- يمكن إثبات تاريخ الفرع من root إلى HEAD الحالي عبر GitHub commit API.
+- لا يمكن إثبات تاريخ المشروع الأصلي السابق لاستيراد root snapshot من Git history الحالي.
+- تم استعادة أجزاء من المراحل المبكرة من أرشيفات وملفات توثيق قديمة، لا من commits تاريخية أصلية متصلة.
+- الملف `docs/COMPLETE_PROJECT_AUDIT_AR.md` يذكر هذه الحدود صراحةً ويحتوي سرداً تاريخياً للمراحل المبكرة وسجل CI مبكراً.
+- `docs/PHASE_LEDGER_0_100_2026-11-28.md` يسجل الثغرات صراحةً: مراحل 0–11، 14–18، 20، 24، 29، 38 لا تمتلك توثيقاً أصلياً مستقلاً مكتملاً وفق ما أمكن استعادته.
+
+لذلك يكون وصف «من الصفر» هنا: **سجل شامل لكل ما تم استعادته وإثباته، مع وسم مناطق فقدان الدليل**؛ وليس ادعاء أن المشروع الأصلي قبل root أو كل محادثة/patch قد أعيدت كتابتها من الذاكرة.
+
+---
+
+## 3. سجل المراحل 0–48: التاريخ المبكر والفجوات
+
+> توجد تقارير/أرشيفات لبعض هذه المراحل، لكن وجود ملف لا يعني أن الشيفرة الحالية أو اختبارها أُعيد اعتماده على HEAD c187d95.
+
+| المرحلة | الوضع المثبت | ما يمكن قوله | ما يلزم لإغلاقها بشكل مستقل |
+|---:|---|---|---|
+| 0–11 | GAP / UNKNOWN | لم يُستعد لكل مرحلة تقرير مستقل قابل للإسناد بدليل دقيق. لا نملأ هذه الفترة بافتراضات. | البحث في الأرشيفات والـZIPs والسجلات القديمة، تحديد المصدر/التاريخ/الملف/الاختبار لكل نقطة. |
+| 12 | PARTIAL HISTORICAL | وُجد `REPAIR_NOTES_PHASE12.md` في الأشجار التاريخية، لكنه ليس بديلاً عن تقرير مرحلة كامل ونتائج تشغيل موثقة. | ربط كل إصلاح بالتغيير والاختبار ومراجعة مصدره الحالي. |
+| 13 | PARTIAL HISTORICAL | توجد ملاحظات إصلاح Phase 13، مع فجوة في إحكام نطاق الدليل والتنفيذ. | نفس مطلب المرحلة 12. |
+| 14–18 | GAP / UNKNOWN | لم تُستعد تقارير أصلية مستقلة كاملة لهذه المراحل. توجد إشارات لاحقة إلى أعمال في النطاق، لكنها لا تعيد إنشاء الدليل الأصلي. | استرجاع commits/patches/أرشيفات وتحديد ما يخص كل مرحلة قبل الحكم. |
+| 19 | REPORT FOUND / REVALIDATE | يوجد `AUDIT_PHASE19.md`. | مطابقة التقرير مع source commit والاختبارات ثم إعادة ما يلزم على HEAD الحالي. |
+| 20 | SECONDARY HISTORICAL CLAIM | لا يوجد تقرير Phase 20 مستقل؛ توجد إشارات لاحقة إلى Scene lifecycle/BootScene/tween/loading/cache/touch/network timeout. | إثبات كل claim من source diff واختبار؛ لا تسندها للمرحلة 20 يقيناً قبل الربط. |
+| 21–23 | REPORTS FOUND / REVALIDATE | التقارير `AUDIT_PHASE21.md` إلى `AUDIT_PHASE23.md` موجودة. | مراجعة ملفات كل تقرير وربط نتائج الاختبار بالـcommit. |
+| 24 | SECONDARY HISTORICAL CLAIM | لا يوجد تقرير مستقل مستعاد. ذُكرت أعمال Scene/BootScene/Loading/Tween/Cache/Touch/Timeout في ملاحظات لاحقة. | بحث مستقل عن الـdiff والاختبار الذي يثبت كل إصلاح. |
+| 25–28 | REPORTS FOUND / REVALIDATE | التقارير المستقلة لهذه المراحل موجودة في سجل الملفات. | مراجعة المحتوى والـsource commit ونتيجة CI المرتبطة بها. |
+| 29 | GAP / UNKNOWN | لا تقرير Phase 29 مستقل ولا دليل يمكن نسبته لها وحدها. | استعادة دليل مستقل؛ لا يُستنتج محتواها من Phase 30 أو مراحل لاحقة. |
+| 30–37 | REPORTS FOUND / REVALIDATE | توجد تقارير تاريخية مستقلة لهذه المراحل. | مطابقة كل تقرير مع source/test/CI وتسجيل نتيجة إعادة التحقق. |
+| 38 | GAP / UNKNOWN | لم يُستعد تقرير مستقل أو دليل قابل للإسناد لهذه المرحلة. | بحث أرشيفي/تاريخي مستقل. |
+| 39–48 | REPORTS FOUND, MIXED EVIDENCE | توجد تقارير Phase 39–48، وسجل CI لاحق. بعض هذه المراحل سجّل قيود البيئة أو build/test. | عدم تحويل وجود التقرير إلى PASS؛ تحقق من حالة كل run وسبب الفشل وحدود الاختبار. |
+
+### توثيق إصدار المشروع المبكر من سجل CHANGELOG
+
+هذه أسماء إصدارات وتواريخ موثقة في سجل التاريخ المجمع، وليست وحدها إثباتاً على أن كل خدمة/ميزة كانت تعمل في الإنتاج:
+
+- v1.1.0 — 14 نوفمبر 2026: OCGCore WASM وProject Ignis Lua، تحسينات CPU والاختيار والواجهة.
+- v1.2.0 — 15 نوفمبر 2026: مبارزات online وNostr lobby وWebRTC private rooms.
+- v1.3.0 — 15 نوفمبر 2026: portrait/mobile/performance/CPU.
+- v1.4.0 — 16 نوفمبر 2026: 9 لغات ونصوص بطاقات وRTL/Arabic.
+- v1.4.1 — 17 نوفمبر 2026: redesign/cards/music/effects.
+- v1.4.2 — 18 نوفمبر 2026: Relay/TURN.
+- v1.4.3 — 19 نوفمبر 2026: Deck import/export وtouch.
+- v1.4.4 — 19 نوفمبر 2026: custom online banlist وphone fixes.
+- v1.5.0 — 19 نوفمبر 2026: Discord accounts وstats وleaderboard.
+
+**حدود هذه السجلات:** لا تعتبر عناوين الإصدارات دليلاً على جاهزية Discord OAuth الحي أو TURN العام أو Cloudflare production أو Android/APK أو Offline cold start.
+
+---
+
+## 4. سجل المراحل 49–76: محرك OCGCore والاختبارات الواقعية والـCPU
+
+توجد ملفات مستقلة لجميع المراحل 49–76 في `docs/AUDIT_PHASE49_AR.md` إلى `docs/AUDIT_PHASE76_AR.md`. أدناه سجل نطاقها ونتائجها المعروفة من تقارير المرحلة وخارطة الجودة وسجل CI. يجب الإبقاء على كل نطاق محدوداً بما اختبر فعلاً.
+
+| المرحلة | الموضوع / التغيير | دليل أو نتيجة معروفة | حدود الإثبات / المتبقي |
+|---:|---|---|---|
+| 49 | تأسيس جرد البطاقة/السكربت/اللغة/المراجع والتمييز بين runtime records وtokens وsource-only. | `AUDIT_PHASE49_AR.md`، manifest command، إصلاحات exact passcode matching وتصنيف Lua/token. | manifest ليس دليلاً أن كل بطاقة قابلة للعب أو أن كل سكربت/صورة مرخّصة. |
+| 50 | مراجعة CPU/Quick-Play windows ومصفوفة رسائل OCGCore الأولية. | Phase 50 report؛ Quick-Play responses في summon/End Phase windows، تجنب فتح End Phase windows بلا داعٍ؛ بداية Matrix. | لا يثبت AI عمق بحث أو جودة عامة. |
+| 51 | تقرير مرحلة مستقل موجود. | `AUDIT_PHASE51_AR.md` موجود في شجرة docs. | تفاصيل التقرير تحتاج إعادة فتح وقراءة وربط كل بند باختباره؛ لا يُرفع إلى PASS من مجرد وجوده. |
+| 52 | تقرير مرحلة مستقل موجود. | `AUDIT_PHASE52_AR.md` موجود. | إعادة تحقق المصدر/الاختبارات المطلوبة. |
+| 53 | تقرير مرحلة مستقل موجود. | `AUDIT_PHASE53_AR.md` موجود. | إعادة تحقق المصدر/الاختبارات المطلوبة. |
+| 54 | بداية دفعة إصلاحات CPU/OCGCore وقياس قابلية الاختبار. | خارطة الجودة تشمل تقريري Phase 54 و55 وتحديث التنفيذ. | لا تُدمج نتائج المراحل التاريخية في حالة HEAD الحالية من دون تشغيل جديد. |
+| 55 | استكمال مرحلة القياس والاختبارات قبل Fuzz/CPU matrix. | `AUDIT_PHASE55_AR.md` موجود، وخارطة الجودة تذكر قياسات التنفيذ. | مراجعة التقرير والـCI المرتبطين به مطلوبة. |
+| 56 | إصلاحات CPU والسلاسل/الرسائل، وتوسيع Fuzz وCPU benchmark وmanifest/matrix. | Fuzz تاريخي: 100 مبارزة، 70,486 prompt/response، لا ردود مرفوضة/غير مجابة في التشغيل المرجعي؛ CPU benchmark مزدوج؛ سجل تغطية البطاقات. | العينة وheuristic بعمق 1، وليست إثباتاً لقوة عامة أو كل rules. |
+| 57 | Runtime prompt/chain/UID verification. | `AUDIT_PHASE57_AR.md` وتغييرات prompt/chain/UID. | لا تعمم حالة انتقال UID المختبرة على جميع الانتقالات/البطاقات. |
+| 58 | أربع روابط Counter Trap chain runtime audit. | CI #؟ في التاريخ، وتقرير Phase 58 عن أربع روابط وتكاليف/negation. | سيناريوهات محددة لا تغطي كل سلسلة/تكلفة. |
+| 59 | Shrink في Damage Step. | Regression ببطاقة Shrink وسكربت أصلـي، مع التقاط attacker/prompt diagnostics. | لا يغطي جميع Damage Step effects. |
+| 60 | Rush Recklessly في Damage Step. | Runtime validation عبر Core؛ Phase 60 report. | سيناريو محدد. |
+| 61 | تدقيق موسع للسلاسل/Triggers/العلاقات والرسائل. | تغطية CARD_SELECTED، RANDOM_SELECTED، PLAYER_HINT، CHAINED/HAND_RES، MATCH_KILL، SWAP، summon markers، target leave/re-entry، equip/target. | لا يعني اكتمال كل OCGCore message consumer أو كل chain composition. |
+| 62 | CPU Fusion target evaluation / Power Bond. | Zane Power Bond Runtime trace، ترتيب الاختيارات والمواد، Fusion target scoring. | لا يثبت كل Fusion أو كل ترتيب مواد. |
+| 63 | Chimeratech Overdragon material policy. | قرار الحفاظ على المواد وتقييم tradeoff وCore fifth-material decision. | السياسة heuristic متخصصة؛ يلزم عدم تعميمها خارج سياقها. |
+| 64 | Time Wizard expected-value policy. | تسجيل احتمال/مخاطرة coin-flip، الاحتفاظ بالبطاقة إذا كانت المخاطرة سيئة، اختبارات حتمية. | لا يغطي كل random cards أو استراتيجية شاملة. |
+| 65 | تقرير مستقل موجود في شجرة docs. | `AUDIT_PHASE65_AR.md`. | إعادة فتح محتواه وربطه بدليل runtime على HEAD الحالي. |
+| 66 | Lava Golem CPU/resource choice. | إصلاح weigh opponent-side summon، اختبار Original script وtribute choices. | العتبة heuristic محددة وليست policy عامة لكل Special Summon للخصم. |
+| 67 | Mixed Mandatory/Optional Triggers بسكربتات أصلية (Dark Hole + Sangan/Witch/Peten). | CI #391: ترتيب P0 mandatory → P1 mandatory → P0 optional → P1 optional؛ ثمانية روابط بعد Dark Hole؛ حل عكسي وPeten self-banish. | هذا مثال أصلي واقعي محدد ولا يغطي جميع تركيبات SEGOC. |
+| 68 | تقرير مرحلة مستقل موجود. | `AUDIT_PHASE68_AR.md`. | تفاصيله تتطلب مراجعة التقرير والـCI على HEAD الحالي. |
+| 69 | DECK_TOP/REVERSE_DECK runtime contract باستخدام Convulsion of Nature الأصلية. | CI #399؛ Core يرسل REVERSE_DECK ثم DECK_TOP للاعبين مع owner/passcode/count؛ لا تخمين لهويات deck placeholders. | Runtime contract فقط؛ لا UI أو Android بعد هذه المرحلة. |
+| 70 | Deck-top Projection ودورة حياة الكشف. | Adapter يربط count بإزاحة Deck العليا؛ MOVE/DRAW/REMOVE/SHUFFLE/REVERSE invalidation؛ المحافظة على UIDs. | لا Browser visual E2E قبل المرحلة 71. |
+| 71 | Phaser/Chromium visual E2E لـDeck-top. | CI #419: 12/12 assertions، Vite/Phaser حقيقيان، `pageErrors=[]`, `overlayCleared=true`, viewport 1440×900. | Desktop واحد؛ markers تزرع في Projection؛ لا جهاز Android فعلي. |
+| 72 | SELECT_DISFIELD مع Ground Collapse الأصلية. | CI #423: SELECT_PLACE ثم SELECT_DISFIELD وFIELD_DISABLED bitmask المطابق، بلا RETRY. | بطاقة/شكل prompt محدد؛ لا يغطي كل field masks أو كل البطاقات. |
+| 73 | SELECT_COUNTER مع Armor Exe/Magical Marionette/Pot of Greed الأصلية. | CI #427؛ مصدر واحد auto-select، مصدران ينتجان prompt، Parser/Adapter يعيدان counters ويقبل Core دون RETRY. | لا يغطي كل counter scripts. |
+| 74 | ANNOUNCE_RACE باستخدام The Regulation of Tribe الأصلية. | Phase 74 runtime proof وتقارير CI ذات صلة. | لا يغطي كل race announcement card. |
+| 75 | ANNOUNCE_NUMBER باستخدام Wall of Revealing Light الأصلية. | Phase 75 report؛ اختبار يثبت prompt الحقيقي واختيار عدد قانوني. | لا يغطي كل announce-number scripts. |
+| 76 | SELECT_SUM باستخدام The Puppet Magic of Dark Ruler الأصلية. | CI #449؛ تصحيح test fixture ليتحمل null empty slots بعد Core result، مع إبقاء assertions على prompt والنتيجة. | بطاقة/مستوى/سيناريو معيّن؛ لا يغطي كل SELECT_SUM أو كل مجموعات البطاقات. |
+
+### نقاط إصلاح مرتبطة بالمراحل 49–76
+
+1. **بطاقة مصدرية ليست لعبة فعلية:** `Glory of the King's Hand` استُبعدت من Deck المبارزة لأنها ليست بطاقة OCG قابلة للعب في سياق المصدر، مع إبقائها كسجل مصدر فقط. لم تُنشأ لها CDB أو Lua أو passcode تخميني.
+2. **Runtime tokens:** جرى الفصل بين token records والوحوش العادية، وأضيفت TOKENS إلى اختبار تغطية النصوص/الترجمة في التحديثات اللاحقة.
+3. **Exact passcode matching:** تم تصحيح مقارنة Lua references حسب passcode بدلاً من اسم البطاقة، لتجنب ربط اسم واحد ببطاقة خاطئة.
+4. **CHAIN_DISABLED:** فُصلت حالة تعطيل التأثير عن نفي التفعيل. لا يجوز اعتبار disabled chain link مثل negated activation.
+5. **REMOVE_CARDS:** أُضيفت مطابقة إزالة البطاقات من المبارزة إلى projection، مع تقرير/اختبار مصدر.
+6. **Private Extra Deck reveal:** أُضيفت معالجة reveal الخاصة بالمالك دون كشفها للخصم.
+7. **Summon success marker:** تم تأجيل أحداث UI الخاصة بالاستدعاء إلى ما بعد علامة نجاح Core، والاحتفاظ بنوافذ prompt؛ هذا يمنع معاملة المحاولة كاستدعاء ناجح قبل إعلان Core.
+8. **SWAP وUID/Equip:** أُضيفت اختبارات runtime للتأكد من استمرار هوية البطاقة والعلاقات عبر SWAP والتحكم والمغادرة.
+9. **CPU Quick-Play / threat removal:** إصلاح تقييم الاستجابات السريعة، windows القانونية، وإزالة غير نافية ذات قيمة.
+10. **Volcanic Shell:** تم إصلاح قرار CPU الذي كان ينفق Life Points عند 1500 LP على نحو غير مناسب؛ حُفظ حد LP الآمن والاختبارات على الانتقال الفعلي للبطاقة بين اليد والمقبرة.
+11. **Doom Lord:** تم حفظ مورد الإزالة لـDoom Lord أمام تهديدات أقوى بدلاً من استخدامه فوراً على هدف منخفض القيمة.
+12. **Lava Golem:** تم وزن استدعائه إلى ملعب الخصم بمجموع ATK الوحوش المزمع التضحية بها؛ هذا حل heuristic محدود، لا تعميم على بقية بطاقات tribute.
+13. **Overdragon:** تم تقييم المحافظة على المواد والمواد البديلة/الإضافية حسب ضغط المعركة؛ لا يُفترض أن كل Fusion target أو material choice مماثل.
+14. **Time Wizard:** تم اتخاذ قرار coin-flip على أساس expected value بدلاً من تفعيل غير واعٍ بالمخاطرة.
+15. **Fuzz/CI:** تم تحسين تسجيل prompt-response والـfield/chain/UID diagnostics واستخدام seed ثابت. الأرقام التاريخية لا تعني أن كل بطاقات اللعبة أو كل القواعد اختُبرت.
+
+---
+
+## 5. سجل المراحل 77–100: Projection/الصور/المشاهدة/النقل
+
+| المرحلة | الموضوع | ما تم إثباته في التقارير/CI | حدود الإثبات والمتبقي |
+|---:|---|---|---|
+| 77 | Dark Hole runtime audit. | `AUDIT_PHASE77_AR.md`؛ live OCGCore scenario وتوثيق تسلسل trigger/field. | لا تعميم على كل Destroy/trigger timing. |
+| 78 | POS_CHANGE projection. | `AUDIT_PHASE78_AR.md`؛ اختبار live `POS_CHANGE` وعقد الحركة/الحالة. | حالات محددة؛ بقية تغييرات position والرسائل الأخرى تحتاج تغطية. |
+| 79 | Card image loader lifecycle / Browser. | CI #632: 9/9 Chromium scenarios عبر خادم HTTP محلي وPhaser TextureManager؛ CORS success/failure، 404، timeout، reset، عدم تنفيذ callback متأخر بعد destroy. | لا يثبت CDN خارجي أو كل صورة أو الترخيص/الحقوق. |
+| 80 | تقرير مستقل موجود. | `AUDIT_PHASE80_AR.md` موجود في `docs`. | يجب إعادة فتح تقرير Phase 80 وربط كل claim باختباره/CI الحالي قبل اعتباره مقفلاً. |
+| 81 | Post-sync OCG selection event queue. | `CARD_SELECTED` و`RANDOM_SELECTED` تحفظان مؤقتاً إلى ما بعد `sync()`؛ ترتيب الأحداث اللاحقة داخل Core batch محفوظ؛ لا كشف لاسم/Passcode/CardDef/هوية البطاقة المغلقة. | تحتاج نتيجة CI على الرأس المطابق حينها؛ لا UI visuals مفعلة تلقائياً. |
+| 82 | SHUFFLE_SET_CARD invalidation وtyping. | CI #? موثق في Phase82؛ تصحيح `OcgLocPos[]` بدلاً من `OcgCardLoc[]`؛ invalidation marker بعد shuffle set. | إثبات محدد مع بطاقتي Trap/fixture؛ لا تعميم على كل shuffle. |
+| 83 | Late spectator replay بعد SHUFFLE_SET_CARD. | CI #653: OCGCore WASM host + spectator late-join؛ لا يعود selection marker القديم بعد shuffle، وتصل selectionClear. | لا packet loss/reconnect أو انضمام داخل كل chain/ضغط طويل. |
+| 84 | توحيد history cap بين WatchHost وSpectatorNetwork. | CI #656: قبول 10,000 packet متسلسل وfail-closed عند 10,001. | حد عدد packets وليس ذاكرة bytes/heap. |
+| 85 | Out-of-order / duplicate / conflicting duplicate replay. | CI #659: ترتيب replay، exact duplicate، conflicting duplicate. | لا يثبت فقد الحزم/انقطاع الشبكة أو recover على transport حقيقي. |
+| 86 | Gap wait/resume sequence. | CI #661: وصول seq=1 قبل seq=0 ينتظر، ثم يستهلك 0 وبعده 1 بالترتيب. | لا reconnect أو packet loss في شبكة عامة. |
+| 87 | Transport continuity وspectator limits. | مراجعة مصدر PrivateRoom: disconnect ينهي المبارزة؛ Lockstep pause/resume يعد watchdog pause لا reconnect. المضيف المنتهي ينهي جلسة المشاهدة. | reconnect داخل نفس الجلسة غير مدعوم/غير مثبت؛ limits منفصلة وليست total heap budget. |
+| 88 | Real OCGCore decision packet size sample. | CI #666: 85 turns، 518 packets، 39,750 UTF-8 bytes، max112، mean76.74. | عينة واحدة عبر in-memory harness، ولا تشمل signature/envelope/heap. |
+| 89 | 100-duel decision packet size distribution. | CI #668: 100/100 duel، 70,486 packets، 5,484,811 bytes، mean77.81، P95 111، P99 112، max113. | ليس global max؛ لا envelope/signatures/heap/chat/live backlog/real network. |
+| 90 | Serialized byte budgets. | CI #671: 4 MiB decision history، 4 MiB spectator queue، 2 MiB لكل viewer live catch-up؛ overflow fail-closed. | UTF-8 accounting لا يعادل JS heap ceiling؛ per-viewer limits ليست aggregate host cap. |
+| 91 | عزل المشاهد البطيء. | CI #673: slow viewer وحده يرفض عند overflow، viewer سليم يتلقى 800 قرار حي في السيناريو. | typed in-memory harness؛ لا WebRTC/relay حقيقي. |
+| 92 | In-flight backlog byte accounting. | CI #678: bytes المرسلة/المعلقة تبقى محتسبة؛ بعد send ناجح تُحرر قبل قبول حركة مساوية الحجم. | boundary/failure/abort حالات تحتاج ربطها باختبارات Phase93. |
+| 93 | Exact catch-up byte boundaries/cleanup. | CI #690: 2MiB-1 و2MiB مقبولان، 2MiB+1 مرفوض؛ حد الرسائل 2000 مستقل؛ send failure/close cleanup. | In-memory WatchHost harness وليس WebRTC حقيقياً. |
+| 94 | Concurrent spectator isolation. | CI #690: viewer المتجاوز لحد 2,001 رسالة يُرفض وحده، والآخر يتلقى seq1500..2000 (501 packet) بالترتيب. | لا يثبت NAT/TURN أو جودة اتصال متعددة المشاهدين على شبكة عامة. |
+| 95 | Catch-up departure during pending send. | CI #692: peer departure أثناء setup send يمنع استمرار chatlog/history ولا يرسل refusal بعد departure/host close. | In-memory transport؛ disconnect الحالي ينهي المشاهدة ولا reconnect. |
+| 96 | Worker relay + Trystero/WebRTC local integration. | CI #700: Worker/workerd وDurable Object WebSocket relay/NIP-01 fanout/رفض نوع غير مسموح؛ Chromium Trystero peers/data channel ثنائي الاتجاه. CI #704 وسعها إلى PrivateRoom/Lockstep/ready/start/ack/disconnect. | ICE servers empty، local host candidates فقط، لا STUN/TURN/NAT/Cloudflare Preview/Production. وفي #704 كانت اختيارات Lockstep شكلية SELECT_YESNO وليست OCGCore duel. |
+| 97 | OCGCore WASM duel over peer WebRTC. | CI #712: طرفان Chromium مستقلان يشغّلان OCGCore WASM و`duel.json.gz`؛ 85-turn duel، 563 decisions، 1,029 UI projection events، حالة عامة وWIN/fائز متطابقة، مع hidden-hand privacy. | local relay و`turnConfig: []`؛ لا NAT/TURN عام أو reconnect أو production. |
+| 98 | ICE/TURN loader and Worker fail-closed. | CI #717: client deadline 10 sec مقابل Worker 8 sec، body timeout، cache/retry/coalescing، validation، local no-secret fallback وGET guard و503 fail-closed. | لا TURN provider حقيقي أو relay candidates عبر NAT عام أو Production secrets. |
+| 99 | Real mid-duel WebRTC disconnect. | CI #721: فصل guest أثناء OCGCore duel، host يكتشف الانقطاع، يجهض pending exchange، يصدر end واحد fail-closed دون تعليق. | المحاكاة استخدمت raw Trystero `room.leave()` للضيف؛ لا تثبت local callback في PrivateRoom الذي أغلق transport بنفسه. |
+| 100 | ICE telemetry + room/timeouts/seed isolation. | تقرير Phase100 يصف instrumentation ICE/connection/peer states، قياسات candidate pairs، اختبار fresh-room وseed isolation، timeout tests. | CI متكرر فشل في تخصيص Runner قبل تنفيذ الخطوات؛ لاحقاً ظهر #819 الحالي لكنه أُلغي عند Fuzz، ولم ينجح quality gate كاملاً. تبقى Phase100 REQUIRES_REVALIDATION. |
+
+### تفسير حدود النقل
+
+- اختبار Worker Relay محلي حقيقي وChromium/WebRTC محلي أقوى من Mock، لكنه لا يساوي NAT traversal عام.
+- `turnConfig: []` يعني عدم إثبات TURN/STUN. لا يجوز الادعاء بأن مكالمات TURN أو IP relay عملت في الإنترنت.
+- Trystero/Lockstep/PrivateRoom فوق WebRTC المحلي لا يثبت Discord OAuth، Nostr public relays، Cloudflare Preview/Production أو D1 البعيد.
+- `PrivateRoom` حالياً fail-closed عند انقطاع peer؛ لا يُسمى ذلك reconnect. لا يوجد resume لنفس room/session proven.
+- حدود WatchHost/Viewer أرقام تطبيقية/bytes serialized؛ ليست سقفاً لكل الذاكرة أو heap أو buffers الخارجية.
+
+---
+
+## 6. نتائج CI التاريخية التي يجب عدم خلطها
+
+### CI #1–#464
+
+`docs/COMPLETE_PROJECT_AUDIT_AR.md` يحتوي فهرساً لتشغيلات CI #1–#464 في workflow الأساسي وقت إنشائه، مع روابط وتواريخ/commits وحالات. ويذكر التقرير صراحةً:
+
+- فهرس التشغيلات المدرجة متاح، لكن لم تُقرأ logs سطرًا بسطر لجميع 156 تشغيل failure تاريخياً.
+- التصنيف الإجمالي للخطوة التي توقفت عندها تلك التشغيلات: 143 Integration، 6 Unit، 4 Manifest، 1 Matrix، 1 Build، 1 Fuzz.
+- كثير من cancelled runs ناتجة عن concurrency/newer commit، ولا تُحسب code failures.
+- سبب كل failure غير محلل يبقى UNKNOWN إلى أن يُقرأ log/trace الخاص به.
+
+### أمثلة إخفاقات حُلّت أو صُحّح اختبارها لاحقاً
+
+| CI | الفشل المسجل | التفسير/الإغلاق الموثق |
+|---:|---|---|
+| #1–#2 | Unit early snapshots: نصوص ar/id مفقودة وغياب OCGCore duel data المجهز. | أخطاء/نواقص مرحلة مبكرة؛ لا تعمم على الفرع الحالي. |
+| #14 | `Unexpected prompt zones`. | Driver كان يفترض تسلسل/عقد prompt غير الفعلي؛ لا يثبت وحده Core bug. |
+| #23/#25 | `scriptCode is not defined` في card manifest. | خطأ أداة جرد، وليس OCGCore. |
+| #32 | `runtimeToken` قبل initialization. | خطأ ترتيب تهيئة في manifest tool. |
+| #38 | Syntax error في OCG message matrix. | خطأ أداة. |
+| #79 | Transform syntax error في manifest. | خطأ أداة. |
+| #130 | TypeScript build: `debug.ts` يفتقد `opponentHand` من Field record. | مصدر build failure حقيقي في اللقطة التاريخية. |
+| #248 | توقع snapshot وسيطة بين MOVE وCHAIN_SOLVED. | Core أعاد الرسالتين في batch واحدة؛ صحح Driver حدود snapshot مع الحفاظ على wire-order assertions، ثم #249 نجح. |
+| #255 | Blue-Eyes بقيت باليد بعد discard. | deck filler استعمل passcode Blue-Eyes نفسه؛ استبدل بـGene-Warped Warwolf في #256. |
+| #365 | CPU استخدم Volcanic Shell عند 1500 LP. | قرار CPU حقيقي أدى إلى LP safety floor وحماية استخدام تكلفة optional، وRegression لاحق (#369). |
+| #393 | 35 chain raw snapshot differences وfield state mismatches في Fuzz. | تطور التحقق لفصل active chain links عن retained raw history حتى CHAIN_END؛ لا تختزل الفروق التاريخية في رقم pass/fail واحد. |
+| #443 | بطاقة Side Effects? لم تكن موجودة في CDB. | Driver fixture توقف أثناء التهيئة؛ استبدل ببطاقة متاحة في #444. |
+| #448 | SELECT_SUM test افترض أن Snapshot slots لا تحتوي null. | تصحيح null-safe filtering في test harness، ونجاح #449. |
+| #453–#463 | Drivers لم تطابق prompt chronology/SELECT_PLACE/SELECT_POSITION/opening draw. | جرى تحليل Core live prompts وتصحيح السائق والfixtures؛ #464 نجح. |
+
+**قاعدة:** الفشل القديم يبقى في التاريخ؛ الإصلاح والـCI اللاحق يُسجلان معه. لا يمحى الفشل ولا يُنسب كل فشل إلى Core. كذلك نجاح CI لاحق على commit مختلف لا يثبت كل فشل تاريخي غير محلل.
+
+### CI #45997550262 — cleanup عند WIN
+
+- Fuzz وجد 9 جلسات chain لم تستقبل CHAIN_END قبل نهاية المبارزة، وجميعها انتهت بـWIN.
+- أضيفت معالجة `M.WIN` لمسح `chainTargets` وإرسال `chainTargets: []` عند وجود overlay.
+- لا تمسح chain history أو negated/disabled flags قبل استهلاك بقية Core messages في batch.
+- CI #45997550262 اجتاز quality gates على `078ffb3a42c6f3e4f1815a81db30f01d1eaef176`، وكان Fuzz 100/100، 70,486 prompts/responses، 0 unanswered/rejected، 70,586 snapshots، 6,991 chain links، 7,111 UID moves، 2,856,506 projected-card checks بلا mismatches بحسب التقرير.
+- Browser 12/12 و`pageErrors=[]`, `overlayCleared=true`.
+
+---
+
+## 7. جرد البطاقات والبيانات والترجمة والصور
+
+### الأرقام التاريخية المسجلة — ليست كلها أرقام HEAD الحالي
+
+توجد عدة snapshots للـmanifest، فلا ندمج أرقاماً من أيام مختلفة في رقم واحد:
+
+| المصدر/التاريخ | الأرقام المعلنة |
+|---|---|
+| CI/Manifest تاريخي 27 نوفمبر | 3,208 unique records؛ 3,155 runtime cards؛ 37 tokens؛ 16 source-only؛ 3,183 exact CDB passcode matches؛ 16 name-only candidates؛ 9 missing/unavailable؛ 2,537 exact Lua scripts؛ 775 source image refs؛ 3 local image matches؛ 0 runtime art refs في إحدى اللقطات. |
+| CI/PR description بتاريخ 28 نوفمبر | 3,208 records؛ 3,155 runtime؛ 37 tokens؛ 16 source-only؛ 3,183 exact CDB؛ 16 name-only غير مثبتة؛ 9 CDB missing؛ 8 محجوبة بـ`NO_DUEL_DATA` وواحدة source-only؛ 11 Arabic passcode gaps في اللقطة الأقدم؛ ثم استثناء Fireball Token 98596597 كفجوة معلنة في ست لغات مع TOKENS ضمن test coverage. |
+| CI أقدم في manifest | 3,343 CDB rows؛ 2,683 Lua scripts؛ 3,190 Arabic text records في بعض اللقطات؛ تتغير أرقام اللغة والصور بحسب تاريخ manifest. |
+
+### سياسات صحة البيانات
+
+1. exact passcode matching مقدّم على الاسم؛ الاسم وحده ليس دليلاً على أنه نفس البطاقة.
+2. لا تُضاف Lua script أو CDB row أو passcode أو ترجمة بالحدس.
+3. تبقى البطاقات التي لا تملك بيانات مبارزة صالحة خارج Deck المبارزة عبر `NO_DUEL_DATA` مع المحافظة على كتالوج المراجع حيث يلزم.
+4. ثمانية من التسعة runtime records التي لم تطابق CDB في إحدى snapshots جرى حظرها عبر `NO_DUEL_DATA`؛ التاسع `Glory of the King's Hand` source-only وليس runtime card.
+5. tokens تصنيف منفصل ولا تعامل كوحوش عادية تحتاج Lua مستقل.
+6. alias IDs توحد حسب OCGCore passcode في canonical identity مع الحفاظ على saved old deck IDs. المستورد canonicalizes passcode، وcopy limits تتبع الهوية الفيزيائية؛ هذا الإصلاح موثق في CI #526 وما بعده.
+7. لا ادعاء بأن كل بطاقة من 3,208 صحيحة في جميع تأثيراتها أو كل rulings مغطاة.
+
+### صور البطاقات
+
+- 775 صورة مرجعية في source/legacy ليست 775 صورة محلية أو runtime قابلة للعرض.
+- تم اختبار loader/lifecycle في Chromium مع local HTTP server؛ هذه تغطية CORS/404/timeout/destroy، لا تغطية CDN الخارجي.
+- مراجعة سياسة المزود: YGOPRODeck ينصح بعدم hotlink المستمر وتنزيل الصور وإعادة استضافتها وفق دليل الخدمة؛ هذا لا يمنح حقوق KONAMI/4K Media. wsrv.nl خدمة best-effort/as-is ولا تمنح حقوق الصورة الأصلية.
+- الحالة القانونية: حقوق/ترخيص الصور غير محسومة، ولا يجوز اعتبار URL/proxy حق استخدام.
+- اختبار external image smoke محدود ورد في سجل commits، لكنه ليس دليلاً على fetch لجميع الصور أو الحقوق؛ لا تعتمد asset pack offline قبل حسم التراخيص.
+
+### ترجمة العربية واللغات
+
+- هناك سجل تاريخي لتسعة لغات، من ضمنها العربية RTL.
+- تم توسيع translation coverage لتشمل TOKENS.
+- في snapshot PR #2 بتاريخ 28 نوفمبر بقي Fireball Token passcode `98596597` استثناءً معلناً في اللغات الست، مع عدم اختلاق نصوص؛ توجد أيضاً سجلات بلا passcode لا يمكن ربطها ببطاقة قابلة للعب.
+- الأرقام القديمة لعدد Arabic gaps تتغير بحسب manifest commit؛ يجب تشغيل manifest على HEAD الحالي قبل اعتماد رقم جديد.
+
+---
+
+## 8. تدقيق OCGCore Message Matrix والواجهة
+
+- مصفوفة المصدر التاريخية: **94 نوع رسالة**.
+- `review_required`: 15 في بعض المراجعات، و17 في snapshots أقدم. هذا اختلاف revisions وتصنيفات scanner، وليس عدّاد bugs.
+- بحث pinned Core producer في إحدى مراجعات PR #2 خلص إلى عدم وجود producers لبعض الثوابت في النسخة المثبتة: `CREATE_RELATION`, `RELEASE_RELATION`, `CUSTOM_MSG`, `START`, ورسالة النوع `WAITING`. لذلك لا ينبغي إضافة adapter لهذه الثوابت بناءً على الاسم فقط.
+- `REFRESH_DECK` و`REQUEST_DECK` موصوفتان في wrapper docs كغير مستخدمتين.
+- `ROCK_PAPER_SCISSORS` له prompt adapter؛ `HAND_RES` نتيجة RPS وتحتاج قرار عرض/UX حسب المراجعة، لا إعادة حساب داخل UI.
+- الرسائل التي كانت بحاجة قرار عرض/واجهة بحسب وصف PR #2: `AI_NAME`, `CARD_SELECTED`, `CHAINED`, `DAMAGE_STEP_START`, `HAND_RES`, `PLAYER_HINT`, `RANDOM_SELECTED`, `SHOW_HINT`.
+- `TAG_SWAP` غير مدعوم في MODE_GOAT الحالي؛ `MATCH_KILL` لا يحتاج match-series adapter في single-duel.
+- `DAMAGE_STEP_START` لا يحتاج adapter منفصل لحالة الحقل وفق النوافذ المختبرة؛ مزامنة Core بعد batch هي المسار الحالي.
+- `MATCH_KILL` له real-WASM regression: DAMAGE → MATCH_KILL.card → WIN مع التحقق من الضرر واللاعب الخاسر وLP والفائز في Core/UI.
+- `PLAYER_HINT`, `CARD_SELECTED`, `RANDOM_SELECTED`, `AI_NAME`, `SHOW_HINT`, `CHAINED`, `HAND_RES` لها تغطية runtime تاريخية محددة.
+- لا تحول static scanner flag إلى bug، ولا تضف handlers speculative دون producer/contract حقيقي، ولا تكشف hidden-card data للواجهة أو المشاهد.
+
+---
+
+## 9. تدقيق CPU / AI — ما هو حقيقي وما هو غير مثبت
+
+### ما تم تنفيذه واختباره تاريخياً
+
+- CPU policy heuristics لقرارات الاستدعاء والتفعيل والردود السريعة وإزالة التهديدات.
+- Quick-Play windows صارت مرتبطة بفرص قانونية بدلاً من فتح End Phase windows بلا داع.
+- غير negate chain removal استجابات عالية القيمة لبعض التهديدات.
+- Volcanic Shell LP safety floor.
+- Doom Lord resource conservation.
+- Lava Golem opponent-side summon scoring المحدود.
+- Time Wizard expected-value coin flip.
+- Zane/Power Bond Fusion target scoring وOverdragon material conservation.
+- paired CPU benchmark من 100 مباراة في snapshots تاريخية: Hard فاز 81 وخسر 19، Normal فاز 19 وخسر 81، 0 draws/rejections في التجربة. هذه النتيجة تعكس نفس heuristic تقريباً بعمق 1 مع ±120 noise في Normal، وليست إثباتاً لاستراتيجية Hard عميقة أو تفوق على WindBot.
+
+### CPU RETRY/context work حتى c187d95
+
+الـhandoff القديم وصف خمس فئات مخاطر سياقية، ومع تقدم branch ظهرت commits متسلسلة في 3 ديسمبر لمعالجة واختبار أجزاء منها:
+
+1. **Attacker context / Hint 549:** خطر الاحتفاظ بـCPU attacker قبل قبول Core للرد ثم fallback إلى هجوم آخر. توجد commits إصلاح واختبارات كثيرة في تاريخ 3 ديسمبر، ثم commit `57a06250dd7a` بعنوان `fix(cpu): commit battle attacker context only after core acceptance`.
+2. **Panther Warrior attack cost:** script الرسمي قد يجعل prompt finishable/cancelable؛ fallback null يمكنه إلغاء محاولة الهجوم ثم إعادة prompt من Core، ولا يثبت ضياع الهجوم نهائياً. توجد tests لإثبات cancel → re-prompt → pay tribute → attack مرة واحدة.
+3. **Power Bond / Overdragon:** احتمالية mismatch بين هدف Fusion المقترح والمقبول بعد Retry؛ تاريخ commits يشمل tests للتسلسل، ثم `9514ae3fd8b0` بعنوان preserve accepted Power Bond Fusion target across retry.
+4. **SELECT_CHAIN / effect context:** `answer()` كان يضع `cpuEffect` قبل قبول Core، fallback قد يختار effect آخر. commit `4599b595dbc3` بعنوان commit CPU effect context only after Core accepts.
+5. **Cancelled attack bookkeeping:** كان يمكن أن يُضاف UID إلى `cancelledCpuAttacks` قبل قبول Core للـcancel. commit HEAD `c187d95f9bf4` يعالج هذا الجزء تحديداً بإضافة `pendingCancelledCpuAttack` والتزامه فقط بعد response مقبول، ومسحه عند retry أو إذا استبدل exchange الرد النهائي.
+
+### ما ثبت على HEAD c187d95؟
+
+- الفرق الفعلي في commit HEAD يثبت تعديل كود `src/ocgcore/duel.ts` للـ`pendingCancelledCpuAttack`، مع شرط ترحيله إلى `cancelledCpuAttacks` بعد Core accepted response وعدم ترحيله عند retry/response مختلف.
+- CI #819 أثبت نجاح unit tests وself-check وOCGCore/duel integration على c187d95.
+- Fuzz الذي كان سيغطي مئات الحالات تم إلغاؤه، وما بعده skipped.
+- لا يجوز اعتبار إصلاح كل CPU context risks مغلقاً لأن هناك commit واحداً أو لأن بعض السيناريوهات تمر في Integration. يلزم تشغيل Fuzz وبقية بوابات الجودة على HEAD، وفحص artifacts ونتائج tests المحددة.
+
+### المتبقي في CPU
+
+- إنهاء retry tests في حالات متعددة ومقارنة final response الذي قبله Core مع CPU context الفعلي بعد قبوله.
+- إثبات عدم بقاء stale context بعد RETRY متكرر في SELECT_BATTLECMD/SELECT_CARD/SELECT_CHAIN/Power Bond.
+- benchmark أوسع decks/seeds/opponent policies، وتقييم جودة القرار لا مجرد قانونية الاختيار.
+- لا الادعاء أن الذكاء Hard يساوي أو يتفوق على WindBot/MDPro AI دون benchmark متكافئ.
+
+---
+
+## 10. Multiplayer / Lobby / Nostr / Watch: الحالة التي فُحصت على c187d95
+
+هذه مراجعة مصدرية حديثة على branch HEAD، وقد تكون أحدث من ملفات handoff القديمة. يجب اعتبارها current findings إلى حين إصلاحها واختبارها.
+
+### 10.1 Presence ordering بعد leave
+
+في `src/multiplayer/lobby.ts`:
+
+- `presence` المقبول يفحص الاسم وbusy والسعة/rate limit، ثم يضع peer في `peers` ويحدّث `seen`.
+- `leave` ينفذ `drop(peer)`, الذي يحذف peer و`seen` ومفاتيح rate tracking.
+- لا يظهر per-peer monotonic sequence أو session generation أو tombstone يثبت آخر presence/leave event accepted.
+- لا يوجد event-ordering watermark موثوق يرفض presence أقدم يصل بعد leave.
+- لذلك يسمح التصميم static source-wise بأن يعيد presence قديم موقّع ضمن MAX_AGE_S إلى إنشاء peer بعد مغادرته، وأن leave أقدم يصل بعد presence أحدث قد يحذفه.
+
+**الحالة:** STATIC_ONLY / REPRODUCTION NOT_RUN. الأثر محتمل منطقي من المصدر؛ يلزم اختبار event-delivery order محدد قبل القول إن هناك live relay exploit. 120 ثانية الحد الأقصى لعمر الحدث ليس ترتيب أحداث.
+
+**الإصلاح المقترح (لم يطبق):** تمييز session/generation أو sequence ضمن event protocol مع توافق legacy محسوب؛ تخزين آخر حالة accepted للهوية peer حتى expiry مناسب حتى بعد drop؛ منع presence older than leave؛ منع leave أقدم من إعادة إسقاط presence أحدث. لا تستخدم `created_at` وحده لأن دقته بالثواني وقد تتساوى الأحداث.
+
+### 10.2 Replay للدعوات
+
+في `lobby.ts`:
+
+- `invite(peer, code)` ينشئ Nostr event جديداً مع محتوى مشفر NIP-44.
+- عند الاستلام يتم decrypt وCODE validation ثم `allow(peer + ':invite', 10000)`.
+- لا يوجد dedupe ظاهر على `event.id` أو سجل nonce/consumption للدعوة.
+- `MAX_AGE_S=120` يسمح ببقاء نفس الحدث صالحاً زمنياً بعد مرور rate limit 10 ثوانٍ.
+- `drop(peer)` يحذف rate keys أيضاً، فلا يصح الاعتماد على هذا rate map كسجل استهلاك دائم.
+
+**الحالة:** STATIC_ONLY / REPLAY TEST NOT_RUN. يعيد المصدر قبول نفس event بعد 10 ثوانٍ طالما بقي within age policy؛ لم يثبت تشغيل خارجي لهذه الحالة.
+
+**الإصلاح المقترح (لم يطبق):** bounded event-ID dedupe ledger مع TTL لا يتجاوز سياسة عمر الحدث وbounded memory، وربط invite nonce/one-shot challenge بحالة الاستلام. دعوة جديدة ذات `event.id` جديد يجب أن تظل قابلة للقبول. لا تكتفِ بزيادة rate limit.
+
+### 10.3 تحديث `seen` قبل قبول أنواع الرسائل
+
+بعد التأكد من peer معروف، يحدّث المصدر `seen` قبل التفرع على نوع الرسالة:
+
+```ts
+if (!this.peers.has(peer)) return;
+this.seen.set(peer, Date.now());
+const forMe = ...;
+if (m.type === 'chat') ...
+else if (m.type === 'invite' && forMe) ...
+else if (m.type === 'decline' && forMe) ...
+else if (m.type === 'leave') ...
+```
+
+هذا يعني أن event signed صحيح من peer معروف لكن type مجهول أو invite غير صالح/غير موجّه لهذا المستلم قد يحدّث seen قبل أن يقبل التطبيق payload.
+
+**الحالة:** STATIC_ONLY. ليس تجاوز signature؛ التوقيع موجود. الخلل هو semantics refresh/liveness عند dispatch غير المقبول. يلزم اختبار unknown-type / malformed invite / wrong-recipient event ثم انتظار expiry وقياس بقاء peer.
+
+**الإصلاح المقترح:** تحديث seen بعد قبول الرسالة ونوعها ومحتواها، وبحسب سياسة نوع الرسالة. unknown/malformed/rejected events لا تمدد presence.
+
+### 10.4 Presence rate-limit helper
+
+`src/multiplayer/lobbyPresence.ts`:
+
+- يفحص MAX_PEERS قبل إنشاء rate entry ل peer جديد.
+- presence معروف يسمح بالتحديث عند السعة مع interval 2,000ms.
+- peer جديد يقبل إذا capacity available.
+- `tests/engine/lobbyPresence.test.ts` يحتوي 3 اختبارات: لا تخصيص rate entry عند capacity overflow، known peer refresh/rate limit، new peer admission.
+
+**الحالة:** COVERED IN SOURCE / CI #819 وحدة الاختبارات نجحت، لكن لم يتم فحص إن كان #819 قد شغل كل هذه الملفات على نحو منفصل؛ Unit test step نفسه SUCCESS على c187d95.
+
+### 10.5 تغطية Lobby الحالية في `tests/engine/lobby.test.ts`
+
+الاختبارات الموجودة وفق الملف الذي فُحص:
+
+- presence/chat/private invites/leaving بين مستخدمين/ثلاثة عبر in-memory bus.
+- invite room code مشفر ولا يظهر clear text في relay log.
+- رفض forged signature، foreign app tag، stale event، malformed JSON، invalid name، chat قبل presence.
+- تجاهل malformed envelope/tag shapes.
+- watch identity uniqueness وsigning proof دون public publish.
+- rate limit على presence في سيناريو watch identity.
+- close bounds relay shutdown إذا تعطل leave publish.
+
+**الثغرات غير المغطاة في ذلك الملف:** Presence → Leave → replay of older Presence؛ newer Presence → older Leave؛ event ordering at same-second; duplicate invite exact same event after 10 seconds; invite replay after `drop()`; new invite event ID must still work. هذه حالات نحتاج إضافتها إلى tests، لا إعادة اختبارات موجودة.
+
+### 10.6 Spectator authenticated event replay
+
+في `src/multiplayer/spectate.ts`:
+
+- `authenticatedMessage()` يتحقق من signed event وpubkey host المعتمد وNostr kind/tags/room code ثم message body.
+- setup لديه challenge للمشاهد وgame number monotonic protection.
+- decision packets لديهم sequence/fingerprint dedupe؛ duplicate exact يُهمل، conflicting duplicate يؤدي abort.
+- `SpectatorNetwork` لديه sequence order/gap wait وبحدود buffered count/bytes.
+- chat/chatlog/end لا يظهر لها في المصدر cache عام لـ`event.id` مماثل لـdecisions؛ لا يوجد تحقق عمر event على مستوى authenticatedMessage حسب المواضع التي فُحصت.
+
+**الحالة:** STATIC_ONLY / defensive hardening candidate. لا يتم وصف ذلك كاستغلال ثابت؛ لا تهدم حماية sequence existing أو تعيد كتابة اختبارات قرار مغطاة.
+
+### 10.7 اختبارات Spectator الموجودة ويجب عدم تكرارها
+
+`tests/integration/multiplayer.test.ts` يشمل تغطية موجودة ل:
+
+- رفض unsigned/wrong-host/wrong-challenge setup.
+- valid signed event replayed from different room peer cannot replace already bound host.
+- sequence overflow / gap ordering.
+- duplicate and conflicting duplicate DecisionPackets.
+- catch-up ordering: snapshot before buffering live decisions.
+- bounded history/bytes والـin-flight send accounting.
+- عزل المشاهد البطيء والمتزامنين ضمن حالات معينة.
+
+وجودها = COVERED، وليس بالضرورة PASS على current full CI لأن #819 أُلغي بعد Integration. لا تعِد إنشاء نفس الاختبارات إلا لتوسيع assertion محدد.
+
+### 10.8 Worker relay trust boundary
+
+Worker relay يمرر أحداث transport بعد فحوص بنيوية/حدود الحجم، وعميل الاستقبال يتحقق من توقيع Nostr. عدم تنفيذ verify signature داخل Worker مقصود في التصميم الموثق. لا يصنف كـsecurity vulnerability دون دليل أن unverified payload يصل إلى state-changing client handler bypassing client verification.
+
+---
+
+## 11. Clock synchronization audit
+
+الملف `src/multiplayer/clock.ts` على HEAD:
+
+- `syncClock()` يخزن Promise واحدة في `synced` ليشاركها مستدعون متزامنون.
+- يطلب `/relay` باستخدام `fetchWithTimeout` بمهلة 5 ثوانٍ.
+- يقيس offset من Date header بعد تصحيحه لنصف ثانية ومراعاة midpoint.
+- عند network failure يمسح `synced = undefined` فيسمح بمحاولة لاحقة.
+- عند missing/invalid Date لا يرمي، ويبقى offset كما هو (غالباً 0)، لكن الـPromise resolved تبقى مخزنة، فلا توجد محاولة أخرى عبر نفس الدالة.
+- Lobby startup ينتظر `Promise.race([syncClock(), 3sec fallback])`; عند انتهاء fallback قبل clock response قد يشترك ويعلن باستخدام local time. إذا نجحت الساعة بعد ذلك لا يظهر في constructor reannounce فوري؛ heartbeat التالي كل 60s.
+
+**الحالة:** STATIC_ONLY / TEST NOT_RUN. لا نسميه bug production مثبتاً حتى نعيد إنتاجه مع server Date header missing/invalid/late.
+
+**الاختبارات المطلوبة:**
+1. ساعة الجهاز منحرفة والـDate صحيح فوراً.
+2. رد Date يتأخر أكثر من 3 ثوانٍ: هل أول presence يذهب بتوقيت الجهاز؟ هل يحدث reannounce مباشر عند اكتمال sync؟
+3. missing Date header.
+4. invalid Date header.
+5. network failure ثم retry ناجح.
+6. request body/header timeout وحدود انتهاء المهلة.
+7. no retry storm عند مشاركة عدة callers.
+
+**الإصلاح المتوقع إن أثبت الاختبار الحاجة:** لا تحتفظ بـsynced promise كنجاح إذا لم تكن Date صالحة؛ ميّز resolved-valid من resolved-fallback؛ وعند late successful sync نفّذ refresh/announce مرة واحدة. حافظ على coalescing ومنع retry storms.
+
+---
+
+## 12. مخاطر CPU Retry / fallback القديمة — وماذا أُصلح على الفرع
+
+في handoff 3 ديسمبر سُجلت مخاطر STATIC_ONLY التالية قبل سلسلة commits 3 ديسمبر:
+
+1. CPU attacker context قد يُحدّث قبل قبول Core response، ثم fallback يتخذ attack آخر بعد RETRY، بينما hint 549 قد يستخدم attacker stale.
+2. Panther Warrior يمكن أن يختار إلغاء محاولة الهجوم عند attack-cost prompt، لكن Core يعيد battle-command prompt؛ لا يثبت أن الهجوم ضاع نهائياً.
+3. Power Bond Fusion target قد لا يطابق fallback target الذي قبله Core، فيبقى `cpuFusionMaterialTarget` غير متسق.
+4. SELECT_CHAIN قد يحتفظ بـ`cpuEffect` من رد مرفوض إذا fallback اختار chain link مختلفاً.
+5. cancelled attack state قد يتغير قبل Core acceptance.
+
+### مسار الإصلاح المسجل في commit history يوم 3 ديسمبر
+
+- `fix(cpu): commit battle attacker context only after core acceptance` — SHA يبدأ `57a06250dd7a`.
+- `fix(cpu): preserve accepted Power Bond Fusion target across retry` — SHA يبدأ `9514ae3fd8b0`.
+- `fix(ocgcore): commit CPU effect context only after Core accepts` — SHA يبدأ `4599b595dbc3`.
+- `fix(cpu): commit canceled attack only after Core accepts response` — HEAD `c187d95f9bf4502068afa9c9eb8917849baa128b`.
+- قبل هذه الإصلاحات أضيفت tests diagnostics/reproductions لحالات Panther/Power Bond/Overdragon/attack target/chain retry وRetry limit.
+
+**ما يثبت حالياً:** التعديلات موجودة في تاريخ commits ورأس الفرع، و#819 نجح في Unit وOCGCore integration.  
+**ما لا يثبت:** quality gate كامل بعد كل تلك التعديلات؛ Fuzz على c187d95 ملغي؛ benchmark/build/browser/worker والـmanifest/matrix لم تعمل في #819. لا تغلق كامل retry audit حتى تشغيل gate كاملة ومراجعة traces، وخصوصاً الحالات التي لم يثبتها test integration.
+
+---
+
+## 13. الحالة الخاصة لبناء Android / Offline / الأجهزة الضعيفة
+
+### أعمال الأداء التي ظهرت في تاريخ commits
+
+- تحميل صور البطاقات المرئية عند الحاجة بدلاً من تحميل كل art مباشرة.
+- load portraits النشطة فقط عند Boot.
+- decoded texture cache بحدود وPinned LRU للأجهزة منخفضة الذاكرة.
+- اختبار حدود pinned texture cache.
+- إعداد هدف Android منخفض الذاكرة موثق بـ2 GB target/guardrails.
+- هذه كلها source-level/CI/browser work، ولا تساوي قياس جهاز Android فعلي.
+
+### ما لم يثبت بعد
+
+- APK Android نهائي وموقّع/قابل للتثبيت.
+- WebView/Chrome Android على جهاز فعلي.
+- PSS/RSS/JS heap/FPS/frame time/حرارة CPU/GPU واستهلاك البطارية على أجهزة ضعيفة.
+- Offline cold start بعد airplane mode مع عدم وجود أي اتصال خارجي.
+- توفر كل الصور/الخطوط/الأصوات/الخلفيات/UI bundles محلياً دون تنزيل أول مرة.
+- full local OCGCore data + CDB + Lua + card assets packaged and legal.
+- اختبارات upgrade/restore وpersistence للـdecks/replay مع انقطاع الإنترنت.
+
+**شرط Offline الحقيقي:** إثبات من network instrumentation أو firewall/airplane-mode test أن Boot→Title→Deck→Duel→Replay يعمل بلا HTTP/WebSocket/remote images/fonts/config/API calls، مع حزمة موارد محلية موثقة وتراخيصها. مجرد caching بعد فتح Online لا يساوي cold-start offline.
+
+---
+
+## 14. نقاط التدقيق الحوارية #905 وما بعدها — المستعاد من سياق المحادثات
+
+هذه أرقام review notes في المحادثة، وليست Git commit numbers أو Phase numbers.
+
+| رقم النقطة | ما تمت مراجعته/المعروف | الحالة |
+|---:|---|---|
+| #905 | نقطة تسليم تاريخية: Source head `c187d95`، اكتشاف خلل ترتيب Nostr presence/leave وreplay الدعوات، والخطوة التالية كانت order/tombstone + invite ledger + tests. | مضمونها مستعاد من سياق handoff؛ لا تمثل ملف مرحلة. |
+| #906 | مراجعة Nostr Lobby: signature/app tag/age/payload validation، event ordering، drop cleanup، invite rate limit only. | STATIC_ONLY. |
+| #907 | تصميم إصلاح: ordering مستقلة للحضور/المغادرة، dedupe invite by event.id، bounded TTL/LRU؛ عدم إسقاط chat/decline فقط للتأخر. | تصميم مقترح لم يطبق. |
+| #908 | مصفوفة reproduction tests: Presence→Leave→older presence، duplicate، newer presence after leave، old leave after newer presence، same-second، invite replay >10s، new invite ID، capacity. | NOT_RUN. |
+| #909 | إعادة تثبيت أن event ordering وinvite replay باقيان على الفرع وقت القراءة؛ لا إصلاح جديد. | STATIC_ONLY. |
+| #910 | ملاحظة أن `created_at` بدقة ثانية لا يكفي لترتيب events؛ يفضل generation/sequence مع legacy compatibility. | Design note. |
+| #911 | تحديد ما يحتاج تحديثه: master handoff/state/next steps/inventory؛ الملفات المتاحة قديمة. | توثيقياً مثبت. |
+| #912 | مراجعة `seen` refresh قبل dispatch، spectator event id replay non-decision، وتأكيد أن decision sequence/host identity tests موجودة؛ Worker relay trust boundary مقصودة. | STATIC_ONLY + existing tests COVERED. |
+| #913 | Clock sync cached promise: invalid/missing Date يترك offset=0 وPromise success مخزنة، late sync بعد 3s لا تعيد announce فوراً. | STATIC_ONLY. |
+| #914 | لا توجد نصوص موثوقة لهذه النقطة في السياق المستعاد. | GAP — لم تُخترع. |
+| #915 | توحيد مسار إصلاح Nostr/clock/spectator/tests/docs دون تغيير قبل إثبات. | خطة منقولة. |
+| #916 | الخطوة التالية: فحص event creation/payload/session compatibility، وإعداد تصميم متوافق واختبارات قبل Diff. | خطة منقولة. |
+| #917 | في هذه الجولة: جرد 906 GitHub commit records (root + 905 descendants) وتثبيت PR #2/HEAD/base/compare. | VERIFIED FROM GitHub API. |
+| #918 | في هذه الجولة: فحص CI #819 على HEAD الحالي؛ Unit/Self-check/OCGCore Integration pass، Fuzz cancelled، بقيت gates skipped. | VERIFIED FROM GitHub Actions. |
+| #919 | في هذه الجولة: إعادة فحص lobby/clock/spectate tests/source على c187d95 وتثبيت الثغرات الحالية دون كتابة. | STATIC_ONLY + test files reviewed. |
+
+لا يمكن من السجل المتاح هنا إعادة إنتاج النص الحرفي لجميع نقاط #0–#904، ولا يجوز ادعاء ذلك. لاستكمال ذلك بدقة يجب استيراد transcript/ملف handoff كامل سابق أو أرشيف المحادثات، ثم ربط كل نقطة بدليل مصدرها.
+
+---
+
+## 15. سجل الإصلاحات والاختبارات بحسب المجال — ما أنجز وما بقي
+
+### A. OCGCore / WASM / Duel loop
+
+**تم إنجازه/إثباته في commits/CI تاريخية:**
+- pinned `ocgcore-wasm@0.1.6` ومصدر Core المحدد والسكربتات/البيانات المثبتة.
+- OCGCore runtime integration prompts/response validation.
+- Fuzz seeded prompt/response، projected field snapshots، card UID MOVE continuity، chain active-link tracking.
+- `CHAIN_DISABLED` semantics منفصلة عن negated activation.
+- `REMOVE_CARDS` projection.
+- `MATCH_KILL` real WASM flow.
+- `PLAYER_HINT`, `CARD_SELECTED`, `RANDOM_SELECTED`, `CHAINED`, `HAND_RES`, `AI_NAME`, `SHOW_HINT` سيناريوهات حقيقية محددة.
+- `DECK_TOP`, `SELECT_DISFIELD`, `SELECT_COUNTER`, `ANNOUNCE_RACE`, `ANNOUNCE_NUMBER`, `SELECT_SUM` prompts حقيقية لبطاقات/fixtures أصلية محددة.
+- `WIN` overlay cleanup.
+- `sync()` query/projection relationship and UID checks، field shape typing/guarding.
+
+**الباقي:**
+- Fuzz full pass على c187d95.
+- إعادة quality gates كاملة على HEAD الحالي.
+- لا يزال بعض 94 message matrix rows أو UI effects بحاجة قرار متعمد، لا handlers تخمينية.
+- استكمال التغطية عبر بطاقات/rulings إضافية؛ لا يوجد proof شامل لجميع OCG cards/effects.
+- مراجعة chain terminal lifecycle بعد WIN تظل منفصلة عن تنظيف overlay؛ لا تفرض CHAIN_END اصطناعياً.
+
+### B. CPU / AI
+
+**تم:** heuristic fixes/benchmarks وحالات targeted، retry context commits بتاريخ 3 ديسمبر.
+
+**باقي:** Fuzz/retry tests على c187d95؛ multiple decks/seeds/opponent strengths؛ تقييم جودة استراتيجية أعمق؛ لا مقارنة منصفة مع WindBot/MDPro AI بعد.
+
+### C. Multiplayer transport / Lockstep
+
+**تم:** local Worker/Trystero/WebRTC؛ PrivateRoom handshake؛ Lockstep both directions؛ local OCGCore WASM duel over peer connection؛ disconnect detection fail closed once؛ current phase100 fresh-room/seed tests موجودة بالمصدر.
+
+**باقي:** Phase100 full CI/ICE artifact review؛ public STUN/TURN/NAT test؛ packet loss/jitter/latency adversarial tests؛ room restart semantics؛ no same-room reconnect.
+
+### D. Spectator replay
+
+**تم:** decision sequence ordering، gap wait, exact duplicates ignored, conflicting duplicates abort، history cap، 4MiB bytes، 2MiB/viewer backlog، 2000 message limit، slow viewer isolation، drain byte accounting، send-failure/close/departure cleanup، late join after shuffle.
+
+**باقي:** real transport packet loss/reorder/reconnect, event-ID dedupe for non-decision messages (static review), actual JS heap measurement and aggregate host resource budget.
+
+### E. Nostr Lobby
+
+**تم:** signed event verification, app tag, age/shape/size guard, NIP-44 encrypted invites, peer capacity/rate limiting, profile sanitization, watch identity and signing proof, tests on basic presence/chat/invite/leaving.
+
+**باقي (أولوية جديدة):** presence/leave ordering, tombstones/generation/sequence, invite replay dedupe/one-shot, seen only on accepted events, tests for old/new and same-second deliveries. Clock retry/late sync too.
+
+### F. OCGCore message/UI
+
+**تم:** producer search for many message families, 94-type matrix and selected real-WASM coverage, reveal privacy boundaries.
+
+**باقي:** decisions for the eight UI messages listed by PR, verify `TAG_SWAP` compatibility, maintain unsupported statuses for no-producer constants, no guessing.
+
+### G. Cards / CDB / Lua / translation
+
+**تم:** manifest, passcode mapping, token/source-only distinction, NO_DUEL_DATA guard, legacy aliases canonicalization, pinned external script/database revision.
+
+**باقي:** rerun manifest on c187d95, resolve Fireball Token translation only from authoritative source or maintain explicit exception, verify all image licensing and runtime local assets, broader card/effect coverage.
+
+### H. Images / assets
+
+**تم:** lifecycle tests, Phaser texture pin release and bounded loading, local HTTP CORS/failure tests.
+
+**باقي:** real provider CDN samples, licensing/terms, full image availability/offline packaging, all assets preloaded locally.
+
+### I. Android / offline / performance
+
+**تم:** source changes to reduce eager loading and bound texture cache; 2GB target guardrails documented.
+
+**باقي:** physical Android APK/WebView, FPS/PSS/RSS/heat/battery, offline cold start, complete local assets and database/script package.
+
+### J. External integrations / services
+
+**لم يثبت بالكامل بعد:**
+- Public Nostr signed publish/receive with fresh key across public relays.
+- External WebRTC through STUN/TURN/NAT across separate networks.
+- Real Cloudflare TURN credential issuance/provider, preview D1 remote DB, production D1.
+- Live Discord OAuth account flow and permissions.
+- Cloudflare Production deploy/configuration or secrets use.
+- Any external service behavior not covered by isolated local harness.
+
+---
+
+## 16. قائمة العمل التالية — بالترتيب الذي يمنع تكرار العمل ويثبت الخلل
+
+### P0 — تحديث حقيقة الحالة وبناء بوابة قابلة للاعتماد
+
+1. اعتبر `c187d95f9bf4502068afa9c9eb8917849baa128b` source HEAD المرجعي الحالي.
+2. شغّل quality gate كاملة على هذا الـHEAD عندما تتوفر بيئة Runner موثوقة؛ لا تعدّ #819 كاملة.
+3. راجع Artifact reports ومخرجات Fuzz/CPU/Manifest/Message matrix/Browser/Worker Relay، لا حالة workflow النهائية وحدها.
+4. إذا لم توجد بيئة مجانية/Runner، لا تصطنع PASS؛ وثّق BLOCKED مع السبب والأدلة، واستمر في source audit/read-only.
+
+### P1 — Nostr ordering and replay (أولوية المراجعة القريبة)
+
+1. إضافة اختبارات event order إلى `tests/engine/lobby.test.ts`:
+   - presence seq A → leave seq B → replay presence A.
+   - presence A → presence B → leave A.
+   - two events same `created_at` second.
+   - repeated exact presence event id.
+   - valid new session after old leave.
+2. تصميم generation/session sequencing مع legacy compatibility، لا `created_at` alone.
+3. bounded tombstone/watermark retention keyed by peer; expiry must not reopen replay inside policy window.
+4. إضافة invitation replay tests:
+   - exact same signed invite event after >10 sec but <=MAX_AGE.
+   - repeated after peer dropped/re-added.
+   - a new event id with same room code accepted once only under correct conditions.
+   - invalid/wrong-recipient invite does not update liveness.
+5. إضافة bounded eventID/nonce cache TTL consistent with event lifetime and memory bound.
+6. إصلاح seen update بعد accepted dispatch فقط، مع اختبار expire/liveness.
+7. تشغيل Unit + targeted integration + complete CI. لا تغيير قبل diff review.
+
+### P2 — Clock reliability
+
+1. البحث في كل `tests/**` عن clock coverage؛ لا نستنتج غيابها من عدم وجود `tests/engine/clock.test.ts` بالاسم.
+2. tests: missing/invalid Date, late response after 3s, network failure/retry, successful late sync immediate announce, concurrent sync coalescing.
+3. تحقق من `/relay` endpoint’s Date header semantics and body timeouts.
+4. targeted fix with tests, then full gate.
+
+### P3 — Spectator event replay / freshness
+
+1. احتفظ بتغطية decision sequence الحالية كما هي.
+2. أضف only event-ID dedupe for non-decision authenticated types where semantics demand idempotence.
+3. اختبر replay chat/chatlog/end/setup separately; setup/game/challenge semantics already in place.
+4. إضافة event age/bounds policy دون رفض catch-up legitimate historical setup/chunks.
+5. لا تصنف الأمر security exploit قبل reproduction.
+
+### P4 — CPU retry closure
+
+1. راجع جميع commits CPU retry في 3 ديسمبر من oldest fix/test to current HEAD.
+2. راجع أن response final after `network.exchange()` هو مصدر pending context.
+3. شغّل tests التالية عبر real Core: Panther retry, attack target/hint 549, Power Bond with both Cyber Twin/Overdragon, SELECT_CHAIN fallback target context, retry counter boundaries/reset, cancelled attack bookkeeping.
+4. Fuzz 100 duel quality gate and retain full prompt traces for any mismatch.
+
+### P5 — Phase100 finish
+
+1. تشغيل ICE telemetry/fresh-room/seed isolation browser tests على Runner.
+2. تأكيد ICE connected/completed لكل peer ثم closed after leave؛ احفظ selected candidate pairs.
+3. تحقق من 20s initial handshake و20s rematch ACK timeout و30s warning boundary، كل واحدة assertions مستقلة.
+4. تحقق من room recreation isolation وعدم تسرب peer/seed/Lockstep/telemetry state.
+5. لا تصف STUN/TURN/NAT العام بالنجاح إلا مع اختبار خارجي موثق.
+
+### P6 — الرسائل/الـUI وباقي المحرك
+
+1. إغلاق قرار UI الثماني أعلاه مع hidden-card privacy tests.
+2. استكمال producer map لكل message flags دون adapters speculative.
+3. استكمال Core source/reality check لكل TODO في OCGCore matrix.
+
+### P7 — الموارد/Android/Offline
+
+1. مراجعة asset licensing.
+2. تشغيل Android build حقيقي وقياس APK size.
+3. benchmark على جهاز 2GB actual.
+4. offline cold start تحت network block مع تقرير network requests.
+5. تأكيد persistence/deck/replay local data.
+
+### P8 — تاريخ التوثيق وPR ancestry
+
+1. ملء فجوات 0–11،14–18،20،24،29،38 من source archives/commits التي يمكن نسبها بدقة.
+2. استعادة جميع conversation audit points #0–#904 من transcript archive إن توفر، ثم ربطهم بالمراحل/commits.
+3. فحص commits 0–905 حسب patch risk categories؛ لا ادعاء أن list view يعني مراجعة diff.
+4. مراجعة main's two extra commits and merge base; no automatic rebase/merge.
+
+---
+
+## 17. ملفات المصدر والتقارير التي تم الرجوع إليها
+
+### تقارير مركزية تاريخية
+
+- `docs/COMPLETE_PROJECT_AUDIT_AR.md` — SHA `689226131fa88004b4bafa0624aefd5bcee0c854` — تاريخ المنتج/المراحل المبكرة/CI حتى #464 وحدود التحقيق التاريخي.
+- `docs/PHASE_LEDGER_0_100_2026-11-28.md` — SHA `f61562d27c1c2644aba62091422fd3adcbbe6b84` — سجل مراحل 0–100 وفجوات الاستعادة والـR6 وCI #762/#765.
+- `docs/ENGINE_QUALITY_ROADMAP_AR.md` — SHA `19370549f2a2f7246ec9afccd460c52ebd915ed9` — خارطة Engine Quality والمراحل 54–76 وما تبقى.
+- `docs/OCG_MESSAGE_AUDIT_AR.md` — راجع نسخة الفرع الحالي — Matrix ومراجعة producer/adapter/UI.
+- `AUDIT_MASTER_FINDINGS.md` — SHA `cb3576cc35cca716973e2761836f261c9b4e976e` — سجل تاريخي للأدلة والإصلاحات، رأسه القديم لا يمثل الحالي.
+- `AUDIT/HANDOFF_LATEST.md` — SHA `5c44fc3f28013a895976d42d0ef2a4de3a2a0527` — handoff تاريخ 3 ديسمبر، لكنه أقدم من c187d95 ويقول خطأً في current context إن لا تغييرات code بعد 47f5599؛ يجب عدم اعتباره current.
+- `AUDIT/PROJECT_INVENTORY.md` — SHA `8e891fccb7c6f30a80ba7b2654c246b35e75fd43` — inventory قديم بتاريخ 28 نوفمبر تقريباً.
+- `CURRENT_STATE.md` — SHA `132539b42b886652d7703a43a330c179b646108a` — حالة قديمة تحتاج تحديثاً.
+- `NEXT_STEPS.md` — SHA `325e497dfa5ab77aea067ee3699c3aece00d7c17` — خطوات 28 نوفمبر، ليست حالية.
+- `docs/AUDIT_PHASE100_AR.md` — SHA `3aad74861c51fd7985b84c33a02108aa04fbcccf` — تقرير Phase100/Runner blockage.
+
+### جميع تقارير المرحلة 49–100
+
+ملفات `docs/AUDIT_PHASE49_AR.md` إلى `docs/AUDIT_PHASE100_AR.md` موجودة في شجرة الفرع الحالية؛ عدد الملفات المرصود 52 تقريراً. ملفات 49–99 وأحجامها وblob SHAs ظهرت في GitHub docs directory listing بتاريخ هذه المراجعة. تقرير Phase100 هو SHA المذكور أعلاه. وجود التقارير لا يعني إعادة تنفيذ كل test.
+
+### ملفات مصدر Multiplayer على HEAD c187d95
+
+- `src/multiplayer/lobby.ts` — SHA `10ccef7eded50e898a954b7f1b4684fbe8794383`.
+- `src/multiplayer/lobbyPresence.ts` — SHA `20b3ec83264fd7bbc5c4cc34b534ed939c28f080`.
+- `src/multiplayer/clock.ts` — SHA `2e6f98f2a4b1a8ae455b95489a5913b4e81f71df`.
+- `src/multiplayer/spectate.ts` — SHA `81a3766d4bc2e9116a75158dca2ede676d5ca238`.
+- `tests/engine/lobby.test.ts` — SHA `105a5b88ebd4ec869064b2cb5612c3457f2fe5e6`.
+- `tests/engine/lobbyPresence.test.ts` — SHA `5fb74e9957e5921841951048241f3a15fdc302c8`.
+- `tests/integration/multiplayer.test.ts` — SHA `61988fad5b17edb3eed4dca7c6709c6d527a6893`.
+
+### GitHub links
+
+- [Current HEAD commit c187d95](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/c187d95f9bf4502068afa9c9eb8917849baa128b)
+- [PR #2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2)
+- [CI #819](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/47150811993)
+- CI #712 — Phase 97
+- CI #717 — Phase 98
+- CI #721 — Phase 99
+- CI #671 — Phase 90
+- CI #678 — Phase 92
+- CI #690 — Phase 93/94
+- CI #692 — Phase 95
+- [CI #45997550262 — WIN target overlay cleanup](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45997550262)
+- [CI #419 — Phase 71 browser E2E](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45758357599)
+- [CI #423 — Phase 72 SELECT_DISFIELD](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45764391718)
+- [CI #427 — Phase 73 SELECT_COUNTER](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45771793193)
+- [CI #449 — Phase 76 SELECT_SUM](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/45808491904)
+
+---
+
+## 18. سجل commits التطوري بحسب نطاق الصفحات
+
+لأن عدد السجلات 906، تم ربط كل صفحة من سجل GitHub API أعلاه مباشرةً بدلاً من نقل نص API كاملاً بصورة قد تتعرض لبتر أو خطأ نسخ داخل وثيقة التسليم. النطاقات التالية مبنية على ترتيب GitHub API (الأحدث أولاً):
+
+| API page | عدد السجلات | مجال الترتيب في قائمة 0–905 | النطاق الموضوعي الغالب حسب رسائل commits |
+|---:|---:|---|---|
+| 1 | 100 | #905 إلى #806 | CPU Retry/Overdragon/Power Bond/Panther/attacker/effect context، Phase100 handoff وfresh-room/timeout documentation. |
+| 2 | 100 | #805 إلى #706 | Phase 99 mid-duel disconnect، Phase 98 TURN loader، Phase 97 OCGCore peer duel، Phase 96 local relay/WebRTC، Phase 95 catch-up departure، Phases 92–94 byte accounting and viewer isolation. |
+| 3 | 100 | #705 إلى #606 | spectator sequence/gap, phases 83–86، selection post-sync queue، image loader/browser lifecycle، `MATCH_KILL`, token coverage، message producer audit. |
+| 4 | 100 | #605 إلى #506 | Projection/field snapshot/UID typing guards، card canonical aliases، CDB/query projection evidence، type cleanup and CI verification. |
+| 5 | 100 | #505 إلى #406 | phase 76 SELECT_SUM، phase75 ANNOUNCE_NUMBER، phase74 ANNOUNCE_RACE، phase73 SELECT_COUNTER، phase72 SELECT_DISFIELD، phase69–71 DECK_TOP، chain trigger baselines. |
+| 6 | 100 | #405 إلى #306 | Lava Golem، Doom Lord، Volcanic Shell LP decisions، Overdragon materials، Power Bond/Fusion target، Time Wizard expected-value, Equip target/control transfer, mixed triggers. |
+| 7 | 100 | #305 إلى #206 | SEGOC ordering and cross-controller triggers، delayed trigger/missed effect/privacy، Quick Effects، MATCH_KILL/PLAYER_HINT/CARD_SELECTED/RANDOM_SELECTED. |
+| 8 | 100 | #205 إلى #106 | summon success markers، SWAP UID, chain/target lifecycle، Pot of Greed/discard/counter chains، damage-step Shrink/Rush, phase57–61 traces, Android cache guards. |
+| 9 | 100 | #105 إلى #6 | CPU/OCGCore fuzz and benchmark, message matrix, token/card manifest, Quick-Play response policies, data and translation coverage gates. |
+| 10 | 6 | #5 إلى #0 | Initial card manifest command, ANNOUNCE_CARD CPU test/fix, Engine Quality roadmap and root commit. |
+
+هذه خريطة للمحتوى الغالب من رسائل commits في كل صفحة، وليست مراجعة patch لكل commit. المراجعة الكاملة لكل diff تحتاج مرحلة مستقلة تسجل لكل commit: files changed، diff risk، tests changed، CI run matching، accepted/reverted/follow-up status، وأثره على current HEAD.
+
+---
+
+## 19. تناقضات وفجوات التوثيق الحالية التي يجب تصحيحها
+
+1. `AUDIT/HANDOFF_LATEST.md` بتاريخ 3 ديسمبر يقول إن آخر كود baseline هو `47f5599` وأنه لم تحدث تغييرات source/test بعده. هذا لا يطابق HEAD الحالي `c187d95` أو commits CPU Retry المتعددة. يجب عدم نسخه كحالة حية.
+2. `AUDIT/PROJECT_INVENTORY.md` و`CURRENT_STATE.md` و`NEXT_STEPS.md` آخر تحديثاتها 28 نوفمبر تقريباً، ولا تعكس commits 3 ديسمبر ومراجعة Nostr الحديثة و#819.
+3. `docs/COMPLETE_PROJECT_AUDIT_AR.md` آخر نقطة CI هي #464؛ هو تاريخ مهم، لا status الحالي.
+4. CI #819 partial cancelled، لا يجوز وضع عبارة “full quality gate passed on c187d95”.
+5. بعض أرقام card manifest/message matrix مختلفة بحسب التاريخ والـcommit؛ اذكر تاريخ/commit snapshot مع كل رقم.
+6. عداد 905 commits لا يساوي ترقيم المحادثة #905 ولا مراحل 0–100.
+7. وجود تقارير كل Phase49–100 لا يلغي فجوات phases0–48.
+8. نجاح WebRTC local harness لا يعني TURN/NAT/public relay.
+9. Fuzz 100 duels historical لا يثبت Fuzz على current HEAD إذا كان تشغيل #819 cancelled.
+10. Browser desktop 12/12 لا يثبت Android/WebView/Offline.
+11. `review_required` 15 أو17 ليس عدد bugs.
+12. وجود كود إصلاح CPU Retry في commits لا يساوي test matrix كاملة ناجحة على current head.
+
+---
+
+## 20. شروط إغلاق كل بند وتغيير الـstatus
+
+لا يُغلق finding إلا عند وجود هذه العناصر في نفس record:
+
+1. **Finding ID ثابت** (لا يعاد تدويره عند وجود اكتشاف جديد).
+2. **Source HEAD/commit** محدد.
+3. **ملف/دالة/أسطر** موثقة، أو upstream pinned source عند الحاجة.
+4. **Expected behavior** مستند إلى contract/OCGCore/script/standard.
+5. **Reproduction** واضح ومكرر.
+6. **Fix diff** مع عدم توسيع scope أو إضعاف validation.
+7. **Regression test** يثبت الحالة الإيجابية والسلبية وedge cases.
+8. **Execution evidence** Run ID + job/step + commit SHA exact.
+9. **Artifact/log** متاح حيث يتطلب الأمر.
+10. **Limits** موثقة؛ لا تعميم خارج العينة.
+11. **Regression check** على الوظائف المجاورة.
+12. **Docs update** في هذا السجل المرجعي وبإشارة commit/CI.
+
+### حالات Finding الحالية الأهم
+
+| Finding | الوصف | المستوى الحالي | المطلوب للإغلاق |
+|---|---|---|---|
+| NOSTR-ORDER-01 | presence replay after leave / old leave after newer presence | STATIC_ONLY | seq/generation/tombstone design + deterministic tests + CI. |
+| NOSTR-REPLAY-02 | same invite event replay after rate window | STATIC_ONLY | eventID/nonce bounded ledger + replay tests. |
+| NOSTR-SEEN-03 | seen timestamp updated before accepted message dispatch | STATIC_ONLY | move update after accepted handler + unknown/malformed tests. |
+| CLOCK-SYNC-04 | invalid/missing Date cached as completed sync; late sync no immediate announce | STATIC_ONLY | tests and retry/reannounce behavior. |
+| SPECTATOR-REPLAY-05 | no global event ID dedupe for non-decision authenticated event types | STATIC_ONLY | classify types and add event-specific idempotence tests only where required. |
+| CPU-RETRY-06 | context commit-on-accept fixes across attacker/effect/fusion/canceled attack | PARTIAL PASS | full Fuzz + retry matrix + full CI on c187d95. |
+| PHASE100-07 | ICE metrics, timers, fresh-room seed isolation | REQUIRES_REVALIDATION | complete CI/Browser/Worker artifact. |
+| UI-MATRIX-08 | UI presentation decisions for 8 message types | OPEN | decide with hidden info protection + browser/integration tests. |
+| ANDROID-09 | real Android/APK/performance | NOT_RUN | device build and measured test. |
+| OFFLINE-10 | no network cold start and bundled assets | NOT_RUN | network-denied cold start and local asset manifest. |
+| EXTERNAL-11 | public TURN/Nostr/Discord/Cloudflare remote resources | NOT_RUN/BLOCKED | approved test keys/accounts/environment and scoped tests. |
+| HISTORY-12 | missing historical phases/transcript notes | GAP | archive recovery and commit-point attribution. |
+
+---
+
+## 21. القرار الحالي وخطوة المتابعة المستمرة
+
+**الحالة العامة:** المشروع لديه تقدم هندسي كبير، مع اختبارات OCGCore/WASM حقيقية وFuzz/Browser/Worker evidence تاريخية قوية على commits محددة. لكنه ليس جاهزاً لإغلاق كل متطلبات جودة المحرك أو اعتماد Android/Offline أو ادعاء جاهزية الخدمات العامة. PR #2 ما زال Draft ولم يدمج.
+
+**المثبت على HEAD الحالي c187d95:** Unit + project self-check + OCGCore/duel integration اجتازت في CI #819. أما seeded Fuzz فأُلغي، وبقية بوابات الجودة تخطّاها التشغيل. كذلك مصدر CPU Retry context تغير إلى commit-on-Core-accept؛ يلزم full quality gate على هذا الرأس.
+
+**أقرب عمل موضوعي:** مواصلة تصميم واختبارات Nostr ordering/replay والـseen semantics، مع Clock tests، ثم spectator event freshness/idempotence، بالتوازي مع إعادة CI الكامل على c187d95 عندما يتوفر Runner. أي إصلاح برمجي يعرض كـDiff أولاً ولا يكتب أو يلتزم أو يدفع إلى GitHub دون الموافقة الصريحة.
+
+**ملاحظة التسليم:** هذه الوثيقة ملف محلي مرجعي أُنشئ لهذه الجلسة. لم يتم تعديل `AUDIT/HANDOFF_LATEST.md` أو أي ملف في GitHub، ولم ينشأ commit جديد، ولم يتغير PR أو `main`.
+
+---
+
+## ملحق A — معلومات تثبيت OCGCore التاريخية
+
+وفق تقارير handoff السابقة:
+
+- المشروع يثبت `ocgcore-wasm@0.1.6`.
+- upstream package release commit: `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`.
+- `ygopro-core` pinned submodule commit: `baa3881d0bae48e9994f915f5c931be53c1ba8ef`.
+- ProjectIgnis/CardScripts revision: `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`.
+- Project database revision التي وردت في إعدادات التحضير السابقة: `172462...` (الـSHA الكامل يجب استعادته من `scripts/prepare-ocgcore.mjs` عند إعادة المراجعة؛ لا أستكمله بالتخمين).
+- ProjectIgnis Locale revision التي وردت سابقاً: `54a6...` (الـSHA الكامل يحتاج إعادة قراءة مصدر script؛ لا أستكمله بالتخمين).
+
+روابط المصادر المثبتة:
+- [ocgcore-wasm release commit](https://github.com/n1xx1/ocgcore-wasm/commit/21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1)
+- [pinned ygopro-core source](https://github.com/edo9300/ygopro-core/tree/baa3881d0bae48e9994f915f5c931be53c1ba8ef)
+- [Panther Warrior pinned script](https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c42035044.lua)
+
+---
+
+## ملحق B — ملخص مستقل لأرقام Fuzz وCPU لاستخدامها دون مبالغة
+
+أرقام Fuzz تكررت في snapshots تاريخية:
+
+- 100/100 duel completed.
+- 70,486 prompts and 70,486 responses.
+- zero unanswered/rejected responses في التشغيل المرجعي.
+- 70,586 field/chain snapshot checks.
+- 6,991 Core/Projection active chain links في snapshot ما.
+- 7,111 UID MOVE checks.
+- 2,856,506 projected-card checks.
+- zero field/UID mismatch في successful CI references.
+- 9 terminal chain sessions lacked CHAIN_END only after WIN in earlier traces; this did not indicate open nonterminal chain state. Overlay cleanup at WIN was fixed and tested.
+
+هذه الأرقام تصف CI/Fuzz snapshots تاريخية. **ليست أرقام Fuzz لHEAD الحالي** لأن CI #819 أُلغي في خطوة Fuzz.
+
+CPU benchmark التاريخي:
+
+- 100 paired matches.
+- Hard: 81 wins, 19 losses.
+- Normal: 19 wins, 81 losses.
+- zero draws/rejected choices في هذه العينة.
+- تقريباً same one-ply heuristic with Normal noise ±120.
+
+هذه عينة واحدة لDecks/Seeds/إعداد معين، ولا تثبت قوة استراتيجية عامة أو تفوقاً على WindBot.
+
+---
+
+## ملحق C — ملخص أحداث phase100 وRunner blockers
+
+تقرير `docs/AUDIT_PHASE100_AR.md` يسجل محاولات CI متكررة انتهت قبل تنفيذ أي خطوة:
+
+- #726 و#736 و#739 و#748 من فئة runner allocation/provisioning: `runner_id=0`, `runner_name` فارغ أو `steps=[]`, وBlobNotFound للسجلات.
+- هذه الحالات ليست code test failure ولا quality-gate pass.
+- ظهرت تغييرات test/browser fixture على مدى عدة commits: ICE instrumentation لكل Chromium context، fresh-room creation/cleanup، seed capture ومقارنة seeds بين الغرف، 30s connection warning و20s handshake boundary tests، واختبار rematch ACK timeout مستقلاً.
+- CI #765 كان Runner-blocked وفق handoff، وليس نجاحاً.
+- CI #819 الحالي بدأ فعلياً على HEAD الأحدث وشغّل unit/self-check/integration PASS، لكنه أُلغي عند Fuzz، وبالتالي لم يغلق Phase100 أو الـfull gate.
+
+---
+
+## ملحق D — تعريف «ما تم» مقابل «ما بقي»
+
+لا تعني علامة «تم» أن كل حالة عامة مغطاة؛ المقصود أن السيناريو المحدد في الاختبار قد نفّذ بنجاح على commit/CI الموثق.
+
+**تم على سيناريوهات محددة:**
+- OCGCore/WASM real duel integration.
+- العديد من prompt/response families وcard script paths.
+- projection/UID/chain ordering ومجموعة من message types.
+- spectator history/gap/dedupe/bytes/slow-viewer isolation.
+- local Worker/WebRTC/PrivateRoom/Lockstep transport، ثم local OCGCore WASM duel بين peers.
+- CPU heuristics لبعض البطاقات والموارد والـRetry context fixes في source.
+- Card manifest/token/alias/language/image loader audits.
+- browser Phaser E2E لـDeck-top والصور في desktop Chromium.
+
+**باقٍ لإغلاق المنتج:**
+- تشغيل full CI على c187d95.
+- Nostr event ordering/invite replay/liveness fixes + tests.
+- Clock invalid/missing Date retry + late sync reannounce.
+- event replay/idempotence لبعض spectator event types.
+- Phase100 full verification + inspect ICE artifact.
+- complete matrix UI decisions.
+- full engine/rules/card coverage and strategy benchmark.
+- public TURN/NAT, public Nostr, live Discord, remote Cloudflare D1/Preview/production.
+- physical Android APK/performance/heat/low-memory measurements.
+- genuine offline cold start and full legal local assets.
+- archive recovery of missing phases 0–48 and historic conversation points 0–904.
+- a true patch-by-patch review of all 905 commits if that is required as a separate acceptance criterion.
+
+
+---
+
+# ملحق E — إعادة تدقيق فهرس المراحل 0–100 والتحقق من وجود مراحل/نقاط بعد 950
+
+**تاريخ إعادة المطابقة:** 6 ديسمبر 2026  
+**مرجع الشجرة:** `c187d95f9bf4502068afa9c9eb8917849baa128b` على `audit/engine-quality-roadmap-20261123`.
+
+## E.1 نتيجة فحص شجرة المستودع بالأسماء الفعلية
+
+تم فحص قائمتَي `docs/` وجذر المستودع عبر GitHub Contents API، ثم مطابقة ذلك مع جدول المراحل داخل `docs/COMPLETE_PROJECT_AUDIT_AR.md` ومع `docs/PHASE_LEDGER_0_100_2026-11-28.md`.
+
+التوزيع الذي ظهر في الشجرة:
+
+- في جذر المستودع توجد تقارير مستقلة بأسماء `AUDIT_PHASE19.md`، و`AUDIT_PHASE21.md` إلى `AUDIT_PHASE23.md`، و`AUDIT_PHASE25.md` إلى `AUDIT_PHASE28.md`، و`AUDIT_PHASE30.md` إلى `AUDIT_PHASE37.md`، و`AUDIT_PHASE39.md` إلى `AUDIT_PHASE48.md`.
+- في `docs/` توجد تقارير مستقلة متصلة من `AUDIT_PHASE49_AR.md` إلى `AUDIT_PHASE100_AR.md`، وعددها 52 تقريراً.
+- المجموع الذي ظهر كملفات تقرير مرحلة مستقلة بالاسم الدقيق داخل الشجرة الحالية: **78 تقريراً** من أصل 101 رقم مرحلة (0–100).
+- توجد أيضاً `REPAIR_NOTES_PHASE12.md` و`REPAIR_NOTES_PHASE13.md`، لكنهما ملاحظات إصلاح وليستا تقريرَي `AUDIT_PHASE12` و`AUDIT_PHASE13` كاملين.
+- لم يظهر في جذر المستودع أو `docs/` ملف تقرير مستقل للمرحلة 101 أو أي مرحلة أكبر منها.
+
+**هذا فهرس أسماء الملفات في HEAD المحدد، وليس حكماً بأن كل تقرير من التقارير الـ78 أُعيدت قراءته سطراً بسطر أو أن كل اختباره ما زال ناجحاً.**
+
+## E.2 الفجوات الحقيقية في سلسلة 0–100
+
+وفق مطابقة أسماء الملفات مع الجدول التاريخي، الأرقام التي لا يوجد لها تقرير مرحلة مستقل مطابق هي:
+
+`0–18`, `20`, `24`, `29`, `38`.
+
+أي **23 رقماً بلا تقرير مرحلة مستقل**. التفصيل:
+
+| النطاق | الموجود | التصنيف الصحيح |
+|---|---|---|
+| 0–11 | لا تقرير مرحلة مستقل؛ توجد إشارات متناثرة في تقارير لاحقة/أرشيفات | GAP / HISTORICAL ONLY |
+| 12 | `REPAIR_NOTES_PHASE12.md` فقط | PARTIAL — ملاحظات إصلاح، لا تقرير مرحلة كامل |
+| 13 | `REPAIR_NOTES_PHASE13.md` فقط | PARTIAL — ملاحظات إصلاح، لا تقرير مرحلة كامل |
+| 14–18 | لا تقرير مرحلة مستقل؛ Phase21 وملفات الاستعادة تصف بعض الأعمال على نحو تاريخي | GAP / HISTORICAL ONLY |
+| 19 | `AUDIT_PHASE19.md` | REPORT EXISTS / REQUIRES REVALIDATION |
+| 20 | لا تقرير مستقل؛ وصفه مستعاد من Phase21/التقرير الشامل | HISTORICAL CLAIM, NOT AN INDEPENDENT PHASE REPORT |
+| 21–23 | تقارير مستقلة موجودة | REPORT EXISTS / REQUIRES REVALIDATION |
+| 24 | لا تقرير مستقل؛ يظهر كقاعدة مقارنة للمرحلة 25 | GAP |
+| 25–28 | تقارير مستقلة موجودة | REPORT EXISTS / REQUIRES REVALIDATION |
+| 29 | لا تقرير مستقل؛ Phase30 يذكر أرشيف المرحلة 29 كقاعدة | GAP |
+| 30–37 | تقارير مستقلة موجودة | REPORT EXISTS / REQUIRES REVALIDATION |
+| 38 | لا تقرير مستقل | GAP |
+| 39–48 | تقارير مستقلة موجودة | REPORT EXISTS / REQUIRES REVALIDATION |
+| 49–100 | تقارير مستقلة متصلة موجودة في `docs/` | REPORT EXISTS / REQUIRES REVALIDATION |
+
+لا يجوز ملء المراحل الناقصة بأرقام جديدة أو اعتبارها منجزة لمجرد أن المرحلة التالية تشير إلى أرشيف سابق. المطلوب لإغلاق كل فجوة هو العثور على ملف/أرشيف أصلي، وتحديد مصدره وتاريخه، وربطه بتغيير أو اختبار أو قرار موثق. إذا لم يوجد الدليل، تبقى الفجوة معلنة.
+
+## E.3 ما الذي يثبته التقرير الشامل للمراحل المبكرة؟
+
+`docs/COMPLETE_PROJECT_AUDIT_AR.md` يحتوي قسماً صريحاً بعنوان «مراجعة المراحل 0–48» ويقدم جدولاً تاريخياً لكل رقم. وهو يذكر، على سبيل المثال:
+
+- 0: لا تقرير Phase 0 أو CI 0 في المستودع.
+- 1: إشارة ضمن أرشيفات سابقة في Phase21، دون تقرير مستقل هنا.
+- 2–11: لا تقرير مستقل قابل للمطابقة.
+- 12–13: ملاحظات إصلاح، لا Git history أصلية.
+- 14: إشارة أرشيفية دون تقرير مستقل.
+- 15: تحسينات Deck editor/pointer، مع قيد عدم إثبات لمس جميع الهواتف.
+- 16: صعوبة CPU لم تصل إلى سياسة OCGCore الحية في ذلك الوقت؛ عالجت Phase25 ربطها مصدرياً لاحقاً.
+- 17: غير متحقق بسبب عدم كفاية التقرير/الوصف لإسناد نتيجة اختبار.
+- 18: تدقيق أرشيفي دون ادعاء تغييرات مصدرية.
+- 19–48: ملخصات لنطاقات إصلاح واختبارات وحدودها، مع توضيح أن كثيراً منها لم يثبت OCGCore/WASM أو Android أو الخدمات الحية.
+
+هذا يجعلنا قادرين على تقديم **إعادة بناء تاريخية معلّمة** للمراحل 0–48، لكنه لا يحوّل المراحل المفقودة إلى تقارير أصلية ولا يثبت كل commit/اختبار في تلك الفترة.
+
+## E.4 نتيجة السؤال: هل توجد مراحل أو نقاط تدقيق #950 أو أعلى؟
+
+يجب فصل أربعة أرقام مختلفة:
+
+1. **رقم المرحلة:** آخر تقرير مرحلة مستقل ظاهر في الشجرة هو Phase100. لا يوجد ملف Phase101 أو Phase950 أو مرحلة أعلى من 100 في جذر المستودع أو `docs/` وفق فحص القائمتين على HEAD المذكور.
+2. **رقم نقطة التدقيق في المحادثة:** سجل المتابعة المتاح هنا يصل إلى #913؛ النقاط #906–#913 هي متابعة تدقيق Nostr/Presence/Invite/Spectator/Clock. لا يوجد في سجل المحادثة المتاح ما يثبت الوصول إلى #950.
+3. **عدد commits:** المقارنة مع `main` أظهرت 905 commits ahead و2 behind. هذا عداد Git ancestry، وليس مراحل ولا نقاط تدقيق.
+4. **أرقام CI/Workflow:** مثل #819 أو أرقام التشغيلات؛ هذه عدادات تشغيل منفصلة ولا تساوي مراحل المشروع أو نقاط التدقيق.
+
+**الحكم:** لا يوجد دليل في المستودع الحالي أو سجل المحادثة المتاح على وجود مرحلة #950 أو نقطة تدقيق #950. لا أستطيع أن أقول إن الرقم 950 تم بلوغه أو تخطيه. كما أن البحث النصي عن `950` و`AUDIT_PHASE950` في فهرس GitHub المتاح لم يُرجع نتائج؛ هذا يدعم الحكم لكنه ليس برهاناً على عدم وجود إشارة في كل ملف أرشيفي غير مفهرس.
+
+## E.5 تصحيح مهم لحدود عبارة «دققنا من #0 إلى #905»
+
+لا يصح وصف جميع نقاط المحادثة #0–#905 بأنها أُعيدت مراجعتها واحدةً واحدة في هذه الجلسة. ما أمكن إثباته هو:
+
+- لدينا تقارير تاريخية للمراحل، مع الفجوات أعلاه.
+- لدينا 906 سجلات commit مسترجعة من GitHub عند سرد الفرع، منها commit الجذر و905 commits بعده؛ لكن ذلك لا يساوي مراجعة كل patch.
+- لدينا سرد CI تاريخي يصل في التقرير الشامل إلى #464، وسجلات لاحقة تصل إلى #819 بحسب تقارير/استعلامات أخرى.
+- لدينا سياق محادثة يثبت أن نقطة التدقيق كانت #905 قبل المتابعة، ثم #906–#913 في سلسلة المتابعة الأخيرة.
+- لا تتوفر في هذه الجلسة النصوص الكاملة لكل نقطة حوار #0–#904، ولا دليل على مطابقة كل نقطة مع commit منفرد.
+
+لذلك يجب أن يسمى العمل بدقة: **تجميع وفحص الأدلة المتاحة للمراحل 0–100، وسجل Git من الجذر إلى HEAD، وسجل نقاط المحادثة المتاح حتى #913، مع فجوات معلنة**. ولا يسمى «إعادة تدقيق كاملة لكل نقطة #0–#905» حتى تستعاد النصوص/الأرشيفات/patches اللازمة.
+
+---
+
+# ملحق F — متابعة نقاط التدقيق بعد #905 حتى #913
+
+هذه نقاط متابعة تحليلية في المحادثة، وليست أرقام Phase أو Git commit أو CI.
+
+| النقطة | الموضوع | ما تم التوصل إليه | الحالة |
+|---:|---|---|---|
+| #906 | Nostr presence/invite lifecycle | ظهر غياب ترتيب أحداث ثابت لكل peer؛ قد تعيد Presence أقدم اللاعب بعد Leave، وقد يحذف Leave أقدم حضوراً أحدث؛ invite لا يملك سجل استهلاك event ID مستقل. | STATIC_ONLY / DEFECT CANDIDATES |
+| #907 | تصميم معالجة الترتيب وإعادة التشغيل | اقتراح فصل ordering لـPresence/Leave عن chat/decline، ومنع replay للدعوة عبر event ID/nonce مع cache bounded TTL/LRU. | DESIGN ONLY |
+| #908 | مصفوفة اختبارات Nostr | حُددت حالات Presence→Leave→older presence، duplicate event، newer presence بعد leave، old leave بعد newer presence، same-second، invite replay بعد 10s، invite جديد، capacity. | TEST PLAN / NOT RUN |
+| #909 | إعادة تثبيت المصدر والحالة | إعادة فحص مصدر Lobby ومقارنة الفرع مع main: 905 ahead و2 behind. لا يوجد إصلاح مصدر جديد في هذه النقطة. | STATIC_ONLY |
+| #910 | تسلسل الأحداث | `created_at` بدقة ثانية لا يكفي وحده لتمييز ترتيب الأحداث؛ اقتراح session sequence/generation مع توافق legacy. | DESIGN ONLY |
+| #911 | توحيد التوثيق | اكتشاف تقادم handoff/inventory/state/next steps؛ ضرورة مرجع واحد يميز التاريخي عن الحي. | DOC GAP |
+| #912 | Lobby liveness وSpectator replay | تحديث `seen` قبل dispatch يسمح لرسالة موقعة من نوع مجهول بتجديد liveness؛ Spectator لا يملك dedupe عاماً ظاهراً لكل event IDs في بعض الأنواع، مع وجود sequence/fingerprint decisions وتغطية host/challenge موجودة. | STATIC_ONLY; لا exploit مثبت للـrelay |
+| #913 | Clock synchronization | `syncClock()` قد يحتفظ بنتيجة ناجحة رغم غياب/فساد Date، كما أن sync متأخر بعد fallback لا يعيد announce فوراً؛ يلزم فحص retry/reannounce. | STATIC_ONLY |
+
+### الحالة العملية لهذه النقاط
+
+- لا يوجد إصلاح لهذه النقاط تم تطبيقه على المستودع في هذه الجولة.
+- لا توجد اختبارات جديدة لهذه النقاط شُغلت في هذه الجولة.
+- وجود اختبارات قديمة لرفض forged signature أو wrong host/challenge أو duplicate/conflicting spectator decisions يجب الحفاظ عليه؛ لا نعيد كتابتها أو نضعفها.
+- Worker Relay لا يتحقق من توقيعات Nostr في حد ذاته؛ التصميم الحالي يمرر الأحداث ويترك التحقق للعميل. لا نصنف ذلك كخلل دون دليل يثبت أن حد الثقة المقصود مختلف.
+- لا نعامل `seen` من نوع unknown event أو malformed payload على أنه حضور صالح.
+- لا نستخدم timestamp وحده كحل ترتيب إذا كان تساوي الثواني ممكناً.
+
+### الخطوة التالية من #914
+
+1. إعادة فتح `lobby.ts` و`lobbyPresence.ts` وتحديد صيغة payload الحالية لكل Presence/Leave/Invite، ومصدر هوية الجلسة، وهل يوجد sequence جزئي في أي مسار آخر.
+2. فحص كل ناشري Presence/Leave في التطبيق، لا مستقبلي Lobby فقط، لتحديد مدى إمكانية إدخال sequence/generation دون كسر العملاء القدامى.
+3. تصميم replay ledger محدود الذاكرة بعمر واضح وميزانية حجم، مع قرار صريح عند امتلائه/انتهاء TTL.
+4. تحديد أنواع Spectator التي تحتاج idempotence بحسب أثرها، وعدم تطبيق dedupe عشوائي قد يسقط رسائل مشروعة.
+5. فتح اختبارات Clock الموجودة في كل مجلد الاختبارات قبل إنشاء ملف اختبار جديد، وتغطية invalid/missing Date، network retry، late sync، وreannounce.
+6. بناء Diff واحد متكامل بعد إتمام قراءة جميع المسارات والاختبارات ذات الصلة، ثم عرضه للمستخدم. لا كتابة ولا commit ولا push قبل موافقة صريحة على Diff.
+
+---
+
+# ملحق G — تصحيح سجل الثقة وعبارات الاكتمال
+
+- «78 تقرير مرحلة موجود» يعني وجود 78 ملفاً مستقلاً بأسماء Phase في شجرة HEAD، ولا يعني أن 78 مرحلة اجتازت كل اختبار أو أعيد تنفيذها الآن.
+- «Phase100 موجود» لا يعني Phase100 مكتملة؛ CI #819 وصل إلى Fuzz ثم أُلغي، والبوابات التالية skipped.
+- «CI #464 success» و«CI #584/#585 success» أدلة صحيحة لتلك commits والبوابات المذكورة، لكنها لا تثبت نجاح HEAD `c187d95` كاملاً.
+- «Unit + Self-check + OCGCore integration PASS في #819» دليل جزئي على HEAD `c187d95` فقط؛ لا يجوز توسيعه إلى Fuzz/Build/Browser/Worker/Manifest/Matrix.
+- «905 ahead» لا يعني 905 إصلاحات، ولا 905 مراحل، ولا مراجعة patch-by-patch.
+- «لا يوجد #950 في الدليل الحالي» لا يعني أن جميع الأرشيفات القديمة قد فُتشت؛ أي أثر أرشيفي جديد يستلزم تحديث هذا الملحق مع المصدر.
+
+**الحكم النهائي بعد إعادة المطابقة:** لا توجد مرحلة Phase950 أو نقطة تدقيق #950 مثبتة. آخر Phase موثقة بالملفات هي 100، وآخر نقطة محادثة محفوظة في هذا السياق هي #913. الفجوات المبكرة 0–18 و20 و24 و29 و38 حقيقية في فهرس تقارير المراحل المستقلة، ويجب أن تبقى ظاهرة إلى أن يظهر دليل أصلي جديد.
+
+---
+
+# ملحق H — مراجعة المصدر الحالية وخارطة التحويل إلى نسخة محلية / Android
+
+**تاريخ المراجعة:** 2026-12-06  
+**الفرع:** `audit/engine-quality-roadmap-20261123`  
+**HEAD المطابق:** `c187d95f9bf4502068afa9c9eb8917849baa128b`  
+**المستودع:** `hgghjjjjhv555/Yu-Gi-Oh-game-`  
+**PR #2:** Open / Draft / Not merged. لم يُعدّل `main`.  
+**نوع العمل في هذه الجولة:** قراءة GitHub للمصدر والشجرة وتقارير CI؛ لم تُعدّل ملفات المستودع ولم تُشغّل اختبارات محلية في هذه الجولة.
+
+## H.1 تثبيت الحالة وقيود الإثبات
+
+- أُعيد التحقق من مرجع الفرع وCI #819 مباشرة عبر GitHub API. تشغيل CI رقم `47150811993` على HEAD نفسه `c187d95` انتهى `cancelled`، وليس `success`.
+- الخطوات PASS على هذا HEAD: Setup، Checkout، Node 24، تثبيت lockfile، تحضير Project Ignis OCGCore، Unit Tests، Self-check، OCGCore/Duel integration.
+- خطوة seeded OCGCore prompt/response fuzz أُلغيت. CPU benchmark، Production build، Playwright/Chromium، Phaser Deck-top E2E، card-image browser regression، Worker Relay/WebRTC/PrivateRoom/Lockstep، Card Manifest وOCG Message Matrix كانت `skipped`. رفع artifact فقط نجح.
+- الحكم: **CI #819 = CANCELLED / PARTIAL PASS**. لا يجوز وصفه بأنه بوابة كاملة ناجحة أو الاستدلال منه على Browser أو Offline أو Android.
+- شجرة Git الحالية أعادت 636 مساراً/عنصراً تقريباً في استجابة recursive tree دون truncation. لم يظهر فيها مشروع Android أصلي أو Capacitor أو Gradle أو APK أو Service Worker. هذا جرد للشجرة عند HEAD المذكور، وليس حكماً على ملفات خارج Git أو فروع أخرى.
+- لا يوجد في هذه الجولة تعديل مصدر أو commit أو push أو merge، ولا اختبار جديد يمكن وصفه PASS/FAIL.
+
+## H.2 النقطة #914 — تدقيق دورة حياة Nostr Lobby والوقت
+
+### H.2.1 وجود الأحداث وترتيبها
+
+**STATIC_ONLY — مصدر مؤكد، اختبار جديد غير منفذ.**
+
+في `src/multiplayer/lobby.ts`:
+- رسائل الـLobby تستخدم Nostr kind `25050` والوسم `duelorigins-lobby-v1`.
+- `HEARTBEAT_MS=60000`، `EXPIRE_MS=150000`، `MAX_AGE_S=120`، وحد peers هو `1000`.
+- الحدث الموقع يحتوي `created_at` و`id` من Nostr، لكن payload التطبيق لا يحمل sequence متزايداً لكل peer أو session generation موحداً يربط Presence وLeave.
+- استقبال Presence يضيف/يحدث النظير بعد rate limit. استقبال Leave يحذف النظير. لا توجد مقارنة ترتيب مشتركة بين Presence وLeave قبل تعديل roster.
+
+النتيجة الممكنة من ترتيب الوصول، وليست حادثة شبكية أعيد إنتاجها بعد: Presence قديم يصل بعد Leave فيعيد النظير، أو Leave متأخر يصل بعد Presence أحدث فيحذف النظير الحالي. `created_at` بدقة ثانية وحده ليس عقد ترتيب كافياً، خصوصاً مع اختلاف ساعة الأجهزة.
+
+**الإجراء المقترح قبل أي إصلاح:** رسم مخطط كل publisher وconsumer، وتحديد هوية جلسة المرسل وعقد التوافق مع الإصدارات القديمة. يجب ألا نضيف مقارنة timestamp سطحية أو نعتبر `event.id` ترتيباً زمنياً؛ المعرّف فريد وليس sequence.
+
+### H.2.2 إعادة تشغيل الدعوة Invite replay
+
+**STATIC_ONLY — مصدر مؤكد، اختبار replay جديد غير منفذ.**
+
+المسار يفك تشفير الدعوة ويتحقق من رمز الغرفة، ثم يطبق مهلة `allow(peer + ':invite', 10000)`. هذا rate limit لكل نظير، وليس سجل استهلاك لمعرّف الحدث. الحدث نفسه يمكن نظرياً إعادة إرساله بعد انقضاء المهلة ما دام ما زال ضمن حدود صلاحية/عمر الرسالة.
+
+**تصميم آمن مرشح:** سجل bounded TTL/LRU لمعرّفات Nostr event IDs التي عولجت بنجاح، مع عمر لا يتجاوز نافذة قبول الرسائل، وحد ذاكرة صريح، وإضافة الحدث بعد اجتياز التحقق من التوقيع والهوية وبنية الدعوة. يجب ألا يمنع دعوة جديدة صحيحة لمجرد أنها تشير إلى رمز الغرفة نفسه؛ مفتاح منع الإعادة هو event ID لا نص رمز الدعوة.
+
+### H.2.3 رسائل غير معروفة وتجديد liveness
+
+**STATIC_ONLY — مصدر مؤكد؛ لا exploit مثبت.**
+
+في `receive()` توجد كتابة `seen` لنظير معروف قبل إتمام dispatch لنوع الرسالة. لذلك يمكن لحدث موقع من peer معروف لكنه ذو `type` غير مدعوم أن يمدد liveness قبل رفضه/تجاهله. لا يوجد هنا دليل على أن relay يستطيع تزوير توقيع peer؛ لا ينبغي خلط التحقق عند العميل مع وظيفة relay التي تمرر الأحداث ولا تتحقق من التوقيع بنفسها.
+
+**الإصلاح المقترح:** لا تجدد `seen` عند مجرد معرفة المفتاح أو صحة غلاف Nostr. اجعل التجديد بعد قبول نوع معروف وpayload صالح وتحقق صلاحياته. اختبر المجهول، والحمولة المشوهة، والدردشة المقبولة، والحضور المقبول، والدعوة الصحيحة.
+
+### H.2.4 مزامنة الساعة والـstartup race
+
+**STATIC_ONLY — مصدر مؤكد؛ لا اختبار clock جديد منفذ.**
+
+`src/multiplayer/clock.ts` يحتفظ بوعد `synced`. إذا نجح طلب `/relay` لكنه أعاد Header `Date` مفقوداً أو غير قابل للتحليل، يبقى `offset=0` ويظل الوعد المنتهي مخزناً؛ فلا تحاول الاستدعاءات التالية المزامنة مرة أخرى خلال عمر الوحدة. أما أخطاء fetch فتمسح الوعد وتسمح بالمحاولة لاحقاً.
+
+في Lobby توجد مهلة fallback تقارب 3 ثوانٍ. إذا اكتملت المزامنة بعد انقضاء fallback وبدء الاشتراك/الإعلان الأول، فلا يظهر من المسار الذي تمت مراجعته إعلان فوري يعيد مواءمة الحضور؛ قد ينتظر heartbeat اللاحق.
+
+**الإصلاح المقترح:** اعتبار غياب/فساد Date فشلاً قابلاً لإعادة المحاولة، وتصفير `synced` على الفشل الدلالي أيضاً. بعد sync متأخر ناجح يجب تحديث التوقيت وإعادة الإعلان/المواءمة بطريقة لا تكرر الاشتراكات ولا تخلق Presence مكرراً.
+
+### H.2.5 الاختبارات المطلوبة للنقطة #914
+
+كل ما يلي **NOT_RUN** في هذه الجولة:
+
+1. Presence(seq=2) ثم Leave(seq=3) ثم Presence(seq=1) — يبقى النظير مغادراً.
+2. Presence قديم من Session A يصل بعد Presence أحدث من Session B — لا يعيد جلسة A.
+3. Presence جديد بعد Leave من الجلسة نفسها — يعاد فقط إذا كان seq أحدث وحسب عقد الحالة.
+4. Leave قديم بعد Presence جديد — لا يحذف الحالة الأحدث.
+5. نفس event ID مرتين، وبينهما أكثر من 10 ثوانٍ — تتم معالجة الدعوة مرة واحدة.
+6. event ID مختلف لدعوة صحيحة جديدة للغرفة نفسها — لا يُرفض لمجرد تشابه المحتوى.
+7. تجاوز سعة replay ledger — لا يتجاوز الحد، وتبقى مدة الحماية المحددة واضحة.
+8. رسالة مجهولة/غير صالحة من peer معروف — لا تحدث seen ولا تمدد عمره.
+9. رسالة معروفة صحيحة — تحدث seen وفق السياسة.
+10. Clock: Date صالح، Date مفقود، Date مشوه، fetch failure ثم retry، ونجاح متأخر بعد fallback 3s مع إعادة Presence واحدة.
+
+**بوابة الإغلاق:** unit tests على الحالات أعلاه، ثم integration test على transport الحقيقي المحلي (Nostr/Worker) مع أحداث موقعة، ثم كامل Unit/Self-check/OCGCore/Integration/Build/Worker gates. لا تضعيف لاختبارات التوقيع والهوية والـSpectator الحالية.
+
+## H.3 جرد ما هو محلي وما يعتمد على الإنترنت
+
+| المورد/الخدمة | الحالة عند HEAD `c187d95` | أثر الانقطاع | مسار التحويل الآمن |
+|---|---|---|---|
+| محرك OCGCore WASM | يستورد `ocgcore-wasm` من dependency ويُضمّن URL عبر Vite | يعتمد في النشر على وجود WASM ضمن ملفات الحزمة؛ ليس محركاً يُنزّل من مصدر خارجي وقت كل استدعاء | تضمين WASM محلياً في الحزمة/التثبيت والتحقق من SHA/الإصدار؛ لا تبديل Core منفرداً عن CDB/Lua |
+| بيانات المبارزة `duel.json.gz` (CDB/Lua) | `src/ocgcore/runtime.ts` يجلبها من نفس أصل الموقع عبر `fetch`; التحضير يتم وقت build من Project Ignis pinned sources | أول تشغيل خارج cache يحتاج توفر الملف؛ فشل التنزيل يعطي DownloadError | تعبئة نسخة مصغرة محلياً مع WASM وmanifest وSHA-256؛ اختبار تشغيل بارد في airplane mode |
+| صور وجوه البطاقات العادية | خارجية افتراضياً: `wsrv.nl` proxy إلى `images.ygoprodeck.com`; ملف البطاقة يُطلب عند ظهوره بمهلة 8s | الصورة قد لا تظهر وتبقى البطاقة الخلفية | جرد passcode/artwork/alternate art، تدقيق الحقوق، ثم حزم محلية مضغوطة/اختيارية ذات version/hash؛ لا نسخ شامل قبل حسم الأذونات |
+| صور Anime crop | مشتقة من نفس `CARD_BASE` إلى `/cards_cropped/` | تعتمد على الخدمة الخارجية مثل صور الوجوه | حزم crops محلية اختيارية أو إعادة تصميم العرض دون crop خارجي، بعد الحقوق |
+| صور الآلهة المصرية/الإطارات/السمات/الأيقونات/ظهر البطاقة | ملفات محلية في `assets/` | تعمل دون شبكة إذا كانت داخل الحزمة | الإبقاء عليها وتوثيق المصدر/الترخيص/الأحجام |
+| صور شخصيات CPU | مجلدات محلية `assets/portraits` و`assets/portraits/hd`؛ `src/ui/portraits.ts` يحدد المسارات | صور الشخصيات المحلية قابلة للعمل دون شبكة | فهرس للشخصيات/الصور/الأبعاد/الحقوق، وربط كل شخصية بDeck وAce |
+| صور لاعب Online | قد تكون من `ygopro.online` أو Discord CDN | لا تظهر عند انقطاع الشبكة | Offline profile افتراضي محلي؛ اختيار صورة من حزمة الشخصيات أو avatar محلي؛ إبقاء Discord avatar اختيارياً Online |
+| أعلام المستخدمين | `flagsapi.com` / `flagcdn.com` في مسار profile، مع مجلد `assets/flags` للغات | علم بلد اللاعب قد يغيب | ربط أكواد الدول بملفات محلية؛ lookup البلد optional فقط |
+| تحديد الدولة | `https://api.country.is/` ويُخزّن الناتج محلياً | يتعذر lookup لأول مرة، لكن لا يمنع مبارزة محلية | تعطيله في Offline؛ لا تجعله شرط إقلاع |
+| خطوط Tektur/Cairo | `index.html` يحمل Google Fonts؛ `src/ui/theme.ts` ينتظر Tektur وCairo للعربية | قد يتراجع الخط/التهيئة عند انقطاع الشبكة | استضافة ملفات الخطوط محلياً بعد التحقق من الترخيص ووزن الملفات وتحديد fallback |
+| الخطوط المحلية | `assets/fonts/matrix-book.ttf`, `stone-serif-sc-bold.ttf` | محلية | إبقاؤها مع توثيق الترخيص والاستخدام |
+| أصوات المبارزة | `assets/sfx`، معظمها WAV وملف MP3 واحد | محلية إذا ضُمّنت بالحزمة | تقليل أحجام WAV/ترميز ملائم دون فقد جودة غير مقبول، مع اختبار SFX فعلي |
+| موسيقى الخلفية | `src/app/music.ts` يحمل YouTube IFrame API ويستخدم Video IDs | غير متاحة دون إنترنت؛ ليست ضرورية للمبارزة | إيقافها افتراضياً في Offline، أو استخدام موسيقى أصلية/مرخصة محلياً؛ لا نسخ مسارات YouTube إلى APK دون حقوق |
+| Analytics | GTM script في `index.html` | لا يلزم للمبارزة؛ قد يفشل طلبه | خيار privacy/offline لإيقاف GTM تماماً |
+| Sentry | `src/monitoring.ts` يرسل أخطاء الإنتاج إلى Sentry | لا ينبغي أن يمنع اللعب إذا فشل | وضع Local Privacy/Offline يوقف الإرسال؛ إبقاء سجل محلي قابل للتصدير بموافقة المستخدم |
+| Lobby/Nostr | `GAME_RELAY` على `duelorigins.online` مع عدة public relays | اللعب الجماعي/اللوبي لا يعمل دون الإنترنت | إبقاء Online منفصلاً؛ Offline لا يستدعي relays |
+| P2P/WebRTC/Trystero/ICE | `src/multiplayer/client.ts` يستخدم Trystero وrelays؛ ICE relay server optional | اللعب الجماعي قد يفشل مع انقطاع/حجب الشبكة | لا حاجة لاستبداله في وضع Solo Offline؛ اختبره مستقلاً |
+| حسابات Discord/إحصاءات/Worker/D1 | `/api/me`, `/api/team`, Discord OAuth/API/Webhook وغيرها | تسجيل الدخول والإحصاءات غير متاحة | هوية محلية مستقلة للمبارزات الفردية؛ Online account optional |
+| ترجمة الواجهة | `src/i18n/locales/*.ts` | محلية | إبقاء القواميس داخل الحزمة وتدقيق اكتمالها |
+| ترجمة أسماء ونصوص البطاقات | `assets/i18n/cards/*.json` وتُحمّل من نفس الأصل | محلية عند تضمين JSON؛ أول طلب يحتاج cache/حزمة | تضمين ملفات اللغة في Offline pack وتحميلها من التخزين المحلي |
+| Decks والإعدادات | localStorage في `src/data/decks.ts` وغيرها | محفوظات محلية على المتصفح/الأصل | ترحيل وتصدير/استيراد واضح، ثم ضمان persist في WebView وعدم فقد البيانات عند تحديث APK |
+
+### H.3.1 سياسة YGOPRODeck والصور
+
+تمت مراجعة الدليل الرسمي الحالي لـYGOPRODeck بتاريخ 2026-12-06. ينص على عدم الاستمرار في hotlink الصور، بل تنزيلها وإعادة استضافتها، مع توجيه واضح إلى تنزيل الصور وتخزين البيانات محلياً. ويذكر أن صور البطاقات بالإنجليزية، وأن روابط الصور الرئيسية والصغيرة وcropped متاحة بمعرّف البطاقة. هذا يدعم قرار إيقاف الاعتماد طويل الأجل على hotlink، لكنه **لا يمنح تلقائياً إذن إعادة توزيع حقوق الصور أو النصوص**. يجب حسم الترخيص/الإذن ومصدر كل عائلة قبل تعبئتها في APK. <https://ygoprodeck.com/api-guide/> <https://app.ygoprodeck.com/api-guide/>
+
+خدمة `wsrv.nl` تصف نفسها بأنها خدمة best-effort مجانية بحدود/تخزين مؤقت، وتقول إن الصور المعالجة تحتفظ مؤقتاً. لذلك لا تصلح وحدها كأساس لتوافر Offline أو ضمان إصدار دائم. <https://wsrv.nl/faq/>
+
+## H.4 الصور والموارد التي لدينا بالفعل
+
+- توجد ملفات محلية لصور شخصيات كثيرة، منها نسخ `hd`، وكذلك صور الواجهة والأيقونات والأعلام وخطوط وصوتيات.
+- توجد صور محلية للآلهة المصرية وبعض أنماط البطاقة والإطارات والسمات، لكن تقرير `AUDIT/CARD_ASSET_ARABIC_GAPS_2026-11-27.md` المبني على Artifact CI #601 سجل 775 مرجع صورة مصدر، 3 مطابقات محلية، و0 مرجع runtime محلي صريح في ذلك الفحص. هذا تقرير تاريخي مرتبط بـArtifact/commitه، وليس Manifest أعيد توليده الآن.
+- `src/ui/cardLoader.ts` يطلب صورة البطاقة عند الحاجة، concurrency حسب الذاكرة 2/3/6، timeout 8s، ويستخدم `PinnedLruTextureCache`. `src/ui/cardTextureCache.ts` يحدد ميزانيات تقديرية 12 MiB للفئة المنخفضة، 32 MiB للمتوسطة، 64 MiB للأعلى. الصور المثبتة لأنها مرئية لا تُحذف حتى لو تجاوز الإجمالي الميزانية؛ لذلك هي حدود eviction للصور غير المثبتة وليست سقفاً مضموناً لكل ذاكرة الرسوم.
+- لا نعلن أن 12 MiB أو إعدادات الهاتف كافية قبل قياس PSS/RSS/ذاكرة GPU على أجهزة فعلية.
+- تقرير Android الحالي في `docs/ANDROID_PERFORMANCE_PLAN_AR.md` يصف بروتوكول قياس وخطة، ويصرح بأنه ليس نتائج قياس فعلية.
+
+## H.5 الترجمة العربية وتغطية اللغات
+
+- مفاتيح واجهة اللعبة تمر باختبار `tests/i18n.test.ts` الذي يقارن كل locale بكل مفاتيح `scripts/i18n-keys.ts`، ويفحص placeholders وعدم وجود مفاتيح قديمة أو فارغة.
+- ملفات الواجهة تدعم en, pt-BR, es, fr, de, it, ru, ar, id.
+- ملفات نصوص البطاقات المحملة runtime موجودة في `assets/i18n/cards` لـar, de, es, fr, it, pt. هذا لا يعني أن ملفات البطاقات الروسية والإندونيسية مترجمة؛ التعليقات في `src/i18n/cards.ts` تقول إنهما يعرضان البطاقات بالإنجليزية.
+- العربية: بيانات Arab Duelists تقدم أسماء ونصوص البطاقات؛ `src/i18n/cards.ts` يوثق أن العربية لا تترجم حالياً effect-choice labels/system prompts بنفس مستوى اللغات الأخرى. `translatedDescription` يرجع undefined لبعض رسائل المحرك بالعربية، ثم تستخدم الواجهة fallback إنجليزي. هذا نقص مؤكد في اكتمال تجربة المبارزة العربية، مع ضرورة احترام المصطلحات الرسمية/المعتمدة وعدم اختراع نصوص مؤثرات.
+- `tests/i18n.test.ts` يثبت أن العربية تغذي اسم Dark Magician والنص، ويثبت أن وصف محرك محدداً لا يملك ترجمة عربية (يبقى undefined). كما يثبت أن الاستثناء المحدد لنصوص البطاقة هو Fireball Token بالرمز `98596597` في مجموعة اللغات المذكورة آنفاً؛ لا تضاف ترجمات تخمينية.
+- طبقة RTL مخصصة في `src/ui/theme.ts` وتعدل رسم Phaser text وletter spacing والاتجاه؛ هذا إثبات وجود دعم برمجي، وليس إثباتاً بصرياً لكل شاشة أو خط/تشكيل/ترقيم على الهاتف الحقيقي.
+
+**المتبقي:** جرد كل مفاتيح prompts/system strings وeffect descriptions حسب OCGCore IDs؛ ترجمتها ومراجعتها من مترجم/مرجع موثوق؛ اختبار قص/تشكيل/أرقام/مزج عربي-إنجليزي، أسماء البطاقات الطويلة، RTL في محرر المجموعة والـmodal وسجل المبارزة، على أحجام هاتف فعلية.
+
+## H.6 البطاقات ومجموعات الشخصيات ومحرر المجموعة
+
+- `src/data/decks.ts` يبني `OPPONENTS` و`STARTERS` من `src/data/premadeDecks.ts`؛ فُحصت وصفات الملف وعددها **41 recipe ID** على HEAD الحالي. بعضها يمثل نسخاً/حقباً للشخصية نفسها (مثال `jaden` و`jaden-neos`)، لذا لا تُساوى الوصفات آلياً بعدد شخصيات فريدة.
+- توجد مجموعة صور شخصيات محلية واسعة، وملف `src/ui/portraits.ts` يحدد IDs ومسارات `hd`/العادية. يلزم إنشاء مصفوفة join بين portrait ID وOpponent recipe وAce card وDeck legality وCard art وsource provenance.
+- محرر المجموعة فيه البحث/الفرز/الفلاتر والصفحات، دعم Main/Extra، حفظ محلي، deck validation، واستيراد/تصدير .ydk ورموز وروابط المشاركة. هذا مثبت في المصدر وليس اختبار استخدام فعلي على هاتف.
+- البطاقات والـtokens مفصولة: tokens قابلة للعرض/الإنشاء عبر تأثيرات البطاقات لكنها ليست Deck cards. لا ينبغي ضم كل Token إلى محرر المجموعة لمجرد وجوده في catalog.
+- قائمة الفلاتر الحالية في `src/app/screens/deck.ts` هي Any/Normal/Effect/Ritual/Fusion؛ وهذا يتسق مع نطاق 2004/GOAT الحالي، وليس تأكيداً لدعم Synchro/Xyz/Pendulum/Link.
+- صفحة About تصرح بأن اللعبة تستهدف Yu-Gi-Oh! القديم وقواعد 2004 ولا تدعم Synchro/Xyz/Pendulum/Link. لذلك مطلب «كل بطاقات المدرسة القديمة» يحتاج أولاً تعريف مجموعة البطاقات: مثلاً كل بطاقات TCG/OCG الصادرة حتى تاريخ/حقبة مختارة، وهل تشمل Anime/Video Game exclusives وPre-Errata وGOAT pool. لا يمكن إعلان اكتمال «كل المدرسة القديمة» دون تعريف زمني/مصدر ثم passcode manifest وCDB/Lua/text/art لكل بطاقة.
+- سجل البطاقات القديم يحدد 3208 unique IDs و3155 runtime cards و37 runtime tokens و16 source-only. كما يذكر 16 name-only CDB/Lua candidates غير مؤكدة و9 حالات CDB missing/unavailable (ثمانٍ محجوبة عبر NO_DUEL_DATA وواحدة source-only). هذه أرقام Artifact تاريخية وليست إعادة جرد على HEAD الحالي.
+
+## H.7 حالة ذكاء CPU قبل تطوير الاستراتيجية
+
+- المسار الفعلي لمبارزات OCGCore يمر عبر `src/ocgcore/duel.ts` و`src/ocgcore/choices.ts` و`src/ocgcore/cpuPolicy.ts`. `src/engine/ai.ts` يحتوي AI للمحاكي TypeScript الأقدم؛ لا ينبغي بناء خطة تحسين AI الحي على ذلك الملف وحده.
+- سياسة `cpuPolicy.ts` حالياً heuristic/scoring، مع noise للمستويات: Easy ±700، Normal ±120، Hard بلا noise في مسار `cpuScore`. هذا يجعل اختلاف الصعوبة في هذا المسار اختلافاً في ضوضاء التقييم، وليس ثلاث درجات تخطيط عميق منفصلة.
+- `choices.ts` يبني خيارات وفق الرسائل القانونية التي يعطيها OCGCore، ويطبق validators لاختيارات المجموعات والترتيب والمناطق والعدادات والإعلانات وغيرها. يجب إبقاء legality والردود الصالحة شرطاً غير قابل للتفاوض؛ لا تجعل الذكاء يرسل اختياراً خارج قائمة Core.
+- توجد heuristics متخصصة لبعض الحالات مثل Fusion/Power Bond/Overdragon وTime Wizard وحفظ Life Points وتهديدات السلسلة. وجود دوال متخصصة لا يساوي سياسة archetype كاملة أو تخطيط combo عميق.
+- توجد 41 وصفة CPU/شخصية حالياً كما ورد أعلاه؛ لم يُجر في هذه الجولة benchmark جديد أو مباراة فعلية.
+
+**شروط بدء استراتيجية AI المتقدمة:**
+1. كل OCGCore Prompt الذي يمكن أن يظهر في نطاق البطاقة/القواعد المعتمد له رد CPU صالح أو fallback آمن، ولا توجد ردود مرفوضة/معلقة في regression corpus.
+2. تثبيت manifest البطاقات وCDB/Lua والـformat والـrulings، مع معالجة missing/unverified بوضوح.
+3. إنشاء replayable seeded scenario corpus لمبارزات حقيقية WASM تشمل كل prompt categories الحرجة والـchain/material/target/tribute/selection/announce.
+4. تأسيس baseline متكرر حسب deck matchup وseed وعدد مباريات كافٍ؛ لا نستخدم benchmark واحداً صغيراً كبرهان مستوى القوة.
+5. بعد ذلك: evaluator موحد، قيم الموارد والـtempo والـLP والتهديد والـgraveyard والـonce-per-turn، ثم استراتيجيات deck/archetype، ثم lookahead/beam search محدود بزمن وذاكرة الهاتف.
+6. اختبار عدم تسريب معلومات يد الخصم/Deck المخفي، وعدم استخدام محتوى لا يحق للـCPU معرفته.
+7. أي نموذج صغير أو جدول تعلم يجب أن يعمل محلياً؛ لا يكون الاتصال بالخادم شرطاً لقرار CPU. التدريب الثقيل يكون خارج الهاتف، والاستدلال على الهاتف محدوداً ومقاساً.
+
+**مهم:** إصلاح Nostr Lobby وميزة الصور Offline ليسا شرطاً تقنياً لبدء تطوير Solo CPU؛ لكن تدقيق OCGCore prompts/rules/card data وسلامة الردود شرط قبل توسيع الاستراتيجية.
+
+## H.8 الهاتف، التدوير، الواجهات والأداء
+
+- `src/ui/theme.ts` يحتوي `fitCamera()` يستجيب لحدث Phaser resize، و`portraitScreen()`، و`fitDialog()` لتكبير الحوار في portrait. كما يوجد `LOW_END` و`CANVAS_SIDE` و`RES` لتقليل الدقة على الأجهزة منخفضة القدرة.
+- محرر المجموعة واللوبي DOM يستخدمان CSS responsive/container queries؛ شاشة اللوبي على الهاتف تستخدم tabs، بينما شاشة Deck Editor تحوي عناصر قائمة/بحث/بطاقات/صفحات. هذه قدرات source-level، ولا تثبت أن كل حوار أو سحب/إفلات أو pointer يعمل بعد تدوير الجهاز أثناء عملية قائمة.
+- المطلوب اختبار تدوير فعلي: Portrait → Landscape → Portrait في Title وDeck Editor والبحث والتفاصيل والـmodal والمبارزة أثناء Chain Prompt وSelection وBattle Phase وWatch، مع التأكد من إعادة حساب camera/world bounds وDOM overlays والـkeyboard/safe area.
+- توجد تحسينات أداء مصدرية: تحميل card art عند الحاجة، قصر portraits المحملة على المبارزين الحاليين، texture LRU، تقليل canvas resolution والحركة في Low End، وإيقاف menu backdrop animation في حالات معينة. لا توجد قياسات Android فعلية تثبت FPS أو PSS أو ANR أو الحرارة أو البطارية.
+- `docs/ANDROID_PERFORMANCE_PLAN_AR.md` يحدد خط أساس مطلوباً (boot، WASM init، frame time، PSS/RSS، CPU p95/p99، صور، حرارة، 10 مبارزات و30 دقيقة ضغط)، ويصرح بأن الأرقام المستهدفة وخطة 2GB لم تُثبت على جهاز.
+- لا يوجد APK/Gradle/Capacitor project في شجرة HEAD المفحوصة. لذلك الخطوة الآمنة ليست إعلان APK جاهز؛ بل تثبيت Offline web bundle أولاً، ثم اختيار wrapper Android (مثل Capacitor أو WebView shell) بعد اختبار Chrome Android. بعد ذلك بناء Debug APK، ثم قياس release APK وتحسين الحجم.
+
+## H.9 الأولويات التي بقيت قبل AI وأعمال Offline
+
+| الأولوية | المسار | ما يجب إنجازه | بوابة الخروج |
+|---|---|---|---|
+| P0 | صحة حالة الشبكة/الوقت #914 | Presence/Leave order، replay ledger، seen-after-validation، clock retry/reannounce | كل اختبارات #914 + Worker integration ناجحة |
+| P0 | OCGCore/قواعد/Prompts | مراجعة message matrix وprompt coverage، replay scenarios، Core/Projection/UID/chain consistency، لا regressions | لا ردود CPU أو بشرية مرفوضة غير مفسرة؛ كل الفروق موثقة |
+| P0 | Card/DB/Script integrity | إعادة توليد manifest على HEAD، حسم passcode exactness وNO_DUEL_DATA وscripts/dependencies | inventory قابل لإعادة التوليد وكل استثناء معلن |
+| P1 | تعريف Old-school pool | تعريف الحقبة والصيغة والـbanlist وPre-Errata/Anime exceptions | catalog exact ومنضبط حسب format |
+| P1 | صور محلية | image manifest + provenance/license + تنزيل مجزأ + alternate art + SHA-256 | صور ممثلة تفك/تعرض دون شبكة ثم full pack |
+| P1 | العربية | ترجمة interface وsystem prompts/effect labels/card text ومراجعة المصطلحات | i18n test + visual RTL + Core prompt tests |
+| P1 | Deck/Character library | 41 recipe/portrait mapping، كشف مفقود/مكرر/غير قانوني، شخصيات/نسخ إضافية بعد تحديد النطاق | كل شخصية لها صورة وDeck/Ace ومصدر واختبار legality |
+| P1 | Offline package | WASM + duel.json.gz + catalog + translations + UI + fonts + SFX + local artwork policy + storage | fresh install + airplane mode + cold start + deck edit + local duel |
+| P1 | CPU strategy | evaluator / archetypes / baseline Elo-SPRT / hidden-info constraints | تحسين إحصائي بلا تراجع legality أو الأداء |
+| P2 | Mobile UI/rotation | touch, drag/drop fallback, safe area, prompts, portrait/landscape and WebView lifecycle | Browser automation + أجهزة فعلية |
+| P2 | Android/APK | wrapper, asset packaging, app lifecycle, backup/update/migrations, signing pipeline | Debug + Release APK + airplane-mode smoke + 2GB device |
+| P2 | polish | قوائم وأزرار وانتقالات ومؤثرات وإعدادات ورسوم متدرجة | UX regression + ميزانية frame-time/ذاكرة |
+
+## H.10 دورة الإصلاح والاختبار والتوثيق من الآن
+
+لكل إصلاح لاحق، يجب أن يتضمن سجل التدقيق:
+1. رقم نقطة تدقيق ومصدرها وSHA للملفات والـcommit المستهدف.
+2. وصف المشكلة والدليل، مع فصل STATIC_ONLY عن runtime evidence.
+3. اختبار Regression يفشل قبل الإصلاح ويمثل السلوك المطلوب، بلا إضعاف assertion قائم.
+4. Diff صغير ومعزول يُعرض قبل تعديل المستودع وفق قاعدة المستخدم السابقة.
+5. بعد الموافقة والتطبيق: `node --check`/TypeScript أو `npm run check` حسب الملفات، الاختبار المحدد، ثم Unit، OCGCore الحقيقي، Integration، Worker/Browser/Build حسب الأثر.
+6. تسجيل الأمر ورمز الخروج والنتيجة والـcommit وartifact والقيود. حالات النتائج: PASS / FAIL / BLOCKED / NOT_RUN / STATIC_ONLY / REQUIRES_REVALIDATION.
+7. إن فشل اختبار، لا تُخفف assertion لإرضائه؛ نصنف هل فشل test assumption أم source behavior أم environment، ثم نعيد إنتاجه قبل إصلاحه.
+8. لا Commit/Push/Merge إلى `main` قبل عرض Diff والموافقة الصريحة. تحديث هذا الملف الشامل بعد كل جولة موثقة فقط.
+
+## H.11 التالي مباشرة — #915
+
+**#915: تثبيت عقود رسائل Presence/Leave/Invite قبل اقتراح Patch.**
+
+المطلوب التالي هو إكمال تتبع كل publisher وconsumer داخل `lobby.ts` وواجهة Lobby واختبارات Nostr؛ توثيق payload shape والحقول التي يرسلها كل إصدار؛ والتحقق هل يمكن استخدام event ID/peer pubkey/session generation من دون تغيير بروتوكول يطرد العملاء الأقدم. بعدها يقدم Diff مقترح مستقل من أربعة أجزاء: (A) no liveness refresh for unknown/invalid types، (B) one-time invite event-ID ledger، (C) clock retry + late-sync reannounce، (D) Presence/Leave generation ordering مع سياسة legacy واضحة. لا يطبق أي جزء قبل فحص العقد والاختبارات وعرض Diff.
+
+**حالة #915 الآن:** NOT_RUN — تحليل تصميمي مطلوب، لا إصلاح منفذ.
+
+---
+
+# ملحق I — ملخص نطاق المشروع كما ثبت في هذه الجولة
+
+- التطبيق الحالي: Vite + Phaser + OCGCore WASM؛ ليس تطبيق Android أصلياً.
+- قواعد اللعبة المعلنة: نطاق 2004 / GOAT، وليس Modern Synchro/Xyz/Pendulum/Link.
+- وصفات المجموعات: 41 recipe ID في `premadeDecks.ts` على HEAD الحالي.
+- صور الشخصيات/الأصوات/أصول UI: توجد منها مجموعة محلية معتبرة.
+- وجوه بطاقات اللعبة العادية: الاعتماد الافتراضي ما زال على مصدر صور خارجي؛ صورة ظهر البطاقة تبقى عند الفشل.
+- خطوط Tektur/Cairo: Google Fonts؛ تحتاج self-host بعد التحقق من الترخيص.
+- موسيقى الخلفية: YouTube API وليست Offline.
+- نصوص واجهة اللغات: محلية؛ العربية RTL مدعومة برمجياً. ترجمة system prompts/effect labels بالعربية ما زالت ناقصة.
+- Decks/settings: localStorage. لا يوجد في شجرة HEAD التي فُحصت Service Worker أو APK/Android wrapper.
+- AI الحي: heuristics في `ocgcore/duel.ts` + `cpuPolicy.ts`، وليس deep search أو learned model حالياً.
+- اختبارات CI الحالية على HEAD: جزئية فقط في #819؛ لا قياس Android/Offline حقيقي.
+
+**القرار الهندسي:** لا نبدأ بتنزيل الصور أو تغيير محرك القواعد دفعة واحدة. نثبت أولاً manifests والحقوق والمصادر، ونبني Offline pack متدرجاً بإصدارات وhashes وrollback. ونبدأ AI بعد حسم تغطية OCGCore والبطاقات والـprompts، دون اشتراط إكمال APK أو كل تحسينات الواجهة قبل ذلك.
+
+## H.12 أول Diff مقترح للمراجعة — #915A / #915B
+
+**النطاق المقترح:** `src/multiplayer/lobby.ts` و`tests/engine/lobby.test.ts` فقط. لا يغيّر صيغة Nostr Presence/Leave، ولا يبدل `LOBBY_KIND` أو `LOBBY_TAG`، ولا يمس OCGCore أو Lockstep أو Spectator.
+
+### #915A — عدم تجديد seen إلا بعد معالجة نوع معروف وصالح
+
+التعديل المقترح في `receive()`:
+- إزالة تحديث `seen` العام الواقع مباشرة بعد `if (!this.peers.has(peer)) return;`.
+- في `chat`: تنظيف النص والتحقق منه وقبول rate limit أولاً، ثم تحديث `seen`، ثم إضافة الدردشة.
+- في `invite`: التحقق أن الحدث موجّه لنا، وفك التشفير وصحة CODE واجتياز منع replay وrate limit أولاً، ثم تحديث `seen` قبل تنفيذ callback أو الرد التلقائي عند busy.
+- في `decline`: تحديث `seen` فقط عندما يكون موجهاً لنا ويفك إلى CODE صالح.
+- في `leave`: يظل `drop(peer)` هو الإجراء؛ لا حاجة إلى تحديث seen قبل حذف النظير.
+- النوع غير المعروف والحمولة غير الصالحة والحدث الموجّه إلى مستخدم آخر لا تجدد liveness.
+
+اختبار الانحدار: إنشاء Presence صحيح لنظير، حفظ قيمة `seen`، تقديم event موقّع من النظير نفسه بنوع مجهول وبوقت لاحق، ثم التأكد من عدم تغير `seen`. بعد ذلك تقديم Chat صالح والتأكد من تغيره. ويمكن إضافة Chat غير صالح/مفرط التكرار للتأكد من عدم تمديد liveness بواسطة محتوى مرفوض.
+
+### #915B — منع إعادة معالجة event ID للدعوة
+
+إضافة سجل محدود `Map<eventId, receivedAt>` داخل `Lobby`:
+- تخزين event ID بعد التحقق من غلاف Nostr والتوقيع والهوية وفك الدعوة وصحة رمز الغرفة.
+- مدة الاحتفاظ تغطي أقصى نافذة قبول `MAX_AGE_S` مع هامش ثانية للتقريب.
+- السجل محدود بعدد ثابت (مقترح مبدئي 16,384). نحذف المنتهي أولاً؛ إذا امتلأ السجل قبل انتهاء بعض المعرفات، نرفض الدعوات الجديدة مؤقتاً بدلاً من حذف معرف صالح مبكراً والسماح بإعادة تشغيله. هذا اختيار fail-closed، ويجب تسجيله واختباره.
+- نفس event ID لا يعاد التعامل معه، حتى إذا انتهت مهلة 10 ثوانٍ لكل peer. حدث Invite جديد يحمل event ID جديداً يظل قابلاً للقبول حسب rate limit.
+- لا نضع رمز الغرفة plaintext في السجل أو السجلات؛ المفتاح هو event ID وحده.
+
+اختبار الانحدار: التقاط الحدث الموقع الذي أرسلته `a.invite()`، التأكد من استلامه مرة، ثم إعادة تمرير الحدث نفسه بعد تحريك ساعة الاختبار 10,001ms — يجب ألا يضاف invite ثانٍ. بعدها إرسال دعوة جديدة بالمحتوى نفسه لكن بتوقيع/ID جديد، ويجب قبولها إذا مرت بقية شروط rate limit. أضف اختبار سعة السجل وسلوك الرفض المؤقت عند الامتلاء.
+
+### مثال جوهري للمنطق المقترح (ليس ملفاً مطبقاً)
+
+```ts
+const MAX_SEEN_INVITE_EVENTS = 16_384;
+
+private inviteEvents = new Map<string, number>();
+
+private rememberInviteEvent(id: string): boolean {
+  const at = Date.now();
+  const ttl = (MAX_AGE_S + 1) * 1000;
+  for (const [eventId, receivedAt] of this.inviteEvents) {
+    if (at - receivedAt > ttl) this.inviteEvents.delete(eventId);
+  }
+  if (this.inviteEvents.has(id)) return false;
+  // Fail closed: do not evict a still-valid ID and reopen its replay window.
+  if (this.inviteEvents.size >= MAX_SEEN_INVITE_EVENTS) return false;
+  this.inviteEvents.set(id, at);
+  return true;
+}
+```
+
+**مخاطر/تحقق قبل اعتماد Diff:**
+- 16,384 قيمة مبدئية وليست رقماً نهائياً؛ نحتاج قياس الذاكرة وتقدير معدل الدعوات عند MAX_PEERS=1000. إذا امتلأ السجل بهجوم/حمل مرتفع، سيكون السلوك منع دعوات جديدة لا قبول replay.
+- يجب اختبار إعادة الانضمام بعد Leave؛ لأن `drop()` يمسح rate keys الحالية. سجل event IDs المقترح لا يمسح عند drop، حتى لا يعاد قبول الحدث نفسه بعد مغادرة النظير وعودته.
+- لا يثبت هذا التعديل ترتيب Presence/Leave؛ لا نخلط #915A/#915B مع حل generation ordering.
+- لا يغير Clock `synced` أو تأخر Presence؛ هذه جولة مستقلة.
+
+**الحالة:** DIFF DESIGN ONLY / NOT_APPLIED / NOT_TESTED. يجب توليد patch فعلي من نسخة المستودع ومراجعته سطراً بسطر، ثم عرضه قبل أي كتابة. لا يوجد PASS أو FAIL للاختبارات الجديدة بعد.
+
+---
+
+# ملحق J — متابعة التدقيق بعد تأجيل APK وOffline والواجهة
+
+**تاريخ الجولة:** 2026-12-06  
+**المستودع:** `hgghjjjjhv555/Yu-Gi-Oh-game-`  
+**الفرع المقروء فقط:** `audit/engine-quality-roadmap-20261123`  
+**HEAD الذي طابقت عليه الملفات:** `c187d95f9bf4502068afa9c9eb8917849baa128b`  
+**القرار التنفيذي:** APK وOffline الشامل وتحسين/إعادة تصميم الواجهة مؤجلة. لا تدخل هذه المسارات في بوابات الإصلاح الحالية، ولا تُحذف ملاحظاتها من خارطة الطريق.
+
+## J.1 إعادة تثبيت حدود التغيير
+
+- لا تعديل أو commit أو push أو merge في هذه الجولة.
+- لا تغيير `main`؛ PR #2 ما زال Draft/Open/Not merged بحسب قراءة GitHub السابقة.
+- لا نعتبر CI #819 نجاحاً كاملاً: Unit وSelf-check وOCGCore/duel integration نجحت، بينما seeded fuzz أُلغي وما تلاه تخطّى. النتيجة `CANCELLED / PARTIAL PASS`.
+- نطاق التنفيذ الحالي هو correctness وengine/CPU/card-data/rules tests. APK/Offline/UI تبقى مؤجلة إلى ما بعد إغلاق بوابات المحرك والبيانات.
+
+## J.2 تصحيح مهم في تصميم Replay Ledger المقترح في #915B
+
+مراجعة نافذة `MAX_AGE_S = 120` بدقة تكشف أن مدة الاحتفاظ المقترحة سابقاً (`MAX_AGE_S + 1` ثانية) لا تغطي أسوأ حالة مسموحة:
+
+- فحص الاستقبال يقبل الحدث إذا كان `abs(now() - event.created_at) <= 120` ثانية.
+- لذلك يمكن لحدث مستقبل بتوقيت `created_at = receiveTime + 120s` أن يكون مقبولاً عند أول وصول، ثم يبقى ضمن نافذة القبول حتى يقارب `receiveTime + 240s`.
+- يلزم الاحتفاظ بمعرّف الحدث لأكثر من 240 ثانية من أول قبول، لا 121 ثانية. قيمة مبدئية محافظة للاختبار هي 241 ثانية مع اختبار حدّ الثانية، لا اعتمادها كقرار نهائي قبل النظر في تغيّر `clockOffset` أثناء عمر Lobby.
+- الاختبار السابق الذي يكتفي بإعادة الحدث بعد 10,001ms مهم، لكنه لا يثبت حماية نافذة القبول القصوى. أضف اختبار timestamp مستقبلي عند الحد الأعلى، ثم replay قرب 240s، ورفضه بعد أن يصبح stale.
+
+**مخاطر السعة:** حد 16,384 السابق ليس مثبتاً. `allow(peer + ':invite', 10_000)` يحد كل peer، لكن `drop()` يحذف rate keys، ولا يوجد حد عالمي لمعدل إنشاء هويات peer جديدة. لذلك يمكن للـpeer churn أن يملأ ledger أسرع من تقدير `MAX_PEERS × invites-per-peer`. عند الامتلاء يجب عدم حذف IDs ما زالت ضمن نافذة الحماية؛ أي eviction مبكر يعيد نافذة replay. يلزم اختبار saturation وقرار واضح: رفض دعوات جديدة مؤقتاً، مع telemetry محلي محدود لا يكشف room code، أو وضع حد عالمي منفصل قبل اعتماد السعة.
+
+**الحالة:** تصحيح تصميمي؛ لم يُطبق ولم يُختبر.
+
+## J.3 عقد رسائل Lobby كما ظهر في المصدر
+
+### الإرسال
+
+- كل الرسائل العامة في `Lobby` تمر من `private send(content, to?, closing?)`.
+- `send()` يوقّع الحدث بواسطة Nostr `finalizeEvent`، ويضع `kind = 25050` ووسم `t = duelorigins-lobby-v1`، ويرسل JSON لـcontent.
+- المسارات الحالية تشمل `presence`, `chat`, `invite`, `decline`, و`leave`.
+- `signWatchMessage()` يوقّع رسالة مشاهدة خاصة ولا ينشرها إلى public relay؛ يجب ألا نخلطها مع تسلسل أحداث Lobby المنشورة.
+- كل كائن `Lobby` يولّد secret key جديداً عند الإنشاء، ولذلك `pubkey` هو هوية جلسة Lobby المؤقتة، وليس معرف مستخدم ثابتاً.
+
+### الاستقبال
+
+- `receive()` يتحقق من envelope/tag/age/signature قبل تحليل JSON.
+- `created_at` بدقة ثانية وبسماحية ±120 ثانية؛ لا يصلح وحده لحسم ترتيب أحداث متعددة في الثانية نفسها.
+- `event.id` متاح وموقع ضمن Nostr، لكنه hash لهوية الحدث وليس ساعة ترتيب؛ لا يجوز ترتيب IDs أبجدياً على أنها أقدم/أحدث.
+- تحديث `seen` العام يقع حالياً بعد التحقق من وجود peer وقبل فروع نوع الرسالة؛ بالتالي نوع مجهول أو رسالة غير صالحة/موجهة إلى طرف آخر يمكن أن تجدد نشاط peer معروف. الملاحظة #915A مثبتة ساكنياً.
+- Invite يفتح ciphertext ويتحقق من CODE، ثم يستخدم rate limit بعشر ثوانٍ؛ لا يوجد ledger مستقل يمنع إعادة event ID نفسه بعد انتهاء rate window. الملاحظة #915B مثبتة ساكنياً.
+- `drop()` يمسح `seen` ومفاتيح rate الخاصة بالـpeer. أي سجل ordering/replay جديد يجب ألا يُمسح بطريقة تفتح replay عند Leave.
+
+## J.4 تصميم Presence/Leave sequencing — شروط قبل بناء Patch
+
+المقترح الأقرب للتوافق هو إضافة حقل sequence اختياري متزايد داخل JSON الصادر من `send()`، يبدأ من 1 ويزيد لكل حدث عام في جلسة Lobby. لا يتغير Nostr kind/tag ولا شكل envelope، والعملاء الأقدم يتجاهلون الخاصية الإضافية داخل JSON.
+
+قبل اعتماد التنفيذ، يجب حسم التفاصيل التالية:
+
+1. **تسلسل كل الرسائل المنشورة، لا Presence وحده:** حتى لا يصل Chat/Invite أحدث ثم يُنفذ Leave أقدم متأخر. الزيادة تكون متزامنة قبل `publish` كي لا تتسبب الوعود المتوازية في تكرار رقم.
+2. **التعامل مع Leave يصل قبل Presence:** يجب الاحتفاظ بـtombstone للـsequence حتى لا يعيد Presence أقدم إنشاء peer غير موجود في `peers`.
+3. **عدم حذف tombstone في `drop()`:** تبقى معلومة الترتيب لفترة تغطي أقصى عمر الحدث المقبول، مع حد ذاكرة واضح. لا يجوز إخلاء tombstone صالح مبكراً ثم السماح برسالة قديمة.
+4. **حد الذاكرة:** `MAX_PEERS` يحد peers النشطين فقط، ولا يحد تلقائياً عدد tombstones خلال فترة churn. يجب وضع حد لحالات sequence وتحديد سلوك fail-closed عند امتلائها بدلاً من إسقاط tombstone حديث بصمت.
+5. **Legacy clients:** العميل القديم لا يرسل seq. يستطيع العميل الجديد دعم legacy best-effort، لكن لا توجد معلومة ترتيب كافية لحسم Presence وLeave من الثانية نفسها. يجب أن توثق السياسة هذا القيد؛ لا ندّعي حماية كاملة بين إصدارات لا ترسل sequence.
+6. **عدم الخلط مع جلسة جديدة:** Pubkey جديد يعني جلسة جديدة مستقلة. لا يستطيع العميل ربط مفاتيح Nostr عشوائية قديمة وجديدة بنفس الشخص على نحو موثوق، لذلك لا نصطنع user identity correlation من الاسم أو avatar.
+7. **المعرّف ليس sequence:** لا نستخدم event.id أو ترتيب وصول relay بديلاً عن sequence صادر من الجلسة.
+
+### مصفوفة الاختبارات المطلوبة
+
+- Presence seq=1 ثم Leave seq=2 ثم Presence seq=1 متأخر: يبقى غير موجود.
+- Leave seq=2 يصل قبل Presence seq=1: لا ينشئ Presence المتأخر peer.
+- Presence seq=3 يصل بعد Presence seq=2: تقبل الحالة الأحدث.
+- Leave seq=2 يصل بعد Presence seq=3: لا يحذف الحالة الأحدث.
+- نفس seq/event مكرر: لا يكرر chat/join/leave/invite callback.
+- sequence غير صحيح (سالب، كسري، خارج `MAX_SAFE_INTEGER`، أو نوع غير رقم): لا يغير حالة peer أو liveness.
+- legacy presence/leave بلا seq: اختبار السلوك المحافظ والحدّ المعروف للثانية الواحدة.
+- tombstone capacity: لا ينمو بلا حد ولا يُحذف حديث صالح لفتح replay.
+
+**الحالة:** تصميم/تحليل عقد فقط؛ لا Patch ولا tests تشغيلية.
+
+## J.5 Clock sync — تحديد العطل ومتطلبات الإصلاح
+
+المصدر `src/multiplayer/clock.ts`:
+
+- `syncClock()` يخزن Promise في `synced`.
+- فشل الشبكة يمسح `synced` داخل `catch`، فيمكن للمستدعي التالي إعادة المحاولة.
+- غياب أو فساد `Date` header لا يدخل `catch`: يرجع `offset` الحالي ويبقي `synced` على Promise محسوم. لذلك لا تعيد المحاولة الاستدعاءات اللاحقة رغم أن المزامنة لم تثبت.
+- `Lobby` يبدأ `Promise.race([syncClock(), fallback 3s])`. إذا سبق fallback المزامنة، يبدأ الاشتراك والإعلان بقيمة الوقت المحلية. لا يوجد في المسار المفحوص callback مستقل يعيد الاشتراك ويعيد الإعلان إذا وصل نجاح مزامنة متأخر.
+- `now()` داخل Lobby يعتمد `serverNow()`، واشتراك relay يستخدم `since: now() - 30`. لذا تصحيح offset متأخر لا يغير `since` الخاص بالاشتراك القائم تلقائياً.
+- صفحة Lobby تقرأ `clockOffset()` كل ثانيتين لتسجيل clock warning، لكنها لا تنفذ resubscribe/reannounce.
+- لم يظهر ملف `tests/engine/clock.test.ts` في شجرة الاختبارات المفحوصة. `tests/engine/fetchWithTimeout.test.ts` يغطي timeout/cancellation/body القراءة، لا دلالات Date أو إعادة محاولة Clock.
+
+### متطلبات إصلاح Clock
+
+1. التمييز بين نجاح قراءة Date وصفر offset الحقيقي وبين فشل/غياب header؛ لا يكفي إرجاع رقم 0 وحده كمؤشر نجاح.
+2. عند Date مفقود/مشوه يجب إنهاء المحاولة بحالة غير ناجحة وتحرير cached promise حتى يمكن إعادة المحاولة.
+3. آلية retry محدودة/مجدولة عند فشل أولي، دون حلقات طلبات سريعة أو وعود متنافسة.
+4. إذا نجحت المزامنة بعد fallback، تنفيذ إعادة مواءمة واحدة: unsubscribe السابق، subscribe بـ`since` المصحح، وإعلان Presence جديد؛ مع حراسة `closed` ومنع duplicate subscriptions.
+5. إذا تأخرت الاستجابة بعد إغلاق Lobby فلا تعاود الاتصال ولا تعلن Presence.
+6. التحقق مما إذا كان تعديل `clockOffset` يحتاج إعادة تقييم `seen` expiry أو stale counter؛ `seen` timestamps محلية حالياً بينما event acceptance يستخدم server time.
+
+### Clock tests المطلوبة
+
+- Date header صالح مع ساعة محلية متقدمة ومتأخرة.
+- header مفقود.
+- header مشوه لكنه قد يُقبل من `Date.parse` العام؛ يجب أن يرفض إذا لم يطابق HTTP date المقبول.
+- HTTP response غير ناجح لكن يحمل Date صالحاً؛ حسم هل يُقبل الوقت من header أم يعتبر فشل خدمة.
+- fetch timeout/network failure ثم إعادة محاولة ناجحة.
+- response يصل قبل 3s: اشتراك وإعلان واحد.
+- response يصل بعد 3s: يبدأ fallback أولاً، ثم إعادة اشتراك واحدة وإعلان واحد بالوقت المصحح.
+- response يصل بعد `Lobby.close()`: لا اشتراك ولا إعلان.
+- بعد إعادة الاشتراك لا يبقى listener قديم ولا تُكرر الرسائل الواردة.
+
+**الحالة:** STATIC_ONLY. لم يُكتب إصلاح ولم تُشغل اختبارات Clock.
+
+## J.6 خطة التنفيذ المرحلية المعدلة
+
+| المرحلة | العمل | المخرج قبل الانتقال | الحالة |
+|---|---|---|---|
+| 915A | نقل تحديث liveness إلى فروع الرسائل الصحيحة فقط | regression unknown/invalid vs valid message | DIFF DESIGN ONLY |
+| 915B | Invite replay ledger مع TTL مصحح وحدود سعة موثقة | replay بعد 10s ونافذة max-age وسعة/peer churn | DESIGN CORRECTION REQUIRED |
+| 915C | Clock invalid-date retry | clock tests مستقلة مع retry | STATIC_ONLY |
+| 915D | Late clock sync + re-subscribe/reannounce | اختبار fallback 3s والـunsubscribe count | STATIC_ONLY |
+| 915E | Presence/Leave sequence + legacy policy | ترتيب الأحداث والتومبستون وحد الذاكرة | DESIGN ONLY |
+| 916 | مراجعة OCGCore prompt/response وCPU policy على HEAD نفسه | قائمة حالات ذات دليل واختبارات regression | NOT_STARTED IN THIS ROUND |
+| 917 | Card/CDB/Lua/format provenance + old-school pool | manifest مجدد ومقارن بالـHEAD | تاريخي جزئياً؛ يحتاج إعادة توليد |
+| مؤجل | APK / Offline pack / redesign UI | يعود بعد إغلاق gates الأساسية | DEFERRED BY USER |
+
+## J.7 سجل اختبارات الجولة
+
+| الفحص | النتيجة | السبب/النطاق |
+|---|---|---|
+| GitHub branch HEAD | PASS (قراءة) | الفرع يشير إلى `c187d95f9bf4502068afa9c9eb8917849baa128b` وقت الفحص |
+| PR #2 | PASS (قراءة) | Open/Draft/Not merged بحسب استجابة GitHub السابقة |
+| CI #819 metadata/jobs | PASS (قراءة) | أعيد جلب Run/Job: Unit وSelf-check وOCGCore integration success؛ Fuzz cancelled؛ الباقي skipped |
+| Source review `lobby.ts` | PASS (STATIC_ONLY) | فحص send/receive/drop/expire والـclock calls |
+| Lobby tests review | PASS (STATIC_ONLY) | لا تغطية ordering/replay-late/unknown-liveness في الاختبارات الحالية التي فُحصت |
+| Presence tests review | PASS (STATIC_ONLY) | تغطي capacity/rate limit فقط |
+| Clock tests inventory | PASS (STATIC_ONLY) | لا ملف clock.test ظاهر في شجرة الاختبارات؛ generic fetch timeout tests لا تكفي |
+| Runtime regression tests الجديدة | NOT_RUN | لم تُكتب/تُنفذ |
+| TypeScript/build/full CI | NOT_RUN | لا تغييرات مصدرية، ولا بيئة تشغيل محلية موثقة في هذه الجولة |
+| Git diff / source writes | NOT_RUN / NONE | لم يُعدل المستودع ولم يُنشأ commit |
+
+**الخلاصة:** #915 أصبح أوضح من جهة العقد، لكن لا يجوز تقديم مثال Replay Ledger السابق على أنه Patch جاهز؛ مدة TTL فيه كانت قصيرة لنافذة ±120 ثانية، وحد السعة لم يحسب peer churn. الخطوة التالية هي إنهاء هذا التصميم واستخراج Diff فعلي صغير مع tests قبل تطبيق أي تغيير، ثم متابعة تدقيق OCGCore/CPU/البطاقات دون الدخول في APK أو Offline أو UI الآن.
+
+---
+
+# ملحق K — #916 مراجعة قرارات CPU وبدء تحسين الاستراتيجية
+
+**المرجع:** HEAD `c187d95f9bf4502068afa9c9eb8917849baa128b`  
+**النطاق:** `src/ocgcore/choices.ts`, `src/ocgcore/cpuPolicy.ts`, `src/ocgcore/duel.ts`, `tests/engine/choices.test.ts`, `tests/engine/cpuPolicy.test.ts`, ومواضع OCGCore integration المتعلقة بـPower Bond/Overdragon.  
+**النوع:** Source audit / STATIC_ONLY. لم تُشغل اختبارات ولم تتغير ملفات المصدر.
+
+## K.1 نتيجة مؤكدة: Hard CPU يختار Rock دائماً في ROCK_PAPER_SCISSORS
+
+سلسلة السبب في المصدر:
+
+1. `decision()` في `src/ocgcore/choices.ts` ينشئ خيارات Rock/Paper/Scissors بالقيم البروتوكولية 1 و2 و3، وكلها score افتراضي يساوي صفر.
+2. `cpuChoice()` يمرر كل الخيارات إلى `chooseScoredCpuChoice()`.
+3. `cpuScore()` يعيد score كما هو عند difficulty `hard` ولا يستهلك قيمة random.
+4. `chooseScoredCpuChoice()` يستبدل الخيار الحالي فقط عندما تكون الدرجة `>` الدرجة السابقة، لا عند التعادل. لذلك يبقى أول خيار دائماً.
+5. الترتيب في `decision()` هو Rock ثم Paper ثم Scissors؛ إذن Hard يعيد `ROCK_PAPER_SCISSORS.value = 1` لكل بذور المبارزة وكل قيمة random.
+
+اختبار `tests/engine/choices.test.ts` الحالي يثبت أن النتيجة واحدة من القيم القانونية، لكنه لا يثبت تنوع القرار أو عدالته؛ لذلك يمر الاختبار الحالي مع هذا الانحياز.
+
+**التصنيف:** STATIC_ONLY / BEHAVIORAL BIAS CONFIRMED FROM CONTROL FLOW. ليس خرقاً لقانون المبارزة ولا اختياراً غير قانوني، لكنه يجعل CPU قابلاً للاستغلال في قرار البداية.
+
+### Diff design المقترح
+
+- إضافة مسار خاص لـ`ROCK_PAPER_SCISSORS` في `cpuChoice()` يختار بانتظام من الخيارات القانونية باستعمال `random` الممرر، لجميع مستويات الصعوبة.
+- لا يستخدم `Math.random` مباشرة داخل المسار؛ يبقى `this.cpuRandom` seeded حتى يظل السلوك قابلاً لإعادة الإنتاج.
+- لا يغيّر درجات بقية قرارات Hard ولا يجعلها عشوائية.
+
+### Tests المطلوبة
+
+- Hard مع random samples حتمية موزعة على [0,1) يجب أن ينتج القيم الثلاث، لا Rock فقط.
+- فحص 3,000 عينة seeded؛ لا تفرض أعداداً متساوية حرفياً، لكن تثبت عدم وجود اختيار ثابت مع حدود انحراف مناسبة ومحددة مسبقاً.
+- قيم random الطرفية وغير الصالحة (0، 1، أقل من صفر، NaN، Infinity) لا تنتج استجابة خارج الخيارات.
+- تظل استجابة CPU إحدى استجابات OCGCore القانونية.
+- لا يُقبل تحسين هذا الاختبار عبر تغيير ترتيب الخيارات أو تخفيف assertion؛ المطلوب هو اختيار عادل من الخيارات الثلاثة.
+
+**الحالة:** Diff غير منشأ / NOT_APPLIED / NOT_TESTED. التغيير المتوقع محدود إلى `choices.ts` و`choices.test.ts`، لكن يجب عرضه قبل الكتابة.
+
+## K.2 فجوة استراتيجية: تقييم Overdragon لا يحتسب هجماته المتعددة حسب عدد المواد/الخصوم
+
+المصدر الحالي `cpuFusionTargetScore()` في `cpuPolicy.ts`:
+
+- يحسب ATK المتغير من نص مثل `800 times the number of Fusion Material monsters`.
+- يضاعف ATK عند Power Bond.
+- `attacksPerBattle` يتعرف فقط على نصوص `second attack` أو `attack twice` أو `two attacks`، فيعيد 2 أو 1.
+- لا يقرأ نص Chimeratech Overdragon الخاص بمهاجمة عدد من وحوش الخصم يساوي عدد مواد Fusion، ولا يأخذ عدد وحوش الخصم ضمن المعاملات.
+
+في المقابل `cpuOverdragonMaterialResponse()` يعرف عدد وحوش الخصم ويقرر إضافة مادة أخرى عندما تفتح هجمة إضافية وتبقى LP فوق الحد المحافظ. أي أن سياسة المواد بعد اختيار Overdragon أكثر وعياً بحالة اللوحة من تقييم اختيار هدف Fusion نفسه.
+
+يوجد اختبار تكامل حقيقي لـOCGCore في `tests/integration/ocgcore.test.ts` بعنوان `Power Bond Retry carries the Fusion target accepted by OCGCore into Overdragon material choices`. يثبت سياقاً مهماً: خيارات Overdragon وCyber Twin، ثلاث مواد آلة، عدد خصوم يصل إلى خمسة في سيناريو المواد، ثم Retry متعمد لاختبار حفظ الهدف الذي قبله Core. لكنه لا يثبت أن ترتيب Fusion targets هو الأمثل في matchup متعدد الأهداف؛ بل يثبت تمرير الهدف المقبول ومتابعة اختيار المواد بعد fallback.
+
+**التصنيف:** STRATEGY COVERAGE GAP / STATIC_ONLY، وليس Bug قواعد مثبتاً. قد يكون اختيار Cyber Twin صحيحاً في لوحة قليلة الأهداف أو أمام وحش قوي، وقد يكون Overdragon أفضل مع عدة وحوش قابلة للهجوم؛ لا ينبغي تغيير سياسة الاختيار قبل قياس matchup فعلي.
+
+### Tests/measurements المطلوبة قبل تعديل scorer
+
+1. Fixture يضم Overdragon وCyber Twin ومواد Power Bond نفسها مع خصم لديه وحش واحد قوي.
+2. Fixture مطابق لكن الخصم لديه 2 و3 و5 وحوش قابلة للهجوم.
+3. Fixture فيه وحوش لا يمكن مهاجمتها أو لديها حماية/قيم دفاعية مختلفة؛ لا نساوي عدد monsters بإمكانات attack targets دون دليل.
+4. قياس التوقعات: ATK بعد Power Bond، عدد الهجمات القانونية التي يعرضها Core، عدد الوحوش التي يمكن تدميرها/الضرر المتوقع، ضرر End Phase، وLP المتبقية.
+5. إعادة لعب السيناريو على OCGCore WASM حقيقي، والتحقق من اختيار الهدف ومواد Fusion الفعلية والهجمات التي يعرضها Core.
+
+**القرار:** لا تغيير الآن إلى `cpuFusionTargetScore()` ولا نقلب توقع test الحالي قبل بناء fixtures المقارنة. الهدف تحسين قرار CPU لا فرض تفضيل Overdragon دائماً.
+
+## K.3 فجوة عامة في اختيار البطاقات الاختيارية
+
+`chooseCpuSelection()` في `cpuPolicy.ts` يجعل Normal/Hard يجربان أطوال الاختيار من صفر إلى عدد العناصر، ويرجع أول مجموعة صالحة. لذلك إذا سمح الـPrompt باختيار صفر عنصر (`min = 0`) وكانت المجموعة الفارغة صالحة، تختار المستويات Normal/Hard عدم أخذ أي بطاقة قبل تقييم قيمة الخيارات.
+
+هذا قد يكون قراراً قانونياً وصحيحاً لبعض التأثيرات الاختيارية، لكنه قد يهدر اختياراً مفيداً إذا كان الـPrompt يسمح بـ0..N. توجد مسارات متخصصة مثل `cpuTargets()` و`cpuFusionTarget()`، لكنها لا تغطي كل عمليات الاختيار في جميع Lua scripts.
+
+**التصنيف:** تصميم fallback محافظ / STRATEGY GAP. لا نعتبر كل اختيار فارغ خطأ؛ يجب ربطه بالبطاقة والـscript والـhint ونتيجة الحالة.
+
+### ما يلزم
+
+- استخراج prompts حقيقية من Lua/CDB حيث min=0 أو يمكن إتمام الاختيار قبل max.
+- تقسيمها إلى اختيار اختياري له أثر موجب/سلبي/محايد/مخاطرة.
+- إضافة اختبارات حقيقية للبطاقات التي تستفيد من الاختيار، وبطاقات يكون الامتناع فيها الصحيح.
+- بناء evaluator يأخذ أثر البطاقة/الهدف/المورد قبل اختيار حجم المجموعة، مع بقاء validator الأصلي هو الحكم النهائي على قانونية الرد.
+
+## K.4 مستوى الذكاء الحالي — وصف واقعي
+
+- مسار CPU الفعلي في OCGCore هو `OcgDuel` مع `cpuPolicy.ts` و`choices.ts`؛ `src/engine/ai.ts` هو محرك TypeScript الأقدم/المحاكي وليس بديلاً عن تقييم مسار OCGCore الحي.
+- `hard` لا يضيف ضوضاء قرار؛ `normal` يضيف noise ±120، و`easy` ±700، وتبقى الاستجابة ضمن الاختيارات التي يعرضها Core.
+- توجد heuristics مخصصة للهجوم، أهداف الإزالة، السلاسل، Fusion، مواد Overdragon، Time Wizard، وتكلفة LP.
+- لا يوجد في هذا المسار بحث متعدد الأدوار مثبت أو نموذج تعلم أو استراتيجية عميقة خاصة بكل شخصية. القوة المقاسة تاريخياً من benchmarks لا تعني أن كل matchup/Deck متوازن.
+- عدد من تقييمات البطاقة ما زال يعتمد على regex للنصوص الإنجليزية، وقيم هجومية تقريبية، ونوافذ chain مبسطة. هذه لا تصلح بديلاً عن بيانات التأثير المنظمة أو سياق Core.
+
+## K.5 ترتيب تطوير AI بعد إصلاحات الصحة الحالية
+
+| المرحلة | العمل | بوابة الخروج |
+|---|---|---|
+| AI-0 | تصحيح انحيازات القرارات العشوائية التي يجب أن تكون عادلة (RPS) | اختبارات توزيع حتمية + legal OCGCore response |
+| AI-1 | جرد كل prompt فعلي وقرارات fallback حسب البطاقة/السكريبت | لا prompt بلا سياسة معروفة أو fallback موثق |
+| AI-2 | evaluator موحد لقيمة البطاقة/اللوحة/الـLP/tempo/الضرر/التهديد/المواد | مقارنات تفاضلية مع سيناريوهات ثابتة |
+| AI-3 | archetype/character strategy للشخصيات والـpremade decks | كل Deck له هدف وstarter/finisher وقياس matchup |
+| AI-4 | تقييم البحث خطوة/خطوتين أو beam محدود | ضمن ميزانية زمن وذاكرة؛ لا نسخ حالة Core تخمينية |
+| AI-5 | benchmark موسع: seeds × decks × first-player × matchup | نتائج Elo/Win-rate/Confidence intervals، لا عينة منتقاة |
+| AI-6 | تحليل ما بعد المباراة وتسجيل قرارات سيئة | datasets اختبارية بلا معلومات شخصية، وإعادة توليد regression |
+
+**لا نبدأ training ثقيل على الهاتف.** نحافظ على CPU Offline deterministic-capable؛ أي جدول أو model لاحق يجب أن يعمل محلياً ولا يطلب شبكة لإكمال قرار مبارزة.
+
+## K.6 نتائج الفحص والاختبارات لهذه النقطة
+
+| الفحص | النتيجة | الملاحظة |
+|---|---|---|
+| `cpuPolicy.ts` | PASS (STATIC_ONLY) | تمت مراجعة helper definitions |
+| `choices.ts` | PASS (STATIC_ONLY) | اكتشاف مسار تعادل RPS الذي يختار أول خيار في Hard |
+| `choices.test.ts` | PASS (STATIC_ONLY) | الاختبار الحالي لا يغطي التوزيع؛ لا تشغيل جديد |
+| `cpuPolicy.test.ts` | PASS (STATIC_ONLY) | يغطي عدة heuristics، لكنه لا يثبت استراتيجية متوازنة لكل matchup |
+| `ocgcore.test.ts` Overdragon/Power Bond | PASS (STATIC_ONLY) | فحص نص fixture/asserions؛ لا إعادة تشغيل |
+| اختبار RPS جديد | NOT_RUN | لم يُكتب ولم يُشغل |
+| اختبارات matchup Overdragon الجديدة | NOT_RUN | تحتاج fixtures ودليل Core |
+| Unit/OCGCore integration/build | NOT_RUN | لم تتغير ملفات المصدر ولم تتوفر إعادة تشغيل في هذه الجولة |
+
+**التالي:** إعداد Diff صغير #917A لإصلاح اختيار RPS العشوائي مع اختبارات توزيع، ثم تدقيق كل مسارات Prompt→CPU response في `OcgDuel` قبل أي evaluator أوسع. يبقى #915A–#915E مفتوحاً، وتبقى APK/Offline/UI مؤجلة.
+
+## K.7 Diff proposal #917A — RPS unbiased selection (review only)
+
+**Files proposed:** `src/ocgcore/choices.ts`, `tests/engine/choices.test.ts`  
+**Base SHA:** `choices.ts` `a2186ca7bdfbf97e79aab50873caad7e9a5578f0`; `choices.test.ts` `dd6cb6f946084cb5279c99ecc7e64540fa812e97`.  
+**No source write performed.**
+
+```diff
+--- a/src/ocgcore/choices.ts
++++ b/src/ocgcore/choices.ts
+@@
+ export function cpuChoice(prompt: Decision, difficulty: Difficulty = 'hard', random: () => number = Math.random): OcgResponse {
++  // Rock/Paper/Scissors is a fair random decision, not a scored strategic choice.
++  // Hard mode has zero score noise, so the generic tie-break would always keep Rock.
++  if (prompt.choices.length > 0
++    && prompt.choices.every(choice => choice.response.type === R.ROCK_PAPER_SCISSORS)) {
++    const sample = random();
++    const bounded = Number.isFinite(sample) ? Math.max(0, Math.min(0.999999999, sample)) : 0.5;
++    return prompt.choices[Math.floor(bounded * prompt.choices.length)]!.response;
++  }
+   if (prompt.announce) {
+```
+
+```diff
+--- a/tests/engine/choices.test.ts
++++ b/tests/engine/choices.test.ts
+@@
+ test('ROCK_PAPER_SCISSORS exposes only the three protocol response values', () => {
+@@
+   assert.ok(prompt.choices.some(choice => JSON.stringify(choice.response) === JSON.stringify(selected)),
+     'CPU must answer with one of the three protocol choices');
+ });
++
++test('Hard CPU does not bias ROCK_PAPER_SCISSORS toward the first option', () => {
++  const message = {
++    type: OcgMessageType.ROCK_PAPER_SCISSORS,
++    player: 0,
++  } as Parameters<typeof decision>[0];
++  const prompt = decision(message, code => String(code));
++  let sample = 0;
++  const counts = [0, 0, 0];
++  for (let i = 0; i < 300; i++) {
++    const value = ((sample++ * 73) % 300) / 300;
++    const response = cpuChoice(prompt, 'hard', () => value);
++    if (response.type !== OcgResponseType.ROCK_PAPER_SCISSORS) {
++      throw new Error('CPU returned a non-RPS response.');
++    }
++    counts[response.value - 1]++;
++  }
++  assert.deepEqual(counts, [100, 100, 100]);
++});
++
++test('ROCK_PAPER_SCISSORS clamps invalid random samples to legal choices', () => {
++  const message = {
++    type: OcgMessageType.ROCK_PAPER_SCISSORS,
++    player: 0,
++  } as Parameters<typeof decision>[0];
++  const prompt = decision(message, code => String(code));
++  for (const sample of [-1, 0, 0.5, 1, Number.NaN, Number.POSITIVE_INFINITY]) {
++    const response = cpuChoice(prompt, 'hard', () => sample);
++    assert.ok(prompt.choices.some(choice => JSON.stringify(choice.response) === JSON.stringify(response)));
++  }
++});
+```
+
+**ملاحظة مراجعة:** المقطع اختبار deterministic لتوزيع عينات متساوية موزعة داخل المجال، وليس benchmark إحصائياً للـPRNG. يظل اختباراً جيداً لمنع الانحياز البنيوي إلى الخيار الأول. يجب أيضاً التحقق من أنواع `OcgResponse` على Node 24 بعد تطبيق الـDiff؛ لم يُشغّل TypeScript بعد.
+
+**الحالة:** DIFF PROPOSAL ONLY / NOT_APPLIED / NOT_TESTED. لا ترفع إلى GitHub ولا تكتب المصدر قبل مراجعة الـDiff.
+
+---
+
+## الجولة #918 — تتبّع مسار CPU الفعلي من Prompt إلى Response وإعادة المحاولة
+
+**المرجع:** الفرع `audit/engine-quality-roadmap-20261123`، المصدر `c187d95f9bf4502068afa9c9eb8917849baa128b` كما كان مثبتاً في آخر نقطة تدقيق؛ تمت إعادة جلب الملفات من الفرع في هذه الجولة، ولم يُجرَ تحقق مستقل من أن HEAD لم يتغير بعد ذلك.
+
+**الملفات التي فُحصت:**
+- `src/ocgcore/duel.ts`
+- `src/ocgcore/choices.ts`
+- `src/ocgcore/cpuPolicy.ts`
+- `src/ocgcore/selectionOptions.ts`
+- `tests/engine/choices.test.ts`
+
+### 918.1 — مسار القرار الفعلي
+
+في `OcgDuel.answer()`، CPU لا يمر دائماً عبر `cpuChoice()` مباشرة. المسار المتخصص يسبق الاختيار العام، ويتضمن:
+- ترتيب خيارات Main Phase عبر `rankIdleChoices()`.
+- فلترة/ترتيب الاستجابات الاختيارية عبر `cpuChains()` و`cpuChainScore()`.
+- اختيار هجوم وهدف عبر `battleScore()`.
+- اختيار Fusion target عبر `cpuFusionTarget()`.
+- اختيار أهداف بعض التأثيرات عبر `cpuTargets()`.
+- قرار مواد Chimeratech Overdragon عبر `cpuOverdragonMaterialResponse()`.
+- ثم `cpuChoice()` كاختيار عام أو fallback.
+
+هذا يثبت أن `cpuPolicy.ts` وحده لا يمثل كامل سياسة CPU؛ جزء كبير من التقييم والسياق موجود داخل `OcgDuel` نفسه. لذلك يجب أن تكون خريطة الاختبارات والـprompt coverage مبنية على مسار `OcgDuel.answer()` و`run()`، لا على اختبارات الدوال المساعدة فقط.
+
+**الحالة:** `STATIC_ONLY` — تتبع مصدر، لا تشغيل مباراة أو اختبار.
+
+### 918.2 — إعادة المحاولة لا تفقد سياق الرد النهائي تلقائياً
+
+عند `next.retry` يمسح `run()` السياقات المؤقتة التي لا يجوز اعتبارها مقبولة (`pendingCpuAttacker`, `pendingCpuFusionMaterialTarget`, `pendingCpuEffect`, `pendingCancelledCpuAttack`). وبعد الحصول على الرد النهائي، يعيد بناء بعض هذه السياقات من الرد الذي سيُرسل فعلاً إلى Core:
+- `SELECT_BATTLECMD` يحدد المهاجم من ترتيب `prompt.attacks`.
+- `SELECT_IDLECMD/SELECT_ACTIVATE` و`SELECT_CHAIN` يحددان بطاقة التأثير من قائمة الـprompt.
+- اختيار Fusion target لـPower Bond يُقرأ من response النهائي، لا من الاختيار المتخصص السابق الذي ربما رفضه Core.
+
+هذا التصميم يتوافق مع المبدأ الذي وثقناه سابقاً: لا تُثبّت حالة CPU من رد رفضه Core، بل من الرد النهائي المقبول لاحقاً. لم يظهر في هذا الجزء دليل على فقدان سياق المهاجم أو Fusion target بسبب استعمال `fallback()`؛ لأن `run()` يعيد اشتقاق هذه البيانات بعد استبدال الرد.
+
+**الحالة:** `STATIC_ONLY / NO DEFECT CONFIRMED`.
+
+### 918.3 — fallback العام أضعف استراتيجياً، لكنه مقصود كمسار تعافٍ
+
+`fallback()` يعيد بناء `decision()` ثم يستعمل `cpuChoice()` مباشرة، ولا يعيد تشغيل heuristics المتخصصة مثل ترتيب Idle أو Battle أو Fusion أو Chain. ويُستخدم بعد رفضات Core وفق سياسة `reply()`.
+
+هذا يعني أن fallback يضمن محاولة إجابة قانونية من الخيارات المعروضة، لكنه قد يتخلى عن جودة القرار الاستراتيجي. هذا ليس عيب قواعد مثبتاً، بل مفاضلة تعافٍ: الأولوية بعد رفض متكرر هي إخراج رد قانوني بدل تكرار الاختيار المتخصص نفسه. المطلوب لاحقاً اختبار أن fallback لا يختار إجابة قانونية لكنها تؤدي إلى حلقة رفض متكررة أو إلى استنزاف مورد/تضحية واضحة في حالات معروفة.
+
+**الحالة:** `STATIC_ONLY / STRATEGY-RESILIENCE TEST GAP`.
+
+### 918.4 — حدود heuristic اختيار أهداف التأثير
+
+`cpuTargets()` يستخدم تلميحات Core ومعلومات نص البطاقة لتحديد إن كان الاختيار إزالة/استهدافاً، ثم يقدّر قيمة الهدف بصورة مبسطة:
+- الوحش المكشوف: ATK الحالي.
+- الوحش المخفي: قيمة ثابتة 1200.
+- غير الوحش: قيمة ثابتة 600.
+- تأثير يضر الطرفين يستبعد وحشاً مكشوفاً يساوي ATK الخاص به أو يتجاوزه LP المتبقي للـCPU.
+
+هذا التقييم لا يراعي حالياً DEF/وضع الدفاع، الحماية، المناعة، تأثيرات الاستمرارية، أهمية بطاقة السحر/الفخ، أو ما إذا كان التدمير سيحقق إزالة فعلية. ولا يكفي النص وحده لتقرير أن كل هدف يمكن إزالته. لكن لا يمكن وصف ذلك بأنه خطأ مؤكد لأن OCGCore يظل صاحب القرار القانوني، ولأن بعض تفاصيل البطاقة لا يمكن استنتاجها من هذه الدالة وحدها.
+
+**التصنيف:** `STATIC_ONLY / STRATEGY COVERAGE GAP`، وليس `FAIL`.
+
+**اختبارات مطلوبة:** حالات بطاقات محمية/غير قابلة للتدمير، وحوش دفاعية، أهداف مقلوبة، بطاقات سحر/فخ مؤثرة، Ring of Destruction مع LP متغيرة، واختبار أن الـCPU لا يختار هدفاً ذاتياً ضاراً إذا كان هناك هدف خصم قانوني أفضل.
+
+### 918.5 — Chain scoring لا يساوي تقييم فاعلية السلسلة
+
+`cpuChainScore()` يعطي أوزاناً نصية ثابتة تقريباً: Counter Trap، نص يحتوي `negate`، نوع Trap، ثم مكافآت كلمات `destroy/remove/banish` و`draw/search`. أما `cpuChains()` فيحدد نوافذ التفعيل بشروط عامة (هجوم، استدعاء، End Phase، أو وجود رابط خصم في السلسلة) مع استثناءات لبعض الحالات.
+
+هذا يكفي لتصفية أولية لكنه لا يقيس بدقة: هل البطاقة ستبطل التأثير الحالي فعلاً؟ هل الهدف موجود وقابل للتأثر؟ هل التأثير متأخر/مشروط؟ هل سيهدر Counter Trap على تأثير غير مهم؟ هل توجد سلسلة أعلى أولوية؟
+
+**التصنيف:** `STATIC_ONLY / STRATEGY COVERAGE GAP`. لا تعديل مقترح قبل ربط نصوص البطاقات والـCore prompt والنتيجة الفعلية في اختبارات حقيقية.
+
+### 918.6 — ترتيب Main Phase يحتاج قياساً على سيناريوهات وليس مراجعة درجات فقط
+
+`rankIdleChoices()` يضع درجات للعب/تفعيل/استدعاء/تغيير وضع/الدخول إلى Battle Phase. أمثلة: تفعيل Spell عادي يحصل عادة على 24، Monster activation على 14، Summon على أساس ATK/القرابين، وTime Wizard وبعض الحالات الخاصة تُخفض إلى -1000.
+
+الدرجات محلية وليست قيمة موحدة تقيس مكسب الحالة النهائية. كما أن بعض القواعد تعتمد أسماء بطاقات أو regex في النص. لا يثبت هذا خللاً منفرداً، لكنه يوضح أن الـCPU الحالي heuristic rule-set وليس محرك بحث متعدد النقلات.
+
+**التصنيف:** `STATIC_ONLY / STRATEGY COVERAGE GAP`.
+
+### 918.7 — اختبارات التغطية الحالية لا تثبت جودة AI عبر أنواع الـprompts
+
+`tests/engine/choices.test.ts` يغطي بناء بعض الردود وصحة الفهارس/الاستجابات، بما فيها RPS، SELECT_PLACE، SELECT_DISFIELD، SELECT_SUM، SELECT_COUNTER، ANNOUNCE_CARD وغيرها. لكنه لا يثبت وحده جودة القرارات المتخصصة في `OcgDuel`، ولا صحة السياسة عبر مجموعات بطاقات متعددة.
+
+الاختبارات المطلوبة التالية:
+1. مصفوفة لكل نوع `OcgMessageType` توضح: هل له قرار متخصص، أم generic choice، أم UI human-only، وهل توجد حالة اختبار.
+2. اختبارات وحدة لكل heuristic مع حالات حدية وبيانات غير مكتملة.
+3. اختبارات OCGCore فعلية لكل عائلة قرارات، تتحقق من قبول الرد ثم من حالة اللوحة الناتجة، لا من شكل الرد فقط.
+4. مباريات متكررة ببذور ثابتة عبر تشكيلات Deck مختلفة، وقياس: أخطاء Core، الرفض وإعادة المحاولة، فرص الهجوم الفائتة، التفعيلات الضارة، والقرابين/المواد غير الضرورية.
+5. مقارنة Easy/Normal/Hard مع نفس seed ونفس الحالة لإثبات اختلاف السلوك دون اختلاف قانونية الردود.
+
+**الحالة:** `NOT_RUN` — لم تُشغّل أي اختبارات في هذه الجولة.
+
+### 918.8 — خلاصة الجولة
+
+- `PASS` على مستوى تتبع تدفق المصدر: تم تحديد المسار المتخصص، fallback، وإعادة بناء السياق من الرد النهائي.
+- `NOT_RUN`: لا توجد نتائج تنفيذ أو OCGCore runtime جديدة.
+- `STATIC_ONLY`: تم تحديد فجوات استراتيجية في تقييم الأهداف والسلاسل وترتيب Main Phase.
+- `NO SOURCE CHANGES`: لم يتم تعديل ملفات المشروع أو إنشاء commit أو push.
+- تبقى معالجة RPS من Diff #917A اقتراحاً فقط حتى الآن؛ لم يُطبّق ولم يُختبر.
+
+### 918.9 — وضع الملف الرئيسي داخل المستودع
+
+طلب المستخدم أن يكون هذا الملف سجل التدقيق الوحيد داخل المشروع، بشرط أن يوثق كل شيء بلا نقص. هذا الشرط **غير متحقق حالياً**: توجد فجوات تاريخية في جرد المراحل، ولا توجد إعادة تدقيق مستقلة لكل commit أو كل نقطة محادثة، كما أن أجزاء من التقرير مبنية على مراجعة ساكنة/ملخصات سابقة لا على أدلة تنفيذ قابلة لإعادة الإنتاج.
+
+لذلك لا يجوز حذف/إخفاء ملفات HANDOFF أو تقارير المراحل الأخرى الآن، ولا يصح وصف هذا الملف بأنه يغطي كل شيء بلا نقص. كذلك لم يُرفع هذا الملف إلى GitHub في هذه الجولة: أداة GitHub المتاحة تقبل نص الملف ضمن الطلب ولا توفر مساراً مباشراً لتمرير ملف `/mnt/data` المحلي كـpayload؛ لم أستخدم نصاً مختصراً أو placeholder بدلاً من محتوى الملف الكامل، ولم أجرِ أي كتابة ناقصة في المستودع.
+
+الملف المحلي الحالي هو المصدر الرئيسي الجاري تحديثه، ويجب قبل جعله الملف الوحيد إجراء جرد فعلي لكل ملفات `AUDIT/` وتقارير المراحل والـhandoff، وربط كل مرحلة/commit/محادثة/اختبار بمعرف أو hash ودليل، ونقل المحتوى الذي لا يزال ذا قيمة، ثم إظهار قائمة الملفات التي ستبقى/تُدمج/تُحذف مع diff قبل أي حذف. بعد ذلك فقط يمكن اعتماد ملف واحد بوصفه master audit.
