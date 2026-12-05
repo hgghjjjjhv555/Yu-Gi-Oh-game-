@@ -1839,3 +1839,86 @@ private rememberInviteEvent(id: string): boolean {
 - نطاق التغيير: ملف توثيق جديد فقط؛ لا تغييرات مصدر، ولا اختبارات، ولا دمج، ولا تعديل `main`.
 - لم يُحذف أي ملف تدقيق سابق. سبب الإبقاء: لا يزال شرط «تغطية كل شيء بلا نقص» غير محقق، ويجب جرد التقارير والـhandoff والملاحظات القديمة وربطها قبل أي توحيد/حذف.
 - حالة التحقق: `PASS` لنشر الملف وإعادة جلبه من GitHub؛ `NOT_RUN` لاختبارات المشروع؛ `BLOCKED` لتوحيد السجلات في ملف وحيد حتى اكتمال جرد المحتوى التاريخي.
+
+---
+
+## الجولة #920 — انحياز كسر التعادل في Hard CPU أوسع من RPS
+
+**المصدر:** `src/ocgcore/cpuPolicy.ts` (`chooseScoredCpuChoice`) و`src/ocgcore/choices.ts` و`tests/engine/cpuPolicy.test.ts` و`tests/engine/choices.test.ts` على الفرع بعد نشر سجل التدقيق، مع ملاحظة أن كود المصدر لم يتغير في commit التوثيق.
+
+### 920.1 — السلوك المثبت
+
+`chooseScoredCpuChoice()` يبدأ بـ`bestScore = -Infinity` ويستبدل `best` فقط إذا كانت `score > bestScore`. عند تساوي الدرجات يحتفظ بالخيار الأول. وبما أن `cpuScore()` لا يستهلك العشوائية في مستوى `hard` (سعة الضوضاء صفر)، فإن التعادل في Hard لا يُكسر عشوائياً.
+
+هذا لا يقتصر على RPS:
+- `ROCK_PAPER_SCISSORS`: الخيارات الثلاثة تُضاف بالترتيب Rock ثم Paper ثم Scissors وبدرجة افتراضية 0؛ لذلك يختار Hard Rock دائماً.
+- `SELECT_OPTION`: الخيارات تضيف بدرجة افتراضية 0؛ عند تعادلها يختار Hard أول عنصر. عند اختيار وجه العملة تكون Heads أولاً وTails ثانياً.
+- `ANNOUNCE_ATTRIB` و`ANNOUNCE_RACE`: إذا تساوت درجات الخيارات المعروضة، يُفضّل Hard أول قيمة في ترتيب القائمة.
+- أي prompt آخر يصل إلى `chooseScoredCpuChoice()` مع عدة خيارات متعادلة يتأثر بالترتيب نفسه.
+
+`tests/engine/cpuPolicy.test.ts` يختبر أن Hard يختار أعلى درجة، لكنه لا يختبر التعادل. واختبار RPS في `tests/engine/choices.test.ts` يتحقق من قانونية الرد فقط، ولا يتحقق من توزيع الاختيارات. لذلك لا يوجد في الاختبارات الحالية ما يكشف هذا الانحياز.
+
+**التصنيف:** `STATIC_ONLY / CONFIRMED TIE-ORDER BIAS`.
+
+### 920.2 — الإصلاح الأوسع المقترح (لم يُطبّق)
+
+بدلاً من إضافة فرع خاص بـRPS داخل `cpuChoice()`، الأفضل إصلاح قاعدة الاختيار العامة في `chooseScoredCpuChoice()`:
+
+```diff
+ export function chooseScoredCpuChoice<T>(
+   choices: readonly ScoredCpuChoice<T>[], difficulty: Difficulty, random: () => number,
+ ): T | undefined {
+-  let best: ScoredCpuChoice<T> | undefined;
+   let bestScore = -Infinity;
++  const best: T[] = [];
+   for (const choice of choices) {
+     const score = cpuScore(choice.score, difficulty, random);
+-    if (score > bestScore) { best = choice; bestScore = score; }
++    if (score > bestScore) {
++      bestScore = score;
++      best.length = 0;
++      best.push(choice.value);
++    } else if (score === bestScore) {
++      best.push(choice.value);
++    }
+   }
+-  return best?.value;
++  if (best.length === 0) return undefined;
++  if (best.length === 1) return best[0];
++  const sample = random();
++  const bounded = Number.isFinite(sample) ? Math.max(0, Math.min(0.999999999, sample)) : 0.5;
++  return best[Math.floor(bounded * best.length)];
+ }
+```
+
+هذه الصيغة:
+- لا تختار خياراً أقل من أعلى درجة.
+- تستخدم RNG الخاص بالمبارزة لكسر التعادل، فيبقى السلوك قابلاً لإعادة الإنتاج عند تساوي البذور.
+- لا تستهلك عشوائية إضافية عندما يكون هناك فائز وحيد.
+- تحل RPS وقرارات التعادل الأخرى من نقطة واحدة.
+- في Normal/Easy يستمر noise الحالي أولاً، ثم يُكسر أي تعادل متبقٍ.
+
+ملاحظة مراجعة: يجب اختبار حالة كل الدرجات `-Infinity` أو القيم غير الصالحة قبل اعتماد diff؛ الصيغة أعلاه تُرجع undefined إذا لم تُسجّل أي قيمة أفضل من `-Infinity`. يمكن جعل أول خيار صالح نقطة بداية صريحة إذا ظهر أن `-Infinity` قيمة مشروعة في أي prompt. لا نفترض أن هذه الحالة مستحيلة دون فحص مصادر الدرجات.
+
+### 920.3 — الاختبارات المطلوبة قبل التطبيق
+
+1. Hard مع درجات `[100, 100, 0]` لا يختار إلا أحد أول خيارين.
+2. 300 عينة متساوية الدرجات وبذور/عينات حتمية تغطي كل خيار بالتساوي عند تصميم عينة دورية مناسبة.
+3. RPS: 300 استدعاء `cpuChoice()` مع عينات seeded تغطي Rock/Paper/Scissors بالتساوي، لا مجرد تحقق أن الرد قانوني.
+4. `SELECT_OPTION` مع Heads/Tails يثبت غياب انحياز ترتيب ثابت.
+5. Hard مع فائز وحيد لا يستهلك `random()`، حفاظاً على تسلسل البذرة في الحالات غير المتعادلة.
+6. Normal/Easy: تأكد أن كسر التعادل لا يسمح بخيار درجته أقل من الأعلى بعد noise.
+7. قيم `NaN` و`Infinity` و`-Infinity` في درجات الخيارات، مع تحديد سياسة صريحة لها.
+
+**الحالة:** `PROPOSED DIFF / NOT APPLIED / NOT TESTED`.
+
+### 920.4 — العلاقة مع #917A
+
+مقترح #917A كان إصلاحاً خاصاً بـRPS. مقترح #920 أوسع ويعالج السبب الجذري في `chooseScoredCpuChoice()`؛ إذا اجتاز مراجعة الحالات الحدية والاختبارات، يصبح الإصلاح العام بديلاً عن فرع RPS الخاص، ويمكن الإبقاء على اختبار RPS كاختبار تكاملي يثبت التوزيع عبر المسار الحقيقي.
+
+### 920.5 — نتيجة الجولة
+
+- `PASS` مراجعة ساكنة: ثبت انحياز أول خيار عند التعادل في Hard.
+- `NOT_RUN`: لم تُشغّل اختبارات.
+- `NO SOURCE CHANGES`: لا تعديل في `cpuPolicy.ts` أو `choices.ts`.
+- التالي: تدقيق قيم الدرجات غير المنتهية/غير الرقمية ومراجعة كل مستهلك لـ`chooseScoredCpuChoice()` قبل اعتماد الإصلاح العام، ثم استكمال مصفوفة الـprompt coverage.
