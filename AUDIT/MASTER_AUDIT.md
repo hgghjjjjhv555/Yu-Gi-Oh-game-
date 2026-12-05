@@ -1971,3 +1971,14 @@ private rememberInviteEvent(id: string): boolean {
 - Normal/Easy: لا تتغير درجات noise أو عدد مرات استهلاك RNG إلا وفق عقد موثق واختبارات seeded.
 
 **الحالة:** `PROPOSED ARCHITECTURE / NOT APPLIED / NOT TESTED`. هذا يوسّع #920، ويمنع اعتبار إصلاح `chooseScoredCpuChoice()` وحده حلاً شاملاً لانحياز التعادل.
+
+---
+
+## الجولة #923 — التحقق من نشر تحليل انحياز التعادل المتخصص
+
+- نُشرت الجولة #922 في `AUDIT/MASTER_AUDIT.md` على فرع `audit/engine-quality-roadmap-20261123`.
+- Commit التوثيق: `c18344e6b7b6ac892e2edd7235281fb9f1d33916`.
+- Blob SHA: `bb7b539da985e0f23be6ea6f491badc175021143`.
+- إعادة جلب GitHub أكدت 150,608 حرفاً و1,973 سطراً ووجود الجولة #922.
+- HEAD الفرع يطابق commit أعلاه. لا source edits ولا اختبارات ولا دمج.
+- الحالة: `PASS` لنشر ومزامنة التوثيق؛ `NOT_RUN` للاختبارات.
