@@ -1982,3 +1982,213 @@ private rememberInviteEvent(id: string): boolean {
 - إعادة جلب GitHub أكدت 150,608 حرفاً و1,973 سطراً ووجود الجولة #922.
 - HEAD الفرع يطابق commit أعلاه. لا source edits ولا اختبارات ولا دمج.
 - الحالة: `PASS` لنشر ومزامنة التوثيق؛ `NOT_RUN` للاختبارات.
+
+---
+
+# الجولة #924 — إعادة التحقق من عيوب تقرير 21 نوفمبر DEF-01 إلى DEF-05 وربطها بتشغيل حالي
+
+**مرجع المصدر:** فرع `audit/engine-quality-roadmap-20261123`، مصدر اللعبة عند `c187d95f9bf4502068afa9c9eb8917849baa128b`، مع commits توثيقية لاحقة فقط في `AUDIT/MASTER_AUDIT.md`.
+
+## 924.1 — DEF-01: Trigger مقيد بمنطقة المصدر
+
+- المصدر الحالي: `src/engine/duel.ts`، الدالة `canTrigger()` تتحقق من `eff.from` مقابل `t.card.zone` الحالية قبل تفعيل Trigger.
+- الاختبارات الحالية: `tests/cards/online.test.ts`، حالتا Burning Algae: لا يحل Trigger المقيد بالمقبرة بعد انتقال البطاقة إلى اليد، ويحل إذا بقيت في المقبرة.
+- سجل CI #819 يحتوي نجاح الاختبار الأول صراحةً، ونجاح وحدة الاختبارات كلها.
+- الحكم: `CLOSED / SOURCE + REGRESSION TEST + CURRENT UNIT PASS` ضمن حدود المحرك TypeScript القديم. لا نعمم هذا الاختبار على OCGCore Lua أو كل Trigger.
+
+## 924.2 — DEF-02: فقدان هدف Equip عند مغادرة الحقل
+
+- المصدر الحالي: `resetFieldState()` يحفظ `c.equipTo` في `c.data.eqTo` قبل تصفير المرجع.
+- الاختبار الحالي: `tests/cards/online.test.ts`، اختبار Amplifier/Jinzo يثبت `equip.last.eqTo` ثم يثبت انتقال Jinzo إلى المقبرة عند مغادرة Amplifier.
+- سجل CI #819 يحتوي نجاح الاختبار صراحةً.
+- الحكم: `CLOSED / SOURCE + REGRESSION TEST + CURRENT UNIT PASS` لسيناريو Equip المحدد.
+
+## 924.3 — DEF-03: Fusion/Ritual الملغى لا يُعد Properly Summoned
+
+- المصدر الحالي: `summonNegationWindow()` لا يثبت `properly = true` إلا بعد فحص `ev.negated` والعودة المبكرة عند الإلغاء.
+- الاختبارات الحالية في `tests/cards/effects2.test.ts`: Fusion الملغى لا يمكن إحياؤه، Fusion الناجح يثبت Properly بعد نافذة الإلغاء، وRitual الملغى يبقى `properly=false` وغير قابل للإحياء.
+- سجل CI #819 يحتوي نجاح هذه الاختبارات صراحةً ضمن 863 Unit tests.
+- الحكم: `CLOSED / SOURCE + POSITIVE/NEGATIVE REGRESSION TESTS + CURRENT UNIT PASS`.
+
+## 924.4 — DEF-04: معرف بطاقة محفوظ مجهول يكسر فرز المجموعة وعدّها
+
+- المصدر الحالي: `src/data/decks.ts`؛ `sortDeckIds()` يرتب المعرفات المعروفة أولاً ويحتفظ بالمجهول، و`countDeckKind()` لا يفترض وجود تعريف لكل ID، و`validateDeck()` يصدر خطأ Unknown card.
+- الاختبار الحالي: `tests/engine/decks.test.ts`، `unknown saved card IDs remain repairable and do not break deck sorting or counts`.
+- سجل CI #819 يحتوي نجاح الاختبار صراحةً.
+- الحد: لا يوجد في هذا الدليل اختبار Browser يثبت عرض Tile المجهول وإصلاحه باللمس. هذا الجانب يبقى ضمن UI المؤجل.
+- الحكم: `CLOSED / DATA LOGIC + UNIT REGRESSION`; `UI_VISUAL_REPAIR = NOT_RUN`.
+
+## 924.5 — DEF-05: وثائق Lobby لا تطابق ثوابت التنفيذ
+
+- المصدر الحالي: `src/multiplayer/lobby.ts` يجمع `HEARTBEAT_MS=60000`, `EXPIRE_MS=150000`, `MAX_AGE_S=120`, `MAX_PEERS=1000`.
+- الاختبار الحالي: `tests/engine/lobbyDocs.test.ts` يقرأ الثوابت والوثيقة `docs/MULTIPLAYER.md` ويقارن heartbeat/expiry/peer cap/age.
+- سجل CI #819 يحتوي نجاح الاختبار صراحةً.
+- الحد: اتساق الوثيقة لا يثبت Relay عام أو اتصال Nostr حي.
+- الحكم: `CLOSED / DOC-CODE CONSISTENCY TEST`; `PUBLIC RELAY = NOT_RUN`.
+
+## 924.6 — عيب المرحلة 16: مستوى الصعوبة لا يصل إلى CPU في OCGCore الحي
+
+- تقرير `AUDIT_PHASE25.md` يثبت أن العيب عولج مصدرياً في المرحلة 25.
+- المصدر الحالي: `src/scenes/DuelScene.ts` يمرر `duelCpuDifficulties(d.level, ...)` إلى `OcgDuel`; و`src/ocgcore/duel.ts` يستقبل tuple `cpuDifficulty` ويستخدمه في مسارات CPU؛ `src/ocgcore/cpuPolicy.ts` يحدد الضوضاء حسب Easy/Normal/Hard.
+- الاختبارات الحالية: `tests/engine/cpuPolicy.test.ts`، ومنها اختيار Hard لأعلى score، وتفاوت Normal/Easy، والتحقق من قانونية selection، وتمرير الصعوبة إلى مقعد CPU فقط. سجل CI #819 يثبت نجاح اختبار `local duels apply the selected difficulty only to the CPU seat`.
+- تشغيل OCGCore Integration في #819 اجتاز 148/148، لكن CPU benchmark المستقل أُلغي مع بقية الخطوات اللاحقة. لذلك الربط الفعلي واختبارات بعض السياسات ناجحة، أما معايرة توازن المستويات/نسب الفوز الحالية فليست معتمدة من هذا التشغيل.
+- الحكم: `SOURCE FIX + CURRENT UNIT/INTEGRATION PASS`; `BALANCE CALIBRATION = NOT_RUN`.
+
+## 924.7 — نتيجة الجولة
+
+- DEF-01 إلى DEF-05 لها اختبارات Regression موجودة، وكلها ظهرت ناجحة في Unit run #819 على PR merge checkout.
+- إصلاح ربط صعوبة CPU موجود ومغطى باختبارات الوحدة، مع نجاح OCGCore Integration الحالي؛ benchmark المستقل لم يكتمل.
+- لا مصدر edits في هذه الجولة. لا تعني هذه النتيجة إغلاق كل عيوب المراحل 0–48 أو كل قوانين البطاقات.
+
+---
+
+# الجولة #925 — تصحيح سجل CI #819 وإعادة ربط إخفاقات التشغيلات القديمة بالأدلة الحالية
+
+## 925.1 — هوية commit الذي اختبره CI #819
+
+- Run ID: `47150811993`؛ Job ID: `144411427573`؛ Workflow conclusion: `CANCELLED`.
+- سجل Checkout يثبت أن GitHub Actions اختار PR merge commit `15ca16cab14a0278d97a0c41dbc824fd3dbec1d1`، وهو merge لـ`c187d95f9bf4502068afa9c9eb8917849baa128b` داخل base `dea523b07dc69c222358606f8c5887d98094d956`.
+- بيئة التشغيل: Node `v24.22.3`، npm `11.19.1`؛ `npm ci` أضاف 58 حزمة، و`npm audit` ضمن التثبيت أظهر صفر vulnerabilities وقتها.
+- `prepare:ocgcore` نجح وأنتج 3,343 CDB rows و2,683 scripts.
+- `npm run test:unit`: **863/863 PASS**, 0 fail/cancel/skip.
+- `npm run check`: 60 duels OK، P0=34، P1=26، Draw=0، متوسط 12.7 دور.
+- `npm run test:integration`: **148/148 PASS**, 0 fail/cancel/skip.
+- Fuzz بدأ فعلياً (`npm run fuzz:ocgcore -- 100 20261123`) ثم أُلغي عند 17:12:52 UTC. CPU benchmark، Production build، Browser E2E، image loader browser regression، Worker Relay، Manifest، Message Matrix لم تعمل في هذا التشغيل لأنها `skipped`.
+- Artifact upload نجح لكنه 919 bytes فقط، ولا يمثل نجاح Manifest أو Matrix اللتين تم تخطيهما.
+- الحكم الصحيح: `CANCELLED / PARTIAL PASS`. لا نصف #819 بأنه Full PASS.
+
+## 925.2 — تصحيح مهم لعدد اختبارات Integration
+
+أي ملخص سابق يذكر 141 Integration tests لهذا التشغيل يُصحح هنا: السجل الكامل للـJob يثبت **148 tests / 148 pass / 0 fail**. العدد 863 Unit tests و60 self-check duels.
+
+## 925.3 — هل تغيّر المصدر بعد آخر Full PASS تاريخي؟
+
+مقارنة GitHub بين `47f55995790cafb8bff18c40c771a35180eca13b` و`c187d95f9bf4502068afa9c9eb8917849baa128b` أظهرت 56 commits إضافية، لكن الملفات المتغيرة على مستوى source/test كانت محصورة في:
+
+- `src/engine/debug.ts` — 4 additions.
+- `src/ocgcore/duel.ts` — 84 additions / 18 deletions.
+- `src/ocgcore/session.ts` — 6 additions.
+- `tests/integration/ocgcore.test.ts` — 720 additions / 1 deletion.
+- `AUDIT/HANDOFF_LATEST.md` — ملف توثيق مضاف.
+
+لم تتغير ملفات `scripts/cardManifest.ts` أو `scripts/ocgMessageMatrix.ts` أو `package.json` أو `package-lock.json` في هذه المقارنة. وبذلك:
+
+- نجاح Manifest/Matrix التاريخي على `47f5599` ما زال مفيداً لأن أدواتهما والاعتماديات لم تتغير في هذه الفترة، لكنه ليس إعادة تشغيل على HEAD الحالي.
+- بناء Production على `47f5599` تاريخي؛ تغيّرت بعده ملفات source أعلاه، وBuild على #819 تخطّي، لذلك `CURRENT BUILD = NOT_RUN`.
+- Fuzz التاريخي نجح في تشغيلات سابقة، لكن Fuzz على التغييرات اللاحقة في `duel.ts` لم يكتمل في #819، لذلك `CURRENT FUZZ = CANCELLED/NOT_RUN`.
+- OCGCore Integration الحالي على PR merge checkout نجح 148/148، ويشمل اختبارات Panther Warrior وVolcanic Shell وPower Bond/Overdragon وRetry.
+
+## 925.4 — مصفوفة إعادة تصنيف أشهر إخفاقات CI القديمة
+
+| CI / المجموعة | سبب/تصنيف الإخفاق التاريخي | الدليل اللاحق | الحكم الآن |
+|---|---|---|---|
+| #1–#2 | نصوص ar/id ناقصة وبيانات duel bundle غير مولدة | Unit #819 يثبت اختبارات ar/id؛ و`prepare:ocgcore` ولّد bundle بنجاح | `HISTORICALLY RESOLVED`; لا تعمم على كل تغطية نصوص البطاقات؛ Fireball Token gap ما زال استثناءً معلناً |
+| #14 | Driver افترض Prompt zones/chronology غير الفعلية | تصحيحات Drivers لاحقة ونجاح Integration gates التاريخية والحالية | `HARNESS ISSUE HISTORICALLY ADDRESSED`; لا يوجد هنا إثبات أن كل افتراض Prompt قديم أُعيد اختباره منفرداً |
+| #23/#25/#32/#38/#79 | أخطاء في مولد Manifest/Message Matrix (scriptCode/runtimeToken/syntax) | بوابات Manifest/Matrix اجتازت Full CI تاريخياً؛ scripts لم تتغير بين #47f وc187 | `HISTORICALLY RESOLVED`; إعادة تشغيل على c187 لم تحدث في #819 |
+| #130 | TypeScript build error في `debug.ts` بسبب `opponentHand` | Builds كاملة لاحقة نجحت حتى #767؛ لكن source تغيّر بعد #767 وBuild #819 skipped | `HISTORICALLY RESOLVED`; `CURRENT BUILD = NOT_RUN` |
+| #248 | Driver توقع snapshot وسيطة غير موجودة في batch Core | تعديل Driver في #249 ثم نجاح Integration لاحق | `HARNESS ASSUMPTION CORRECTED`; لا يُصنف Core bug |
+| #255 | Fixture استخدم Blue-Eyes passcode نفسه في deck filler | استبدال fixture في #256 ونجاح Integration لاحق | `FIXTURE CORRECTED`; لا يُصنف Core bug |
+| #365 | CPU أنفق Volcanic Shell عند LP floor | Regression حيّ موجود حالياً، ونجح في Integration #819: low LP يحتفظ بـ1500، high LP يدفع 500، دون rejected answers | `CLOSED FOR TESTED SCENARIO` |
+| #393 | Fuzz رصد chain/field snapshot differences | تطورت المقارنة لتفصل active links عن retained raw history؛ Full Fuzz تاريخي لاحق 100/100 و0 gated mismatch | `HISTORICALLY RESOLVED/RECLASSIFIED`; Fuzz بعد تغييرات c187 أُلغي في #819 |
+| #443 | بطاقة fixture غير موجودة في CDB | استبدال fixture ببطاقة موجودة في #444 ونجاح #464 وما بعده | `FIXTURE CORRECTED` |
+| #448 | Assertion افترض عدم وجود null في Snapshot slots | null-safe filtering في #449 ونجاح CI لاحق | `HARNESS CORRECTED` |
+| #453–#463 | Driver chronology / SELECT_PLACE / SELECT_POSITION / opening draw | CI #464 نجح بعد مواءمة الـDrivers؛ Integration #819 نجح 148/148 | `HISTORICALLY ADDRESSED`; التغطية تبقى محددة بالسيناريوهات الموجودة |
+
+**حدود هذه المصفوفة:** لا تعني أن جميع 156 تشغيل failure تاريخي قُرئت Logs الخاصة بها سطراً بسطر أو أن أسبابها الجذرية كلها حُسمت. سجل phase ledger يثبت تصنيف خطوة الفشل لكل 156؛ أما السبب الجذري التفصيلي فمتوفر لأمثلة مختارة فقط. أي تشغيل غير محلل يبقى `UNKNOWN / REQUIRES_LOG_REVIEW`، لا يُعلن إصلاحه بالتخمين.
+
+---
+
+# الجولة #926 — إعادة فحص المخاطر المفتوحة من المراحل 21–23 على المصدر الحالي
+
+## 926.1 — بصمة بيانات OCGCore والحزمة المصغرة
+
+- `scripts/prepare-ocgcore.mjs` يبصم مصدر script/database/locale revisions، ومدخلات الـlocal checkouts الفعلية عند تمريرها، وملف التحضير نفسه و`contentFingerprint.mjs` وسياق Node/schema.
+- `scripts/trim-ocgcore.ts` يبصم `data.json.gz` وrevision stamp وملف trim وhelpers وهوية WASM، وجميع ملفات TypeScript داخل `src/ocgcore`, `src/data`, `src/i18n`.
+- `tests/engine/contentFingerprint.test.ts` يغطي الثبات، وتغيير المحتوى مع ثبات الحجم/mtime، وتغيير السياق/قائمة المدخلات.
+- تجهيز البيانات نجح في #819، واختبار content fingerprint داخل Unit suite الناجحة.
+- الحكم: `CLOSED AT SOURCE + UNIT + PREPARE STEP`; لا نثبت من ذلك سلامة كل cache invalidation في كل نظام تشغيل أو local override محتمل.
+
+## 926.2 — ذاكرة الصور / خريطة painted القديمة
+
+- لا يظهر في loader الحالي اعتماد على خريطة Data URL غير محدودة بالصيغة القديمة.
+- `src/ui/cardTextureCache.ts` يحتوي `PinnedLruTextureCache` بحد بايتات، وpin/unpin للصور الحية، وإخلاء أقدم texture غير مثبتة أولاً.
+- `src/ui/cardLoader.ts` يستخدم السياسة ذات حدود ذاكرة متكيفة (12/32/64 MiB) وحدود توازي، مع تحرير texture lifecycle.
+- `tests/engine/cardTextureCache.test.ts` يغطي 2GB policy، fallback عند غياب `deviceMemory`، LRU، pinning، وتجاوز الحد أثناء pin ثم الإخلاء بعد release. Unit #819 نجح.
+- الحكم: `SOURCE + UNIT PASS`; لا قياس heap/GPU فعلي ولا Android device benchmark. الحد يقدّر ذاكرة texture وليس كل ذاكرة المتصفح.
+
+## 926.3 — timeout fallback والتنظيف
+
+- `src/fetchWithTimeout.ts` يستخدم `AbortController` ومؤقتاً يُزال في `finally`، ويزيل listener الخاص بإلغاء المستدعي.
+- `fetchAndReadWithTimeout()` يبقي المهلة فعالة خلال قراءة جسم الاستجابة، لا حتى وصول headers فقط.
+- `tests/engine/fetchWithTimeout.test.ts` يغطي abort عند تجاوز المهلة، إزالة المؤقت عند النجاح المبكر، forward/cleanup لإلغاء المستدعي، تعليق body، وإلغاء قراءة body.
+- Unit #819 نجح؛ الحكم `CLOSED FOR THIS HELPER`. أي مؤقت آخر مستقل يجب أن يراجع منفصلاً.
+
+## 926.4 — تدوير الجهاز والتخطيط
+
+- `src/scenes/DuelScene.ts` يحدد `this.portrait = portraitScreen(this)` عند إنشاء المشهد ويطبق `applyLayout()` مرة واحدة.
+- تعليق المصدر يصرح بأن تدوير الهاتف أثناء المبارزة يعيد ملاءمة الكاميرا فقط؛ لا يعيد بناء تخطيط Portrait/Landscape.
+- توجد عدة مستمعات resize لعناصر/حوارات محددة، لكنها لا تعيد قرار `this.portrait` العام.
+- الحكم: `KNOWN LIMITATION / DEFERRED BY USER` مع UI/APK؛ لا نسجلها كإصلاح.
+
+## 926.5 — تمرير القوائم باللمس
+
+- `src/ui/theme.ts` يطبق `onTouchScrollIn()` على القوائم الطويلة والـpiles، بما فيها تمرير بالإصبع داخل المنطقة.
+- `tests/engine/touchScroll.test.ts` يغطي slop، رفض الحركة الأفقية، pointer IDs، touch cancel/outside release، وتنظيف المستمعات.
+- Unit #819 نجح. الحكم `SOURCE + UNIT PASS`; اختبار جهاز حقيقي/Browser لمس شامل `NOT_RUN` ومؤجل ضمن UI.
+
+## 926.6 — دورة حياة شاشة Lobby عند الخلفية
+
+- `src/scenes/DuelScene.ts` يربط `visibilitychange`, `pagehide/pageshow`, `freeze/resume` لإيقاف/استئناف network أثناء المبارزة متعددة اللاعبين.
+- `src/app/screens/lobby.ts` لا يحتوي listener مماثلاً؛ `watchRelays()` يواصل جدولة `relayTimer` كل ثانيتين حتى إغلاق الشاشة، ولا يوجد مسار واضح عند عودة الصفحة يعيد تهيئة relay subscription أو announce.
+- هذا منفصل عن معالجة active duel، ولا يغطيه اختبار `DuelScene`.
+- الحكم: `STATIC_ONLY / OPEN`; يلزم تحديد عقد suspend/resume للـLobby واختبار إخفاء/إظهار الصفحة مع انقطاع relay وتأخر الرسائل قبل إصلاحه.
+
+## 926.7 — YouTube IFrame API timeout/error
+
+- `src/app/music.ts` الحالي يحتوي `script.onerror`، ومهلة 15 ثانية، ودالة cleanup تمسح المهلة وتزيل host/script عند الفشل، كما يرفض إذا لم يظهر `YT.Player`.
+- لذلك عيب الانتظار الأبدي المسجل في المرحلة 23 يبدو معالجاً مصدرياً.
+- لا يوجد في هذه الجولة Browser run يثبت فشل الشبكة/حظر YouTube؛ `music.ts` لم يُختبر في CI #819 كـE2E.
+- الحكم: `SOURCE FIX`; `BROWSER NETWORK FAILURE TEST = NOT_RUN`.
+
+## 926.8 — Vite / الاعتماديات
+
+- `package.json` و`package-lock.json` يثبتان Vite `8.3.8`، وليس النسخة القديمة `5.4.11` التي ظهرت في التقرير التاريخي.
+- التثبيت في #819 نجح على Node 24.22.3 وأظهر `npm audit` صفر vulnerabilities وقت التشغيل.
+- Production build في #819 تم تخطيه؛ Full build تاريخي على #767 نجح مع lockfile نفسه، لكن source تغيّر بعده.
+- الحكم: `DEPENDENCY UPGRADE + INSTALL PASS`; `CURRENT PRODUCTION BUILD = NOT_RUN`.
+
+## 926.9 — Coverage report stale / missing source catalog
+
+- الملف المتتبع `coverage/effects.json` يحمل `generated=2026-11-09T12:23:45.575Z`، وبالتالي هو snapshot قديم ولا يجوز استخدام summary داخله كحقيقة حالية.
+- `scripts/coverage.ts` الحالي يعيد حساب التغطية من `YGO_CATALOG`, `CARDS`, tests, smoke/fuzz evidence، لكنه يشترط `game-data/online-cards.json` عبر `readRequiredOnlineCatalog()`.
+- `game-data/online-cards.json` غير موجود في شجرة الفرع الحالية؛ `npm run coverage` لذلك سيقف عند مدخل إلزامي مفقود بدلاً من توليد تقرير فارغ/مصطنع.
+- CI #819 لم يشغل `npm run coverage`، وManifest/Matrix skipped.
+- الحكم: `BLOCKED / STALE ARTIFACT`; لا نعتمد أرقام coverage/effects.json القديمة، ولا نولد بديلاً فارغاً. يلزم استعادة المصدر المعتمد أو تحديث سياسة الأداة بدليل موثوق.
+
+## 926.10 — وجود المستخدم/الخصم في D1
+
+- `worker/schema.sql` لا يعرّف foreign keys من `starts`, `reports`, `matches` إلى `users`.
+- `start()` و`report()` يتحققان من صيغة IDs واتساق التقارير المتبادلة، لكنهما لا يستعلمان عن وجود `me` و`opponent` في `users` قبل إدخال السجلات.
+- `/api/me` يتحقق من وجود سجل المستخدم ويعيد 401 عند غيابه، لكن مساري `/api/start` و`/api/result` يمران إلى start/report بعد التحقق من session فقط.
+- لا توجد إعادة إنتاج عملية لعدّ مباراة مع خصم غير موجود في هذا التدقيق، ولا يثبت ذلك وحده استغلالاً أو تضخيماً فعلياً؛ لكن غياب FK وغياب existence check فجوة سلامة بيانات مشروطة بحالة session يتيم/سجل محذوف.
+- الحكم: `STATIC_ONLY / CONDITIONAL DATA-INTEGRITY GAP`; يلزم اختبار D1 حقيقي/محاكي مطابق لقيود D1 قبل تعديل الإنتاج أو وصفه كثغرة مؤكدة.
+
+## 926.11 — Clock وNostr Lobby
+
+- يظل `src/multiplayer/clock.ts` يحتفظ بـ` synced` Promise إذا وصل رد `/relay` دون Date صالح؛ مسار catch فقط يعيد `synced=undefined`. هذا يطابق Finding `CLOCK-SYNC-04` السابق ولم يظهر إصلاح له.
+- في `src/multiplayer/lobby.ts` لا يزال `receive()` يحدث `seen` قبل أن يثبت أن نوع الرسالة صالح/مقبول في كل المسارات، كما لا يوجد event-ID replay ledger للدعوات ولا sequence/tombstone لترتيب Presence/Leave.
+- `drop()` يحذف peer/rate keys، ما يترك تصميم dedupe bounded capacity بحاجة حذر كما وثقنا في J.2.
+- شاشة Lobby نفسها لا تملك visibility lifecycle handling كما في 926.6.
+- الحكم: `OPEN / STATIC_ONLY`; هذه البنود تبقى ضمن أولوية P1/P2، ولا تُعتبر قد حُلت بسبب نجاح Unit suite الحالي.
+
+## 926.12 — Offline وAndroid
+
+- لم يُستكمل Offline cold-start أو Android wrapper/APK، وفق قرار المستخدم بتأجيل هذه المحاور مع الواجهة.
+- الحكم: `DEFERRED BY USER / NOT_RUN`; لا تدخل في ادعاء إغلاق تدقيق المحرك الحالي.
+
+## 926.13 — خلاصة الجولة
+
+- إصلاحات Phase23 التي أمكن ربطها بمصدر واختبارات حديثة: fingerprint، ذاكرة الصور، timeout helper، touch scroll، YouTube API timeout/error، Vite update.
+- قيود قديمة بقيت مفتوحة أو مؤجلة: تدوير التخطيط أثناء المبارزة، Lobby visibility lifecycle، stale coverage report/missing catalog، والتحقق المشروط من وجود حسابات D1.
+- Clock/Nostr ordering/replay/seen issues لا تزال قائمة وفق المصدر الحالي.
+- لا source edits ولا test runs جديدة في هذه الجولة؛ أدلة التشغيل المشار إليها هي CI #819 وملفات المصدر والاختبارات على الفرع.
