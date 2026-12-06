@@ -116,7 +116,15 @@ test('lockstep validates OCGCore prompt and response contracts across all select
   assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3, count: 2 }, { type: R.ANNOUNCE_RACE, races: [1, 2] }), true);
   assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3, count: 1 }, { type: R.ANNOUNCE_RACE, races: [3] }), false);
   assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 1, count: 1 }, { type: R.ANNOUNCE_RACE, races: [2] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 1 }, { type: R.ANNOUNCE_RACE, races: [1n] }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 2 }, { type: R.ANNOUNCE_RACE, races: [1n, 2n] }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 2 }, { type: R.ANNOUNCE_RACE, races: [1n, 1n] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 1 }, { type: R.ANNOUNCE_RACE, races: [3n] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 1 }, { type: R.ANNOUNCE_RACE, races: [4n] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 5, count: 1 }, { type: R.ANNOUNCE_ATTRIB, attributes: [1n] }), false);
   const galaxyRace = 2 ** 31; // OcgRace.GALAXY in ocgcore-wasm 0.1.6
+  const galaxyRaceBig = 0x80000000n;
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRaceBig, count: 1 }, { type: R.ANNOUNCE_RACE, races: [galaxyRaceBig] }), true);
   assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRace, count: 1 }, { type: R.ANNOUNCE_RACE, races: [galaxyRace] }), true);
   assert.equal(valid({ type: M.ANNOUNCE_RACE, available: BigInt(galaxyRace), count: 1 }, { type: R.ANNOUNCE_RACE, races: [galaxyRace] }), true);
   assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRace + 8192, count: 2 }, { type: R.ANNOUNCE_RACE, races: [galaxyRace, 8192] }), true);
@@ -1504,4 +1512,28 @@ test('watch-host isolates simultaneous syncing viewers with independent catch-up
   assert.equal(host.spectators, 1, 'one viewer overflow does not remove the independently syncing viewer');
   host.close();
 
+});
+
+
+test('Lockstep sends and receives BigInt ANNOUNCE_RACE responses', async () => {
+  const racePrompt: Parameters<DuelNetwork['exchange']>[0] = {
+    type: M.ANNOUNCE_RACE,
+    player: 0,
+    available: 3n,
+    count: 1,
+  };
+  const raceResponse = { type: R.ANNOUNCE_RACE, races: [1n] } as const;
+  let packet: DecisionPacket | undefined;
+  const sender = new Lockstep(seed, async value => { packet = value; });
+  const receiver = new Lockstep(seed, async () => {});
+
+  await sender.exchange(racePrompt, true, async () => raceResponse);
+  assert.ok(packet, 'local Lockstep path must accept and send the BigInt race flag');
+
+  receiver.receive(decode(encode(packet)) as DecisionPacket);
+  assert.deepEqual(
+    await receiver.exchange(racePrompt, false, async () => undefined),
+    raceResponse,
+    'remote Lockstep path must accept the same BigInt race flag after wire serialization',
+  );
 });

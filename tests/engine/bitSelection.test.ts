@@ -18,6 +18,25 @@ test('bit selection handles BigInt masks without Number coercion', () => {
   assert.equal(validUniqueBitSelection([highFlag], 1, 1n << 40n, Number.MAX_SAFE_INTEGER), true);
 });
 
+test('bit selection accepts BigInt race flags only when explicitly enabled', () => {
+  assert.equal(validUniqueBitSelection([1n], 1, 3n, Number.MAX_SAFE_INTEGER, true), true);
+  assert.equal(validUniqueBitSelection([2n], 1, 3n, Number.MAX_SAFE_INTEGER, true), true);
+  assert.equal(validUniqueBitSelection([1n, 2n], 2, 3n, Number.MAX_SAFE_INTEGER, true), true);
+  assert.equal(validUniqueBitSelection([0x80000000n], 1, 0x80000000n, Number.MAX_SAFE_INTEGER, true), true);
+  assert.equal(validUniqueBitSelection([1n << 40n], 1, 1n << 40n, Number.MAX_SAFE_INTEGER, true), true);
+  assert.equal(validUniqueBitSelection([1n], 1, 3n, Number.MAX_SAFE_INTEGER), false);
+});
+
+test('BigInt flags share duplicate, compound, availability, and bound checks', () => {
+  assert.equal(validUniqueBitSelection([1n, 1n], 2, 1n, Number.MAX_SAFE_INTEGER, true), false);
+  assert.equal(validUniqueBitSelection([1, 1n], 2, 1n, Number.MAX_SAFE_INTEGER, true), false);
+  assert.equal(validUniqueBitSelection([3n], 1, 3n, Number.MAX_SAFE_INTEGER, true), false);
+  assert.equal(validUniqueBitSelection([4n], 1, 3n, Number.MAX_SAFE_INTEGER, true), false);
+  assert.equal(validUniqueBitSelection([0n], 1, 1n, Number.MAX_SAFE_INTEGER, true), false);
+  assert.equal(validUniqueBitSelection([-1n], 1, 1n, Number.MAX_SAFE_INTEGER, true), false);
+  assert.equal(validUniqueBitSelection([1n << 53n], 1, 1n << 53n, Number.MAX_SAFE_INTEGER, true), false);
+});
+
 test('bit selection rejects duplicates, compound flags, unavailable flags, and invalid masks', () => {
   assert.equal(validUniqueBitSelection([1, 1], 2, 1, 64), false);
   assert.equal(validUniqueBitSelection([3], 1, 3, 64), false);
