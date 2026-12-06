@@ -3,8 +3,8 @@
 Last verified: 2026-12-06
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Branch HEAD immediately before this handoff update: 197c781de2d272861840e7ffe9e89c23464240a6 (documentation-only #962)
-Latest source/test code state: c187d95f9bf4502068afa9c9eb8917849baa128b (latest source change; later branch commits are documentation-only)
+Branch HEAD at this verification: c82290508121f73dc32ad8e74db6e5de2bc1e440 (latest source/test commit for the #960/#961 ANNOUNCE_RACE repair)
+Latest source/test code state: c82290508121f73dc32ad8e74db6e5de2bc1e440 (strict BigInt-only Race response contract and regression coverage)
 Last full quality-gate source baseline: 47f55995790cafb8bff18c40c771a35180eca13b (CI #767; predates the December 3 CPU Retry fixes)
 Main HEAD at verification: dea523b07dc69c222358606f8c5887d98094d956
 PR: #2 — Draft / Open / Not merged
@@ -28,8 +28,8 @@ Main: unchanged; no merge or Production deployment
 
 Verified on 2026-12-06 from GitHub:
 - Repository branch: `audit/engine-quality-roadmap-20261123`.
-- Branch HEAD before this handoff-only update: `197c781de2d272861840e7ffe9e89c23464240a6`, a documentation-only commit for #962.
-- Latest source/test code commit: `c187d95f9bf4502068afa9c9eb8917849baa128b`. No later source or test edits were found in the branch history; later commits through #962 are audit-documentation changes.
+- Branch HEAD at this verification: `c82290508121f73dc32ad8e74db6e5de2bc1e440`, the latest source/test commit for the #960/#961 ANNOUNCE_RACE repair.
+- Latest source/test code commit: `c82290508121f73dc32ad8e74db6e5de2bc1e440`; it enforces the pinned wrapper's BigInt-only Race response contract and adds regression coverage. The earlier CPU Retry fixes remain present in the branch history.
 - `main` HEAD: `dea523b07dc69c222358606f8c5887d98094d956`. GitHub compare reports the audit branch as diverged, 952 commits ahead and 2 behind at this verification point. This count is ancestry metadata, not a count of completed audit findings.
 - PR #2 remains Draft / Open / Not merged. No commit from this review was merged into `main`; no Production deployment was performed.
 - Source fixes are committed on the audit branch, not waiting as standalone uncommitted diffs: attacker context `57a06250dd7a`, accepted Power Bond target `9514ae3fd8b0`, accepted CPU effect context `4599b595dbc3`, face-up target scoring `8793e4eae99e`, and accepted canceled-attack bookkeeping `c187d95f9bf4`.
@@ -40,6 +40,13 @@ Verified on 2026-12-06 from GitHub:
 - `AUDIT/MASTER_AUDIT.md` is the detailed finding ledger through #963. The older `CURRENT_STATE.md` and `NEXT_STEPS.md` snapshots still contain November 28 state; use this handoff plus the master audit for current navigation.
 
 ## 3. Latest CI Evidence
+
+Latest active full quality-gate run:
+- Run #835 / ID `47644237808`, source HEAD `c82290508121f73dc32ad8e74db6e5de2bc1e440`, currently **IN_PROGRESS** at this verification.
+- PASS: Node 24 setup, locked dependency installation, pinned Project Ignis OCGCore data preparation, Unit tests, project self-check, and OCGCore/Duel Integration.
+- The seeded OCGCore prompt/response Fuzz gate was **IN_PROGRESS**; CPU benchmark, Production build, browser E2E, Worker Relay, card manifest, OCGCore message matrix, and artifact upload had not started.
+- This is a partial run, not a completed quality-gate result. Recheck its final conclusion and all step outcomes before updating it to SUCCESS or FAIL.
+- Link: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/47644237808
 
 Latest source validation after the CPU Retry changes:
 - Run #819 / ID `47150811993`, source HEAD `c187d95f9bf4502068afa9c9eb8917849baa128b`, completed on 2026-12-03 with overall conclusion **CANCELLED**.
@@ -184,8 +191,8 @@ The inventory and phase ledger contain historical snapshots. This handoff is the
 
 ## 10. Outstanding Work — Ordered
 
-1. **CPU Retry validation:** preserve the targeted real-Core passes documented in Section 18; obtain a complete quality-gate run on source commit `c187d95` (especially Fuzz, CPU benchmark, build, browser, and Worker Relay) and extend retry coverage only where a prompt/context path remains unproven.
-2. **#960 / #961 — ANNOUNCE_RACE:** fix the BigInt selected-flag rejection in Lockstep. The exact pinned CardScripts revision uses this path in Tribe-Infecting Virus and The Regulation of Tribe; add BigInt unit and real-Core local/remote Lockstep tests.
+1. **CPU Retry validation:** preserve the targeted real-Core passes documented in Section 18; complete and review full quality-gate run #835 on source commit `c822905` (especially Fuzz, CPU benchmark, build, browser, Worker Relay, manifest and message matrix). Keep CPU correctness separate from strategic-strength benchmarking.
+2. **#960 / #961 — ANNOUNCE_RACE: PASS for the targeted contract.** Commit `c822905` enforces BigInt-only `OcgRace` response values; unit, Lockstep wire-path, and real pinned Tribe-Infecting Virus OCGCore integration tests are present and passed in the Unit/Integration steps of run #835. See Section 19. Do not leave this item marked open; the full CI workflow is still in progress.
 3. **#955 / #963 — SELECT_SUM:** resolve the zero-bound false rejection and avoid introducing order-dependent false acceptance in bounded exact-sum prompts. Do not patch only `.filter(Boolean)`; verify Core pointer ordering and delegate semantic validation where the wire prompt cannot reveal it.
 4. **#949 / #951–#954 / #962 — ANNOUNCE_CARD:** implement one exact-Core opcode candidate filter for human and CPU paths, using the canonical `cardData(row)` adapter. Four pinned scripts/cards establish relevance; do not rely on the pinned 0.1.6 helper's incorrect ISATTRIBUTE behavior.
 5. **#958 — Nostr/Trystero signaling:** prepare a bounded signature/id verification repair and negative regression tests for invalid signatures, mismatched IDs/pubkeys, and unauthenticated discovery. Do not claim a live exploit was run.
@@ -420,3 +427,41 @@ Related strategy regressions remain present for weaker legal defender selection,
 7. Preserve #959 as a documented mutual self-report trust limitation unless the product adopts a server-authoritative duel/result architecture.
 8. Revalidate Phase 100 and public external integrations with authorized test-only environments; Android, offline cold-start, performance and release gates remain separate.
 9. Continue the remaining OCGCore/card/data/replay/Arabic/image/licensing and release audits with test evidence attached.
+
+## 19. ANNOUNCE_RACE BigInt Contract Fixed and Verified — 2026-12-06
+
+### Committed repair
+
+- Commit: `c82290508121f73dc32ad8e74db6e5de2bc1e440` — `fix(multiplayer): require BigInt values for OCGCore race responses`.
+- `src/multiplayer/bitSelection.ts` now has an explicit `allowNumber` policy. `src/multiplayer/lockstep.ts` invokes the shared validator for `ANNOUNCE_RACE` with BigInt enabled and Number disabled. `ANNOUNCE_ATTRIB` retains its numeric contract.
+- The race mask and race flags remain BigInt throughout validation; the selected values must be distinct single-bit flags, available in the prompt mask, and no greater than the pinned wrapper's highest `OcgRace` value, `0x80000000n`.
+- This is a strict wrapper-contract correction, not a blanket conversion of all bit-selection responses to BigInt.
+
+### Regression evidence present in the branch
+
+- `tests/engine/bitSelection.test.ts`: accepts supported BigInt flags, rejects Number for the strict Race contract, and retains duplicate, compound-bit, unavailable-mask and enum-bound checks.
+- `tests/integration/multiplayer.test.ts`: validates BigInt Race values through the Lockstep sender and receiver after wire encode/decode; the remote receiver accepts the same BigInt response.
+- The real-Core regression runs the pinned `Tribe-Infecting Virus` script from the data prepared by `scripts/prepare-ocgcore.mjs`. It asserts that OCGCore emits an `ANNOUNCE_RACE` prompt with a BigInt availability mask, the CPU produces BigInt race flags, Lockstep sends the decision, Core advances beyond the prompt, and the Race prompt is not rejected.
+- Pinned CardScripts revision: `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`. The test obtains the card and script from the actual prepared OCGCore data bundle; it does not fake the prompt or Core response.
+
+### Execution status
+
+- Run #835 / ID `47644237808`, source HEAD `c82290508121f73dc32ad8e74db6e5de2bc1e440`.
+- **PASS:** Node 24 setup, locked dependency install, pinned OCGCore data preparation, unit tests, project self-check, and OCGCore/Duel Integration. The named Race tests are included in these suites.
+- **IN_PROGRESS at this verification:** seeded OCGCore prompt/response Fuzz.
+- **NOT_RUN at this verification:** CPU benchmark, Production build, browser E2E, Worker Relay, card/data coverage manifest, OCGCore message matrix, and artifact upload.
+- Therefore #960/#961 are **PASS for the targeted Race repair and tests**; the full quality-gate run on this source commit remains **IN_PROGRESS**, not PASS.
+- The generic Lockstep test proves local send and remote receive after serialization, while the real-Core regression exercises the actual prompt and CPU response through the local Lockstep send path. This does not establish public Internet NAT/TURN traversal or production signaling behavior.
+
+### Reconciled next queue
+
+1. Complete and inspect CI #835 on `c822905`; record each step separately and investigate any failed or timed-out gate.
+2. **#955 / #963 — SELECT_SUM:** continue Core-parity investigation for zero bounds, recursive max-positive validation and candidate ordering. Do not substitute a generic unordered sum validator.
+3. **#949 / #951–#954 / #962 — ANNOUNCE_CARD:** finish exact opcode candidate filtering for human and CPU paths using `cardData(row)` and pinned Core semantics.
+4. **#958 — Nostr/Trystero signaling:** repair signature/event-id verification and authenticated peer announcement gating with negative tests; do not claim a live exploit was run.
+5. **#957 — YDK/YDKE import:** enforce a consistent pre-read/pre-parse size limit and reject oversized input rather than truncating silently.
+6. **#959 — leaderboard trust boundary:** retain the mutual self-report limitation unless a server-authoritative result design is adopted.
+7. Revalidate Phase 100 and external integrations in authorized test environments; public NAT/TURN, Discord OAuth, remote Nostr relay and remote D1 remain separate gates.
+8. Continue OCGCore message handling, card/script/CDB, replay, Arabic, image lifecycle, licensing, offline, Android and release audits with explicit evidence.
+
+This section supersedes the #960/#961 and current queue entries in Sections 10 and 18. Those sections remain as historical context for the state at the time they were written; their old Race-open status is no longer current.
