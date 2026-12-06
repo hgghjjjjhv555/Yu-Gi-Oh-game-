@@ -4045,7 +4045,7 @@ Concrete contract vector:
 - First selected card `sum_param = 0x00010000` (low value 0, alternate/high value 1).
 - Second selected card `sum_param = 5`.
 - The Core recursive check accepts the first card's 0 contribution followed by the second card's 5 contribution.
-- The project's `amounts(0x00010000)` returns `[1]`, not `[0, 1]`; the exact-sum set becomes `{0, 1, 5, 6}` across the two cards and does not contain 5. Therefore the UI/CPU predicate rejects a response the pinned Core algorithm accepts.
+- The project's `amounts(0x00010000)` returns `[1]`, not `[0, 1]`; the exact-sum set becomes `{6}` across the two cards and does not contain 5. Therefore the UI/CPU predicate rejects a response the pinned Core algorithm accepts.
 - The Lockstep validator reproduces the same rejection, so a packet containing that Core-valid response would also be refused before reaching Core.
 
 This is a **CONFIRMED Core-vs-project validator mismatch for the stated valid message shape**. It is not evidence that Core accepts an arbitrary invalid selection: the reference algorithm itself is the acceptance oracle for this branch.
