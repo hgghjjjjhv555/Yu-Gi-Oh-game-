@@ -2334,3 +2334,94 @@ private rememberInviteEvent(id: string): boolean {
 - لا يوجد ما يبرر القول إن كل 156 CI failures التاريخية أو كل نقاط المحادثة #0–#904 أُعيدت مراجعتها بالكامل؛ تبقى نقاط بلا transcript أو root-cause log.
 - لا source edits ولا main merge. PR #2 ما زال فرع تدقيق منفصلاً.
 - CI #827 ما زال قيد التشغيل عند Fuzz؛ نتيجته النهائية غير معروفة في هذا الملحق.
+
+
+---
+
+# الجولة #930 — إعادة التحقق المباشر من Clock/Lobby/CPU وتشغيل CI #827
+
+**نطاق الفحص:** ملفات الفرع `audit/engine-quality-roadmap-20261123` عند HEAD التوثيقي `a2e992bc19bd3b339b7a72fa5602be704ccad07e`. ملفات المصدر المفحوصة: `src/multiplayer/clock.ts`, `src/multiplayer/lobby.ts`, `src/fetchWithTimeout.ts`, `src/ocgcore/cpuPolicy.ts`, `src/ocgcore/choices.ts`، والاختبارات المقابلة المتاحة. لا source edits في هذه الجولة.
+
+## 930.1 — Clock: خلل إعادة المحاولة مثبت
+
+الكود الحالي:
+- `syncClock()` يخزن Promise في `synced` ويشاركها بين المستدعين.
+- عند فشل fetch أو timeout، catch يعيد `synced = undefined`، فيسمح باستدعاء لاحق بمحاولة جديدة.
+- عند وصول Response لكن ترويسة `Date` مفقودة أو غير قابلة للتحليل، لا يتم تصفير `synced`. تعاد قيمة offset القديمة/الصفرية، وتبقى Promise المحلولة مخزنة إلى الأبد في عمر الوحدة.
+- لذلك أي Lobby بدأ بمزامنة غير صالحة لن يعيد المحاولة من خلال استدعاء `syncClock()` آخر في نفس runtime؛ وهذا يختلف عن فشل الشبكة الذي يفتح إعادة المحاولة.
+
+**الحكم:** `CONFIRMED SOURCE DEFECT`. ليس مجرد غياب اختبار.
+
+**تأثيره:** إذا كان توقيت الجهاز منحرفاً ولم تتوفر Date header صالحة في المحاولة الأولى، قد تستمر Lobby في استخدام ساعة الجهاز مع offset صفر، فتفشل مرشحات `since = now() - 30` أو تصنيف الأحداث القديمة/المستقبلية. لا يوجد دليل أن كل تشغيل يتأثر؛ التأثير مشروط بانحراف الساعة وبفشل/غياب الترويسة.
+
+**الإصلاح المقترح (لم يطبق):**
+- عند عدم صلاحية Date، أعد `synced` إلى `undefined` كما يحدث عند فشل fetch.
+- أضف اختبار Clock مع استبدال `globalThis.fetch`: استجابة أولى بلا Date أو Date غير صالحة، ثم استجابة ثانية Date صالحة؛ تحقق أن الاستدعاء الثاني ينفذ fetch مرة أخرى ويحدّث offset.
+- أضف اختباراً مقابلاً يثبت أن عدة مستدعين متزامنين يشتركون في طلب واحد، واختبار timeout/fetch reject لا يترك Promise عالقة.
+- اختبر الحد الفاصل بين header صالح/غير صالح، واحتفظ بحساب midpoint الموجود (sent + received)/2 وعدم تغيير معناه.
+
+**Diff مفاهيمي صغير، غير مطبق:**
+```diff
+ const date = Date.parse(response.headers.get('date') ?? '');
+ if (Number.isFinite(date)) offset = Math.round(date + 500 - (sent + Date.now()) / 2);
++else synced = undefined;
+```
+هذا التعديل وحده لا يكفي دون الاختبارات. لا نضيف refresh دوري للساعة الآن قبل تحديد عمر الجلسة ومتطلبات drift؛ المشكلة المثبتة هنا هي Promise المحلولة التي تمنع retry بعد Date غير صالحة.
+
+## 930.2 — fetchWithTimeout: نطاق الاختبارات الحالي
+
+- `fetchWithTimeout.ts` يزيل timeout/listener في finally، ويوجد اختبار لإلغاء الطلب وتنظيف المؤقت.
+- توجد اختبارات منفصلة لـ`fetchAndReadWithTimeout` تثبت استمرار المهلة أثناء قراءة الجسم.
+- هذه الاختبارات لا تختبر `syncClock()` أو تفسير Date header أو retry cache؛ لا يجوز استخدام نجاحها لإغلاق DEF الساعة.
+- المسار `tests/engine/clock.test.ts` غير موجود عند هذا الفرع (404 من GitHub contents API).
+
+**الحكم:** `FETCH_HELPER = SOURCE+UNIT COVERED`; `CLOCK_RETRY = OPEN`.
+
+## 930.3 — Lobby: تأكيد العيوب السابقة
+
+إعادة قراءة `receive()` تثبت أن:
+- Presence وحده يمر عبر `allowPresence` قبل تحديث `seen`.
+- بعد قبول peer معروف، يتم تحديث `seen` قبل التحقق من نوع الرسالة أو كون الرسالة موجهة إلى هذا العميل.
+- لذلك chat محظور بمحدد المعدل، أو invite غير موجه لنا، أو decline غير صالح، أو نوع رسالة غير معروف، يمكن أن يمدد liveness إذا وصل من peer معروف. هذا لا يثبت اختراقاً للحساب، لكنه يجعل heartbeat/expiry قابلاً للتجديد بأحداث لا تمثل نشاطاً مقبولاً.
+- لا يوجد event-id replay cache للدعوات؛ محدد المعدل 10 ثوانٍ يحد التكرار فقط، ولا يمنع إعادة الحدث نفسه بعد انقضاء النافذة.
+- `drop()` يحذف peer وseen ومفاتيح rate الخاصة به؛ لذلك أي replay ledger مستقبلية يجب ألا تعتمد على الاحتفاظ بمفاتيح per-peer داخل rate.
+- قبول `created_at` ضمن ±120 ثانية يعني أن الحدث الذي يصل مبكراً بتوقيت مستقبلي قد يظل صالحاً حتى قرابة 240 ثانية من لحظة استلامه الأولى؛ مدة منع replay يجب أن تغطي نافذة الصلاحية المتبقية، لا 120 ثانية فقط.
+
+**الحكم:** `CONFIRMED SOURCE DESIGN GAPS`; لا يوجد اختبار جديد شُغّل هنا. الإصلاحات المقترحة السابقة ما زالت مفتوحة ولم تُطبق.
+
+## 930.4 — CPU: tie bias وقيود التقييم
+
+- `cpuScore()` يعيد الدرجة كما هي لـHard، فلا يستهلك random.
+- `chooseScoredCpuChoice()` يستبدل best فقط عندما `score > bestScore`؛ التعادل يبقي أول عنصر.
+- RPS في `decision()` يُنشئ Rock ثم Paper ثم Scissors وكلها score=0؛ لذلك Hard يختار Rock دائماً من هذا المسار.
+- نفس قاعدة first-wins تنطبق على كل scored choices ذات الدرجات المتساوية، ومنها SELECT_OPTION والاختيارات التي تعطيها heuristics درجات متساوية.
+- لا يثبت ذلك أن كل خيارات ANNOUNCE_ATTRIB/RACE متعادلة دائماً؛ تلك prompts تمر عبر selection path، ويجب اختبارها بحسب validators والسياق.
+
+**الحكم:** `CONFIRMED DETERMINISTIC TIE BIAS`. مقترح الإصلاح: كسر التعادل فقط بين أعلى الدرجات المتساوية باستخدام seeded `cpuRandom`، مع معالجة RPS كقرار عادل لا كقرار تقييم. يجب عدم إدخال noise إلى Hard بين درجات مختلفة، وعدم تغيير قانونية response.
+
+**نقطة إضافية للاختبار:** `chooseScoredCpuChoice()` لا يرفض درجات غير finite صراحةً. إذا كانت كل الدرجات NaN أو -Infinity فلن يختار أي عنصر، ثم قد ينتهي `cpuChoice()` برسالة "could not answer". لم أثبت أن مصدر الدرجات الحالي ينتج NaN في مبارزة حقيقية؛ تصنف `ROBUSTNESS GAP / NOT CONFIRMED INPUT`. أضف اختبارات NaN و±Infinity وempty choices، وحدد سياسة fail-safe لا تخفي أخطاء التقييم.
+
+## 930.5 — CI #827: النتيجة النهائية بعد التحقق
+
+راجعت jobs API للتشغيل #827 (run ID `47585417745`) بدلاً من الحالة السابقة غير النهائية:
+- نجح: checkout، Node 24، تثبيت الاعتماديات المقفلة، تجهيز بيانات Project Ignis OCGCore، Unit tests، project self-check، OCGCore/duel Integration.
+- أُلغي: seeded OCGCore prompt/response fuzz gate.
+- تخطى بسبب الإلغاء: CPU benchmark، production build، Playwright/Chromium، Phaser Deck-top browser regression، real card-image loader browser regression، Worker Relay/WebRTC/PrivateRoom/Lockstep، card coverage manifest، OCGCore message matrix.
+- رفع artifact الخاص بتغطية البطاقات نجح.
+- النتيجة الكلية: `CANCELLED / PARTIAL PASS`, وليست Full PASS. لا يوجد دليل أن الإلغاء سببه فشل اختبار؛ لكنه يعني أن fuzz وما بعده لم يكتمل.
+
+## 930.6 — HEAD والتغييرات
+
+- Branch HEAD عند الفحص: `a2e992bc19bd3b339b7a72fa5602be704ccad07e`.
+- مصدر التطبيق في هذه الجولة فُحص كما هو على هذا الفرع؛ لم تُجرَ أي كتابة لملفات المصدر أو تعديل main أو merge.
+- CI #827 كان على source commit `643972f47639c62566becbf826a5a99b0a0c99d6`، والـdocs HEAD أحدث منه؛ لذا لا ننسب نجاح CI إلى تغييرات توثيقية لاحقة أو إلى كود لم يتغير ضمن التشغيل.
+
+## 930.7 — قائمة الإغلاق التالية
+
+1. إعداد واختبار Clock retry على Date header غير صالحة، ثم تشغيل وحدة Clock.
+2. اختبار Lobby لعدم تجديد seen إلا بعد رسالة مقبولة، ثم Replay ledger بمدة صلاحية صحيحة وسعة لا تفرّغ IDs صالحة.
+3. اختبار Hard tie-break عبر RPS وSELECT_OPTION، ثم قرار آمن للقيم غير finite.
+4. تشغيل Fuzz ثم CPU benchmark وBuild وBrowser وWorker Relay وCoverage/Message Matrix على commit واحد، وتسجيل كل بوابة بحالتها الحقيقية.
+5. إبقاء APK/Offline/UI مؤجلة كما طلب المستخدم.
+
+**حالة الجولة:** `STATIC_ONLY` للمصدر؛ `CI PARTIAL PASS` للبوابات المذكورة أعلاه؛ لا تغييرات مصدر مطبقة.
