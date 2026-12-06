@@ -2861,3 +2861,70 @@ if (message.select_max) {
 **المصادر:** [Fluorohydride/ygopro-core playerop.cpp](https://github.com/Fluorohydride/ygopro-core/blob/master/playerop.cpp)؛ [OcgMessageSelectSum في ocgcore-wasm@0.1.6](https://jsr.io/@n1xx1/ocgcore-wasm/doc/all_symbols)؛ [EDOPro Core package overview](https://jsr.io/@n1xx1/ocgcore-wasm).
 
 **الخطوة التالية:** حسم هذا الاختبار أولاً؛ بالتوازي إغلاق مراجعة bit-mask لـANNOUNCE_ATTRIB/RACE وSELECT_COUNTER، ثم توثيق ما لا يوجد فيه اختلاف قبل أي تعديل مصدر.
+
+
+---
+
+# الجولة #937 — مطابقة ANNOUNCE_ATTRIB/RACE وSELECT_COUNTER مع Core
+
+**المراجع المحلية:** `src/ocgcore/choices.ts` SHA `a2186ca7bdfbf97e79aab50873caad7e9a5578f0`; `tests/engine/choices.test.ts` SHA `dd6cb6f946084cb5279c99ecc7e64540fa812e97`; `tests/integration/ocgcore-runtime-gaps.test.ts` SHA `33a10e231187aa3ae917e4c45bc2912cdb328b5c`.
+**مرجع Core:** `Fluorohydride/ygopro-core/playerop.cpp`، دوال `announce_race`, `announce_attribute`, `select_counter`.
+
+## 937.1 — ANNOUNCE_RACE / ANNOUNCE_ATTRIB
+
+في upstream:
+- يستعرض Core كل bit متاح في mask.
+- يرفض أي bit مرسل غير موجود في `available`.
+- يعد عدد البتات المختارة ويرفض إذا لم يساوِ العدد المطلوب `count`.
+- بعد القبول يرسل HINT_RACE أو HINT_ATTRIB بقيمة الـbitmask نفسه.
+
+في المشروع:
+- `ocgRaceParse` و`ocgAttributeParse` يحولان mask إلى قائمة القيم المسموحة.
+- `validUniqueIndices` يفرض index صحيحاً وفريداً وضمن القائمة.
+- validator يفرض `indices.length === message.count`.
+- response يعيد القيم الفعلية (race/attribute bits) وليس فهارس الواجهة.
+
+الاختبارات:
+- Unit لـANNOUNCE_ATTRIB يستخدم mask=33 ويتأكد أن قيمتي 1 و32 قانونيتان وأن القيم غير المتاحة/المكررة/العدد غير الصحيح مرفوضة.
+- Unit لـANNOUNCE_RACE يستخدم mask=3n ويتحقق من الحدود والتكرار.
+- OCGCore live integration لـEarthshaker يثبت رسالة ANNOUNCE_ATTRIB من Lua الأصلية واستهلاك Core للردين.
+- OCGCore live integration لـThe Regulation of Tribe يثبت ANNOUNCE_RACE ويعيد HINT_RACE بالقيمة المعلنة.
+
+**الحكم:** `PROTOCOL/VALIDATOR PARITY = SOURCE + UNIT + LIVE CORE EVIDENCE` للحالات المختبرة. لا عيب serialization أو mask مثبت.
+**المتبقي:** استكمال boundary bits الأعلى في race mask وmulti-bit count>1، ثم اختبار CPU strategy (القرار الاستراتيجي ليس مغطى بمجرد صحة mask).
+
+## 937.2 — SELECT_COUNTER
+
+في upstream:
+- يجمع Core بطاقات MZONE/SZONE التي لديها counter من النوع المطلوب، حسب flags الخاصة باللاعبين.
+- يرسل عدد العدادات المتاحة لكل بطاقة.
+- عند الرد يتحقق لكل بطاقة أن العدد المطلوب لا يتجاوز العدد الموجود، ثم يتحقق أن مجموع الأعداد يساوي `count` بالضبط.
+
+في المشروع:
+- يحول كل counter متاح إلى slot فريد في `counters`.
+- يتحقق أن عدد slots المحددة يساوي `message.count`، وكل index فريد وضمن النطاق.
+- يجمع slots المختارة في `number[]` بعدد العدادات لكل بطاقة.
+
+Unit test يثبت رفض index خارج النطاق والتكرار؛ OCGCore integration لArmor Exe يثبت اختيار مصدرين فعليين والـcounts المرسلة وعدم حدوث RETRY في الحالة المقصودة.
+
+**الحكم:** `COUNTER RESPONSE MAPPING = MATCHES CORE MODEL FOR REVIEWED CASES`. لم أجد اختلافاً في توزيع العدادات أو التحقق من العدد الكلي.
+**حدود التغطية:** يلزم إضافة Unit حالات بطاقة واحدة متعددة العدادات، عدة بطاقات مع توزيع متوازن، أخذ جميع العدادات من مصدر واحد، وحالات مجموع أقل/أكثر من المطلوب. لا نغير serializer بناءً على هذه الفجوات وحدها.
+
+## 937.3 — تمييز الدليل عن جودة CPU
+
+- Unit + Live Core يثبتان أن الرد القانوني يطابق البروتوكول وأن البطاقة تتأثر كما يتوقع السيناريو.
+- لا يثبتان أن CPU اختار attribute/race/counter source الأفضل؛ الاختبارات الحية الحالية تختار قيمها يدوياً أو تتحكم بالجهة البشرية.
+- تبقى انحيازات Hard first-prefix وfirst-score موثقة في #931، ويجب أن يكون evaluator منفصلاً عن validator.
+
+## 937.4 — الحالة
+
+- ANNOUNCE_ATTRIB/RACE: `NO PROTOCOL BUG FOUND IN REVIEWED PATHS`.
+- SELECT_COUNTER: `NO SERIALIZATION BUG FOUND IN REVIEWED PATHS`.
+- CPU strategy for these prompts: `OPEN`.
+- Higher-bit/multi-count edge tests: `PARTIAL / NOT RUN`.
+- لم أشغل Unit/Integration؛ هذه مراجعة مصدر واختبارات موجودة ومقارنة مع Core upstream.
+- لا source changes، لا تعديل main، لا merge.
+
+**المصادر:** [announce_race / announce_attribute في playerop.cpp](https://github.com/Fluorohydride/ygopro-core/blob/master/playerop.cpp)؛ [select_counter في playerop.cpp](https://github.com/Fluorohydride/ygopro-core/blob/master/playerop.cpp).
+
+**الخطوة التالية:** العودة إلى الخلل المرجح في #936 وإعداد اختبار WASM max=0 حقيقي. بعد حسمه ننتقل إلى SELECT_OPTION/ANNOUNCE_NUMBER وYes/No strategy على مستوى OCGCore، ونحافظ على مصفوفة واضحة تفصل Core protocol وAdapter validator وCPU evaluator.
