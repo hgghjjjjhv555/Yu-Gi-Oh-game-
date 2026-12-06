@@ -3687,3 +3687,87 @@ randomHuman() عند prompt.t === 'announce' يختار عشوائياً من p.
 - CI #827 لا يزال `CANCELLED/PARTIAL PASS`; لا تقرير fuzz نهائي لهذا التشغيل.
 
 **الخطوة التالية:** تجميع تغييرات ANNOUNCE_CARD opcode filter وFuzz generator/guard في Diff مترابط لأن مسار الرد واحد ومصدر الفشل مشترك، مع tests حية باستخدام OCGCore، ثم فصل CI jobs كتغيير مستقل. لا نغير السلوك قبل إثبات opcode helper v0.1.6 parity.
+
+
+---
+
+# الجولة #948 — تدقيق حساب SELECT_SUM مقابل خوارزمية Core: احتمال رفض مجموعة قانونية عند وجود قيمة صفر
+
+**المراجع المثبتة في الفرع:**
+- `src/ocgcore/choices.ts` SHA `a2186ca7bdfbf97e79aab50873caad7e9a5578f0`.
+- `src/ocgcore/duel.ts` SHA `c3b201bb3a7ac3aa63538b1ab7c489b5837654d3`.
+- `tests/engine/choices.test.ts` SHA `dd6cb6f946084cb5279c99ecc7e64540fa812e97`.
+- Core `playerop.cpp` من commit `e7f3e9b461c09c1aca63a291883bb33ac21d6f58`, الدالة `select_sum_check1()` والأسطر 771–780، و`field::process(SelectSum)` الأسطر 781–865.
+
+## 948.1 — ما يفعله التطبيق
+
+في `choices.ts`:
+```ts
+const amounts = (value: number) => [value & 65535, value >>> 16].filter(Boolean);
+```
+ثم في حالة `select_max=false` ينشئ Set بمجاميع كل القيم الناتجة من `amounts()` ويشترط وجود `message.amount`.
+
+هذا يعني أن القيمة صفر تُحذف من خيارات كل بطاقة.
+
+في حالة `select_max=true` يستعمل أصغر قيمة من `amounts()` لكل بطاقة، ويحسب:
+`maxTotal >= amount && sum(minimums) - min(minimums) < amount`.
+
+## 948.2 — مقارنة مباشرة مع Core
+
+Core يقرأ الجزأين packed هكذا:
+- `o1 = sum_param & 0xffff`
+- `o2 = sum_param >> 16`
+
+وفي `select_sum_check1()` لا يحذف `o1=0`؛ إذا بقيت البطاقة ضمن البطاقات المختارة وكان `acc > 0`، يمكنه اختيار مساهمة صفرية ثم إكمال البحث في البطاقات التالية. كما أن فرع `select_max` يحسب الحد الأدنى من `o1/o2` مع الاحتفاظ بالصفر.
+
+مثال حسابي يوضح الفرق إذا وصلت هذه القيم من Core:
+- البطاقة A: packed amount يمثل الخيارين 0 و2.
+- البطاقة B: amount يساوي 3.
+- المجموع المطلوب 3، والبطاقتان مختارتان.
+- Core يستطيع اختيار 0 من A ثم 3 من B؛ المجموع 3 صالح.
+- التطبيق يحول خيارات A إلى `[2]` بسبب `filter(Boolean)`، فيرى مجموعاً وحيداً 5، ويرفض المجموعة القانونية.
+
+**التصنيف:** `CONDITIONAL PARITY RISK / STATIC-ONLY`. الاختلاف الحسابي في حال وجود خيار صفر مثبت من المصدر، لكن لم أثبت بعد أن OCGCore bundle وقاعدة البطاقات المستخدمة في المشروع تصدر فعلاً SELECT_SUM بpacked option يحتوي صفراً في سياق يسمح باختيار البطاقة. لذلك لا نسميه عيباً واقعياً مؤكداً قبل trace أو fixture من Lua/CDB.
+
+## 948.3 — تغطية الاختبار الحالية غير كافية
+
+اختبار `SELECT_SUM rejects repeated and out-of-range material indexes` يغطي:
+- index قانوني واحد.
+- index خارج المجال.
+- index مكرر.
+
+ولا يغطي:
+- packed value مع low half = 0 وhigh half > 0.
+- packed value مع high half = 0.
+- صفر في `selects_must`.
+- اختلاف `select_max=false/true`.
+- مطابقة truth table مع Core.
+- حدود `message.max=0` و`min=0` ووجود must-select cards.
+
+## 948.4 — الاختبار اللازم قبل تعديل الكود
+
+أضف Unit cases لاختبار parity الحسابي، ثم Integration حقيقي يولّد SELECT_SUM عبر Lua/Core:
+1. `selects=[A(0|2), B(3)]`, `amount=3`, response يختار A وB؛ قارن validator مع قبول Core.
+2. الحالة المعاكسة: المجموع لا يساوي المطلوب حتى لو استعمل الصفر.
+3. صفر في mandatory card وواحد أو أكثر من optional cards.
+4. `select_max=true` مع minimum zero، وتأكد أن حد `sum(min)-min(min)` يطابق Core.
+5. القيم 0/0 و0/N وN/0 وN/N، مع منع القيم غير الصالحة إن كان protocol يمنعها.
+6. لا تفترض أن `selects_must` ضمن حد `message.max`؛ طابق قواعد Core كما هي.
+
+لا نغير `filter(Boolean)` إلى بديل سريع قبل فهم تمثيل packed values لكل card script؛ الحل المرجح هو الاحتفاظ بالصفر في الحساب مع التمييز بين "لا توجد قيمة ثانية" و"قيمة ثانية تساوي صفر"، ثم اختبارات Core parity.
+
+## 948.5 — ملاحظة مستقلة عن max=0
+
+`duel.ts` يحول `message.max===0` إلى `cards.length` عند بناء UI prompt، بينما validator يتعامل مع max=0 كحد غير محدود. هذا متسق مع intent الظاهر، لكن يجب اختبار `select_max` و`min` معاً قبل تعديل أي شرط؛ لا يوجد دليل حالي على bug منفصل في هذا التحويل.
+
+## 948.6 — الحالة
+
+- `ZERO OPTION IS DROPPED BY APP VALIDATOR = SOURCE CONFIRMED`.
+- `CORE CAN CONSIDER ZERO AS A CONTRIBUTION = SOURCE CONFIRMED`.
+- `REAL CARD SCRIPT / RUNTIME EXPOSURE = NOT_VERIFIED`.
+- `SELECT_SUM PARITY TEST = NOT_RUN / NOT_ADDED`.
+- `SOURCE FIX = NOT_APPLIED`.
+- لا تعديل للمصدر أو الاختبارات، ولا main/merge.
+- لا تشغيلات جديدة في هذه الجولة.
+
+**الخطوة التالية:** البحث في قاعدة Lua/CDB المرفقة عن effects التي تمرر packed sum_param بقيمة صفر، أو توليد Integration fixture موثوق. إذا أثبتنا تعرضاً فعلياً، نصلح validator ونضيف اختبار Core parity. بالتوازي يستمر عمل #944 على ANNOUNCE_CARD opcode parity؛ لا ندمج فرضيات غير مثبتة في diff واحد.
