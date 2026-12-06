@@ -3771,3 +3771,79 @@ Core يقرأ الجزأين packed هكذا:
 - لا تشغيلات جديدة في هذه الجولة.
 
 **الخطوة التالية:** البحث في قاعدة Lua/CDB المرفقة عن effects التي تمرر packed sum_param بقيمة صفر، أو توليد Integration fixture موثوق. إذا أثبتنا تعرضاً فعلياً، نصلح validator ونضيف اختبار Core parity. بالتوازي يستمر عمل #944 على ANNOUNCE_CARD opcode parity؛ لا ندمج فرضيات غير مثبتة في diff واحد.
+
+
+---
+
+# الجولة #949 — تتبع ANNOUNCE_CARD من رسالة Core إلى اختيارات الإنسان وCPU
+
+**المراجع المثبتة:**
+- src/ocgcore/duel.ts على فرع التدقيق؛ المقتطفات محل المراجعة: cpuAnnounceOptions()، fallback()، answer() عند prompt.announce، ومسار run() الذي يستدعي network.exchange() ثم session.respond().
+- src/ocgcore/choices.ts SHA a2186ca7bdfbf97e79aab50873caad7e9a5578f0: Decision.announce وannounceOptions وcpuChoice().
+- package-lock.json SHA 1a7f663bfda2ea79d177125dd0525424b6de9db0: dependency مثبتة ocgcore-wasm@0.1.6، integrity sha512-fU1LAv3Y48ak1ppkPShN7Qq60rmRN1ZaLOpN1KJiDnPIjl+xgKOUnRbTaEPCHY6ws3fQmtsIm2B1SQjKmUe55Q==.
+- توثيق النسخة المثبتة على JSR: OcgMessageAnnounceCard يحمل opcodes: OcgOpCode[] وplayer، كما يوثق وجود cardMatchesOpcode(card, opcodes) في إصدار 0.1.6.
+- مرجع ProjectIgnis لدالة Duel.AnnounceCard: يمكن تمرير type filter أو opcode expressions لتحديد البطاقات المسموح إعلانها.
+- مرجع Core خارجي playerop.cpp يوضح مبدأ is_declarable: تقييم opcode stack ثم رفض البطاقة إذا كانت النتيجة false، مع استثناءات بطاقات محددة. هذا المرجع المقارن ليس بديلاً عن تثبيت تطابق source مع wasm المثبت في المشروع.
+
+## 949.1 — رسالة Core تحمل الفلتر بالفعل
+
+توثيق ocgcore-wasm@0.1.6 يعرّف OcgMessageAnnounceCard مع حقل opcodes. لذلك لا يصح التعامل مع ANNOUNCE_CARD كأنه مجرد طلب اسم/رقم بلا قيود؛ الـprompt يحتوي التعبير الذي يجب أن يحدد المرشحين.
+
+## 949.2 — مسار الإنسان لا يستهلك opcodes
+
+في duel.ts:
+- فرع if (prompt.announce) يبني قائمة العرض من [...this.session!.rows.values()] كاملة.
+- يرسل الرقم المختار إلى prompt.announce(code).
+- لا يستدعي cardMatchesOpcode ولا يمرر message.opcodes إلى مرشح محلي قبل عرض القائمة.
+
+**الحكم:** CONFIRMED UI FILTER OMISSION. الواجهة تعرض مرشحين أوسع من مجموعة الإعلان القانونية التي يحددها prompt. لا يثبت هذا أن Core يقبل اختياراً غير قانوني؛ Core يظل صاحب التحقق النهائي وقد يعيد RETRY. لكنه يثبت أن واجهة الإنسان لا تساعده على الاقتصار على الخيارات الصحيحة، وقد تسبب رفضات وإعادة اختيار غير لازمة.
+
+## 949.3 — مسار CPU فيه فجوتان منفصلتان
+
+cpuAnnounceOptions(side):
+1. يحاول بناء المرشحين من main/extra deck للخصم المعروف، ويستعمل CDB row لتقييم البطاقة.
+2. لا يطبق message.opcodes على هذه المرشحات.
+3. إذا لم يجد أي مرشح صالحاً من ناحية وجود الصف/الرمز، يرجع إلى كل صفوف قاعدة البطاقات دون opcode filter.
+
+ثم cpuChoice() يختار من announceOptions وفق score. لا يوجد قبل prompt.announce(selected) تحقق محلي من cardMatchesOpcode.
+
+**الحكم:** CONFIRMED CPU CANDIDATE FILTER OMISSION. والـfallback الشامل يزيد مساحة الاختيارات غير المطابقة المحتملة بدلاً من أن يتوقف بحالة واضحة. لا نثبت بعد أن CPU نجح في إعلان بطاقة غير قانونية؛ Core قد يرفضها، ولا يوجد trace/اختبار تشغيل يثبت مساراً بعينه.
+
+## 949.4 — فرصة الإصلاح موجودة، لكن parity غير محسوم
+
+توثيق الحزمة المثبتة 0.1.6 يعلن helper باسم cardMatchesOpcode، وهذا يجعل مسار الإصلاح المحتمل واضحاً: بناء OcgCardData من صفوف CDB الفعلية، ثم اختبار كل بطاقة باستخدام opcodes القادمة من نفس prompt، وتغذية نفس قائمة المرشحين القانونية للإنسان وCPU.
+
+لكن لا نستخدم helper إنتاجياً قبل:
+- فحص تنفيذ helper من tarball المطابق تماماً لـ0.1.6 أو مصدر commit المثبت، لا استنتاجه من إصدار أحدث.
+- مقارنة helper مع تنفيذ Core في الحزمة نفسها، خصوصاً ISATTRIBUTE وISRACE وISTYPE وISCODE وISSETCARD، aliases/tokens والاستثناءات.
+- التأكد من تحويل CDB row إلى OcgCardData دون إسقاط أو تغيير حقول أو setcodes.
+- اختبار opcode expressions المركبة (RPN)، والـAND/OR، bitwise ops، aliases/tokens، empty opcode list، card alias، token، والبطاقتين الاستثنائيتين.
+- اختبار عدم وجود أي مرشح قانوني: يجب ألا يعود إلى كامل CDB؛ يجب أن يسجل حالة لا يوجد جواب قانوني أو يطلب من Core التعامل مع ذلك، دون اختراع بطاقة.
+- إبقاء Core RETRY/rejection telemetry كطبقة تحقق أخيرة، لا استبدالها بمرشح التطبيق.
+
+**تنبيه إصدار:** الملاحظة السابقة #944 عن احتمال خطأ ISATTRIBUTE في مصدر upstream 0.1.7 لا تثبت أن نسخة 0.1.6 المثبتة بها الخطأ نفسه. parity الخاص بـ0.1.6 لا يزال NOT_VERIFIED.
+
+## 949.5 — اختبارات مطلوبة قبل أي تعديل
+
+1. Unit parity لكل opcode منفرد ومركب باستخدام بيانات بطاقات حقيقية من CDB.
+2. اختبار integration حقيقي يستخرج ANNOUNCE_CARD من Lua/Core مع opcode filter معروف، ويتأكد أن كل مرشح في القائمة مقبول من Core وأن بطاقة خارج الفلتر ترفض.
+3. تغطية filters: type، attribute، race، code، setcode، aliases، tokens، والعمليات المركبة.
+4. Human prompt يعرض فقط المرشحين القانونيين، ويمنع إرسال رمز غير موجود في القائمة.
+5. CPU يختار فقط من القائمة القانونية، ولا يستخدم fallback شامل عند خلو القائمة.
+6. network.exchange: التحقق من أن الرد النهائي الذي يصل Core هو الرد المفلتر، لا رد محلي سابق استبدله الطرف الشبكي.
+7. retry: بعد رفض Core، لا تتكرر بطاقة غير قانونية ثابتة حتى حد الرفضات؛ يجب أن يبقى سبب الرفض مرئياً في trace.
+
+## 949.6 — الحالة
+
+- ANNOUNCE_CARD prompt includes opcodes = CONFIRMED BY PINNED 0.1.6 DOCS.
+- Human UI applies opcode filter = FAIL / SOURCE CONFIRMED.
+- CPU candidates apply opcode filter = FAIL / SOURCE CONFIRMED.
+- CPU empty-candidate fallback scans all CDB rows = CONFIRMED.
+- Core accepts an illegal declaration = NOT_PROVEN.
+- cardMatchesOpcode helper documented in pinned 0.1.6 = CONFIRMED.
+- helper implementation parity against exact 0.1.6 Core = NOT_VERIFIED.
+- real Lua/CDB ANNOUNCE_CARD integration reproduction = NOT_RUN.
+- source fix / tests = NOT_APPLIED.
+- لا اختبارات جديدة شُغّلت في هذه الجولة، ولا تغييرات على المصدر أو workflows، ولا merge/main.
+
+**الخطوة التالية:** الحصول على مصدر/حزمة ocgcore-wasm@0.1.6 المطابقة للـintegrity المسجل، وفحص cardMatchesOpcode حرفياً مقابل Core؛ ثم إعداد Diff محدود يشمل helper parity tests ومساري الإنسان والـCPU، مع اختبار Core حقيقي. لا نعد #949 مغلقاً حتى تنجح اختبارات التكافؤ والتكامل.
