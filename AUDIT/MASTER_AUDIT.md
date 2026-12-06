@@ -2663,3 +2663,63 @@ private rememberInviteEvent(id: string): boolean {
 - لا تعديل `main` ولا دمج ولا commit للمصدر؛ هذا commit توثيق فقط.
 
 **الخطوة التالية:** مراجعة helper `selectionOptions` ليس كمنفذ قرار، بل واجهة ترتيب؛ ثم عمل CPU-path tests لخيارات SELECT_OPTION وANNOUNCE_NUMBER وYes/No مع بطاقات حقيقية (Enemy Controller وWall of Revealing Light وoptional triggers). بعد ذلك نراجع دلالة `select_max` في OCGCore upstream/wasm قبل تغيير validator.
+
+
+---
+
+# الجولة #934 — مطابقة SELECT_SUM مع تنفيذ OCGCore upstream وتصحيح حالة select_max
+
+**المصدر المرجعي الخارجي:** `Fluorohydride/ygopro-core`، ملف `playerop.cpp`، الدالة `field::select_with_sum_limit`، ومصدر تعريف واجهة `select_with_sum_limit` في `field.h`. تمت مراجعة منطق إرسال العلم `MSG_SELECT_SUM` والتحقق من الرد في المصدر upstream. الاستشهادات وروابط المصدر مثبتة في سجل هذه المحادثة.
+
+## 934.1 — دلالة select_max
+
+في OCGCore upstream:
+- إذا كانت قيمة `max` (حد عدد البطاقات) غير صفرية، يكتب Core علم `0` في بداية رسالة SELECT_SUM؛ هذا هو مسار العدد المحدد ويستخدم البحث عن مجموع دقيق عبر قيم sum_param الممكنة.
+- إذا كانت `max` تساوي صفرًا، يكتب Core علم `1`؛ هذا هو مسار الحد العددي غير المحدد، ويستخدم شرط حدود قابلية الوصول للمجموع.
+- عند فحص رد bounded، يتحقق Core من العدد مع البطاقات الإلزامية، indexes صحيحة وفريدة، ثم يطبق `select_sum_check1`.
+- في مسار max=0 يحسب Core الحد الأعلى `mx` والحد الأدنى `sum - mn`، ويرفض فقط عندما `mx < acc` أو `sum - mn >= acc`.
+
+منطق TypeScript في `choices.ts`:
+- `message.select_max` يختار الفرع المقابل لعلم الرسالة.
+- عندما يكون true يحسب `maxTotal` و`minimums` ويقبل وفق `maxTotal >= amount && sum(minimums) - min(minimums) < amount`.
+- هذا يطابق حدود Core upstream في مسار max count غير المحدد؛ لا يظهر خطأ في المعادلة المعنية.
+- عندما يكون false، TypeScript يبني مجموعة totals الممكنة من اختيارات كل بطاقة ويتحقق من `totals.has(message.amount)`. هذا يقصد به تمثيل المجموع الدقيق، مع الحاجة لاختبارات parity edge للحالات ذات قيم sum_param البديلة وmust-select.
+
+**تصحيح تصنيف #933:** لا نُبقي `SELECT_SUM select_max=true` كعيب أو كفرع مفقود يحتاج إصلاحاً. التصنيف الجديد:
+- `SOURCE SEMANTICS = MATCHES UPSTREAM FOR UNBOUNDED-COUNT RANGE CHECK`.
+- `NO CONFIRMED SELECT_SUM BUG`.
+- `EDGE-CASE TEST COVERAGE = PARTIAL / NOT RUN`.
+
+## 934.2 — اختبارات الحدّ المطلوبة قبل إغلاق parity نهائياً
+
+نضيف/نراجع Unit cases تحقق:
+- مجموع ممكن يساوي الحد الأعلى تماماً.
+- مجموع يقل بواحد عن الحد الأعلى (رفض).
+- مجموع يساوي `sum(minimums)-min(minimums)` تماماً (رفض حسب Core strict inequality).
+- مجموع أكبر بواحد من هذا الحد (قبول إذا لم يتجاوز maxTotal).
+- وجود `selects_must` مع بطاقة اختيار واحدة أو عدة بطاقات.
+- `sum_param` مزدوج القيم (low/high 16-bit) عندما تكون القيمة الثانية صفرية أو أقل من الأولى أو أكبر منها.
+- `select_max` false مع بدائل يمكنها تحقيق المجموع بأكثر من توزيع واحد، والتحقق أن exact sum يساوي Core.
+- حدود العدد min/max والـduplicate/out-of-range index.
+
+اختبار OCGCore حي لمسار bounded exact sum موجود بالفعل في Puppet Magic قرب الأسطر 6950–7065 من `ocgcore-runtime-gaps.test.ts`: amount=6، بدائل 4+2 و3+3، ورفض 4+3، وقبول Core للرد. لا نكرر هذا السيناريو؛ نضيف تغطية select_max=1 غير المحدد والمجموعات الإلزامية فقط بعد توليد Core prompt حقيقي لها.
+
+## 934.3 — ملاحظات بشأن Tribute وCounter بعد المقارنة الأولية
+
+- `SELECT_TRIBUTE` في TypeScript يتحقق من unique index، عدد الاختيارات لا يتجاوز max، ومجموع `release_param` يصل إلى min. هذا يتسق مع checks الظاهرة في upstream `select_tribute` (حد count، index range/uniqueness، release total >= min). توجد أيضاً Unit coverage وEnemy Controller OCGCore live integration.
+- `SELECT_COUNTER` في TypeScript يحول slots الفعلية إلى counts per card؛ اختبار Armor Exe الحي يتحقق من تعدد مصدرين فعليين وعدم حدوث RETRY. لم أجد عيباً في mapping من هذه الأدلة، لكن لا يعني ذلك أن كل combinations أو الحد الأقصى للعدادات خضعت للاختبار.
+- لا نغير هذه serializers طالما لم تظهر حالة مقارنة فاشلة.
+
+## 934.4 — حالة الجولة
+
+- `SELECT_SUM = NO BUG CONFIRMED` بعد مقارنة upstream.
+- `SELECT_SUM exact-sum bounded = OCGCore live integration exists`.
+- `SELECT_SUM unbounded-count range branch = source-level parity found; dedicated edge tests still required`.
+- `SELECT_TRIBUTE = source/unit/live integration evidence`; لا عيب مثبت.
+- `SELECT_COUNTER = mapping/live evidence`; لا عيب مثبت في الحالات المختبرة.
+- لم أشغّل الاختبارات؛ هذه مراجعة source + test inventory ومقارنة upstream.
+- لا توجد تعديلات في ملفات التطبيق، ولا تغيير إلى main أو merge.
+
+**المصدر:** [ygopro-core/playerop.cpp — select_with_sum_limit and select_tribute](https://github.com/Fluorohydride/ygopro-core/blob/master/playerop.cpp)؛ [ygopro-core/field.h](https://github.com/Fluorohydride/ygopro-core/blob/master/field.h).
+
+**الخطوة التالية:** مراجعة بروتوكول ANNOUNCE_ATTRIB/RACE وSELECT_COUNTER مع upstream والتحقق من الـbit masks وعدّ العناصر وحالات أكثر من بطاقة تحمل المصدر نفسه؛ ثم تحديث مصفوفة 21 نوع Prompt في choices.ts بحسب ما يختبر Core وserializer وCPU strategy كل على حدة.
