@@ -4238,3 +4238,54 @@ This follows from the trust model stated in `worker/accounts.js`: peer-to-peer d
 - If the leaderboard must be cheat-resistant, the current trust architecture is insufficient. A more authoritative service would need verifiable match evidence (for example a server-authoritative duel or a rigorously validated replay/result proof). Merely requiring two `/api/start` rows would not prevent two colluding accounts from fabricating both starts and both reports.
 
 **Next:** keep online stats described as mutually agreed player reports unless the architecture changes; continue reviewing the remaining OCGCore/CPU/card-rule paths independently.
+
+## #960 — ANNOUNCE_RACE BigInt flags are rejected by the Lockstep response validator (2026-12-06)
+
+### Classification
+**CONFIRMED ONLINE DUEL BUG — valid race declarations are rejected by Lockstep.**
+
+### Exact source proof
+- Project `src/multiplayer/bitSelection.ts`, blob `472dda30767f3b85ff9ae753a76f25504f87b833`:
+  - `validUniqueBitSelection()` correctly accepts the aggregate `available` mask as either `number` or `bigint`, converts it to a BigInt mask, and performs bitwise membership/power-of-two tests in BigInt.
+  - However, each selected item is explicitly rejected unless `typeof bit === 'number'`; accepted values are then converted with `BigInt(bit)`.
+- Project `src/multiplayer/lockstep.ts`, blob `ca4e9f662b47ed411847c0f0de43647d458939ff`:
+  - `validResponseFor()` calls `validUniqueBitSelection(r.races, message.count, message.available, Number.MAX_SAFE_INTEGER)` for `ANNOUNCE_RACE`.
+  - Both the local decision path and remote packet path call `validResponseFor()` before a decision is sent/applied.
+- Project `src/ocgcore/choices.ts`, blob `a2186ca7bdfbf97e79aab50873caad7e9a5578f0`:
+  - The `ANNOUNCE_RACE` branch calls `ocgRaceParse(message.available)` and returns `races: indices.map(i => races[i])` unchanged in the response. It does not convert the individual values to Number.
+- Exact pinned wrapper source `n1xx1/ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`:
+  - `src/type_core.ts`, blob `c7d8838aa7ea38ff5491ddbb2314f0b7ea804d26`: every `OcgRace` constant is a BigInt literal (`0x1n` through `0x80000000n`); `ocgRaceParse(race: OcgRace): OcgRace[]` returns the selected BigInt enum values.
+  - `src/type_message.ts`, blob `6c5292317c95a72355990557e5b18e8b71fdc899`: `OcgMessageAnnounceRace.available` is `OcgRace`.
+  - `src/type_response.ts`, blob `0691dfcc4fd15e16c540cb3fdf853dc04af36400`: `OcgResponseAnnounceRace.races` is `OcgRace[]`, hence BigInt values.
+- The UI helper `src/ocgcore/raceNames.ts`, blob `3669c07a8f5be0a54967ecb5825049a18ecd70bc`, converts a race to Number only for display-name lookup. The actual response construction in `choices.ts` preserves the original BigInts.
+
+### Minimal failing contract
+For a valid Race prompt with `available = 3n` and `count = 1`, the UI offers `1n` (Warrior) and `2n` (Spellcaster). Choosing Warrior yields:
+```ts
+{ type: R.ANNOUNCE_RACE, races: [1n] }
+```
+The wrapper's declared response contract accepts this shape. The project validator then calls `validUniqueBitSelection([1n], 1, 3n, Number.MAX_SAFE_INTEGER)`; it returns false at the `typeof bit !== 'number'` guard. This repeats for every Race flag, including the high Galaxy flag `0x80000000n`.
+
+### Runtime impact
+- **Online human duel:** after the player makes a valid race choice, the local Lockstep path rejects it as an invalid local choice and aborts the duel before sending the decision.
+- **Online CPU duel:** `decision()` / `cpuChoice()` produce a BigInt Race response; Lockstep rejects it by the same validator.
+- **Remote side:** even if a packet containing the correct BigInt response arrives, the receiving side rejects it as an invalid response for the current prompt and aborts synchronization.
+- Offline duels that do not pass through Lockstep are not shown by this path to be affected.
+- This is a distinct failure from the #955 SELECT_SUM issue.
+
+### Why existing tests did not catch it
+- `tests/engine/bitSelection.test.ts`, blob `d2a379d72f9c6c85990e27d67df13a9760892147`, tests high-bit values (including Galaxy) and BigInt *masks*, but selected individual flags are supplied as Numbers such as `2 ** 31` and `2 ** 40`; it has no selected BigInt flag case.
+- `tests/engine/choices.test.ts`, blob `dd6cb6f946084cb5279c99ecc7e64540fa812e97`, verifies ANNOUNCE_RACE option selection with `available: 3n`, but only checks UI selection indices and does not run the produced BigInt response through `validResponseFor()`.
+- No test found in this pass asserts that `validResponseFor(ANNOUNCE_RACE, { races: [1n] })` is true.
+- Tests were not executed during this static review.
+
+### Corrective direction (not applied)
+- Extend the shared bit-selection validator to accept a selected flag as either a safe integer Number or a BigInt, normalize it to BigInt for power-of-two, mask-subset and duplicate checks, and preserve the configured maximum bound.
+- Keep attribute selection working with numeric `OcgAttribute` flags; don't coerce BigInt Race values down to Number merely to satisfy the current validator.
+- Add direct unit cases for `[1n]`, `[0x80000000n]`, duplicate BigInt values, mixed Number/BigInt duplicates, compound BigInt values, unavailable flags, and a full `validResponseFor(ANNOUNCE_RACE, ...)` contract test.
+- Add an integration fixture that drives a real OCGCore ANNOUNCE_RACE prompt through Lockstep, for both local and remote decision paths.
+- No source/test/workflow changes were made and no tests were run.
+
+**Evidence status:** pinned type declarations **CONFIRMED**; UI emits BigInt values **CONFIRMED**; Lockstep rejects every BigInt selected flag **CONFIRMED STATIC**; online runtime failure path **CONFIRMED STATIC**; live-WASM reproduction **NOT_RUN**; tests **NOT_RUN**; source changes **NONE**.
+
+**Next:** review every remaining response type with BigInt fields against Lockstep validators and the wrapper's exact serializer. In particular, inspect other 64-bit enums/fields rather than assuming race is the only affected path.
