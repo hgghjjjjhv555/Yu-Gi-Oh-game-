@@ -3,8 +3,8 @@
 Last verified: 2026-12-06
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Branch HEAD at this verification: c82290508121f73dc32ad8e74db6e5de2bc1e440 (latest source/test commit for the #960/#961 ANNOUNCE_RACE repair)
-Latest source/test code state: c82290508121f73dc32ad8e74db6e5de2bc1e440 (strict BigInt-only Race response contract and regression coverage)
+Latest source/test commit: c82290508121f73dc32ad8e74db6e5de2bc1e440 (strict BigInt-only ANNOUNCE_RACE response contract and regression coverage)
+Latest documentation baseline reviewed: bca2e7139348105bab7cf6cb7bdc7a231eb0cba5 (docs-only; source/test code remains at c822905)
 Last full quality-gate source baseline: 47f55995790cafb8bff18c40c771a35180eca13b (CI #767; predates the December 3 CPU Retry fixes)
 Main HEAD at verification: dea523b07dc69c222358606f8c5887d98094d956
 PR: #2 — Draft / Open / Not merged
@@ -28,8 +28,8 @@ Main: unchanged; no merge or Production deployment
 
 Verified on 2026-12-06 from GitHub:
 - Repository branch: `audit/engine-quality-roadmap-20261123`.
-- Branch HEAD at this verification: `c82290508121f73dc32ad8e74db6e5de2bc1e440`, the latest source/test commit for the #960/#961 ANNOUNCE_RACE repair.
 - Latest source/test code commit: `c82290508121f73dc32ad8e74db6e5de2bc1e440`; it enforces the pinned wrapper's BigInt-only Race response contract and adds regression coverage. The earlier CPU Retry fixes remain present in the branch history.
+- Documentation-only commit `bca2e7139348105bab7cf6cb7bdc7a231eb0cba5` updated the handoff after #835 began. Its message did not include `[skip ci]`, so it triggered PR run #836; source and test files were unchanged by that docs commit.
 - `main` HEAD: `dea523b07dc69c222358606f8c5887d98094d956`. GitHub compare reports the audit branch as diverged, 952 commits ahead and 2 behind at this verification point. This count is ancestry metadata, not a count of completed audit findings.
 - PR #2 remains Draft / Open / Not merged. No commit from this review was merged into `main`; no Production deployment was performed.
 - Source fixes are committed on the audit branch, not waiting as standalone uncommitted diffs: attacker context `57a06250dd7a`, accepted Power Bond target `9514ae3fd8b0`, accepted CPU effect context `4599b595dbc3`, face-up target scoring `8793e4eae99e`, and accepted canceled-attack bookkeeping `c187d95f9bf4`.
@@ -41,12 +41,14 @@ Verified on 2026-12-06 from GitHub:
 
 ## 3. Latest CI Evidence
 
-Latest active full quality-gate run:
-- Run #835 / ID `47644237808`, source HEAD `c82290508121f73dc32ad8e74db6e5de2bc1e440`, currently **IN_PROGRESS** at this verification.
-- PASS: Node 24 setup, locked dependency installation, pinned Project Ignis OCGCore data preparation, Unit tests, project self-check, and OCGCore/Duel Integration.
-- The seeded OCGCore prompt/response Fuzz gate was **IN_PROGRESS**; CPU benchmark, Production build, browser E2E, Worker Relay, card manifest, OCGCore message matrix, and artifact upload had not started.
-- This is a partial run, not a completed quality-gate result. Recheck its final conclusion and all step outcomes before updating it to SUCCESS or FAIL.
-- Link: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/47644237808
+Latest quality-gate attempts on the current source state:
+
+- **Run #835 / ID `47644237808`**, source/test HEAD `c82290508121f73dc32ad8e74db6e5de2bc1e440`, ended **CANCELLED** at `2026-12-06T12:04:21Z`. PASS: Node 24, locked dependencies, pinned OCGCore preparation, Unit tests **865/865**, project self-check, and OCGCore/Duel Integration **151/151**. Fuzz started at `11:33:11Z` and was still running when canceled at `12:04:17Z`. CPU benchmark, build, browser, Worker Relay, manifest and message matrix were skipped.
+- #835 was superseded by PR run #836 after docs-only commit `bca2e7139348105bab7cf6cb7bdc7a231eb0cba5` was created at `12:03:59Z`. The workflow uses concurrency group `quality-${{ github.workflow }}-${{ github.ref }}` with `cancel-in-progress: true`; #836 started at `12:04:04Z` and #835 ended 13 seconds later. This is a same-ref concurrency cancellation, not a Fuzz assertion failure.
+- **Run #836 / ID `47647164019`**, head `bca2e7139348105bab7cf6cb7bdc7a231eb0cba5` (docs-only descendant; source/test code remains `c822905`), also ended **CANCELLED**. PASS: Unit tests **865/865**, project self-check, OCGCore/Duel Integration **151/151**, and setup/data preparation. Fuzz started at `12:06:08Z` and produced no completion summary before cancellation at `12:49:36Z`. The configured job ceiling is 45 minutes; total job elapsed time was approximately 45m 37s. GitHub reports `cancelled`, not `timed_out`; record it as CANCELLED and do not infer a Fuzz assertion failure.
+- CPU benchmark, Production build, browser E2E, Worker Relay, card coverage manifest and OCGCore message matrix were **SKIPPED** in #836. Artifact upload did complete: artifact ID `15988268422`, size **921 bytes**. The log says two files were uploaded, but their contents were not independently inspected; this only proves a small artifact upload, not that all coverage reports were generated.
+- Links: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/47644237808 and https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/47647164019
+- Overall status for current source: setup/unit/self-check/integration **PASS**; Fuzz **CANCELLED / INCOMPLETE**; downstream quality gates **NOT_RUN / SKIPPED**. No full-gate SUCCESS is established.
 
 Latest source validation after the CPU Retry changes:
 - Run #819 / ID `47150811993`, source HEAD `c187d95f9bf4502068afa9c9eb8917849baa128b`, completed on 2026-12-03 with overall conclusion **CANCELLED**.
@@ -191,9 +193,9 @@ The inventory and phase ledger contain historical snapshots. This handoff is the
 
 ## 10. Outstanding Work — Ordered
 
-1. **CPU Retry validation:** preserve the targeted real-Core passes documented in Section 18; complete and review full quality-gate run #835 on source commit `c822905` (especially Fuzz, CPU benchmark, build, browser, Worker Relay, manifest and message matrix). Keep CPU correctness separate from strategic-strength benchmarking.
-2. **#960 / #961 — ANNOUNCE_RACE: PASS for the targeted contract.** Commit `c822905` enforces BigInt-only `OcgRace` response values; unit, Lockstep wire-path, and real pinned Tribe-Infecting Virus OCGCore integration tests are present and passed in the Unit/Integration steps of run #835. See Section 19. Do not leave this item marked open; the full CI workflow is still in progress.
-3. **#955 / #963 — SELECT_SUM:** resolve the zero-bound false rejection and avoid introducing order-dependent false acceptance in bounded exact-sum prompts. Do not patch only `.filter(Boolean)`; verify Core pointer ordering and delegate semantic validation where the wire prompt cannot reveal it.
+1. **CPU Retry / full quality gates:** targeted real-Core Retry cases remain PASS, but full quality-gate validation on the current source is incomplete. #835 was superseded by a newer same-ref run; #836 remained in Fuzz until cancellation at the configured 45-minute job boundary. Diagnose the long-running Fuzz seed first, without reducing the 100-duel sample or weakening assertions. Use `[skip ci]` on future docs-only commits to avoid canceling a running quality job.
+2. **#960 / #961 — ANNOUNCE_RACE: PASS for the targeted contract.** Commit `c822905` enforces BigInt-only `OcgRace` response values; unit, Lockstep wire-path and real pinned Tribe-Infecting Virus OCGCore integration tests passed in #835 and #836. See Section 19. This does not prove public NAT/TURN or production signaling.
+3. **#955 / #963 — SELECT_SUM: OPEN / STATIC_ONLY.** Core's recursive check and pointer sorting are confirmed, but no current official pinned `SelectWithSum*` caller surfaced so far uses a packed `Card.GetRitualLevel` value in the actual sum prompt. A live shipped-card impact remains **NOT_PROVEN**. Do not patch only `.filter(Boolean)` or replace it with an unordered zero-preserving DP; finish the included script-path review and find a genuine Core prompt before changing production code.
 4. **#949 / #951–#954 / #962 — ANNOUNCE_CARD:** implement one exact-Core opcode candidate filter for human and CPU paths, using the canonical `cardData(row)` adapter. Four pinned scripts/cards establish relevance; do not rely on the pinned 0.1.6 helper's incorrect ISATTRIBUTE behavior.
 5. **#958 — Nostr/Trystero signaling:** prepare a bounded signature/id verification repair and negative regression tests for invalid signatures, mismatched IDs/pubkeys, and unauthenticated discovery. Do not claim a live exploit was run.
 6. **#957 — YDK/YDKE import boundary:** enforce a consistent input-size limit before reading/parsing large content; reject rather than silently truncate; test file and pasted-text paths.
@@ -448,14 +450,14 @@ Related strategy regressions remain present for weaker legal defender selection,
 
 - Run #835 / ID `47644237808`, source HEAD `c82290508121f73dc32ad8e74db6e5de2bc1e440`.
 - **PASS:** Node 24 setup, locked dependency install, pinned OCGCore data preparation, unit tests, project self-check, and OCGCore/Duel Integration. The named Race tests are included in these suites.
-- **IN_PROGRESS at this verification:** seeded OCGCore prompt/response Fuzz.
-- **NOT_RUN at this verification:** CPU benchmark, Production build, browser E2E, Worker Relay, card/data coverage manifest, OCGCore message matrix, and artifact upload.
-- Therefore #960/#961 are **PASS for the targeted Race repair and tests**; the full quality-gate run on this source commit remains **IN_PROGRESS**, not PASS.
+- **CANCELLED:** seeded OCGCore prompt/response Fuzz in both #835 and #836; neither produced a final fuzz summary or assertion failure.
+- **SKIPPED / NOT_RUN:** CPU benchmark, Production build, browser E2E, Worker Relay, card/data coverage manifest and OCGCore message matrix. #836's artifact upload succeeded (921 bytes), but its contents were not independently checked.
+- Therefore #960/#961 are **PASS for the targeted Race repair and tests**; the full quality-gate result on this source commit is **CANCELLED / PARTIAL PASS**, not PASS.
 - The generic Lockstep test proves local send and remote receive after serialization, while the real-Core regression exercises the actual prompt and CPU response through the local Lockstep send path. This does not establish public Internet NAT/TURN traversal or production signaling behavior.
 
 ### Reconciled next queue
 
-1. Complete and inspect CI #835 on `c822905`; record each step separately and investigate any failed or timed-out gate.
+1. Diagnose the long-running Fuzz seed and add progress visibility before retrying the unchanged 100-duel gate; record cancelled attempts separately from assertion failures.
 2. **#955 / #963 — SELECT_SUM:** continue Core-parity investigation for zero bounds, recursive max-positive validation and candidate ordering. Do not substitute a generic unordered sum validator.
 3. **#949 / #951–#954 / #962 — ANNOUNCE_CARD:** finish exact opcode candidate filtering for human and CPU paths using `cardData(row)` and pinned Core semantics.
 4. **#958 — Nostr/Trystero signaling:** repair signature/event-id verification and authenticated peer announcement gating with negative tests; do not claim a live exploit was run.
@@ -465,3 +467,59 @@ Related strategy regressions remain present for weaker legal defender selection,
 8. Continue OCGCore message handling, card/script/CDB, replay, Arabic, image lifecycle, licensing, offline, Android and release audits with explicit evidence.
 
 This section supersedes the #960/#961 and current queue entries in Sections 10 and 18. Those sections remain as historical context for the state at the time they were written; their old Race-open status is no longer current.
+
+## 20. CI #835/#836 Cancellation and Fuzz Runtime Investigation — 2026-12-06
+
+### Run #835 — same-ref concurrency cancellation
+
+- Run #835 / ID `47644237808`, source/test HEAD `c82290508121f73dc32ad8e74db6e5de2bc1e440`.
+- PASS: Unit tests `865/865`; project self-check; OCGCore/Duel Integration `151/151`; Node 24, locked dependencies and pinned OCGCore preparation.
+- Fuzz command: `npm run fuzz:ocgcore -- 100 20261123`. It started at `2026-12-06T11:33:11Z` and was canceled at `12:04:17Z`, before its completion summary was written.
+- Docs-only commit `bca2e7139348105bab7cf6cb7bdc7a231eb0cba5` was created at `12:03:59Z`, triggering PR run #836 at `12:04:04Z`. Workflow concurrency uses `quality-${{ github.workflow }}-${{ github.ref }}` with `cancel-in-progress: true`. #835 ended at `12:04:21Z`. This timing/configuration establishes a same-ref superseding run; it is not evidence of a Fuzz assertion failure.
+
+### Run #836 — Fuzz did not finish within the configured job window
+
+- Run #836 / ID `47647164019`, head `bca2e7139348105bab7cf6cb7bdc7a231eb0cba5`. It is a docs-only descendant; tested source/test code remains `c822905`.
+- PASS: Unit tests `865/865`; project self-check; OCGCore/Duel Integration `151/151`; Node 24, locked dependencies and pinned OCGCore preparation.
+- Fuzz started at `12:06:08Z`; there was no completion summary before `12:49:36Z`, when GitHub logged `The operation was canceled`. The run conclusion is `cancelled`; the workflow has `timeout-minutes: 45`, and job elapsed time was approximately 45m 37s. Record **CANCELLED**; the API/log do not explicitly return a separate `timed_out` conclusion.
+- CPU benchmark, Production build, browser E2E, Worker Relay, card coverage manifest and OCGCore message matrix were skipped.
+- Artifact upload succeeded: `card-coverage-manifest`, artifact ID `15988268422`, size `921 bytes`. The upload log says two files were included. Their contents were not independently inspected; do not infer that the generated coverage reports are complete.
+
+### Fuzz source/runtime comparison
+
+- `tests/ocgFuzz.ts` has the same blob `1a13973da59e9efaf605dcaad979730ff926c6b0` at source commits `47f55995790cafb8bff18c40c771a35180eca13b` and `c82290508121f73dc32ad8e74db6e5de2bc1e440`. The Fuzz harness itself did not change between the last full-gate PASS baseline and the current Race fix.
+- CI #767 launched the same command with `100 20261123` at `12:32:26Z` and had generated the Fuzz report by `12:35:34Z` (about 3m 08s after launch). #836 had no Fuzz summary after more than 43 minutes.
+- The harness writes `reports/ocgcore-fuzz.json` only after all selected duels finish and has no per-duel progress output. It guards a random-human prompt loop at 4,000 prompts but has no separate overall per-duel turn/advance watchdog. Thus cancelled runs do not identify which duel/seed was slow or whether a game became pathologically long.
+- The unchanged harness plus the changed production source is a regression candidate, not proof of an OCGCore defect or of a specific CPU Retry fix. No seed-level trace was produced. Do not reduce the 100-duel sample, change the seed, or weaken the mismatch/rejection assertions.
+
+### Required next diagnostic
+
+1. Add bounded progress telemetry to the Fuzz harness (duel index, seed, opponent, elapsed time and prompt/turn counters) without changing random decisions, the 100-duel count, seed or assertions.
+2. Identify the first slow duel/seed from that output, then run a targeted diagnostic on that seed.
+3. Compare the slow seed against the previous passing source baseline and isolate any accepted-response, retry or phase-loop regression before changing production code.
+4. Only after Fuzz produces a completion report should benchmark, build, browser and Worker Relay runs be treated as current-HEAD evidence.
+
+Status: targeted unit/integration PASS; Fuzz **CANCELLED / INCOMPLETE**; cause of long runtime **UNKNOWN**; source fix **NOT_APPLIED**; full quality gate **NOT_PASSED**.
+
+## 21. SELECT_SUM Pinned Script and Getter Review — 2026-12-06
+
+### Exact pinned Core behavior
+
+- Core `Card.GetLevel` returns `card::get_level()`. For ordinary monster cards, Core clamps the resulting level to at least 1 unless `EFFECT_ALLOW_NEGATIVE` is active. It returns a scalar level, not the packed ritual-level pair.
+- Core `Card.GetRitualLevel` returns `card::get_ritual_level()`. The pinned ProjectIgnis `proc_ritual.lua` can encode whole-level tribute as `(lv << 16) | clv`. This is a genuine two-option packed value, but in the reviewed source it is used by Ritual helper selection/condition flows, not the actual official `SelectWithSum*` prompts listed below.
+- Core `select_sum_check1` and pointer-sorted response parsing remain confirmed at `ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`. This order constraint applies when a bounded exact-sum prompt contains multiple contribution options.
+
+### Official SelectWithSum candidates re-fetched at the exact pinned revision
+
+- Pinned CardScripts revision: `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`.
+- Surfaced official `SelectWithSum*` callers re-fetched from that exact revision used these callbacks: `Card.GetLevel` (`c40703393`, `c30435145`, `c50357013`, `c12148078`, `c31548814`, `c89181369`, `c86133013`, `c39041729`, `c65196094`, `c50548657`, `c56343672`, `c94689206`, `c82197831`, `c5556499`, `c20568404`, `c46033517`, `c55749927`); `Card.GetLink` (`c58036229`, `c73345237`); `Card.GetAttack` (`c31044787`, `c56863746`); and `Card.GetOriginalLevel` (`c16719140`).
+- Additional official Ritual-level usage: `c45948430` calls `CheckWithSumEqual(Card.GetRitualLevel, 8, 2, 2, rc)` as a condition check, not a `SelectWithSum*` prompt; `c81306186` uses `GetRitualLevel` in a single-material filter; `c51124303` uses `GetRitualLevel` for filtering but uses `Card.GetLevel` for its actual `SelectWithSumEqual` prompt.
+
+### Updated impact assessment
+
+- The official caller set surfaced by repository search and re-fetched at the pinned revision did **not** establish a current official `SelectWithSum*` prompt whose callback returns the packed zero-low/positive-high option such as `0x00010000`.
+- Therefore #955/#963 remain a genuine generic source-level semantic/parity risk for packed or zero-valued contributions, but a live gameplay defect in a currently shipped official-card prompt is **NOT_PROVEN**. Do not describe the synthetic packed-value counterexample as a demonstrated card bug.
+- The code search result set and the re-fetched files are not a byte-for-byte exhaustive scan of all included `preErrata/`, custom helper and runtime-generated prompts. The actual generated trimmed `duel.json.gz` was not downloaded and exhaustively scanned in this pass. Those paths remain **NOT_RUN**.
+- No source or test code changed during this static review.
+
+Next: finish the included `preErrata/` and custom-callback scan, determine whether any shipped path can emit a packed `SELECT_SUM` option or a scalar zero contribution, and create a real-Core differential fixture only if an authentic prompt exists. Until then keep #955/#963 open as **STATIC_ONLY** and do not make a speculative production change.
