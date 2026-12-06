@@ -4200,3 +4200,41 @@ This is not a demonstrated room takeover, identity impersonation after handshake
 - Tests/exploit execution: **NOT_RUN**. Source/test/workflow changes: **NONE**.
 
 **Next:** prepare a bounded fix proposal for #958 (Worker event verification + Trystero receive verification + authenticated announcement gating) and a separate regression matrix; continue the source audit without closing #949–#958 until each has its own acceptance evidence.
+
+## #959 — Online leaderboard is mutual self-report, not an authoritative duel record (2026-12-06)
+
+### Classification
+**CONFIRMED DESIGN LIMITATION / TRUST-BOUNDARY NOTE — not a newly discovered implementation defect.**
+The account code intentionally does not run the duel server-side. Therefore a paired report proves that two authenticated accounts agreed on a declared result; it does not prove that an OCGCore duel actually occurred or that the declared winner was correct.
+
+### Source anchors (current audit branch)
+- `worker/accounts.js` blob `4306647d04fab73b0bfb88af4b190f4dde4887a7`:
+  - `report(db, me, input)` validates the 64-hex match key, both account ids, different participants, and supported result.
+  - It inserts each player's first report, checks that the two persisted rows name each other and contain opposite results, then inserts the match once.
+  - The normal paired-report path does **not** query `starts` before counting; `start()` is a separate endpoint.
+  - `abandoned()` uses a reciprocal start row for the player being claimed as having left, but that rule applies to the unpaired/abandoned-win path.
+- `src/multiplayer/account.ts` blob `19cda4c6194a5df5f841ca88b94a264284061033`: both clients derive the match id as SHA-256 of the shared seed and independently send their own `/api/result` report.
+- `worker/index.js` blob `daacf3dfc64503b37baa7459742ba9d36b85f850`: Worker routes authenticated account APIs; it does not host or validate the duel engine state.
+- `worker/schema.sql` blob `fe68d2d4a88285b17624c4355b84ffd756864c33`: results are persisted as two player reports and one unique match row, with a trigger updating counters.
+- `tests/engine/accounts.test.ts` blob `f6d3c048d11b79e06c1ebd52f81f973c9260682f`: test `a duel counts once both players agree, and only once` calls `report()` for both users without first calling `start()`; this explicitly exercises the mutual-report contract.
+- `tests/engine/accountsRoutes.test.ts` blob `630607527a0e9c38cab16ddb53d73b5a5400d015`: route tests cover authentication, write rate limit, strict JSON type, malformed/oversized body and HTTP methods.
+
+### What this allows
+Two distinct authenticated accounts can choose any syntactically valid 64-character hex match id and submit reciprocal reports such as A=`win`, B=`loss`; the server will count the match if neither has already been counted under that id. They do not have to submit `/api/start` first. The reports can therefore inflate wins/losses and public leaderboard positions by collusion, and the database cannot verify the seed or actual duel outcome.
+
+This follows from the trust model stated in `worker/accounts.js`: peer-to-peer duels are not observed by the server, so each player reports their own result and the server counts only when both sides agree. It is not a bypass of another account's session: both reports still require the respective authenticated users.
+
+### Existing controls / what remains protected
+- Session cookies are HMAC-SHA256 signed, expire after 30 days, and are set `HttpOnly; Secure; SameSite=Lax`.
+- Account writes require an authenticated session, `application/json`, a bounded streaming JSON body (4 KiB default), and a per-account rate-limit binding; unavailable/error limiter paths fail closed.
+- First report per user/match is immutable; reciprocal opponent/result matching and a unique match id prevent a single report or duplicate pair from counting twice.
+- These controls protect account identity, bound API writes, and prevent unilateral or repeated claims; they do not make the leaderboard authoritative against two colluding account owners.
+
+### Classification and recommendation
+- **CONFIRMED DESIGN:** leaderboard values are mutually self-attested, not server-verified OCGCore outcomes.
+- **NOT A SESSION/AUTH BYPASS:** no path found here to report as a different user's session.
+- **NOT_RUN:** no tests were executed during this static review; source/test changes **NONE**.
+- If the product requirement is a casual friends/peer-reported ladder, document this limitation in the UI/policy and retain the reciprocal-report safeguards.
+- If the leaderboard must be cheat-resistant, the current trust architecture is insufficient. A more authoritative service would need verifiable match evidence (for example a server-authoritative duel or a rigorously validated replay/result proof). Merely requiring two `/api/start` rows would not prevent two colluding accounts from fabricating both starts and both reports.
+
+**Next:** keep online stats described as mutually agreed player reports unless the architecture changes; continue reviewing the remaining OCGCore/CPU/card-rule paths independently.
