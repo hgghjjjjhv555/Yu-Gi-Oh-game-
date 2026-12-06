@@ -2237,3 +2237,100 @@ private rememberInviteEvent(id: string): boolean {
 - تم تحويل عدد من الحواجز التاريخية من `NOT_RUN` وقت إعدادها إلى اختبارات تشغيلية ناجحة في #819، وأبرزها OCGCore Graveyard adapter من Phase12.
 - لم يحدث Browser E2E أو Android/real-touch أو Worker/Relay/D1 حقيقي في #819؛ لذلك لا نعلن نجاح تلك الطبقات.
 - لا source edits ولا تشغيل جديد في هذه الجولة؛ التحقق قائم على سجل CI #819 والملفات/الاختبارات الحالية.
+
+---
+
+# الجولة #928 — إعادة بناء نقطة التوقف #905 ومراجعة تغييرات المصدر بعدها
+
+## 928.1 — نقطة #905 التي أمكن استعادتها
+
+- المصدر عند نقطة التسليم: `1168b0854cc5e02268ab39099792f08d02ab9f92`.
+- النتائج المحلية التي استعادها سجل المحادثة لتلك النقطة: Unit 863/863، self-check 60 مواجهة، OCGCore 36/36، Integration 141/141، Browser 12/12 وBrowser Images PASS، Worker Relay 39/39 PASS؛ مع تحذير أن هذه نتائج Manus-local وليست كلها GitHub Actions.
+- فشل Production build المحلي في ذلك السياق أبلغ عن TS2322 في `src/app/screens/deck.ts` عند timer assignments في السطرين 359 و416.
+
+## 928.2 — فحص خطأ deck.ts على commit #905 نفسه
+
+- جلبت `src/app/screens/deck.ts` من GitHub عند commit `1168b085...` وعند الفرع الحالي.
+- Blob SHA في الحالتين واحد: `6497b1f1fdfa616e7e337501e82d69b3d9fd9e34`؛ أي أن الملف لم يتغير بين #905 ورأس المصدر الحالي.
+- التعريفان الحاليان/التاريخيان هما `ReturnType<typeof window.setTimeout> | undefined` لكل من `searchTimer` و`pressTimer`، والإنشاء يتم عبر `window.setTimeout`.
+- `AUDIT/HANDOFF_LATEST.md` يذكر أن CI #767 اجتاز Production build على نفس source HEAD بعد فشل Manus-local السابق.
+- الحكم: `HISTORICAL LOCAL BUILD FAILURE NOT REPRODUCED AS A COMMITTED SOURCE DIFF`; لا نغيّر `deck.ts` بلا فشل جديد. Build #819 تخطّى، وBuild #827 ما زال قيد التشغيل وقت هذا التوثيق، لذلك لا ندعي نجاح build الحالي حتى تكتمل بوابته.
+
+## 928.3 — تعداد تغييرات المصدر بين #905 وc187d95
+
+مقارنة GitHub بين `1168b085...` و`c187d95...` أعطت 58 commits ahead. التغييرات التي ظهرت في الملفات كانت:
+
+- `scripts/test-worker-relay.mjs`: +28/-4؛ أضيف ICE/connection/gathering telemetry، حفظ قياسات peer، والانتظار الصريح لـ`RTCPeerConnection.connectionState === 'closed'` بدلاً من الاكتفاء بإغلاق التطبيق.
+- `src/engine/debug.ts`: إضافة حقول `defenseMonsters` و`opponentDefenseMonsters` لتهيئة fixtures؛ لا تُعد تغييراً في قواعد المبارزة الحية.
+- `src/ocgcore/duel.ts`: +84/-18؛ تأجيل اعتماد CPU attacker/effect/Fusion target/cancel state إلى أن يقبل Core الرد النهائي، وتصفير السياق المعلق عند Retry، وربط السياق بالرد النهائي الذي خرج من `exchange()` لا بالاختيار المتخصص الذي رُفض.
+- `src/ocgcore/session.ts`: دعم تهيئة وحوش Face-up Defense في Debug fixtures.
+- `tests/browser/private-room-peer.html`: تعديل صغير في test fixture.
+- `tests/integration/ocgcore.test.ts`: إضافة 720 سطراً تقريباً من اختبارات OCGCore/CPU/Retry.
+- `AUDIT/HANDOFF_LATEST.md`: handoff موثق.
+
+لم يظهر `src/app/screens/deck.ts` ضمن الملفات المتغيرة في المقارنة؛ وهذا يتفق مع تطابق Blob SHA أعلاه.
+
+## 928.4 — هل عيوب Retry التي ظهرت بعد #905 حُلّت؟
+
+سجل CI #819 يحتوي نجاح الاختبارات التالية صراحةً في OCGCore Integration:
+
+- `CPU Chain Retry scores the accepted Quick-Play effect, not the rejected one`.
+- `CPU Retry scores the target using the attacker accepted by OCGCore`.
+- `CPU Retry cancels and re-prompts Panther Warrior before paying its tribute once`.
+- `Power Bond Retry carries the Fusion target accepted by OCGCore into Overdragon material choices`.
+- `a rejected Overdragon target-cancel does not consume its remaining attack`.
+- `CPU resolves Panther Warrior tribute before selecting its attack target`.
+- `Axel CPU preserves Volcanic Shell when its 500 LP cost would reach the safety floor`.
+- اختبارات حد الرفض: السماح بثلاث رفضات متتالية، والفشل عند الرابعة، وإعادة ضبط العداد بعد قبول Core لرد.
+
+الحكم: `CLOSED FOR THESE EXACT LIVE OCGCORE SCENARIOS / CI #819 INTEGRATION PASS`. هذا لا يغلق كل سيناريوهات CPU أو كل Prompt types؛ وتبقى مشكلة Hard tie bias المسجلة في #920–#922.
+
+## 928.5 — Phase 100 / Worker Relay بعد #905
+
+- `scripts/test-worker-relay.mjs` الحالي يتضمن القياس الصريح لـICE/connection state، وفحص إغلاق PeerConnection، واختبار Fresh rooms المستقلة، وتبادل Lockstep decisions قبل الانقطاع.
+- Handoff يوثق نجاح `npm run test:worker-relay` محلياً في worktree منفصل بعد تجهيز Playwright/Wrangler/Chromium وOCGCore؛ كما وثق 563 Lockstep decision packets متطابقة في التشغيل الذي أعقب إصلاح Phase100.
+- CI #819 تخطّى Worker Relay gate؛ CI #827 بدأ على الفرع الحالي لكنه لم يصل إلى هذا الاختبار بعد وقت كتابة هذا الملحق.
+- الحكم: `HISTORICAL SEPARATE-WORKTREE PASS`; `LATEST PR CI = PENDING/NOT_RUN FOR THIS GATE`.
+
+## 928.6 — نتيجة إعادة بناء #905
+
+- لا يوجد دليل أن فشل deck.ts التاريخي ما زال عيباً في المصدر؛ الملف مطابق لـ#905 وCI build تاريخي لاحق اجتازه، فلا نضيف تغييراً تخمينياً.
+- إصلاحات CPU Retry اللاحقة لها اختبارات حقيقية على OCGCore وظهرت ناجحة في #819.
+- Worker Relay لديه نجاح محلي موثق، لكن يلزم انتظار البوابة الحالية أو تشغيل موثوق جديد لتأكيدها على رأس الفرع الحالي.
+- لا يمكن استعادة كل نصوص نقاط المحادثة #0–#904 من الذاكرة/الأرشيف المتاح؛ لا ندعي أن كل نقطة حوارية أعيدت مراجعتها حرفياً. نستمر بربط كل نقطة يمكن استعادتها بمصدر واختبار وcommit، ونبقي الفجوات معلنة.
+
+---
+
+# الجولة #929 — حالة P1/P2/P3 المتبقية بعد إعادة فحص ما قبل #905
+
+| البند | الحالة بعد أدلة الفرع الحالية | ما يمنع الإغلاق |
+|---|---|---|
+| P1-01 OCGCore prompt/message/effect coverage | `PARTIAL` | مصفوفة 94 نوعاً static؛ عناصر review_required تشمل رسائل presentation أو بروتوكولات خارج وضع Standard الحالي. يلزم استكمال traces/قرار UI، لا التعامل مع عدد flags كعدد bugs |
+| P1-02 Core source-of-truth / field projection | `PARTIAL` | Deck-top lifecycle مكتمل ضمن الاختبارات المعروفة؛ projection لـUID/Equip/Target/hidden/swap له harness وIntegration سيناريوهات، لكن لا يوجد إثبات شامل لكل حقول/توقيتات/رسائل كل البطاقات |
+| P1-03 CPU functional quality | `PARTIAL / OPEN` | صعوبة CPU موصولة، وRetry/Overdragon/Panther/Volcanic Shell لها سيناريوهات حية ناجحة؛ لا benchmark حالي مكتمل على c187، ولا multi-seed × deck × matchup، ولا قياس استراتيجية شامل. Tie bias في Hard ما زال موجوداً |
+| P1-04 reproducible build | `HISTORICAL PASS; CURRENT RUN PENDING` | CI #819 تخطى build؛ CI #827 لم يصل إلى خطوة build بعد وقت هذا الملحق |
+| P1-05 OCGCore bundle integrity | `PASS WITH DATA EXCEPTIONS` | `prepare:ocgcore` نجح؛ تبقى CDB missing/name-only/Arabic/data exclusions معلنة ولا يجوز اختراع بيانات لها |
+| P1-06 fetch timeout through response body | `CLOSED AT SOURCE + UNIT` | اختبار شبكة فعلية/هاتف منفصل فقط |
+| P2-01 rotation during duel | `DEFERRED` | إعادة بناء Portrait/Landscape أثناء المبارزة غير مثبتة؛ ضمن UI المؤجل |
+| P2-02 background/foreground | `PARTIAL` | DuelScene has lifecycle hooks؛ Lobby screen itself lacks visibility suspend/resume/reannounce; real device/browser not run |
+| P2-03 offline cold start | `DEFERRED BY USER` | لم يُنفذ |
+| P2-04 peak OCGCore RAM/WASM heap | `NOT_RUN` | لا قياس على أجهزة ضعيفة |
+| P2-05 Vite/dependency age | `UPGRADED` | Vite 8.3.8 وnpm audit صفر في #819؛ current build pending |
+| P2-07 effect coverage report | `BLOCKED / STALE` | `coverage/effects.json` من 9 نوفمبر؛ `game-data/online-cards.json` مفقود |
+| P2-08 account/D1 integrity | `PARTIAL` | اختبارات SQLite/mock موجودة؛ D1 Preview/remote migration غير منفذة، ووجود account rows قبل start/report gap مشروط لم يُثبت كاستغلال |
+| P2-09 TURN rate limit/credentials | `SOURCE + UNIT PARTIAL` | Cloudflare Preview/abuse test حي غير منفذ |
+| P2-10 OAuth/Discord/D1/Nostr/WebRTC/TURN | `LOCAL INTEGRATION EVIDENCE; EXTERNAL NOT VERIFIED` | Worker Relay/Trystero/WebRTC local worktree pass موثق؛ production relays/NAT/TURN/OAuth/D1 لم تُختبر هنا |
+| P2-12 same-match reconnect | `NOT IMPLEMENTED` | لا snapshot موثوق ولا rejoin sequence متفق عليه؛ لا يُدّعى reconnect تلقائي |
+| P2-13 Deck-top projection/display | `CLOSED FOR DEFINED SCOPE` | CI #419 Browser 12/12 على Chromium Desktop؛ Android/WebView غير داخل الإثبات |
+| P3-01..P3-08 | `OPEN / DEFERRED BY SCOPE` | الأداء/RTL/viewport/browser coverage/backup restore/external assets/manual difficulty settings تحتاج بواباتها الخاصة |
+
+## 929.1 — ضابط التشغيلات المتزامنة
+
+تحديثات التوثيق المتتالية على فرع PR #2 أدت إلى إنشاء PR workflow runs #820–#827؛ التشغيلات #820–#826 أُلغيت عند وصول commit أحدث، و#827 بقي قيد التنفيذ عند Fuzz. هذا ليس فشلاً في كود اللعبة، لكنه ضجيج CI واستهلاك غير ضروري للـrunner. من الآن تُجمع تحديثات `AUDIT/MASTER_AUDIT.md` في commit توثيقي واحد بعد كل دفعة مراجعة، مع ترك التشغيل الجاري يكمل قبل دفع تحديث توثيق جديد متى أمكن.
+
+## 929.2 — الحالة النهائية لهذه الجولة
+
+- #905 وما قبلها: تمت إعادة ربط العيوب القديمة التي استُعيدت من الملفات/المحادثات باختبارات حديثة؛ DEF-01..05 مغلقة ضمن حدودها، وPhase12 Monster Reborn وPhase13 touch helpers وPhase19–23 unit regressions ظهرت ناجحة في #819.
+- لا يوجد ما يبرر القول إن كل 156 CI failures التاريخية أو كل نقاط المحادثة #0–#904 أُعيدت مراجعتها بالكامل؛ تبقى نقاط بلا transcript أو root-cause log.
+- لا source edits ولا main merge. PR #2 ما زال فرع تدقيق منفصلاً.
+- CI #827 ما زال قيد التشغيل عند Fuzz؛ نتيجته النهائية غير معروفة في هذا الملحق.
