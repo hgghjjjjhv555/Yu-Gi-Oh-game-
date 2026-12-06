@@ -4080,7 +4080,7 @@ This is a **CONFIRMED Core-vs-project validator mismatch for the stated valid me
 
 ### طريقة الفحص والنتيجة
 - فُكّ نص JSON المضمّن في `SOURCE_CARDS` من الملف الذي جُلب من commit المثبت، ثم جُمعت السجلات حسب `CARD_PROVENANCE[id].passcode` بعد استبعاد القيمة الفارغة/الصفرية، دون دمجها مع `YGO_CATALOG` ذي المجال المختلف.
-- العدد: 3,149 سجل `SOURCE_CARDS)، منها 3,147 passcode فريداً غير صفري؛ ظهرت مجموعة واحدة فقط ذات passcode مشترك.
+- العدد: 3,149 سجل `SOURCE_CARDS`، منها 3,147 passcode فريداً غير صفري؛ ظهرت مجموعة واحدة فقط ذات passcode مشترك.
 - المجموعة الوحيدة: `76792184`، وتضم `ygo_720 / Dark Magic Ritual` و`ygo_104727 / Black Magic Ritual`.
 - هذا التكرار له alias صريح في `CARD_ID_ALIAS_TO_CANONICAL` من `ygo_720` إلى `ygo_104727`. كما تخفيه الواجهة من مدخلات Deck Editor وتحتفظ بالمعرف القديم للأجزاء المحفوظة.
 - اختبارات الديك تثبت تساوي `cardIdentityKey`، وتمنع ظهور alias كمدخل مستقل، وتحتسب نسخ المعرفين ضمن حد نسخ مادي واحد. اختبار آخر يثبت أن الحد الأكثر صرامة في مجموعة الهوية هو الذي يسود.
