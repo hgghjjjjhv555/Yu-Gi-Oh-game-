@@ -151,7 +151,7 @@ export function validResponseFor(message: OcgMessage, response: OcgResponse | nu
     case M.ANNOUNCE_ATTRIB:
       return validUniqueBitSelection(r.attributes, message.count, message.available, 64);
     case M.ANNOUNCE_RACE:
-      return validUniqueBitSelection(r.races, message.count, message.available, Number.MAX_SAFE_INTEGER, true);
+      return validUniqueBitSelection(r.races, message.count, message.available, 0x80000000n, true); // OcgRace.GALAXY is the highest flag in the pinned wrapper.
     case M.ANNOUNCE_CARD:
       return int(r.card, 0, 0xffffffff);
     case M.ROCK_PAPER_SCISSORS:

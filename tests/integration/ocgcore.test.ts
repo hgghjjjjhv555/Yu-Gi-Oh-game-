@@ -1189,6 +1189,18 @@ test('every card with an effect has a Lua script in the duel bundle', () => {
   assert.deepEqual(missing, []);
 });
 
+
+test('pinned ANNOUNCE_RACE cards and Lua scripts are present in the generated duel bundle', () => {
+  const bundle = readBundle();
+  for (const [name, code] of [
+    ['Tribe-Infecting Virus', 33184167],
+    ['The Regulation of Tribe', 296499],
+  ] as const) {
+    assert.ok(bundle.cards.some(row => Number(row.id) === code), `${name} (${code}) must be in the generated OCGCore catalog`);
+    assert.ok(bundle.scripts[`c${code}.lua`], `${name} must have its pinned CardScript in the generated duel bundle`);
+  }
+});
+
 test('a duel with Red-Eyes Darkness Metal Dragon in the deck starts', { timeout: 10000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;

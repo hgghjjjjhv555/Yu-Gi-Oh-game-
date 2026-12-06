@@ -1537,3 +1537,67 @@ test('Lockstep sends and receives BigInt ANNOUNCE_RACE responses', async () => {
     'remote Lockstep path must accept the same BigInt race flag after wire serialization',
   );
 });
+
+
+test('real Tribe-Infecting Virus ANNOUNCE_RACE passes Lockstep and Core advances', { timeout: 15000 }, async () => {
+  const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const bundle = JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString());
+  const core = await createCore({ sync: true });
+  const virusId = id('Tribe-Infecting Virus');
+  const virusCode = cardCatalog(bundle).codeFor(virusId);
+  const deck = { main: Array(40).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  const duel = new OcgDuel([deck, deck], ['CPU', 'Opponent'], null, () => {}, 8000, 0, 0);
+  const internals = duel as unknown as {
+    answer: (message: Parameters<DuelNetwork['exchange']>[0]) => Promise<Awaited<ReturnType<DuelNetwork['exchange']>>>;
+  };
+  const originalAnswer = internals.answer.bind(duel);
+  internals.answer = async message => {
+    if (message.type === M.SELECT_IDLECMD) {
+      const index = message.activates.findIndex(option => option.code === virusCode);
+      if (index >= 0) return { type: R.SELECT_IDLECMD, action: I.SELECT_ACTIVATE, index };
+    }
+    return originalAnswer(message);
+  };
+
+  const packets: DecisionPacket[] = [];
+  const raceLockstep = new Lockstep(seed, async packet => { packets.push(packet); });
+  let racePrompt: Parameters<DuelNetwork['exchange']>[0] | undefined;
+  let raceResponse: Awaited<ReturnType<DuelNetwork['exchange']>> | undefined;
+  let coreAdvanced = false;
+  const rejected: string[] = [];
+  duel.onRejected = info => rejected.push(info.prompt);
+  const network: DuelNetwork = {
+    seed,
+    exchange: async (message, local, answer) => {
+      if (message.type === M.ANNOUNCE_RACE) {
+        assert.equal(local, true, 'the debug duel should submit the CPU decision from the local Lockstep side');
+        racePrompt = message;
+        raceResponse = await raceLockstep.exchange(message, local, answer);
+        return raceResponse;
+      }
+      if (raceResponse) {
+        coreAdvanced = true;
+        duel.stop();
+        return undefined;
+      }
+      return answer();
+    },
+  };
+
+  await duel.run(core, bundle, {
+    hand: [id('Battle Ox')],
+    monsters: [virusId],
+    opponentMonsters: [id('Blue-Eyes White Dragon')],
+    traps: [],
+    extra: [],
+  }, 0, network);
+
+  assert.ok(racePrompt && racePrompt.type === M.ANNOUNCE_RACE, 'the pinned Tribe-Infecting Virus Lua script must generate a real OCGCore Race prompt');
+  assert.equal(typeof racePrompt.available, 'bigint', 'OCGCore must expose the available Race mask as uint64 BigInt');
+  assert.ok(raceResponse && raceResponse.type === R.ANNOUNCE_RACE, 'the CPU must answer the real Race prompt');
+  assert.equal(raceResponse.races.length, 1);
+  assert.equal(typeof raceResponse.races[0], 'bigint', 'the Race response must preserve OcgRace BigInt values');
+  assert.equal(packets.length, 1, 'Lockstep must send the locally accepted Race decision');
+  assert.equal(coreAdvanced, true, 'OCGCore must advance beyond the Race prompt without RETRY');
+  assert.equal(rejected.includes('ANNOUNCE_RACE'), false, 'OCGCore must not reject the BigInt Race response');
+});
