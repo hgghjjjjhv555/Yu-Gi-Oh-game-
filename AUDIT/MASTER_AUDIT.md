@@ -3847,3 +3847,66 @@ cpuAnnounceOptions(side):
 - لا اختبارات جديدة شُغّلت في هذه الجولة، ولا تغييرات على المصدر أو workflows، ولا merge/main.
 
 **الخطوة التالية:** الحصول على مصدر/حزمة ocgcore-wasm@0.1.6 المطابقة للـintegrity المسجل، وفحص cardMatchesOpcode حرفياً مقابل Core؛ ثم إعداد Diff محدود يشمل helper parity tests ومساري الإنسان والـCPU، مع اختبار Core حقيقي. لا نعد #949 مغلقاً حتى تنجح اختبارات التكافؤ والتكامل.
+
+
+---
+
+# الجولة #950 — التحقق من قابلية بناء OcgCardData من قاعدة المشروع لاستخدام ANNOUNCE_CARD
+
+**المراجع المثبتة على فرع التدقيق:**
+- src/ocgcore/data.ts SHA 28a2852cb10af9c77a37e570195ecf98389db30f.
+- src/ocgcore/session.ts SHA 0584969c9fc883e4143c9b3167a37a6d9275457c.
+- src/ocgcore/choices.ts SHA a2186ca7bdfbf97e79aab50873caad7e9a5578f0.
+- tests/engine/choices.test.ts SHA dd6cb6f946084cb5279c99ecc7e64540fa812e97.
+- توثيق JSR لإصدار ocgcore-wasm@0.1.6: OcgCardData حقوله code, alias, setcodes, type, level, attribute, race, attack, defense, link_marker, lscale, rscale؛ ويوصي التوثيق بأخذها من CDB مباشرة. cardMatchesOpcode يأخذ OcgCardData وOcgOpCode[].
+
+## 950.1 — لدينا محول بيانات موجود بالفعل
+
+الدالة cardData(row) في data.ts تبني OcgCardData من DatabaseRow، وتحوّل:
+- id إلى code.
+- alias إلى alias.
+- setcode المعبأ إلى قائمة setcodes ذات 16-bit values.
+- type وlevel وattribute وrace وattack وdefense.
+- Link marker من def عندما يشير type إلى Link.
+- left/right pendulum scales من البتات العليا في level.
+
+هذا المحول هو نفسه الذي يستخدمه openDuel داخل cardReader لإرجاع بيانات البطاقة إلى OCGCore. لذلك لا نحتاج إلى إنشاء parser جديد لقاعدة البيانات بغرض ANNOUNCE_CARD؛ يوجد adapter مركزي يمكن إعادة استعماله بعد اختبار سلامة البيانات.
+
+## 950.2 — ما لم يثبت بعد
+
+وجود cardData(row) لا يثبت وحده أن كل حقول OcgCardData مطابقة تماماً لتوقع cardMatchesOpcode في إصدار 0.1.6:
+- يجب التحقق من setcodes خاصةً عند وجود أكثر من archetype أو high bits.
+- يجب التحقق من alias وtype في حالات البطاقات ذات alias وtokens.
+- يجب التأكد من race bigint والـattribute/type numeric bitmasks متوافقة مع تنفيذ helper.
+- تحويلات level وLink وpendulum صحيحة لاستخدام Core الحالي بحسب cardReader، لكن يجب اختبارها كجزء من parity لا افتراضها.
+- helper implementation في tarball 0.1.6 ما زال غير مفحوص؛ محاولة جلب ملفات المستودع على ref باسم 0.1.6 لم تنجح لأن GitHub لم يجد هذا ref. لا نستخدم مصدر main أو 0.1.7 كبديل عن نسخة lockfile.
+
+## 950.3 — نقص الاختبارات الحالية
+
+اختبارات ANNOUNCE_CARD الحالية في tests/engine/choices.test.ts:
+- تنشئ رسالة اصطناعية بلا opcodes.
+- تزود decision بقائمة announceOptions اصطناعية.
+- تختبر أن CPU يختار أعلى score.
+- تختبر أن cpuChoice يرمي خطأ عند عدم تزويده بأي مرشح.
+
+لا يوجد اختبار يثبت أن announceOptions مشتقة من opcodes، ولا أن candidate generation تستعمل cardData(row)، ولا أن الإنسان والـCPU يتشاركان مجموعة مرشحين واحدة، ولا اختبار alias/token/attribute/setcode parity.
+
+## 950.4 — مسار الإصلاح الأدنى المقترح (غير مطبق)
+
+1. استخراج pure helper لبناء قائمة المرشحين القانونية من rows + opcodes، مع استخدام cardData(row) وcardMatchesOpcode فقط بعد إثبات parity للإصدار المثبت.
+2. تمرير قائمة المرشحين نفسها إلى human announce UI وإلى CPU scoring، وعدم ترك مسار بديل يقرأ كل rows عند فراغ قائمة CPU.
+3. إذا لم توجد بطاقة مطابقة، لا تعرض كل CDB ولا تختر بطاقة عشوائية؛ سجّل حالة لا توجد خيارات قانونية مع إبقاء Core كحكم نهائي.
+4. اختبار القائمة باستخدام CDB fixtures حقيقية، ثم Integration مع Lua/Core حقيقي لإثبات أن helper وCore يتفقان على نفس المرشحين.
+5. اختبار تأثيرات الشبكة: الرد النهائي بعد network.exchange يجب أن يكون ضمن القائمة القانونية قبل session.respond.
+
+## 950.5 — الحالة
+
+- Existing CDB-to-OcgCardData adapter = CONFIRMED.
+- Same adapter is used by OCGCore cardReader = CONFIRMED.
+- Adapter is structurally suitable for candidate helper input = LIKELY / STATIC ONLY; runtime parity not tested.
+- Existing ANNOUNCE_CARD tests omit opcodes = CONFIRMED.
+- Exact 0.1.6 helper implementation retrieved = NOT_VERIFIED.
+- CDB-to-helper/Core parity = NOT_RUN.
+- No source/test changes and no test execution in this round.
+
+**الخطوة التالية:** فحص tag/revision الفعلي الذي بُنيت منه حزمة 0.1.6 عبر package metadata/build provenance، ثم إضافة اختبار parity على نفس WASM المحمّل مع CDB fixtures. بعد ذلك فقط يصبح إعداد Diff لفلترة ANNOUNCE_CARD آمناً. لا تُعد #949/#950 مغلقتين قبل هذه البوابة.
