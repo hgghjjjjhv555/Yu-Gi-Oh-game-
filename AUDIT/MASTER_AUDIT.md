@@ -2192,3 +2192,48 @@ private rememberInviteEvent(id: string): boolean {
 - قيود قديمة بقيت مفتوحة أو مؤجلة: تدوير التخطيط أثناء المبارزة، Lobby visibility lifecycle، stale coverage report/missing catalog، والتحقق المشروط من وجود حسابات D1.
 - Clock/Nostr ordering/replay/seen issues لا تزال قائمة وفق المصدر الحالي.
 - لا source edits ولا test runs جديدة في هذه الجولة؛ أدلة التشغيل المشار إليها هي CI #819 وملفات المصدر والاختبارات على الفرع.
+
+---
+
+# الجولة #927 — ربط إصلاحات المراحل 12–23 باختبارات CI الحالية بدلاً من الاكتفاء بتقاريرها القديمة
+
+هذه الجولة تعود إلى ملاحظات المرحلة 12 والمرحلة 13 وتقرير المطابقة في 21–23، وتتحقق من أن اختبارات الانحدار المقابلة لا تزال ضمن أوامر المشروع الحالية، وأنها ظهرت ناجحة في سجل #819.
+
+## 927.1 — مرحلة 12: اختيار بطاقة من المقبرة عبر OCGCore
+
+- تقرير Phase12 أضاف سيناريو Raigeki ثم Monster Reborn لاختيار Battle Ox من Graveyard، لكنه صرّح وقتها أنه لم يستطع تشغيل الاختبار بسبب Node 22/غياب dependencies وWASM bundle.
+- الاختبار الحالي موجود في `tests/integration/ocgcore.test.ts`: `the OCGCore board adapter accepts a Graveyard card choice for Monster Reborn`.
+- سجل Integration #819 يحتوي نجاحه صراحةً (حوالي 87ms)، بعد نجاح `prepare:ocgcore` على Node 24.
+- الحكم: `OLD BLOCKER CLEARED / LIVE OCGCORE REGRESSION PASS IN #819` لهذا السيناريو.
+
+## 927.2 — مرحلة 13: تداخلات اللمس وPointer lifecycle
+
+- التغييرات المصدرية التي وصفها التقرير القديم ما زالت موجودة في `DuelScene.ts` و`theme.ts` و`touchScroll.ts`: مطابقة pointer IDs، تقييد السحب، إزالة long-press state، حراسة pointer-down/up، وتنظيف المستمعات.
+- `tests/engine/touchScroll.test.ts`, `pointerCommit.test.ts`, `longPress.test.ts`, `zoneSelection.test.ts`, `testRouting.test.ts` ضمن نمط `npm run test:unit` الحالي.
+- #819 سجل `863/863` Unit tests دون skipped أو cancelled؛ واختبار touch scroll المحدد ظهر ناجحاً في السجل.
+- الحكم: `SOURCE + UNIT PASS`; `REAL PHONE/BROWSER TOUCH = NOT_RUN`. لا نساوي اختبار Gesture helper مع اختبار Phaser على كل هاتف.
+
+## 927.3 — المراحل 19–22: حفظ البيانات وLifecycle
+
+- Phase21 وثق وجود رقعة Phase19 وتطابق الشجرة بعد تطبيقها، لكنه ذكر أن 82/83 اختباراً تاريخياً لم تُعد كلها.
+- الملفات الحالية ما زالت تحتوي اختبارات `dialogLifecycle`, `playbackIntent`, `sceneWait`, `sceneTween`، وغيرها من مساعدات الحفظ/التخزين والـcache.
+- سجل #819 يثبت نجاح 863 Unit tests؛ ومن الأمثلة الظاهرة: `sceneTween clears its fallback timer when the tween completes`، و`sceneWait resolves on timer and removes lifecycle listeners`، و`an open dialog is closed, not removed, so its close listener can resolve waiters`.
+- الحكم: `CURRENT UNIT REGRESSION PASS` للمجموعات الموجودة في glob الحالي. لا ندعي أن كل الـ82/83 القديمة نُفذت بنفس البيئة أو بنفس قائمة الاختبارات.
+
+## 927.4 — المرحلة 23: Relay filters / deck migration / catalog prototype safety
+
+- Phase23 أضاف حواجز `worker/relay.js` ضد المرشحات المشوهة ومعرفات الاشتراك الموروثة، وأصلح ترتيب حفظ علامة ترحيل الدكات، وجعل خرائط Catalog/Tokens آمنة من خصائص prototype.
+- الملفات والاختبارات ذات الصلة ما زالت موجودة في الفرع الحالي (`tests/engine/gameRelay.test.ts`, `tests/engine/decks.test.ts`, واختبارات catalog/decks)، و`npm run test:unit` يشغل glob هذه الاختبارات.
+- سجل #819 يثبت نجاح 863 Unit tests، ومنها اختبار unknown saved card IDs، واختبار وثائق Lobby، واختبارات الحسابات والـrelay ضمن مجموعة الوحدة.
+- الحكم: `CURRENT UNIT PASS` للسيناريوهات الموجودة. لا يثبت هذا تشغيل Cloudflare Durable Objects أو D1 حقيقيين؛ هذه تظل `NOT_RUN`.
+
+## 927.5 — لماذا لم نغلق كل أعمال المراحل 1–18؟
+
+- تقرير Phase21 نفسه يصرح بأن تقارير مستقلة كاملة للمراحل 1–11 و14–18 غير متوفرة في الأرشيف الذي أمكن مطابقته، وأن بعض نتائجها موجودة كملخصات محادثة فقط.
+- لذلك لا يجوز إنشاء حكم إجمالي بأن كل إصلاح من تلك المراحل أُعيد التحقق منه. ما أمكن ربطه بمصدر/اختبار/تشغيل أعلاه أُغلق ضمن حدوده، وما لا يملك ملفاً أو اختباراً أو commit evidence يبقى `HISTORICAL GAP / NEEDS RECONSTRUCTION`.
+
+## 927.6 — خلاصة الجولة
+
+- تم تحويل عدد من الحواجز التاريخية من `NOT_RUN` وقت إعدادها إلى اختبارات تشغيلية ناجحة في #819، وأبرزها OCGCore Graveyard adapter من Phase12.
+- لم يحدث Browser E2E أو Android/real-touch أو Worker/Relay/D1 حقيقي في #819؛ لذلك لا نعلن نجاح تلك الطبقات.
+- لا source edits ولا تشغيل جديد في هذه الجولة؛ التحقق قائم على سجل CI #819 والملفات/الاختبارات الحالية.
