@@ -2425,3 +2425,90 @@ private rememberInviteEvent(id: string): boolean {
 5. إبقاء APK/Offline/UI مؤجلة كما طلب المستخدم.
 
 **حالة الجولة:** `STATIC_ONLY` للمصدر؛ `CI PARTIAL PASS` للبوابات المذكورة أعلاه؛ لا تغييرات مصدر مطبقة.
+
+
+---
+
+# الجولة #931 — توسيع تدقيق انحياز CPU: كل مسارات الترتيب والاختيار، لا RPS فقط
+
+**مرجع المصدر:** الفرع `audit/engine-quality-roadmap-20261123` عند HEAD السابق للجولة `d549dd2a611b23b96149b8f5e60682489f36ddc4`. لم تتغير ملفات المصدر بين الجولتين #930 و#931. تمت إعادة جلب الملفات التالية:
+- `src/ocgcore/duel.ts` — SHA `c3b201bb3a7ac3aa63538b1ab7c489b5837654d3` (1744 سطراً).
+- `src/ocgcore/cpuPolicy.ts` — SHA `dbb926fcb9581177159be060e913994e4aa90bca` (196 سطراً).
+- `src/ocgcore/choices.ts` — SHA `a2186ca7bdfbf97e79aab50873caad7e9a5578f0` (246 سطراً).
+- `tests/engine/cpuPolicy.test.ts` — SHA `4df93ee7ccf301a8383816e9ebd5871972148c86` (198 سطراً).
+- `tests/engine/choices.test.ts` — SHA `dd6cb6f946084cb5279c99ecc7e64540fa812e97` (235 سطراً).
+
+## 931.1 — لماذا لا يكفي تعديل chooseScoredCpuChoice
+
+وجدت مسارات ترتيب مستقلة في `OcgDuel.answer()` لا تمر كلها عبر `chooseScoredCpuChoice()`:
+
+| مسار CPU | طريقة الاختيار الحالية | أثر التعادل على Hard |
+|---|---|---|
+| RPS والاختيارات scored العامة | `chooseScoredCpuChoice` | أول عنصر دائماً |
+| Idle actions بعد `rankIdleChoices` | تملأ درجات heuristics ثم `cpuChoice` | أول action في ترتيب Core عند تساوي أعلى الدرجات |
+| Battle attackers/targets | `cpuScore` ثم `sort((a,b)=>b.score-a.score)` | أول هجوم/هدف في ترتيب الرسالة |
+| Fusion target | `cpuScore` ثم sort تنازلي | أول Fusion offered عند التعادل |
+| Effect target selection | `cpuScore` ثم sort تنازلي | أول هدف/ترتيب عرض عند التعادل |
+| Attack-specific target hint 549 | درجة `battleScore` ثم sort تنازلي | أول هدف عند تساوي العائد |
+| Optional chains | `chooseScoredCpuChoice` | أول chain عند تساوي الدرجات |
+| multi-select/announce masks/order | `chooseCpuSelection` | أول مجموعة قانونية بأقصر حجم؛ وفي sort prompts يعود الترتيب الأصلي |
+
+الدليل من مواضع الكود: `duel.ts` تقريباً 1201–1208 (Fusion)، 1251–1255 (target ranking)، 1334–1338 (chain)، 1357–1364 (battle ranking)، 1398–1409 (attack target hint)، و`cpuPolicy.ts` في `chooseScoredCpuChoice` و`chooseCpuSelection`.
+
+**الحكم:** انحياز ترتيب أول عنصر ليس محصوراً في RPS. وجود المسارات مثبت. الأثر الاستراتيجي لكل موقف يحتاج سيناريو منفصلاً؛ لا نصنف كل تعادل خطأ قواعد أو خسارة مؤكدة.
+
+## 931.2 — دليل محدد للاختيارات المتعددة
+
+`chooseCpuSelection()` عندما تكون الصعوبة Normal أو Hard:
+- يجرب الحجم 0 ثم 1 ثم 2...
+- لكل حجم يبني دائماً `[0, 1, ..., size-1]`.
+- يرجع أول مجموعة تحقق `valid()`، دون تعداد البدائل القانونية من الحجم نفسه أو تقييمها.
+
+من نتائج ذلك:
+- `ANNOUNCE_ATTRIB` و`ANNOUNCE_RACE` مع `count = 1`: يختار أول قيمة في ترتيب parser متى كانت قانونية.
+- `SELECT_CARD` و`SELECT_TRIBUTE` و`SELECT_SUM` وغيرها: عند وجود عدة مجموعات قانونية متساوية الحجم، يرجح أول prefix قانوني.
+- `SORT_CARD` و`SORT_CHAIN`: لأن validator يتطلب permutation كاملة، يختار الترتيب `[0..n-1]` نفسه دائماً في Normal/Hard، لا ترتيباً يختلف بحسب effect أو استراتيجية.
+
+لا يثبت هذا وحده أن الاختيار الأول غير قانوني؛ إنه **قصور استراتيجية/تنوع مؤكد من الخوارزمية**. لا ينبغي تطبيق random على كل اختيار قبل بناء تقييم خاص بالسياق، لأن بعض الاختيارات مثل tributes/targets لها قيمة مختلفة، وبعض ترتيب البطاقات تحدده بطاقة التأثير نفسها.
+
+الاختبار الحالي `Normal and Hard keep the original shortest valid selection policy` يثبت shortest-valid behavior (ولا يختبر بدائل التعادل). اختبار `ROCK_PAPER_SCISSORS exposes only the three protocol response values` يثبت قانونية response فقط ولا يكشف أن Hard يرجع Rock دائماً. لم أجد في اختبارات CPU الحالية اختبار توزيع tie-break أو اختبار deterministic repeatability لقرار متعادل.
+
+## 931.3 — التصميم الآمن المقترح (غير مطبق)
+
+لا ننفذ إصلاحاً عاماً يخلط بين التقييم والاختيار. التصميم المقترح على مراحل:
+
+1. **مساعد ترتيب مستقل للدرجات الجاهزة** في `cpuPolicy.ts`: يستقبل خيارات scored بعد احتساب صعوبة CPU، يرتب score تنازلياً، ويكسر التعادل فقط داخل مجموعات الدرجة المتساوية بواسطة `cpuRandom` المزروع بالبذرة.
+2. **تعديل chooseScoredCpuChoice** ليستعمل المساعد، مع عدم استهلاك PRNG عندما يوجد خيار أعلى وحيد؛ هذا يقلل تغيير stream غير الضروري.
+3. **تحويل المسارات المتخصصة** (battle, fusion, cpuTargets, hint 549) إلى المساعد نفسه، مع الحفاظ على كل شروط legal/valid/cancel الحالية وعلى حدود الدرجات.
+4. **RPS**: اختبار توزيع seeded واسع ومتوازن إحصائياً/دورياً، واختبار أن البذرة نفسها تعطي النتيجة نفسها؛ لا نكتفي باختبار membership.
+5. **Selections**: لا نخلط كل validators في random واحد. نضيف ranking أو scoring خاصاً بسياق اختيار attribute/race، tribute، materials، ترتيب البطاقات. أي prompt لا يتوفر له تقييم موثوق يبقى shortest-valid مؤقتاً مع تسجيله كـ`STRATEGY_LIMITATION`.
+6. **Non-finite scores**: تجاهل `NaN` و`-Infinity` في الترتيب وعدم السماح لها بتجاوز خيار finite؛ توثيق السياسة عندما تكون كل الدرجات غير صالحة، وعدم توليد response خارج القائمة القانونية. `+Infinity` لا يقبل كدرجة استراتيجية افتراضية قبل إثبات حاجة صريحة له.
+
+**تحذير إعادة الإنتاج:** `run()` يهيئ `cpuRandom` من الجزء الثاني من duel seed على نحو مستقل عن stream خلط deck. إدخال كسر تعادل عشوائي يغير استهلاك هذا stream بعد مواقف التعادل، وبالتالي قد يغير قرارات CPU اللاحقة في replay للمباريات المعاد توليدها من seed فقط. يجب أن تكون الدالة deterministic مع نفس seed ونفس تسلسل prompts، وأن يسجل إصدار سياسة AI/trace إذا كان المشروع يتوقع replay مطابقاً عبر إصدارات مختلفة. لا نغير deck-shuffle stream.
+
+## 931.4 — بوابات الاختبار المطلوبة
+
+- Unit: equal-score 2/3/N options؛ توازن أو اختيار موزع على عينة seeded؛ repeat same seed; changing seed can change tie outcome; unique best never loses to tied lower score.
+- Unit: NaN, +Infinity, -Infinity, empty candidate list, bounded invalid random outputs; إثبات no illegal response.
+- Choices: RPS؛ SELECT_OPTION؛ ANNOUNCE_ATTRIB/RACE؛ SORT_CARD/SORT_CHAIN؛ SELECT_TRIBUTE/SELECT_SUM ببدائل متعددة legal.
+- Integration حقيقي مع OCGCore: خياران بنفس heuristic score في idle actions، attackers/targets، Fusion targets، removal targets، ومواقف retry التي تنتقل إلى `fallback()`.
+- Retry regression: إثبات أن كل رد fallback يبقى legal وأن كسر التعادل لا يبدل context الملتزم فقط عند Core acceptance. اختبارات Panther/Power Bond القائمة تظل كما هي وتُعاد.
+- Performance: لا فرز أو enumeration غير محدود؛ مساعد الترتيب (O(n \, log n)) مع tie groups، ولا بحث تركيبي إضافي غير محدود.
+
+## 931.5 — ما لا نغيره الآن
+
+- لا نغير `chooseCpuSelection()` wholesale إلى random؛ هذا قد يختار tribute/material/target أدنى قيمة رغم قانونيته.
+- لا نغير سياسة fallback/retry التي تجعل الرد بعد رفض Core عاماً ومحدوداً قبل استنفاد محاولات إعادة السؤال. يلزم اختبار مستقل لتأثير السياسة.
+- لا نغير `battleScore`, `cpuFusionTargetScore`, `cpuChainScore` أو أوزان `rankIdleChoices` اعتماداً على التعادل فقط.
+- لا نعيد تدريب AI أو ندخل search متعدد الأدوار قبل بناء benchmark ومجموعة matchups موثقة.
+
+## 931.6 — حالة التنفيذ
+
+- `SOURCE REVIEW = PASS` (مراجعة ساكنة لمسارات الاختيار، وليس صحة الاستراتيجية الكاملة).
+- `CONFIRMED = deterministic first-tie behavior` لمسارات الترتيب المعروضة.
+- `STRATEGY LIMITATION = shortest-prefix choices` في Normal/Hard.
+- `TESTS = NOT_RUN` في هذه الجولة؛ لا runtime checkout أو Node test runner استخدم هنا.
+- `SOURCE CHANGES = NONE`; `MAIN/MERGE = NONE`.
+- آخر CI متاح #827 ما زال `CANCELLED / PARTIAL PASS`; لا تشغيل كامل أحدث مثبت.
+
+**الخطوة التالية:** مراجعة prompt-by-prompt لاختيارات `SELECT_OPTION`, `ANNOUNCE_ATTRIB/RACE`, `SORT_CARD/CHAIN`, `SELECT_SUM`, `SELECT_COUNTER`، وربط كل منها بأمثلة بطاقة/رسائل OCGCore حقيقية قبل إنشاء scoring متخصص. بعدها يعرض diff متكامل لكسر التعادل في كل المسارات المسجلة، ثم نربطه باختبارات وحدة وتكامل وتشغيل CI كامل.
