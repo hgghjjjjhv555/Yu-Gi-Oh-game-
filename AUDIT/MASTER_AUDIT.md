@@ -3629,3 +3629,61 @@ randomHuman() عند prompt.t === 'announce' يختار عشوائياً من p.
 - main/merge لم يتغيرا.
 
 **الخطوة التالية:** مراجعة OCGCore fuzz guard/generator findings #942 بالتزامن مع إعداد خطة إصلاح ANNOUNCE_CARD opcode parity، ثم عرض diff واحد يجمع المصدر واختبارات الانحدار ذات الصلة دون تقليل assertions. أما فصل CI فيعرض كتغيير منفصل حتى لا نخلط إصلاح gameplay مع بنية الاختبارات.
+
+
+---
+
+# الجولة #947 — تصحيح دقة ملاحظة Fuzz generator وتأكيد حدود إغلاق الجولة
+
+**المصدر المباشر:** `tests/ocgFuzz.ts` SHA `1a13973da59e9efaf605dcaad979730ff926c6b0` (673 سطراً).
+
+## 947.1 — تضييق وصف fallback الخاص باختيارات SELECT
+
+مراجعة الكود كاملاً تصحح صياغة #942:
+- بعد 50 محاولة عشوائية فاشلة، إذا كانت `p.cards.length <= 14`، يجرب السكربت كل subsets الممكنة (بعد فلترة الحجم) ويعيد أول مجموعة تحقق `p.validate`.
+- إذا كانت القائمة أكبر من 14، لا يجري exhaustive subset search، وينتقل مباشرة إلى fallback.
+- إذا لم يجد المجموعة في exhaustive search للقوائم الصغيرة، ينتقل كذلك إلى fallback.
+- fallback الأخير هو `p.cancel ? null : p.cards.slice(0, p.min)` ولا يعيد استدعاء `p.validate`.
+
+**الصياغة الدقيقة للعيب:** توجد إمكانية لإرسال prefix غير متحقق عندما لا يجد المولّد إجابة في مسارات fallback؛ تكون خطورة فقدان مجموعة قانونية رغم وجودها أعلى في القوائم الأكبر من 14، لأن البحث الشامل معطل فيها. أما القوائم حتى 14، فإذا كانت هناك مجموعة قانونية ضمن الحدود فبحث subsets يفترض أن يجدها؛ يبقى fallback غير قانوني إذا لم توجد مجموعة صالحة أصلاً أو كان validator غير قابل للتحقيق. لا نعمم أن كل قائمة صغيرة ستنتج جواباً باطلاً.
+
+## 947.2 — حد 4000 prompt: القياس موجود لكن ليس gate
+
+تأكدت من كامل مسار التسجيل:
+- عند تجاوز 4000 تفاعل يعيد randomHuman القيمة `SURRENDER`.
+- ask wrapper يزيد `guardSurrenders`.
+- تحفظ النتيجة لكل duel في `fuzzGuardSurrenders` وتجمع في التقرير إلى `summary.fuzz_guard_surrenders`.
+- لكن شرط الفشل النهائي هو فقط `failures.length || rejectedCount || fieldStateMismatches || uidMoveIdentityMismatches`.
+- لا يدخل `fuzzGuardSurrenders` في exit-code condition.
+- `metrics.completed=true` بمجرد عودة `duel.run()` دون throw، ولا يتحقق شرط الإكمال من أن النتيجة انتهت بفوز/خسارة طبيعية لا باستسلام حارس Fuzz.
+
+**الحكم:** `CONFIRMED REPORTING/GATE GAP`: التقرير يكشف guard surrender رقمياً، لكن CI لا يفشل أو يعلّم النتيجة inconclusive عند حدوثه. لا يوجد دليل أنه حدث في #827؛ لأن Fuzz نفسه أُلغي قبل إنتاج نتيجة نهائية.
+
+## 947.3 — نقاط ضبط لا نعدّها bugs دون دليل
+
+- `p.max === 0` يعيد `[]` مباشرةً، لكن prompts ذات max=0 قد تعني اختياراً فارغاً مسموحاً أو no upper bound بحسب نوع prompt؛ OcgDuel يحول SELECT_SUM ذات max=0 إلى UI max=cards.length. لا نصنف فرع Fuzz هذا bug مستقل دون تتبع كل prompt type ومصدر قيمة max.
+- `zones` يبني indices من القائمة المعروضة ويزيل كل index يختاره؛ لا يختار خارج القائمة. يعتمد على invariant أن `count <= zones.length` الذي يجب أن يضمنه Core/adapter.
+- `position` يختار atk/def في UI prompt محدد من OcgDuel؛ لا نعمم ذلك على كل SELECT_POSITION masks.
+- `pick(p.cards)` في announce لا يضمن أن القائمة غير فارغة، لكن prompt code في OcgDuel يزوده بكل rows؛ الأثر الفعلي يتطلب حالة rows فارغة، ولم تثبت بعد.
+
+## 947.4 — ما يجب تغييره في Fuzz عند إعداد Diff
+
+1. عند عدم إيجاد subset صالح، لا ترسل `slice(0,min)`؛ أعد حالة `generator_exhausted` منفصلة عن response، وسجل duel inconclusive/failed بوضوح ولا تسمح لها أن تحسب PASS.
+2. للقوائم الأكبر من 14، استخدم sampler bounded محسناً أو search محدوداً مع backtracking/pruning، مع حد حسابي واضح؛ إذا انتهى الحد، لا تخترع response.
+3. إذا كان `p.cancel` مسموحاً، اختر cancel كمسار موثق، وإلا علّم generator exhaustion بدلاً من response خاطئ.
+4. أدرج `fuzzGuardSurrenders > 0` في بوابة exit code أو سجل كل duel غير حاسم ثم افشل gate؛ لا تخلط surrender حارس الاختبار مع surrender داخل اللعبة.
+5. أدرج invariant نهائي: `completed` لا تساوي نتيجة مباراة صالحة إلا مع terminal WIN/end reason متوافق؛ وإلا تصنف inconclusive.
+6. اربط `announce` بفلاتر opcode بعد اختبار parity #944/#938، مع الإبقاء على OCGCore rejected-response gate.
+7. أضف tests خاصة للمولّد نفسه: قائمة 15+ وبها مجموعة قانونية لا يعثر عليها 50 random samples تحت seed محدد؛ قائمة صغيرة بها zero legal subsets؛ cancel allowed/not allowed؛ guard threshold 4000/4001.
+
+## 947.5 — الحالة
+
+- `SELECT generator fallback = CONFIRMED UNVALIDATED RESPONSE POSSIBILITY`; نطاق البحث الفاشل الأكبر من 14 هو الأخطر.
+- `Fuzz guard surrender = RECORDED BUT NOT GATED`.
+- `duel.run returned = currently treated as completed without explicit terminal result invariant`.
+- `ANNOUNCE_CARD = unfiltered; documented #938/#942`.
+- `NOT_RUN`: لا Fuzz run أو Unit جديد في هذه الجولة.
+- لا source edits، ولا تغيّر main أو merge.
+- CI #827 لا يزال `CANCELLED/PARTIAL PASS`; لا تقرير fuzz نهائي لهذا التشغيل.
+
+**الخطوة التالية:** تجميع تغييرات ANNOUNCE_CARD opcode filter وFuzz generator/guard في Diff مترابط لأن مسار الرد واحد ومصدر الفشل مشترك، مع tests حية باستخدام OCGCore، ثم فصل CI jobs كتغيير مستقل. لا نغير السلوك قبل إثبات opcode helper v0.1.6 parity.
