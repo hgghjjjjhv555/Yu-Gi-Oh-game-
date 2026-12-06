@@ -2777,3 +2777,87 @@ private rememberInviteEvent(id: string): boolean {
 - لا تعديلات مصدر ولا دمج ولا تغيير main.
 
 **الخطوة التالية:** مراجعة ANNOUNCE_ATTRIB/RACE وقيم bit masks مع upstream، ثم مراجعة SELECT_COUNTER وSELECT_TRIBUTE boundary cases؛ فصل parser correctness عن قرار CPU لكل حالة. لا نغير policy قبل وجود scenarios تقيس الأفضلية.
+
+
+---
+
+# الجولة #936 — مراجعة أعمق لـSELECT_SUM: احتمال خلل حقيقي في max=0 / select_max
+
+**تصحيح على #934:** المقارنة السابقة تحققت من معادلة حدود المجموع، لكنها لم تفصل بما يكفي بين حقل بروتوكول `max` وعلم `select_max`. بعد مراجعة ترتيب كتابة الرسالة في Core وشروط محول TypeScript، ظهر احتمال خلل adapter مهم. لم نعد نغلق المسألة على أنها "لا مشكلة" حتى نختبر هذا المسار.
+
+## 936.1 — ما يفعله Core upstream فعلياً
+
+في `field::select_with_sum_limit`:
+1. إذا كان حد الاختيار الأصلي `max` غير صفري، يكتب Core `select_mode=0` (مسار عدد محدد).
+2. إذا كان `max=0`، يكتب `select_mode=1` (مسار sum range / غير محدد الحد الأعلى).
+3. بعد كتابة العلم، ينفذ `if(max < min) max = min` ثم يرسل حقلي `min` و`max`.
+4. في الرد، فرع `if(max)` فقط يفرض `returns.bvalue[0] < min + mcount || > max + mcount`.
+5. أما فرع `else` (الأصل max=0) فلا يطبق حد عدد أعلى؛ بل يتحقق من indexes الفريدة ثم صلاحية مجال المجموع: `mx < acc || sum - mn >= acc`.
+
+إذن عندما يكون max الأصلي صفراً وmin موجباً، قد يرى decoder حقلي `select_max=1` و`max=min` في الرسالة نفسها. حقل max بعد التطبيع ليس الحد الأعلى الفعلي في هذا الوضع؛ العلم هو الذي يحدد الدلالة.
+
+المصدر: [ygopro-core/playerop.cpp](https://github.com/Fluorohydride/ygopro-core/blob/master/playerop.cpp)، ولا سيما `select_with_sum_limit`؛ والمصدر يوضح أيضاً تمييز وضع الرسالة عند الإرسال.
+
+## 936.2 — المقارنة مع Adapter الحالي
+
+في `src/ocgcore/choices.ts`:
+```ts
+if (!validUniqueIndices(indices, message.selects.length)
+  || indices.length < message.min
+  || (message.max > 0 && indices.length > message.max)) return false;
+...
+if (message.select_max) {
+  // validate min/max attainable sum range
+}
+```
+
+المشكلة المحتملة:
+- في وضع `select_max=1`، يكون `message.max` في wire payload قد طُبّع إلى `message.min` من Core.
+- الشرط الحالي يطبق `indices.length > message.max` بلا استثناء لـ`select_max`.
+- مثال: `min=1`, `original max=0`؛ قد يرسل Core `select_max=1, min=1, max=1`. عند اختيار بطاقتين قانونيتين يحققان المجموع، مثل 3+3، يرفض TypeScript المجموعة لأن 2>1، رغم أن Core في مسار unbounded لا يفرض ذلك الحد الأعلى.
+
+**التصنيف:** `HIGH-PRIORITY SUSPECTED ADAPTER VALIDATOR BUG`. الدلالة مستنتجة بقوة من مصدر Core + شرط TypeScript الحالي، لكن لم نلتقط حتى الآن رسالة `select_max=1` فعلية من إصدار `ocgcore-wasm@0.1.6` المستخدم بالمشروع، ولم نرسل استجابة أكبر من min مباشرة إلى ذلك الـWASM. لذا لا نعلنها نهائياً Confirmed Runtime Defect بعد.
+
+## 936.3 — فرق مهم عن فحص #934
+
+- معادلة حدود sum-range في TypeScript تطابق معادلة Core.
+- لكن نجاح المعادلة لا يكفي إذا رفض الشرط السابق مجموعة بطاقات قبل الوصول إليها.
+- اختبار Puppet Magic الحالي لا يغطي هذا الوضع: Lua الأصلية تستدعي `SelectWithSumEqual(tp,Card.GetLevel,lv,ft,99)`، أي `max=99` وليس `max=0`; يختبر المسار المحدد العدد.
+- الاختبار الحالي يثبت 4+2 و3+3 قانونيتين من حيث المجموع، لكنه لا يثبت أن decoder يولد `select_max=1`، ولا يمرر مجموعة 3+3 من خلال `cpuChoice` أو validator في وضع max=0.
+- لذلك تم سحب الحكم السابق الشامل `NO CONFIRMED SELECT_SUM BUG` وتقييده: bounded exact sum متحقق؛ unbounded-count mode يحتاج إثباتاً منفصلاً.
+
+## 936.4 — الاختبار الحاسم المقترح
+
+إضافة Integration test جديد يستعمل نفس مشروع OCGCore/WASM الحقيقي:
+1. Override لسكريبت اختبار بطاقة مخصص داخل bundle in-memory، ينفذ `Group.SelectWithSumEqual(tp, Card.GetLevel, 6, 1, 0)`.
+2. تهيئة field بـBattle Ox Level 4 وSkelengel Level 2 ونسختين Giant Soldier Level 3، مثل fixture الحالي.
+3. التقاط الرسالة الخام `SELECT_SUM` من Core وتسجيل `select_max`, `min`, `max`, `selects`, `selects_must`.
+4. إثبات أن مجموعة [Giant Soldier, Giant Soldier] (عنصران مع min=1) تحقق مجموع 6.
+5. استدعاء `mapped.selection.valid(twoGiants)`. المتوقع أن الاختبار يكشف الرفض الحالي إذا كانت رسالة WASM تحمل max=1.
+6. إرسال response نفسها إلى Core مباشرةً حتى لا يمنعنا validator، ثم تأكيد أن Core يقبلها دون RETRY ويحل السلسلة.
+7. إجراء نفس الاختبار مع اختيار عنصر واحد عندما يحقق المجموع، ومع مجموعة غير محققة للمجموع، ومع must-select cards.
+8. بعد إثبات النتيجة، يكون الإصلاح المنطقي في شرط الحد الأعلى:
+```ts
+|| (!message.select_max && message.max > 0 && indices.length > message.max)
+```
+ولا يطبّق قبل اختبار WASM لأن اختلاف parser قد يغير دلالة الحقل.
+
+## 936.5 — حدود الأثر
+
+- قد يمنع العيب CPU من اختيار بعض المجموعات المتعددة عندما تكون `select_max=1`، أو يجعل اختيار المستخدم في الواجهة غير قابل للتأكيد بسبب validator نفسه.
+- لا يعني أن جميع استدعاءات SELECT_SUM متأثرة؛ المسار المحدد max>0 (ومنها اختبار Puppet Magic الحالي) لا يظهر عليه هذا التعارض.
+- لا نغير حساب `amounts()` أو range feasibility في نفس التغيير؛ نعزل حدود العدد حتى لا نخلط إصلاحين.
+- نضيف test على boundary لا نخفف قواعد Core أو assertions.
+
+## 936.6 — الحالة
+
+- Core source comparison: `PASS` لفهم إرسال العلم وتفرع validator.
+- Current TypeScript validator: `SOURCE MISMATCH SUSPECTED` بسبب تطبيق max رغم select_max.
+- WASM runtime capture: `NOT_RUN`.
+- Reproduction: `NOT_RUN`.
+- Source changes: `NONE`.
+- قرار #934 تم تصحيحه هنا؛ لا نصنف كل SELECT_SUM سليماً قبل اختبار الوضع غير المحدد.
+
+**المصادر:** [Fluorohydride/ygopro-core playerop.cpp](https://github.com/Fluorohydride/ygopro-core/blob/master/playerop.cpp)؛ [OcgMessageSelectSum في ocgcore-wasm@0.1.6](https://jsr.io/@n1xx1/ocgcore-wasm/doc/all_symbols)؛ [EDOPro Core package overview](https://jsr.io/@n1xx1/ocgcore-wasm).
+
+**الخطوة التالية:** حسم هذا الاختبار أولاً؛ بالتوازي إغلاق مراجعة bit-mask لـANNOUNCE_ATTRIB/RACE وSELECT_COUNTER، ثم توثيق ما لا يوجد فيه اختلاف قبل أي تعديل مصدر.
