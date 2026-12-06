@@ -4272,7 +4272,7 @@ The wrapper's declared response contract accepts this shape. The project validat
 
 ### Runtime impact
 - **Online human duel:** after the player makes a valid race choice, the local Lockstep path rejects it as an invalid local choice and aborts the duel before sending the decision.
-- **Online CPU duel:** `decision()` / `cpuChoice()` produce a BigInt Race response; Lockstep rejects it by the same validator.
+- **Local CPU/solo duel:** the local CPU path does not use Lockstep when `network` is absent, so this specific validator failure is not established for offline CPU duels. The two-human online-room path is affected.
 - **Remote side:** even if a packet containing the correct BigInt response arrives, the receiving side rejects it as an invalid response for the current prompt and aborts synchronization.
 - Offline duels that do not pass through Lockstep are not shown by this path to be affected.
 - This is a distinct failure from the #955 SELECT_SUM issue.
