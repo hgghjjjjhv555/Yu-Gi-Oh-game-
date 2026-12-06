@@ -4280,6 +4280,7 @@ The wrapper's declared response contract accepts this shape. The project validat
 ### Why existing tests did not catch it
 - `tests/engine/bitSelection.test.ts`, blob `d2a379d72f9c6c85990e27d67df13a9760892147`, tests high-bit values (including Galaxy) and BigInt *masks*, but selected individual flags are supplied as Numbers such as `2 ** 31` and `2 ** 40`; it has no selected BigInt flag case.
 - `tests/engine/choices.test.ts`, blob `dd6cb6f946084cb5279c99ecc7e64540fa812e97`, verifies ANNOUNCE_RACE option selection with `available: 3n`, but only checks UI selection indices and does not run the produced BigInt response through `validResponseFor()`.
+- `tests/integration/multiplayer.test.ts`, blob `61988fad5b17edb3eed4dca7c6709c6d527a6893`, includes an `ANNOUNCE_RACE-8` synthetic Lockstep fixture but supplies `races: [1, 2, 4, 8, 16, 32, 64, 128]` as Numbers. Its other ANNOUNCE_RACE validator cases also use Numbers, including a Number-valued `2 ** 31` Galaxy flag. These fixtures satisfy the current mistaken validator and therefore do not reflect the pinned `OcgRace[]` runtime contract.
 - No test found in this pass asserts that `validResponseFor(ANNOUNCE_RACE, { races: [1n] })` is true.
 - Tests were not executed during this static review.
 
