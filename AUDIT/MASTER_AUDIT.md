@@ -2512,3 +2512,75 @@ private rememberInviteEvent(id: string): boolean {
 - آخر CI متاح #827 ما زال `CANCELLED / PARTIAL PASS`; لا تشغيل كامل أحدث مثبت.
 
 **الخطوة التالية:** مراجعة prompt-by-prompt لاختيارات `SELECT_OPTION`, `ANNOUNCE_ATTRIB/RACE`, `SORT_CARD/CHAIN`, `SELECT_SUM`, `SELECT_COUNTER`، وربط كل منها بأمثلة بطاقة/رسائل OCGCore حقيقية قبل إنشاء scoring متخصص. بعدها يعرض diff متكامل لكسر التعادل في كل المسارات المسجلة، ثم نربطه باختبارات وحدة وتكامل وتشغيل CI كامل.
+
+
+---
+
+# الجولة #932 — قرارات SELECT_OPTION وYes/No: الافتراضات الافتراضية قد تتخذ قرارات استراتيجية عمياء
+
+**المراجع:** `choices.ts` SHA `a2186ca7bdfbf97e79aab50873caad7e9a5578f0`؛ `duel.ts` SHA `c3b201bb3a7ac3aa63538b1ab7c489b5837654d3`؛ `tests/engine/choices.test.ts` SHA `dd6cb6f946084cb5279c99ecc7e64540fa812e97`؛ `tests/integration/ocgcore.test.ts` SHA `831b8dcdbba5690bfba407d38529531681dcc8e4`.
+
+## 932.1 — SELECT_OPTION: Hard يرجّح index 0 دائماً عند المسار العام
+
+في `decision()` عند `M.SELECT_OPTION`:
+- كل خيار يتحول إلى response `R.SELECT_OPTION` مع `index`.
+- لا يتم تعيين score خاص؛ القيمة الافتراضية في `add()` هي 0.
+- الوصف النصي `describe(option)` يستخدم لتسمية الخيار للواجهة فقط، ولا يدخل في تقييم CPU.
+- `cpuChoice()` يرسل القائمة إلى `chooseScoredCpuChoice()`؛ وبما أن Hard لا يضيف noise، فأول خيار يحتفظ بالتعادل.
+
+النتيجة المؤكدة: **CPU Hard يختار أول خيار في رسالة SELECT_OPTION العامة**. في coin prompt المميز Heads/Tails، هذا يعني Heads دائماً. وفي خيارات التأثيرات متعددة النتائج، يعني اختيار أول فرع حتى لو كان الثاني أفضل بكثير.
+
+الاختبار الموجود في Integration قرب الأسطر 796–808 يبني خيارات coin وخيارات effect ويختبر عناوينها وresponses فقط؛ لا يستدعي `cpuChoice()` ولا يثبت جودة الاختيار. هذا نقص اختبار واستراتيجية، وليس خللاً في serialization.
+
+## 932.2 — SELECT_EFFECTYN / SELECT_YESNO: انحياز إيجابي افتراضي
+
+في `choices.ts`:
+- `Yes` له score=1.
+- `No` له score=0.
+- لا تدخل بيانات card effect أو حالة board في الدرجتين الافتراضيتين.
+
+في `OcgDuel.answer()`:
+- يوجد قرار متخصص لـupkeep cost في `SELECT_YESNO` يمنع دفع الكلفة إذا وصلت LP إلى safety floor.
+- وتوجد قرارات متخصصة لبعض Yes/No المرتبطة بتكلفة الهجوم/إمكان مهاجمة مدافع.
+- لم يظهر مسار استراتيجي عام يقيّم تأثير البطاقة عند كل `SELECT_EFFECTYN` أو `SELECT_YESNO` آخر.
+
+بالتالي Hard يميل إلى Yes في كل نافذة عامة من هذا النوع. Normal/Easy يمكن أن يختلفا بسبب noise، لكنهما لا يملكان تقييماً لمعنى الخيار.
+
+**الحكم:** `CONFIRMED DEFAULT POLICY BIAS`; لا نسمي كل Yes خطأ، فقد تكون تأثيرات كثيرة مفيدة أو إجبارية، لكن لا نملك قاعدة قرار سياقية كافية.
+
+## 932.3 — أثر التفاعل مع Retry/Fallback
+
+`fallback()` يبني `decision()` من رسالة Core نفسها، ثم يستخدم `cpuChoice()` مباشرة. لذلك نفس سياسات:
+- أول `SELECT_OPTION`،
+- Yes الافتراضي،
+- أقصر/أول selection قانوني،
+تظل موجودة في رد fallback بعد Retry. لا ينبغي أن يعيد fallback استراتيجية متخصصة غير مثبتة، لكن يجب أن يكون واضحاً أنه **legal recovery policy** وليس strategic recovery.
+
+اختبارات Retry الحالية تثبت قبول Core للرد البديل واستمرار المبارزة في سيناريوهات محددة؛ لا تثبت أن fallback اختار خياراً استراتيجياً جيداً لكل أنواع prompt.
+
+## 932.4 — خطة إصلاح موجهة بالسياق
+
+1. RPS/coin prompt: اختيار seeded متوازن عند اختيار اللاعب لأحد جانبي coin toss؛ تمييزه عن SELECT_OPTION الذي يعرض اختيار effect متعدد الدلالات.
+2. SELECT_OPTION: تحليل الخيارات المعروفة فقط عبر metadata موثوقة من Core/card script، مع إضافة evaluator خاص عندما نستطيع تفسير الفرق. الخيارات غير المعروفة لا نخمن معناها؛ تبقى fallback policy معلنة ويمكن كسر تعادلها ببذرة المبارزة.
+3. SELECT_EFFECTYN: evaluate effect identity/text + board state + LP/cost + once-per-turn + phase/window. لا نكتفي بقاعدة Yes> No. أول دفعة تكون من بطاقات لها tests live OCGCore؛ البقية تبقى safe fallback.
+4. SELECT_YESNO: الحفاظ على special branches الحالية (upkeep/attack) واختبارها، ثم تصنيف prompts المتبقية حسب effect description؛ عدم إلغاء yes/no prompts الإجبارية أو تجاهل قيود Core.
+5. Retry: test كل فئة prompt مرتين: رد متخصص ثم رفض Core ثم fallback، والتحقق من أن الرد النهائي legal وأن السياق المحفوظ لا يتغير قبل قبول Core.
+
+## 932.5 — الاختبارات التي يجب إضافتها
+
+- Unit لـ`SELECT_OPTION`: يثبت حالياً أول-index behavior على Hard، ثم بعد الإصلاح يثبت seeded tie behavior فقط في coin prompts.
+- OCGCore integration: استدعاء Effect يتضمن خيارين نصيين مختلفين وتحقق أن CPU يختار الأفضل في سيناريو معلوم، مع سيناريو عكسي يبدل أفضلية الخيارين.
+- Unit/Integration لـYes/No: تكلفة LP/تدمير الذات/التضحية/تأثير وقت غير مناسب مقابل فائدة حقيقية؛ التأكد من أن Hard لا يختار Yes بصورة عمياء.
+- Regression لكل استثناء upkeep وattack prompt، وبطاقة اختيار effect مع `SELECT_EFFECTYN`.
+- Fallback/Retry لكل واحد من الأنواع المذكورة.
+
+## 932.6 — الحدود والحالة
+
+- لا يوجد دليل أن serialization لـSELECT_OPTION أو Yes/No خاطئ؛ responses تُبنى بالأنواع والفهارس المتوقعة.
+- لا توجد هنا قاعدة بيانات دلالية كاملة لكل option/description تصلح لمقارنة أثرها؛ لا نخترع تقييمات.
+- لا source changes ولا tests run في هذه الجولة.
+- `CONFIRMED = deterministic first option / Yes preference under generic Hard path`.
+- `STRATEGY STATUS = OPEN`; يلزم evaluator لكل مجموعة prompt قبل إغلاقها.
+- APK/offline/UI لا تزال مؤجلة.
+
+**الخطوة التالية:** إنشاء خريطة تربط كل prompt بنوع response، validator، الـspecialized handler، fallback policy، واختبار Unit/OCGCore حقيقي. نبدأ بـSELECT_OPTION وSELECT_EFFECTYN ثم SELECT_SUM وSELECT_TRIBUTE، وبعدها نقرر ما إذا كان من الآمن توحيد الـevaluators.
