@@ -4038,7 +4038,7 @@ cpuAnnounceOptions(side):
 - Exact Core reference: `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`, `playerop.cpp` blob `c1596eb7d22d2e83ab18477f87fac786e838178b`, functions `select_sum_check1` and `field::process(Processors::SelectSum)`.
 
 ### Proven parity mismatch
-Core packs each candidate contribution into two 16-bit values: `o1 = sum_param & 0xffff` and `o2 = sum_param >> 16`. In the bounded-count/exact-sum branch, Core's recursive `select_sum_check1` can take `o1 = 0) for a non-final card because it tests `acc > o1` and recurses with the unchanged remaining amount. A later card can then satisfy the target exactly.
+Core packs each candidate contribution into two 16-bit values: `o1 = sum_param & 0xffff` and `o2 = sum_param >> 16`. In the bounded-count/exact-sum branch, Core's recursive `select_sum_check1` can take `o1 = 0` for a non-final card because it tests `acc > o1` and recurses with the unchanged remaining amount. A later card can then satisfy the target exactly.
 
 Concrete contract vector:
 - Target amount: 5.
