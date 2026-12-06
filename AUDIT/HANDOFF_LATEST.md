@@ -1,13 +1,14 @@
 # YGO Duel Origins — Master Audit Handoff
 
-Last verified: 2026-12-03
+Last verified: 2026-12-06
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Latest inspected source state: d261ad866b4479fb85a66d00d042f16d7816f26c (documentation-only child of the source baseline)
-Source/CI baseline: 47f55995790cafb8bff18c40c771a35180eca13b
-The active branch HEAD is the latest audit-handoff documentation commit; verify the live branch ref for its exact SHA.
+Branch HEAD immediately before this handoff update: 77c9479b0239efcd7e8d5e673b63d1c3c72f38d5 (documentation-only #959)
+Latest source/test code state: c187d95f9bf4502068afa9c9eb8917849baa128b (latest source change; later branch commits are documentation-only)
+Last full quality-gate source baseline: 47f55995790cafb8bff18c40c771a35180eca13b (CI #767; predates the December 3 CPU Retry fixes)
+Main HEAD at verification: dea523b07dc69c222358606f8c5887d98094d956
 PR: #2 — Draft / Open / Not merged
-Main: not modified in this session
+Main: unchanged; no merge or Production deployment
 
 ## 1. Operating Rules
 
@@ -25,20 +26,30 @@ Main: not modified in this session
 
 ## 2. Current Repository State
 
-Verified on 2026-12-03 from GitHub:
-- Branch: audit/engine-quality-roadmap-20261123
-- Source baseline: 47f55995790cafb8bff18c40c771a35180eca13b.
-- d261ad866b4479fb85a66d00d042f16d7816f26c is a documentation-only child of 47f5599.
-- 2c2f4adbca419f5181297fcfc1a040378e501e9b adds the CPU Retry handoff section; it changes documentation only.
-- 85c9b6f6f2bd21d4a56a715dbfdab98bd1f78399 corrects workflow status in the handoff; it also changes documentation only.
-- No production, source, or test code changed after 47f5599.
-- PR workflow #768 (run ID 46889398876) on d261ad8 completed SUCCESS.
-- PR workflow #769 (run ID 47080575765) on 2c2f4ad completed CANCELLED. Its Node/dependency setup, OCGCore data preparation, and unit-test step completed successfully; project self-check was cancelled; OCGCore integration, fuzz, CPU benchmark, build, browser, and Worker Relay steps were skipped.
-- No workflow run was returned for 85c9b6f at the last query.
-- CI #767 remains the latest fully completed full quality-gate run on source-code baseline 47f5599; #768 is a successful run on a docs-only child.
-- PR #2: Draft, Open, Not merged.
+Verified on 2026-12-06 from GitHub:
+- Repository branch: `audit/engine-quality-roadmap-20261123`.
+- Branch HEAD before this handoff-only update: `77c9479b0239efcd7e8d5e673b63d1c3c72f38d5`, a documentation-only commit for #959.
+- Latest source/test code commit: `c187d95f9bf4502068afa9c9eb8917849baa128b`. No later source or test edits were found in the branch history; later commits through #959 are audit-documentation changes.
+- `main` HEAD: `dea523b07dc69c222358606f8c5887d98094d956`. GitHub compare reports the audit branch as diverged, 945 commits ahead and 2 behind at this verification point. This count is ancestry metadata, not a count of completed audit findings.
+- PR #2 remains Draft / Open / Not merged. No commit from this review was merged into `main`; no Production deployment was performed.
+- Source fixes are committed on the audit branch, not waiting as standalone uncommitted diffs: attacker context `57a06250dd7a`, accepted Power Bond target `9514ae3fd8b0`, accepted CPU effect context `4599b595dbc3`, face-up target scoring `8793e4eae99e`, and accepted canceled-attack bookkeeping `c187d95f9bf4`.
+- Direct content comparison confirms these CPU Retry changes are not in `main`: `src/ocgcore/duel.ts` is blob `0c6bfb73332f0410015e73f52bdcd3ea68f13f84` on `main` vs `c3b201bb3a7ac3aa63538b1ab7c489b5837654d3` on the audit branch; the `main` version lacks all four pending-context fields. `tests/integration/ocgcore.test.ts` is blob `241e2b03035d5242c5a89e61ababa28031baef5b` on `main` vs `831b8dcdbba5690bfba407d38529531681dcc8e4` on the audit branch; the five named retry regressions are absent from `main` and present on the audit branch.
+- CI #819 (run ID `47150811993`) used source commit `c187d95`: Node 24 setup, locked dependency install, pinned OCGCore data preparation, Unit tests, project self-check, and OCGCore/Duel Integration all completed successfully. The integration suite reported 148/148 passing.
+- CI #819 overall conclusion was **CANCELLED**, not SUCCESS: seeded OCGCore fuzz was cancelled; CPU benchmark, Production build, browser E2E, Worker Relay, manifest, and message-matrix steps were skipped.
+- CI #767 is still the latest fully completed full quality-gate run, but it ran on `47f5599` before these CPU Retry source fixes. Do not use it as full-gate evidence for `c187d95`.
+- `AUDIT/MASTER_AUDIT.md` is the detailed finding ledger through #959. The older `CURRENT_STATE.md` and `NEXT_STEPS.md` snapshots still contain November 28 state; use this handoff plus the master audit for current navigation.
 
 ## 3. Latest CI Evidence
+
+Latest source validation after the CPU Retry changes:
+- Run #819 / ID `47150811993`, source HEAD `c187d95f9bf4502068afa9c9eb8917849baa128b`, completed on 2026-12-03 with overall conclusion **CANCELLED**.
+- PASS: Node 24 setup, locked dependencies, pinned Project Ignis OCGCore data preparation, Unit tests, project self-check, and OCGCore/Duel Integration (148/148).
+- CANCELLED: seeded OCGCore prompt/response fuzz.
+- SKIPPED: CPU benchmark, Production build, Playwright/Chromium browser gates, Worker Relay/Trystero/WebRTC, card coverage manifest, and OCGCore message matrix.
+- Treat only the completed steps above as PASS. This was not a full quality-gate pass and does not establish Fuzz/benchmark/build/browser/Worker status for the CPU-fix source HEAD.
+- Link: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/47150811993
+
+Last full quality-gate run on the earlier source baseline remains #767 below; it predates the December 3 CPU changes.
 
 Workflow: Engine and Data Quality Gates
 Run: #767
@@ -173,16 +184,23 @@ The inventory and phase ledger contain historical snapshots. This handoff is the
 
 ## 10. Outstanding Work — Ordered
 
-1. Review Phase 100 source assertions and artifacts; record explicit closure criteria.
-2. Review all 15 OCGCore message handlers.
-3. Trace Core / Projection / Replay / Lockstep: event order, UID lifecycle, hidden information, and replay determinism.
-4. Review card database gaps, Lua coverage, Arabic text, image lifecycle, and asset licensing.
-5. Audit external services separately: public WebRTC/NAT/TURN, Nostr, Discord OAuth, and Cloudflare deployment.
-6. Close the CPU Retry/fallback context audit and add real-Core regression coverage before resuming broader CPU strategy and ruling coverage.
-7. Start Android, offline, and performance work after engine/data gates.
-8. Perform release-readiness audit only after outstanding gaps are resolved.
+1. **CPU Retry validation:** preserve the targeted real-Core passes documented in Section 18; obtain a complete quality-gate run on source commit `c187d95` (especially Fuzz, CPU benchmark, build, browser, and Worker Relay) and extend retry coverage only where a prompt/context path remains unproven.
+2. **#955 — SELECT_SUM parity:** fix the confirmed zero lower-bound mismatch shared by the human/CPU choice validator and Lockstep; add Core-differential tests before changing behavior.
+3. **#949 / #951–#954 — ANNOUNCE_CARD:** implement one exact-Core opcode candidate filter for human and CPU paths, using the canonical `cardData(row)` adapter. Do not rely on the pinned 0.1.6 helper's incorrect ISATTRIBUTE behavior; retain Core as final legality validator.
+4. **#957 — YDK/YDKE import boundary:** enforce a consistent input-size limit before reading/parsing large content; reject rather than silently truncate; test file and pasted-text paths.
+5. **#958 — Nostr/Trystero signaling:** prepare a bounded signature/id verification repair and negative regression tests for invalid signatures, mismatched IDs/pubkeys, and unauthenticated discovery. Do not claim a live exploit was run.
+6. **#959 — leaderboard trust boundary:** keep the mutual self-report limitation explicit; any server-authoritative result design is a separate architectural change, not a small validation patch.
+7. **Phase 100 / external integrations:** revalidate ICE/fresh-room/Worker Relay evidence on a real runner; public NAT/TURN, Discord OAuth, Nostr relay and remote D1 remain separate authorized test-environment gates.
+8. **OCGCore / cards / data / assets:** continue the pinned message-matrix, Core/Projection/Replay, card-script/CDB provenance, Arabic text, image lifecycle and licensing reviews without inventing unsupported handlers or card data.
+9. **Android / offline / performance / release:** measure on a physical Android device and network-denied cold start only after engine/data gates; complete branch/PR diff and release review last.
 
 ## 11. Change Log
+
+2026-12-06:
+- Reconciled the handoff with branch HEAD 77c9479, source HEAD c187d95, and PR #2 state.
+- Recorded the CPU Retry source commits, real-Core regression cases, main-vs-branch content comparison, and the partial/cancelled CI #819 result.
+- Replaced the stale CPU-closure task with the current #949–#959 audit queue; kept historical STATIC_ONLY records intact.
+- Updated this handoff on the audit branch only; no source code or main-branch changes.
 
 2026-12-02:
 - Verified CI #767 attempt 2 success on 47f5599.
@@ -352,3 +370,52 @@ Recommended real-Core fixture:
 - If fallback selected Battle Ox but hint scoring still treats the attacker as Blue-Eyes, the stale attacker may rank Dark Magician above Saggi; the actual Battle Ox should prefer Saggi.
 - Assert that the chosen target is legal and the selected target maximizes the actual attacker's battleScore; include the expected target under the recorded real prompt order.
 Status: STATIC_ONLY; the real Core duel test remains NOT_RUN.
+
+## 18. CPU Retry Fixes Applied and Audit Queue Reconciled — 2026-12-06
+
+This section supersedes the **current-status interpretation** of Sections 10 and 12. Section 12 remains as the historical record of what was only STATIC_ONLY on 2026-12-03; the findings below record the subsequent committed fixes and their test evidence rather than erasing that history.
+
+### Source fixes actually present on the audit branch
+
+- `57a06250dd7a5c76f1a19726a5ff004e4cab6ee9` — `fix(cpu): commit battle attacker context only after core acceptance`. The attacker is staged from the final response returned by `network.exchange()` and becomes active only after Core accepts it. A rejected provisional attacker is discarded. This addresses stale attacker context at the subsequent Hint 549 target prompt.
+- `9514ae3fd8b0ad0b13b9fc9bf921a8778a0f1c46` — `fix(cpu): preserve accepted Power Bond Fusion target across retry`. The accepted Fusion target is staged from the final exchanged SELECT_CARD response; retry discards the rejected target rather than replacing accepted context.
+- `4599b595dbc3d424642372d126eaf53856652399` — `fix(ocgcore): commit CPU effect context only after Core accepts`. SELECT_CHAIN / activation effect context is derived from the final response and committed after Core acceptance; a rejected effect does not become the active effect for later target selection.
+- `8793e4eae99e06c8a29d3cbb0fdbb77766bd9f6d` — `fix(cpu): score face-up target prompts for active effects`. HINTMSG_FACEUP (514) is treated as an aimed target prompt only when the active effect text indicates a target; this covers the live Rush Recklessly face-up target case without classifying every face-up selection as a target.
+- `c187d95f9bf4502068afa9c9eb8917849baa128b` — `fix(cpu): commit canceled attack only after Core accepts response`. A canceled attacker UID is held in `pendingCancelledCpuAttack`; it enters `cancelledCpuAttacks` only after the final cancel response is accepted, and is cleared on RETRY or when the network exchange substitutes a different response.
+
+The current `src/ocgcore/duel.ts` contains the pending context fields and acceptance boundary. At `next.retry`, it drops the pending attacker, Fusion target, effect and cancel state; after a successful Core advance it promotes pending values. After `network.exchange()`, it derives attacker/effect/Fusion context from the response that will actually be sent to Core. This is not merely a suggested diff: these changes are committed in the active audit branch's source tree.
+
+### Real-Core regression coverage present
+
+The current `tests/integration/ocgcore.test.ts` includes:
+
+- `CPU Retry scores the target using the attacker accepted by OCGCore`: the specialized response selects Blue-Eyes, an invalid response is injected, fallback selects Battle Ox, and the target decision is checked against the accepted Battle Ox; the observed attack is Battle Ox → Saggi.
+- `CPU Retry cancels and re-prompts Panther Warrior before paying its tribute once`: the live Core prompt exposes both finish/cancel flags; the injected invalid tribute response causes fallback cancellation; Core re-prompts Panther; the CPU then pays one Goblin Attack Force tribute and performs exactly one attack.
+- `Power Bond Retry carries the Fusion target accepted by OCGCore into Overdragon material choices`: the specialized Cyber Twin selection is rejected, fallback's accepted Overdragon selection is recorded, and its accepted context drives the third-material decision and a single Overdragon summon.
+- `CPU Chain Retry scores the accepted Quick-Play effect, not the rejected one`: the rejected Book of Moon link is replaced with the accepted Rush Recklessly link; the subsequent HINTMSG_FACEUP prompt (514) and offered targets are checked.
+- `a rejected Overdragon target-cancel does not consume its remaining attack`: the invalid cancel is replaced by a legal target; Core offers another BattleCmd and the CPU performs the remaining attack.
+- Retry-boundary tests cover three consecutive Core rejections, throwing on the fourth, and resetting the counter after an accepted response.
+
+Related strategy regressions remain present for weaker legal defender selection, Power Bond/Cyber Twin vs Overdragon scoring, Overdragon material conservation, Volcanic Shell's LP floor, Time Wizard risk, Doom Lord, Lava Golem, and chain-response relevance. These validate the exact covered fixtures; they do not prove every card/script or a generally superior AI.
+
+### Execution evidence and honest limits
+
+- GitHub Actions #819 / run ID `47150811993`, exact source HEAD `c187d95f9bf4502068afa9c9eb8917849baa128b`.
+- **PASS:** Node 24 setup, locked dependency installation, pinned OCGCore data preparation, Unit tests, project self-check, and OCGCore/Duel Integration. The recorded integration result is **148/148 passed**; the named retry regressions above were included.
+- **CANCELLED:** seeded OCGCore prompt/response Fuzz.
+- **SKIPPED:** CPU benchmark, Production build, browser E2E, Worker Relay/Trystero/WebRTC, card manifest and OCGCore message-matrix gates.
+- Overall workflow conclusion: **CANCELLED**. Do not label #819 as a complete quality-gate pass. CI #767 is a full pass only for its older `47f5599` source baseline and does not validate the later CPU fixes.
+- The targeted retry findings are therefore **PASS for the named real-Core scenarios / PARTIAL PASS for the complete CPU Retry audit**. Broader randomized Fuzz and full gate on `c187d95` remain **NOT_RUN/CANCELLED**.
+- The explicit Confirm-vs-tribute scoring for the Panther attack-cost prompt is covered end-to-end by the real-Core Panther test; a separate isolated unit test pinning the score ordering remains useful but is not a prerequisite to claiming that the live fallback/re-prompt path passed.
+- No production source changes were made during this documentation reconciliation. PR #2 remains Draft/Open and unmerged; `main` remains untouched.
+
+### Remaining audit work, ordered from the current master ledger
+
+1. Complete the current CPU source validation with a full CI run on `c187d95`; then review Fuzz traces and add only missing RETRY cases. Keep CPU correctness separate from strategic-strength benchmarking.
+2. Fix #955's confirmed SELECT_SUM zero-lower-bound Core/project mismatch, with one shared evaluator for human, CPU and Lockstep plus real-Core differential coverage.
+3. Resolve #949 ANNOUNCE_CARD candidate filtering for both human and CPU using `cardData(row)` and exact pinned-Core opcode semantics; #951–#953 document the wrapper ISATTRIBUTE mismatch and exact upstream revisions; #954 records the current unfiltered paths.
+4. Fix #957's YDK/YDKE oversized input handling before file read/text parse and remove silent truncation.
+5. Prepare and test #958's Nostr signature/event-id verification and authenticated Trystero peer announcement gating. The finding is static; do not claim live exploit execution.
+6. Preserve #959 as a documented mutual-report trust limitation unless the product adopts a server-authoritative duel/result architecture.
+7. Revalidate Phase 100 and public external integrations with authorized test-only environments; Android, offline cold-start, performance and release gates remain separate.
+
