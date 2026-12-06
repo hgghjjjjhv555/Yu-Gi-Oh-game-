@@ -3169,3 +3169,89 @@ Unit الاختبار CPU chains non-negating removal only against a meaningful 
 - لا source edits ولا main/merge.
 
 **الخطوة التالية:** مراجعة tests/ocgCpuBenchmark.ts وscripts/ocgMessageMatrix.ts: هل benchmark يقيس فعلاً جودة القرارات والنتائج أم latency/legality فقط؟ وهل matrix يميز الـprompt coverage عن الـmessage-display coverage بدقة؟ هذه بوابات لم تكتمل في CI #827.
+
+
+---
+
+# الجولة #941 — تدقيق أداة OCGCore CPU Benchmark: ما تقيسه وما يمكن أن تفوته
+
+**المراجع:** tests/ocgCpuBenchmark.ts SHA 234b5a4ebeb1870ab5bad084eb41601364460ff9 (257 سطراً)، وملف workflow quality-gates.yml على فرع التدقيق. مراجعة ساكنة فقط؛ لم أشغل benchmark.
+
+## 941.1 — ما هو جيد في التصميم الحالي
+
+- يستخدم OCGCore الحقيقي وOcgDuel production CPU path مع ask=null؛ ليس محاكاة مصطنعة لنتائج المبارزة.
+- Hard وNormal يتواجهان على نفس character decks في كل paired matchup.
+- كل زوج يستخدم نفس OCGCore seed، ونفس ترتيب الدكات والـstarting seat، ثم يبدل صعوبة كل مقعد بين المباراتين.
+- starting seat يتغير بالتناوب بين الأزواج، وpairingValidation يقارن أعداد بدايات Hard/Normal.
+- يحصي wins/losses/draws، أسباب الفشل، أنواع prompts/responses، Rejected responses، turns، وتوقيت القرارات P50/P95/P99.
+- يقيّد عدد المبارزات إلى زوجي 2..200 ويفحص seed كعدد صحيح غير سالب.
+- يعلن بنفسه أنه مقارنة داخل المشروع ولا يدعي التفوق على WindBot أو yugioh_AI أو البشر.
+
+**الحكم:** paired matchup design صالح كخط أساس داخلي نسبي، مع قيود حجم العينة المذكورة أدناه.
+
+## 941.2 — لا يقيس Hard ذكاءً أعمق من Normal
+
+policy_definition يقر بأن:
+- Search depth = 1.
+- Tree search = false.
+- Hard = نفس legal-choice scoring heuristic مع judgement noise=0.
+- Normal = نفس heuristic مع noise ±120.
+
+إذن حتى لو فاز Hard بنسبة أعلى، فهذا لا يثبت أن لديه بحثاً أعمق أو فهماً أفضل للبطاقات؛ يثبت فقط أن إزالة ضجيج التقييم حسنت/لم تحسن نتائج العينة. يجب عدم استعمال هذا benchmark وحده كدليل أن CPU Hard "ذكي" أو أنه يعادل محركاً خارجياً.
+
+## 941.3 — فجوة تسجيل run بلا نتيجة نهائية
+
+المسار:
+- runCompleted يصبح true بمجرد أن Promise الخاصة بـduel.run() تعود دون throw.
+- completed++ يزيد مباشرة.
+- winner يساوي ending?.winner ?? -1.
+- إذا لم يوجد ending event، لا تُحتسب النتيجة كفوز أو خسارة أو تعادل.
+- summary.duels_completed مع ذلك يحتسبها كمكتملة؛ duels_failed يحتسب exceptions فقط.
+- pairingValidation يعتبر الزوج صالحاً إذا matchups/seeds/decks/difficulty/first متطابقة؛ لا يشترط أن تكون المباراتان انتهتا بنتيجة معروفة.
+- لذلك قد يظهر pair valid وduels_completed دون أن تدخل النتيجة في denominators لـresults_by_difficulty أو draw_rate، إذا رجع run بلا end event.
+
+في التشغيل الطبيعي ينبغي أن يرسل OcgDuel end event عند next.ended، لكن benchmark يجب أن يفرض invariant صريحاً بدلاً من افتراضه. التصنيف BENCHMARK REPORTING GAP / CONDITIONAL، وليس دليلاً أن التشغيلات الحالية كانت بلا event.
+
+**التحصين المقترح (غير مطبق):**
+- بعد runCompleted، إذا لم يصل ending event أو كان winner خارج {-1,0,1}، سجل failure واضحاً، ولا تعد المباراة completed صالحة.
+- pairingValidation يشترط لكل leg end event ونتيجة متوافقة.
+- summary يميز run_returned وduel_result_recorded، ولا يدمجهما في عداد واحد.
+- تحقق أن مجموع نتائج كل مستوى (wins+losses+draws) يساوي عدد legs المكتملة الصحيحة لكل policy.
+
+## 941.4 — ضعف تغطية الـmatchups/العينة
+
+- N الافتراضي 24 (12 paired matchups) حد أدنى مفيد ك smoke baseline، وليس دليلاً إحصائياً كافياً وحده للحكم العام.
+- اختيار decks deterministic بصيغ (matchup * 7 + 1) و(matchup * 11 + 5)؛ هذا قد يعطي تكرار/تحيزاً لبعض decks بحسب طول OPPONENTS، ولا يوجد في السكربت قياس صريح لتنوع كل deck وعدد مرات ظهوره.
+- يبدأ كل زوج بالـsame starting seat، ويبدل فقط صعوبة المقعدين؛ هذا صحيح للمقارنة pairwise. بداية اللاعب متوازنة عبر الأزواج، لكن يجب أن نحتفظ بتقرير distribution per deck/per first-player.
+- لا توجد confidence intervals أو اختبار دلالة، ولا matrix متعددة البذور × الشخصيات × نوع matchup في report.
+- قياس P95/P99 في عينة صغيرة قد يكون غير مستقر، خصوصاً عند N=24.
+- benchmark لا يضمن ظهور prompt بعينه؛ prompt_types مجرد ما حدث في هذه العينة. نجاحه لا يعني أن ANNOUNCE_CARD/SELECT_SUM/SELECT_OPTION/Counter/Zone prompts قد نُفذت.
+- لا يثبت الأداء على Android/WebView أو RAM/heat؛ ويصرح بذلك.
+
+## 941.5 — قيود seed
+
+التحقق يقبل أي Number.isSafeInteger(SEED)، لكن gameSeed يحسب عبر SEED * 100000 + matchup. قيمة SEED كبيرة جداً قد تتجاوز safe integer بعد الضرب، فتفقد الدقة قبل تحويل coreSeed إلى 32-bit.
+لم يظهر أن الاستخدام الحالي يمرر مثل هذه القيم؛ لكنها فجوة تحقق CLI. يمكن استخدام BigInt أو وضع الحد الأعلى لـSEED بناء على N/2 لضمان exact integer.
+
+## 941.6 — خطة رفع جودة benchmark
+
+1. الإبقاء على التصميم المزدوج وتوسيع الإعداد الافتراضي إلى مجموعة seed/deck أكثر تنوعاً عند توفر runner موثوق.
+2. إضافة نتائج per matchup وper deck وfirst-seat، مع confidence intervals أو Bootstrap paired differences، دون تقديم وعود مبالغ بها.
+3. شرط نهاية صالح وصريح لكل leg، وتساوي عدد النتائج مع عدد المباريات المكتملة.
+4. assertions على التغطية الدنيا لأنواع prompts الحرجة، أو نشر التغطية كـcoverage غير مكتمل صراحةً بدلاً من Full pass.
+5. قياس win/split/draw per matchup؛ لا تجمع النتائج فقط على مستوى عام.
+6. قياس latency مستقلاً عن win rate، وتحديد أن زمن CPU decision لا يشمل build/runner overhead.
+7. تبقى مقارنة WindBot أو غيره مشروع benchmark مستقل يتطلب Deck/rules/banlist/seed interface matched؛ لا تستخدم ادعاءات تفوق بلا ذلك.
+
+## 941.7 — الحالة
+
+- BENCHMARK REAL CORE = SOURCE-CONFIRMED DESIGN؛ لم يشغل حالياً.
+- PAIRED SEAT/SIDE BALANCE = SOURCE PASS.
+- HARD VS NORMAL = NOISE DIFFERENCE, NOT SEARCH DEPTH.
+- NO-END-EVENT COUNTING = CONDITIONAL REPORTING GAP.
+- MATCHUP DIVERSITY / CONFIDENCE = LIMITED.
+- PROMPT COVERAGE GUARANTEE = ABSENT.
+- TESTS/BENCHMARK RUN = NOT_RUN؛ CI #827 تخطى CPU benchmark.
+- لا مصدر تطبيقي تغير ولا main/merge.
+
+**الخطوة التالية:** فحص OCG message matrix لمعرفة ما إذا كان قياس المصفوفة static-only يبالغ في عدد الرسائل المغطاة، ثم تجميع CPU prompt test matrix بحيث يرتبط كل prompt بحالة Core وقرار CPU وOutcome بعد الحل، لا بعدد مراجع المصدر فقط.
