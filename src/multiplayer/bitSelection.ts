@@ -31,7 +31,7 @@ export function validUniqueBitSelection(
   for (const bit of value) {
     let flag: bigint;
     if (typeof bit === 'bigint') {
-      if (!allowBigInt || bit < 1n || bit > maximum) return false;
+      if (!allowBigInt || bit < 1n || bit > MAX_U64) return false;
       flag = bit;
     } else {
       if (typeof bit !== 'number' || !Number.isSafeInteger(bit) || bit < 1 || bit > maxBit) return false;
