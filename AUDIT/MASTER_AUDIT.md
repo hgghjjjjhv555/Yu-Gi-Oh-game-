@@ -2928,3 +2928,97 @@ Unit test يثبت رفض index خارج النطاق والتكرار؛ OCGCore
 **المصادر:** [announce_race / announce_attribute في playerop.cpp](https://github.com/Fluorohydride/ygopro-core/blob/master/playerop.cpp)؛ [select_counter في playerop.cpp](https://github.com/Fluorohydride/ygopro-core/blob/master/playerop.cpp).
 
 **الخطوة التالية:** العودة إلى الخلل المرجح في #936 وإعداد اختبار WASM max=0 حقيقي. بعد حسمه ننتقل إلى SELECT_OPTION/ANNOUNCE_NUMBER وYes/No strategy على مستوى OCGCore، ونحافظ على مصفوفة واضحة تفصل Core protocol وAdapter validator وCPU evaluator.
+
+
+---
+
+# الجولة #938 — ANNOUNCE_CARD يتجاهل قيود Core opcodes في CPU والواجهة
+
+**المراجع المحلية:**
+- `src/ocgcore/duel.ts` SHA `c3b201bb3a7ac3aa63538b1ab7c489b5837654d3`، خصوصاً `cpuAnnounceOptions()` و`fallback()` و`answer()`.
+- `src/ocgcore/choices.ts` SHA `a2186ca7bdfbf97e79aab50873caad7e9a5578f0`.
+- `tests/integration/ocgcore.test.ts` SHA `831b8dcdbba5690bfba407d38529531681dcc8e4`، اختبار Prohibition قرب 1432.
+- نوع `OcgMessageAnnounceCard` في docs لـ`ocgcore-wasm` يعرّف `opcodes: OcgOpCode[]`.
+
+## 938.1 — عقد Core: opcodes هي شرط قانونية البطاقة المعلنة
+
+رسالة OCGCore من نوع ANNOUNCE_CARD لا تعطي قائمة passcodes جاهزة؛ بل تعطي قائمة stack opcodes. يستخدم Core هذه التعبيرات لتحديد ما إذا كانت البطاقة صالحة للإعلان:
+- يقيم constants والعمليات الحسابية والمنطقية وعمليات ISCODE/ISSETCARD/ISTYPE/ISRACE/ISATTRIBUTE.
+- يتحقق من أن التعبير يعطي true.
+- يرفض البطاقة ذات alias في دالة `is_declarable` في مصدر Core الحالي، ويستبعد بعض rule/token records وفق القواعد الداخلية والاستثناءات.
+- إذا كانت البطاقة غير موجودة أو `is_declarable` ترجع false، يرسل Core `MSG_RETRY`.
+
+مصدر التحقق: `field::announce_card` و`is_declarable` في `Fluorohydride/ygopro-core/playerop.cpp`. كما يوثق `ocgcore-wasm` أن `OcgMessageAnnounceCard` يحتوي `opcodes: OcgOpCode[]`، وأن هذه opcodes هي تعبير stack لإعلان البطاقة.
+
+## 938.2 — التنفيذ الحالي لا يطبق قيد opcodes
+
+### CPU path
+
+`cpuAnnounceOptions(side)`:
+- يبني candidates من كامل Main/Extra deck المعروف للخصم.
+- يحسب score من ATK/DEF ونص التأثير/عدد التأثيرات وعدد النسخ.
+- لا يستقبل `message.opcodes` ولا يقيّمها.
+- إذا لم يجد IDs قابلة للربط بقائمة rows، يرجع fallback من كامل `session.rows`، وهو أوسع من deck الخصم.
+- `decision(M.ANNOUNCE_CARD)` يحتفظ بهذه القائمة كـ`announceOptions` ويستخدم أعلى score، من دون فحص شرط Core.
+
+### Human path
+
+في `OcgDuel.answer()`، إذا كان `prompt.announce`:
+- يبني ask payload من `[...this.session.rows.values()]` كاملة.
+- لا يمرر `message.opcodes` ولا يقدم للواجهة subset قانونياً.
+- بالتالي يمكن للمستخدم اختيار اسم لا يحقق التعبير، ثم يستلمه Core كـRETRY.
+
+### Retry / fallback
+
+`fallback(message)` يعيد استدعاء `cpuAnnounceOptions(side)` نفسه و`cpuChoice()`؛ لذلك لا يصلح قيد opcode عند إعادة المحاولة. في حالة Hard ذات top-scored candidate غير قانوني يمكن تكرار الاختيار نفسه لأن Hard لا يضيف noise، حتى يستهلك مسار retry حد المحاولات ويوقف المبارزة بخطأ `OCGCore rejected the selection`.
+
+**التصنيف:** `CONFIRMED SOURCE CONTRACT GAP`؛ احتمال فشل المبارزة عند تقييد opcodes أو اختيار alias/بطاقة غير declarable. لم ألتقط بعد runtime fixture من نسخة WASM المثبتة يثبت RETRY لهذا المسار بعينه، ولذلك يظل `RUNTIME REPRODUCTION = NOT_RUN`.
+
+## 938.3 — لماذا اختبار Prohibition الحالي لا يغلقها
+
+اختبار `CPU answers a real Prohibition ANNOUNCE_CARD prompt through OCGCore and Lua`:
+- يستخدم خصم deck مكوناً من 20 نسخة Battle Ox.
+- CPU deck مكوناً من 20 نسخة Blue-Eyes White Dragon.
+- يثبت أن CPU يعلن بطاقة ويحل Prohibition بلا rejected answer.
+- لا يسجل `message.opcodes` ولا يختبر قيد النوع/الخاصية/الاسم ولا alias.
+- نجاحه يثبت مسار ANNOUNCE_CARD عام في هذه التهيئة فقط، وليس صحة كل opcode expression.
+
+## 938.4 — Diff التصميمي المطلوب، قبل التعديل
+
+لا نعيد تنفيذ Core interpreter بتخمينات. نحتاج helper موحداً:
+1. `isAnnounceCardAllowed(cardRow, opcodes)` يطابق دلالات Core المثبتة، مع int32 overflow/bitwise semantics وalias/token/rule handling.
+2. Unit parity table تقارن كل opcode منفرداً ثم التعبيرات المركبة مع نتائج Core.
+3. `cpuAnnounceOptions(side, opcodes)` يبني candidates قانونية فقط من deck الخصم، مع إبقاء scoring داخل legal set.
+4. عند عدم وجود candidate قانوني في deck الخصم:
+   - لا نختار بطاقة من كل CDB بصمت على أنها من deck.
+   - نستخدم fallback معلناً إلى جميع البطاقات *القانونية وفق opcodes* فقط إذا كان سياق البطاقة يسمح إعلان أي اسم، وإلا نفشل برسالة واضحة ولا نرسل response غير قانونية.
+5. human `announce` payload يعرض فقط البطاقات القانونية، ولا يغير قائمة Deck أو يخمن بطاقات مخفية.
+6. كل retry يعيد تقييم نفس opcodes مع نفس الرسالة؛ لا نعيد استخدام candidate invalid ولا نسمح بمحاولات ثابتة متكررة.
+7. اختبار OCGCore WASM حي:
+   - Override لسكريبت اختبار يطلب `Duel.AnnounceCard(tp, TYPE_MONSTER)` أو predicate أخرى واضحة.
+   - الخصم deck يحتوي أعلى-score من غير النوع المعلن + بطاقة صالحة أقل score.
+   - تثبت أن CPU يختار من المجموعة الصالحة، ويحصل على HINT_CODE/حل التأثير، و`rejected=[]`.
+   - سيناريو إضافي لا توجد فيه بطاقة من النوع المطلوب داخل deck: يتأكد من سياسة fallback الموثقة.
+   - سيناريو alias candidate أعلى score مقابل candidate legal.
+8. أعد اختبار Prohibition الحالي دون تقليل أي assertion.
+
+## 938.5 — الأثر ونطاقه
+
+- البطاقات التي تستخدم إعلاناً عاماً مثل Prohibition في الاختبار الحالي قد تعمل بصورة سليمة.
+- التأثيرات التي تعلن card type/race/attribute/set/code أو شروطاً مركبة مرشحة للتأثر.
+- user selection يمكن أن تظهر أسماء غير مقبولة من Core، فتنتج Retry وتجربة مربكة.
+- CPU قد يكرر بطاقة غير صالحة، ثم ينتهي حد المحاولات ويقطع المبارزة.
+- لا يعني ذلك أن كل ANNOUNCE_CARD معطوب؛ يعتمد على opcode expression والمرشحين وترتيب score.
+
+## 938.6 — الحالة
+
+- `CORE MESSAGE CONTRACT = CONFIRMED (opcodes field)`.
+- `CORE VALIDATION = CONFIRMED (is_declarable + MSG_RETRY)`.
+- `CPU FILTER = MISSING IN SOURCE PATH`.
+- `HUMAN FILTER = MISSING IN SOURCE PATH`.
+- `LIVE REPRO = NOT_RUN`; الاختبار الحالي يغطي Prohibition العام فقط.
+- `SOURCE CHANGES = NONE`; لا تعديل main أو merge.
+
+**المصادر الخارجية:** [ocgcore-wasm all symbols — OcgMessageAnnounceCard.opcodes](https://jsr.io/@n1xx1/ocgcore-wasm/doc/all_symbols)؛ [ygopro-core/playerop.cpp — is_declarable/announce_card](https://github.com/Fluorohydride/ygopro-core/blob/master/playerop.cpp).
+
+**الخطوة التالية:** تصميم Unit parity evaluator للـopcode expression حسب Core ثم integration fixture محدود، بالتوازي مع حسم #936 SELECT_SUM unbounded. لا نعدل كود الإعلان أو نسمح بقائمة أوسع قبل أن تتطابق نتائج evaluator مع Core الحقيقي.
