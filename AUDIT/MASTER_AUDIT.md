@@ -3022,3 +3022,74 @@ Unit test يثبت رفض index خارج النطاق والتكرار؛ OCGCore
 **المصادر الخارجية:** [ocgcore-wasm all symbols — OcgMessageAnnounceCard.opcodes](https://jsr.io/@n1xx1/ocgcore-wasm/doc/all_symbols)؛ [ygopro-core/playerop.cpp — is_declarable/announce_card](https://github.com/Fluorohydride/ygopro-core/blob/master/playerop.cpp).
 
 **الخطوة التالية:** تصميم Unit parity evaluator للـopcode expression حسب Core ثم integration fixture محدود، بالتوازي مع حسم #936 SELECT_SUM unbounded. لا نعدل كود الإعلان أو نسمح بقائمة أوسع قبل أن تتطابق نتائج evaluator مع Core الحقيقي.
+
+
+---
+
+# الجولة #939 — SELECT_PLACE / SELECT_DISFIELD: اختيار أول منطقة قانونية دون تقييم وضع اللوحة
+
+**المراجع المحلية:** `src/ocgcore/choices.ts` SHA `a2186ca7bdfbf97e79aab50873caad7e9a5578f0`; `src/ocgcore/cpuPolicy.ts` SHA `dbb926fcb9581177159be060e913994e4aa90bca`; `src/ocgcore/duel.ts` SHA `c3b201bb3a7ac3aa63538b1ab7c489b5837654d3`; `tests/engine/choices.test.ts` SHA `dd6cb6f946084cb5279c99ecc7e64540fa812e97`; `tests/integration/ocgcore-runtime-gaps.test.ts` SHA `33a10e231187aa3ae917e4c45bc2912cdb328b5c`.
+
+## 939.1 — ترتيب الخيارات في المحول
+
+في `choices.ts` يجري بناء القائمة بالترتيب الثابت:
+1. اللاعب صاحب prompt ثم الخصم.
+2. Monster Zone ثم Spell/Trap Zone.
+3. sequence تصاعدياً لكل منطقة.
+4. تستبعد فقط المناطق التي يحظرها `message.field_mask`.
+
+ويستخدم نفس المحول لـ`SELECT_PLACE` و`SELECT_DISFIELD`. validator يضمن indexes فريدة، خارج النطاق مرفوضة، والعدد يساوي `message.count`.
+
+## 939.2 — ما يختاره Hard/Normal فعلياً
+
+في `cpuPolicy.ts`، Hard وNormal لا يعددان كل المجموعات القانونية؛ يجربان حجم 0 ثم 1 ثم 2، ويختبران prefix واحداً فقط لكل حجم:
+`[0]`, ثم `[0,1]`, ثم `[0,1,2]`...
+وبما أن validator لـSELECT_PLACE/DISFIELD يطلب العدد الدقيق:
+- عند `count=1` يختار أول zone index قانوني دائماً.
+- عند `count=2` يختار أول منطقتين قانونيتين دائماً.
+- لا تُقارن جودة كل مجموعة قانونية ولا أهمية كل zone وفق board state.
+
+في `duel.ts`، مسار CPU لـSELECT_PLACE يرجع مباشرة إلى `cpuChoice(prompt,...)` بعد handling خاص لموضع slot عنده قيمة. لا يوجد evaluator يزن تأثير placement أو Link arrows أو الأعمدة أو فتح/إغلاق zones.
+ومسار CPU العام لـSELECT_DISFIELD ينتهي أيضاً إلى `cpuChoice` دون اختيار zones حسب تهديد الخصم.
+
+**الحكم:** `CONFIRMED DETERMINISTIC FIRST-LEGAL-ZONE POLICY`; هو قصور استراتيجية، وليس خلل legal response. Core يحدد المسموح، لكن CPU لا يختار الأفضل بين المسموح.
+
+## 939.3 — اختبارات موجودة بالفعل
+
+- Unit `SELECT_PLACE rejects unknown and repeated zone indexes` يثبت حدود الفهارس.
+- Unit `SELECT_DISFIELD respects the field mask and returns the exact two-controller zone tuples` يثبت mapping والmask في fixture.
+- Live OCGCore Peten/Dark Hole test في runtime-gaps قرب 7215–7331 يثبت prompts فعلية: Spell/Trap zone لـDark Hole وMonster zones لاستدعائي Peten.
+- اختبار Peten يستخدم أول indices في test callback ويؤكد أن Core يقبلها.
+- لا يثبت أي من هذه الاختبارات أن CPU يزن خيارات المناطق استراتيجياً أو يتجنب حجب مناطق مهمة.
+
+## 939.4 — أمثلة أثر يجب اختبارها
+
+- وضع وحش في منطقة MZONE لا يغلق مكاناً يحتاجه استدعاء Extra Deck لاحقاً، متى كان Core يعرض بدائل.
+- وضع Link monster في موضع يساهم بأكبر عدد من الأسهم المفيدة، لا أول slot فقط.
+- اختيار Spell/Trap zone لا يحجب مساحة/عموداً مطلوباً لبطاقة أخرى أو يعطل اختياراً تكتيكياً.
+- SELECT_DISFIELD يفضل منع zone ذات قيمة لدى الخصم (وحش/عمود/منطقة Extra Deck) على تعطيل مساحة فارغة أو منطقة يملكها CPU عندما يكون كلاهما قانونياً.
+- عند وجود عدة مناطق متساوية استراتيجياً، يستخدم seeded tie-break deterministic لا ترتيب list.
+
+هذه السيناريوهات تتطلب قواعد/حالة لوحة واضحة. لا نضيف أوزاناً مبنية على labels فقط.
+
+## 939.5 — خطة التنفيذ والاختبار
+
+1. بناء محول `zoneCandidates` يبقي `field_mask` وplayer/location/sequence كبيانات مصدر الحقيقة.
+2. إضافة scorer يعتمد على نوع prompt:
+   - SELECT_PLACE: هدف البطاقة، نوع الاستدعاء/الوضع، zone ownership، Link arrows/occupied slots/columns إذا كانت البيانات متاحة وموثوقة.
+   - SELECT_DISFIELD: قيمة المنطقة المستهدفة لدى الخصم واحتمال قفل خياراته.
+3. لا يسمح scorer بتعديل candidates أو إدخال zone غير موجود؛ يختار فقط مجموعة `selection.valid()` تقبلها.
+4. Unit tests لكل masks وعدد المناطق count=1/2/أكثر، خاصة عندما تكون أول منطقة قانونية استراتيجية أسوأ من الثانية.
+5. Real OCGCore Integration يستخدم CPU seat Hard، يسجل prompt والرد وحالة field، ويتأكد من legal response ومن أفضل zone وفق fixture.
+6. Regression لـDark Hole/Peten live prompt والمجموعات القديمة تبقى كما هي.
+
+## 939.6 — الحالة
+
+- `ZONE ORDER + VALIDATOR = SOURCE/UNIT COVERED` للحالات المحددة.
+- `LIVE CORE ZONE MAPPING = EXISTS` من Dark Hole/Peten.
+- `HARD/ NORMAL STRATEGY = FIRST LEGAL PREFIX` مثبت من الخوارزمية.
+- `CPU ZONE-QUALITY TEST = NOT_FOUND IN REVIEWED FILES`.
+- `TESTS RUN = NOT_RUN` في هذه الجولة.
+- لا تعديل مصدر، لا main update، لا merge.
+
+**الخطوة التالية:** ربط zone scorer بالـCore card context ثم CPU integration. وقبل ذلك، نراجع `ANNOUNCE_CARD.opcodes` و`SELECT_SUM.select_max` لأنهما قد يمنعان الرد القانوني أو يتسببان في Retry، وهما أعلى أولوية من تحسين تفضيل المناطق.
