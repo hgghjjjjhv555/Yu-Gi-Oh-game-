@@ -4257,7 +4257,11 @@ This follows from the trust model stated in `worker/accounts.js`: peer-to-peer d
   - `src/type_core.ts`, blob `c7d8838aa7ea38ff5491ddbb2314f0b7ea804d26`: every `OcgRace` constant is a BigInt literal (`0x1n` through `0x80000000n`); `ocgRaceParse(race: OcgRace): OcgRace[]` returns the selected BigInt enum values.
   - `src/type_message.ts`, blob `6c5292317c95a72355990557e5b18e8b71fdc899`: `OcgMessageAnnounceRace.available` is `OcgRace`.
   - `src/type_response.ts`, blob `0691dfcc4fd15e16c540cb3fdf853dc04af36400`: `OcgResponseAnnounceRace.races` is `OcgRace[]`, hence BigInt values.
+- `src/messages.ts`, blob `bdc987fbd6fe384bda5ecc5f0601c2e05f48e6b9`: the live message parser reads the ANNOUNCE_RACE available mask with `reader.u64()`, yielding a BigInt at runtime.
+- `src/responses.ts`, blob `610b90ba1f292137336bcf17cb63094d4912ea6c`: the actual `createResponse()` path folds `response.races` from `0n` with BigInt OR and writes the result using `writer.u64()`; `src/index.ts` blob `70c7aca620ad75e1419e72e30fe121bea6b9a0ab` calls this serializer before `_ocgapiDuelSetResponse`. This confirms BigInt is not merely a declaration-level type; it is the required wire representation.
 - The UI helper `src/ocgcore/raceNames.ts`, blob `3669c07a8f5be0a54967ecb5825049a18ecd70bc`, converts a race to Number only for display-name lookup. The actual response construction in `choices.ts` preserves the original BigInts.
+
+The wrapper response serializer must receive these BigInts: converting the Race entries to Number would not satisfy the declared response shape or the pinned serializer's BigInt OR / uint64 writer.
 
 ### Minimal failing contract
 For a valid Race prompt with `available = 3n` and `count = 1`, the UI offers `1n` (Warrior) and `2n` (Spellcaster). Choosing Warrior yields:
