@@ -4329,3 +4329,47 @@ The project pins CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`
 - No tests were executed; no source/test/workflow files were changed.
 
 **Next:** continue the full CardScripts/OCGCore audit, starting with any other wrapper enum/selection contracts and the actual output of `trim-ocgcore` when a reproducible local Node 24 environment is available. Do not close #960 until a regression test proves the BigInt response succeeds through local and remote Lockstep paths.
+
+## #962 — Pinned ANNOUNCE_CARD-filter scripts map to four catalog cards; UI/CPU still omit filters (2026-12-06)
+
+### Relation to #949, #952 and #954
+This adds exact pinned-revision evidence that the ANNOUNCE_CARD filter omission affects actual card scripts represented in this project, not only synthetic prompts.
+
+### Exact pinned Lua scripts
+The project pins CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6` (see `scripts/prepare-ocgcore.mjs` blob `b284cf3f029d19b29d601ff77430e51b811a5b9f`). At that revision:
+- `official/c22796548.lua` blob `702e023d2b130718ea969f2be58218a276960420`, **Archfiend's Oath**, calls `Duel.AnnounceCard` with `TYPE_EXTRA, OPCODE_ISTYPE, OPCODE_NOT`.
+- `official/c33423043.lua` blob `2d9b81eb54ceb29bf76cd2b743bb12f607db70f6`, **D.D. Designator**, uses the same Extra Deck exclusion filter.
+- `official/c15800838.lua` blob `d5efd15c1421a229996017508bd1e99bbe5a9a35`, **Mind Crush**, uses a compound opcode expression to exclude Extra Deck monsters.
+- `official/c78053598.lua` blob `5dd0e2771df689d7faa7a98e3294d164635f59eb`, **Dark Designator**, declares a Monster Card while excluding Extra Deck monsters.
+These are all under the exact `official/` folder loaded by `prepare-ocgcore.mjs` at the pinned revision.
+
+### Matching entries in this project's card catalog
+Project `src/data/sourceCards.ts` blob `6ab6652e483011a5131e9bf426c411cd62d4d5a9` gives the following card identities and provenance:
+- `ygo_105789` **Archfiend's Oath** → passcode `22796548`, script `ygopro-scripts/c22796548.lua`.
+- `ygo_105843` **D.D. Designator** → passcode `33423043`, script `ygopro-scripts/c33423043.lua`.
+- `ygo_106147` **Mind Crush** → passcode `15800838`, script `ygopro-scripts/c15800838.lua`.
+- `ygo_105480` **Dark Designator** → passcode `78053598`, script `ygopro-scripts/c78053598.lua`.
+All four are present in `SOURCE_CARDS` / `CARD_PROVENANCE`, and none is listed in `NO_DUEL_DATA` in `src/ocgcore/catalog.ts` blob `645045eaa29d31a5c60b2768469b038b5107f181`.
+
+### Actual project code still omits the filter
+- Human answer path in `src/ocgcore/duel.ts` blob `c3b201bb3a7ac3aa63538b1ab7c489b5837654d3` sends the UI every row in `this.session.rows.values()` and returns `prompt.announce(code)`; it does not pass or apply `message.opcodes`.
+- CPU `cpuAnnounceOptions(side)` in the same file uses opponent deck rows and scores attack/defense/effect text without evaluating `message.opcodes`. If the unfiltered opponent-deck candidate list is nonempty, it returns that list; it does not fall back to all CDB rows merely because the candidates fail the current opcode expression.
+- `src/ocgcore/choices.ts` blob `a2186ca7bdfbf97e79aab50873caad7e9a5578f0` places the supplied `announceOptions` on the decision but does not filter them against the prompt's opcode list.
+- The exact OCGCore reference remains final validator: `field::process(Processors::AnnounceCard)` in `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef` calls `is_declarable(data, core.select_options)` and emits `MSG_RETRY` for an invalid code.
+
+### Runtime effect and limits
+- Human can be offered / enter a card code excluded by the actual script predicate; Core then rejects it and asks again. Since the UI has no predicate-aware legal set, the user can be forced to guess which of the displayed cards satisfies an opaque opcode expression.
+- CPU can rank and choose a high-scoring card that Core rejects. Because its candidate helper does not evaluate the prompt filters, repeat attempts may remain invalid or the CPU can hit its rejection limit. Exact repeated behavior depends on opponent-deck contents, difficulty randomness and retry sequencing; this session did not execute the scenario.
+- The presence of these cards and scripts confirms relevance, but the generated `assets/ocgcore/duel.json.gz` was not available as a tracked artifact here. The trim script's static path starts from all `CARDS`, resolves CDB rows, and retains matching `c{code}.lua`; the generated bundle's actual four script entries were **NOT_DIRECTLY_VERIFIED** in this turn.
+- The Core validator prevents the invalid code from being accepted; no evidence was found that an illegal declaration bypasses Core.
+
+### Corrective direction (not applied)
+- Compute one candidate set from `message.opcodes` and the exact CDB card data using a predicate proven equivalent to the pinned Core `is_declarable`.
+- Use that same filtered set for the human chooser and CPU candidate ranking; do not use an unfiltered "all rows" display or infer legality from deck membership.
+- Remove the CPU's unfiltered fallback, or apply the same opcode predicate to it before returning any candidates.
+- Compare every opcode operation against the exact pinned Core before relying on the wrapper helper. In particular, #951 found an `ISATTRIBUTE` mismatch in the pinned wrapper helper; that helper must not be treated as a verified Core-equivalent oracle.
+- Add tests for all four pinned scripts' filters, compound operations, alias/token conditions, a nonempty but entirely filtered CPU-deck candidate set, and a real-WASM ANNOUNCE_CARD prompt. Preserve Core RETRY behavior and existing assertions.
+
+**Evidence status:** exact pinned script calls / opcode expressions **CONFIRMED**; matching source catalog entries and passcodes **CONFIRMED STATIC**; project human/CPU omission **CONFIRMED STATIC**; Core final legality check **CONFIRMED**; generated trimmed bundle inclusion **NOT_DIRECTLY_VERIFIED**; real-WASM/CPU browser reproduction **NOT_RUN**; tests **NOT_RUN**; source changes **NONE**.
+
+**Next:** prepare a shared filter-evaluation design only after the full Core opcode parity audit; continue finding other response validators that can diverge from the pinned wrapper/Core contracts.
