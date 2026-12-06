@@ -3333,3 +3333,108 @@ randomHuman() عند prompt.t === 'announce' يختار عشوائياً من p.
 - لا source edit ولا main/merge.
 
 **الخطوة التالية:** إصلاح مولّد Fuzz ليضمن legal responses ولا يصنف generator exhaustion كـCore failure؛ إصلاح ANNOUNCE_CARD opcode path؛ إضافة guard-run classification؛ ثم تشغيل نفس 100 seeds وعدم تقليل أي assertion. وبعدها نعود إلى OCG message matrix static coverage وحدودها.
+
+
+---
+
+# الجولة #943 — تدقيق OCG Message Matrix: الجرد صحيح كفهرس ساكن، لكنه ليس قياس تغطية
+
+**المراجع:** `scripts/ocgMessageMatrix.ts` SHA `3bd46f317cf99ada6aff3e98e18efb335fddbe49`؛ `src/ocgcore/session.ts` SHA `0584969c9fc883e4143c9b3167a37a6d9275457c`؛ `src/ocgcore/duel.ts` SHA `c3b201bb3a7ac3aa63538b1ab7c489b5837654d3`؛ `src/ocgcore/choices.ts` SHA `a2186ca7bdfbf97e79aab50873caad7e9a5578f0`.
+
+## 943.1 — حدود scanner نفسه
+
+الأداة:
+- تستخرج enum names من `OcgMessageType` في وقت التشغيل.
+- تفحص وجود regex مثل `case M.NAME` في كامل ملف `choices.ts` أو كامل ملف `duel.ts`.
+- تفحص شروط `message.type === M.NAME` في مقطع answer، أو في كامل duel.ts.
+- تبحث عن أي ظهور نصي `M.NAME` في بقية ملفات `src/ocgcore/**/*.ts`.
+- تجمع كل اختبارات `tests/**/*.ts` في نص واحد وتضع `test_reference=true` إذا ظهر اسم enum.
+- لديها استثناء صريح لـRETRY/WIN لأنها تُعالج في session lifecycle.
+
+**نتيجة مهمة:** أسماء الحقول `duel_update_case` و`duel_condition_anywhere` ليست تحليلاً AST ولا تحققاً من نطاق دالة update:
+- regex الخاص بـ`updateCase` يبحث عن `case M.NAME` في كامل duel.ts؛ وقد يلتقط switch مساعداً مثل `selectionLocationInvalidated()`، لا switch `update()` فقط.
+- regex الخاص بـ`duelConditionAnywhere` يلتقط أي شرط type في الملف حتى لو كان لتصفية اختيار/سلوك جانبي.
+- regex لا يزيل التعليقات أو السلاسل النصية؛ ذكر نوع رسالة في تعليق يمكنه إظهار reference.
+- `test_reference` يعني أن الاسم ورد في أي موضع في ملفات الاختبار؛ لا يتحقق من assertion أو أن الاختبار شُغّل أو أنه ولّد الرسالة من Core.
+- لا يقرأ traces أو artifacts أو payload variants، ولا يقارن response مع Core outcome.
+
+**الحكم:** `STATIC SOURCE INVENTORY = USEFUL`; `MESSAGE COVERAGE METRIC = NOT PROVEN`. أرقام prompt_cases/update_cases/test_reference لا يجوز عرضها كنسبة رسائل مغطاة أو كدليل على سلامة التنفيذ.
+
+## 943.2 — ما الذي يمكن أن نثق به
+
+- تعداد enum عبر `OcgMessageType` يحصر الأسماء والقيم الموجودة في نسخة الحزمة التي ثُبتت في lockfile.
+- `prompt_case` أقوى من مجرد test_reference لأنه يحدد وجود case نصي في choices.ts، لكنه لا يثبت صحة mapping أو legality.
+- `sessionResultHandling` لـRETRY/WIN مبرر بوجود مسار فعلي في session.advance() وduel.run().
+- الأداة نفسها تصرح صراحة أنها static-only، وأن test reference لا يثبت جميع payload variants، وأن الأنواع بلا runtime reference تحتاج تصنيف unused/ignored/missing handler. هذه الحدود صحيحة ويجب الحفاظ عليها.
+
+## 943.3 — تصنيف مراجعة الأنواع الـ15 بدلاً من عدّها كـ15 عيباً
+
+المجموعة القديمة `review_required=15` لا تعني 15 خطأ. المراجعة المقارنة مع تعريفات الحزمة ومواقع emission في Core فرّقت بين الأنواع:
+
+| النوع | الدليل الحالي | التصنيف المبدئي |
+|---|---|---|
+| AI_NAME | API debug `SetAIName` في libdebug.cpp | debug/presentation؛ ليس prompt مبارزة عادي |
+| SHOW_HINT | API debug `ShowHint` في libdebug.cpp | debug/presentation؛ لا دليل حالياً على اعتماده في تدفق البطاقات القياسي |
+| REQUEST_DECK | تعريف الحزمة يصفه deprecated / Not used | obsolete في واجهة WASM الحالية؛ لا نضيف handler بلا emission trace |
+| REFRESH_DECK | تعريف الحزمة يصفه deprecated / Not used | obsolete؛ لا نخلطه مع SHUFFLE_DECK أو RELOAD_FIELD |
+| TAG_SWAP | Core يصدره عند تبديل tag player/deck/hand/extra | غير مغطى في نموذج 1v1 الحالي؛ إما نطاق مستبعد موثق أو ميزة tag مستقلة |
+| DAMAGE_STEP_START | Core يصدره فعلياً في processor.cpp عند دخول Damage Step | رسالة حقيقية غير معالجة صراحة في UI adapter؛ تحتاج قرار presentation/trace |
+| PLAYER_HINT | Core يصدره لإضافة/إزالة player effect descriptions | رسالة حقيقية غير معالجة صراحة في UI adapter؛ قد تفقد UI indicator/hint، لا يثبت فساد حالة المحرك |
+| HAND_RES | Core يصدر نتيجة RPS بعد اختيارات اليد | presentation result غير معروض صراحة؛ نحتاج trace يحدد هل UI يجب أن يبين النتيجة |
+| MATCH_KILL | Core يصدره في حالة effect match-kill أثناء battle damage | رسالة حقيقية نادرة/مرتبطة بنمط المباراة؛ غير مغطاة كميزة match-flow في الوضع الحالي |
+| CUSTOM_MSG | واجهة custom message عامة؛ لا يوجد contract عرض عام في اللعبة | extension/presentation غير مصنفة؛ يجب البحث عن scripts التي تستعملها قبل تقرير تجاهلها |
+| CHAINED | نوع في enum/type union؛ لم نثبت emission ضمن runtime standard | يحتاج تحقق emission trace؛ لا نصنفه unused نهائياً |
+| CREATE_RELATION | نوع في enum/type union؛ لا يوجد handler adapter | يبدو auxiliary relation notification؛ يلزم إثبات هل ينتج من إصدار Core المثبت |
+| RELEASE_RELATION | مثل CREATE_RELATION | auxiliary relation notification؛ لم يثبت أنه مطلوب لعرض duel state |
+| START | نوع lifecycle في OcgMessage union؛ session يقوم ببدء duel منفصلاً | لا يوجد handler UI؛ يلزم تحديد هل يصل فعلاً في الرسائل من WASM وهل يحتاج فقط تجاهلاً صريحاً |
+| WAITING | OcgProcessResult.WAITING منفصل عن OcgMessageType.WAITING؛ `session.advance()` يتعامل مع process status | لا نخلط process status مع message enum؛ يلزم trace لنوع الرسالة ذاته |
+
+**مصادر emission المستخدمة:** `processor.cpp` يرسل DAMAGE_STEP_START؛ `field.cpp` يرسل PLAYER_HINT وTAG_SWAP؛ `operations.cpp` يرسل MATCH_KILL؛ `playerop.cpp` يرسل HAND_RES؛ `libdebug.cpp` يربط AI_NAME وSHOW_HINT بدوال debug. هذه دلائل من نسخة EDOPro Core التي راجعتها، وتبقى المطابقة النهائية للـWASM المثبت مطلوبة.
+
+## 943.4 — تحسين matrix المطلوب (لم يُنفذ)
+
+بدلاً من regex status واحد، ينبغي أن يصبح السجل multi-axis:
+1. `protocol_type_exists`: من enum/type union.
+2. `core_emission_evidence`: none / source-emitted / runtime-observed.
+3. `session_control_handling`: process status / retry / win / other.
+4. `prompt_adapter`: case + payload mapping + response builder + validator.
+5. `projection_handler`: handler داخل دالة update المحددة أو classified ignored.
+6. `ui_event_mapping`: event generated / intentionally none / missing.
+7. `integration_trace`: test id + observed message type + payload variant + resulting board/outcome.
+8. `test_execution`: exact CI run/commit + pass/fail/not-run.
+9. `scope_classification`: standard 1v1 / tag / debug / deprecated / custom extension.
+
+ويجب أن يولد التقرير قائمة منفصلة:
+- Missing gameplay handler.
+- Missing presentation only.
+- Intentionally unsupported protocol family (مع سبب ونطاق).
+- Deprecated/not emitted.
+- Runtime evidence not yet collected.
+
+لا نغير الرسائل التي لا نعرفها إلى default silent ignore من دون classification؛ كما لا نضيف handler شكلياً لكل enum value إذا كان نوعاً deprecated أو خارج النمط.
+
+## 943.5 — نتيجة فحص dispatcher الحالية
+
+`session.advance()`:
+- يزيل RETRY من الرسائل المعادة ويعيد نفس `lastPrompt` مع `retry=true`.
+- يتعامل مع WIN أو OcgProcessResult.END كإنهاء.
+- عند OcgProcessResult.WAITING يأخذ آخر رسالة ذات `player` كـprompt.
+- يجمع بقية الرسائل في batch ويترك `OcgDuel.update()` يعالجها.
+- لذلك وجود enum `WAITING` لا يساوي حالة `OcgProcessResult.WAITING`; يجب عدم استعمال كلمة WAITING في تقرير matrix دون تحديد النوع.
+
+`OcgDuel.update()` لا يحتوي default يرفع خطأ عند رسالة غير معالجة؛ الأنواع غير المعالجة تتجاوز switch بصمت. هذا قد يكون مقصوداً للرسائل presentation/obsolete، لكنه يجعل التصنيف والـtrace مهمين؛ لا نثبت خطأ قواعد من عدم وجود case وحده.
+
+## 943.6 — حالة الجولة
+
+- `MATRIX SCRIPT = SOURCE-REVIEWED`.
+- `MATRIX NUMBERS = SOURCE-REFERENCE COUNTS ONLY`.
+- `15 REVIEW FLAGS ≠ 15 BUGS`.
+- `DAMAGE_STEP_START / PLAYER_HINT / HAND_RES / TAG_SWAP / MATCH_KILL`: Core source emission موجود، وغياب UI case ثابت؛ الأثر presentation/scope يحتاج trace وقرار.
+- `REQUEST_DECK / REFRESH_DECK`: تعريف الحزمة يصفهما deprecated / Not used.
+- `CREATE_RELATION / RELEASE_RELATION / CHAINED / CUSTOM_MSG / START / WAITING`: تصنيف runtime النهائي ما زال غير محسوم.
+- لا تشغيل جديد لـ`audit:ocg-messages` ولا قراءة Artifact حديثة لأن CI #827 تخطى هذه الخطوة.
+- `TESTS RUN = NOT_RUN`; `SOURCE CHANGES = NONE`; لا main/merge.
+
+**المصادر المرجعية:** [ocgcore-wasm 0.1.6 OcgMessageType enum](https://jsr.io/@n1xx1/ocgcore-wasm/doc/~/OcgMessageType)؛ [EDOPro core constants](https://github.com/edo9300/ygopro-core/blob/e7f3e9b461c09c1aca63a291883bb33ac21d6f58/ocgapi_constants.h)؛ [processor.cpp](https://github.com/edo9300/ygopro-core/blob/e7f3e9b461c09c1aca63a291883bb33ac21d6f58/processor.cpp)؛ [field.cpp](https://github.com/edo9300/ygopro-core/blob/e7f3e9b461c09c1aca63a291883bb33ac21d6f58/field.cpp)؛ [operations.cpp](https://github.com/edo9300/ygopro-core/blob/e7f3e9b461c09c1aca63a291883bb33ac21d6f58/operations.cpp)؛ [libdebug.cpp](https://github.com/edo9300/ygopro-core/blob/e7f3e9b461c09c1aca63a291883bb33ac21d6f58/libdebug.cpp).
+
+**الخطوة التالية:** تدقيق public utility `cardMatchesOpcode()` المتاحة في الحزمة pinned؛ قد توفر evaluator لإعلانات البطاقة، لكن يلزم التحقق من parity لكل opcode قبل استعمالها. بعدها تصميم message-matrix v2 متعدد المحاور، دون تغيير gameplay.
