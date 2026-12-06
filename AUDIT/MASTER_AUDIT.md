@@ -3508,3 +3508,124 @@ randomHuman() عند prompt.t === 'announce' يختار عشوائياً من p.
 **المصادر:** [JSR ocgcore-wasm 0.1.6 API](https://jsr.io/@n1xx1/ocgcore-wasm)؛ [current opcodes.ts source](https://github.com/n1xx1/ocgcore-wasm/blob/70003ac4ffc55c32f4061d405a926a693ee2cc6a/src/opcodes.ts)؛ [EDOPro playerop.cpp](https://github.com/edo9300/ygopro-core/blob/e7f3e9b461c09c1aca63a291883bb33ac21d6f58/playerop.cpp).
 
 **الخطوة التالية:** استعادة مصدر `0.1.6` المثبت أو تشغيل parity tests من الـlockfile؛ ثم إغلاق ANNOUNCE_CARD + Fuzzer generator معاً حتى لا نصحح التطبيق ونترك الاختبار يواصل توليد ردود غير قانونية.
+
+
+---
+
+# الجولة #945 — إعادة فتح فشل CI #818 والتحقق من إصلاحه في #819 و#827
+
+**دليل التشغيلات:** GitHub Actions run #818 ID `47150299475` على commit `3c79b6cbff9450066a5562dd052677bcb1a1f99d`؛ run #819 ID `47150811993` على `c187d95f9bf4502068afa9c9eb8917849baa128b`; run #827 ID `47585417745`، source commit `643972f47639c62566becbf826a5a99b0a0c99d6`.
+
+## 945.1 — الفشل الأصلي #818
+
+- Node 24 setup، npm ci، تجهيز OCGCore، Unit tests، self-check: PASS.
+- فشل `npm run test:integration` في اختبار واحد:
+  `a rejected Overdragon target-cancel does not consume its remaining attack`.
+- Assertion الفاشل عند `tests/integration/ocgcore.test.ts:2074`: expected attacker `Chimeratech Overdragon`, actual `null`.
+- تسلسل الملاحظات في الاختبار أظهر اختيار Overdragon، ثم محاولة cancel/target بلا رد، ثم رد رفض/هدف آخر؛ الحالة النهائية سجلت المهاجم كأنه ملغى قبل أن يقبل Core response.
+- هذا فشل Integration حقيقي، لا فشل runner أو dependency أو test harness.
+
+## 945.2 — الإصلاح الدقيق
+
+مقارنة commitين:
+- base: `3c79b6cbff9450066a5562dd052677bcb1a1f99d`.
+- head: `c187d95f9bf4502068afa9c9eb8917849baa128b`.
+- `compare_commits` يثبت commit واحد فقط بينهما، وتغيير ملف مصدر واحد فقط: `src/ocgcore/duel.ts`، +13/-1.
+
+التغيير المطبق في commit `c187d95`:
+1. إضافة `pendingCancelledCpuAttack` بدلاً من إدخال UID فوراً في `cancelledCpuAttacks`.
+2. عند قرار CPU إلغاء الهجوم، يسجل UID كـpending فقط.
+3. بعد أن يقبل Core الرد النهائي، ينقل UID إلى مجموعة cancelled.
+4. عند RETRY يمسح pending حتى لا يحول الرد المرفوض إلى cancellation.
+5. إذا كان `network.exchange()` استبدل response المقترح برد نهائي آخر، يمسح pending كذلك.
+
+هذا يطابق invariant صحيحاً: لا تصبح حالة CPU الدائمة committed قبل قبول Core النهائي، على غرار pendingCpuAttacker وpendingCpuEffect.
+
+## 945.3 — إثبات الاختبار بعد الإصلاح
+
+- في #819 ظهر الاختبار نفسه بالاسم نفسه PASS.
+- سجل Integration في #819: `tests 148`, `pass 148`, `fail 0`.
+- في #827 ظهر الاختبار نفسه PASS مرة أخرى.
+- سجل Integration في #827: `tests 148`, `pass 148`, `fail 0`.
+- في #827 أُلغي Fuzz بعد انتهاء Integration؛ لا يؤثر ذلك على نجاح هذا الاختبار، لكنه يمنع اعتبار run كاملاً.
+
+**الحكم:** `CLOSED — FIXED IN SOURCE + SAME REGRESSION PASS IN 2 LATER CI RUNS`. لا حاجة لتغيير جديد لهذا العيب. يجب إبقاء الاختبار كما هو وعدم إضعاف assertions.
+
+## 945.4 — لماذا نعيد هذه المراجعة؟
+
+هذا مثال عملي على ضرورة الرجوع إلى CI logs قبل إغلاق بند قديم:
+- failure #818 لم يكن معروفاً من الملخصات السابقة.
+- source fix واضح ومحدود في #819.
+- نفس regression بقي موجوداً ونجح في #819/#827.
+- لذلك نغلق هذا العيب تحديداً، لا كل مشاكل Overdragon أو كل AI.
+
+**لا تغييرات مصدر في هذه الجولة**؛ التغيير المذكور تاريخي وموجود قبل مراجعتنا الحالية.
+
+---
+
+# الجولة #946 — استقلالية بوابات CI: فشل/إلغاء مرحلة واحدة يحجب بقية الأدلة
+
+**المراجع:** `.github/workflows/quality-gates.yml` وrun logs #818–#827.
+
+## 946.1 — التصميم الحالي
+
+ملف workflow:
+- concurrency group يستخدم اسم workflow مع `github.ref`.
+- `cancel-in-progress: true`.
+- Job واحد `quality` بمهلة 45 دقيقة.
+- كل البوابات متتابعة في job نفسه: Unit → Self-check → OCGCore Integration → Fuzz → CPU benchmark → Build → Browser → Worker Relay → Coverage manifest → Message Matrix.
+- أي خطوة فاشلة توقف الخطوات اللاحقة وفق السلوك الافتراضي؛ إلغاء job يقطع جميع الخطوات التالية.
+- رفع artifact وحده يستخدم `if: always()`.
+
+## 946.2 — ما تثبته التشغيلات القريبة
+
+| Run | النتيجة الكلية | دليل الخطوات |
+|---|---|---|
+| #818 | FAILURE | Unit/Self-check نجحا؛ Integration فشل في Overdragon cancel test؛ جميع البوابات اللاحقة skipped |
+| #819 | CANCELLED | Integration 148/148 PASS؛ Fuzz أُلغي؛ CPU/build/browser/relay/matrix لم تكمل |
+| #820–#824 | CANCELLED | بدأت في فواصل قصيرة؛ تتفق مع سياسة cancel-in-progress عند تشغيل build جديد، لكن لا ننسب سبب الإلغاء لكل run بلا سجل actor/action أدق |
+| #825 | CANCELLED | استمر قرابة مهلة job؛ السبب الدقيق غير مثبت من conclusion وحده |
+| #826 | CANCELLED | run قصيرة بعد بدء run جديد على نفس ref |
+| #827 | CANCELLED | Unit/Self-check/Integration 148/148 PASS؛ Fuzz cancelled؛ بقية CPU/build/browser/relay/manifest/matrix skipped |
+
+لا نصنف cancelled على أنه test failure. وبالمقابل، لا نعتبر البوابات skipped ناجحة.
+
+## 946.3 — أثر التصميم
+
+- فشل Integration واحد يحجب Fuzz وBenchmark وBuild وBrowser وRelay وCoverage؛ وهذا ظهر في #818.
+- إلغاء Fuzz أو انقطاع job يحجب كل البوابات اللاحقة؛ وهذا ظهر في #819/#827.
+- لا نعرف من run summary فقط هل المشكلة في Fuzz، timeout، إلغاء مستخدم أو cancel-in-progress؛ يجب استخدام job/step logs وعدم تخمين السبب.
+- النتيجة الإجمالية لا تميز بوضوح بوابات لم تعمل بسبب dependency عن بوابات فشلت إلا عند فتح كل Job step.
+
+**الحكم:** `CONFIRMED CI ISOLATION GAP`; لا يثبت أن التطبيق نفسه معطوب، بل أن خط أنابيب التحقق لا يعرض كل الأدلة المستقلة عندما يتعطل gate سابق.
+
+## 946.4 — تصميم CI المقترح (غير مطبق)
+
+قسّم البوابات إلى jobs مستقلة مع إعداد مشترك/Artifact موثوق:
+1. `unit-and-check`: تثبيت Node 24/lock + Unit + check.
+2. `ocgcore-integration`: prepare pinned bundle + Integration.
+3. `ocgcore-fuzz`: نفس pinned bundle + 100 seeded runs مع timeout واضح وartifact trace.
+4. `cpu-benchmark`: real OCGCore benchmark مستقلاً، لا ينتظر نتيجة Fuzz.
+5. `production-build`: build + package invariants.
+6. `browser-e2e`: build/artifact ثم Chromium tests.
+7. `worker-relay`: integration منفصل.
+8. `coverage-manifest` و`ocg-message-matrix`: artifact/report jobs حتى عند فشل بوابات أخرى متى أمكن.
+9. `quality-summary`: يعتمد على `always()` ويظهر PASS/FAIL/CANCELLED/SKIPPED لكل gate، ولا يحول الإخفاقات إلى نجاح.
+
+ضوابط:
+- لا تستخدم `continue-on-error` لإخفاء فشل الاختبارات.
+- jobs المستقلة تُسمح لها أن تكمل وتنتج أدلة حتى إن فشل Fuzz.
+- حافظ على `cancel-in-progress` لتجنب runners مكررة عند تغيّر المصدر، لكن اجمع تغييرات التوثيق ولا تدفع commits متتالية أثناء تشغيل ثقيل.
+- افصل preparation عن الاختبارات عبر artifact/bundle integrity hash حتى لا تستخدم job بيانات OCGCore مختلفة.
+- لا تكرر download/preparation المكلف بلا داعٍ؛ قياس زمن كل job بعد الفصل يحدد ما إذا كانت مشاركة artifact أفضل.
+
+## 946.5 — الحالة
+
+- `WORKFLOW ORDER = SOURCE CONFIRMED`.
+- `CANCEL-IN-PROGRESS = SOURCE CONFIRMED`.
+- `CI ISOLATION GAP = CONFIRMED`.
+- `WORKFLOW REFACTOR = PROPOSAL ONLY`.
+- لا تعديلات workflow/source، ولا تشغيلات جديدة.
+- main/merge لم يتغيرا.
+
+**الخطوة التالية:** مراجعة OCGCore fuzz guard/generator findings #942 بالتزامن مع إعداد خطة إصلاح ANNOUNCE_CARD opcode parity، ثم عرض diff واحد يجمع المصدر واختبارات الانحدار ذات الصلة دون تقليل assertions. أما فصل CI فيعرض كتغيير منفصل حتى لا نخلط إصلاح gameplay مع بنية الاختبارات.
