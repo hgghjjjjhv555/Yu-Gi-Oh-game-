@@ -35,9 +35,10 @@ test('BigInt race flags share duplicate, compound, availability, and enum-bound 
   assert.equal(validUniqueBitSelection([4n], 1, 3n, maxRace, true), false);
   assert.equal(validUniqueBitSelection([0n], 1, 1n, maxRace, true), false);
   assert.equal(validUniqueBitSelection([-1n], 1, 1n, maxRace, true), false);
-  assert.equal(validUniqueBitSelection([maxRace], 1, maxRace, maxRace, true), true);
-  assert.equal(validUniqueBitSelection([1n << 32n], 1, 1n << 32n, maxRace, true), false);
-  assert.equal(validUniqueBitSelection([1n << 64n], 1, 1n << 64n, maxRace, true), false);
+  assert.equal(validUniqueBitSelection([maxRace], 1, maxRace, maxRace, true, false), true);
+  assert.equal(validUniqueBitSelection([1], 1, maxRace, maxRace, true, false), false);
+  assert.equal(validUniqueBitSelection([1n << 32n], 1, 1n << 32n, maxRace, true, false), false);
+  assert.equal(validUniqueBitSelection([1n << 64n], 1, 1n << 64n, maxRace, true, false), false);
 });
 
 test('bit selection rejects duplicates, compound flags, unavailable flags, and invalid masks', () => {

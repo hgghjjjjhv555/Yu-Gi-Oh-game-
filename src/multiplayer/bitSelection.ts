@@ -12,6 +12,7 @@ export function validUniqueBitSelection(
   available: unknown,
   maxBit: number | bigint,
   allowBigInt = false,
+  allowNumber = true,
 ): boolean {
   if (!Array.isArray(value) || !Number.isSafeInteger(count) || count < 0 || value.length !== count) return false;
   let maximum: bigint;
@@ -39,7 +40,7 @@ export function validUniqueBitSelection(
       if (!allowBigInt || bit < 1n || bit > maximum) return false;
       flag = bit;
     } else {
-      if (typeof bit !== 'number' || !Number.isSafeInteger(bit) || bit < 1) return false;
+      if (!allowNumber || typeof bit !== 'number' || !Number.isSafeInteger(bit) || bit < 1) return false;
       flag = BigInt(bit);
       if (flag > maximum) return false;
     }

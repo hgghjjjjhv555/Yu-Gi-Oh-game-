@@ -114,21 +114,17 @@ test('lockstep validates OCGCore prompt and response contracts across all select
   assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 5, count: 2 }, { type: R.ANNOUNCE_ATTRIB, attributes: [5, 4] }), false);
   assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 5, count: 2 }, { type: R.ANNOUNCE_ATTRIB, attributes: [1, 1] }), false);
   assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 1, count: 1 }, { type: R.ANNOUNCE_ATTRIB, attributes: [4] }), false);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3, count: 2 }, { type: R.ANNOUNCE_RACE, races: [1, 2] }), true);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3, count: 1 }, { type: R.ANNOUNCE_RACE, races: [3] }), false);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 1, count: 1 }, { type: R.ANNOUNCE_RACE, races: [2] }), false);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 1 }, { type: R.ANNOUNCE_RACE, races: [1n] }), true);
   assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 2 }, { type: R.ANNOUNCE_RACE, races: [1n, 2n] }), true);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 2 }, { type: R.ANNOUNCE_RACE, races: [1n, 1n] }), false);
   assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 1 }, { type: R.ANNOUNCE_RACE, races: [3n] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 1n, count: 1 }, { type: R.ANNOUNCE_RACE, races: [2n] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 1 }, { type: R.ANNOUNCE_RACE, races: [1] }), false, 'the pinned OcgRace response contract is BigInt-only');
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 2 }, { type: R.ANNOUNCE_RACE, races: [1n, 1n] }), false);
   assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 1 }, { type: R.ANNOUNCE_RACE, races: [4n] }), false);
   assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 5, count: 1 }, { type: R.ANNOUNCE_ATTRIB, attributes: [1n] }), false);
-  const galaxyRace = 2 ** 31; // OcgRace.GALAXY in ocgcore-wasm 0.1.6
-  const galaxyRaceBig = 0x80000000n;
+  const galaxyRaceBig = 0x80000000n; // OcgRace.GALAXY in the pinned wrapper
   assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRaceBig, count: 1 }, { type: R.ANNOUNCE_RACE, races: [galaxyRaceBig] }), true);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRace, count: 1 }, { type: R.ANNOUNCE_RACE, races: [galaxyRace] }), true);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: BigInt(galaxyRace), count: 1 }, { type: R.ANNOUNCE_RACE, races: [galaxyRace] }), true);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRace + 8192, count: 2 }, { type: R.ANNOUNCE_RACE, races: [galaxyRace, 8192] }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRaceBig, count: 1 }, { type: R.ANNOUNCE_RACE, races: [2 ** 31] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRaceBig | 8192n, count: 2 }, { type: R.ANNOUNCE_RACE, races: [galaxyRaceBig, 8192n] }), true);
   assert.equal(valid({ type: M.ROCK_PAPER_SCISSORS }, { type: R.ROCK_PAPER_SCISSORS, value: 3 }), true);
   assert.equal(valid({ type: M.ANNOUNCE_CARD }, { type: R.ANNOUNCE_CARD, card: 89631139 }), true);
   assert.equal(valid({ type: M.ANNOUNCE_CARD }, { type: R.ANNOUNCE_CARD, card: -1 }), false);
@@ -176,7 +172,7 @@ test('adapter-valid high-cardinality responses remain below the history chunk ta
     { name: 'SELECT_OPTION-256', message: { type: M.SELECT_OPTION, options: Array.from({ length: 256 }, (_, index) => BigInt(index)) } as PromptMessage, response: response({ type: R.SELECT_OPTION, index: 255 }) },
     { name: 'ANNOUNCE_NUMBER-256', message: { type: M.ANNOUNCE_NUMBER, options: Array.from({ length: 256 }, (_, index) => BigInt(index)) } as PromptMessage, response: response({ type: R.ANNOUNCE_NUMBER, value: 255 }) },
     { name: 'ANNOUNCE_ATTRIB-7', message: { type: M.ANNOUNCE_ATTRIB, available: 127, count: 7 } as PromptMessage, response: response({ type: R.ANNOUNCE_ATTRIB, attributes: [1, 2, 4, 8, 16, 32, 64] }) },
-    { name: 'ANNOUNCE_RACE-8', message: { type: M.ANNOUNCE_RACE, available: 255, count: 8 } as PromptMessage, response: response({ type: R.ANNOUNCE_RACE, races: [1, 2, 4, 8, 16, 32, 64, 128] }) },
+    { name: 'ANNOUNCE_RACE-8', message: { type: M.ANNOUNCE_RACE, available: 255n, count: 8 } as PromptMessage, response: response({ type: R.ANNOUNCE_RACE, races: [1n, 2n, 4n, 8n, 16n, 32n, 64n, 128n] }) },
   ];
   const results = fixtures.map((fixture, seq) => {
     assert.equal(validResponseFor(fixture.message, fixture.response), true, fixture.name + ' must satisfy the adapter response contract');
