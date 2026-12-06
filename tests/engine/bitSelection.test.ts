@@ -34,7 +34,8 @@ test('BigInt flags share duplicate, compound, availability, and bound checks', (
   assert.equal(validUniqueBitSelection([4n], 1, 3n, Number.MAX_SAFE_INTEGER, true), false);
   assert.equal(validUniqueBitSelection([0n], 1, 1n, Number.MAX_SAFE_INTEGER, true), false);
   assert.equal(validUniqueBitSelection([-1n], 1, 1n, Number.MAX_SAFE_INTEGER, true), false);
-  assert.equal(validUniqueBitSelection([1n << 53n], 1, 1n << 53n, Number.MAX_SAFE_INTEGER, true), false);
+  assert.equal(validUniqueBitSelection([1n << 63n], 1, 1n << 63n, Number.MAX_SAFE_INTEGER, true), true);
+  assert.equal(validUniqueBitSelection([1n << 64n], 1, 1n << 64n, Number.MAX_SAFE_INTEGER, true), false);
 });
 
 test('bit selection rejects duplicates, compound flags, unavailable flags, and invalid masks', () => {

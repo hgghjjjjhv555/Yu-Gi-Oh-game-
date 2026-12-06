@@ -1,3 +1,5 @@
+const MAX_U64 = (1n << 64n) - 1n;
+
 /**
  * Validate a response containing distinct one-bit flags that must all be
  * present in an engine-provided bit mask.
@@ -26,7 +28,6 @@ export function validUniqueBitSelection(
   }
 
   const seen = new Set<bigint>();
-  const maximum = BigInt(maxBit);
   for (const bit of value) {
     let flag: bigint;
     if (typeof bit === 'bigint') {
