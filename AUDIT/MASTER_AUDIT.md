@@ -3093,3 +3093,79 @@ Unit test يثبت رفض index خارج النطاق والتكرار؛ OCGCore
 - لا تعديل مصدر، لا main update، لا merge.
 
 **الخطوة التالية:** ربط zone scorer بالـCore card context ثم CPU integration. وقبل ذلك، نراجع `ANNOUNCE_CARD.opcodes` و`SELECT_SUM.select_max` لأنهما قد يمنعان الرد القانوني أو يتسببان في Retry، وهما أعلى أولوية من تحسين تفضيل المناطق.
+
+
+---
+
+# الجولة #940 — مراجعة سياسة CPU Chain: تكلفة التفعيل وقيمة أهداف غير الوحوش
+
+**المراجع المحلية:** src/ocgcore/duel.ts SHA c3b201bb3a7ac3aa63538b1ab7c489b5837654d3 (cpuChains 1161–1176 وcpuChainScore 1259–1263)؛ src/ocgcore/cpuPolicy.ts SHA dbb926fcb9581177159be060e913994e4aa90bca (shouldCpuChainOnOpponentEffect)؛ tests/engine/cpuPolicy.test.ts SHA 4df93ee7ccf301a8383816e9ebd5871972148c86.
+
+## 940.1 — قبول عام للتأثيرات Counter/Negate
+
+في shouldCpuChainOnOpponentEffect():
+- أي candidate من نوع counter يرجع true مباشرة.
+- أي بطاقة نصها يحتوي negate ترجع true مباشرة.
+- لا توجد مقارنة لفائدة التأثير المقابل مع كلفة تفعيل البطاقة (discard/LP/tribute/banish)، ولا قيمة chain link المراد إبطاله.
+- Core يضمن قانونية التوقيت/نوع الهدف، لكن لا يضمن أن الإنفاق الاستراتيجي للبطاقة مجدٍ.
+
+وفي cpuChainScore():
+- Counter trap = 100، نص يحتوي negate = 80، Trap عادي=30، غير ذلك=10.
+- يضيف 15 للإزالة و5 للسحب/البحث.
+- هذا score لا يطرح كلفة التفعيل ولا يميز تعطيل تأثير عالي القيمة عن تأثير منخفض القيمة.
+
+**الحكم:** CONFIRMED STRATEGY LIMITATION؛ قد يحرق CPU Counter Trap/negation على أثر صغير أو غير حاسم طالما Core عرضه قانونياً. لا يوجد دليل أن هذا يؤدي إلى response غير قانوني.
+
+## 940.2 — إغفال أهداف غير الوحوش في التقييم غير النافي
+
+الدالة نفسها تعتبر removal أو neutralizer:
+- destroy / banish / return إلى hand/deck / send إلى graveyard/hand / take control / change control.
+- Book of Moon-style face-down Defense.
+
+لكنها لا chain لهذه التأثيرات إلا إذا كان strongestOpponentMonster >= 1800.
+
+هذه العتبة تعتمد فقط على أقوى وحش مكشوف لدى الخصم، ولا تحسب:
+- Spell/Trap أو Field/Continuous Spell المفعّل في نفس chain.
+- عمود/zone أو Equip/Continuous effect قد يكون مصدر الخطر نفسه.
+- أن كارت الإزالة قد يكون يستهدف ورقة غير وحشية (عندما يسمح Core بذلك).
+- قيمة كلفة الهدف مقارنةً ببقية مصادر الضغط.
+
+مثال مصدرّي: Mystical Space Typhoon ضد Field Spell مؤثر قد لا يُستخدم إذا كان أقوى وحش مكشوف أقل من 1800 أو لا يوجد وحش مكشوف، رغم أن Core أتاح chain قانونياً.
+
+**الحكم:** CONFIRMED HEURISTIC BLIND SPOT؛ أثرها يعتمد على نص البطاقة وهدف chain، ولا يصح وصف كل تجاهل بأنه خطأ.
+
+## 940.3 — منع chain للـown link
+
+cpuChains() ترجع false إذا كان آخر Chain Link مملوكاً للـCPU، وفق تعليق المصدر "It never chains to its own cards". هذا يمنع استجابة CPU جديدة على chain link خاص به، مهما كان نوع التأثير. يجب مراجعة أمثلة upstream وقواعد priority/SEGOC قبل تغييره؛ لا نعدّه bug قواعد دون سيناريو OCGCore حي يثبت أن نافذة قانونية مهمة قد أُهملت.
+
+## 940.4 — الاختبارات الحالية وحدودها
+
+Unit الاختبار CPU chains non-negating removal only against a meaningful opponent threat يثبت:
+- bounce trap على وحش ATK=3000 يقبل.
+- نفس التأثير مع ATK=1200 يرفض.
+- chain إلى own link يرفض.
+- Counter Trap يقبل حتى عندما لا يوجد وحش.
+- Draw 2 وحده لا يكفي.
+- Book of Moon يقبل مع تهديد 3000 ويرفض مع 1200.
+
+لا يوجد ضمن الاختبار المذكور سيناريو Backrow/Field Spell قيم، أو تقييم cost-vs-chain-link value، ولا Integration matchup على Core يثبت جودة الاستجابة. لا ننشئ Unit جديدة تكرر ما سبق؛ نضيف الحالات الناقصة.
+
+## 940.5 — خطة تحسين آمنة
+
+1. تحليل chain link الفعلي: card code, effect description, type, affected target(s), chain speed/window, negate applicability. لا نعتمد على "negate" regex وحده.
+2. حساب كلفة الرد: LP after cost, discard value, tribute material value, once-per-turn, card advantage, احتمال أن الرد يحمي/ينقذ target.
+3. تقييم تهديدات الوحوش والـBackrow بشكل مستقل؛ لا تستخدم حد ATK واحداً لتعريف جميع مصادر الخطر.
+4. خصّص tests لسيناريوهات: destroy/negate Field Spell، negate Draw 1، remove 2500 ATK attacker، Book of Moon ضد وحش يهدد، Counter Trap مع كلفة discard مقابل تأثير منخفض القيمة، Counter Trap ضد summon-critical effect.
+5. Integration مع OCGCore الحقيقي حيث يكون chain prompt من Lua أصلية، وتثبت accepted response + resolution outcome، لا مجرد shouldCpuChain return.
+6. لا نغير قاعدة "لا chain على own link" قبل إثبات priority case من Core في نافذة حقيقية.
+
+## 940.6 — الحالة
+
+- LEGALITY = CORE-GATED في المرشحين المقدّمين للـCPU.
+- NEGATE/COUNTER VALUE = COARSE.
+- BACKROW THREAT VALUE = UNDERMODELED.
+- OWN-LINK RESPONSE = POLICY EXCLUSION; RULE STATUS NEEDS CORE CASE.
+- SOURCE REVIEW = STATIC_ONLY؛ TESTS RUN = NOT_RUN.
+- لا source edits ولا main/merge.
+
+**الخطوة التالية:** مراجعة tests/ocgCpuBenchmark.ts وscripts/ocgMessageMatrix.ts: هل benchmark يقيس فعلاً جودة القرارات والنتائج أم latency/legality فقط؟ وهل matrix يميز الـprompt coverage عن الـmessage-display coverage بدقة؟ هذه بوابات لم تكتمل في CI #827.
