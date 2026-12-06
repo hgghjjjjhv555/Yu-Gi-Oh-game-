@@ -4294,3 +4294,38 @@ The wrapper's declared response contract accepts this shape. The project validat
 **Evidence status:** pinned type declarations **CONFIRMED**; UI emits BigInt values **CONFIRMED**; Lockstep rejects every BigInt selected flag **CONFIRMED STATIC**; online runtime failure path **CONFIRMED STATIC**; live-WASM reproduction **NOT_RUN**; tests **NOT_RUN**; source changes **NONE**.
 
 **Next:** review every remaining response type with BigInt fields against Lockstep validators and the wrapper's exact serializer. In particular, inspect other 64-bit enums/fields rather than assuming race is the only affected path.
+
+## #961 — Pinned CardScripts invoke ANNOUNCE_RACE on cards present in the project catalog (2026-12-06)
+
+### Relation to #960
+This round upgrades the relevance assessment for the #960 BigInt/Lockstep mismatch: `Duel.AnnounceRace` is not an unused wrapper feature. The **exact CardScripts revision pinned by this project** contains scripts that call it, and corresponding cards are present in the game's card catalog with matching passcode and script provenance.
+
+### Exact pinned script evidence
+The project pins CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6` in `scripts/prepare-ocgcore.mjs` blob `b284cf3f029d19b29d601ff77430e51b811a5b9f`. At that exact commit:
+- `official/c33184167.lua` blob `6621d42de9d987bed74a0cadaa56e63b90959674` is **Tribe-Infecting Virus**. It gathers the Race flags of face-up monsters on both fields, unions them, calls `Duel.AnnounceRace(tp, 1, race)`, stores the selected flag, then destroys all face-up monsters matching that Race. This is a concrete path where the available Race mask is dynamically derived from the actual duel field.
+- `official/c296499.lua` blob `5db0994e9621281b0e0c0ac63c52312657e3b408` is **The Regulation of Tribe**. Its target calls `Duel.AnnounceRace(tp, 1, RACE_ALL)` and stores the choice; that Race then determines which monsters cannot attack.
+- `goat/c504700155.lua` blob `ad2e1a2a6e8397a937108b49d61d3737e5cbee26` is **Abyssal Designator (GOAT)**. It calls both `Duel.AnnounceAttribute` and `Duel.AnnounceRace`, then uses the selected pair to choose a card from the opponent's hand/deck to send to the Graveyard. This is a GOAT-folder script; its availability in the project's shipped trimmed bundle is not established by this file alone.
+
+### Corresponding project card catalog evidence
+- Project `src/data/sourceCards.ts` blob `6ab6652e483011a5131e9bf426c411cd62d4d5a9` contains `SOURCE_CARDS` plus a `CARD_PROVENANCE` record for every source card (3,149 entries).
+- **Tribe-Infecting Virus** is catalog card `ygo_105660`, with passcode `33184167`, provenance index 12949, and `effectFile: "ygopro-scripts/c33184167.lua"`.
+- **The Regulation of Tribe** is catalog card `ygo_1146`, with passcode `00296499`, provenance index 52, and `effectFile: "ygopro-scripts/c296499.lua"`.
+- Neither id appears in the current `NO_DUEL_DATA` exclusion list in `src/ocgcore/catalog.ts` blob `645045eaa29d31a5c60b2768469b038b5107f181`.
+- `scripts/trim-ocgcore.ts` blob `edf7696ac6584fa7c7fb75e4863c83c22843a72d` iterates every `CARDS` entry, resolves its database row with `cardCatalog.codeFor(card.id)`, and retains the corresponding `c{code}.lua` script when the CDB row resolves. Thus these catalog/provenance records are in the intended inclusion path.
+- `tests/integration/decksCatalog.test.ts` blob `390b99f934ad1c0f43f78fff898b1ccc83a4341d` asserts that the only catalog cards which cannot resolve through the generated duel bundle are exactly `NO_DUEL_DATA`; it also exercises the real generated `assets/ocgcore/duel.json.gz` path. This test was **not run** in this audit session.
+
+### Impact update to #960
+- The Race validator mismatch has direct source-level relevance to at least the pinned **Tribe-Infecting Virus** and **The Regulation of Tribe** script paths. When either card's effect requests a Race declaration during a network duel, the UI response is a BigInt enum array and the current Lockstep validator rejects it.
+- For **Tribe-Infecting Virus**, the availability mask is derived from currently face-up monsters; this means the bug is reached in ordinary game states with at least one face-up monster when the effect is successfully activated and its cost/target conditions are met.
+- For **The Regulation of Tribe**, the mask is `RACE_ALL`, so the choice is available as part of its activation target flow.
+- This does not imply offline CPU or solo play is broken: the demonstrated rejection occurs in the network Lockstep validator. The earlier #960 scope correction remains in force.
+
+### Limits / evidence labels
+- Exact pinned script source invokes Race: **CONFIRMED**.
+- Matching project catalog cards and exact passcode/script provenance: **CONFIRMED STATIC**.
+- Intended trim path includes all cards and retains `c{code}.lua` for a resolved CDB row: **CONFIRMED STATIC**.
+- Actual generated `duel.json.gz` contains those exact rows/scripts in the current branch checkout: **NOT_DIRECTLY_VERIFIED** (the generated bundle is not a tracked source file available in this review).
+- Live WASM prompt and online duel reproduction: **NOT_RUN**.
+- No tests were executed; no source/test/workflow files were changed.
+
+**Next:** continue the full CardScripts/OCGCore audit, starting with any other wrapper enum/selection contracts and the actual output of `trim-ocgcore` when a reproducible local Node 24 environment is available. Do not close #960 until a regression test proves the BigInt response succeeds through local and remote Lockstep paths.
