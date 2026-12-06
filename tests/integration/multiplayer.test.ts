@@ -7,6 +7,7 @@ import createCore, { OcgMessageType as M, OcgResponseType as R, SelectIdleCMDAct
 import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
 import { OcgDuel, SURRENDER } from '../../src/ocgcore/duel';
 import { CARDS } from '../../src/ocgcore/catalog';
+import { cardCatalog } from '../../src/ocgcore/data';
 import { Lockstep, DuelClock, DUEL_ENDED, validResponseFor, type DecisionPacket, type DuelNetwork } from '../../src/multiplayer/lockstep';
 import { cleanName, cleanChat, validDeck, encode, decode, parseCode, newCode, fingerprint } from '../../src/multiplayer/protocol';
 import { OPPONENTS } from '../../src/data/decks';
