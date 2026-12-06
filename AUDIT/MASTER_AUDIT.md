@@ -3910,3 +3910,96 @@ cpuAnnounceOptions(side):
 - No source/test changes and no test execution in this round.
 
 **الخطوة التالية:** فحص tag/revision الفعلي الذي بُنيت منه حزمة 0.1.6 عبر package metadata/build provenance، ثم إضافة اختبار parity على نفس WASM المحمّل مع CDB fixtures. بعد ذلك فقط يصبح إعداد Diff لفلترة ANNOUNCE_CARD آمناً. لا تُعد #949/#950 مغلقتين قبل هذه البوابة.
+
+
+---
+
+# الجولة #951 — اكتشاف عيب فعلي داخل cardMatchesOpcode في ocgcore-wasm 0.1.6
+
+**مراجع المصدر:**
+- package-lock.json في فرع التدقيق: ocgcore-wasm@0.1.6، tarball npm integrity = sha512-fU1LAv3Y48ak1ppkPShN7Qq60rmRN1ZaLOpN1KJiDnPIjl+xgKOUnRbTaEPCHY6ws3fQmtsIm2B1SQjKmUe55Q==.
+- مستودع الحزمة n1xx1/ocgcore-wasm، commit الإصدار 0.1.6: 21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1.
+- src/opcodes.ts في commit الإصدار أعلاه، blob SHA 1d627d1e39b3774c4c33c0859b574d1315cee75f.
+- مرجع Core playerop.cpp: تنفيذ is_declarable يستخدم UNARY_OP_OP(OPCODE_ISATTRIBUTE, attribute, &)، أي يفحص حقل attribute.
+- package source .gitmodules: cpp/ygo submodule من edo9300/ygopro-core، branch master. لم يُستخرج بعد gitlink SHA الدقيق المضمّن في حزمة wasm، لذلك مقارنة Core هنا مثبتة على مصدر Core المشار إليه سابقاً وليست بعد إثباتاً كاملاً لهوية binary submodule.
+
+## 951.1 — الخلل في helper واضح من المصدر
+
+في src/opcodes.ts، فرع OcgOpCode.ISATTRIBUTE ينفذ:
+`(BigInt(card.code) & val) != 0n`.
+هذا يستخدم passcode البطاقة بدلاً من خاصية البطاقة `card.attribute`.
+
+بينما Core في is_declarable ينفذ:
+`cd.attribute & val`.
+
+إذن helper 0.1.6 ليس parity مع Core لهذا opcode. عند استعماله لفلترة ANNOUNCE_CARD قد يصنف بطاقات على أساس بتات passcode، لا attribute الحقيقي. قد ينتج false positives وfalse negatives بحسب تقاطع البتات، ولذلك لا يجوز اعتماده لإنتاج المرشحين قبل إصلاح/تجاوز هذا الخلل واختباره.
+
+**التصنيف: CONFIRMED UPSTREAM HELPER BUG (ISATTRIBUTE).** هذا ليس استنتاجاً من 0.1.7؛ تمت مراجعة src/opcodes.ts في commit إصدار 0.1.6 نفسه.
+
+## 951.2 — حدود الاستنتاج
+
+- وجود الخلل في helper 0.1.6 مثبت.
+- Core source المرجعي يفحص cd.attribute، وليس code.
+- لم يُثبت بعد أن الـWASM داخل tarball 0.1.6 بُني من gitlink Core نفسه الذي تمت مراجعته؛ نحتاج استخراج submodule gitlink SHA من tree الخاص بcommit الحزمة/أرشيفها.
+- لم يثبت بعد أن هذا الخلل يسبب خطأ لعب في بطاقة من قاعدة بيانات المشروع؛ ذلك يتطلب إثبات استخدام opcode ISATTRIBUTE في scripts التي يشغلها المشروع أو اختبار Core integration.
+- لا نخلط هذا مع omission في #949: حتى لو لم تستعمل scripts الحالية ISATTRIBUTE، تبقى مشكلة عدم تطبيق opcode filter في مسار الإنسان والـCPU قائمة للـopcodes الأخرى.
+
+## 951.3 — بوابة الإصلاح
+
+لا نستخدم cardMatchesOpcode 0.1.6 كما هو في المرشحات. الخيارات التي تستحق المقارنة لاحقاً:
+1. تحديث الحزمة إلى إصدار أصلح الخلل، بعد فحص diff ومصدر Core وWASM compatibility.
+2. patch محلي محدود للـISATTRIBUTE داخل evaluator مستقل، مع عدم نسخ helper كاملاً دون parity.
+3. تنفيذ مرشح يستعمل بيانات CDB ثم مقارنة جميع نتائج opcode مع Core integration.
+
+لا نختار أحدها قبل فحص exact bundled Core revision وإعداد tests تغطي ISATTRIBUTE وopcodes الأخرى وaliases/tokens.
+
+## 951.4 — الحالة
+
+- Exact helper source for release 0.1.6 retrieved = CONFIRMED.
+- ISATTRIBUTE uses card.code in helper = CONFIRMED BUG.
+- Core reference uses card.attribute = CONFIRMED.
+- Exact WASM submodule gitlink SHA = NOT_VERIFIED.
+- Real gameplay reproduction using project scripts = NOT_RUN.
+- No source or test changes; no tests executed.
+
+---
+
+# الجولة #952 — التحقق من أن ANNOUNCE_CARD opcode filters مستخدمة فعلاً في scripts
+
+**المراجع:**
+- ProjectIgnis/CardScripts search snapshot commit 8071a13edfefa20069e61a01154a6e63e73c574f.
+- constant.lua يعرّف OPCODE_ISATTRIBUTE وOPCODE_ISTYPE وOPCODE_ISRACE وOPCODE_ISSETCARD.
+- نتائج البحث عن Duel.AnnounceCard تعرض scripts رسمية وغير رسمية تستخدم فلاتر فعلية.
+
+## 952.1 — أنماط فلاتر موجودة في scripts
+
+أمثلة من نتائج البحث:
+- official/c22796548.lua وofficial/c33423043.lua: TYPE_EXTRA + OPCODE_ISTYPE + OPCODE_NOT.
+- official/c15800838.lua: استبعاد Extra Deck monsters بتعبير مركب TYPE_EXTRA / TYPE_MONSTER / AND / NOT.
+- official/c39238953.lua وofficial/c78053598.lua: اختيار TYPE_MONSTER مع استبعاد TYPE_EXTRA.
+- official/c92501449.lua وofficial/c41488249.lua: TYPE_NORMAL + OPCODE_ISTYPE.
+- official/c18486927.lua وunofficial/c700000011.lua: ISSETCARD مع ISCODE وAND/NOT.
+- unofficial/c511003218.lua: إعلان TYPE_MONSTER ثم استبعاد passcode معلن سابقاً.
+- unofficial/c152000018.lua: TYPE_EXTRA + OPCODE_ISTYPE + RACE_CYBERSE + OPCODE_ISRACE + AND + ALLOW_ALIASES.
+
+هذه أمثلة تثبت أن ANNOUNCE_CARD ليس مجرد مسار نظري؛ opcode filters المركبة مستخدمة في بيانات CardScripts. وهي تجعل omission في #949 ذا أثر وظيفي محتمل ومباشر، لأن الواجهة والـCPU لا يطبقان الفلتر المرسل.
+
+## 952.2 — هل ISATTRIBUTE مستخدم في scripts الحالية؟
+
+بحث ProjectIgnis/CardScripts عن OPCODE_ISATTRIBUTE لم يُظهر استعمالاً في scripts ضمن نتائج البحث، وظهر تعريفه في constant.lua فقط. لذلك:
+- خلل helper ISATTRIBUTE مثبت.
+- لكن لا يوجد حتى الآن دليل من هذا البحث أن scripts الحالية تستدعي هذا opcode.
+- لا نرفع هذا الخلل إلى gameplay regression مثبت في مجموعة scripts الحالية.
+- يظل مطلوباً في parity suite، لأن opcode جزء من البروتوكول ومتاح للبطاقات/السكربتات المستقبلية أو custom scripts.
+
+**تنبيه نطاق:** نتائج GitHub search ليست إثباتاً أن كل scripts في ملفات المشروع أو كل الفروع لا تستخدم ISATTRIBUTE؛ هي نتيجة بحث للمستودع والـsnapshot المذكور. يجب لاحقاً إجراء grep محلي على Lua bundle المثبتة قبل حكم شامل.
+
+## 952.3 — الحالة
+
+- Real CardScripts examples using ANNOUNCE_CARD opcode filters = CONFIRMED.
+- Compound filters and setcode/type/race usage = CONFIRMED.
+- ISATTRIBUTE usage found in current search results = NOT_FOUND (search-limited; not proof of absence).
+- ANNOUNCE_CARD UI/CPU omissions from #949 remain open.
+- No source/test changes and no test execution.
+
+**الخطوة التالية:** تحديد gitlink SHA لـcpp/ygo داخل إصدار الحزمة، ثم فحص Core source المطابق، ثم تحديد scripts الفعلية الموجودة في ProjectIgnis bundle الخاصة بالمشروع وإجراء grep/fixture scan لكل opcode. بعد ذلك نبني test matrix تقارن helper (بعد تصحيح mismatch) بنتيجة Core الحقيقية، ثم نجهز Diff محدود لمسار الإنسان والـCPU. لا تغلق #949–#952 قبل هذه الأدلة.
