@@ -4037,36 +4037,37 @@ cpuAnnounceOptions(side):
 - `src/messages.ts` in the pinned wrapper release `n1xx1/ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1` blob `bdc987fbd6fe384bda5ecc5f0601c2e05f48e6b9` reads the wire `select_max` byte as a numeric field without changing its meaning.
 - Exact Core reference: `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`, `playerop.cpp` blob `c1596eb7d22d2e83ab18477f87fac786e838178b`, functions `select_sum_check1` and `field::process(Processors::SelectSum)`.
 
-### Proven parity mismatch
+### Zero-contribution model mismatch (order-qualified by #963)
 Core packs each candidate contribution into two 16-bit values: `o1 = sum_param & 0xffff` and `o2 = sum_param >> 16`. In the bounded-count/exact-sum branch, Core's recursive `select_sum_check1` can take `o1 = 0` for a non-final card because it tests `acc > o1` and recurses with the unchanged remaining amount. A later card can then satisfy the target exactly.
 
 Concrete contract vector:
 - Target amount: 5.
 - First selected card `sum_param = 0x00010000` (low value 0, alternate/high value 1).
 - Second selected card `sum_param = 5`.
-- The Core recursive check accepts the first card's 0 contribution followed by the second card's 5 contribution.
-- The project's `amounts(0x00010000)` returns `[1]`, not `[0, 1]`; the exact-sum set becomes `{6}` across the two cards and does not contain 5. Therefore the UI/CPU predicate rejects a response the pinned Core algorithm accepts.
-- The Lockstep validator reproduces the same rejection, so a packet containing that Core-valid response would also be refused before reaching Core.
+- The Core recursive check accepts the first card's 0 contribution followed by the second card's 5 contribution **only when that is the effective internal order**. Follow-up #963 proves that Core sorts selected `card*` pointers after parsing the response, so the UI response-index order must not be assumed to be the order used by this recursion.
+- The project's `amounts(0x00010000)` returns `[1]`, not `[0, 1]`; the exact-sum set becomes `{6}` across the two cards and does not contain 5. Therefore the UI/CPU predicate rejects this combination. Whether the same selected set is accepted by Core depends on its internal pointer-sorted order.
+- When Core's effective order is A then B, the Lockstep validator reproduces the UI/CPU rejection and refuses that Core-acceptable response before it reaches Core.
 
-This is a **CONFIRMED Core-vs-project validator mismatch for the stated valid message shape**. It is not evidence that Core accepts an arbitrary invalid selection: the reference algorithm itself is the acceptance oracle for this branch.
+This is a **CONFIRMED mismatch in the project's representation of the zero-valued lower contribution**. A specific live Core-accepted response depends on the post-parse pointer order; that order was not reproduced in WASM during this review. It is not evidence that Core accepts an arbitrary invalid selection.
 
 ### Impact and limits
-- Human UI: `selection.valid` can hide/disable a combination that Core would accept.
-- CPU: `chooseCpuSelection` uses that predicate and can fail to produce a response for a valid Core combination.
-- Multiplayer: `validResponseFor` can classify the same valid remote response as invalid and abort synchronization.
+- Human UI: `selection.valid` can hide/disable a combination that Core would accept when the effective pointer order permits the zero-then-target path.
+- CPU: `chooseCpuSelection` uses that predicate and can fail to produce a response for such a Core-acceptable combination.
+- Multiplayer: `validResponseFor` can classify the same response as invalid and abort synchronization under that same effective Core order.
+- The project must not fix this by merely preserving zero in its current unordered sum-set; #963 documents the order-sensitive Core rule that such a naive fix would miss.
 - The current `tests/engine/choices.test.ts` has one basic SELECT_SUM test with scalar amount 5; it does not cover packed lower/upper values or a zero lower bound. The current broad Lockstep response test has no SELECT_SUM zero-bound fixture.
 - GitHub search for `Duel.SelectSum` in CardScripts returned no results in this pass; this is search-limited and **not** proof that the pinned Lua bundle has no such caller. An exhaustive local scan of the exact CardScripts revision and a real-WASM emitted-prompt reproduction have **NOT_RUN**.
 - No source files or tests were changed. No tests were executed in this round.
 
 ### Corrective direction (not applied)
-- Preserve the lower bound even when it is zero; model the packed low/high semantics explicitly instead of filtering zero-valued alternatives.
-- Put one shared, pure SELECT_SUM evaluator behind the player selection predicate and Lockstep validator so they cannot drift independently.
+- Preserve the lower bound even when it is zero, but do not simply feed it into the current unordered sum-set; match the pinned Core's actual bounded exact-sum semantics or delegate the semantic check to Core.
+- Share structural validation (unique, in-range indexes and count bounds) across player UI, CPU and Lockstep. Do not claim a local semantic evaluator is Core-equivalent until the pointer-order constraint in #963 is resolved.
 - Differentially test the candidate evaluator against the exact pinned Core using zero/nonzero low/high pairs, mandatory selections, `select_max` 0/1, min/max count boundaries, and real prompts from the pinned bundle.
 - Do not change production source until a bounded diff is prepared and reviewed.
 
 **Evidence status:** source-level parity mismatch **CONFIRMED**; pinned Core algorithm **CONFIRMED**; exact Lua card/script occurrence **NOT_PROVEN**; real-WASM emitted prompt **NOT_RUN**; tests **NOT_RUN**; source changes **NONE**.
 
-**Next:** continue the full source audit with SELECT_SUM as an open correctness item; scan the pinned Lua revision when a reproducible checkout is available, then build real-Core differential fixtures. Keep #949–#955 open until their separate acceptance criteria are met.
+**Next:** continue the full source audit with #955/#963 as one open SELECT_SUM correctness workstream; scan the pinned Lua revision when a reproducible checkout is available, then build real-Core differential fixtures. Keep #949–#963 open until their separate acceptance criteria are met.
 
 
 ## #956 — تدقيق هوية البطاقات الفعلية وتكرار passcode في الكتالوج (2026-12-06)
@@ -4373,3 +4374,54 @@ All four are present in `SOURCE_CARDS` / `CARD_PROVENANCE`, and none is listed i
 **Evidence status:** exact pinned script calls / opcode expressions **CONFIRMED**; matching source catalog entries and passcodes **CONFIRMED STATIC**; project human/CPU omission **CONFIRMED STATIC**; Core final legality check **CONFIRMED**; generated trimmed bundle inclusion **NOT_DIRECTLY_VERIFIED**; real-WASM/CPU browser reproduction **NOT_RUN**; tests **NOT_RUN**; source changes **NONE**.
 
 **Next:** prepare a shared filter-evaluation design only after the full Core opcode parity audit; continue finding other response validators that can diverge from the pinned wrapper/Core contracts.
+
+## #963 — SELECT_SUM Core pointer ordering constrains any zero-preserving fix (2026-12-06)
+
+### Relation to #955
+#955 records the current false-negative risk caused by filtering out a zero-valued packed contribution. This follow-up is **not a separate, currently reproduced false-positive in the existing code**: the current `.filter(Boolean)` removes zero choices and can therefore reject zero-containing combinations. It establishes an additional exact-Core constraint that must be respected when fixing #955. If the fix merely preserves zero while retaining the current order-independent dynamic-programming Set, the project could accept a combination that the Core rejects in its actual internal order.
+
+### Exact pinned Core source proof
+- Exact Core: `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`.
+- `playerop.cpp` blob `c1596eb7d22d2e83ab18477f87fac786e838178b`:
+  - `parse_response_cards()` lines 237–276 maps response indexes to the original `core.select_cards` pointers.
+  - For `ReturnType = card*`, it then calls `std::sort(list.begin(), list.end())` and `std::unique()` before returning the selected list.
+  - `field::process(Processors::SelectSum)` lines 781–840 calls `parse_response_cards(false)`, builds `oparam` from `core.must_select_cards` followed by that sorted `return_cards.list`, and invokes `select_sum_check1()` when the prompt has a nonzero `max`.
+  - `select_sum_check1()` at lines 771–779 is recursive and order-dependent. For every non-final candidate, it accepts the low contribution only when `acc > o1`, or the high contribution only when `o2 > 0 && acc > o2`; the final candidate must equal the remaining amount exactly.
+- The effective order of selected cards is therefore not necessarily the order in which the human/CPU submitted their response indexes. Core reorders the selected card pointers internally before checking the sum. The wire prompt does not expose pointer addresses, and the project validator cannot assume response-index order equals Core's internal order.
+
+### Concrete algorithm counterexample
+For a bounded exact-sum prompt with `amount = 5`, `min = 2`, `max = 2`, no mandatory cards, and two selected contributions:
+- Candidate A: `sum_param = 0x00010000` (low contribution 0, alternate/high contribution 1).
+- Candidate B: `sum_param = 5`.
+
+Core's recursive check is order-dependent:
+- If Core's internal selected-pointer order is A then B, it can take A's low contribution 0 because `5 > 0`, recurse with remaining amount 5, and accept B as the exact final contribution.
+- If the internal order is B then A, the first step cannot take B's low contribution 5 because the strict check `5 > 5` is false; B's high contribution is 0, so the branch fails. The final zero-valued A cannot satisfy the remaining 5.
+- The current project dynamic-programming `Set` ignores this order distinction. With its present zero filter it rejects this particular combination (as described in #955). A naive change that only removes `.filter(Boolean)` would make the set contain total 5 and accept the combination independent of order, while Core still accepts only when its internal pointer order permits it.
+
+This counterexample is about the exact Core algorithm and an allowed packed-value shape. It does not establish that a particular currently shipped card script emits this exact prompt; that script occurrence and live-WASM prompt are separate checks.
+
+### Project paths and test gaps
+- `src/ocgcore/choices.ts` blob `a2186ca7bdfbf97e79aab50873caad7e9a5578f0`: `SELECT_SUM` currently strips zero contributions and uses an order-independent set of accumulated totals.
+- `src/multiplayer/lockstep.ts` blob `ca4e9f662b47ed411847c0f0de43647d458939ff`: repeats the same value filtering and order-independent exact-sum validation before forwarding the decision.
+- `tests/engine/choices.test.ts` blob `dd6cb6f946084cb5279c99ecc7e64540fa812e97`: the only SELECT_SUM test uses one scalar contribution (`amount: 5`) and checks duplicate/out-of-range indexes; it does not cover packed low/high contributions, zero lower bounds, or order sensitivity.
+- `tests/integration/multiplayer.test.ts` blob `61988fad5b17edb3eed4dca7c6709c6d527a6893`: its SELECT_SUM fixtures use ordinary scalar values 2, 3, and 4; they do not test packed amounts or the Core pointer-sorted acceptance order.
+- The exact Core parser's pointer sort is source-confirmed. A live WASM fixture proving a specific runtime allocation order and end-to-end Retry behavior was **NOT_RUN**.
+
+### Impact and evidence boundaries
+- UI: the current player-side `selection.valid` can reject a Core-acceptable zero-containing combination because of #955. A naive zero-preserving but order-independent replacement could also enable a combination that Core rejects.
+- CPU: `cpuChoice()` uses the same selection validity callback, so it inherits both the current false-negative risk and the naive-fix regression risk.
+- Online duel: Lockstep independently duplicates the same arithmetic; it can reject a response before Core or, after a naive zero-preserving fix, pass a Core-rejected response and trigger Core RETRY.
+- This ordering constraint affects the bounded exact-sum branch (`max > 0`, `select_max === false`). The `select_max` branch (`max === 0`) uses Core's min/max aggregate rule rather than `select_sum_check1()`; it remains affected by #955's zero-bound handling but not this recursion-order constraint.
+- **CONFIRMED STATIC:** Core sorts selected pointers and uses an order-sensitive recursive algorithm; project validators use an order-independent set.
+- **NOT_RUN:** no real WASM prompt, runtime pointer-order fixture, tests, fuzz, or online duel reproduction was executed in this review.
+- **NONE:** no production source or test file was changed.
+
+### Corrective direction (not applied)
+- Do not treat `amounts(value).filter(Boolean)` as the only defect and do not blindly replace it with a zero-preserving unordered sum-set.
+- Build one shared SELECT_SUM contract evaluator for player UI, CPU and Lockstep, but first decide which checks can be performed exactly from the wire prompt and which must be delegated to OCGCore.
+- Keep structural validation local (unique, in-range indexes and count bounds). For the semantic sum, consider allowing the response to reach Core as the final authority, then handle Core RETRY consistently on both Lockstep peers; verify that this does not create retry loops or unfair CPU fallback behavior.
+- If retaining a local semantic precheck, prove that the internal Core ordering can be reconstructed from public prompt data. Do not infer pointer order from prompt order, location order, or card names without evidence.
+- Add exact pinned-Core differential fixtures for both false-negative and naive-fix false-positive cases, mandatory selections, `select_max` 0/1, min/max bounds and repeated RETRY; retain current strict bounds and no-duplicate assertions.
+
+**Next:** treat #955 and #963 as one unresolved SELECT_SUM correctness workstream with two distinct constraints. Prepare a bounded design before modifying source; do not close either finding until UI, CPU and both Lockstep decision paths are covered by real-Core differential tests.
