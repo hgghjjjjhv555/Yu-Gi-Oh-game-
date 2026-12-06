@@ -3255,3 +3255,81 @@ policy_definition يقر بأن:
 - لا مصدر تطبيقي تغير ولا main/merge.
 
 **الخطوة التالية:** فحص OCG message matrix لمعرفة ما إذا كان قياس المصفوفة static-only يبالغ في عدد الرسائل المغطاة، ثم تجميع CPU prompt test matrix بحيث يرتبط كل prompt بحالة Core وقرار CPU وOutcome بعد الحل، لا بعدد مراجع المصدر فقط.
+
+
+---
+
+# الجولة #942 — تدقيق مولّد اختيارات OCGCore Fuzz: لا يضمن دائماً أن اختياراته قانونية
+
+**المرجع:** tests/ocgFuzz.ts SHA 1a13973da59e9efaf605dcaad979730ff926c6b0 (673 سطراً)، مع مسار واجهة ANNOUNCE_CARD في src/ocgcore/duel.ts.
+
+## 942.1 — fallback غير متحقق في SELECT
+
+في randomHuman() عند prompt.t === 'select':
+- يجرب حتى 50 مجموعة عشوائية.
+- إن كان عدد البطاقات <=14، ينشئ كل subsets ويبحث عن أول مجموعة تحقق p.validate.
+- لكن إن كان عدد البطاقات >14 ولم تنجح 50 محاولة، يرجع p.cards.slice(0,p.min) دون فحص p.validate.
+- هذا قد يرسل اختياراً غير صالح في exact-sum/tribute/selection validator مع أن مجموعة قانونية أخرى قد تكون موجودة.
+- رفض OCGCore لهذا الاختيار سيُسجل كـfuzz failure، مع أن سبب الاختيار هنا هو مولّد الاختبار الذي أرسل fallback غير قانوني.
+
+**الحكم:** `CONFIRMED FUZZ-HARNESS LEGALITY GAP` في فرع القوائم الأكبر من 14. لا يثبت أن أي تشغيل قد فشل لهذا السبب؛ لم نشغّل هذا المسار الآن.
+
+**الإصلاح المقترح:** لا ترسل fallback غير متحقق. أضف bounded search/iterative subset sampler يضمن أن كل response تُرجعها إما p.validate=true أو معلومة صريحة أن harness لم يجد اختياراً. في الحالة الأخيرة يسجل duel كـ`inconclusive / generator exhausted`، لا يرسل اختياراً باطلاً ويصنف Core على أنه رفض.
+
+## 942.2 — ANNOUNCE_CARD في Fuzz يعيد إنتاج فجوة #938
+
+randomHuman() عند prompt.t === 'announce' يختار عشوائياً من p.cards. لكن OcgDuel.answer() يمرر جميع session.rows إلى ask في ANNOUNCE_CARD، دون تصفية message.opcodes. لذلك اختيار عشوائي قد لا يحقق Card announcement expression، أو يكون alias/token غير مسموح.
+
+- الـCore يرفض هذه البطاقة بشكل صحيح ويرسل RETRY.
+- fuzzer يعتبر كل rejected answer فشلاً.
+- لذلك بعض النتائج المحتملة قد تكون false positives مصدرها generator غير مقيد، مع بقاء فجوة ANNOUNCE_CARD الحقيقية في adapter/UI كما وثق #938.
+
+**النتيجة:** يجب إصلاح/توحيد opcode filter في التطبيق أولاً، ثم يجعل Fuzz generator يختار فقط من المرشحين الذين يجتازون predicate نفسه، مع parity test مقابل Core. لا تُخفى retries ولا نقلل assertion؛ نصلح مصدر الاختيار غير القانوني.
+
+## 942.3 — 4000 prompt safety guard لا يفشل البوابة
+
+- إذا تجاوز human random أكثر من 4000 تفاعل، يرجع SURRENDER.
+- ask wrapper يحصي هذا في fuzzGuardSurrenders.
+- OcgDuel ينهي المبارزة عبر مسار استسلام اللاعب.
+- بعد رجوع duel.run() دون throw، يضبط السكربت metrics.completed=true.
+- شرط process.exitCode النهائي لا يفحص fuzzGuardSurrenders؛ يفحص failures وrejectedCount وfieldStateMismatches وuidMoveIdentityMismatches فقط.
+
+**الحكم:** `CONFIRMED FALSE-COMPLETION RISK`: يمكن للمبارزة التي انتهت بسبب guard أن تُحسب completed دون اعتبار guard surrender فشلاً. لا نثبت أن guard تفعّل في #827؛ التشغيل أُلغي قبل نهاية Fuzz.
+
+**الإصلاح المقترح:** أي fuzzGuardSurrenders >0 يجب أن يجعل run inconclusive/failed (حسب سبب guard)، ويجب أن يتطلب Fuzz وصول duel إلى نتيجة طبيعية من Core لا انتهاءً اصطناعياً بحارس الاختبار. لا تصنف surrender guard كخسارة أو نتيجة استراتيجية.
+
+## 942.4 — ما هو جيد في Fuzz الحالي
+
+- يستخدم OCGCore الحقيقي مع adapter production، والـhuman random يختار من prompts المعروضة وليس من response protocol مخترع.
+- يراقب قبول/رفض الردود، field projection، UID continuity، chain snapshots، أنواع الرسائل والقرارات.
+- يميز raw chain history عن unresolved Core links، ويعترف أن WIN قد ينهي chain قبل CHAIN_END.
+- يصدر traces وfailure samples، وFUZZ_ONLY يعيد تشغيل duel محدداً مع prompts/messages كاملة.
+- limitations تقول صراحة إن هذا legality/stability fuzz وليس benchmark لجودة CPU.
+- يقيس لاعباً بشرياً عشوائياً مقابل CPU الحالي، وليس CPU Hard مقابل Normal؛ لا يعوض benchmark:ocgcore.
+
+## 942.5 — مراجعة إضافية لمولد الحالات
+
+- اختيار zones عشوائي لكنه من القائمة legal التي قدمتها الواجهة، ويختار indexes فريدة حتى count.
+- position يختار atk/def فقط في prompt الذي تعرضه OcgDuel عندما يكون الخياران القانونيان face-up attack/defense؛ prompt ذي خيارات أخرى يمر بمسار option/selection.
+- yesno/option/chain/main تختار من choices التي قدمها prompt أو من قيم بروتوكول محددة.
+- select-card validator لرسائل SELECT_CARD البسيطة قد يكون undefined عمداً لأن Core يقيد العدد والفهارس؛ أنواع selection الأخرى تحصل على validator من adapter.
+- مع ذلك يجب إضافة postcondition عام: كل response من مولّد Fuzz تمر عبر legality check متاح قبل الإرسال، وأي prompt لا يقدم validator خاصاً يظل خاضعاً لحدود الرسالة الأصلية.
+
+## 942.6 — ملاحظة على coverage داخل Fuzz
+
+- Fuzz يشغّل random human + CPU policy الافتراضي؛ لا يفرض CPU Hard أو يوازن صعوبات المقاعد.
+- prompt_types_by_actor يوضح أي جانب أرسل prompt، لكن لا يثبت أن كل نوع ظهر أو أن كل payload variant جُرب.
+- observed_card_codes تجمع codes من رسائل Core وzone queries الداخلية، وهي ليست قائمة ما شاهده اللاعب؛ السكربت نفسه يحذر من ذلك.
+- لذلك نجاح Fuzz لا يغلق strategic AI coverage ولا deck/card correctness كاملة.
+
+## 942.7 — الحالة
+
+- `FUZZ CORE = REAL OCGCORE DESIGN`.
+- `SELECT GENERATOR (>14) = CONFIRMED INVALID FALLBACK POSSIBILITY`.
+- `ANNOUNCE GENERATOR = UNFILTERED; LINKS TO #938`.
+- `GUARD SURRENDER = NOT GATED`.
+- `FIELD/CHAIN/UID ORACLES = SOURCE PRESENT; CI #827 Fuzz cancelled before conclusion`.
+- `TESTS RUN = NOT_RUN` في هذه الجولة.
+- لا source edit ولا main/merge.
+
+**الخطوة التالية:** إصلاح مولّد Fuzz ليضمن legal responses ولا يصنف generator exhaustion كـCore failure؛ إصلاح ANNOUNCE_CARD opcode path؛ إضافة guard-run classification؛ ثم تشغيل نفس 100 seeds وعدم تقليل أي assertion. وبعدها نعود إلى OCG message matrix static coverage وحدودها.
