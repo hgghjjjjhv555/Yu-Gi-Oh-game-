@@ -4139,3 +4139,64 @@ This is a **CONFIRMED Core-vs-project validator mismatch for the stated valid me
 ### التالي
 - إعداد diff مقترح مستقل لـ#957 بعد إكمال مراجعة الاستيراد والتصدير، دون إسقاط تغطية YDK/YDKE القائمة.
 - مواصلة مراجعة صحة المحرك والـCPU والبطاقات والقواعد؛ هذا البند لا يزيح #955 ولا يغلق أي من #949–#956.
+
+## #958 — Forged Nostr room announcements reach Trystero without signature verification (2026-12-06)
+
+### Classification
+**CONFIRMED STATIC — unauthenticated Trystero signaling injection; bounded pending-peer resource-exhaustion / matchmaking DoS path.**
+This is not a demonstrated room takeover, identity impersonation after handshake, deck disclosure, or duel-response forgery. The source path shows a way to make a victim allocate many outbound peer offers before a real opponent joins, subject to the existing caps and rate limits. No live exploit was executed.
+
+### Exact project and dependency sources
+- Project source baseline used for this review: `ff84a269ecb55971c4d6cb059fabbc44e48d498b`; current audit branch documentation head when this round was recorded: `6dbd7ab444ac23672c1bcdf72c9ada994154d79d`.
+- `worker/relay.js` blob `1e6985fff2e9aad3342f8afa39db295a450a8471`: `isGameEvent()` checks field types, ephemeral kind range, tag shape and a YGO tag prefix / non-empty `x` tag. It does **not** recompute the Nostr event id or verify the Schnorr signature against `pubkey`. For each accepted `EVENT`, the Worker replies `OK true` and fans the original event out to matching subscriptions.
+- `worker/index.js` blob `daacf3dfc64503b37baa7459742ba9d36b85f850`: the `/relay` WebSocket route has a connection limiter and fails closed when its binding is unavailable. This limits connection creation, not fake signaling events sent over one allowed connection.
+- `src/multiplayer/client.ts` blob `3524da802f384a3b8bd4cebdd36d1f6f80001bbb`: `ROOM_RELAYS` includes the game's own relay; `roomConfig` sets `maxReceiveBytes: 32768`; private rooms use Trystero with `maxUsers: 2` and the room code as the Trystero password.
+- `src/multiplayer/relays.ts` blob `890ef2faa2db92af8f2084b05dc728b8de59179a`: game relay URL is `wss://duelorigins.online/relay`.
+- `package-lock.json` blob `1a7f663bfda2ea79d177125dd0525424b6de9db0`: pins `trystero@0.27.0` and `@trystero-p2p/core@0.27.0`, with `@trystero-p2p/nostr@0.27.0` as Trystero's Nostr strategy dependency.
+- Exact upstream tag reviewed: `dmotz/trystero@0.27.0`.
+  - `packages/nostr/src/index.ts` blob `d64fe3bdc625d3486a863b058e7bcb07f24e75fe`: the inbound EVENT handler checks the subscription id and the `x` topic tag, then forwards `payload.content` to registered handlers. It does not verify `id`, `pubkey`, or `sig` and does not call a Nostr signature verifier.
+  - `packages/nostr/src/protocol.ts` blob `4882f10992ad065a5a469b11553c4ad0e776b99c`: outbound Trystero Nostr events are signed with Schnorr, so outbound signing exists; the matching receive-side verification is absent in the source path above.
+  - `packages/core/src/topic-strategy.ts` blob `3ddae251d6d57b38d9c37f084c5491b39d5bf893`: the strategy subscribes to the room root topic and peer-specific self topic, and publishes peer discovery / signaling through those topics.
+  - `packages/core/src/strategy.ts` blob `bdfafc4bf008ea034d19bb4ea71f76e836087878`: root and self topics are hashes derived from room/app identity; SDP is encrypted/decrypted using the configured room password and AAD.
+  - `packages/core/src/signal-handler.ts` blob `9d8435573b1c8f3bd8cb719d560b7712e3aed1a3`: `parseSignalEnvelope()` validates the peer-id syntax but not ownership of that peer id. A message containing only a valid-looking `peerId` is treated as a discovery announcement. If the local id sorts before the supplied id, the handler calls `handleAnnouncement()`.
+  - `packages/core/src/crypto.ts` blob `a720204931919b4b3ca8b34ac0b3c80f1a1f699a`: room SDP encryption uses AES-GCM with a key derived from room password/app/room; this limits the attack described here to resource exhaustion and does not grant access to SDP plaintext.
+  - `packages/core/src/handshake.ts` blob `01fc6d9b77a2ba0f7e2e8c18b5a37faa8b7c5c04`: peer identity and transcript signatures plus DTLS fingerprints are verified during the actual peer handshake. This is why the current finding is not classified as authenticated peer impersonation.
+- `scripts/test-worker-relay.mjs` blob `ddc96df2b568e04126a9c1fe46e3ca8e767b3f86`: the relay integration test sends a genuinely signed ephemeral event and checks acceptance/fan-out; it also checks rejection of a non-ephemeral kind. It has no forged/bad-signature case.
+
+### Reproducible source-level attack path (not executed)
+1. Trystero room discovery publishes Nostr events to a root topic. The topic is exposed in the event's `x` tag and the announcement content contains the advertised peer id. The relay is a public signaling transport, not an authenticated private channel.
+2. An arbitrary connected client can send an `EVENT` to the game's Worker relay with an ephemeral kind in 20000–29999, the observed `x` topic tag, string-valued `id/pubkey/sig/content`, and content containing a format-valid 20-character alphanumeric `peerId`. The Worker predicate does not validate the event hash/signature and therefore accepts the shape.
+3. Trystero's Nostr receive handler forwards the content based on the subscription and topic tag without verifying the event signature. Its signaling handler accepts the announcement-shaped content because `parseSignalEnvelope()` checks format, not cryptographic ownership.
+4. Choose a fake `peerId` that sorts after the victim's local peer id. The victim's signal handler follows its initiator branch and calls `handleAnnouncement()`; that reaches `ensureOffer()`, which allocates a peer and creates/encrypts an outbound offer.
+5. The Core signaling code has `maxPendingPeerConnections = 64`. Its pending counter includes an allocating offer and a live advertised offer. The offer expiry is `offerTtl = 57_333` ms. A single allowed socket is rate-limited to 150 messages per 10 seconds at the Worker, so 64 distinct forged announcements fit within the existing per-socket message allowance.
+6. While these unauthenticated fake IDs occupy the pending-offer cap, a real opponent's new announcement can be suppressed by the same `atPendingCap()` check. This is a bounded temporary availability failure; the fake offers eventually expire/clear, and the attacker does not thereby complete the P-256 identity/DTLS handshake.
+
+### Limits and mitigations already present
+- Worker connection-rate limiting exists at `/relay`; the Durable Object also limits each socket to 150 messages per 10 seconds and bounds message size / subscriptions.
+- Trystero bounds pending connections at 64 and expires outstanding offers after about 57.3 seconds.
+- Room-code-derived AES-GCM protects SDP; without the room password the attacker cannot read or forge a valid encrypted SDP exchange.
+- Identity handshake binds the peer id to a signed P-256 identity and DTLS fingerprints. The forged announcement alone does not establish the peer as an authenticated room member.
+- These controls cap the impact but do not authenticate the unsigned announcement before it consumes the victim's pending-offer budget.
+
+### Missing regression coverage
+- Add a Worker test that takes an otherwise well-formed ephemeral event and corrupts only `sig`; the Worker must reject it and must not fan it out. Also test a mismatched `id` (recomputed canonical event hash) and mismatched `pubkey`.
+- Add a Trystero Nostr receive-path test that injects an event with a valid topic tag and invalid Schnorr signature and asserts that no topic handler is invoked.
+- Add a signaling-handler test with a forged announcement-only message, ensuring the app does not allocate a peer until the announcement has been authenticated.
+- Preserve existing valid Nostr discovery, reconnect, multi-relay, and local WebRTC integration coverage; do not merely weaken the current integration harness or bypass real OCGCore.
+
+### Recommended corrective direction (not applied)
+- Verify canonical event id and Schnorr signature at the Worker boundary before acknowledging or broadcasting any EVENT. A field-presence check is not an authentication check.
+- Verify incoming event signatures in Trystero's Nostr adapter too, because Trystero also subscribes to public relays; Worker-side validation alone cannot protect that alternate ingress path.
+- Bind room discovery to verified peer identity before calling `ensureOffer()`; do not allow a bare unverified `peerId` announcement to allocate a WebRTC offer.
+- Add source-level and local integration regression tests for invalid signatures, id mismatch, untrusted discovery announcements, the 64-pending cap, and eventual expiry.
+- Keep the current caps as defense in depth even after authentication is added.
+
+### Evidence status
+- Worker acceptance of structurally valid, unsigned/invalid-signature event: **CONFIRMED STATIC**.
+- Trystero receiving path omits signature verification and forwards content: **CONFIRMED STATIC**.
+- Forged discovery can reach outbound offer allocation: **CONFIRMED STATIC by source path**.
+- Bounded availability impact (64 pending entries / ~57.3-second offer expiry): **CONFIRMED STATIC by source path**; actual browser resource cost and real matchmaking interruption **NOT_RUN**.
+- Identity takeover, duel command injection, private-deck disclosure, or SDP decryption: **NOT ESTABLISHED**.
+- Tests/exploit execution: **NOT_RUN**. Source/test/workflow changes: **NONE**.
+
+**Next:** prepare a bounded fix proposal for #958 (Worker event verification + Trystero receive verification + authenticated announcement gating) and a separate regression matrix; continue the source audit without closing #949–#958 until each has its own acceptance evidence.
