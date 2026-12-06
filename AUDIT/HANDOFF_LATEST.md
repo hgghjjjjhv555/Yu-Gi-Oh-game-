@@ -3,7 +3,7 @@
 Last verified: 2026-12-06
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Branch HEAD immediately before this handoff update: 77c9479b0239efcd7e8d5e673b63d1c3c72f38d5 (documentation-only #959)
+Branch HEAD immediately before this handoff update: 197c781de2d272861840e7ffe9e89c23464240a6 (documentation-only #962)
 Latest source/test code state: c187d95f9bf4502068afa9c9eb8917849baa128b (latest source change; later branch commits are documentation-only)
 Last full quality-gate source baseline: 47f55995790cafb8bff18c40c771a35180eca13b (CI #767; predates the December 3 CPU Retry fixes)
 Main HEAD at verification: dea523b07dc69c222358606f8c5887d98094d956
@@ -28,16 +28,16 @@ Main: unchanged; no merge or Production deployment
 
 Verified on 2026-12-06 from GitHub:
 - Repository branch: `audit/engine-quality-roadmap-20261123`.
-- Branch HEAD before this handoff-only update: `77c9479b0239efcd7e8d5e673b63d1c3c72f38d5`, a documentation-only commit for #959.
-- Latest source/test code commit: `c187d95f9bf4502068afa9c9eb8917849baa128b`. No later source or test edits were found in the branch history; later commits through #959 are audit-documentation changes.
-- `main` HEAD: `dea523b07dc69c222358606f8c5887d98094d956`. GitHub compare reports the audit branch as diverged, 945 commits ahead and 2 behind at this verification point. This count is ancestry metadata, not a count of completed audit findings.
+- Branch HEAD before this handoff-only update: `197c781de2d272861840e7ffe9e89c23464240a6`, a documentation-only commit for #962.
+- Latest source/test code commit: `c187d95f9bf4502068afa9c9eb8917849baa128b`. No later source or test edits were found in the branch history; later commits through #962 are audit-documentation changes.
+- `main` HEAD: `dea523b07dc69c222358606f8c5887d98094d956`. GitHub compare reports the audit branch as diverged, 952 commits ahead and 2 behind at this verification point. This count is ancestry metadata, not a count of completed audit findings.
 - PR #2 remains Draft / Open / Not merged. No commit from this review was merged into `main`; no Production deployment was performed.
 - Source fixes are committed on the audit branch, not waiting as standalone uncommitted diffs: attacker context `57a06250dd7a`, accepted Power Bond target `9514ae3fd8b0`, accepted CPU effect context `4599b595dbc3`, face-up target scoring `8793e4eae99e`, and accepted canceled-attack bookkeeping `c187d95f9bf4`.
 - Direct content comparison confirms these CPU Retry changes are not in `main`: `src/ocgcore/duel.ts` is blob `0c6bfb73332f0410015e73f52bdcd3ea68f13f84` on `main` vs `c3b201bb3a7ac3aa63538b1ab7c489b5837654d3` on the audit branch; the `main` version lacks all four pending-context fields. `tests/integration/ocgcore.test.ts` is blob `241e2b03035d5242c5a89e61ababa28031baef5b` on `main` vs `831b8dcdbba5690bfba407d38529531681dcc8e4` on the audit branch; the five named retry regressions are absent from `main` and present on the audit branch.
 - CI #819 (run ID `47150811993`) used source commit `c187d95`: Node 24 setup, locked dependency install, pinned OCGCore data preparation, Unit tests, project self-check, and OCGCore/Duel Integration all completed successfully. The integration suite reported 148/148 passing.
 - CI #819 overall conclusion was **CANCELLED**, not SUCCESS: seeded OCGCore fuzz was cancelled; CPU benchmark, Production build, browser E2E, Worker Relay, manifest, and message-matrix steps were skipped.
 - CI #767 is still the latest fully completed full quality-gate run, but it ran on `47f5599` before these CPU Retry source fixes. Do not use it as full-gate evidence for `c187d95`.
-- `AUDIT/MASTER_AUDIT.md` is the detailed finding ledger through #959. The older `CURRENT_STATE.md` and `NEXT_STEPS.md` snapshots still contain November 28 state; use this handoff plus the master audit for current navigation.
+- `AUDIT/MASTER_AUDIT.md` is the detailed finding ledger through #963. The older `CURRENT_STATE.md` and `NEXT_STEPS.md` snapshots still contain November 28 state; use this handoff plus the master audit for current navigation.
 
 ## 3. Latest CI Evidence
 
@@ -185,21 +185,21 @@ The inventory and phase ledger contain historical snapshots. This handoff is the
 ## 10. Outstanding Work — Ordered
 
 1. **CPU Retry validation:** preserve the targeted real-Core passes documented in Section 18; obtain a complete quality-gate run on source commit `c187d95` (especially Fuzz, CPU benchmark, build, browser, and Worker Relay) and extend retry coverage only where a prompt/context path remains unproven.
-2. **#955 — SELECT_SUM parity:** fix the confirmed zero lower-bound mismatch shared by the human/CPU choice validator and Lockstep; add Core-differential tests before changing behavior.
-3. **#949 / #951–#954 — ANNOUNCE_CARD:** implement one exact-Core opcode candidate filter for human and CPU paths, using the canonical `cardData(row)` adapter. Do not rely on the pinned 0.1.6 helper's incorrect ISATTRIBUTE behavior; retain Core as final legality validator.
-4. **#957 — YDK/YDKE import boundary:** enforce a consistent input-size limit before reading/parsing large content; reject rather than silently truncate; test file and pasted-text paths.
+2. **#960 / #961 — ANNOUNCE_RACE:** fix the BigInt selected-flag rejection in Lockstep. The exact pinned CardScripts revision uses this path in Tribe-Infecting Virus and The Regulation of Tribe; add BigInt unit and real-Core local/remote Lockstep tests.
+3. **#955 / #963 — SELECT_SUM:** resolve the zero-bound false rejection and avoid introducing order-dependent false acceptance in bounded exact-sum prompts. Do not patch only `.filter(Boolean)`; verify Core pointer ordering and delegate semantic validation where the wire prompt cannot reveal it.
+4. **#949 / #951–#954 / #962 — ANNOUNCE_CARD:** implement one exact-Core opcode candidate filter for human and CPU paths, using the canonical `cardData(row)` adapter. Four pinned scripts/cards establish relevance; do not rely on the pinned 0.1.6 helper's incorrect ISATTRIBUTE behavior.
 5. **#958 — Nostr/Trystero signaling:** prepare a bounded signature/id verification repair and negative regression tests for invalid signatures, mismatched IDs/pubkeys, and unauthenticated discovery. Do not claim a live exploit was run.
-6. **#959 — leaderboard trust boundary:** keep the mutual self-report limitation explicit; any server-authoritative result design is a separate architectural change, not a small validation patch.
-7. **Phase 100 / external integrations:** revalidate ICE/fresh-room/Worker Relay evidence on a real runner; public NAT/TURN, Discord OAuth, Nostr relay and remote D1 remain separate authorized test-environment gates.
-8. **OCGCore / cards / data / assets:** continue the pinned message-matrix, Core/Projection/Replay, card-script/CDB provenance, Arabic text, image lifecycle and licensing reviews without inventing unsupported handlers or card data.
-9. **Android / offline / performance / release:** measure on a physical Android device and network-denied cold start only after engine/data gates; complete branch/PR diff and release review last.
+6. **#957 — YDK/YDKE import boundary:** enforce a consistent input-size limit before reading/parsing large content; reject rather than silently truncate; test file and pasted-text paths.
+7. **#959 — leaderboard trust boundary:** keep the mutual self-report limitation explicit; any server-authoritative result design is a separate architectural change, not a small validation patch.
+8. **Phase 100 / external integrations:** revalidate ICE/fresh-room/Worker Relay evidence on a real runner; public NAT/TURN, Discord OAuth, Nostr relay and remote D1 remain separate authorized test-environment gates.
+9. **OCGCore / cards / data / assets / Android:** continue the pinned message-matrix, Core/Projection/Replay, card-script/CDB, Arabic text, image lifecycle, licensing, offline and physical-device performance work; complete release review last.
 
 ## 11. Change Log
 
 2026-12-06:
-- Reconciled the handoff with branch HEAD 77c9479, source HEAD c187d95, and PR #2 state.
+- Reconciled the handoff with branch HEAD 197c781, source HEAD c187d95, and PR #2 state.
 - Recorded the CPU Retry source commits, real-Core regression cases, main-vs-branch content comparison, and the partial/cancelled CI #819 result.
-- Replaced the stale CPU-closure task with the current #949–#959 audit queue; kept historical STATIC_ONLY records intact.
+- Reconciled the handoff through #963, including #960–#963; kept historical STATIC_ONLY records intact.
 - Updated this handoff on the audit branch only; no source code or main-branch changes.
 
 2026-12-02:
@@ -412,10 +412,11 @@ Related strategy regressions remain present for weaker legal defender selection,
 ### Remaining audit work, ordered from the current master ledger
 
 1. Complete the current CPU source validation with a full CI run on `c187d95`; then review Fuzz traces and add only missing RETRY cases. Keep CPU correctness separate from strategic-strength benchmarking.
-2. Fix #955's confirmed SELECT_SUM zero-lower-bound Core/project mismatch, with one shared evaluator for human, CPU and Lockstep plus real-Core differential coverage.
-3. Resolve #949 ANNOUNCE_CARD candidate filtering for both human and CPU using `cardData(row)` and exact pinned-Core opcode semantics; #951–#953 document the wrapper ISATTRIBUTE mismatch and exact upstream revisions; #954 records the current unfiltered paths.
-4. Fix #957's YDK/YDKE oversized input handling before file read/text parse and remove silent truncation.
-5. Prepare and test #958's Nostr signature/event-id verification and authenticated Trystero peer announcement gating. The finding is static; do not claim live exploit execution.
-6. Preserve #959 as a documented mutual-report trust limitation unless the product adopts a server-authoritative duel/result architecture.
-7. Revalidate Phase 100 and public external integrations with authorized test-only environments; Android, offline cold-start, performance and release gates remain separate.
-
+2. Fix #960/#961's BigInt ANNOUNCE_RACE Lockstep failure for real pinned cards, with local/remote real-Core regression tests.
+3. Resolve #955/#963 SELECT_SUM zero-bound and internal-order parity together; do not use a zero-preserving unordered DP without matching Core semantics.
+4. Resolve #949/#951–#954/#962 ANNOUNCE_CARD candidate filtering for human and CPU using `cardData(row)` and exact pinned-Core opcode semantics; #962 proves four pinned script/catalog entries use these filters.
+5. Fix #958's Nostr signature/event-id verification and authenticated Trystero peer announcement gating; preserve existing caps as defense in depth.
+6. Fix #957's YDK/YDKE oversized input handling before file read/text parse and remove silent truncation.
+7. Preserve #959 as a documented mutual self-report trust limitation unless the product adopts a server-authoritative duel/result architecture.
+8. Revalidate Phase 100 and public external integrations with authorized test-only environments; Android, offline cold-start, performance and release gates remain separate.
+9. Continue the remaining OCGCore/card/data/replay/Arabic/image/licensing and release audits with test evidence attached.
