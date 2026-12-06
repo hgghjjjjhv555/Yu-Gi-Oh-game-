@@ -2723,3 +2723,57 @@ private rememberInviteEvent(id: string): boolean {
 **المصدر:** [ygopro-core/playerop.cpp — select_with_sum_limit and select_tribute](https://github.com/Fluorohydride/ygopro-core/blob/master/playerop.cpp)؛ [ygopro-core/field.h](https://github.com/Fluorohydride/ygopro-core/blob/master/field.h).
 
 **الخطوة التالية:** مراجعة بروتوكول ANNOUNCE_ATTRIB/RACE وSELECT_COUNTER مع upstream والتحقق من الـbit masks وعدّ العناصر وحالات أكثر من بطاقة تحمل المصدر نفسه؛ ثم تحديث مصفوفة 21 نوع Prompt في choices.ts بحسب ما يختبر Core وserializer وCPU strategy كل على حدة.
+
+
+---
+
+# الجولة #935 — SELECT_POSITION: تفضيل Face-up Attack افتراضياً في CPU
+
+**المراجع:** `choices.ts` SHA `a2186ca7bdfbf97e79aab50873caad7e9a5578f0`; `duel.ts` SHA `c3b201bb3a7ac3aa63538b1ab7c489b5837654d3`; `tests/engine/choices.test.ts` SHA `dd6cb6f946084cb5279c99ecc7e64540fa812e97`; `tests/integration/ocgcore-runtime-gaps.test.ts` SHA `33a10e231187aa3ae917e4c45bc2912cdb328b5c`.
+
+## 935.1 — السلوك المؤكد
+
+في `choices.ts` عند `M.SELECT_POSITION`:
+- `ocgPositionParse(message.positions)` يحول mask القادم من Core إلى خيارات position.
+- كل خيار يحمل `R.SELECT_POSITION` مع قيمة position.
+- فقط position=1 (Face-up Attack) يحصل على score=1؛ كل المواضع الأخرى score=0.
+
+في `OcgDuel.answer()`:
+- مسار CPU (side !== 0 أو لا يوجد ask) لا يحتوي evaluator خاصاً لـSELECT_POSITION.
+- بعد التخصصات الأخرى يصل إلى `cpuChoice(prompt, difficulty, this.cpuRandom)`.
+- لذلك Hard، عندما تكون Face-up Attack قانونية مع خيار آخر، يختار Face-up Attack؛ وهذا ثابت من score + first-best tie behavior.
+- لا يختار Hard موضع Defense حتى لو كان الوحش ضعيف الهجوم/قوي الدفاع أو كان الدفاع أفضل للميدان، إلا إذا لم يعرض Core خيار Attack.
+
+**الحكم:** `CONFIRMED DEFAULT POSITION BIAS`, وليس خللاً في بروتوكول Core أو response serialization. أثره الاستراتيجي مشروط بوجود أكثر من خيار قانوني وبكون Defense أفضل فعلياً.
+
+## 935.2 — الاختبارات الحالية
+
+- لم يظهر اختبار `SELECT_POSITION` داخل `tests/engine/choices.test.ts` عند فحصه؛ لا نعلن وجود Unit test مستقل لهذا prompt.
+- توجد اختبارات OCGCore حية ضمن runtime-gaps:
+  - Puppet Magic/SELECT_SUM scenario يختار Face-up Attack لـSummoned Skull.
+  - Peten scenario يتأكد من prompt موضع حقيقي ويختار Face-up Attack.
+- هذه الاختبارات تختار الرد يدوياً في test callback، ولا تشغّل CPU decision evaluator على جانب CPU؛ لذلك تثبت وجود prompt/option وصحة response في السيناريو، لا جودة سياسة Hard.
+- في المسار البشري توجد شاشة position مستقلة وتعيد Attack أو Defense حسب اختيار اللاعب؛ هذا لا يغير مسار CPU.
+
+## 935.3 — ما نحتاجه لإغلاق السياسة
+
+- Unit fixtures للـmasks: خيار منفرد، Attack+Defense، Face-down Attack+Face-down Defense، ومزيج الخيارات الأربعة.
+- حالات استراتيجية مع بيانات بطاقة فعلية:
+  - 0 ATK / DEF مرتفع: دفاع عند وجوده قد يكون أفضل.
+  - ATK مرتفع مع فرصة ضغط أو إنهاء: هجوم.
+  - تأثيرات تتطلب وضعاً مقلوباً أو تجعل إظهار الوجه خطراً: اتبع نص البطاقة/حالة الميدان إذا توفر دليل.
+  - position prompt في أول دور/لا توجد أهداف للهجوم: قارن القيمة الدفاعية والهجومية.
+- OCGCore integration حقيقي يمرر CPU على side=1 مع صعوبة Hard، ويؤكد response/حالة البطاقة النهائية.
+- لا نعمم دفاعاً عشوائياً؛ نضيف score يعتمد على ATK/DEF ومخاطر إظهار البطاقة فقط عندما يكون مصدر البيانات موثوقاً. الحالات غير المعروفة تستخدم اختياراً قانونياً محدداً/متعادلًا seeded.
+- يجب الإبقاء على سلوك الاختيار الإجباري عندما لا يعرض Core إلا موضعاً واحداً.
+
+## 935.4 — حالة الجولة
+
+- `SOURCE BEHAVIOR = CONFIRMED`.
+- `STRATEGY QUALITY = OPEN`.
+- `WIRE/CORE POSITION TESTS = PARTIAL` في السيناريوهات المذكورة.
+- `CPU HARD POSITION TEST = NOT_FOUND IN REVIEWED TESTS` (نتيجة بحث المسارات المحددة، لا ادعاء بمسح كل ملفات repo).
+- `TESTS RUN = NOT_RUN`.
+- لا تعديلات مصدر ولا دمج ولا تغيير main.
+
+**الخطوة التالية:** مراجعة ANNOUNCE_ATTRIB/RACE وقيم bit masks مع upstream، ثم مراجعة SELECT_COUNTER وSELECT_TRIBUTE boundary cases؛ فصل parser correctness عن قرار CPU لكل حالة. لا نغير policy قبل وجود scenarios تقيس الأفضلية.
