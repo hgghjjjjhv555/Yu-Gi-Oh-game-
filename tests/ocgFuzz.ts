@@ -150,6 +150,9 @@ for (let i = 0; i < N; i++) {
   const rival = rivals[Math.floor(rng() * rivals.length)];
   const log: string[] = [];
   const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, chainEvents: 0, chainLinks: 0, chainSessionsStarted: 0, chainSessionsEnded: 0, winner: null as number | null, reason: 'unknown', completed: false, messageTail: [] as string[], decisionPackets: 0, decisionPacketBytes: 0, maxDecisionPacketBytes: 0 };
+  const duelStartedAt = performance.now();
+  let lastPromptType = 'none';
+  let lastUpdateType = 'none';
   let decisionSequence = 0;
   const recordDecisionPacket = (message: { player: number; type: number; [key: string]: unknown }, response: unknown) => {
     const packet = { seq: decisionSequence++, prompt: fingerprint(message), response: response ?? null };
@@ -411,6 +414,7 @@ for (let i = 0; i < N; i++) {
       pendingMoveUids.clear();
     }
     const type = OcgMessageType[message.type] ?? String(message.type);
+    lastUpdateType = type;
     if (['CHAINING', 'CHAINED', 'CHAIN_SOLVING', 'CHAIN_SOLVED', 'CHAIN_END', 'CHAIN_NEGATED', 'CHAIN_DISABLED', 'WIN'].includes(type)) {
       chainMessagesSinceSync.push({
         type,
@@ -451,6 +455,7 @@ for (let i = 0; i < N; i++) {
   fuzzInternals.answer = async message => {
     collectCardCodes(message);
     const messageType = OcgMessageType[message.type] ?? String(message.type);
+    lastPromptType = messageType;
     const actor = fuzzInternals.side(message.player) === 0 ? 'human' : 'cpu';
     const started = performance.now();
     metrics.prompts++;
@@ -480,6 +485,7 @@ for (let i = 0; i < N; i++) {
   fuzzInternals.fallback = message => {
     collectCardCodes(message);
     const messageType = OcgMessageType[message.type] ?? String(message.type);
+    lastPromptType = messageType;
     const actor = fuzzInternals.side(message.player) === 0 ? 'human' : 'cpu';
     const started = performance.now();
     metrics.prompts++;
@@ -525,6 +531,13 @@ for (let i = 0; i < N; i++) {
     failures.push(`seed ${seed}: ${human.name} vs ${rival.name}: rejected ${info.human ? 'human' : 'CPU'} answer to ${info.prompt} ${JSON.stringify(info.response, (_k, v) => typeof v === 'bigint' ? String(v) : v)}\n    ${log.slice(-14).join('\n    ')}`);
   };
   const coreSeed = [1, 2, 3, 4].map(n => String((seed * 7919 + n) >>> 0)) as [string, string, string, string];
+  const progress = () => {
+    const elapsedMs = Math.round(performance.now() - duelStartedAt);
+    const lastMessage = metrics.messageTail[metrics.messageTail.length - 1] ?? 'none';
+    console.log(`[ocg-fuzz-progress] duel=${i + 1}/${N} seed=${seed} rival=${rival.name} turn=${duel.turn} prompts=${metrics.prompts} responses=${metrics.responses} rejected=${metrics.rejected} prompt=${lastPromptType} update=${lastUpdateType} last=${lastMessage} elapsed_ms=${elapsedMs}`);
+  };
+  console.log(`[ocg-fuzz] START duel=${i + 1}/${N} seed=${seed} rival=${rival.name}`);
+  const progressTimer = setInterval(progress, 15000);
   try {
     await duel.run(core, bundle, undefined, (i % 2) as 0 | 1, { seed: coreSeed, exchange: (_m, _local, answer) => answer() });
     turns += duel.turn;
@@ -532,6 +545,8 @@ for (let i = 0; i < N; i++) {
   } catch (error) {
     failures.push(`seed ${seed}: ${human.name} (random human) vs ${rival.name}: ${(error as Error).message}\n    ${log.slice(-14).join('\n    ')}`);
   } finally {
+    clearInterval(progressTimer);
+    console.log(`[ocg-fuzz] DONE duel=${i + 1}/${N} seed=${seed} rival=${rival.name} completed=${metrics.completed} turn=${duel.turn} prompts=${metrics.prompts} responses=${metrics.responses} rejected=${metrics.rejected} elapsed_ms=${Math.round(performance.now() - duelStartedAt)}`);
     maxDuelDecisionPacketBytes = Math.max(maxDuelDecisionPacketBytes, metrics.decisionPacketBytes);
     duelMetrics.push({
       index: i, seed, human: human.name, rival: rival.name, prompts: metrics.prompts,
