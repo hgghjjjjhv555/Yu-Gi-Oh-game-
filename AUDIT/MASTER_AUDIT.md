@@ -2584,3 +2584,82 @@ private rememberInviteEvent(id: string): boolean {
 - APK/offline/UI لا تزال مؤجلة.
 
 **الخطوة التالية:** إنشاء خريطة تربط كل prompt بنوع response، validator، الـspecialized handler، fallback policy، واختبار Unit/OCGCore حقيقي. نبدأ بـSELECT_OPTION وSELECT_EFFECTYN ثم SELECT_SUM وSELECT_TRIBUTE، وبعدها نقرر ما إذا كان من الآمن توحيد الـevaluators.
+
+
+---
+
+# الجولة #933 — مطابقة اختبارات OCGCore الحية مع اختبارات CPU الفعلية (تصحيح فجوة التغطية)
+
+**هدف الجولة:** منع تكرار اختبارات موجودة، ومنع الخطأ المقابل: اعتبار اختبار serialization/قانونية response إثباتاً على جودة اختيار CPU. تم فحص ملفات الاختبارات الفعلية، بما فيها `tests/integration/ocgcore-runtime-gaps.test.ts` الذي يتجاوز 7,000 سطر.
+
+## 933.1 — تصحيح مهم بشأن SELECT_SUM
+
+يوجد بالفعل اختبار OCGCore حي:
+- `tests/integration/ocgcore-runtime-gaps.test.ts` قرب 6950–7065.
+- يفتح OCGCore session ويستدعي Lua الأصلية لـThe Puppet Magic of Dark Ruler.
+- يتأكد من أن Core يطلب exact sum = 6، ويعرض Battle Ox (4) وSkelengel (2) ونسختين من Giant Soldier (3).
+- يثبت أن 4+2 و3+3 مجموعتان قانونيتان، ويرفض 4+3.
+- يرسل response من نوع `SELECT_SUM` ويثبت قبول Core دون RETRY.
+
+**التصحيح:** SELECT_SUM لديه تغطية حقيقية لـCore prompt + validator + wire response. لا نحتاج تكرار هذا السيناريو.
+
+**ما ينقص:** الاختبار يبني response يدوياً من `mapped.selection.response(oxAndSkelengel)`، ولا يشغّل `cpuChoice()` على هذه الرسالة. كما أن السيناريو الحالي `select_max = false`؛ لم يظهر ضمن هذا البحث سيناريو حي يثبت فرع `select_max = true`. يبقى اختبار ذلك الفرع مطلوباً قبل إغلاق كل دلالات SELECT_SUM.
+
+## 933.2 — Prompt coverage الموجودة فعلاً
+
+| Prompt | دليل الاختبار الموجود | ما يثبته | ما لا يثبته |
+|---|---|---|---|
+| ROCK_PAPER_SCISSORS | runtime-gaps: Transmission Gear Lua داخل Damage Step، تقريباً 696–744 | prompt حقيقي من Lua؛ Core يعيد HAND_RES؛ القيم legal 1..3؛ لا RETRY | إعداد OcgDuel يستخدم الصعوبة الافتراضية `normal`، ولا يثبت توزيع Hard أو عدالته |
+| SELECT_OPTION | runtime-gaps: Enemy Controller، تقريباً 6720–6730 | الخياران ومعناهما والـindex 1 موجودان ويُختاران في الاختبار اليدوي | لا يثبت أن CPU يختار وضع أخذ السيطرة الأفضل؛ `cpuChoice` العام ما زال first-index في Hard |
+| SELECT_SUM | runtime-gaps: Puppet Magic، تقريباً 6950–7065 | exact-sum validator وalternatives والـCore acceptance | لا يختبر CPU تلقائياً، ولا `select_max=true` |
+| SELECT_TRIBUTE | runtime-gaps: Enemy Controller قرب 6733 | Core يقدم tribute target، والـadapter يقبل Blue-Eyes بالـrelease cost | لا يثبت أن CPU يقيم قيمة التضحية بين عدة أهداف |
+| SELECT_COUNTER | runtime-gaps: Armor Exe، تقريباً 2416–2535 | Core يرسل مصدرين ماديين، والـresponse counts map صحيح | الاختيار اليدوي لا يثبت أفضل counter source لـCPU |
+| SORT_CARD | Big Eye في ocgcore.test قرب 1372–1429 | Core prompt حقيقي لخمس بطاقات، byte-safe response يقبل دون RETRY | ترتيب CPU Hard ليس استراتيجياً: `chooseCpuSelection` يعيد الترتيب الأصلي لأول permutation قانونية |
+| ANNOUNCE_ATTRIB | Earthshaker Lua، runtime-gaps قرب 515–560، واختبارات Unit | masks/counts/response values، وتأثير البطاقة الحقيقي | لا يوجد assertion واضح أن استراتيجية CPU اختارت المجموعة الأفضل للميدان |
+| ANNOUNCE_RACE | Regulation of Tribe قرب 562–660 | Lua الأصلية، Dragon bit، response المعتمد وتأثير منع الهجوم | الاختيار المؤكد في test يعود للـhuman player على Core 1، وليس تقييم CPU |
+| ANNOUNCE_NUMBER | Wall of Revealing Light قرب 6806–6905 | Lua الأصلية وخيارات 1000..8000 وقبول index=1 الذي يمثل 2000 LP | اختيار 2000 يدوي في test؛ لا يثبت CPU يوازن cost/LP/board |
+| SELECT_EFFECTYN | Sinister Serpent وDandylion في runtime-gaps قرب 2615–2704 و5434–5445 | أصل prompt/trigger/chain من Core والـresponse ضمن اختبار اللاعب | لا يثبت أن Hard يقرر متى يفعّل optional effects |
+| SELECT_PLACE / SELECT_DISFIELD | generic ancillary validators ضمن runtime-gaps قرب 2852،3036،3219،6118،6393 | مجموعة محددة من validators تقبل legal indices | ليس دليلاً على placement strategy أو كل mask combinations |
+| SELECT_POSITION | موجود في choices mapping، وله استعمالات في integration | mapping/response في السيناريوهات المارة به | لم يثبت benchmark يقارن Attack/Defense حسب كل board |
+| SELECT_YESNO | توجد فروع خاصة لـupkeep/attack في OcgDuel | قرارات تلك الحالات الخاصة | لا يثبت بقية yes/no optional effects |
+
+## 933.3 — ANNOUNCE_NUMBER: انحياز جديد مثبت من ترتيب choices
+
+في `choices.ts`:
+- `ANNOUNCE_NUMBER` يرتب خيارات العرض تصاعدياً بحسب القيمة.
+- response يحتفظ بالـindex الأصلي لكل خيار (وهذا صحيح بروتوكولياً).
+- `add()` لا يعطي درجة مختلفة لهذه الخيارات، ولذلك تكون كلها score=0.
+- Hard يستخدم `chooseScoredCpuChoice()` بلا noise ويحتفظ بأول خيار بعد الفرز.
+
+النتيجة المؤكدة من المسار: **Hard يختار أقل رقم معروض في ANNOUNCE_NUMBER العام**. في Wall of Revealing Light، هذا يعني 1000 LP بدلاً من موازنة المبلغ مع الحالة والموارد. اختبار Wall الحالي يختار 2000 يدوياً ليؤكد أن response index 1 يرجع القيمة الثانية، لا أن CPU يختار 2000.
+
+يصنف هذا `STRATEGY_BIAS` مؤكد، وليس خطأ serialization. يتطلب evaluator يربط المبلغ بالكلفة المتاحة والـLP المتبقي ومخاطر الدفع، مع احترام القائمة التي قدمها Core فقط.
+
+## 933.4 — CPU integration suite: ما تغطيه وما لا تغطيه
+
+`tests/integration/cpu.test.ts` فيها 9 اختبارات:
+- خمس حالات CPU صريحة: Sakuretsu Armor، Mask of the Accursed، عدم تفعيل Toon World ثانية، حفظ قطع Exodia، وإيقاف دفع Messenger of Peace.
+- بقية الحالات اختبارات ruling/card behavior مع تحكم اللاعب.
+- Constructor في هذا الملف لا يمرر `cpuDifficulty`، لذلك يستخدم الطرف CPU الصعوبة الافتراضية `normal`, لا Hard.
+- توجد حالات Hard/Normal في بعض Integration أخرى، مثل Panther Retry الذي يمرر `['normal','hard']`, لكنها لا تشكل مصفوفة استراتيجية شاملة.
+
+**الحكم:** Integration evidence مفيدة وحقيقية، لكنها لا تثبت Hard AI quality coverage بصورة شاملة. الـCPU benchmark gate مطلوب وما زال لم يكتمل في أحدث CI #827.
+
+## 933.5 — سياسة الإغلاق لتجنب إعادة العمل
+
+- لا نكرر اختبار SELECT_SUM exact 6 أو Big Eye sort wire format أو Armor Exe counters؛ نعيد استخدام الأدلة الموجودة.
+- نضيف CPU-path tests منفصلة تستخدم `cpuChoice()` / OcgDuel actual CPU side، وليس فقط `decision()` و`selection.response()`.
+- كل اختبار يحدد: هل يقيس Core semantics؟ هل يقيس serializer؟ هل يقيس CPU decision؟ هل يقيس أثر البطاقة بعد الحل؟ نضع PASS لكل طبقة على حدة.
+- الأولويات الجديدة للـCPU evaluator: SELECT_OPTION mode value، ANNOUNCE_NUMBER cost choice، Yes/No optional activation، SELECT_SUM/Tribute choice value، Counter source، Sort ordering.
+- نحافظ على tests الحية الحالية كما هي؛ نضيف قياساً فوقها ولا نستبدل fixture أو نقلل assertions.
+
+## 933.6 — حالة الجولة
+
+- `SOURCE REVIEW = STATIC_ONLY`; لم تتغير ملفات التطبيق.
+- `EXISTING CORE INTEGRATION = CONFIRMED IN SOURCE TESTS` للسيناريوهات المذكورة؛ لم نشغّلها مجدداً في هذه الجولة.
+- `CPU STRATEGY TESTING = PARTIAL`; legal-response assertions لا تكفي لإغلاق جودة الاختيار.
+- `SELECT_SUM select_max=true = NOT_FOUND IN REVIEWED MATCHES`; ليس حكماً بأنه لا يوجد في كامل repo قبل تكملة المسح.
+- `TESTS RUN = NOT_RUN`; لا ادعاء باجتياز جديد.
+- لا تعديل `main` ولا دمج ولا commit للمصدر؛ هذا commit توثيق فقط.
+
+**الخطوة التالية:** مراجعة helper `selectionOptions` ليس كمنفذ قرار، بل واجهة ترتيب؛ ثم عمل CPU-path tests لخيارات SELECT_OPTION وANNOUNCE_NUMBER وYes/No مع بطاقات حقيقية (Enemy Controller وWall of Revealing Light وoptional triggers). بعد ذلك نراجع دلالة `select_max` في OCGCore upstream/wasm قبل تغيير validator.
