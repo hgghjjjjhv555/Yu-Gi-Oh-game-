@@ -4067,3 +4067,37 @@ This is a **CONFIRMED Core-vs-project validator mismatch for the stated valid me
 **Evidence status:** source-level parity mismatch **CONFIRMED**; pinned Core algorithm **CONFIRMED**; exact Lua card/script occurrence **NOT_PROVEN**; real-WASM emitted prompt **NOT_RUN**; tests **NOT_RUN**; source changes **NONE**.
 
 **Next:** continue the full source audit with SELECT_SUM as an open correctness item; scan the pinned Lua revision when a reproducible checkout is available, then build real-Core differential fixtures. Keep #949–#955 open until their separate acceptance criteria are met.
+
+
+## #956 — تدقيق هوية البطاقات الفعلية وتكرار passcode في الكتالوج (2026-12-06)
+
+### النطاق والمراجع
+- جرى تثبيت مصدر الفحص على PR #2 head `ff84a269ecb55971c4d6cb059fabbc44e48d498b`، لا على `main`.
+- `src/data/sourceCards.ts` blob `6ab6652e483011a5131e9bf426c411cd62d4d5a9`: `SOURCE_CARDS` و`CARD_PROVENANCE`.
+- `src/ocgcore/catalog.ts` blob `645045eaa29d31a5c60b2768469b038b5107f181`: `CARD_ID_ALIAS_TO_CANONICAL` و`cardIdentityKey()` و`copyLimit()`.
+- `src/data/cardImages.ts` blob `a324b82e98058ec3ef6dc25e1c0e78958c3cd67b`: مصدر passcode لكل معرف.
+- `tests/engine/decks.test.ts` blob `a783f0339d737d29a943192012e026d313ef243a`، و`tests/integration/decksCatalog.test.ts` blob `390b99f934ad1c0f43f78fff898b1ccc83a4341d`.
+
+### طريقة الفحص والنتيجة
+- فُكّ نص JSON المضمّن في `SOURCE_CARDS` من الملف الذي جُلب من commit المثبت، ثم جُمعت السجلات حسب `CARD_PROVENANCE[id].passcode` بعد استبعاد القيمة الفارغة/الصفرية، دون دمجها مع `YGO_CATALOG` ذي المجال المختلف.
+- العدد: 3,149 سجل `SOURCE_CARDS)، منها 3,147 passcode فريداً غير صفري؛ ظهرت مجموعة واحدة فقط ذات passcode مشترك.
+- المجموعة الوحيدة: `76792184`، وتضم `ygo_720 / Dark Magic Ritual` و`ygo_104727 / Black Magic Ritual`.
+- هذا التكرار له alias صريح في `CARD_ID_ALIAS_TO_CANONICAL` من `ygo_720` إلى `ygo_104727`. كما تخفيه الواجهة من مدخلات Deck Editor وتحتفظ بالمعرف القديم للأجزاء المحفوظة.
+- اختبارات الديك تثبت تساوي `cardIdentityKey`، وتمنع ظهور alias كمدخل مستقل، وتحتسب نسخ المعرفين ضمن حد نسخ مادي واحد. اختبار آخر يثبت أن الحد الأكثر صرامة في مجموعة الهوية هو الذي يسود.
+- يوجد aliasان إضافيان يربطان معرفي YGO قديمين ببطاقتين خاصتين `ocg_*`؛ اختبارات التكامل تتحقق من تطابق `catalog.codeFor()` للمعرفين مع حزمة OCGCore الحقيقية عند تشغيل الاختبار.
+
+### تصحيح استنتاجات المقارنة السطحية
+- `SOURCE_CARDS` = 3,149 و`YGO_CATALOG` = 1,110 و`CARD_PROVENANCE` = 3,149 ليست ثلاث نسخ من المجال نفسه؛ لا يصح عدّ فرق العدد أو عدم تطابق كل `ygo_*` مع `YGO_CATALOG` كبطاقات مفقودة.
+- سجلات الطقوس/البطاقات غير القابلة للعب التي تحمل passcode صفرياً يجب ألا تُجمع في مجموعة passcode واحدة. تحويل `00000000` إلى Number ثم عدّه كتكرار ينتج إيجابيات كاذبة.
+- `PASSCODE_ALIASES` تخص passcodes بديلة في ملفات/روابط الاستيراد؛ يستخدمها `deckCodes.ts` عند استيراد passcode خارجي. ليست قائمة معرفات إضافية داخل `SOURCE_CARDS`، ولذلك لم أخلطها مع تكرار المعرفات الداخلية.
+- لا يوجد في هذا الفحص دليل على duplicate physical identity غير معلن داخل `SOURCE_CARDS` وفق passcodes الموثقة. هذا لا يثبت صحة كل passcode مقابل قاعدة CDB أو كل alias مقابل runtime WASM؛ ذلك يحتاج مقارنة bundle الفعلية.
+
+### الحالة والحدود
+- **CONFIRMED STATIC:** مجموعة التكرار الوحيدة داخل `SOURCE_CARDS` هي الزوج المعلن أعلاه؛ alias mapping والاختبارات ذات الصلة موجودة.
+- **NOT_RUN:** لم تُشغّل اختبارات Node أو OCGCore WASM في هذه الجولة، ولم تُقرأ ملفات `assets/ocgcore/*.gz` من بيئة تشغيل؛ لم يحدث أي تعديل على المصدر أو الاختبارات.
+- لم أعتبر الأعداد السابقة (2059 غير موجودة في `YGO_CATALOG` و20 صفاً في الاتجاه الآخر) عيوباً؛ المقارنة المباشرة بين الكتالوجين غير صالحة دون تحويل مجال موثق.
+
+### التالي
+1. استكمال تدقيق مطابقة `CARD_PROVENANCE` و`cardImagePasscode()` مع CDB الحقيقي و`cardCatalog(bundle)`، مع عزل بطاقات tokens والبطاقات غير القابلة للعب والـspecials.
+2. تدقيق سلامة استيراد/تصدير YDK وYDKE، خصوصاً حد 100 بطاقة، الأرقام غير الصحيحة/خارج uint32، وترميز little-endian، ومقارنة كل حالة مع تنسيق المحاكيات المرجعي.
+3. إبقاء #949–#955 مفتوحة وفق معاييرها؛ وبالأخص لا يغلق #955 قبل اختبار differential مع Core وإصلاح الاختلاف.
