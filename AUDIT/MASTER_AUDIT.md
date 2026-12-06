@@ -4027,3 +4027,43 @@ cpuAnnounceOptions(side):
 - Design constraint for the eventual fix: use `cardData(row)` as the canonical card projection; evaluate the exact `message.opcodes` against it using a locally audited evaluator that mirrors the exact pinned Core semantics, not the 0.1.6 `cardMatchesOpcode` helper (see #953). Apply the same legality predicate to human and CPU candidates. Keep CPU scoring as a preference layer after legality filtering, not as a substitute for legality. Decide explicitly whether CPU should prefer known opponent-deck matches and what legal fallback is allowed; never silently return an unfiltered CDB list. Core's own response validation remains authoritative.
 - **Evidence status:** message opcode field **CONFIRMED**; canonical adapter fields **CONFIRMED**; unfiltered human list **CONFIRMED**; unfiltered CPU known-deck list **CONFIRMED**; unfiltered all-CDB CPU fallback **CONFIRMED**; current tests' missing coverage **CONFIRMED**; actual runtime retry frequency / player-visible stuck behavior **NOT_MEASURED**. No source or test files changed.
 - **Next:** enumerate all opcodes in actual pinned scripts and create differential fixtures from real database rows; verify each proposed evaluator result by submitting candidate passcodes to the real pinned WASM Core and observing acceptance/RETRY. Then prepare a minimal source/test diff for review only.
+
+## #955 — SELECT_SUM: zero lower-bound option dropped by UI and Lockstep validators (2026-12-06)
+
+### Source anchors (re-fetched from current branch head `da1a50e10e802625d47b3d348bac2e20b7c90b27`)
+- `src/ocgcore/choices.ts` blob `a2186ca7bdfbf97e79aab50873caad7e9a5578f0`: both the player selection validator and the CPU-facing `Decision.selection.valid` use `amounts(value) = [value & 65535, value >>> 16].filter(Boolean)`.
+- `src/multiplayer/lockstep.ts` blob `ca4e9f662b47ed411847c0f0de43647d458939ff`: `validResponseFor(SELECT_SUM)` independently repeats the same zero-filtering and exact-sum logic before accepting a remote DecisionPacket.
+- `src/ocgcore/duel.ts` blob `c3b201bb3a7ac3aa63538b1ab7c489b5837654d3`: the human path builds its SELECT_SUM selection through `decision()`; CPU fallback uses that same selection policy.
+- `src/messages.ts` in the pinned wrapper release `n1xx1/ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1` blob `bdc987fbd6fe384bda5ecc5f0601c2e05f48e6b9` reads the wire `select_max` byte as a numeric field without changing its meaning.
+- Exact Core reference: `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`, `playerop.cpp` blob `c1596eb7d22d2e83ab18477f87fac786e838178b`, functions `select_sum_check1` and `field::process(Processors::SelectSum)`.
+
+### Proven parity mismatch
+Core packs each candidate contribution into two 16-bit values: `o1 = sum_param & 0xffff` and `o2 = sum_param >> 16`. In the bounded-count/exact-sum branch, Core's recursive `select_sum_check1` can take `o1 = 0) for a non-final card because it tests `acc > o1` and recurses with the unchanged remaining amount. A later card can then satisfy the target exactly.
+
+Concrete contract vector:
+- Target amount: 5.
+- First selected card `sum_param = 0x00010000` (low value 0, alternate/high value 1).
+- Second selected card `sum_param = 5`.
+- The Core recursive check accepts the first card's 0 contribution followed by the second card's 5 contribution.
+- The project's `amounts(0x00010000)` returns `[1]`, not `[0, 1]`; the exact-sum set becomes `{0, 1, 5, 6}` across the two cards and does not contain 5. Therefore the UI/CPU predicate rejects a response the pinned Core algorithm accepts.
+- The Lockstep validator reproduces the same rejection, so a packet containing that Core-valid response would also be refused before reaching Core.
+
+This is a **CONFIRMED Core-vs-project validator mismatch for the stated valid message shape**. It is not evidence that Core accepts an arbitrary invalid selection: the reference algorithm itself is the acceptance oracle for this branch.
+
+### Impact and limits
+- Human UI: `selection.valid` can hide/disable a combination that Core would accept.
+- CPU: `chooseCpuSelection` uses that predicate and can fail to produce a response for a valid Core combination.
+- Multiplayer: `validResponseFor` can classify the same valid remote response as invalid and abort synchronization.
+- The current `tests/engine/choices.test.ts` has one basic SELECT_SUM test with scalar amount 5; it does not cover packed lower/upper values or a zero lower bound. The current broad Lockstep response test has no SELECT_SUM zero-bound fixture.
+- GitHub search for `Duel.SelectSum` in CardScripts returned no results in this pass; this is search-limited and **not** proof that the pinned Lua bundle has no such caller. An exhaustive local scan of the exact CardScripts revision and a real-WASM emitted-prompt reproduction have **NOT_RUN**.
+- No source files or tests were changed. No tests were executed in this round.
+
+### Corrective direction (not applied)
+- Preserve the lower bound even when it is zero; model the packed low/high semantics explicitly instead of filtering zero-valued alternatives.
+- Put one shared, pure SELECT_SUM evaluator behind the player selection predicate and Lockstep validator so they cannot drift independently.
+- Differentially test the candidate evaluator against the exact pinned Core using zero/nonzero low/high pairs, mandatory selections, `select_max` 0/1, min/max count boundaries, and real prompts from the pinned bundle.
+- Do not change production source until a bounded diff is prepared and reviewed.
+
+**Evidence status:** source-level parity mismatch **CONFIRMED**; pinned Core algorithm **CONFIRMED**; exact Lua card/script occurrence **NOT_PROVEN**; real-WASM emitted prompt **NOT_RUN**; tests **NOT_RUN**; source changes **NONE**.
+
+**Next:** continue the full source audit with SELECT_SUM as an open correctness item; scan the pinned Lua revision when a reproducible checkout is available, then build real-Core differential fixtures. Keep #949–#955 open until their separate acceptance criteria are met.
