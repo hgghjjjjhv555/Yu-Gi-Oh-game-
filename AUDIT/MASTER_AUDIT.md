@@ -3438,3 +3438,73 @@ randomHuman() عند prompt.t === 'announce' يختار عشوائياً من p.
 **المصادر المرجعية:** [ocgcore-wasm 0.1.6 OcgMessageType enum](https://jsr.io/@n1xx1/ocgcore-wasm/doc/~/OcgMessageType)؛ [EDOPro core constants](https://github.com/edo9300/ygopro-core/blob/e7f3e9b461c09c1aca63a291883bb33ac21d6f58/ocgapi_constants.h)؛ [processor.cpp](https://github.com/edo9300/ygopro-core/blob/e7f3e9b461c09c1aca63a291883bb33ac21d6f58/processor.cpp)؛ [field.cpp](https://github.com/edo9300/ygopro-core/blob/e7f3e9b461c09c1aca63a291883bb33ac21d6f58/field.cpp)؛ [operations.cpp](https://github.com/edo9300/ygopro-core/blob/e7f3e9b461c09c1aca63a291883bb33ac21d6f58/operations.cpp)؛ [libdebug.cpp](https://github.com/edo9300/ygopro-core/blob/e7f3e9b461c09c1aca63a291883bb33ac21d6f58/libdebug.cpp).
 
 **الخطوة التالية:** تدقيق public utility `cardMatchesOpcode()` المتاحة في الحزمة pinned؛ قد توفر evaluator لإعلانات البطاقة، لكن يلزم التحقق من parity لكل opcode قبل استعمالها. بعدها تصميم message-matrix v2 متعدد المحاور، دون تغيير gameplay.
+
+
+---
+
+# الجولة #944 — تدقيق cardMatchesOpcode: وظيفة مفيدة في الحزمة، لكن لا نستخدمها قبل اختبار ISATTRIBUTE
+
+**المراجع المحلية:**
+- `package-lock.json`: `ocgcore-wasm@0.1.6`, npm tarball integrity `sha512-fU1LAv3Y48ak1ppkPShN7Qq60rmRN1ZaLOpN1KJiDnPIjl+xgKOUnRbTaEPCHY6ws3fQmtsIm2B1SQjKmUe55Q==`.
+- `src/ocgcore/duel.ts` SHA `c3b201bb3a7ac3aa63538b1ab7c489b5837654d3`: current ANNOUNCE_CARD filtering absent.
+- upstream repository `n1xx1/ocgcore-wasm` current default source: `src/opcodes.ts` SHA `1d627d1e39b3774c4c33c0859b574d1315cee75f`; package.json at that default source reports version `0.1.7`, not the project-pinned `0.1.6`.
+- Core upstream commit `e7f3e9b461c09c1aca63a291883bb33ac21d6f58`, `playerop.cpp`, `is_declarable()`.
+
+## 944.1 — اكتشاف API جاهز
+
+توثيق JSR للإصدار `0.1.6` يعرض exported utility:
+`cardMatchesOpcode(card: OcgCardData, opcodes: OcgOpCode[]): boolean`.
+إذن لا يلزم أن نكتب stack interpreter خاصاً بنا قبل التأكد مما إذا كان helper المرفق يفي بالمطلوب.
+
+كما أن `OcgCardData` يحمل خصائص `code`, `alias`, `type`, `race`, `attribute`, و`setcodes`؛ وهي المدخلات التي تحتاجها أغلب opcode predicates.
+
+**تصحيح لخطة #938:** لا نبني interpreter مستقل مباشرة. الخطوة الأولى هي إثبات سلوك helper في نسخة `0.1.6` المثبتة، ثم مقارنة نتائجه مع Core.
+
+## 944.2 — اختلاف مقلق في المصدر الحالي للحزمة
+
+في مصدر `n1xx1/ocgcore-wasm` الحالي (الذي يحمل package version 0.1.7 عند الفحص) داخل `src/opcodes.ts`:
+- فرع `ISATTRIBUTE` يسحب القيمة المطلوبة من stack.
+- لكنه يدفع النتيجة عبر `BigInt(card.code) & val`.
+- بينما Core `is_declarable()` يستخدم `UNARY_OP_OP(OPCODE_ISATTRIBUTE, attribute, &)`، أي يقارن `card.attribute` مع الـmask، لا passcode.
+
+هذا اختلاف ظاهر في المصدر الحالي؛ يبدو خطأً في implementation helper على فرع الحزمة الحالي. لكن لا يجوز إسقاطه تلقائياً على نسخة المشروع المثبتة:
+- المشروع pin إلى `0.1.6`.
+- مصدر GitHub الذي فحصته package.json فيه `0.1.7`.
+- لم أتمكن من الحصول على ملف المصدر الحرفي من tarball `0.1.6` في هذه المراجعة، لذلك `0.1.6 ISATTRIBUTE STATUS = NOT_VERIFIED`.
+
+**الحكم:** `UPSTREAM CURRENT SOURCE WARNING`; ليس `CONFIRMED BUG IN PINNED 0.1.6`. لا نستعمل helper في production filter حتى نتحقق من الإصدار المثبت.
+
+## 944.3 — اختبار parity لازم قبل إصلاح ANNOUNCE_CARD
+
+في نفس runtime وبالبيانات نفسها:
+1. أرسل opcode sequence من Core لبطاقة مرجع attribute معلوم (مثلاً LIGHT مقابل DARK).
+2. شغّل `cardMatchesOpcode(cardData, opcodes)` من الحزمة المثبتة `0.1.6`.
+3. أرسل البطاقة نفسها إلى OCGCore عبر ANNOUNCE_CARD وتحقق من HINT_CODE أو RETRY.
+4. أكرر الاختبار على attributes متعددة، وعلى combined opcodes، وعلى card aliases/tokens مع/بدون ALLOW flags، وعلى ISCODE/ISTYPE/ISRACE/ISSETCARD.
+5. أضيف specifically passcodes تحقق بالصدفة `code & attributeMask !== 0` مع attribute مختلف، حتى يكشف خطأ card.code مقابل card.attribute.
+6. أقارن النتائج كجدول truth table، وأي اختلاف يجعل helper غير صالح للفلترة حتى يُصلح upstream أو نستعمل implementation موثوقاً آخر.
+7. أضيف Core test لبطاقات استثناء Marine Dolphin/Twinkle Moss حتى لا يزيلها فلتر غير مطابق.
+
+## 944.4 — مسار استخدام آمن بعد إثبات parity
+
+عند اجتياز parity:
+- مرر `message.opcodes` إلى CPU candidate builder وHuman announce UI.
+- حوّل كل CDB row إلى `OcgCardData` وفق الحقول الصحيحة، لا من بيانات UI display غير المكتملة.
+- أبق score للـCPU داخل legal candidates فقط.
+- لا تستخدم كامل `session.rows` كـfallback إلا إذا كانت جميعها قد اجتازت opcode filter، ولا تصفها بأنها deck opponent.
+- Fuzzer يستعمل نفس filter الموثوق، مع إبقاء Core retry assertion فعالاً.
+- إذا لم توجد بطاقة معلنة legal في deck الخصم، لا تختلق مرشحاً؛ حدد سياسة اختيار ضمن القائمة القانونية التي يسمح بها effect/script، أو اجعل الاختبار inconclusive مع سبب صريح.
+- حافظ على اختبار Prohibition الحالي وأضف constrained announce tests.
+
+## 944.5 — الحالة
+
+- `API EXISTS IN PINNED PACKAGE DOCS = CONFIRMED`.
+- `CURRENT UPSTREAM 0.1.7 ISATTRIBUTE IMPLEMENTATION = SOURCE MISMATCH AGAINST CORE`.
+- `PINNED 0.1.6 SOURCE PARITY = NOT_VERIFIED`.
+- `PRODUCTION FILTER = NOT_IMPLEMENTED`.
+- `CORE RUNTIME PARITY TEST = NOT_RUN`.
+- لا source changes، ولا تغيير main أو merge.
+
+**المصادر:** [JSR ocgcore-wasm 0.1.6 API](https://jsr.io/@n1xx1/ocgcore-wasm)؛ [current opcodes.ts source](https://github.com/n1xx1/ocgcore-wasm/blob/70003ac4ffc55c32f4061d405a926a693ee2cc6a/src/opcodes.ts)؛ [EDOPro playerop.cpp](https://github.com/edo9300/ygopro-core/blob/e7f3e9b461c09c1aca63a291883bb33ac21d6f58/playerop.cpp).
+
+**الخطوة التالية:** استعادة مصدر `0.1.6` المثبت أو تشغيل parity tests من الـlockfile؛ ثم إغلاق ANNOUNCE_CARD + Fuzzer generator معاً حتى لا نصحح التطبيق ونترك الاختبار يواصل توليد ردود غير قانونية.
