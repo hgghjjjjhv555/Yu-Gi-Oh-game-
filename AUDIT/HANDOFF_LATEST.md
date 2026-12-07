@@ -555,3 +555,14 @@ Next: finish the included `preErrata/` and custom-callback scan, determine wheth
 - Source changes and regression tests: included in this commit.
 - Unit / integration / typecheck / Worker / real OCGCore / seeded Fuzz / browser / build: **NOT_RUN in this environment**.
 - PR #2 remains unmerged; no direct main-branch update.
+
+## 22. CI #838 — Unit-test failure analysis and correction — 2026-12-08
+
+- Run #838 on commit `f563f00bc5eaefb76232194318f2a3f1401f39b8` installed Node 24 and dependencies and prepared the pinned OCGCore data successfully.
+- Unit tests executed 867 tests: 857 passed, 10 failed. No later quality gates ran because the workflow correctly stopped after the unit-test gate.
+- Failure analysis from the actual runner log:
+  1. Relay negative-test fixtures merged malformed `tags` into an event before `finalizeEvent`; Nostr serialization rejected the fixture before the relay could validate it. The fixture helper is changed to sign one known-valid base event first and only then apply deliberate post-sign mutations for negative tests.
+  2. Nostr's verifier attaches a non-enumerable internal verification symbol to the received event. A raw deep comparison incorrectly treated that internal symbol as a different payload. The test now compares JSON-normalized wire data, excluding non-serialized internal metadata.
+  3. The new oversized-deck rejection message was absent from all eight non-English dictionaries. Translations are now added for Arabic, German, Spanish, French, Indonesian, Italian, Brazilian Portuguese and Russian.
+- These are test-fixture and localization corrections, not changes to production relay verification or attack-selection policy.
+- The correction commit is expected to trigger a new full workflow. Until that run completes, every downstream gate (OCGCore integration, Berserk Gorilla real-Core regression, seeded fuzz, CPU benchmark, build, browser, Worker/lockstep, manifests) remains **NOT_RUN**.

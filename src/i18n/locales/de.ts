@@ -666,4 +666,5 @@ export const DE: Dictionary = {
   "This screen could not be opened.": "Dieser Bildschirm konnte nicht geöffnet werden.",
   "Chain {n}: effect disabled": "Kette {n}: Effekt deaktiviert",
   "{card} missed its timing.": "Der Zeitpunkt für den Effekt von {card} wurde verpasst.",
+  "Deck import exceeds the 200 KB limit. The full file or code was rejected.": "Der Deck-Import wurde abgelehnt, weil Datei oder Code das Limit von 200 KB überschreitet.",
 };

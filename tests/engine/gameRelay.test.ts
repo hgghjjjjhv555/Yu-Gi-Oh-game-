@@ -6,20 +6,13 @@ import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
 import { GameRelay, isGameEvent, isValidFilter, isWebSocketUpgrade, matches } from '../../worker/relay.js';
 
 const relaySecret = generateSecretKey();
-const lobbyEvent = (extra: object = {}) => {
-  const overrides = extra as Record<string, unknown>;
-  const { id, pubkey, sig, ...signedFields } = overrides;
-  const signed = finalizeEvent({
+const lobbyEvent = (extra: object = {}) => ({
+  ...finalizeEvent({
     kind: 25050, created_at: 1000, content: '{}', tags: [['t', 'duelorigins-lobby-v1']],
-    ...signedFields,
-  }, relaySecret);
-  return {
-    ...signed,
-    ...(Object.hasOwn(overrides, 'id') ? { id } : {}),
-    ...(Object.hasOwn(overrides, 'pubkey') ? { pubkey } : {}),
-    ...(Object.hasOwn(overrides, 'sig') ? { sig } : {}),
-  } as typeof signed;
-};
+  }, relaySecret),
+  // Structural and cryptographic negative cases intentionally mutate a valid signed event after finalization.
+  ...extra,
+});
 
 /** A socket with the Hibernation API's attachment methods; `sent` collects what the relay sends it. */
 function socket() {
@@ -71,7 +64,10 @@ test('an event reaches every matching subscription, and junk is refused', () => 
   const valid = lobbyEvent();
   say(bob, ['EVENT', valid]);
   assert.deepEqual(bob.sent.at(-2), ['OK', valid.id, true, '']);
-  assert.deepEqual(alice.sent.at(-1), ['EVENT', 'lobby', valid]);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(alice.sent.at(-1))),
+    JSON.parse(JSON.stringify(['EVENT', 'lobby', valid])),
+  );
   assert.equal(other.sent.length, 1, 'only its EOSE');
   say(alice, ['EVENT', lobbyEvent({ id: 'spam', kind: 1 })]);
   assert.deepEqual(alice.sent.at(-1), ['OK', 'spam', false, 'blocked: YGO Duel Origins events only']);

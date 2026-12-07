@@ -666,4 +666,5 @@ export const RU: Dictionary = {
   "This screen could not be opened.": "Не удалось открыть этот экран.",
   "Chain {n}: effect disabled": "Цепочка {n}: эффект отключён",
   "{card} missed its timing.": "Момент активации эффекта карты {card} был упущен.",
+  "Deck import exceeds the 200 KB limit. The full file or code was rejected.": "Импорт колоды отклонён: файл или код превышает лимит 200 КБ.",
 };
