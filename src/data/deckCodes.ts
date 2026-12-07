@@ -7,6 +7,11 @@ import { CARD_ID_ALIAS_TO_CANONICAL, CARDS, getCard, isExtraDeckCard, NO_DUEL_DA
 import { cardImagePasscode } from './cardImages';
 import { PASSCODE_ALIASES } from './passcodeAliases';
 
+export const MAX_DECK_IMPORT_BYTES = 200_000;
+export function isDeckImportTooLarge(text: string): boolean {
+  return text.length > MAX_DECK_IMPORT_BYTES || new TextEncoder().encode(text).byteLength > MAX_DECK_IMPORT_BYTES;
+}
+
 let byPasscode: Map<string, string> | undefined;
 /** The catalog id for a passcode (any artwork), or undefined for a card this game does not have. */
 export function cardForPasscode(passcode: string | number): string | undefined {
@@ -62,6 +67,7 @@ export interface ImportedDeck {
  * Fusion Deck wherever they were listed. Returns null when the text holds no deck at all.
  */
 export function parseDeck(text: string): ImportedDeck | null {
+  if (isDeckImportTooLarge(text)) return null;
   const input = text.trim();
   let main: number[] = [], extra: number[] = [], name: string | undefined;
   const ydke = /ydke:\/\/([A-Za-z0-9+/=]*)!([A-Za-z0-9+/=]*)!([A-Za-z0-9+/=]*)!?/.exec(input)

@@ -1,8 +1,11 @@
+import { verifyEvent } from 'nostr-tools/pure';
+
 // A minimal Nostr relay at wss://duelorigins.online/relay for the game's own traffic: the lobby (src/multiplayer/
 // lobby.ts) and the signaling that connects a duel (Trystero, src/multiplayer/client.ts). Players use it besides the
 // public relays, so a network that blocks those still reaches the lobby and its duels through the game's own domain.
 // It speaks the NIP-01 subset both use: EVENT, REQ, CLOSE. Their events are ephemeral, so nothing is stored: each
-// event is passed on to the open subscriptions it matches. Clients check every signature themselves.
+// event is passed on to the open subscriptions it matches only after its event id and Schnorr signature verify.
+// Clients continue to verify received events as defense in depth.
 //
 // One Durable Object holds every connection, through the WebSocket Hibernation API: an idle socket costs nothing.
 
@@ -128,6 +131,9 @@ export class GameRelay {
       ws.serializeAttachment(state);
       const event = rest[0];
       if (!isGameEvent(event)) return this.send(ws, ['OK', typeof event?.id === 'string' ? event.id : '', false, 'blocked: YGO Duel Origins events only']);
+      let authentic = false;
+      try { authentic = verifyEvent(event); } catch { authentic = false; }
+      if (!authentic) return this.send(ws, ['OK', event.id, false, 'blocked: invalid event id or signature']);
       this.send(ws, ['OK', event.id, true, '']);
       const out = (id) => JSON.stringify(['EVENT', id, event]);
       for (const peer of this.ctx.getWebSockets()) {

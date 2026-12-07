@@ -116,6 +116,9 @@ export class OcgDuel {
   /** A CPU-selected attacker is committed only after the next Core advance accepts its response. */
   private pendingCpuAttacker?: Card | null;
   private readonly cancelledCpuAttacks = new Set<number>();
+  /** Whether Core offered a legal Battle Phase exit when it accepted the current CPU attacker. */
+  private cpuAttackCanCancel = false;
+  private pendingCpuAttackCanCancel?: boolean;
   /** A canceled attack becomes persistent only after Core accepts the final cancel response. */
   private pendingCancelledCpuAttack?: number;
   private selectionHint?: { player: number; id: bigint };
@@ -602,6 +605,8 @@ export class OcgDuel {
         this.lastSummon = null;
         this.shownWindows.clear();
         this.cpuAttacker = undefined;
+        this.cpuAttackCanCancel = false;
+        this.pendingCpuAttackCanCancel = undefined;
         this.cancelledCpuAttacks.clear();
         this.tp = this.side(message.player);
         this.phase = 'DP';
@@ -1349,15 +1354,17 @@ export class OcgDuel {
         this.attackTarget = undefined;
         const opponent = this.players[opp(side)];
         const defenders = opponent.m.filter((card): card is Card => card !== null);
+        const phaseExitAvailable = message.to_m2 || message.to_ep;
         const attacks = message.attacks.flatMap((loc, index) => {
           const attacker = this.lookup(loc);
-          if (!attacker || this.cancelledCpuAttacks.has(attacker.uid)) return [];
+          if (!attacker || (phaseExitAvailable && this.cancelledCpuAttacks.has(attacker.uid))) return [];
           const atk = this.atk(attacker);
           const options: { index: number; target: Card | null; score: number }[] = [];
           if (loc.can_direct && atk > 0) options.push({ index, target: null, score: cpuScore(atk >= opponent.lp ? 1e6 : 1000 + atk, difficulty, this.cpuRandom) });
           for (const target of defenders) {
             const score = this.battleScore(atk, target);
-            if (score > 0) options.push({ index, target, score: cpuScore(score, difficulty, this.cpuRandom) });
+            // Core can require an attack even when every legal target is strategically losing.
+            if (score > 0 || !phaseExitAvailable) options.push({ index, target, score: cpuScore(score, difficulty, this.cpuRandom) });
           }
           return options;
         }).sort((a, b) => b.score - a.score);
@@ -1401,7 +1408,7 @@ export class OcgDuel {
         }).sort((a, b) => b.score - a.score);
         this.choosingAttack = false;
         this.attackTarget = undefined;
-        if (ranked[0]?.score <= 0 && message.can_cancel) {
+        if (ranked[0]?.score <= 0 && message.can_cancel && this.cpuAttackCanCancel) {
           this.pendingCancelledCpuAttack = attacker.uid;
           return { type: R.SELECT_CARD, indicies: null };
         }
@@ -1636,6 +1643,7 @@ export class OcgDuel {
         if (next.retry) {
           // Rejected choices must not replace context that Core has already accepted.
           this.pendingCpuAttacker = undefined;
+          this.pendingCpuAttackCanCancel = undefined;
           this.pendingCpuFusionMaterialTarget = undefined;
           this.pendingCpuEffect = undefined;
           this.pendingCancelledCpuAttack = undefined;
@@ -1653,6 +1661,9 @@ export class OcgDuel {
             const attacker = this.pendingCpuAttacker;
             this.pendingCpuAttacker = undefined;
             this.cpuAttacker = attacker ?? undefined;
+            this.cpuAttackCanCancel = !!attacker && this.pendingCpuAttackCanCancel === true;
+            this.pendingCpuAttackCanCancel = undefined;
+            if (attacker) this.cancelledCpuAttacks.delete(attacker.uid);
             this.cpuAttackCostPaid = false;
             this.choosingAttack = !!attacker;
             if (!attacker) this.attackTarget = undefined;
@@ -1711,6 +1722,7 @@ export class OcgDuel {
             && attackIndex >= 0 && attackIndex < prompt.attacks.length
             ? this.lookup(prompt.attacks[attackIndex]) : undefined;
           this.pendingCpuAttacker = attacker ?? null;
+          this.pendingCpuAttackCanCancel = attacker ? !!(prompt.to_m2 || prompt.to_ep) : undefined;
         }
         if (cpuReplyUsed && prompt.type === M.SELECT_IDLECMD && response.type === R.SELECT_IDLECMD
           && response.action === I.SELECT_ACTIVATE) {

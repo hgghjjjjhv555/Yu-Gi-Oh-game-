@@ -1,10 +1,25 @@
 // The game's own Nostr relay (worker/relay.js): what it accepts and who it passes events to.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
 // @ts-expect-error plain JavaScript Worker module
 import { GameRelay, isGameEvent, isValidFilter, isWebSocketUpgrade, matches } from '../../worker/relay.js';
 
-const lobbyEvent = (extra: object = {}) => ({ id: 'e1', pubkey: 'p1', sig: 's1', kind: 25050, created_at: 1000, content: '{}', tags: [['t', 'duelorigins-lobby-v1']], ...extra });
+const relaySecret = generateSecretKey();
+const lobbyEvent = (extra: object = {}) => {
+  const overrides = extra as Record<string, unknown>;
+  const { id, pubkey, sig, ...signedFields } = overrides;
+  const signed = finalizeEvent({
+    kind: 25050, created_at: 1000, content: '{}', tags: [['t', 'duelorigins-lobby-v1']],
+    ...signedFields,
+  }, relaySecret);
+  return {
+    ...signed,
+    ...(Object.hasOwn(overrides, 'id') ? { id } : {}),
+    ...(Object.hasOwn(overrides, 'pubkey') ? { pubkey } : {}),
+    ...(Object.hasOwn(overrides, 'sig') ? { sig } : {}),
+  } as typeof signed;
+};
 
 /** A socket with the Hibernation API's attachment methods; `sent` collects what the relay sends it. */
 function socket() {
@@ -53,9 +68,10 @@ test('an event reaches every matching subscription, and junk is refused', () => 
   say(bob, ['REQ', 'lobby', { kinds: [25050], '#t': ['duelorigins-lobby-v1'] }]);
   say(other, ['REQ', 'room', { kinds: [24242], '#x': ['room-topic'] }]);
   assert.deepEqual(alice.sent, [['EOSE', 'lobby']]);
-  say(bob, ['EVENT', lobbyEvent()]);
-  assert.deepEqual(bob.sent.at(-2), ['OK', 'e1', true, '']);
-  assert.deepEqual(alice.sent.at(-1), ['EVENT', 'lobby', lobbyEvent()]);
+  const valid = lobbyEvent();
+  say(bob, ['EVENT', valid]);
+  assert.deepEqual(bob.sent.at(-2), ['OK', valid.id, true, '']);
+  assert.deepEqual(alice.sent.at(-1), ['EVENT', 'lobby', valid]);
   assert.equal(other.sent.length, 1, 'only its EOSE');
   say(alice, ['EVENT', lobbyEvent({ id: 'spam', kind: 1 })]);
   assert.deepEqual(alice.sent.at(-1), ['OK', 'spam', false, 'blocked: YGO Duel Origins events only']);
@@ -64,10 +80,29 @@ test('an event reaches every matching subscription, and junk is refused', () => 
   assert.notDeepEqual(alice.sent.at(-1)?.[0], 'EVENT', 'closed subscription gets nothing');
 });
 
+test('the relay rejects invalid signatures, altered event ids and mismatched pubkeys before fan-out', () => {
+  const { join, say } = relay();
+  const sender = join(), receiver = join();
+  say(receiver, ['REQ', 'lobby', { kinds: [25050], '#t': ['duelorigins-lobby-v1'] }]);
+  const invalid = [
+    (() => { const event = lobbyEvent(); return { ...event, content: 'tampered after signing' }; })(),
+    (() => { const event = lobbyEvent(); return { ...event, id: '0'.repeat(64) }; })(),
+    (() => { const event = lobbyEvent(); return { ...event, pubkey: '1'.repeat(64) }; })(),
+  ];
+  for (const event of invalid) {
+    const before = receiver.sent.filter(message => message[0] === 'EVENT').length;
+    say(sender, ['EVENT', event]);
+    assert.deepEqual(sender.sent.at(-1), ['OK', event.id, false, 'blocked: invalid event id or signature']);
+    assert.equal(receiver.sent.filter(message => message[0] === 'EVENT').length, before,
+      'unauthenticated relay messages must not reach subscribers');
+  }
+});
+
 test('a connection that floods the relay is slowed down', () => {
   const { join, say } = relay();
   const ws = join();
-  for (let i = 0; i < 151; i++) say(ws, ['EVENT', lobbyEvent({ id: 'e' + i })]);
+  const event = lobbyEvent();
+  for (let i = 0; i < 151; i++) say(ws, ['EVENT', event]);
   assert.deepEqual(ws.sent.at(-1), ['NOTICE', 'rate-limited: slow down']);
 });
 

@@ -523,3 +523,35 @@ Status: targeted unit/integration PASS; Fuzz **CANCELLED / INCOMPLETE**; cause o
 - No source or test code changed during this static review.
 
 Next: finish the included `preErrata/` and custom-callback scan, determine whether any shipped path can emit a packed `SELECT_SUM` option or a scalar zero contribution, and create a real-Core differential fixture only if an authentic prompt exists. Until then keep #955/#963 open as **STATIC_ONLY** and do not make a speculative production change.
+
+## 21. Consolidated Attack Loop, Fuzz Integrity, Import Boundary and Relay Authentication — 2026-12-08
+
+### Baseline and evidence boundary
+
+- Audited branch baseline: `afc95f1906e4cdc4b8675aac3a6bfb06eb6e6c2e`; PR #2 remains Draft/Open and unmerged. `main` was not changed.
+- CI run #837 / ID `47669758825`, job ID `146145893113`, ran against the baseline source. The progress log recorded seed `2026112300081`, duel 82/100, Chumley Huffington, turn 37, repeated `SELECT_BATTLECMD`, and approximately 2.8 million prompts without a state-changing update or Core rejection before cancellation. This is a confirmed no-progress run, not a completed full gate.
+- Pinned source checks: ProjectIgnis CardScripts `9a5738639924bbbf3b86c4599f3f7e70ea8711a6` Berserk Gorilla registers `EFFECT_MUST_ATTACK`; pinned ygopro-core `baa3881d0bae48e9994f915f5c931be53c1ba8ef` disables both `to_m2` and `to_ep` for this effect, while the first target SELECT_CARD can still expose `can_cancel=true`. Therefore `can_cancel` alone cannot mean an attack may be skipped.
+- No checked-out repository, installed project dependencies, prepared WASM bundle or local test runner was available in this environment. Code/test changes are recorded below, but execution status remains NOT_RUN until an actual CI result is obtained.
+
+### Source and regression changes in this commit
+
+1. **Mandatory attack state in `src/ocgcore/duel.ts`:** stage whether Core exposed a legal Battle Phase exit (`to_m2 || to_ep`) with the accepted CPU attacker; commit only after Core accepts the final exchanged response, and discard pending state on RETRY. When no phase exit exists, score all legal targets (even losing targets) instead of falling through to generic `cpuChoice()`; when a phase exit exists, previously canceled attacker UIDs remain excluded. Target cancellation is allowed only when the accepted BattleCmd had a phase exit. This distinguishes `CANNOT_M2` (End Phase still available) from the pinned `MUST_ATTACK` behavior.
+2. **Real-Core regression:** add a test for Berserk Gorilla versus Blue-Eyes White Dragon using the prepared real OCGCore and bundled pinned script. It asserts no M2/EP exit, a cancelable initial target prompt, a non-null target response, actual attack event and no Core rejection. Test added, NOT_RUN here.
+3. **Fuzz integrity:** validate N, seed/derived seed, FUZZ_ONLY, opponent filter and exact executed duel count. A random-human guard surrender or a run without an OCGCore terminal win/draw is no longer successful. Add a bounded 32-prompt trace and fail-fast at 32 identical BattleCmd fingerprints in one turn without state-changing Core output. The standard 100-duel sample and seed are unchanged. Tests NOT_RUN here.
+4. **YDK/YDKE input boundary:** enforce a shared 200,000-byte UTF-8 limit before parsing; inspect file size before reading; reject oversized files whole and remove silent string truncation. Pasted content uses the same limit. Add a size-limit regression test. Tests NOT_RUN here.
+5. **Nostr relay authenticity:** verify NIP-01 event id, pubkey and Schnorr signature before acknowledging acceptance or fan-out; clients continue their own verification. Relay fixtures now use valid signatures, and tests exercise modified content, id and pubkey and confirm no subscriber receives rejected events. Tests NOT_RUN here.
+
+### Still open — not patched without exact runtime proof
+
+- `ANNOUNCE_CARD` (#949–#954/#962): candidate filtering must match the pinned Core opcode helper and use canonical `cardData(row)`; no speculative filter change.
+- `SELECT_SUM` (#955/#963): recursive Core feasibility, zero bounds and candidate ordering remain Core-parity questions; no unordered-DP or isolated `.filter(Boolean)` patch.
+- `MUST_ATTACK_MONSTER`: the Berserk Gorilla regression covers generic `MUST_ATTACK`, not target-restriction effects. The separate four-case MZONE / target movement / RETRY / CANNOT_M2 matrix remains open for real-Core coverage; this generic test does not close it.
+- CPU accepted-vs-pending context for SELECT_CHAIN and Fusion Retry remains as recorded in prior sections unless new dedicated real-Core tests are run.
+- Public Nostr relay deployment, Cloudflare TURN, real public WebRTC/NAT traversal, Discord OAuth, remote D1, physical Android, cold offline launch, asset loading/size, licensing and device performance were not tested or changed.
+- User's conversation checkpoint is #1013. The repository handoff at this baseline contains verified issue evidence through #963; intervening conversation work beyond #963 is not fully reconciled into tracked evidence in this branch snapshot. Missing repository notes do not mean that work did not happen.
+
+### Status at commit creation
+
+- Source changes and regression tests: included in this commit.
+- Unit / integration / typecheck / Worker / real OCGCore / seeded Fuzz / browser / build: **NOT_RUN in this environment**.
+- PR #2 remains unmerged; no direct main-branch update.

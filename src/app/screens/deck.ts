@@ -6,7 +6,7 @@ import { sfx } from '../../ui/sfx';
 import { num, t } from '../../i18n';
 import { cardName, matchesTranslated } from '../../i18n/cards';
 import { $, backTo, cardHtml, chooseFromList, coarsePointer, esc, go, html, modal, shieldFromCanvas, type Screen } from '../dom';
-import { parseDeck, shareLink, toYdk, toYdke } from '../../data/deckCodes';
+import { isDeckImportTooLarge, MAX_DECK_IMPORT_BYTES, parseDeck, shareLink, toYdk, toYdke } from '../../data/deckCodes';
 import { cardInfo, showCardSheet } from '../cardInfo';
 import { icon, type IconName } from '../icons';
 
@@ -51,7 +51,7 @@ function fit(n: number, w: number, h: number, gap: number) {
 const sorted = sortDeckIds;
 
 /** Paste a deck code, link or .ydk text, or pick a .ydk file. Resolves with the text and file name, or null. */
-function askDeckText(): Promise<{ text: string; file?: string } | null> {
+function askDeckText(): Promise<{ text: string; file?: string; tooLarge?: boolean } | null> {
   return new Promise((resolve) => {
     const dialog = html<HTMLDialogElement>(`<dialog class="mp-modal"><form method="dialog" class="mp-sheet">
       <h2>${esc(t('Import deck'))}</h2>
@@ -64,7 +64,7 @@ function askDeckText(): Promise<{ text: string; file?: string } | null> {
         <button class="mp-btn primary">${esc(t('Import'))}</button>
       </div></form></dialog>`);
     const area = dialog.querySelector('textarea')!, picker = dialog.querySelector<HTMLInputElement>('input[type=file]')!;
-    let result: { text: string; file?: string } | null = null;
+    let result: { text: string; file?: string; tooLarge?: boolean } | null = null;
     dialog.querySelector('form')!.onsubmit = (event) => {
       if (!area.value.trim()) { event.preventDefault(); area.focus(); return; }
       result = { text: area.value };
@@ -73,7 +73,9 @@ function askDeckText(): Promise<{ text: string; file?: string } | null> {
     picker.onchange = async () => {
       const file = picker.files?.[0];
       if (!file) return;
-      result = { text: (await file.text()).slice(0, 200_000), file: file.name.replace(/\.ydk$/i, '') };
+      const fileName = file.name.replace(/\.ydk$/i, '');
+      if (file.size > MAX_DECK_IMPORT_BYTES) result = { text: '', file: fileName, tooLarge: true };
+      else result = { text: await file.text(), file: fileName };
       dialog.close();
     };
     dialog.querySelector<HTMLButtonElement>('button[value=cancel]')!.onclick = () => { result = null; dialog.close(); };
@@ -472,7 +474,12 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     flash(t('Deck created. Add cards from the right.'), true);
   };
   /** Save an imported deck under a name the player picks, and open it. */
-  const importDeck = async (text: string, fileName?: string) => {
+  const importDeck = async (text: string, fileName?: string, tooLarge = false) => {
+    if (tooLarge || isDeckImportTooLarge(text)) {
+      sfx.deny();
+      flash(t('Deck import exceeds the 200 KB limit. The full file or code was rejected.'));
+      return;
+    }
     const imported = parseDeck(text);
     if (!imported || !imported.deck.main.length && !imported.deck.extra.length) { sfx.deny(); flash(t("That isn't a deck code or a .ydk file.")); return; }
     const typed = await askName(t('Import deck'), (imported.name ?? fileName ?? t('Imported Deck')).slice(0, 40), false);
@@ -517,7 +524,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     import: async () => {
       if (!(await confirmDiscard())) return;
       const picked = await askDeckText();
-      if (picked) await importDeck(picked.text, picked.file);
+      if (picked) await importDeck(picked.text, picked.file, picked.tooLarge);
     },
     export: async () => {
       // the deck as it is on screen, unsaved changes included

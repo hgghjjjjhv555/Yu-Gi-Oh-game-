@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STARTERS } from '../../src/data/decks';
 import { CARD_ID_ALIAS_TO_CANONICAL, CARDS } from '../../src/ocgcore/catalog';
-import { cardForPasscode, parseDeck, shareLink, toYdk, toYdke } from '../../src/data/deckCodes';
+import { cardForPasscode, isDeckImportTooLarge, MAX_DECK_IMPORT_BYTES, parseDeck, shareLink, toYdk, toYdke } from '../../src/data/deckCodes';
 import { cardImagePasscode } from '../../src/data/cardImages';
 
 const id = (name: string) => CARDS.find((card) => card.name === name)!.id;
@@ -43,6 +43,13 @@ test('text with no deck is not a deck', () => {
   assert.equal(parseDeck('ydke://!!!')!.deck.main.length, 0);
   assert.equal(parseDeck('ydke://@@@!!!'), null);
   assert.equal(cardForPasscode('0'), undefined);
+});
+
+test('deck imports reject oversized pasted text before parsing instead of truncating', () => {
+  const oversized = 'x'.repeat(MAX_DECK_IMPORT_BYTES + 1);
+  assert.equal(isDeckImportTooLarge(oversized), true);
+  assert.equal(parseDeck(oversized), null);
+  assert.equal(isDeckImportTooLarge('ydke://!!!'), false);
 });
 
 test('passcode-only imports normalize declared legacy aliases to canonical IDs', () => {

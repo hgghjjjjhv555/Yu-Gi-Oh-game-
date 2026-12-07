@@ -15,10 +15,19 @@ import { mulberry } from './helpers';
 
 const N = Number(process.argv[2] ?? 100);
 const SEED = Number(process.argv[3] ?? 1);
-const FILTER = process.argv[4]?.toLowerCase();
+const FILTER = process.argv[4]?.trim().toLowerCase() || undefined;
+const ONLY = process.env.FUZZ_ONLY === undefined ? undefined : Number(process.env.FUZZ_ONLY);
+if (!Number.isSafeInteger(N) || N <= 0) throw new Error('Fuzz duel count must be a positive safe integer.');
+if (!Number.isSafeInteger(SEED) || SEED < 0 || !Number.isSafeInteger(SEED * 100000 + N - 1)) {
+  throw new Error('Fuzz seed must be a non-negative safe integer whose derived duel seeds remain safe integers.');
+}
+if (ONLY !== undefined && (!Number.isSafeInteger(ONLY) || ONLY < 0 || ONLY >= N)) {
+  throw new Error(`FUZZ_ONLY must be an integer from 0 through ${N - 1}.`);
+}
+const rivals = OPPONENTS.filter(o => !FILTER || o.name.toLowerCase().includes(FILTER));
+if (!rivals.length) throw new Error(`No opponent matches the requested filter: ${FILTER}.`);
 const bundle: Bundle = JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
 const core = await createCore({ sync: true });
-const rivals = OPPONENTS.filter(o => !FILTER || o.name.toLowerCase().includes(FILTER));
 
 /** A human clicking at random among the answers the duel screen offers. */
 function randomHuman(rng: () => number) {
@@ -94,6 +103,7 @@ const duelMetrics: {
   rejected: number; decisionMs: number; humanInteractions: number; fuzzGuardSurrenders: number; lastHumanPromptType: string;
   chainEvents: number; chainLinks: number; chainSessionsStarted: number; chainSessionsEnded: number;
   turns: number; winner: number | null; reason: string; completed: boolean; messageTail: string[];
+  battleCommandRepeatMax: number; battleCommandTrace: { turn: number; fingerprint: string; attacks: number; to_m2: boolean; to_ep: boolean }[];
   decisionPackets: number; decisionPacketBytes: number; maxDecisionPacketBytes: number;
 }[] = [];
 let promptCount = 0;
@@ -141,7 +151,6 @@ const collectCardCodes = (value: unknown, seen = new WeakSet<object>()) => {
     else collectCardCodes(child, seen);
   }
 };
-const ONLY = process.env.FUZZ_ONLY === undefined ? undefined : Number(process.env.FUZZ_ONLY);
 for (let i = 0; i < N; i++) {
   if (ONLY !== undefined && i !== ONLY) continue;
   const seed = SEED * 100000 + i;
@@ -149,10 +158,14 @@ for (let i = 0; i < N; i++) {
   const human = OPPONENTS[Math.floor(rng() * OPPONENTS.length)];
   const rival = rivals[Math.floor(rng() * rivals.length)];
   const log: string[] = [];
-  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, chainEvents: 0, chainLinks: 0, chainSessionsStarted: 0, chainSessionsEnded: 0, winner: null as number | null, reason: 'unknown', completed: false, messageTail: [] as string[], decisionPackets: 0, decisionPacketBytes: 0, maxDecisionPacketBytes: 0 };
+  const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, chainEvents: 0, chainLinks: 0, chainSessionsStarted: 0, chainSessionsEnded: 0, winner: null as number | null, reason: 'unknown', completed: false, messageTail: [] as string[], battleCommandRepeatMax: 0, decisionPackets: 0, decisionPacketBytes: 0, maxDecisionPacketBytes: 0 };
   const duelStartedAt = performance.now();
   let lastPromptType = 'none';
   let lastUpdateType = 'none';
+  let lastBattlePromptFingerprint = '';
+  let lastBattlePromptTurn = -1;
+  let battleCommandRepeatCount = 0;
+  const battleCommandTrace: { turn: number; fingerprint: string; attacks: number; to_m2: boolean; to_ep: boolean }[] = [];
   let decisionSequence = 0;
   const recordDecisionPacket = (message: { player: number; type: number; [key: string]: unknown }, response: unknown) => {
     const packet = { seq: decisionSequence++, prompt: fingerprint(message), response: response ?? null };
@@ -415,6 +428,12 @@ for (let i = 0; i < N; i++) {
     }
     const type = OcgMessageType[message.type] ?? String(message.type);
     lastUpdateType = type;
+    if (['ATTACK', 'MOVE', 'POS_CHANGE', 'NEW_PHASE', 'NEW_TURN', 'WIN', 'SUMMONED', 'SPECIAL_SUMMONED',
+      'CHAINING', 'CHAIN_SOLVING', 'CHAIN_SOLVED', 'CHAIN_END', 'CHAIN_NEGATED', 'CHAIN_DISABLED'].includes(type)) {
+      lastBattlePromptFingerprint = '';
+      lastBattlePromptTurn = -1;
+      battleCommandRepeatCount = 0;
+    }
     if (['CHAINING', 'CHAINED', 'CHAIN_SOLVING', 'CHAIN_SOLVED', 'CHAIN_END', 'CHAIN_NEGATED', 'CHAIN_DISABLED', 'WIN'].includes(type)) {
       chainMessagesSinceSync.push({
         type,
@@ -463,6 +482,27 @@ for (let i = 0; i < N; i++) {
     increment(promptTypes, messageType);
     increment(promptTypesByActor, `${actor}:${messageType}`);
     try {
+      if (message.type === OcgMessageType.SELECT_BATTLECMD) {
+        const promptFingerprint = fingerprint(message);
+        if (promptFingerprint === lastBattlePromptFingerprint && duel.turn === lastBattlePromptTurn) battleCommandRepeatCount++;
+        else battleCommandRepeatCount = 1;
+        lastBattlePromptFingerprint = promptFingerprint;
+        lastBattlePromptTurn = duel.turn;
+        metrics.battleCommandRepeatMax = Math.max(metrics.battleCommandRepeatMax, battleCommandRepeatCount);
+        battleCommandTrace.push({
+          turn: duel.turn, fingerprint: promptFingerprint, attacks: message.attacks.length,
+          to_m2: message.to_m2, to_ep: message.to_ep,
+        });
+        if (battleCommandTrace.length > 32) battleCommandTrace.shift();
+        if (battleCommandRepeatCount >= 32) {
+          throw new Error('Fuzz no-progress guard: 32 identical SELECT_BATTLECMD prompts in one turn without a state-changing Core update. '
+            + JSON.stringify(battleCommandTrace));
+        }
+      } else {
+        lastBattlePromptFingerprint = '';
+        lastBattlePromptTurn = -1;
+        battleCommandRepeatCount = 0;
+      }
       const response = await answer(message);
       recordDecisionPacket(message, response);
       if (response) {
@@ -541,7 +581,12 @@ for (let i = 0; i < N; i++) {
   try {
     await duel.run(core, bundle, undefined, (i % 2) as 0 | 1, { seed: coreSeed, exchange: (_m, _local, answer) => answer() });
     turns += duel.turn;
-    metrics.completed = true;
+    const coreTerminalReasons = new Set(['Duel complete', 'Draw', 'Exodia the Forbidden One']);
+    metrics.completed = askMetrics.guardSurrenders === 0 && coreTerminalReasons.has(metrics.reason);
+    if (!metrics.completed) {
+      failures.push(`seed ${seed}: ${human.name} vs ${rival.name}: run resolved without an OCGCore terminal win/draw
+        (reason=${metrics.reason}, guard_surrenders=${askMetrics.guardSurrenders}).`);
+    }
   } catch (error) {
     failures.push(`seed ${seed}: ${human.name} (random human) vs ${rival.name}: ${(error as Error).message}\n    ${log.slice(-14).join('\n    ')}`);
   } finally {
@@ -553,12 +598,16 @@ for (let i = 0; i < N; i++) {
       responses: metrics.responses, rejected: metrics.rejected, decisionMs: Number(metrics.decisionMs.toFixed(3)),
       humanInteractions: askMetrics.interactions, fuzzGuardSurrenders: askMetrics.guardSurrenders,
       lastHumanPromptType: askMetrics.lastPromptType,
+      battleCommandRepeatMax: metrics.battleCommandRepeatMax, battleCommandTrace,
       chainEvents: metrics.chainEvents, chainLinks: metrics.chainLinks,
       chainSessionsStarted: metrics.chainSessionsStarted, chainSessionsEnded: metrics.chainSessionsEnded,
       messageTail: metrics.messageTail, turns: duel.turn, winner: metrics.winner, reason: metrics.reason, completed: metrics.completed,
       decisionPackets: metrics.decisionPackets, decisionPacketBytes: metrics.decisionPacketBytes, maxDecisionPacketBytes: metrics.maxDecisionPacketBytes,
     });
   }
+}
+if (duelMetrics.length !== (ONLY === undefined ? N : 1)) {
+  failures.push(`Fuzz executed ${duelMetrics.length} duel(s); expected ${ONLY === undefined ? N : 1}. Empty or partial runs are not successful.`);
 }
 const attempted = responseCount;
 const accepted = Math.max(0, attempted - rejectedCount);
@@ -587,6 +636,9 @@ const report = {
   summary: {
     duels_requested: N,
     duels_run: duelMetrics.length,
+    expected_duels_run: ONLY === undefined ? N : 1,
+    duels_with_battle_command_no_progress: duelMetrics.filter(duel => duel.battleCommandRepeatMax >= 32).length,
+    max_identical_battle_command_prompts: Math.max(0, ...duelMetrics.map(duel => duel.battleCommandRepeatMax)),
     duels_completed: duelMetrics.filter(duel => duel.completed).length,
     duels_not_completed: duelMetrics.filter(duel => !duel.completed).length,
     rejected_responses_are_gate_failures: true,
@@ -684,4 +736,6 @@ console.log(JSON.stringify({
   })),
 }, null, 2));
 for (const failure of failures) console.log(failure);
-if (failures.length || rejectedCount || fieldStateMismatches || uidMoveIdentityMismatches) process.exitCode = 1;
+if (failures.length || rejectedCount || fieldStateMismatches || uidMoveIdentityMismatches
+  || duelMetrics.length !== (ONLY === undefined ? N : 1)
+  || duelMetrics.some(duel => !duel.completed || duel.fuzzGuardSurrenders > 0)) process.exitCode = 1;

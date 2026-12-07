@@ -789,6 +789,77 @@ test('CPU Retry scores the target using the attacker accepted by OCGCore', { tim
     `the accepted Battle Ox must score the target using its own 1700 ATK; actual attacks: ${attacks.join(', ')}`);
 });
 
+
+test('CPU completes Berserk Gorilla mandatory attack when its only target is stronger', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const gorillaId = id('Berserk Gorilla');
+  const gorillaCode = codeFor(gorillaId);
+  assert.ok(bundle.scripts['c' + gorillaCode + '.lua'], 'the pinned Berserk Gorilla script must be loaded');
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const attacks: string[] = [];
+  const rejected: string[] = [];
+  let firstCpuBattlePrompt: { to_m2: boolean; to_ep: boolean; offered: number } | undefined;
+  let targetCanCancel: boolean | undefined;
+  let targetResponse: { type: number; indicies?: number[] | null } | undefined;
+  let mandatoryAttackObserved = false;
+  let cpuBattlePrompts = 0;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (mandatoryAttackObserved) return SURRENDER;
+    if (prompt.t === 'main') return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select' && prompt.reveal === true && prompt.min === 0 && prompt.max === 0) return [];
+    throw new Error('Unexpected human prompt: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') {
+      attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+      if (event.attacker.def.name === 'Berserk Gorilla') mandatoryAttackObserved = true;
+    }
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  await duel.run(core, bundle, {
+    hand: [], monsters: [id('Blue-Eyes White Dragon')],
+    opponentMonsters: [gorillaId], traps: [], extra: [],
+  }, 0, {
+    seed: ['20261208', '71', '73', '79'],
+    exchange: async (message, _local, answer) => {
+      const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+      const response = await answer();
+      if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+        cpuBattlePrompts++;
+        if (!firstCpuBattlePrompt) firstCpuBattlePrompt = {
+          to_m2: message.to_m2, to_ep: message.to_ep, offered: message.attacks.length,
+        };
+        if (cpuBattlePrompts > 12) throw new Error('Repeated mandatory BattleCmd prompt without an attack resolving.');
+      }
+      if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n) {
+        targetCanCancel = message.can_cancel;
+        targetResponse = response as { type: number; indicies?: number[] | null };
+      }
+      return response;
+    },
+  });
+
+  assert.ok(firstCpuBattlePrompt, 'the real Core must ask the CPU for a BattleCmd');
+  assert.equal(firstCpuBattlePrompt.to_m2, false, 'EFFECT_MUST_ATTACK removes Main Phase 2 before the attack');
+  assert.equal(firstCpuBattlePrompt.to_ep, false, 'EFFECT_MUST_ATTACK removes End Phase before the attack');
+  assert.equal(firstCpuBattlePrompt.offered, 1, 'the mandatory Gorilla is the only attacker');
+  assert.equal(targetCanCancel, true, 'the first target-selection prompt can be cancelable even for MUST_ATTACK');
+  assert.ok(targetResponse && targetResponse.indicies?.length === 1,
+    'CPU must select the only legal target instead of canceling the mandatory attack');
+  assert.deepEqual(attacks, ['Berserk Gorilla -> Blue-Eyes White Dragon']);
+  assert.deepEqual(rejected, []);
+});
+
 test('OCGCore choices show coin calls and card effect descriptions in response order', () => {
   const bundle = readBundle();
   const { rows } = cardCatalog(bundle);
