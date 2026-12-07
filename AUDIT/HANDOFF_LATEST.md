@@ -588,3 +588,89 @@ Next: finish the included `preErrata/` and custom-callback scan, determine wheth
 
 - The corrected source is committed on the audit branch; a fresh run must prove the production build and the skipped browser/Worker/report gates.
 - Do not mark the build, browser, Worker/Lockstep, or report-generation gates PASS until the new run completes.
+
+## 24. CI #840 — Full quality workflow PASS and artifact review — 2026-12-08
+
+### Run identity and final status
+
+- Branch: `audit/engine-quality-roadmap-20261123`.
+- Tested commit: `20321164ecca61c4b124c8d6af59e6c7b96af623`.
+- GitHub Actions run: **#840**, run ID `47931039906`.
+- Result: **SUCCESS**. All workflow steps, post-job cleanup and artifact upload completed successfully.
+- PR #2 remains Draft/Open and unmerged. No commit was made to `main`.
+
+### Actual CI gates — PASS
+
+1. Node.js 24 setup, locked dependency installation and pinned ProjectIgnis OCGCore preparation.
+2. Unit tests: **867 passed, 0 failed**.
+3. Project self-check.
+4. OCGCore and duel integration tests, including the real pinned-Core Berserk Gorilla mandatory-attack regression.
+5. Seeded OCGCore prompt/response Fuzz.
+6. Hard-versus-Normal OCGCore CPU benchmark.
+7. Production build / TypeScript check.
+8. Playwright 1.65.1 + Chromium installation.
+9. Phaser Deck-top browser regression.
+10. Real Phaser card-image loader browser regression.
+11. Local Worker Relay + Trystero + Chromium WebRTC + PrivateRoom + Lockstep integration.
+12. Card/CDB/Lua/image/Arabic coverage manifest generation.
+13. OCGCore message/prompt matrix generation.
+14. Coverage artifact upload and job cleanup.
+
+### Fuzz report — exact run evidence
+
+- Requested and executed: **100 / 100**; completed: **100**; failed: **0**.
+- Identical `SELECT_BATTLECMD` prompts without progress: **0 duels**; maximum repeated identical prompt count: **1**.
+- Guard-triggered surrenders: **0**; rejected responses: **0**; unanswered prompts: **0**.
+- Field snapshots and chain snapshot checks: **71,739** each; chain snapshot mismatches: **0**.
+- UID move identity checks: **7,247**; mismatches: **0**.
+- Projected cards checked: **2,948,806**; field-state mismatches: **0**.
+- Decision packets: **71,639**; maximum packet size: **113 UTF-8 bytes**; maximum aggregate decision-packet bytes for one duel: **123,668**.
+- There were 7 chain sessions without an explicit end message, but all 7 occurred after a terminal WIN; none were left open after another/nonterminal termination. Do not treat those as 7 unexplained live chain leaks.
+
+### CPU benchmark — exact run evidence
+
+- Requested/completed/failed: **100 / 100 / 0**, with 0 draws and 0 rejected responses; average duel length: 16.6 turns.
+- Paired comparison: **50 valid pairs**, 0 invalid and 0 incomplete; Hard started first in 50 and Normal first in 50.
+- Hard: **79 wins, 21 losses** (79% wins); Normal: **21 wins, 79 losses** (21% wins). 29 hard sweeps, 21 split pairs, 0 normal sweeps.
+- Hard mean CPU decision time: 0.3233 ms; p95 1.1152 ms; p99 1.159 ms. Normal mean: 0.2791 ms; p95 1.1151 ms; p99 1.1573 ms.
+- These are this pinned benchmark's results, not a claim that Hard is unbeatable or that strategy quality is proven for every deck/card pool.
+
+### Browser and multiplayer artifacts — observed boundaries
+
+- Phaser Deck-top test: PASS, 12 browser scenarios, Chromium, no page errors. It verifies face-up visibility only for announced deck tops, reverse-deck visibility, drawing/shuffling lifecycle and spectator visibility. It uses the real Vite app/Phaser scene, but seeds projected Deck-top markers; this does not replace live traces for every possible transition.
+- Card image-loader test: PASS, 9 scenarios. It exercises the production Phaser texture path and real TextureManager against a controlled local cross-origin HTTP proxy with a deterministic valid PNG fixture. CORS success/rejection, 404, 8-second timeout, reassignment races and late completion after object destruction all passed. It does **not** prove external image resolver availability, production artwork correctness or licensing.
+- Worker/PrivateRoom report: **39/39 checks passed**, 4 boundary statements recorded. Real Wrangler local Worker/Durable Object, local relay, Trystero, Chromium WebRTC and pinned real OCGCore WASM were used.
+- Both real OCGCore peer duels completed at turn 86 / Draw Phase; the peers applied **550 identical ordered decision packets** and **1,041 events** each, agreed on terminal WIN/winner, and matched LP/deck/hand/field/graveyard/banished state. Each peer retained its own visible hand while hiding the opponent's. Disconnect and injected fatal-peer-error paths failed closed exactly once; departed RTCPeerConnections reached `closed`; fresh rooms did not cross-connect.
+- Important boundary: the two browsers used the **local** relay and an empty ICE-server list. This does not prove public-Internet NAT traversal, public STUN/TURN operation, or production Cloudflare deployment. No production D1/DO namespace, credentials, public relay or external signaling service was used.
+
+### Coverage and message-matrix review — remaining findings
+
+- Coverage manifest summary: 3,201 passcoded source records; 3,155 runtime catalog cards; 37 runtime token records; 16 source-only catalog records; 3,343 CDB rows; 2,683 Lua scripts.
+- Exact CDB passcode matches: 3,183; name-only CDB candidates: 16; missing/unavailable CDB records: 9. Exact-CDB script missing review count: 0. Direct Lua scripts: 2,537; normal monsters needing no script: 610; tokens needing no script: 36; 16 name-only Lua candidates remain unverified.
+- Image/art: 775 source image references, **0 runtime art references**, 3 filename/local matches, and an external resolver configured for 3,201 records. These are not bundled local images; actual remote retrieval and rights/licensing are not proven.
+- Arabic name/text coverage: 3,190 passcodes present; **11 passcodes still missing Arabic text** and 7 Arabic records have no passcode. There are 8 explicit no-duel-data exclusions. Do not silently convert these to covered records.
+- Fuzz-observed count in the manifest itself is unavailable; the separate run observed 648 distinct card passcodes from Core prompts and queried-zone snapshots. Queried internal zones can include hidden state; this is not a player-visible card coverage metric or proof of card correctness. The current mode is MODE_GOAT; presence in the catalog is not evidence of Modern legality/mechanic completeness.
+- Message matrix: **94 message types**, 21 prompt cases, 57 duel-update cases, 12 answer branches, 2 session-result handlers, 67 test references; **15 types remain REVIEW** because no explicit runtime adapter/update/session reference was found. The report is static source mapping, not proof that each opcode is emitted and projected correctly. The 15 review queue is: `AI_NAME`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, `WAITING`. Some may be unused or intentionally ignored; each must be classified against the pinned Core/script payload before changing runtime handling.
+
+### Remaining work — not closed by CI #840
+
+- **MUST_ATTACK_MONSTER** remains separate from Berserk Gorilla's generic `MUST_ATTACK`. The planned real-Core matrix is still open: restriction limited to opponent MZONE target(s); target leaves/changes zone and the legal list is recomputed; invalid target response causes RETRY while preserving accepted attacker identity and rejecting stale UIDs; `CANNOT_M2` is distinguished from `MUST_ATTACK` where End Phase remains available.
+- **ANNOUNCE_CARD** (#949–#954/#962): its basic CPU legal-choice unit case passes, but exact Core opcode helper/cardData parity and edge-case matrix are not closed by this general gate.
+- **SELECT_SUM** (#955/#963): packed/zero contribution feasibility and exact ordering remain **STATIC_ONLY / NOT_PROVEN as an official live-card defect**. The prior section records the pinned-source audit and why speculative edits were withheld.
+- SELECT_CHAIN and Fusion Retry accepted-vs-pending context requires dedicated real-Core edge fixtures beyond this broad integration pass.
+- The 15 message-matrix review types above require explicit unused/ignored/unsupported/handler classification; test references by themselves do not close them.
+- Public relay/TURN/NAT traversal and production Cloudflare deployment, production secrets/D1, Discord OAuth, physical Android, low-end-device RAM/heat/performance, cold offline launch and licensing were not tested by #840.
+- User's conversation checkpoint remains **#1013**. Earlier repository handoff detail is still incomplete after #963; the absence of later notes must not be read as proof that the conversation work did not occur. Reconcile the later #964–#1013 work from available conversation evidence before declaring those investigation threads complete.
+
+### Artifact
+
+- Run URL: `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/47931039906`.
+- Uploaded artifact: `card-coverage-manifest`, artifact ID `16110257859`, ZIP size 888,817 bytes, SHA-256 `fa9b19777c0bf08a4f375c8ddff158cb494329af7e8b9460fe91e3e5f8d38a6d`, 12 files, configured retention 14 days.
+- The artifact includes the card coverage manifest, OCGCore message matrix, Fuzz report, CPU benchmark, spectator measurements/boundaries, Deck-top and card-image browser results, and Worker/Relay integration report.
+
+### Final status
+
+- CI #840 on `20321164ecca61c4b124c8d6af59e6c7b96af623`: **PASS**.
+- The attack-loop/Fuzz/import/relay/build corrections described in Sections 21–23 are in the tested branch head.
+- No merge, no direct `main` update.
+- Next audit target: close the four-case `MUST_ATTACK_MONSTER` real-Core matrix, then classify all 15 message-matrix review items and reconcile the conversation-only #964–#1013 investigation records.
