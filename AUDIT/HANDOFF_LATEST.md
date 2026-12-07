@@ -566,3 +566,25 @@ Next: finish the included `preErrata/` and custom-callback scan, determine wheth
   3. The new oversized-deck rejection message was absent from all eight non-English dictionaries. Translations are now added for Arabic, German, Spanish, French, Indonesian, Italian, Brazilian Portuguese and Russian.
 - These are test-fixture and localization corrections, not changes to production relay verification or attack-selection policy.
 - The correction commit is expected to trigger a new full workflow. Until that run completes, every downstream gate (OCGCore integration, Berserk Gorilla real-Core regression, seeded fuzz, CPU benchmark, build, browser, Worker/lockstep, manifests) remains **NOT_RUN**.
+
+## 23. CI #839 — Core and Fuzz pass; production type-check blocker corrected — 2026-12-08
+
+### Actual runner results before the build failure
+
+- Run #839: Node 24 setup, locked dependency installation and pinned Project Ignis OCGCore preparation **PASS**.
+- Unit tests: **867 passed, 0 failed**.
+- Project self-check: **PASS**.
+- OCGCore and duel integration tests: **PASS**, including the new real-Core Berserk Gorilla mandatory-attack regression.
+- Seeded OCGCore prompt/response Fuzz gate: **PASS**, with `duels_failed: 0`; the repeat-prompt guard did not report a no-progress duel.
+- Hard-vs-normal OCGCore CPU benchmark: **PASS**.
+- Production build then **FAILED** at TypeScript checking before browser, Worker/lockstep and manifest/matrix gates could run. Compiler reported `src/app/screens/debug.ts(26,7)`: the UI's `Record<Field, string[]>` initializer did not cover optional OCGCore-only fixture fields `defenseMonsters` and `opponentDefenseMonsters`.
+
+### Minimal build correction
+
+- The Debug screen's `Field` is the set of zones actually editable by its `ZONES` selector. The two defense-position fixture properties are intentionally optional OCGCore setup inputs, are not in the Debug screen's zone selector, and should not be included in that UI record's key union.
+- The `Field` alias now excludes those two fixture-only properties in addition to the existing opponent-only fixture fields. No setup semantics, duel rules, or test assertions change.
+
+### Pending verification
+
+- The corrected source is committed on the audit branch; a fresh run must prove the production build and the skipped browser/Worker/report gates.
+- Do not mark the build, browser, Worker/Lockstep, or report-generation gates PASS until the new run completes.
