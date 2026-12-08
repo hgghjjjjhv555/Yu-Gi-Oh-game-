@@ -4679,3 +4679,17 @@ CI #868 هو أحدث full quality-gate SUCCESS، على commit `1883118`. commi
 تبقى حالات Taunt-only، انتقال الهدف/replay/handler/RETRY، leave/return لـ`cancelledCpuAttacks`، SELECT_SUM differential، ANNOUNCE_CARD opcode parity، وتصنيف الأكواد الستة غير المطابقة بين raw Fuzz وmanifest مفتوحة كما في HANDOFF §§38–39. نجاح CI العام لا يغلق هذه الحالات.
 
 تم تحديث HANDOFF §39 في commit `750fd7c3c5fa7de46653c37609748ddca7063811`. لا تغييرات مصدر/اختبار، ولا تعديل على main أو دمج PR #2 أو نشر Production.
+
+
+## M.14 — Final branch/PR/main reconciliation after CI #868
+
+تم التحقق بعد توثيق artifact #868:
+- فرع التدقيق قبل هذا التحديث: `4ddbe47c48d3a5673c4eed495ca77e9ab4c2b327`.
+- HANDOFF reconciliation commit: `568cc1aa39f0f910ad6724ec994f5a13443db629`.
+- `main` بقي `dea523b07dc69c222358606f8c5887d98094d956`.
+- PR #2 بقي Open / Draft / Not merged.
+- CI #868 بقي SUCCESS على `1883118f1a8542c1e62dabc39672c631556519a3`; commits التوثيق بعده لا تغيّر source/test.
+- آخر تغيير مصدر/اختبار ما زال `d88971101c180122eb2ebf3b86f9abdbc829cbcf`.
+- لا تعديل على main أو merge أو نشر Production.
+
+هذه مطابقة حالة Git فقط؛ لا تضيف اختباراً أو تغلق حالات المحرك المفتوحة.
