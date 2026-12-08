@@ -1745,3 +1745,38 @@ This is a real Core session using `openDuel`, `session.advance/respond`, origina
 1. Add a pinned-Core Black Luster Ritual / Black Luster Soldier fixture for `SelectWithSumGreater` and the `select_max` branch, then assert the adapter's minimal-group boundary against Core.
 2. Add `selects_must`, zero-value and Core ordering cases only when a real pinned script or Core fixture provides meaningful inputs.
 3. Keep SELECT_SUM production logic unchanged until a real Core differential case demonstrates a mismatch.
+
+
+## 45. Black Luster Ritual SelectWithSumGreater / select_max fixture added (2026-12-08)
+
+### Exact pinned Core semantics reviewed
+
+The installed engine remains `ocgcore-wasm@0.1.6`, wrapper release commit `a4f6cf65a20298f55e3df2028da7ff2f09af6d96`, pinned Core submodule `baa3881d0bae48e9994f915f5c931be53c1ba8ef`.
+
+- Pinned `libgroup.cpp` blob `1053240765dd27d63f8e358210b063e07e3b5b59`: `SelectWithSumGreater` creates `Processors::SelectSum(playerid, acc, 0, 0)`.
+- Pinned `playerop.cpp` blob `c1596eb7d22d2e83ab18477f87fac786e838178b`: when max=0, Core emits the SELECT_SUM select_max flag and validates the chosen group using `mx >= amount` and `sum(minValues) - smallest(minValues) < amount`. It rejects when `mx < amount` or `sum - mn >= amount`.
+- Adapter `src/ocgcore/choices.ts` select_max branch uses `maxTotal >= amount && minimums.sum - min(minimums) < amount`, which is structurally the same predicate. This is source-level parity evidence; runtime fixture still needed.
+
+### Test added
+
+Added to `tests/integration/ocgcore-runtime-gaps.test.ts`:
+
+`Black Luster Ritual exercises the pinned Core select_max branch through live SELECT_SUM`
+
+The fixture uses original pinned Black Luster Ritual (55761792), Black Luster Soldier (5405694), two Battle Ox (Level 4 each) and Giant Soldier of Stone (Level 3). The original Spell calls `Ritual.AddProcGreaterCode(c,8,nil,5405694)`; shared `proc_ritual.lua` calls Core `SelectWithSumGreater`.
+
+The test asserts the real prompt is amount 8, min 0, max 0, select_max true, and contains the three expected material cards. It asserts 4+4 is valid, 4+4+3 is invalid because it is not a minimal sufficient group, and 4 or 4+3 is insufficient. It sends the two Battle Ox indexes, expects no RETRY and CHAIN_END, verifies Black Luster Soldier is summoned, both Battle Ox reach the Graveyard, and Giant Soldier remains.
+
+### Validation status
+
+- Pinned Core source review: **PASS (STATIC SOURCE EVIDENCE)**.
+- Adapter predicate/source comparison: **PASS (STATIC_ONLY)**.
+- Test source committed: `3fd07724c0473fe1cdc8aae908e1ef7c6c3399d0`.
+- Local execution: **NOT_RUN**.
+- CI #874 (run ID `48044063457`) is **IN_PROGRESS** on this commit; at the time of entry the job had started but the new select_max runtime fixture had not yet reached integration. Runtime status: **PENDING CI**.
+- No production code changed; only the integration test was added.
+
+### Next
+
+1. Inspect CI #874's real SELECT_SUM prompt and response result; correct fixture assumptions only if the Core trace disproves them.
+2. If it passes, continue `selects_must`, zero-value boundaries and card-order permutations. Do not modify production SELECT_SUM without a Core-vs-adapter mismatch.
