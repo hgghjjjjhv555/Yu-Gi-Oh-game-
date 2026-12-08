@@ -5028,3 +5028,17 @@ The detailed operational record is in `AUDIT/HANDOFF_LATEST.md`, Section 33. Thi
 - CI #877 / run `48047115940` on test commit `37942c4e198bf1cbc472d14167bb50da6efc13cf` remains valid for the unchanged source/test tree. No new CI run is needed for these documentation-only commits.
 - No production/test source, `main`, PR merge or Production deployment changed.
 
+
+
+## M.23 — Mandatory-attack source inventory and runtime evidence (2026-12-08)
+
+See `AUDIT/HANDOFF_LATEST.md` §36 for full commit/run evidence and next actions.
+
+- Cross-checked current `sourceCards.ts` membership against ProjectIgnis/CardScripts pinned revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`. Current catalog family: Taunt (`ygo_106140`), Terra Firma Gravity (`ygo_106922`), Staunch Defender (`ygo_105737`), Volcanic Doomfire (`ygo_107085`); Berserk Gorilla (`ygo_105823`) is generic MUST_ATTACK, not a MUST_ATTACK_MONSTER card. Upstream scripts absent from the current source catalog are not treated as supported project cards.
+- Added real pinned-WASM Terra Firma Gravity integration test. CI #881 / run `48076896052` on test commit `c312de12507b561136c97cc3ca94ad1331530843`: integration **162/162 PASS**, unit/self-check/Fuzz 100/100/CPU benchmark 100/100/build/browser 12/12 and 9/9/Worker Relay and manifest/message matrix all PASS; artifact `16174089132`.
+- CI #878's missing event callback, #879's unreachable optional-losing-attack premise, and #880's unhandled human selection prompt were test-harness/fixture failures, not production defects. Preserve them in the handoff as test-attempt evidence.
+- The CPU's ordinary losing optional attack is filtered at BattleCmd before hint 549 and phase-exits; this agrees with the existing real-Core Main Phase 2 regression. Do not use that scenario to claim target-cancel behavior.
+- The canceled-attacker leave/return candidate remains NOT_PROVEN. MOVE/UID persistence alone is insufficient. Staunch Defender's attack-announcement/replay path is the next source-backed test because it changes target restrictions after attack selection and also imposes MUST_ATTACK.
+- CI #882 / run `48077882660` adds message/player/hint/candidate metadata for the repeated human “Choose cards” prompts seen in #881; at this ledger snapshot the run had passed unit, self-check, OCGCore integration, Fuzz, benchmark and build, with browser and remaining gates still in progress.
+
+**Disposition:** no production source change; continue with prompt metadata classification, then Staunch Defender replay regression and Volcanic Doomfire continuous-source removal test.
