@@ -137,3 +137,10 @@
 - هذا يضيف assertion صريحاً لعدم إعادة استخدام seed قديم، لكنه لا يثبت وحده عدم تسرب كل أنواع session state؛ تبقى مراجعة Lockstep/peer/session lifecycle من خلال سلوك النقل والـartifacts مطلوبة.
 - commits: `a3cc5a777c4335fb7391335bd10827909429b845` و`d692a157965787286b261208bba2269f4f66bcc1`.
 - CI #753 على HEAD `400a51d7f9f48dff25c51c4b4ca4c6365e2463f3` انتهى بلا خطوات؛ لا يختبر هذه الإضافة. الاختبار ما زال ينتظر Runner ناجحاً.
+
+
+## Addendum — CI #883 revalidation (2026-12-08)
+
+The earlier 2026-11-28 status above is historical. The latest full workflow, CI #883 / run `48079343191`, now provides a successful execution of the Worker Relay/Trystero/PrivateRoom/Lockstep gate on branch source/test head `f65f88d4cdc43d355a7c8b43d761b6e7d2ba0099`. It exercised local Wrangler workerd, a real local Durable Object, Chromium WebRTC, real pinned OCGCore WASM duels on both peers, 530 matching ordered decision packets per peer, matching terminal winner/public state, and exactly one fail-closed end on mid-duel peer departure. The full gate also passed Unit 867/867, integration 162/162, Fuzz 100/100, CPU benchmark 100/100, build, browser 12/12 and 9/9, manifest and message matrix.
+
+This supersedes the previous requirement for a successful local Worker/ICE integration run. It does **not** establish public STUN/TURN, Internet NAT traversal, relay candidates, production Cloudflare, external credentials, or physical-device connectivity: the test used an empty ICE server list and local services. Retain those external acceptance criteria as NOT_RUN/BLOCKED. See `AUDIT/RECONCILIATION_2026-12-08_CI883.md` for full metrics and exact limits.
