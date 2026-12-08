@@ -4967,3 +4967,24 @@ Next: Core order-permutation checks, then MUST_ATTACK_MONSTER target departure/r
 - Test commit `37942c4e198bf1cbc472d14167bb50da6efc13cf`.
 - CI #877 run ID `48047115940` قيد التنفيذ؛ replay runtime **PENDING CI**.
 - لا تعديل production؛ integration test فقط.
+
+
+## M.24 — Taunt attack-replay target removal: CI #877 PASS (HANDOFF §50)
+
+كان HANDOFF §49 يسجل CI #877 على أنه قيد التنفيذ. أُعيد التحقق من run النهائي وjob logs، وتبين أن الاختبار اكتمل بنجاح:
+
+- Test commit: `37942c4e198bf1cbc472d14167bb50da6efc13cf`.
+- CI #877 / run ID `48047115940`: **completed / success**؛ job `147411016732` وكل خطواته ناجحة. الـrunner اختبر PR merge checkout `d5d5799041db10fc2c34ef223bcd62b0f06e6954` المتضمن commit الاختبار.
+- Unit: **867/867 PASS**. OCGCore/duel integration: **161/161 PASS**.
+- Replay fixture: **PASS (68.331 ms)**. Taunt-only restriction: PASS (66.587 ms). Target leaves before next BattleCmd: PASS (89.889 ms).
+- Replay scenario: OCGCore قبل هجوم Battle Ox الحقيقي؛ فعّل الإنسان Compulsory Evacuation Device وأعاد Feral Imp إلى اليد؛ بقي Blue-Eyes كهدف decoy. كل assertions نجحت: لا retarget إلى Blue-Eyes، لا attack event عليه، Battle Ox بقي في الملعب، LP لم يتغير، ولا Core RETRY.
+- Fuzz: **100/100 completed**, 0 incomplete/rejected/unanswered/no-progress; 71,639 prompts/responses; 7,247 UID identity checks / 0 mismatch; 2,948,806 projected cards / 0 mismatch; 651 raw codes.
+- CPU benchmark: 100/100, 0 failed/draw/rejected; 50/50 mirrored pairs; Hard 79 / Normal 21 (one-ply heuristic).
+- Self-check: 60 duels OK. Deck-top 12/12; image loader 9/9; Worker Relay 39/39.
+- Artifact ID `16162265794`, 911,271 bytes, SHA-256 `b46bd8e2ade4e1db9950cc8e7db1975ee5c77cbf73782532793e82031bf959f1`.
+
+**Closed with runtime evidence:** Taunt-only restriction, target leaves before next BattleCmd, target leaves during attack declaration/replay. **Still NOT_RUN:** handler/effect source removal, multiple independent effect groups, restricted-target RETRY and CANNOT_M2 control, same-turn cancelledCpuAttacks leave/return, and other listed mandatory attack/SELECT_SUM/ANNOUNCE_CARD differentials. No production code change; the test commit adds integration coverage only.
+
+- Branch HEAD before this docs update: `d5104cd217ce9b03951277c6cc5086d8c6ae7ca2`.
+- HANDOFF §50 update commit: `20acea2d02ccc0cddc71712268c4c0c06e028bef`.
+- Latest source/test commit remains `37942c4e198bf1cbc472d14167bb50da6efc13cf`; CI #877 covers it. This new ledger update is documentation-only and does not require re-running source gates.
