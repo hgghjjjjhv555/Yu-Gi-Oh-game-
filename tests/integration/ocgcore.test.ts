@@ -978,12 +978,12 @@ test('Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinn
     && tauntScript.includes('GetRealFieldID()'),
   'the fixture must exercise Taunt\'s original field-ID-based MUST_ATTACK_MONSTER effect');
 
-  const targetId = id('Blue-Eyes White Dragon');
-  const decoyId = id('Battle Ox');
-  const cpuAttackerIds = [id('Feral Imp'), id('Battle Ox')];
+  const targetId = id('Marshmallon');
+  const decoyId = id('Blue-Eyes White Dragon');
+  const cpuAttackerIds = [id('Battle Ox'), id('Dark Elf')];
   const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
   const core = await createCore({ sync: true });
-  const names = ['Taunt', 'Blue-Eyes White Dragon', 'Battle Ox', 'Feral Imp'];
+  const names = ['Taunt', 'Marshmallon', 'Blue-Eyes White Dragon', 'Battle Ox', 'Dark Elf'];
   const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
   const attacks: string[] = [];
   const battlePrompts: { to_m2: boolean; to_ep: boolean; attackers: string[] }[] = [];
@@ -1007,8 +1007,8 @@ test('Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinn
       return null;
     }
     if (prompt.t === 'select') {
-      const target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
-      assert.ok(target, 'Taunt must offer the face-up Blue-Eyes White Dragon as its target');
+      const target = prompt.cards.find(card => card.def.name === 'Marshmallon');
+      assert.ok(target, 'Taunt must offer the face-up Marshmallon as its target');
       selectedTarget = target.def.name;
       return [target];
     }
@@ -1050,23 +1050,25 @@ test('Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinn
     });
 
     assert.ok(tauntActivated, 'the real Taunt trap must activate during the CPU player\'s Main Phase 1');
-    assert.equal(selectedTarget, 'Blue-Eyes White Dragon',
+    assert.equal(selectedTarget, 'Marshmallon',
       'Taunt must target the selected face-up monster controlled by its activator');
     assert.ok(battlePrompts.length > 0, 'the real Core must request a CPU BattleCmd after Taunt resolves');
-    assert.ok(battlePrompts[0]!.attackers.includes('Feral Imp')
-      && battlePrompts[0]!.attackers.includes('Battle Ox'),
+    assert.ok(battlePrompts[0]!.attackers.includes('Battle Ox')
+      && battlePrompts[0]!.attackers.includes('Dark Elf'),
     'both CPU monsters must be eligible attackers while the selected target remains available');
     assert.ok(targetOptions.length >= 1, 'Core must issue a real hint-549 target-selection prompt');
     assert.ok(targetOptions.every(options => options.length === 1
-      && options[0] === 'Blue-Eyes White Dragon'),
+      && options[0] === 'Marshmallon'),
     'Taunt must restrict every offered CPU attack target to the selected monster, excluding the decoy');
     assert.ok(targetResponses.every(response => response.type === OcgResponseType.SELECT_CARD
       && response.indicies?.length === 1 && response.indicies[0] === 0),
     'the adapter must answer each restricted target prompt with the sole Core-provided legal target');
     assert.deepEqual([...attacks].sort(), [
-      'Battle Ox -> Blue-Eyes White Dragon',
-      'Feral Imp -> Blue-Eyes White Dragon',
-    ].sort(), 'both weaker CPU attackers must attack the surviving Taunt target');
+      'Battle Ox -> Marshmallon',
+      'Dark Elf -> Marshmallon',
+    ].sort(), 'both stronger CPU attackers must attack the battle-indestructible Taunt target');
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Marshmallon'),
+      'Marshmallon must survive both attacks so Core can enforce the restriction for each attacker');
     assert.deepEqual(rejected, [], 'pinned OCGCore must accept all Taunt and battle responses without RETRY');
   } finally {
     duel.stop();
