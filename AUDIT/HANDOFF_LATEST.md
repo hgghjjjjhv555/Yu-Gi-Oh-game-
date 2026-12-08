@@ -674,3 +674,90 @@ Next: finish the included `preErrata/` and custom-callback scan, determine wheth
 - The attack-loop/Fuzz/import/relay/build corrections described in Sections 21–23 are in the tested branch head.
 - No merge, no direct `main` update.
 - Next audit target: close the four-case `MUST_ATTACK_MONSTER` real-Core matrix, then classify all 15 message-matrix review items and reconcile the conversation-only #964–#1013 investigation records.
+
+
+## 25. Post-#1013 source reconciliation — MUST_ATTACK_MONSTER, no-target handling, card coverage and Fuzz diagnostics — 2026-12-08
+
+### Evidence boundary and branch integrity
+
+- Branch rechecked: `audit/engine-quality-roadmap-20261123`.
+- The source commit validated by CI #840 remains `20321164ecca61c4b124c8d6af59e6c7b96af623`. The branch is one documentation-only commit ahead of that source commit in this snapshot; this review made no production-code or test-code changes.
+- CI #840 remains the latest verified full gate in the handoff: PASS on the source commit above. No new Actions run was triggered by this static review.
+- Main was not changed. This section records source inspection and a proposed test matrix; it does not claim a new runtime pass.
+
+### #966 / #1013 — distinguish MUST_ATTACK from MUST_ATTACK_MONSTER
+
+Pinned sources:
+- ProjectIgnis/CardScripts revision: `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`.
+- edo9300/ygopro-core revision: `baa3881d0bae48e9994f915f5c931be53c1ba8ef`.
+- Core files inspected: `field.cpp`, `processor.cpp`, `card.cpp`, and `effect_constants.h`.
+
+Source-path findings:
+
+1. `EFFECT_MUST_ATTACK_MONSTER` (344) restricts the candidate targets. In `field::get_attack_target`, Core constructs a separate `must_attack` target vector from opponent Monster Zones for which the attacker is affected by that effect. When the restriction applies, Core uses this vector rather than falling back to every opposing monster. If it is empty, the function returns the restricted-target type with no targets.
+2. During `SelectBattle`, Core calls `get_attack_target` first and skips the attacker if there is no legal target and no direct attack. Only after that check does it add an attacker affected by `EFFECT_MUST_ATTACK` to the local mandatory-attacker list. Therefore, at Battle Command construction time, an attacker with no legal restricted target is omitted from the attack list and does not itself suppress End Phase through that list. This static path weakens the original simple infinite-`SELECT_BATTLECMD` hypothesis; it does not close target-removal-after-declaration/replay behavior.
+3. Core sets `to_m2=false` for `EFFECT_CANNOT_M2` but leaves `to_ep=true`. For an attackable `EFFECT_MUST_ATTACK` monster it suppresses both `to_m2` and `to_ep`. The app's `message.to_m2 || message.to_ep` distinction is therefore grounded in the pinned Core implementation.
+4. `core.attack_cancelable` is initially true when Core opens Battle Command selection. A later replay path may set it false for an attacker affected by `EFFECT_MUST_ATTACK`. Therefore an initial target prompt's `can_cancel=true` is not proof that the CPU may abandon a mandatory attack. The app's separately accepted `cpuAttackCanCancel` state remains necessary.
+5. Core recomputes legal targets when processing the attack and again after an attack rollback. If no target remains after rollback, the processor takes a distinct no-target path rather than asking the ordinary target prompt with an empty list. Runtime behavior still needs the regression below.
+
+**Current classification:** `STATIC_ONLY`; no production defect is confirmed and no code fix is justified by this source inspection alone. The original #966 loop theory must not be presented as a proven Core or CPU bug.
+
+### Real cards in the project's source set
+
+The following exact passcodes were cross-matched against `CARD_PROVENANCE` and `SOURCE_CARDS`; their official scripts were then fetched at the pinned CardScripts revision above:
+
+| Card | Passcode | Relevant script behavior |
+| --- | ---: | --- |
+| Taunt | 90740329 | Adds `EFFECT_MUST_ATTACK_MONSTER` for one selected face-up monster, keyed by its real field ID; it does not add generic `EFFECT_MUST_ATTACK`. |
+| Terra Firma Gravity | 26509612 | Applies `EFFECT_MUST_ATTACK` to qualifying opponent monsters and clones it as `EFFECT_MUST_ATTACK_MONSTER` restricted to Elemental HERO Terra Firma. |
+| Evil HERO Malicious Fiend | 86676862 | Applies both effects to opponent monsters while the Fusion is on the field; the restricted target is the handler itself. |
+| Staunch Defender | 92854392 | After an attack is declared, applies both effects to opponent monsters and restricts attacks to the previously selected monster by real field ID. |
+| Volcanic Doomfire | 32543380 | Applies both effects to opponent Attack Position monsters; the mandatory target is Doomfire itself. |
+
+The static project path is present: `src/ocgcore/catalog.ts` builds the runtime catalog from `SOURCE_CARDS`; `cardImagePasscode()` reads the provenance passcode; `cardCatalog.codeFor()` resolves the Project Ignis row; and `scripts/trim-ocgcore.ts` queues catalog cards and includes the matching card script when present. This establishes a source-to-bundle inclusion path. The generated `duel.json.gz` artifact was not extracted in this review, so exact runtime-bundle inclusion for these five scripts is **not independently re-read here**.
+
+### Required real-Core regression matrix — still NOT_RUN
+
+Build these as separate tests so a pass in one behavior cannot mask a failure in another:
+
+1. **Pure target restriction:** Taunt, with multiple opposing monsters but only one legal attack target. Assert the Core target prompt contains only the selected target; assert ordinary M2/EP exits remain available because this card does not apply generic MUST_ATTACK.
+2. **Target leaves before the next Battle Command:** Terra Firma Gravity or Staunch Defender, then remove the restricted target before the next attacker selection. Assert Core's resulting attack list and `to_m2/to_ep` flags; verify no stale attacker/target is offered.
+3. **Target leaves after attack declaration:** use Staunch Defender or a controlled target-removal chain after an attack announcement. Assert Core rollback/replay handling, attacker identity, whether a replay prompt is emitted, and whether the duel progresses without repeated identical BattleCmd prompts.
+4. **Attacker/handler leaves:** use Evil HERO Malicious Fiend or Volcanic Doomfire, then remove the handler and verify its attached restriction expires and the legal target list is recomputed.
+5. **Multiple attackers / effect groups:** use Terra Firma Gravity with at least two qualifying attackers, then Staunch Defender or another independent restriction. Cover Core's distinct-effect grouping path (`processor.cpp` case 16), not just a single-effect/single-target path.
+6. **Retry and stale identity:** deliberately submit an invalid target response, observe Core RETRY, and assert that accepted attacker context is preserved while rejected pending state is discarded; no stale UID may be reused.
+7. **CANNOT_M2 control:** isolate `EFFECT_CANNOT_M2` from `EFFECT_MUST_ATTACK`; assert `to_m2=false`, `to_ep=true`, and ensure CPU is allowed to end the Battle Phase.
+8. **No-target boundary:** enter Battle Phase with an active MUST_ATTACK_MONSTER restriction but no currently valid target. Assert the exact Core response sequence, legal exits, and terminal progress. This is the direct test of the original #966 concern.
+
+Do not replace these tests with a mocked message sequence if the claim is about real OCGCore behavior. A small synthetic effect may be used only where it isolates a Core rule not represented by the project's actual card set; label it clearly.
+
+### CPU target ranking — AI_QUALITY_ONLY, not a rules defect
+
+- The specialized CPU's first `SELECT_BATTLECMD` scoring loop currently iterates every opposing Monster Zone card for each candidate attacker. Under `MUST_ATTACK_MONSTER`, this preliminary attacker ranking can therefore score targets that are not legal for that particular attacker.
+- When Core later emits the actual target-selection prompt (hint 549), the CPU ranks `message.selects`, which is the candidate list Core supplied. The final target response is based on that legal list.
+- This is a possible strategic-ranking mismatch when choosing among multiple attackers, not evidence of an illegal response or a duel-rule defect. Keep it `AI_QUALITY_ONLY / NOT_PROVEN`; do not patch without a targeted real-Core fixture and a before/after decision assertion.
+
+### Open-source comparison — WindBot-Ignite
+
+- Inspected `ProjectIgnis/WindBot-Ignite`, `Game/AI/Decks/AltergeistExecutor.cs`, at the repository's `master` snapshot.
+- Its `OnSelectAttackTarget(ClientCard attacker, IList<ClientCard> defenders)` evaluates only the defender list passed for that attacker, and applies `OnPreBattleBetween(attacker, defender)` before deciding to attack. This is a useful architectural reference for separating attacker ranking from attacker-specific legal-target evaluation; it is not proof that WindBot's strategy should be copied wholesale.
+- Reference: https://github.com/ProjectIgnis/WindBot-Ignite/blob/master/Game/AI/Decks/AltergeistExecutor.cs
+
+### #968 — Fuzz diagnostics: partial closure, precise remaining gap
+
+- The Fuzz report already writes `prompt_types_by_actor`, `response_types_by_actor`, and `rejected_by_actor`; actor telemetry is therefore not absent from the report.
+- The periodic `[ocg-fuzz-progress]` console line still prints duel/seed/rival/turn/prompt-response-reject counts, prompt type, last update type, last message and elapsed time, but not the prompt actor, a concise last-response summary, or the current BattleCmd fingerprint.
+- The 32-identical-BattleCmd guard remains implemented, with a bounded trace containing turn, fingerprint, attack count and `to_m2/to_ep`. It does not currently put attacker identity or the corresponding last response summary into that trace.
+- Classification: **PARTIALLY_CLOSED**. The durable JSON already contains actor maps; the live progress/loop trace still needs better diagnostic context. This is test-tooling observability work, not a production-duel defect.
+
+### Execution and write status
+
+- Pinned-source review: **STATIC_ONLY / REVIEWED**.
+- Five project card identities and their pinned scripts: **SOURCE_PATH_CONFIRMED**.
+- Exact generated bundle content for those five scripts: **NOT_RE_READ**.
+- New real-Core tests listed above: **NOT_ADDED / NOT_RUN** in this review.
+- New CI run: **NOT_TRIGGERED**.
+- Production code and tests: **UNCHANGED** by this review.
+- #966: **UNRESOLVED_RUNTIME_QUESTION**, not a confirmed bug.
+- #968: **PARTIALLY_CLOSED**, with a bounded diagnostics improvement remaining.
+- Next: add the focused WASM tests only after checking the existing real-Core fixture helpers, run them with the pinned bundle, then perform regression and full quality gates. Continue the 15-message review queue only after this attack matrix has exact runtime evidence.
