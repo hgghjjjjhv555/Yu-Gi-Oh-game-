@@ -4958,3 +4958,12 @@ Next: Core order-permutation checks, then MUST_ATTACK_MONSTER target departure/r
 - لا تعديل production؛ integration test فقط.
 
 هذا يغطي target-leaves-before-next-BattleCmd فقط؛ replay rollback بعد إعلان الهجوم، handler removal، multiple effect groups وcancelledCpuAttacks leave/return ما زالت مفتوحة.
+
+
+## M.23 — Taunt target removal during attack replay fixture (HANDOFF §49)
+
+أضيف اختبار real-Core في `tests/integration/ocgcore.test.ts`: `Taunt target leaving during attack replay does not permit retargeting to another monster`. اللاعب البشري يملك Feral Imp كهدف Taunt وBlue-Eyes White Dragon كـdecoy، مع Taunt وCompulsory Evacuation Device set؛ CPU يملك Battle Ox. بعد قبول اختيار الهجوم، يفعّل الإنسان Compulsory في نافذة chain الخاصة بالهجوم ويعيد Feral Imp إلى اليد. يلتقط الاختبار BattleCmd/target prompts الخام وCED target prompt وأحداث الهجوم وحالة اليد/الملعب ورفض Core. يتحقق من عدم عرض Blue-Eyes كهدف replay، وعدم توجيه الهجوم إليه، وبقاء Battle Ox، عودة Feral Imp لليد، عدم تغير LP، وعدم RETRY.
+
+- Test commit `37942c4e198bf1cbc472d14167bb50da6efc13cf`.
+- CI #877 run ID `48047115940` قيد التنفيذ؛ replay runtime **PENDING CI**.
+- لا تعديل production؛ integration test فقط.
