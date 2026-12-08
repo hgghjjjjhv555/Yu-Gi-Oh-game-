@@ -4513,3 +4513,10 @@ This counterexample is about the exact Core algorithm and an allowed packed-valu
 قرار المتابعة: إعادة استخدام هذا الـharness ونمط Lua fixture، لا إنشاء اختبار MOVE مكرر. يلزم اختبار مركب يثبت قبول إلغاء CPU عند Hint 549، ثم خروج وعودة نفس UID في الدور ذاته، ثم يقرأ قائمة `SELECT_BATTLECMD` ورايتي `to_m2/to_ep` من Core ويقارنها بقرار CPU. يجب إضافة ضوابط للحركة العادية، والخروج دون عودة، والعودة دون إتاحة هجوم جديد. Core هو المرجع لتحديد قانونية الهجوم؛ لا تفترض أن كل عودة تعيد الهجوم.
 
 **التصنيف:** UID continuity tests موجودة في المصدر **PASS (source assertions; not executed in this review)**؛ stale cancellation after leave/return **NOT_RUN / STATIC_ONLY CANDIDATE**؛ إصلاح الإنتاج **غير مبرر حالياً**؛ لم يضف هذا التحديث اختباراً أو تغييراً إنتاجياً. مراجعة الملفات تمت عبر GitHub source inspection فقط؛ لا يوجد تشغيل محلي لـ`npm run test:integration` في هذه الجولة. التفاصيل وخطوات الإغلاق في `AUDIT/HANDOFF_LATEST.md` §33.
+
+
+## M.8 متابعة #29 — فحص قابلية تنفيذ اختبار CPU cancellation + leave/return
+
+تؤكد المراجعة الإضافية في `AUDIT/HANDOFF_LATEST.md` §34 أن اختبارَي UID الموجودين يعيدان بطاقة عبر Hand أو face-down banish أثناء حل سلسلة، ولا يختبران CPU hint 549 أو `cancelledCpuAttacks` أو BattleCmd لاحقاً. أُعيدت قراءة مسار الإنتاج: pending cancellation لا تُثبت إلا بعد قبول Core، وتُلغى عند RETRY؛ التصفية لا تعمل إلا عند وجود `to_m2` أو `to_ep`. لا يوجد دليل كافٍ لتغيير هذا السلوك.
+
+لم يُضف اختبار مركب في هذه الجولة لأن لا يوجد حالياً تسلسل مثبت قابل للتشغيل يجمع إلغاء CPU الحقيقي ثم حركة العودة ثم BattleCmd حقيقي؛ حقن الرسائل أو تغيير المجموعة يدوياً سيكون اختباراً مصطنعاً. لم تُشغّل اختبارات جديدة، ولم تتغير ملفات الإنتاج أو الاختبارات. التصنيف: **NOT_RUN / STATIC_ONLY CANDIDATE**، والعيب **NOT_PROVEN**. يلزم اختبار pinned-WASM يقرأ قائمة المهاجمين ورايتي الخروج من Core مباشرة قبل أي إصلاح. تفاصيل حدود الإثبات وخطوة المتابعة في HANDOFF §34.
