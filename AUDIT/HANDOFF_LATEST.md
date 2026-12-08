@@ -4,8 +4,8 @@ Last verified: 2026-12-08
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
 Latest source/test commit: d88971101c180122eb2ebf3b86f9abdbc829cbcf (fuzz trace retains battle response and attacker field identity)
-Latest documentation baseline: 353a7024ad3303891523a3da99a60af07147cb71 (docs-only; source/test code remains at d88971101c180122eb2ebf3b86f9abdbc829cbcf)
-Latest full quality-gate run: CI #866 / 48034449099, SUCCESS on 353a7024ad3303891523a3da99a60af07147cb71
+Latest documentation baseline: 722003ff4abe75272a2992dad464a6d8d3c57b76 (docs-only; source/test code remains at d88971101c180122eb2ebf3b86f9abdbc829cbcf)
+Latest full quality-gate run: CI #868 / 48035547834, SUCCESS on 1883118f1a8542c1e62dabc39672c631556519a3
 Main HEAD at verification: dea523b07dc69c222358606f8c5887d98094d956
 PR: #2 — Draft / Open / Not merged
 Main: unchanged; no merge or Production deployment
@@ -1438,3 +1438,61 @@ No occurrence of Taunt or passcode `90740329` was found in these files. The real
 - `main`: `dea523b07dc69c222358606f8c5887d98094d956`, unchanged.
 - PR #2: Open / Draft / Not merged.
 - No source/test changes, no merge, no Production deployment.
+
+
+## 39. CI #868 — full quality-gate SUCCESS and artifact verification (2026-12-08)
+
+Workflow run:
+- Run number: **#868**
+- Run ID: `48035547834`
+- URL: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48035547834
+- Branch: `audit/engine-quality-roadmap-20261123`
+- Tested HEAD: `1883118f1a8542c1e62dabc39672c631556519a3`
+- Conclusion: **SUCCESS**
+- Job ID: `147371409839`
+- Every configured step completed successfully.
+
+Completed gates:
+1. Node.js 24 setup.
+2. Locked dependency installation.
+3. Pinned Project Ignis OCGCore data preparation.
+4. Unit tests.
+5. Project self-check.
+6. OCGCore and duel integration tests.
+7. Seeded OCGCore prompt/response Fuzz.
+8. Hard-vs-Normal OCGCore CPU benchmark.
+9. Production bundle build.
+10. Playwright and Chromium installation.
+11. Phaser Deck-top browser regression.
+12. Real Phaser card-image loader browser regression.
+13. Local Worker Relay / Trystero WebRTC / PrivateRoom / Lockstep integration.
+14. Card/script/image/Arabic coverage manifest generation.
+15. OCGCore message and prompt matrix generation.
+16. Artifact upload and job cleanup.
+
+Artifact from #868:
+- Name: `card-coverage-manifest`
+- ID: `16155593204`
+- Size: `911,350 bytes`
+- SHA-256: `fbbab0c744179a88b867d5b93743a5508596900eb21d97799de64d98e175f635`
+- Created: `2026-12-08T10:08:05Z`
+- Expires: `2026-12-22T10:08:04Z`
+- The artifact ZIP was downloaded and inspected. Its Fuzz, card manifest, CPU benchmark and OCGCore message matrix values match the #866 report; benchmark timings differ slightly as expected between runs.
+
+Additional artifact checks:
+- Worker Relay integration report: **39/39 checks passed**, with no failed checks. It covers local Wrangler/workerd, Durable Object fan-out, Nostr ephemeral event handling, Trystero WebRTC peer discovery/data channel, PrivateRoom hello/ready/start/ack, Lockstep decisions, mirrored real OCGCore WASM state, peer departure, fresh-room isolation, and fail-closed abort paths. This is local integration evidence, not proof of public production NAT/TURN/provider behavior.
+- Deck-top browser report: **12/12 scenarios passed**. It exercises the real Vite/Phaser app and Phaser DuelScene with projected Deck-top markers; it does not replace a live Core trace for every Deck-top transition.
+- Card-image browser report: **9/9 scenarios passed** using the real Phaser TextureManager and production setCardTexture/loadCard path. CORS success/rejection, 404, timeout, reassignment race, and destroyed GameObject cases passed. The image bytes are deterministic PNG fixtures, so this does not prove external image provider availability, real card-art correctness, or licensing.
+
+CI interpretation:
+- CI #868 is the latest full quality-gate SUCCESS and supersedes the earlier #866 full-gate run as the most recent evidence.
+- CI #868 ran on `1883118f1a8542c1e62dabc39672c631556519a3`. The later documentation-only commits `2e0756c22f4643be946bca54034e3e51ffc3313e` and `722003ff4abe75272a2992dad464a6d8d3c57b76` did not alter source/test files and were created with `[skip ci]`; do not claim CI executed on those documentation commits.
+- The earlier #867 run was cancelled when #868 superseded it on the same branch; it is not a test failure.
+- The audit findings and open cases in §38 remain open; a green global gate does not substitute for the Taunt-only, target-transition, SELECT_SUM differential, ANNOUNCE_CARD opcode parity, or cancelledCpuAttacks leave/return fixtures.
+
+Repository state after documentation:
+- Branch HEAD: `722003ff4abe75272a2992dad464a6d8d3c57b76`.
+- Latest source/test commit remains: `d88971101c180122eb2ebf3b86f9abdbc829cbcf`.
+- `main`: `dea523b07dc69c222358606f8c5887d98094d956`, unchanged.
+- PR #2: Open / Draft / Not merged.
+- No source/test change, merge, or Production deployment.
