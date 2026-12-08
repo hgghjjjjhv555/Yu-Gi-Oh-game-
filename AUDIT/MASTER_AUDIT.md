@@ -4834,3 +4834,25 @@ CI #868 هو أحدث full quality-gate SUCCESS، على commit `1883118`. commi
 3. Continue target-leave/replay/handler-removal and `cancelledCpuAttacks` same-turn leave/return fixtures.
 
 Taunt-only target restriction and Taunt-only M2/EP flags are **PASS in pinned-Core integration**; CI #872 is **SUCCESS**. No production code changed in this step.
+
+
+## M.18 — Ritual Raven packed dual-value SELECT_SUM fixture (HANDOFF §44)
+
+تم التحقق من السكريبتات الأصلية عند ProjectIgnis/CardScripts revision المثبت `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`:
+- Ritual Raven `34334692`: `official/c34334692.lua`, blob `b09b06f361406e2bf57e9e915a8065a078757549`, يستعمل `Ritual.AddWholeLevelTribute` لطقوس DARK.
+- Contract with the Abyss `69035382`: `official/c69035382.lua`, blob `2f0e775c0c7bfa764cf2a14b4377cd7478c7c97a`, يستعمل `Ritual.AddProcEqual` لطقوس DARK.
+- `proc_ritual.lua` blob `9c730744f50a8d279e76ff692f58e95c50b1cde7` يعبئ القيمتين في `(lv<<16)|clv` ويستدعي `SelectWithSumEqual(..., Card.GetRitualLevel, ...)`.
+
+لـDark Master - Zorc passcode `97642679` (DARK Level 8)، يعيد Ritual Raven Level 1 القيمة المعبأة `65544 = (1<<16)|8`؛ أي أن دالة amounts في adapter يجب أن تتعرف على `[8,1]`. Battle Ox passcode `5053103` Level 4 هو control.
+
+أضيف اختبار real-Core إلى `tests/integration/ocgcore-runtime-gaps.test.ts` بعنوان `Ritual Raven exercises packed dual-value Ritual Level through Contract with the Abyss and live SELECT_SUM`. يفعّل Contract من SELECT_IDLECMD، يختار Zorc، يلتقط SELECT_SUM الحقيقي، ويتحقق من amount=8 وmin=1 وselects_must فارغة، وpacked amount=65544 لـRitual Raven و4 لـBattle Ox. يثبت أن Raven وحده valid، وأن Battle Ox وحده وRaven+Battle Ox غير صالحين، ثم يرسل الاستجابة، يتحقق من عدم RETRY وCHAIN_END، Summon Zorc وإرسال Raven للمقبرة مع بقاء Battle Ox. الاختبار يستعمل pinned OCGCore وLua وCDB، لا mock للرسائل.
+
+### Evidence / status
+
+- Original pinned Ritual scripts/helper: **PASS (SOURCE EVIDENCE)**.
+- Test committed: `6ccd4cd49235dd1fb2ccad0fdd376b545408faf4`.
+- Local runtime: **NOT_RUN**.
+- CI #873 run ID `48042869873` كان **IN_PROGRESS** عند locked dependency installation؛ fixture runtime **PENDING CI**.
+- لا تعديل production source؛ التغيير في integration test فقط.
+
+بعد نجاح fixture، الخطوة التالية SelectWithSumGreater/select_max ثم selects_must وzero/order boundaries. لا تغيير في production SELECT_SUM قبل إثبات mismatch من Core حقيقي.
