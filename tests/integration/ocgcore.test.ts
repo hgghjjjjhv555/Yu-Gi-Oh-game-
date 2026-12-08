@@ -858,8 +858,12 @@ test('a seeded cancelled CPU attacker is eligible again after same-turn MZONE le
     ], 'the same Battle Ox must leave MZONE and return before the BattleCmd prompt');
     assert.ok(moveEvents.every(move => move.uid === seededUid),
       'both real Core MOVE transitions must preserve the same projected physical UID');
+    assert.ok(battlePrompts.some(prompt => prompt.uid === seededUid && prompt.offered.includes('Battle Ox')),
+      'the authoritative raw Core SELECT_BATTLECMD must re-offer the same returned physical attacker; prompts='
+        + JSON.stringify(battlePrompts));
     assert.equal(markerAfterReturn, false,
-      'leaving MZONE must clear a stale cancelled-attacker marker before the same card returns');
+      'leaving MZONE must clear a stale cancelled-attacker marker before the same card returns; prompts='
+        + JSON.stringify(battlePrompts));
     assert.ok(battlePrompts.some(prompt => prompt.offered.includes('Battle Ox')),
       'the authoritative Core must offer the returned Battle Ox in SELECT_BATTLECMD');
     assert.ok(battlePrompts.some(prompt => prompt.uid === seededUid && !prompt.markerPresent

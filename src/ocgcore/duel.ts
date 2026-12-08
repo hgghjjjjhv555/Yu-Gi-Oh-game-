@@ -661,6 +661,7 @@ export class OcgDuel {
           this.clearEquipRelations(card);
           this.remove(loc);
           this.ids.delete(card.uid);
+          this.cancelledCpuAttacks.delete(card.uid);
           this.destroyed.delete(card.uid);
           removed.add(card.uid);
         }
@@ -685,7 +686,12 @@ export class OcgDuel {
         const to = zoneOf(message.to);
         const card = this.lookup(message.from) ?? this.card(this.side(message.to.controller), to ?? 'deck');
         if ((from === 'deck' && to !== 'deck') || (from !== 'deck' && to === 'deck')) this.clearDeckTopIdentity(card);
-        if (from === 'mzone' && to !== 'mzone') this.cancelPendingSummon(card);
+        if (from === 'mzone' && to !== 'mzone') {
+          this.cancelPendingSummon(card);
+          // A card that leaves the Monster Zone and later returns is a fresh Core-legal
+          // attacker. Keep the cancellation marker only while this physical card stays on MZONE.
+          this.cancelledCpuAttacks.delete(card.uid);
+        }
         const battleDestroyed = this.destroyed.delete(card.uid);
         // materials leave the hand or field for the Graveyard, banishment or the deck
         const reason = from && to && from !== to && (this.onField(card) || ['gy', 'banished', 'deck', 'extra'].includes(to)) ? this.session?.moveReason(message.to, message.card) ?? 0 : 0;
