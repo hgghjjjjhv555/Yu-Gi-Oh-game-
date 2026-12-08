@@ -7318,8 +7318,8 @@ test('Black Luster Ritual exercises the pinned Core select_max branch through li
         assert.equal(prompt.amount, 8, 'Black Luster Soldier requires a Ritual Level sum of eight');
         assert.equal(prompt.min, 0, 'the original SelectWithSumGreater call must expose min=0');
         assert.equal(prompt.max, 0, 'the original SelectWithSumGreater call must expose max=0');
-        assert.equal(prompt.select_max, true,
-          'Core must mark the max=0 SelectSum branch with the select_max message flag');
+        assert.equal(prompt.select_max, 1,
+          'Core must mark the max=0 SelectSum branch with the numeric select_max wire flag');
         assert.equal(prompt.selects_must.length, 0, 'this Ritual procedure does not force a material before selection');
         const oxIndices = prompt.selects.map((card, index) => card.code === battleOxCode ? index : -1)
           .filter(index => index >= 0);
