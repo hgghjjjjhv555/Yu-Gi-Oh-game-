@@ -1914,3 +1914,60 @@ This is intended to cover **target leaves after attack selection / attack declar
 - No production code changed; integration test only.
 
 Next: inspect actual Core replay/target prompts from #877. If assumptions fail, preserve the failure evidence and correct only the fixture response/expected legal target behavior grounded in the pinned script and Core trace.
+
+
+## 50. Taunt attack-replay target-removal test — CI runtime PASS (2026-12-08)
+
+### What was pending, and what finished
+
+The previous HANDOFF §49 entry recorded CI #877 as IN_PROGRESS and the replay test as PENDING. A fresh GitHub Actions check now confirms that run **completed successfully**; it was not left running or incomplete.
+
+- Branch test commit: `37942c4e198bf1cbc472d14167bb50da6efc13cf` (`test(ocgcore): cover Taunt target removal during attack replay`).
+- Workflow run: **#877**, ID `48047115940`, final status `completed`, conclusion `success`.
+- Workflow checked out the PR merge ref `d5d5799041db10fc2c34ef223bcd62b0f06e6954`, which includes the test commit; the workflow run is associated with the branch test commit above.
+- Job ID `147411016732`: every step completed successfully, including Node 24, locked install, pinned OCGCore data preparation, unit tests, self-check, OCGCore integration, seeded Fuzz, CPU benchmark, production build, both browser regressions, Worker Relay integration, manifest and message matrix.
+- Unit suite: **867/867 PASS**, 0 failed/cancelled/skipped.
+- OCGCore/duel integration suite: **161/161 PASS**, 0 failed/cancelled/skipped.
+- The new test `Taunt target leaving during attack replay does not permit retargeting to another monster`: **PASS, 68.331 ms** in the CI log.
+- The preceding Taunt-only restriction test: **PASS, 66.587 ms**.
+- The target-leaves-before-next-BattleCmd test: **PASS, 89.889 ms**.
+- The replay fixture observed a real accepted Battle Ox attack selection, the human's Compulsory Evacuation Device activation and Feral Imp return to hand, while Blue-Eyes remained as decoy. The test's assertions passed: the hint-549 target stayed restricted to Feral Imp, no attack was redirected to Blue-Eyes, Battle Ox remained, LP stayed unchanged, and Core emitted no RETRY.
+
+### Full-gate evidence
+
+- Seeded OCGCore Fuzz: **100/100 completed**, 0 incomplete, 0 rejected, 0 unanswered, 0 BattleCmd no-progress duels; 71,639 prompts/responses/decision packets; 7,247 UID move checks with 0 mismatches; 2,948,806 projected cards checked with 0 field-state mismatches; 651 unique raw observed card codes.
+- CPU benchmark: 100/100 complete, 0 failed/draw/rejected, 50/50 mirrored pairs; Hard 79 wins / Normal 21 wins (one-ply heuristic benchmark, not optimal-play proof).
+- Project self-check: 60 duels OK.
+- Browser Deck-top regression: 12/12 PASS; card-image loader: 9/9 PASS.
+- Worker Relay/Trystero/PrivateRoom/Lockstep integration: 39/39 PASS, with the already-documented local-only networking boundary (no claim of public NAT/TURN or production relay validation).
+- Artifact `card-coverage-manifest`: ID `16162265794`, size `911271 bytes`, SHA-256 `b46bd8e2ade4e1db9950cc8e7db1975ee5c77cbf73782532793e82031bf959f1`; includes 12 report files.
+- The card coverage and message-matrix metrics remain consistent with the preceding report; six raw Fuzz codes not mapped to manifest passcodes remain unclassified, not proven missing cards.
+
+### What this closes — and what it does not
+
+**PASS / CLOSED:** Taunt-only MUST_ATTACK_MONSTER target restriction; selected target leaving before the next BattleCmd; selected target leaving after attack selection during attack-chain replay. These are separate real pinned-Core scenarios.
+
+**Still open / NOT_RUN:**
+1. Taunt/MUST_ATTACK_MONSTER handler/effect source removal or expiry while attackers remain.
+2. Multiple attackers under multiple independent MUST_ATTACK_MONSTER effect groups, including processor.cpp case-16 behavior.
+3. Restricted-target RETRY/stale target identity and explicit CANNOT_M2 versus EP control.
+4. `cancelledCpuAttacks` same-turn leave/return identity fixture.
+5. Other mandatory-attack transition cases and SELECT_SUM/ANNOUNCE_CARD differential coverage.
+
+No production code changed in the replay fixture commit; it adds an integration test only. The test result is now runtime-confirmed by CI #877, not merely static analysis. Later documentation-only commits do not rerun CI.
+
+### Current repository snapshot before this documentation update
+
+- Branch HEAD: `d5104cd217ce9b03951277c6cc5086d8c6ae7ca2`.
+- Latest source/test commit: `37942c4e198bf1cbc472d14167bb50da6efc13cf`.
+- Latest full-gate success: CI #877 on that test commit (PR merge checkout SHA above).
+- `main`: `dea523b07dc69c222358606f8c5887d98094d956`; unchanged.
+- PR #2: Open, Draft, not merged.
+
+### Next execution order
+
+1. Add and run the effect-handler/source-removal Taunt fixture using real pinned OCGCore; assert the target restriction's lifetime when its source or handler leaves.
+2. Add multi-effect-group/multiple-attacker coverage grounded in pinned Core's processor path.
+3. Add restricted-target RETRY and CANNOT_M2 controls.
+4. Then run the same-turn cancelledCpuAttacks leave/return differential fixture.
+5. Continue SELECT_SUM and ANNOUNCE_CARD parity and classify the six unmatched raw Fuzz codes.
