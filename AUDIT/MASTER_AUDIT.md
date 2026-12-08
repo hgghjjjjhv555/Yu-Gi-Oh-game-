@@ -4732,30 +4732,28 @@ CI #868 هو أحدث full quality-gate SUCCESS، على commit `1883118`. commi
 
 ## M.16 — Taunt script confirmed at pinned revision; live OCGCore test committed (HANDOFF §42)
 
-تم تتبع سكريبت Taunt الأصلي في الإصدار الذي يثبته المشروع فعلياً: ProjectIgnis/CardScripts commit `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`، الملف `official/c90740329.lua`، blob `45c066719078e2a2f68ff346aeb320d43ac55f37`. السكريبت يؤكد شرط التفعيل أثناء دور الخصم في Main Phase 1، واختيار وحش مكشوف لدى مفعّل الفخ، ثم تسجيل `EFFECT_MUST_ATTACK_MONSTER` على وحوش الخصم عبر `SetTargetRange(0,LOCATION_MZONE)`. تقارن دالة القيمة `GetRealFieldID()` للمهاجم مع هوية الهدف، وينتهي التأثير في نهاية Main Phase 1/الدور عند RESET_PHASE|PHASE_END. هذا دليل مصدر مطابق للنسخة المثبتة، وليس افتراضاً من نص البطاقة.
+تم تتبع سكريبت Taunt الأصلي في الإصدار الذي يثبته المشروع فعلياً: ProjectIgnis/CardScripts commit `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`، الملف `official/c90740329.lua`، blob `45c066719078e2a2f68ff346aeb320d43ac55f37`. يؤكد السكريبت شرط التفعيل أثناء دور الخصم في Main Phase 1، واختيار وحش مكشوف لدى مفعّل الفخ، ثم تسجيل `EFFECT_MUST_ATTACK_MONSTER` على وحوش الخصم عبر `SetTargetRange(0,LOCATION_MZONE)`. تقارن دالة القيمة `GetRealFieldID()` للمهاجم مع هوية الهدف، وينتهي التأثير عند `PHASE_END`.
 
 أضيف اختبار integration جديد في `tests/integration/ocgcore.test.ts` بعنوان:
 
 `Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinned OCGCore`
 
-يستخدم الاختبار السكريبت الأصلي المثبت، ويفعّل Taunt من prompt السلسلة الحقيقي في Main Phase 1 للـCPU، ويختار Blue-Eyes White Dragon هدفاً مع وجود Battle Ox كهدف بديل، ويضع لدى CPU مهاجمين أضعف (Feral Imp وBattle Ox) حتى يبقى الهدف بعد المعركة الأولى. يلتقط الاختبار raw SELECT_BATTLECMD attacker lists وhint-549 SELECT_CARD targets/responses وأحداث الهجوم ورفض Core، ويتحقق من أن الهدف الوحيد المعروض هو Blue-Eyes وأن المهاجمين كليهما يهاجمانه دون RETRY.
+السيناريو النهائي يفعّل Taunt من prompt السلسلة الحقيقي في Main Phase 1 للـCPU، ويختار Marshmallon كهدف، مع Blue-Eyes White Dragon كهدف بديل. يضع لدى CPU Battle Ox وDark Elf؛ كلاهما أقوى من Marshmallon، وMarshmallon لا يُدمّر بالمعركة وفق سكريبت البطاقة الأصلي. يلتقط الاختبار raw SELECT_BATTLECMD attacker lists وhint-549 SELECT_CARD targets/responses وأحداث الهجوم ورفض Core، ويتحقق من أن الهدف الوحيد المعروض هو Marshmallon وأن المهاجمين كليهما يهاجمانه دون RETRY، مع بقاء الهدف في الملعب.
+
+تم اختيار Marshmallon بدلاً من Blue-Eyes بعد مراجعة `battleScore`: لو كان الهدف أقوى من المهاجم، فقد يلغي CPU هجوماً خاسراً عندما يسمح Core بمخرج من Battle Phase، وهو ما يخلط سياسة CPU مع اختبار قيد Core. Marshmallon يمنع التدمير بالمعركة ويجعل هجمات Battle Ox وDark Elf إيجابية وفق سياسة CPU. وتم التحقق من سكريبت Marshmallon الأصلي في نفس pinned revision: `official/c31305911.lua`، blob `89330a3537a3884ed4ae60662a1560d1ccdfd7e0`؛ يسجل `EFFECT_INDESTRUCTABLE_BATTLE`، بينما تأثير 1000 damage منفصل ومشروط بأن تكون البطاقة face-down، والاختبار يستخدمها face-up.
 
 ### Evidence / status
 
-- Pinned upstream script source lookup: **PASS**.
+- Pinned Taunt script source lookup: **PASS**.
+- Pinned Marshmallon survival-control script lookup: **PASS**.
 - Integration test committed: **PASS (SOURCE CHANGE)**.
 - Local runtime: **NOT_RUN** لعدم وجود checkout/Node runtime في هذه البيئة.
-- CI #870، run ID `48040184421`، على intermediate fixture commit `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`، أُلغي أثناء integration step عندما جرى تحسين fixture؛ ليس فشل اختبار ولا نجاحاً.
-- التعديل النهائي للـfixture هو commit `8009f75097ae02448a86ba94b0e84a1ded58099a`، وCI #871 (run ID `48040439764`) كان **IN_PROGRESS** بعد checkout وقت تحديث السجل. لم تُعلن نتيجة runtime.
-- سبب تعديل السيناريو: Blue-Eyes كهدف كان أقوى من مهاجمي CPU، وقد يختار adapter إلغاء هجوم خاسر عندما يسمح Core بالخروج من Battle Phase، ما يخلط سلوك CPU policy مع اختبار mandatory target. استُبدل الهدف بـMarshmallon الذي لا يُدمّر بالمعركة وفق سكريبت البطاقة الأصلي، وأصبح المهاجمان Battle Ox وDark Elf أقوى منه، بينما Blue-Eyes هو الهدف البديل. بذلك يبقى الهدف في الملعب للمهاجم الثاني، وتكون الهجمات إيجابية وفق `battleScore`، ويؤكد الاختبار بقاء Marshmallon بعد الهجومين.
-- CI #869 على commit `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f` أُلغي عند التصحيح اللاحق، وليس فشل اختبار.
-- لا تعديل إنتاجي؛ commits المتتابعة عدّلت اختبار التكامل فقط.
+- CI #869 (run ID `48040164418`) و#870 (run ID `48040184421`) أُلغيَا عندما استُبدلت fixtures الوسيطة بالسيناريو النهائي؛ لا يصنفان فشلاً أو نجاحاً.
+- Final fixture commit: `8009f75097ae02448a86ba94b0e84a1ded58099a`.
+- CI #871 (run ID `48040439764`) على هذا commit: Unit tests **PASS**، project self-check **PASS**، OCGCore/duel integration **PASS**. عند آخر تحقق كان seeded OCGCore Fuzz **IN_PROGRESS**، وبقية gates اللاحقة pending. هذا يغلق Taunt runtime assertions ضمن integration، ولا يثبت بعد نجاح full workflow.
+- لا تعديل إنتاجي؛ التغيير المصدر الوحيد في هذه الجولة هو اختبار التكامل.
 
-التوثيق في HANDOFF §42 وMASTER M.16. Test commits: `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f`، `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`، ثم النهائي `8009f75097ae02448a86ba94b0e84a1ded58099a`. HANDOFF docs commits: `7684b9588aeb74fd1da35a6284b064e3d90b2486` ثم `75968f127791cb84db1c78bcab2ab4edf838c697`. هذا السجل توثيقي ولا يُعد اختباراً.
+التوثيق في HANDOFF §42 وMASTER M.16. Test commits الوسيطة: `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f` و`c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`؛ النهائي `8009f75097ae02448a86ba94b0e84a1ded58099a`. إلغاؤها بسبب الاستبدال لا يعني فشل الاختبار. لا تعديل على main أو دمج PR أو نشر Production.
 
-**قرار الإغلاق:** Taunt-only coverage = **IN_PROGRESS** حتى يكتمل CI #870 ويثبت أن assertions اجتازت runtime الحقيقي. بعده تُضاف ضوابط مستقلة لمخارج M2/EP وانتقال الهدف، ولا تخلط هذه النتائج مع دلالة Taunt نفسها.
+**قرار الإغلاق:** Taunt-only runtime fixture = **PASS في CI integration**. بقية MUST_ATTACK_MONSTER transition matrix (M2/EP controls، target leaves، replay rollback، handler/attacker removal، multiple effect groups، RETRY) ما زالت مفتوحة.
 
-
-### M.16 addendum — Marshmallon target-survival control verified in pinned script
-
-تم التحقق أيضاً من سكريبت Marshmallon الأصلي في نفس pinned CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`: `official/c31305911.lua`، blob `89330a3537a3884ed4ae60662a1560d1ccdfd7e0`. السكريبت يسجل `EFFECT_INDESTRUCTABLE_BATTLE` بقيمة 1، لذا يبقى الهدف المكشوف بعد المعركة. تأثير 1000 damage مشروط بأن تكون البطاقة مقلوبة face-down؛ fixture يضعها face-up، فلا يضيف هذا التأثير الجانبي إلى اختبار Taunt. هذا يبرر اختيار الهدف الذي يبقى للمهاجم الثاني من مصدره الأصلي المثبت. بقاء البطاقة فعلياً ما زال assertion ينتظر CI #871.
