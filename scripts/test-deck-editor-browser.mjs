@@ -158,7 +158,7 @@ async function run() {
       await tile.waitFor({ state: 'visible' });
       await tile.click();
     };
-    const mainStats = () => page.locator('[data-stats]').textContent();
+    const mainStats = () => page.locator('[data-deck] [data-stats]').textContent();
 
     await addCardFromPool(cardFixtures.regular);
     check('Adding a card from Card List increments Main Deck count to 1',
