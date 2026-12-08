@@ -1,9 +1,9 @@
 # YGO Duel Origins — الملف المرجعي الشامل للتدقيق وسجل المراحل والإصلاحات والمتبقي
 
-**تاريخ إعداد هذه النسخة:** 6 ديسمبر 2026  
+**تاريخ إعداد هذه النسخة:** 8 ديسمبر 2026  
 **المستودع:** `hgghjjjjhv555/Yu-Gi-Oh-game-`  
 **فرع التدقيق:** `audit/engine-quality-roadmap-20261123`  
-**رأس الفرع المثبت من PR #2:** `c187d95f9bf4502068afa9c9eb8917849baa128b`  
+**رأس الفرع عند آخر تحديث موثق:** `56cd631ccf6d1c3b33b5aca360a211f83abfc6ae` (ثم تحديث HANDOFF في `55378ae60d75288cea81aa8498b92318358b6793` ضمن هذه المتابعة)  
 **Commit الجذر في النطاق المعروض من Git:** `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`  
 **PR:** [#2 — Engine Quality, CPU Strategy, and OCGCore Coverage](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2)  
 **الحالة الحية وقت التحقق:** Open / Draft / Not merged. لا تعديل على `main` ولا نشر Production.
@@ -4527,3 +4527,12 @@ This counterexample is about the exact Core algorithm and an allowed packed-valu
 تصحيحاً لحالة المصفوفة في M.4 وHANDOFF §25: اختبار `CPU obeys Volcanic Doomfire MUST_ATTACK_MONSTER legal-target restriction` موجود في `tests/integration/ocgcore.test.ts`، وليس مجرد عمل مقترح. تمت مطابقة محتواه مع بصمة الملف عند CI #857، ثم فُحص سجل الـrunner وظهر نجاح الاختبار بالاسم صراحة. CI #857 run ID `48020852189` على HEAD `427e7f9a1d5ea31bc88c927df847afa53212864e` نفّذ OCGCore/duel integration job بنجاح.
 
 الدليل يغطي Core target list المقيدة إلى Volcanic Doomfire، استجابة CPU القانونية، والهجوم النهائي دون rejected responses. لذلك Pure target restriction = **PASS / REAL OCGCore / CI #857**. لا يغطي Taunt M2/EP control، target movement، replay rollback، handler removal، multiple effect groups، restricted RETRY، أو no-target boundary؛ تبقى هذه **NOT_RUN** أو **STATIC_ONLY** كما في HANDOFF §35. لا تغييرات إنتاج أو اختبارات مطلوبة للحالة المغطاة، ولا يُعاد فتحها بلا دليل جديد.
+
+
+## M.10 — متابعة Taunt وفصل MUST_ATTACK_MONSTER عن MUST_ATTACK (HANDOFF §36)
+
+أعيد البحث في ملفات اختبارات OCGCore الحالية عن Taunt بالاسم ورقم البطاقة `90740329`. لم يُعثر على fixture مستقل له في `tests/integration/ocgcore.test.ts` أو `tests/integration/ocgcore-runtime-gaps.test.ts`. اختبار Volcanic Doomfire الناجح لا يغطيه؛ لأن Doomfire يطبق MUST_ATTACK العام مع MUST_ATTACK_MONSTER، بينما Taunt يطبق قيد MUST_ATTACK_MONSTER وحده. لذلك تبقى حالة Taunt، وخصوصاً إثبات بقاء مخارج M2/EP من رسائل Core الحية، **NOT_RUN**.
+
+مراجعة `src/ocgcore/duel.ts` تؤكد أن المحول يفرّق بين توفر `to_m2/to_ep` وبين قيد الهدف عند بناء خيارات CPU؛ لكن ذلك **STATIC_ONLY** ولا يثبت payload الذي يصدره Core في Taunt. لم يُضف اختبار غير منفذ، ولم تتغير ملفات الإنتاج أو الاختبارات، ولم تُشغّل اختبارات أو CI جديدة. الفرع عند بداية هذه المتابعة كان `56cd631ccf6d1c3b33b5aca360a211f83abfc6ae`، ثم أضيف هذا التوثيق في commit `55378ae60d75288cea81aa8498b92318358b6793`. `main` بقي `dea523b07dc69c222358606f8c5887d98094d956` وPR #2 بقي Open / Draft / Not merged.
+
+**الخطوة التالية:** اختبار Taunt منفصل على pinned OCGCore يلتقط قائمة SELECT_CARD ورايتي `to_m2/to_ep` واستجابة CPU المقبولة، ثم متابعة target leave/replay/handler/RETRY كلٌّ كحالة مستقلة. التفاصيل وحدود الأدلة في HANDOFF §36.
