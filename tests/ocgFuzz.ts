@@ -103,7 +103,7 @@ const duelMetrics: {
   rejected: number; decisionMs: number; humanInteractions: number; fuzzGuardSurrenders: number; lastHumanPromptType: string;
   chainEvents: number; chainLinks: number; chainSessionsStarted: number; chainSessionsEnded: number;
   turns: number; winner: number | null; reason: string; completed: boolean; messageTail: string[];
-  battleCommandRepeatMax: number; battleCommandTrace: { turn: number; fingerprint: string; attacks: number; attackerCodes: number[]; to_m2: boolean; to_ep: boolean; response: string }[];
+  battleCommandRepeatMax: number; battleCommandTrace: { turn: number; fingerprint: string; attacks: number; attackers: { code: number; controller: number; location: number; sequence: number; can_direct: boolean }[]; to_m2: boolean; to_ep: boolean; response: string }[];
   decisionPackets: number; decisionPacketBytes: number; maxDecisionPacketBytes: number;
 }[] = [];
 let promptCount = 0;
@@ -169,7 +169,7 @@ for (let i = 0; i < N; i++) {
   let lastBattlePromptFingerprint = '';
   let lastBattlePromptTurn = -1;
   let battleCommandRepeatCount = 0;
-  const battleCommandTrace: { turn: number; fingerprint: string; attacks: number; attackerCodes: number[]; to_m2: boolean; to_ep: boolean; response: string }[] = [];
+  const battleCommandTrace: { turn: number; fingerprint: string; attacks: number; attackers: { code: number; controller: number; location: number; sequence: number; can_direct: boolean }[]; to_m2: boolean; to_ep: boolean; response: string }[] = [];
   const summarizeResponse = (response: unknown): string => {
     if (response === undefined) return 'undefined';
     if (response === null) return 'null';
@@ -507,7 +507,10 @@ for (let i = 0; i < N; i++) {
         metrics.battleCommandRepeatMax = Math.max(metrics.battleCommandRepeatMax, battleCommandRepeatCount);
         battleCommandTrace.push({
           turn: duel.turn, fingerprint: promptFingerprint, attacks: message.attacks.length,
-          attackerCodes: message.attacks.map(attack => attack.code),
+          attackers: message.attacks.map(attack => ({
+            code: attack.code, controller: attack.controller, location: attack.location,
+            sequence: attack.sequence, can_direct: attack.can_direct,
+          })),
           to_m2: message.to_m2, to_ep: message.to_ep, response: 'pending',
         });
         if (battleCommandTrace.length > 32) battleCommandTrace.shift();
@@ -619,7 +622,11 @@ for (let i = 0; i < N; i++) {
     failures.push(`seed ${seed}: ${human.name} (random human) vs ${rival.name}: ${(error as Error).message}\n    ${log.slice(-14).join('\n    ')}`);
   } finally {
     clearInterval(progressTimer);
-    console.log(`[ocg-fuzz] DONE duel=${i + 1}/${N} seed=${seed} rival=${rival.name} completed=${metrics.completed} turn=${duel.turn} prompts=${metrics.prompts} responses=${metrics.responses} rejected=${metrics.rejected} elapsed_ms=${Math.round(performance.now() - duelStartedAt)}`);
+    const battleFingerprint = lastBattleCommandFingerprint
+      ? `${lastBattleCommandFingerprint}@turn-${lastBattleCommandTurn}` : 'none';
+    const lastBattleAttackers = battleCommandTrace[battleCommandTrace.length - 1]?.attackers
+      .map(attacker => `${attacker.code}@${attacker.controller}:${attacker.location}:${attacker.sequence}${attacker.can_direct ? ':direct' : ''}`).join(',') ?? 'none';
+    console.log(`[ocg-fuzz] DONE duel=${i + 1}/${N} seed=${seed} rival=${rival.name} completed=${metrics.completed} turn=${duel.turn} prompts=${metrics.prompts} responses=${metrics.responses} rejected=${metrics.rejected} actor=${lastPromptActor} prompt=${lastPromptType} response=${lastResponseSummary} battle_cmd=${battleFingerprint} attackers=${lastBattleAttackers} elapsed_ms=${Math.round(performance.now() - duelStartedAt)}`);
     maxDuelDecisionPacketBytes = Math.max(maxDuelDecisionPacketBytes, metrics.decisionPacketBytes);
     duelMetrics.push({
       index: i, seed, human: human.name, rival: rival.name, prompts: metrics.prompts,
