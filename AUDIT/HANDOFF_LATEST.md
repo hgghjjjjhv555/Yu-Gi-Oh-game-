@@ -918,7 +918,8 @@ The change closes the missing live actor/response/BattleCmd diagnostic output. I
 
 ### Scope and branch safety
 
-- Current branch HEAD at this documentation update: `d88971101c180122eb2ebf3b86f9abdbc829cbcf`.
+- Code commit validated by CI #854: `d88971101c180122eb2ebf3b86f9abdbc829cbcf`.
+- This section was first committed in documentation commit `99a9b20b909f087134f88fae9f2f001ae56ff894`; subsequent handoff-only updates do not change the tested code.
 - PR #2 remains Draft/Open and unmerged.
 - No changes were made to `main`; no merge, rebase, or deployment was performed.
 - The handoff documentation update is separate from the code commits validated by CI #854.
