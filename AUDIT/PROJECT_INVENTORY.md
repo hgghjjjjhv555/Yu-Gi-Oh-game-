@@ -1990,3 +1990,12 @@ GitHub REST يؤكد أن `tests/integration/ocgcore-runtime-gaps.test.ts` مل�
 - التقرير: `docs/AUDIT_PHASE99_AR.md`.
 - التالي: Phase 100 — ICE failure state/timeouts وroom recreation/fail-closed؛ TURN/NAT خارجي يتطلب test credentials وموافقة منفصلة.
 - PR #2 يبقى Draft/Open/Not merged؛ لا تغيير لـ`main` أو Production.
+
+
+## 2026-12-08 — Current reconciliation addendum (CI #883)
+
+This addendum supersedes the earlier top-of-file snapshot that described Phase 100 as awaiting a successful full run. CI #883 completed successfully on branch source/test head `f65f88d4cdc43d355a7c8b43d761b6e7d2ba0099` (PR merge checkout `b18f7b365048cb59e3ce49346b561dc409007334`). Unit 867/867, integration 162/162, Fuzz 100/100, CPU benchmark 100/100, production build, browser 12/12 and 9/9, Worker Relay, manifest, message matrix and artifact upload all passed. Exact metrics and scope limits are in `AUDIT/RECONCILIATION_2026-12-08_CI883.md`.
+
+Do not treat this local Worker/Chromium run as public TURN/NAT or Production proof. The manifest still records 9 CDB missing/unavailable, 16 name-only unverified matches, 11 Arabic passcode gaps, 7 Arabic records without passcodes, 0 runtime image refs and 3 local image matches. The 15 message-matrix review flags are a review queue, not 15 confirmed defects.
+
+Open engine items: cancelledCpuAttacks same-turn leave/return; MUST_ATTACK_MONSTER effect-source removal/multiple groups/restricted RETRY/Staunch Defender replay; SELECT_SUM zero/mandatory/permutation and UI/CPU/Lockstep parity; exhaustive ANNOUNCE_CARD opcode parity; six raw Fuzz code classifications. PR #2 remains Open/Draft/Not merged; main remains unchanged. The current branch compare is 1077 ahead / 2 behind (ancestry only).
