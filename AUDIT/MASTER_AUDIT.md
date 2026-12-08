@@ -4797,3 +4797,16 @@ CI #868 هو أحدث full quality-gate SUCCESS، على commit `1883118`. commi
 
 **Decision:** Taunt-only runtime coverage is **PASS in CI #871 integration** and full CI #871 is **SUCCESS**. Broader MUST_ATTACK_MONSTER transition coverage remains open.
 
+
+
+### M.16 addendum — pinned Core phase-exit semantics and Taunt flag assertions
+
+تأكدنا من مصدر Core المطابق لإصدار الاعتمادية المثبتة، لا من فرع upstream الحالي فقط:
+- `package-lock.json`: `ocgcore-wasm@0.1.6`.
+- Wrapper release commit: `n1xx1/ocgcore-wasm@a4f6cf65a20298f55e3df2028da7ff2f09af6d96`.
+- Git submodule pin: `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`.
+- Exact `processor.cpp` blob: `ab8a51dd1eaf396c649b2c4c94cef555b34f33c9`.
+
+في حساب مخارج BattleCmd (نحو الأسطر 1864–1869)، Core يضبط `to_m2` و`to_ep` على true افتراضياً، ثم يحجبها عند وجود مهاجم متأثر بـ`EFFECT_MUST_ATTACK` العام؛ كما يمكن حجب M2 منفرداً بـ`EFFECT_CANNOT_M2`. تأثير `EFFECT_MUST_ATTACK_MONSTER` لا يدخل في قائمة حجب مخارج المرحلة. لذلك Doomfire (الذي يجمع التأثيرين) يختبر false/false، بينما Taunt وحده يجب أن يسجل true/true مع إبقاء قيد هدف الهجوم.
+
+أضيف assertion صريح في اختبار Taunt لـ`to_m2=true` و`to_ep=true` حتى لا نخلط بين MUST_ATTACK العام وقيد MUST_ATTACK_MONSTER. Test commit `d68ecea9ea3a428e2f31243d8e1ecbd65cc96bbf`; CI #872 (run ID `48041966853`) قيد التنفيذ وقت التوثيق، ولذلك assertion الجديد **PENDING CI / NOT_RUN** حتى يمر integration step. لا تعديل إنتاجي.
