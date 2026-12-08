@@ -804,3 +804,75 @@ Do not replace these tests with a mocked message sequence if the claim is about 
 4. Invalid target response and RETRY; assert accepted attacker identity remains stable and rejected pending state is discarded.
 5. Recheck `cancelledCpuAttacks` persistence when the field/attacker identity changes; current source inspection shows the set resets at turn start and on accepted re-selection, but not on every MOVE. This is a **candidate for a focused test**, not a confirmed defect.
 
+
+
+## 27. ANNOUNCE_CARD opcode legality — CPU and human choice filtering, real-WASM evidence — 2026-12-08
+
+### Root cause
+
+Pinned sources used:
+- `edo9300/ygopro-core@baa3881d0bae48e9994f915f5c931be53c1ba8ef`, especially `playerop.cpp` `field::process(Processors::AnnounceCard&)` and `is_declarable`.
+- `ocgcore-wasm@0.1.6` source at `n1xx1/ocgcore-wasm@21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`.
+- Project cards/scripts from `ProjectIgnis/CardScripts@9a5738639924bbbf3b86c4599f3f7e70ea8711a6`.
+
+Core's `MSG_ANNOUNCE_CARD` contains an RPN opcode program (`message.opcodes`). The response code is looked up in Core's card database and is accepted only if `is_declarable(card_data, select_options)` returns true; otherwise Core emits `MSG_RETRY`. The opcode program can test code, type, race, attribute, and setcode, and can alter alias/token eligibility.
+
+The project previously:
+- Scored CPU announcement candidates from the opponent's known Main/Extra Deck without evaluating `message.opcodes`.
+- Reused the same unfiltered candidate construction in the CPU fallback.
+- Offered every database row in the human `t: 'announce'` picker instead of filtering by the Core rule.
+
+Thus an AI or human could submit a syntactically valid card code that Core rejected and retried. This was a prompt-legality defect at the adapter/UI boundary, not a change to OCGCore's card-declaration rules.
+
+### Corrective implementation
+
+1. Added `src/ocgcore/announce.ts` with `cardMatchesAnnounceOpcodes(card, opcodes)`, a project-local RPN evaluator mirroring the pinned Core `is_declarable` semantics:
+   - Arithmetic, logical, bitwise and shift operations; unary `NEG`, `NOT`, `BNOT`.
+   - `ISCODE`, `ISTYPE`, `ISRACE`, `ISATTRIBUTE`, `ISSETCARD`.
+   - `GETCODE`, `GETTYPE`, `GETRACE`, `GETATTRIBUTE`.
+   - `ALLOW_ALIASES`, `ALLOW_TOKENS`, final alias/token checks, and the Core special-code exceptions.
+2. Fixed the attribute comparison in this local evaluator to use `card.attribute`. The inspected `ocgcore-wasm@0.1.6` helper's `ISATTRIBUTE` branch compares against `card.code`, but the application did not previously call that helper. The application now uses its own Core-matched evaluator instead.
+3. Filtered the CPU's known-deck candidates and full-database fallback candidates with the exact `message.opcodes` when the message is `M.ANNOUNCE_CARD`.
+4. Filtered the human announcement picker from the same Core rule. This avoids presenting an illegal card in the human-facing list; Core remains the final authority and still validates the returned code.
+
+### Real cards and tests
+
+- `D.D. Designator` (33423043): its pinned script calls `Duel.AnnounceCard` with a non-Extra Deck filter (`TYPE_EXTRA` followed by `OPCODE_NOT`). This is a real card/script test, not a mocked message sequence.
+- The test constructs a real opponent Main Deck candidate `Aqua Snake` and an Extra Deck Fusion candidate `Master of Oz`; the latter is scored highly by ATK but is not legal under the D.D. Designator filter.
+- CPU integration assertion: Core sends the opcode prompt; CPU announces `Aqua Snake`, not `Master of Oz`; Core accepts without RETRY.
+- Human integration assertion: the actual D.D. Designator activation opens the human announcement picker; `Aqua Snake` is offered and `Master of Oz` is absent; selecting the legal card is accepted.
+- Unit assertions cover `ISATTRIBUTE` (LIGHT true / EARTH false), `ISTYPE`, and `ISRACE`. The D.D. Designator real-Core test covers `OPCODE_NOT` with `ISTYPE`.
+- Existing real-Core Prohibition announcement coverage was retained and continued to pass.
+- The integration test also handles Core's informational `ConfirmCards` reveal as a zero-selection `select` prompt (`min=0`, `max=0`, `reveal=true`); it does not suppress or accept an actual mandatory card selection.
+
+### Test execution chronology — failures retained, not hidden
+
+| CI | Tested commit | Result | Evidence / cause |
+| --- | --- | --- | --- |
+| #848 | `d03839409ef74603cde3e40963298e9d1982bc5e` | **PASS** | CPU filtering, local opcode evaluator, D.D. Designator CPU test, and all quality gates. Run ID `47975234135`; artifact `card-coverage-manifest` ID `16129412893`. |
+| #849 | `4e422cca0c59be4cb29d07d9e0388a21fb1afce4` | **FAIL — test fixture** | Unit 867/867 PASS; integration 155/156 PASS. Human test lacked a local `DuelNetwork.exchange` callback: `network.exchange is not a function`. |
+| #850 | `f23f90d70a2be3fc59f3f88ca67afb26d9f76793` | **FAIL — test fixture** | Unit 867/867 PASS; integration 155/156 PASS. After adding local `exchange: (_message, _local, answer) => answer()`, the human test reached Core's informational reveal but rejected the unhandled `select` prompt: `Unexpected prompt select`. |
+| #851 | `a252d3650417b677a4080b2113844a68f4a51f90` | **PASS — full workflow** | Unit 867/867 PASS; integration 156/156 PASS; Fuzz, CPU benchmark, production build, both Phaser browser regressions, Worker/Trystero/PrivateRoom/Lockstep, coverage manifest, message matrix and artifact upload all PASS. Run ID `47976514134`; artifact `card-coverage-manifest` ID `16129883395`, 888,907 bytes, not expired. |
+
+CI #851: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/47976514134
+
+The two failing runs were test-harness defects, not product-code regressions. They are retained here because they identify the exact fixture requirements: a local exchange callback is required, and the reveal prompt emitted by Core after `ConfirmCards` must be acknowledged with an empty selection. After both corrections, the full suite passed.
+
+### Current branch and scope
+
+- Tested code head: `a252d3650417b677a4080b2113844a68f4a51f90`.
+- Relative to the CI #840 tested source baseline `20321164ecca61c4b124c8d6af59e6c7b96af623`, the branch is ahead 11 / behind 0 at the time of this review.
+- Files changed relative to that baseline: `AUDIT/HANDOFF_LATEST.md`, new `src/ocgcore/announce.ts`, `src/ocgcore/duel.ts`, and `tests/integration/ocgcore.test.ts`.
+- PR #2 remains Draft/Open and not merged. `main` has not been changed. No rebase, merge, or production deployment was performed.
+- The handoff update containing this section is documentation-only and is after the tested code head; CI #851 verifies the code head above, not this additional documentation commit.
+
+### Remaining coverage — do not overstate closure
+
+- **PARTIALLY_COVERED:** unit coverage currently exercises ISATTRIBUTE, ISTYPE and ISRACE; real CPU/Human WASM coverage exercises the D.D. Designator `TYPE_EXTRA + OPCODE_NOT` path; existing Prohibition coverage exercises the unfiltered announcement path.
+- Still add targeted opcode tests for `ISCODE`, `ISSETCARD`, `ALLOW_ALIASES`, `ALLOW_TOKENS`, and remaining relevant logical/bitwise operators, including special Core card-code exceptions.
+- Match other project scripts that call `Duel.AnnounceCard` (Question, Archfiend's Oath, Mind Crush, Great Phantom Thief, Dark Designator) to their exact pinned opcode programs and add representative real-Core tests rather than duplicating every card when the opcode behavior is identical.
+- Exercise the CPU's no-known-legal-candidate fallback against a real opcode prompt; assert the selected full-database fallback is legal and Core accepts it.
+- Review lockstep's response-shape gate separately: it currently checks that `ANNOUNCE_CARD.card` is a uint32, while Core performs semantic opcode legality. This is not a proven defect because Core remains authoritative, but an invalid or malicious remote response can be rejected/retried; test that retry is bounded and synchronized across both peers.
+
+**Current classification:** CPU and local-human ANNOUNCE_CARD filtering — **FIXED / REAL_CORE_TESTED / CI #851 PASS**. Full opcode evaluator parity and multiplayer retry synchronization — **OPEN COVERAGE**, not yet closed.
+
