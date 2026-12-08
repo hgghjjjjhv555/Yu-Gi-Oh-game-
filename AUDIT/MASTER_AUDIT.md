@@ -4947,7 +4947,7 @@ Next: Core order-permutation checks, then MUST_ATTACK_MONSTER target departure/r
 أضيف اختبار real-Core في `tests/integration/ocgcore.test.ts`: `Taunt does not offer another monster after its selected target leaves before the next BattleCmd`. يضع Feral Imp (1300 ATK) كهدف Taunt، وBlue-Eyes White Dragon كهدف بديل، واثنين Battle Ox (1700 ATK) لدى CPU. يلتقط SELECT_BATTLECMD lists وhint-549 target options/responses وattack events. يجب أن يعرض Core المهاجمين الاثنين أولاً، ثم يهاجم الأول Feral Imp ويدمره؛ يبقى Blue-Eyes، ولا يعرض Core المهاجم المتبقي بعد اختفاء هدف Taunt، ولا يسمح له بإعادة الاستهداف إلى Blue-Eyes. يثبت الاختبار عدم RETRY.
 
 - Test commit `ac6252c6cc981a91c7a944812c2885187121f341`.
-- CI #876 run ID `48046037816` قيد التنفيذ؛ runtime **PENDING CI**.
+- CI #876 run ID `48046037816` اجتاز Unit tests وself-check وOCGCore/duel integration؛ target-leaves-before-next-BattleCmd fixture **PASS** على pinned Core: Battle Ox الأول دمر Feral Imp، بقي Blue-Eyes، ولم يعرض Core Battle Ox الثاني كمهاجم، ولم يحدث RETRY. Fuzz كان قيد التنفيذ عند آخر تحقق، لذلك full workflow ما زال pending.
 - لا تعديل production؛ integration test فقط.
 
 هذا يغطي target-leaves-before-next-BattleCmd فقط؛ replay rollback بعد إعلان الهجوم، handler removal، multiple effect groups وcancelledCpuAttacks leave/return ما زالت مفتوحة.
