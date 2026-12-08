@@ -963,3 +963,79 @@ This is **STATIC_ONLY / CANDIDATE**. No official-card runtime scenario has yet d
 - No code change is justified until the real-Core fixture proves that the same UID survives a leave/return and that Core grants a fresh attack opportunity.
 - If confirmed, prefer the narrowest cleanup tied to a verified new field-entry identity/attack reset; do not indiscriminately clear the set on every `MOVE`, because same-zone control changes and ordinary movement may have different rules semantics.
 - CI #854 remains the latest verified full gate for code commit `d88971101c180122eb2ebf3b86f9abdbc829cbcf`. This documentation-only addition does not alter that tested code and does not claim a new CI pass.
+
+
+## 30. CI #857 — full quality-gate PASS and audit reconciliation — 2026-12-08
+
+### Run identity and branch boundary
+
+- GitHub Actions run: **#857**, run ID `48020852189`.
+- Workflow: Engine and Data Quality Gates.
+- Tested branch: `audit/engine-quality-roadmap-20261123`.
+- Tested HEAD: `427e7f9a1d5ea31bc88c927df847afa53212864e` (documentation-only commit adding Section 29); the audited source/test changes remain in its ancestry.
+- Final workflow conclusion: **SUCCESS**. All steps, post-job cleanup and artifact upload completed.
+- PR #2 remains Draft/Open/Not merged. `main` remains `dea523b07dc69c222358606f8c5887d98094d956`; no merge or Production deployment occurred.
+- Artifact: `card-coverage-manifest`, artifact ID `16149542286`, 911,301 bytes, retained by GitHub Actions. [Run and artifact](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48020852189).
+
+### Exact CI results
+
+- Node 24, locked dependency installation and pinned ProjectIgnis OCGCore preparation: **PASS**.
+- Unit tests: **867 passed, 0 failed, 0 cancelled, 0 skipped**.
+- Project self-check: **PASS**, 60 duels; P0 34 wins, P1 26 wins, 0 draws; average 12.7 turns.
+- OCGCore / duel integration: **156 passed, 0 failed, 0 cancelled, 0 skipped**. This includes the real-Core CPU retry, Volcanic Doomfire restricted-target and ANNOUNCE_CARD regressions present in this branch.
+- Seeded OCGCore Fuzz: **100 requested / 100 run / 100 completed**, 0 incomplete, 0 guard surrenders, 0 rejected responses, 0 unanswered prompts, 0 BattleCmd no-progress duels, maximum identical BattleCmd prompt count 1.
+  - 71,639 prompts, submitted responses and decision packets.
+  - 71,739 field snapshots and chain-snapshot checks; 0 chain mismatches.
+  - 7,247 UID-move identity checks; 0 mismatches.
+  - 2,948,806 projected cards checked; 0 field-state mismatches.
+  - 651 distinct observed card codes. This is a seeded observation sample, not exhaustive card correctness or player-visible coverage.
+  - Seven chain sessions had no explicit end marker, but all seven occurred after a terminal WIN; zero remained open after another/nonterminal termination. Preserve this distinction; do not report them as unexplained live leaks.
+- CPU benchmark: **100/100 duels completed**, 0 failed, 0 draws, 0 rejected responses; 50/50 paired comparisons valid, no incomplete pairs, first-player order balanced 50/50.
+  - Hard: 79 wins / 21 losses (79%); Normal: 21 wins / 79 losses (21%).
+  - Hard mean decision time 0.3362 ms, p95 1.138 ms, p99 1.1907 ms; Normal mean 0.2918 ms, p95 1.1362 ms, p99 1.1875 ms.
+  - This is a bounded benchmark for the configured decks, seeds and mode; it does not prove universal strategy quality or invincibility.
+- Production build / TypeScript: **PASS**.
+- Playwright/Chromium installation: **PASS**.
+- Phaser Deck-top browser regression: **PASS**, 12 scenarios, no page errors. The browser test seeds projected Deck-top markers; live Core message ordering remains covered by integration tests.
+- Real Phaser card-image loader browser regression: **PASS**, 9 scenarios including CORS success/rejection, 404, timeout, reassignment and late completion. The HTTP fixture is controlled/local; this does not prove production image resolver availability or artwork rights.
+- Worker Relay / Trystero / PrivateRoom / Lockstep: **PASS**. Local Wrangler/workerd, Durable Object, Node WebSocket, Chromium WebRTC and real OCGCore WASM were exercised. Host and guest each observed 1,041 events. ICE candidates were host candidates with an empty ICE-server list; this is not public STUN/TURN, NAT traversal or Production Cloudflare evidence.
+- Card manifest and OCGCore message matrix generation: **PASS**; artifact upload: **PASS**.
+
+### Fresh coverage report — remaining data gaps
+
+- 3,208 unique source card IDs; 3,201 passcoded source records.
+- Runtime catalog: 3,155 cards and 37 token records; 16 source-catalog-only records.
+- Pinned OCGCore bundle: 3,343 CDB rows and 2,683 Lua scripts.
+- Exact CDB passcode matches: 3,183; name-only CDB candidates: 16; missing/unavailable CDB records: 9.
+- Direct Lua script present: 2,537; normal monsters requiring no script: 610; tokens requiring no script: 36; 16 name-only Lua candidates remain unverified; 9 CDB-missing records have no exact script.
+- Source image references: 775; runtime art references: **0**; local filename matches: 3; external resolver configured for 3,201 records. Resolver configuration is not evidence of successful external retrieval; source references are not bundled local art.
+- Arabic name/text present: 3,190; missing for 11 passcodes; 7 Arabic records have no passcode.
+- 8 explicit no-duel-data exclusions; 653 cards listed in premade character decks; 1,115 smoke-exercised; 648 OCGCore fuzz-observed in the manifest's prior/current evidence set. Fuzz-observed can include hidden queried-zone state and must not be presented as player-visible card coverage.
+- Message matrix: 94 message types; **15 still require handler review**. This report is static source mapping and does not prove all 94 messages are emitted and projected correctly.
+
+### Reconciliation of #964–#1013 and the actual tracked evidence
+
+- The branch history confirms that work after #963 was not wholly absent from Git. It contains documented source investigations and fixes including #956–#963, the post-#1013 reconciliation in `AUDIT/MASTER_AUDIT.md` Section 25 (commit `82276ee8dd3d0f42fd28ed61db90b4ad5029639b`), the Volcanic Doomfire regression (#966 follow-up), ANNOUNCE_CARD CPU/human legality repair, and #968 Fuzz diagnostics.
+- Section 25 explicitly reconciles #966/#1013's MUST_ATTACK versus MUST_ATTACK_MONSTER distinction, the pinned Core no-target/phase-exit behavior, real card scripts, the eight-case runtime test matrix, AI-only target-ranking concern, and the remaining #968 diagnostics gap. Its source review was STATIC_ONLY until the later real-Core Volcanic Doomfire test and CI validation.
+- #968 diagnostics are present in source and the 100-duel Fuzz gate passed in #857. Historical Fuzz #837 remains incomplete; the new 100/100 run does not retroactively complete it.
+- Do not infer that every conversational sub-number from #969 through #1013 has an individually named finding in Git. The tracked master ledger's explicit reconciliation is by grouped workstream and evidence boundary, not a verified one-to-one transcript of every chat checkpoint. Any missing per-number detail must remain unreconstructed rather than invented.
+- Section 29 remains a STATIC_ONLY candidate: `cancelledCpuAttacks` retains a card UID across ordinary `M.MOVE`; a real-Core leave-and-return regression is still required before any production change.
+
+### Next work — keep the unresolved items visible
+
+1. Build the real pinned-Core leave/return test for `cancelledCpuAttacks`, including whether the same card can legally attack again after returning in the same turn; do not clear the set on every MOVE without proof.
+2. Complete the eight-case `MUST_ATTACK_MONSTER` matrix: Taunt pure restriction, target leaves before BattleCmd, target leaves after declaration/replay, handler leaves, multiple attackers/effect groups, RETRY/stale UID, CANNOT_M2 control, and no-target boundary. Volcanic Doomfire's current regression covers only the restricted target-list path.
+3. Resolve #955/#963 SELECT_SUM Core parity with an authentic pinned-WASM prompt and pointer-order differential fixture. Do not apply a naive zero-preserving unordered sum-set.
+4. Finish ANNOUNCE_CARD evaluator coverage for every opcode actually emitted by bundled scripts; current tests prove the known real-card paths, not every opcode or all possible script forms.
+5. Review all 15 OCGCore message-matrix items and trace update/projection/replay/Lockstep handling.
+6. Revisit CPU strategic ranking for per-attacker legal target lists as AI_QUALITY_ONLY, separate from legality.
+7. Reconcile the nine CDB gaps, 16 name-only Lua candidates, 11 Arabic passcode gaps, seven Arabic no-passcode records, local art absence and licensing. Do not auto-fill from uncertain sources.
+8. Continue separate external-service checks: public TURN/NAT traversal, public relay/deployment, Nostr authenticity/leaderboard trust boundary, Discord OAuth and production D1/DO. CI #857 is local integration evidence only.
+9. Keep Android/APK/offline/performance/release work behind engine and data closure as previously requested.
+
+### Final status
+
+- CI #857: **FULL QUALITY GATE PASS** on the tested branch HEAD.
+- Production/test code changes in this documentation commit: **NONE**.
+- Open audit items above: **NOT_CLOSED** unless an exact regression is listed as passing.
+- No change to `main`; no PR merge; no Production deployment.
