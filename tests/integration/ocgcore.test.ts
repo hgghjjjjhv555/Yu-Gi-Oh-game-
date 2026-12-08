@@ -3401,6 +3401,9 @@ test('Terra Firma Gravity forces only Level 4 CPU monsters to attack its face-up
       },
     });
 
+    if (humanSelections.length) {
+      console.log('[Terra Firma Gravity selection metadata]', JSON.stringify(humanSelections));
+    }
     assert.ok(gravityActivated, 'Terra Firma Gravity must activate in the CPU Battle Phase');
     assert.ok(battlePrompts.length > 0, 'the live Core must request a CPU BattleCmd');
     assert.equal(battlePrompts[0]!.to_m2, false,
