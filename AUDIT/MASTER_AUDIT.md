@@ -4730,11 +4730,11 @@ CI #868 هو أحدث full quality-gate SUCCESS، على commit `1883118`. commi
 هذا تحديث توثيقي فقط، ولا يغلق حالات runtime المفتوحة.
 
 
-## M.16 — Taunt script confirmed at pinned revision; live OCGCore test committed (HANDOFF §42)
+## M.16 — Taunt script confirmed at pinned revision; live OCGCore test and CI #871 SUCCESS (HANDOFF §42)
 
 تم تتبع سكريبت Taunt الأصلي في الإصدار الذي يثبته المشروع فعلياً: ProjectIgnis/CardScripts commit `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`، الملف `official/c90740329.lua`، blob `45c066719078e2a2f68ff346aeb320d43ac55f37`. يؤكد السكريبت شرط التفعيل أثناء دور الخصم في Main Phase 1، واختيار وحش مكشوف لدى مفعّل الفخ، ثم تسجيل `EFFECT_MUST_ATTACK_MONSTER` على وحوش الخصم عبر `SetTargetRange(0,LOCATION_MZONE)`. تقارن دالة القيمة `GetRealFieldID()` للمهاجم مع هوية الهدف، وينتهي التأثير عند `PHASE_END`.
 
-أضيف اختبار integration جديد في `tests/integration/ocgcore.test.ts` بعنوان:
+أضيف اختبار integration في `tests/integration/ocgcore.test.ts` بعنوان:
 
 `Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinned OCGCore`
 
@@ -4742,18 +4742,58 @@ CI #868 هو أحدث full quality-gate SUCCESS، على commit `1883118`. commi
 
 تم اختيار Marshmallon بدلاً من Blue-Eyes بعد مراجعة `battleScore`: لو كان الهدف أقوى من المهاجم، فقد يلغي CPU هجوماً خاسراً عندما يسمح Core بمخرج من Battle Phase، وهو ما يخلط سياسة CPU مع اختبار قيد Core. Marshmallon يمنع التدمير بالمعركة ويجعل هجمات Battle Ox وDark Elf إيجابية وفق سياسة CPU. وتم التحقق من سكريبت Marshmallon الأصلي في نفس pinned revision: `official/c31305911.lua`، blob `89330a3537a3884ed4ae60662a1560d1ccdfd7e0`؛ يسجل `EFFECT_INDESTRUCTABLE_BATTLE`، بينما تأثير 1000 damage منفصل ومشروط بأن تكون البطاقة face-down، والاختبار يستخدمها face-up.
 
-### Evidence / status
+### CI #871 — full quality-gate SUCCESS
 
-- Pinned Taunt script source lookup: **PASS**.
-- Pinned Marshmallon survival-control script lookup: **PASS**.
-- Integration test committed: **PASS (SOURCE CHANGE)**.
-- Local runtime: **NOT_RUN** لعدم وجود checkout/Node runtime في هذه البيئة.
-- CI #869 (run ID `48040164418`) و#870 (run ID `48040184421`) أُلغيَا عندما استُبدلت fixtures الوسيطة بالسيناريو النهائي؛ لا يصنفان فشلاً أو نجاحاً.
-- Final fixture commit: `8009f75097ae02448a86ba94b0e84a1ded58099a`.
-- CI #871 (run ID `48040439764`) على هذا commit: Unit tests **PASS**، project self-check **PASS**، OCGCore/duel integration **PASS**. عند آخر تحقق كان seeded OCGCore Fuzz **IN_PROGRESS**، وبقية gates اللاحقة pending. هذا يغلق Taunt runtime assertions ضمن integration، ولا يثبت بعد نجاح full workflow.
-- لا تعديل إنتاجي؛ التغيير المصدر الوحيد في هذه الجولة هو اختبار التكامل.
+- Run ID: `48040439764`, run number **#871**.
+- Tested source/test HEAD: `8009f75097ae02448a86ba94b0e84a1ded58099a`.
+- Conclusion: **SUCCESS**. All configured workflow steps passed: Node 24, npm ci, pinned OCGCore data preparation, unit tests, project self-check, OCGCore/duel integration (including the new Taunt test), seeded 100-duel Fuzz, CPU benchmark, production build, Playwright/Chromium setup, Phaser Deck-top browser test, Phaser card-image loader test, Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep integration, card coverage manifest, message matrix, artifact upload and cleanup.
+- The new Taunt test passed as part of the real pinned OCGCore integration suite; no mocked message sequence was used.
 
-التوثيق في HANDOFF §42 وMASTER M.16. Test commits الوسيطة: `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f` و`c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`؛ النهائي `8009f75097ae02448a86ba94b0e84a1ded58099a`. إلغاؤها بسبب الاستبدال لا يعني فشل الاختبار. لا تعديل على main أو دمج PR أو نشر Production.
+### Artifact #871
 
-**قرار الإغلاق:** Taunt-only runtime fixture = **PASS في CI integration**. بقية MUST_ATTACK_MONSTER transition matrix (M2/EP controls، target leaves، replay rollback، handler/attacker removal، multiple effect groups، RETRY) ما زالت مفتوحة.
+- `card-coverage-manifest` ID `16159700025`, size `911,333 bytes`.
+- SHA-256: `a3493159f858c3a89a37e98ba01341d848c7921c955869afae6d62cf4f727b2c`.
+- Created `2026-12-08T10:36:14Z`; expires `2026-12-22T10:36:13Z`.
+- Downloaded and inspected.
+
+### Fuzz / benchmark / browser / relay evidence
+
+- Fuzz: 100/100 duels completed, 0 incomplete, 0 rejected, 0 unanswered, 0 fuzz-guard surrender, 0 BattleCmd no-progress; maximum identical BattleCmd prompts 1. There were 71,639 prompts/responses/decision packets, 71,739 field/chain snapshot checks, 0 normalized chain snapshot mismatches, 7,247 UID move identity checks with 0 mismatches, 2,948,806 projected cards checked with 0 field-state mismatches, and 651 unique raw observed card codes.
+- Seven chain sessions lacked CHAIN_END before duel finish; all seven were after terminal WIN, none after another termination. Keep **OBSERVED TERMINAL BOUNDARY / NOT_PROVEN_DEFECT**; no synthetic CHAIN_END.
+- CPU benchmark: 100/100 completed, 0 failures, 0 draws, 0 rejected, 50/50 mirrored pairs valid; Hard 79 wins / 21 losses, Normal 21 wins / 79 losses. This is a one-ply heuristic comparison (zero vs +/-120 judgement noise), not proof of deeper search or optimal play.
+- Deck-top browser: **12/12 PASS**.
+- Card-image loader browser: **9/9 PASS**. It uses deterministic PNG fixtures and does not establish external image-provider availability, real artwork correctness or licensing.
+- Worker Relay: **39/39 PASS**, including local Worker/workerd, Durable Object fan-out, Nostr ephemeral events, real Trystero WebRTC peer discovery/data channels, PrivateRoom handshake, Lockstep, real OCGCore WASM peer parity (525 ordered decision packets per peer), departure and fail-closed behavior. This is local integration evidence, not public production NAT/TURN/provider proof.
+
+### Coverage and message matrix
+
+- Card manifest: 3,208 unique IDs; 3,201 passcoded; 3,155 runtime cards + 37 tokens; 3,343 CDB rows; 2,683 Lua scripts; 3,183 exact CDB passcode matches; 16 name-only CDB candidates; 9 CDB missing/unavailable.
+- Direct Lua scripts: 2,537; normal monsters requiring no script: 610; tokens requiring no script: 36; 16 unverified name-only Lua candidates; 9 CDB-missing records without exact script.
+- Images: 775 source image references, 0 runtime art refs, 3 local filename matches, external resolver configured for 3,201. Resolver configuration is not successful retrieval.
+- Arabic: 3,190 passcoded records with Arabic name/text; 11 passcodes missing Arabic; 7 Arabic records without passcodes.
+- 1,115 cards smoke-exercised; 648 manifest records marked OCGCore-fuzz-observed (645 unique passcodes). Fuzz reports 651 unique raw codes; six unmatched raw codes remain unclassified and must be traced to Core/token/CDB identity before changing manifest logic.
+- Message matrix: 94 message types, 21 prompt cases, 57 duel-update cases, 13 answer branches, 2 session-result-handled, 2 other runtime references, 67 with test references, 15 still review_required: AI_NAME, CHAINED, CREATE_RELATION, CUSTOM_MSG, DAMAGE_STEP_START, HAND_RES, MATCH_KILL, PLAYER_HINT, REFRESH_DECK, RELEASE_RELATION, REQUEST_DECK, SHOW_HINT, START, TAG_SWAP, WAITING.
+- Matrix is static source-reference inventory, not proof that every message payload variant is correctly projected at runtime.
+
+### Evidence / Git safety
+
+- Pinned Taunt script source: **PASS**.
+- Pinned Marshmallon survival-control script: **PASS**.
+- Taunt integration test source committed: **PASS**.
+- CI #871 full workflow: **PASS** on test commit `8009f75097ae02448a86ba94b0e84a1ded58099a`.
+- Subsequent docs-only commits use [skip ci]; they do not alter source/test and were not tested by #871.
+- Latest verified branch HEAD before this M.16 update: `bc1825b68d3205e5b1504ed4270a90c8a2b8633a`.
+- `main`: `dea523b07dc69c222358606f8c5887d98094d956`, unchanged.
+- PR #2 remains Open / Draft / Not merged.
+- No production code change, no merge, and no Production deployment in this Taunt step.
+
+### Next audit queue
+
+1. Add separate M2/EP exit controls and verify actual Core flags for Taunt; do not assume generic MUST_ATTACK semantics.
+2. Test target departure before the next BattleCmd, target departure after attack declaration/replay rollback, effect-handler removal, attacker removal, multiple effect groups and restricted-target RETRY.
+3. Build `cancelledCpuAttacks` same-turn leave/return fixture and compare raw Core attack offers with adapter filtering.
+4. Expand SELECT_SUM beyond Puppet Magic's ordinary exact-Level case: pinned ritual scripts using `Card.GetRitualLevel`, dual packed values, `selects_must`, `select_max`, zero-value boundaries and Core ordering.
+5. Continue ANNOUNCE_CARD opcode parity and classify the six raw Fuzz codes not represented as manifest passcodes.
+
+**Decision:** Taunt-only runtime coverage is **PASS in CI #871 integration** and full CI #871 is **SUCCESS**. Broader MUST_ATTACK_MONSTER transition coverage remains open.
 
