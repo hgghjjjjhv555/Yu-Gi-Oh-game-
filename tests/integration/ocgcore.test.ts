@@ -1080,6 +1080,115 @@ test('Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinn
 });
 
 
+test('Taunt does not offer another monster after its selected target leaves before the next BattleCmd', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const tauntId = id('Taunt');
+  const tauntCode = codeFor(tauntId);
+  const tauntScript = bundle.scripts['c' + tauntCode + '.lua'];
+  assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && tauntScript.includes('GetRealFieldID()'),
+  'the fixture must exercise the original field-ID-based Taunt effect');
+
+  const targetId = id('Feral Imp');
+  const decoyId = id('Blue-Eyes White Dragon');
+  const attackerId = id('Battle Ox');
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const names = ['Taunt', 'Feral Imp', 'Blue-Eyes White Dragon', 'Battle Ox'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const attacks: string[] = [];
+  const battlePrompts: { to_m2: boolean; to_ep: boolean; attackers: string[] }[] = [];
+  const targetOptions: string[][] = [];
+  const targetResponses: { type: number; indicies?: number[] | null }[] = [];
+  const rejected: string[] = [];
+  let tauntActivated = false;
+  let selectedTarget = '';
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (attacks.length >= 1) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const taunt = prompt.actions.find(action => action.a === 'act' && action.card.def.name === 'Taunt');
+      if (taunt) {
+        tauntActivated = true;
+        return taunt;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Feral Imp');
+      assert.ok(target, 'Taunt must offer the face-up Feral Imp as its target');
+      selectedTarget = target.def.name;
+      return [target];
+    }
+    throw new Error('Unexpected human prompt in Taunt target-leaves fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [targetId, decoyId],
+      traps: [tauntId],
+      opponentMonsters: [attackerId, attackerId],
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261208', '929', '937', '941'],
+      exchange: async (message, _local, answer) => {
+        const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          battlePrompts.push({
+            to_m2: message.to_m2,
+            to_ep: message.to_ep,
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`),
+          });
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n) {
+          targetOptions.push(message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`));
+          targetResponses.push(response as { type: number; indicies?: number[] | null });
+        }
+        return response;
+      },
+    });
+
+    assert.ok(tauntActivated, 'the real Taunt trap must activate during the CPU player\'s Main Phase 1');
+    assert.equal(selectedTarget, 'Feral Imp');
+    assert.ok(battlePrompts.length >= 1, 'Core must issue the initial CPU BattleCmd');
+    assert.equal(battlePrompts[0]!.attackers.filter(name => name === 'Battle Ox').length, 2,
+      'both Battle Ox monsters must initially be eligible while the selected target exists');
+    assert.deepEqual(targetOptions, [['Feral Imp']],
+      'the first attack must be restricted to the selected Feral Imp, not the Blue-Eyes decoy');
+    assert.deepEqual(targetResponses.map(response => response.type), [OcgResponseType.SELECT_CARD],
+      'the adapter must answer the actual restricted-target prompt');
+    assert.deepEqual(attacks, ['Battle Ox -> Feral Imp'],
+      'one Battle Ox must destroy Feral Imp; the remaining attacker must not attack the decoy');
+    assert.ok(!duel.players[0].m.some(card => card?.def.name === 'Feral Imp'),
+      'Feral Imp must have left the field before the next BattleCmd decision');
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon'),
+      'the Blue-Eyes decoy must remain available, proving the remaining attacker was not allowed to retarget it');
+    assert.ok(battlePrompts.slice(1).every(prompt => prompt.attackers.length === 0),
+      'after the selected target leaves, Core must not offer the remaining attacker against another monster');
+    assert.deepEqual(rejected, [], 'Core must accept the restricted attack and subsequent no-target phase response without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
+
+
 test('OCGCore choices show coin calls and card effect descriptions in response order', () => {
   const bundle = readBundle();
   const { rows } = cardCatalog(bundle);
