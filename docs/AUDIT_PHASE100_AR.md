@@ -144,3 +144,12 @@
 The earlier 2026-11-28 status above is historical. The latest full workflow, CI #883 / run `48079343191`, now provides a successful execution of the Worker Relay/Trystero/PrivateRoom/Lockstep gate on branch source/test head `f65f88d4cdc43d355a7c8b43d761b6e7d2ba0099`. It exercised local Wrangler workerd, a real local Durable Object, Chromium WebRTC, real pinned OCGCore WASM duels on both peers, 530 matching ordered decision packets per peer, matching terminal winner/public state, and exactly one fail-closed end on mid-duel peer departure. The full gate also passed Unit 867/867, integration 162/162, Fuzz 100/100, CPU benchmark 100/100, build, browser 12/12 and 9/9, manifest and message matrix.
 
 This supersedes the previous requirement for a successful local Worker/ICE integration run. It does **not** establish public STUN/TURN, Internet NAT traversal, relay candidates, production Cloudflare, external credentials, or physical-device connectivity: the test used an empty ICE server list and local services. Retain those external acceptance criteria as NOT_RUN/BLOCKED. See `AUDIT/RECONCILIATION_2026-12-08_CI883.md` for full metrics and exact limits.
+
+
+## Addendum — CI #886 local integration revalidation (2026-12-08)
+
+The earlier CI #883 local Worker/WebRTC result is superseded by a newer successful execution in [CI #886](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48126338935). The Worker / Relay / Trystero / PrivateRoom / Lockstep integration gate passed **39/39** with local Wrangler workerd, local Durable Object and relay, Chromium WebRTC, and real pinned OCGCore WASM peers. The test exercised local NIP-01 event fan-out, peer discovery and data exchange, PrivateRoom handshake, matching ordered OCGCore decision packets and duel state, and fail-closed behavior on peer departure / fatal transport error.
+
+**Boundary remains unchanged:** the test used an empty ICE server list and local signaling/relay. It proves the local integration topology only. It does not prove public STUN/TURN, Internet NAT traversal, TURN relay candidates, separate physical networks/devices, production Cloudflare/D1 or public Nostr relay. Production secrets/services were not used. External acceptance tests remain NOT_RUN.
+
+The overall #886 gate also passed 867/867 Unit, 162/162 OCGCore integration, 100/100 seeded Core Fuzz, 100/100 CPU benchmark, build, Deck-top browser 12/12 and card-image browser 9/9. See `AUDIT/RECONCILIATION_2026-12-08_CI886.md` for full metrics and artifact provenance.
