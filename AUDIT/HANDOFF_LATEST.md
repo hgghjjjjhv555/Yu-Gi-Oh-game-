@@ -2130,3 +2130,30 @@ These attempts are preserved as evidence and must not be misreported as product 
 6. Continue ANNOUNCE_CARD opcode parity, SELECT_SUM edge cases and the 15 OCGCore message handler reviews.
 
 **Production disposition:** no production-code change in this section. All additions so far are integration-test and diagnostic changes only.
+
+
+## 37. CI #882 full-gate result and diagnostic follow-up — 2026-12-08
+
+- **CI #882**, run ID `48077882660`, associated with diagnostic test commit `fd305c8503d474184a4eaf8a3831f7106557f46c`, completed **SUCCESS**.
+- Unit tests: **867/867 PASS**.
+- Project self-check: PASS.
+- OCGCore integration: **162/162 PASS**, 0 failures.
+- Seeded OCGCore Fuzz: **100/100 duels completed**, 71,639 prompts/responses, 0 rejected responses, 0 unanswered prompts, 7,247 UID move-identity checks with 0 mismatches, 2,948,806 projected-card checks with 0 field-state mismatches, 651 unique observed card codes. Chain snapshot checks: 71,739; chain mismatch count 0; 7,012 Core chain links and 7,012 projected chain links; 7,040 projected chain-history links. Seven chain sessions had no end before terminal win; none remained open after non-win termination. Do not confuse raw chain counts with mismatches.
+- CPU benchmark: **100/100 PASS**.
+- Production build: PASS.
+- Phaser Deck-top browser: **12/12 PASS**.
+- Card-image loader browser: **9/9 PASS**.
+- Worker Relay / Trystero / PrivateRoom / Lockstep: PASS; local Worker integration explicitly does not prove public STUN/TURN, NAT traversal or production Cloudflare deployment.
+- Card manifest generated: 3,208 unique IDs; 3,343 CDB rows; 2,683 Lua scripts; 3,190 Arabic name+text records; 11 missing Arabic passcodes; 9 CDB missing/unavailable; 16 name-only matches unverified. Artifact ID `16176475526`, 911,345 bytes.
+- OCGCore message matrix: 94 message types, 15 require handler review. This remains a review queue, not 15 confirmed defects.
+- CI #882's tested source/test commit is `fd305c8`. The two commits after it at the time of verification changed only the two audit documents, so #882 validates that source/test tree.
+- **CI #883**, run ID `48079343191`, was triggered by diagnostic commit `f65f88d4cdc43d355a7c8b43d761b6e7d2ba0099`. It adds one consolidated log of the human selection prompt metadata collected by #882's test instrumentation; it is in progress at this ledger snapshot. Its purpose is classification, not a product-code change.
+
+### Terra Firma test diagnostic status
+
+- The first Terra Firma Gravity test run (#881) logged 14 generic human “Choose cards” prompts with seven Mirror Force labels each, but the test did not retain the underlying Core message type/player/hint/candidate metadata.
+- Commit `fd305c8` added an `activePromptMeta` snapshot (message type, Core player, selection hint and candidate names) to each such prompt; CI #882 passed the test but did not print the collected array.
+- Commit `f65f88d` adds one consolidated log after the duel to expose that array. Inspect CI #883 before removing diagnostics or narrowing the responder. Until classified, do not claim these prompts are part of the Terra Firma effect itself or ignore them as harmless.
+- The Terra Firma runtime assertions themselves remain valid: original pinned Lua present, Trap activates, eligible Level-4 monsters are forced to attack, only Elemental Hero Terra Firma is offered as target, both attackers attack, no RETRY.
+
+**Disposition:** CI #882 is a full pass for its tested source/test commit. CI #883 is diagnostic-only and pending. No production source change.
