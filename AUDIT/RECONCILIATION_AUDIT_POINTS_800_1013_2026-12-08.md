@@ -1,0 +1,188 @@
+# إعادة بناء نقاط التدقيق الحوارية #800–#1013 — سجل الأدلة والحالة المثبتة
+
+**تاريخ المراجعة:** 2026-12-08  
+**المستودع:** `hgghjjjjhv555/Yu-Gi-Oh-game-`  
+**فرع التدقيق:** `audit/engine-quality-roadmap-20261123`  
+**رأس الفرع عند إعداد التقرير:** `23ad90e41e637256f029b115e2478a4b084d680c`  
+**آخر رأس مصدر/اختبار جرى التحقق من ثباته:** `f65f88d4cdc43d355a7c8b43d761b6e7d2ba0099`  
+**أحدث بوابة جودة كاملة:** [CI #886](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48126338935) — SUCCESS، run ID `48126338935`.  
+**PR #2:** Draft / Open / Not merged. `main` لم يتغير. لا نشر Production.
+
+> **تصحيح نطاق مهم:** هذا التقرير يعالج أرقام نقاط التدقيق/المراجعة الحوارية (#)، لا أرقام تشغيلات GitHub Actions. الأرقام مثل CI #886 أو CI #877 هي أرقام تشغيلات Workflow مستقلة. أما Phase 0–100 فهي مراحل المشروع. وعدد commits المتقدمة عن `main` مقياس Git رابع. لا يُستخدم أحد هذه العدادات بديلاً عن الآخر.
+
+## 1. ما الذي تعنيه الأرقام وما الذي أمكن استعادته؟
+
+راجعت السجل المركزي `AUDIT/MASTER_AUDIT.md`، وامتداده `AUDIT/HANDOFF_LATEST.md`، وملحق M الذي يعيد ربط #964–#1013، وفهرس المشروع، وخارطة جودة المحرك، وسجل النتائج، ومصفوفة الميزات، وتقارير Phase 0–100. كما قارنت commits المسماة في هذه الملفات مع GitHub، وفحصت مصادر واختبارات مرتبطة بالنتائج المفتوحة، ثم طابقت أحدث تشغيل كامل وسجله وartifact.
+
+| نطاق الرقم | ما يثبته السجل الحالي | الحكم |
+|---|---|---|
+| #800–#904 | لا يوجد في السجلات المركزية التي تمت مراجعتها تسلسل كامل مستقل لكل نقطة حوارية في هذا النطاق. ملف Master Audit يشرح أن النصوص التاريخية لكل #0–#904 ليست محفوظة بالكامل في السجل الحالي، ولا يجوز تركيب نقاط مفترضة من أرقام CI أو commits أو Phase. | **UNRECONSTRUCTED / PARTIAL HISTORICAL CONTEXT** |
+| #905–#913 | توجد إعادة بناء صريحة في Master Audit §14 وملحق F: #905 نقطة تسليم، و#906–#913 ملاحظات Nostr/Lobby/Clock/Spectator مع حالات STATIC_ONLY أو NOT_RUN، وبعضها تصميم مقترح لا إصلاح منفذ. | **RECONSTRUCTED IN PART** |
+| #914–#931 | توجد أقسام مصدرية/تصميمية واختبارات موصوفة في Master Audit §§H–K والجولات #918–#931. تشمل Nostr/Clock/Spectator وقرارات CPU وانحياز كسر التعادل وإعادة تصنيف نتائج CI القديمة. ليست كلها إصلاحات منفذة أو اختبارات ناجحة. | **DOCUMENTED; MIXED SOURCE REVIEW / DESIGN / TEST EVIDENCE** |
+| #932–#963 | عناوين وجولات منفصلة في Master Audit، من SELECT_OPTION وCPU إلى OCGCore prompts وANNOUNCE_CARD وSELECT_SUM وبيانات البطاقات والاستيراد والأمن وANNOUNCE_RACE. | **INDIVIDUALLY DOCUMENTED; STATUS VARIES BY FINDING** |
+| #964–#1013 | أضيف ملحق M إلى Master Audit، ويحيل إلى HANDOFF §§25–31. هذا ربط تجميعي لأدلة ومجموعات عمل وcommits/CI؛ لا يدعي وجود سجل مستقل مطابق لكل رقم حواري داخل النطاق. | **RECONSTRUCTED BY WORKSTREAM; NOT A COMPLETE ONE-TO-ONE TRANSCRIPT** |
+| #978 | لم أعثر على سجل مستقل بعنوان/محتوى #978 في Master Audit أو Handoff أو Inventory أو تقارير المصالحة الرئيسية التي فُحصت. | **NOT FOUND IN REVIEWED LEDGERS / UNRECONSTRUCTED** |
+| #1013 | موجود كمرجع في ملحق M، ويظهر في وصف commit `82276ee8dd3d0f42fd28ed61db90b4ad5029639b`، لكن ذلك commit وثائقي يضيف مراجعة/تسليم بعد #1013؛ ليس بحد ذاته اختبار Runtime أو إصلاح مصدر. | **DOCUMENTED RECONCILIATION; NOT A TEST PASS BY ITSELF** |
+
+**حد هذا الاستنتاج:** لا أقول إن نقطة #978 لم تُناقش قط في أي محادثة أو نسخة أرشيفية غير موجودة في الفرع. أقول فقط إنني لم أجد لها سجلاً مستقلاً قابلاً للتحقق في الملفات المركزية التي راجعتها. وكذلك لا أختلق تفاصيل للنقاط #800–#904 التي لم أستطع إعادة بنائها من الأدلة المتاحة.
+
+## 2. إعادة بناء #905–#963
+
+### #905–#931 — نقاط التسليم وما تلاها
+
+- **#905–#913:** مراجعة سابقة لعمر Nostr Lobby وترتيب Presence/Leave وإعادة تشغيل الدعوات، وتجديد liveness، وClock sync، وSpectator event replay. حالات عدة كانت STATIC_ONLY، والاختبارات المقترحة في تلك الجولة كانت NOT_RUN. لا يصح ترحيل هذه النتائج القديمة إلى «تم الإصلاح» لمجرد أن اختبارات أخرى نجحت لاحقاً.
+- **#914:** سجل HANDOFF يحتوي تحليلاً إضافياً لمصادر Presence/Leave، Invite replay، unknown events وClock؛ ويصرح بأن الاختبارات المطلوبة آنذاك NOT_RUN.
+- **#915–#917:** تصميمات مقترحة/تنظيم التوثيق ومزامنة سجل Git؛ لا تعامل على أنها إصلاحات Runtime لمجرد توثيقها.
+- **#918–#923:** مراجعة مسار CPU من Prompt إلى Response، والـfallback وإعادة المحاولة، وانحياز Hard CPU لكسر التعادل بترتيب العناصر. بعض النتائج STATIC_ONLY أو Diff proposal لم يطبق؛ لا يوجد إثبات أن القرار الأول خاطئ في كل موقف، لكن السلوك الحتمي عند التعادل موثق.
+- **#924:** ربط DEF-01 إلى DEF-05 وعيوب أخرى باختبارات CI؛ إغلاقاتها محددة بالسيناريو المختبر فقط. لا تعمم إغلاق محرك TypeScript المحلي أو اختبار helper على كل OCGCore/Lua.
+- **#925–#927:** تصحيح تفسير CI #819 إلى CANCELLED / PARTIAL PASS (Unit 863/863، self-check وIntegration 148/148؛ Fuzz وما بعده لم يكتمل)، ومراجعة المخاطر المفتوحة وربط إصلاحات المراحل 12–23 باختبارات لاحقة. هذا التصحيح مهم: تشغيل جزئي ناجح ليس Full CI.
+- **#928–#931:** إعادة بناء نقطة التوقف #905، مراجعة Clock/Lobby/CPU وتشغيلات CI #827، وتوسيع ملاحظة انحياز CPU. حالات Clock/Nostr وCPU strategy بقيت مفتوحة أو STATIC_ONLY حيث لا يوجد اختبار موجه.
+
+### #932–#948 — جودة القرار ومصادر المحرك وبوابات القياس
+
+| النقطة | finding | الوضع الذي تدعمه الأدلة |
+|---|---|---|
+| #932–#937 | قرارات SELECT_OPTION/Yes-No، مطابقة CPU tests للـprompts، SELECT_SUM، SELECT_POSITION، SELECT_ATTRIB/RACE وSELECT_COUNTER | خليط من مراجعة المصدر واختبارات محددة؛ لا شهادة عامة على جودة CPU أو كل prompt branches |
+| #938–#939 | ANNOUNCE_CARD opcodes وSELECT_PLACE/SELECT_DISFIELD | #938 كشف فجوة ترشيح المرشحين، و#939 وصف سياسة first-legal-zone كقصور استراتيجية لا كاختيار غير قانوني |
+| #940–#941 | CPU chain scoring وCPU benchmark | قيود heuristic وقياس؛ benchmark واحد-ply/مقارنة محدودة، وليس مقياس بحث عميق أو جودة استراتيجية شاملة |
+| #942 و#947 | Fuzz generator قد يرسل fallback غير مثبت القانونية، وguard surrender لم يكن يمنع false completion | **تم تقوية البوابة لاحقاً**: المصدر الحالي يعلّم المبارزة غير مكتملة عند guard surrender/غياب نتيجة Core طبيعية، والـexit gate يفشل عند duel غير مكتمل أو chain غير منتهٍ خارج WIN؛ CI #886 Fuzz 100/100 PASS |
+| #943 | OCG message matrix | فهرس ساكن مفيد، لكنه ليس قياساً كاملاً لرسائل Core أو تغطية UI؛ لا يزال ذلك الحد قائماً |
+| #944 | `ocgcore-wasm@0.1.6` helper `cardMatchesOpcode` | مراجعة المصدر أثبتت أن ISATTRIBUTE في helper يستخدم `card.code` بدلاً من `card.attribute`؛ لا يجوز استخدامه كـCore parity oracle |
+| #945 | Overdragon cancelled attack / retry regression | فشل #818 كان regression فعلياً في السيناريو المحدد؛ أُصلح، ونفس الاختبار نجح في #819 و#827. **CLOSED FOR THE TESTED SCENARIO**, وليس لكل retry path |
+| #946 | CI steps متسلسلة في Job واحدة؛ الفشل/الإلغاء يمنع الأدلة اللاحقة | **PROCESS GAP OPEN**: تصميم workflow لا يزال تسلسلياً؛ فشل Integration يحجب Fuzz/Build/Browser/Relay |
+| #948 | SELECT_SUM zero contribution | source contract mismatch مؤكد؛ لم يكن إصلاح zero/order قد نُفذ في تلك الجولة، وبقيت شروط Core pointer order لاحقاً |
+
+## 3. #949–#963 — نتائج محددة وما تغير بعدها
+
+| النقطة | النتيجة المصدرية / الاختبار | الحكم الحالي |
+|---|---|---|
+| #949–#954 ANNOUNCE_CARD | الرسالة تحمل opcodes؛ مسار الإنسان والـCPU كانا يعرضان مرشحين أوسع. يوجد adapter مركزي `cardData(row)`. | كانت فجوة مصدر مؤكدة. أُضيف local evaluator وCPU filtering في `d0383940...`، ثم human UI filtering في `4e422cca...`. اختُبر D.D. Designator في pinned Core. |
+| #951 | wrapper 0.1.6 ISATTRIBUTE bug | **CONFIRMED HELPER BUG**. الكود الحالي يستعمل evaluator محلياً يفحص `card.attribute`؛ لا يعتمد على helper المعطوب لهذا opcode. |
+| #952–#954 | CardScripts المضمّنة تستخدم opcode-filtered announcements، وdata path موجود | ثبتت relevance للخلل، ثم أضيف ترشيح CPU/UI. لا يزال inventory لكل opcode مستخدم في جميع scripts وreal-Core differential لكل opcode غير مكتمل. |
+| #955 و#963 | SELECT_SUM: zero lower-bound، وCore يرتب selected card pointers ثم يجري recursion حساساً للترتيب | **OPEN**. الكود الحالي في `src/ocgcore/choices.ts` ما زال يطبّق `[value & 65535, value >>> 16].filter(Boolean)` ويستخدم totals set غير حساس للترتيب. توجد اختبارات Core فعلية لـPuppet Magic وRitual Raven packed dual value وBlack Luster Ritual `select_max`، لكنها لا تغلق zero/pointer-order parity. لا تجرِ إصلاحاً سطحياً بإزالة `.filter(Boolean)` وحدها. |
+| #956 | passcode/identity duplication في catalog | مراجعة ساكنة لمجموعة SOURCE_CARDS لم تجد duplicate physical identity غير معلن وفق البيانات التي فُحصت؛ مطابقة جميع passcodes وCDB/aliases ليست نتيجة هذا الفحص وحده. |
+| #957 | YDK/YDKE input size/truncation | **FIXED / UNIT-COVERED FOR PARSER LIMIT**: الحد 200KB موجود في `deckCodes.ts`؛ `parseDeck` يرفض oversized text قبل التحليل؛ اختبار `deck imports reject oversized pasted text before parsing instead of truncating` موجود. كما يتحقق DeckEditor من `file.size` قبل `file.text()`. لم أجد في #886 Browser gate اختبار ملف .ydk كبير عبر file picker؛ ذلك الجزء source-reviewed وليس Browser E2E. |
+| #958 | forged Nostr room/signaling | **PARTIALLY FIXED / EXTERNAL PATH NOT CLOSED**: Worker relay الحالي يستدعي `verifyEvent` قبل fan-out، وLobby `receive()` يتحقق من signature، واختبار Lobby يرفض forged/foreign/stale/malformed events. لكن فحص Trystero/public-relay receive path لم يثبت بصورة مستقلة، واختبار Worker relay الحالي يثبت قبول signed ephemeral event ورفض non-ephemeral، ولا يتضمن حالة bad-signature مباشرة. لا تعلن إغلاق كل سطح الإشارات العامة. |
+| #959 | leaderboard self-report | **DESIGN LIMITATION**: نتائج online ذاتية التقرير/تتطلب توافق الطرفين حسب تصميم الخدمة؛ ليس دليلاً على session/auth bypass، لكنه لا يساوي سجل مبارزة موثقاً خادمياً. |
+| #960–#961 | ANNOUNCE_RACE BigInt rejected in Lockstep; actual CardScripts use race prompts | **FIXED FOR VALIDATOR CONTRACT**: `lockstep.ts` يمرر BigInt mask، و`bitSelection.test.ts` يغطي high-bit/BigInt. هذا لا يساوي اختبار online duel شامل لكل بطاقة/حالة ANNOUNCE_RACE. |
+| #962 | pinned ANNOUNCE_CARD-filter scripts map to catalog cards | يثبت relevance، مع الإصلاح الجزئي في #949–#954؛ full opcode parity remains open. |
+
+## 4. #964–#1013 — ملحق M وملفات Handoff
+
+ملحق M في `AUDIT/MASTER_AUDIT.md` يربط السجل حتى #963 بالعمل اللاحق في `AUDIT/HANDOFF_LATEST.md` §§25–31. التصنيف الذي يمكن إثباته هو:
+
+1. **#964 / Fuzz #837:** التشغيل التاريخي بقي 81/100 duel ولم يكتمل. لا يتم إكماله بأثر رجعي من تشغيل Fuzz لاحق.
+2. **#965–#967 / MUST_ATTACK وMUST_ATTACK_MONSTER:** تم التمييز بين MUST_ATTACK العام وقيد MUST_ATTACK_MONSTER. اختبار Volcanic Doomfire الحقيقي أضيف في commit `f86828cd1cfe568a2d0d54a599281db3dc725596`، وCI #846 نجح. هذا يغطي مسار target-list المحدد فقط.
+3. **#968 / Fuzz diagnostics:** commits `a1629af9e367ceb44740c15205db17f62f92aa93` و`d88971101c180122eb2ebf3b86f9abdbc829cbcf` حسّنت actor/prompt/response/BattleCmd traces؛ CI #853 و#854 نجحا. لاحقاً أصبح Fuzz gate يرفض guard surrender/غير المكتمل.
+4. **ANNOUNCE_CARD continuation:** #949–#954 قاد إلى local evaluator وCPU/Human candidate filtering، مع اختبارات Core حقيقية لـD.D. Designator. CI #848 نجح على evaluator commit، #849 و#850 فشلا في fixture/test attempts، ثم #851 نجح بعد تعديل fixture؛ #853/#854 نجحا على Fuzz diagnostic changes. Full opcode parity لا يزال مفتوحاً.
+5. **#955/#963 SELECT_SUM:** بقيت فجوة الصفر/الترتيب مفتوحة رغم اختبارات Ritual Raven وBlack Luster Ritual select_max؛ لا يوجد proof كامل لـCore pointer-sorted zero-value differential.
+6. **#956–#959:** identity/import/security/design findings لها حالات مختلطة؛ لا توصف جميعها بأنها fixed أو runtime-reproduced.
+7. **#966/#1013 no-target/replay boundary:** مصدر Core وفهم no-target/phase-exit موثقان، لكن الحالات غير المختبرة (source/handler removal، مجموعات effects متعددة، RETRY/stale UID، replay transitions) تبقى مفتوحة.
+8. **#29 cancelledCpuAttacks lifecycle:** ما زال STATIC_ONLY / CANDIDATE. توجد UID re-entry tests في مسارات أخرى، لكنها لا تثبت أن CPU cancelled attacker يعود في الدور نفسه ويحصل من Core على BattleCmd legal جديد.
+9. **#1013 reconciliation commit:** `82276ee8dd3d0f42fd28ed61db90b4ad5029639b` تعديل في `AUDIT/HANDOFF_LATEST.md` فقط؛ يضيف مراجعة موثقة بعد #1013. لا يسجل test run أو production fix مستقل.
+
+### نتائج MUST_ATTACK_MONSTER المحددة
+
+| الحالة | الدليل | الحكم |
+|---|---|---|
+| Volcanic Doomfire restricted target | CI #846 real pinned Core | PASS للحالة المحددة |
+| Taunt target restriction | CI #871 | PASS |
+| Taunt M2/EP phase-exit flags | CI #872 | PASS |
+| Taunt target leaves before next BattleCmd | CI #876 | PASS |
+| Taunt target leaves during attack replay | CI #877 | PASS |
+| Terra Firma Gravity | CI #881–#883 | assertions الأساسية PASS؛ 14 SELECT_CARD prompts مصنفة كـplayer 0/hint 501/seven Mirror Force candidates، لكن origin remains OPEN / NOT_PROVEN |
+| Staunch Defender attack-announcement/replay | لم يُثبت اختبار runtime ناجح في السجل المفحوص | NOT_RUN |
+| cancelledCpuAttacks same-turn leave/return | لا يوجد اختبار Core مركب يثبت الحالة | NOT_RUN / NOT_PROVEN |
+| handler/effect source removal، multiple groups، restricted RETRY/stale UID | لا يوجد إغلاق شامل | OPEN / NOT_RUN |
+
+## 5. ما اختُبر فعلاً لاحقاً — CI #886، منفصل عن أرقام النقاط الحوارية
+
+[CI #886](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48126338935) اجتاز Workflow كاملاً على source/test tree الحالي الذي لم يتغير بعد test head `f65f88d4...` (التغييرات اللاحقة في المقارنة كانت توثيقية فقط):
+
+- Unit 867/867؛ OCGCore integration 162/162؛ project self-check PASS.
+- Seeded real-Core Fuzz 100/100: 71,639 prompts/responses؛ 0 rejected/unanswered؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected-card checks بلا field mismatch.
+- CPU benchmark 100/100، 50 mirrored pairs؛ Hard 79 / Normal 21؛ one-ply heuristic فقط.
+- Production build PASS مع chunk-size warning.
+- Chromium Deck-top 12/12؛ card-image loader 9/9.
+- Local Worker/Relay/Trystero/PrivateRoom/Lockstep 39/39.
+- Manifest وmessage matrix generated: 3,208 IDs؛ 3,183 exact CDB matches؛ 16 name-only unverified؛ 9 CDB unavailable؛ 11 Arabic passcode gaps؛ 7 Arabic records without passcode؛ 775 source image refs؛ 0 runtime art refs؛ 3 local image matches؛ matrix 94 types / 15 review_required.
+
+حدود #886: Browser test يمر Title → Setup → Duel وDeck-top projection، ولا يفتح DeckEditor ولا يختبر create/edit/save/reopen/delete أو كل routes/settings أو mobile 6-card row. Worker/WebRTC test محلي بICE server list فارغة؛ لا يثبت public STUN/TURN/NAT أو Production services. هذه نتائج CI لا تعني أن كل finding حواري أُغلق.
+
+**مهم:** إحصاء آخر 250 تشغيل CI (#637–#886: 60 success / 92 failure / 98 cancelled) أُضيف في تقرير CI886 كقياس تكميلي فقط. ليس هو معنى «آخر 250#» الذي طلبته؛ لا تستخدمه بدلاً من هذا السجل.
+
+## 6. التعارضات التي يجب تصحيحها في سجلات المشروع
+
+1. بعض ملفات الحالة والخطة (خصوصاً `CURRENT_STATE.md` و`NEXT_STEPS.md` و`docs/PHASE_LEDGER_0_100_2026-11-28.md`) ما زالت رأسياً مؤرخة 28 نوفمبر وتصف Phase 100 أو Runner/CI #765 كأنها الحالة الحالية. هذه أوصاف تاريخية، وقد تجاوزتها أدلة #883/#886 بالنسبة إلى local Worker/Chromium/OCGCore gates؛ لكنها لا تتجاوز public TURN/NAT/Production/device checks.
+2. `docs/COMPLETE_PROJECT_AUDIT_AR.md` يصرح بأنه تقرير تاريخي حتى CI #464؛ يجب إبقاؤه تاريخياً وعدم استعماله كحالة حديثة.
+3. #874 failure كان wire-type assertion mismatch، لا production defect؛ #875 هو pass بعد تصحيح expected numeric wire value.
+4. #878–#880 failures كانت test fixture/responder attempts؛ #881–#883 أعادت تمرير المسارات المصححة، لكن Terra Firma prompt origin غير محسوم.
+5. #951 helper bug لا يعني أن local evaluator الحالي يستخدم نفس السلوك الخاطئ؛ evaluator `src/ocgcore/announce.ts` يقارن `card.attribute` فعلياً. لكن full opcode differential matrix لا يزال مفتوحاً.
+6. current Matrix review count هو 15، لا الأرقام الأقدم 17. هذه review flags لا bugs count.
+7. Fuzz raw observed count 651 مقابل manifest observed 648؛ فرق 3 records لم تُصالح هوياتها بالكامل.
+8. #1013 commit وثائقي؛ لا ينبغي عرضه كاختبار ناجح أو إصلاح إنتاجي.
+9. لا يوجد دليل Browser لرحلة DeckEditor على #886؛ لذلك لا يُعلن إصلاح شكوى «كل الصفحات لا تفتح/لا يدخل محرر المجموعات».
+
+## 7. خط الأساس المثبت الآن
+
+### مثبت / ناجح ضمن النطاق المحدد
+- CI #886 full quality gate.
+- Volcanic Doomfire, Taunt, Taunt phase exits, Taunt target leaving/replay, Terra Firma assertions.
+- ANNOUNCE_CARD local evaluator and tested CPU/human D.D. Designator path.
+- ANNOUNCE_RACE BigInt validator helper/Unit contract.
+- oversized text deck import rejection at 200KB, and file-size pre-read check in DeckEditor source.
+- Fuzz guard/chain terminal gate, seeded 100-duel run.
+
+### جزئي / مفتوح
+- ANNOUNCE_CARD full opcode parity.
+- #958 public Trystero signaling receive-path verification.
+- SELECT_SUM zero/pointer-order UI/CPU/Lockstep.
+- MUST_ATTACK_MONSTER transition matrix and Staunch Defender.
+- Fuzz code identity reconciliation.
+- Message Matrix 15 review items.
+
+### NOT_RUN / NOT_VERIFIED
+- #978 as an individually reconstructable point.
+- Full conversational #800–#904 transcript mapping.
+- cancelledCpuAttacks same-turn leave/return.
+- DeckEditor / full screen route browser E2E / six-card mobile layout.
+- Public STUN/TURN, Internet NAT across separate networks, production Cloudflare/D1, live Discord OAuth and public Nostr relay.
+- Android/APK, physical touch/device testing, offline cold-start, visual RTL/accessibility, sustained CPU/heap/FPS profiling.
+
+## 8. خطة العمل التالية بعد تثبيت هذا الأساس — لا إصلاح مصدر قبلها
+
+**P0 — إثبات الواجهة التي أبلغ المستخدم أنها لا تعمل**
+1. إضافة Playwright E2E حقيقي من Title إلى DeckEditor.
+2. اختبار إنشاء مجموعة، إضافة/حذف بطاقات، validation، حفظ، إعادة فتح، rename، إنشاء مجموعة ثانية، cancel/back، persistence بعد reload.
+3. اختبار كل screen routes الفعلية وSettings وعدم وجود page errors أو أزرار غير فعالة.
+4. اختبار mobile view للصف الأفقي المطلوب (6 بطاقات مع scroll أفقي/رأسي صحيح)، touch reachability وSettings.
+5. لا يعلن حل الشكوى حتى هذه التدفقات تنجح على Browser، لا بمجرد source inspection أو route-stack unit test.
+
+**P1 — إكمال فجوات المحرك بأدلة Core**
+6. بناء اختبار pinned-WASM لـcancelled CPU attacker same-turn leave/return؛ لا تغيّر set cleanup قبل إثبات BattleCmd من Core.
+7. إكمال MUST_ATTACK_MONSTER المتبقي: Staunch Defender، source removal، multiple groups، RETRY/stale UID، no-target/phase-exit.
+8. استكمال SELECT_SUM zero/pointer-order differential قبل تعديل الخوارزمية.
+9. استكمال ANNOUNCE_CARD opcodes المستخدمة فعلياً في pinned scripts بمقارنة candidates مع قرار Core؛ لا تعتمد على wrapper helper 0.1.6.
+10. trace 14 Terra Firma prompts إلى أصلها قبل حذف diagnostics أو تغيير responder.
+
+**P1 — الأمن/البيانات/الرسائل**
+11. إضافة bad-signature integration assertion مباشرة على Worker relay، واختبار استقبال Trystero/public relay مع مدخل غير موثوق أو توثيق حدوده.
+12. تصنيف raw Fuzz codes الستة غير المصالحة، ثم معالجة CDB/Arabic provenance والفجوات 9/16/11/7.
+13. مرّ على 15 message review flag واحداً واحداً من Core producer إلى parser/projection/UI/replay/Lockstep.
+
+**P2 — اختبارات خارج البيئة المحلية**
+14. Public STUN/TURN/NAT عبر شبكتين وأجهزة منفصلة؛ Cloudflare preview/D1 ببيانات اختبار مصرح بها؛ OAuth/Nostr خارجي.
+15. Android/APK، offline cold-start، RTL/accessibility، profiling طويل، art fetch/licensing.
+
+**حواجز القرار:** لا merge للـPR #2، لا تعديل `main`، لا نشر Production، ولا تغييرات قواعد/Runtime غير مدعومة باختبار regression موجه ومقارنة Core. هذا التقرير يثبت baseline والأدلة؛ لا يعلن إغلاق المشروع.
+
+## 9. الملفات المصدرية المرجعية لهذه المصالحة
+
+- `AUDIT/MASTER_AUDIT.md` — §§14، 19–21، #932–#963، وملحق M.
+- `AUDIT/HANDOFF_LATEST.md` — §§25–52.
+- `AUDIT/PROJECT_INVENTORY.md` — CI/manifest/phase inventory.
+- `AUDIT/RECONCILIATION_2026-12-08_CI883.md` — CI #883 prompt/relay reconciliation.
+- `AUDIT/RECONCILIATION_2026-12-08_CI886.md` — latest actual run/artifact evidence and a supplemental CI last-250 count.
+- `PROJECT_TEST_RESULTS.md` و`PROJECT_FEATURE_MATRIX.md` — old environment snapshots and newer CI886 addenda; read their dated boundaries.
+- `docs/PHASE_LEDGER_0_100_2026-11-28.md` — phase evidence inventory, not a #800–#1013 conversation-point ledger.
+- `docs/ENGINE_QUALITY_ROADMAP_AR.md` — planning source, not current verification.
