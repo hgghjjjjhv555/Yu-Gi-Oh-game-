@@ -4852,7 +4852,13 @@ Taunt-only target restriction and Taunt-only M2/EP flags are **PASS in pinned-Co
 - Original pinned Ritual scripts/helper: **PASS (SOURCE EVIDENCE)**.
 - Test committed: `6ccd4cd49235dd1fb2ccad0fdd376b545408faf4`.
 - Local runtime: **NOT_RUN**.
-- CI #873 run ID `48042869873` على test commit `6ccd4cd49235dd1fb2ccad0fdd376b545408faf4`: Unit tests وproject self-check وOCGCore/duel integration **PASS**؛ اختبار Ritual Raven packed dual-value SELECT_SUM اجتاز runtime الحقيقي. عند آخر تحقق كان seeded Fuzz قيد التنفيذ وبقية full-workflow gates pending؛ الاختبار نفسه **PASS** لكن full CI لم يكتمل بعد.
+- CI #873 run ID `48042869873` على test commit `6ccd4cd49235dd1fb2ccad0fdd376b545408faf4`: **FULL WORKFLOW SUCCESS**. Unit tests **867/867 PASS**؛ OCGCore/duel integration **158/158 PASS**، Ritual Raven test PASS (61.499 ms)، Taunt test PASS (128.173 ms)؛ self-check وFuzz وCPU benchmark وbuild وbrowser وWorker Relay وmanifest/message matrix وartifact upload كلها PASS.
+- Fuzz: 100/100 complete، 0 rejected/unanswered/incomplete/no-progress، 71,639 prompts/responses، 7,247 UID move checks / 0 mismatch، 2,948,806 projected cards / 0 mismatch، 651 raw codes. سبع chain sessions بلا CHAIN_END قبل نهاية المبارزة وكلها بعد terminal WIN؛ تبقى OBSERVED TERMINAL BOUNDARY / NOT_PROVEN_DEFECT.
+- CPU benchmark: 100/100 complete، 0 failed/draw/rejected، 50/50 mirrored pairs، Hard 79 wins / Normal 21 wins؛ one-ply heuristic only.
+- Browser: Deck-top 12/12، image loader 9/9؛ Worker Relay 39/39.
+- Artifact ID `16160460758`, size `911,326 bytes`, SHA-256 `374617919bf277b08445539b060e86a95e5315bc5f86312fa5b45c41e13b3bf6`, created `2026-12-08T10:50:34Z`, expires `2026-12-22T10:50:33Z`; downloaded and inspected.
+- Coverage remains unchanged: 3,208 unique IDs; 3,201 passcoded; 3,155 runtime cards + 37 tokens; 3,343 CDB rows; 2,683 scripts; 3,183 exact CDB matches; 9 missing/unavailable; 0 runtime art refs; 3 local image matches; 3,190 Arabic-complete / 11 missing; 1,115 smoke-exercised; 648 observed manifest records / 645 unique passcodes vs 651 raw Fuzz codes; six unmatched remain unclassified. Message matrix 94 types / 15 review_required.
+- Later docs-only skip-ci commits do not alter source/test and were not re-tested by #873.
 - لا تعديل production source؛ التغيير في integration test فقط.
 
-بعد نجاح fixture، الخطوة التالية SelectWithSumGreater/select_max ثم selects_must وzero/order boundaries. لا تغيير في production SELECT_SUM قبل إثبات mismatch من Core حقيقي.
+الخطوة التالية pinned-Core Black Luster Ritual / Black Luster Soldier fixture لمسار SelectWithSumGreater/select_max، ثم selects_must وzero/order boundaries. لا تغيير في production SELECT_SUM قبل إثبات mismatch من Core حقيقي.
