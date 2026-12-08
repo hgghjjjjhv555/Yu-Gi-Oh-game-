@@ -7079,6 +7079,160 @@ test('The Puppet Magic of Dark Ruler selects an exact Level sum through original
 });
 
 
+test('Ritual Raven exercises packed dual-value Ritual Level through Contract with the Abyss and live SELECT_SUM', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const ravenCode = 34334692;
+  const contractCode = 69035382;
+  const zorcCode = 97642679;
+  const battleOxCode = 5053103;
+  const requiredCodes = [ravenCode, contractCode, zorcCode, battleOxCode];
+  for (const code of requiredCodes) {
+    assert.ok(bundle.cards.some(row => Number(row.id) === code),
+      'the pinned OCGCore CDB must contain required original card passcode ' + code);
+  }
+
+  const ravenLua = bundle.scripts['c' + ravenCode + '.lua'] ?? '';
+  const contractLua = bundle.scripts['c' + contractCode + '.lua'] ?? '';
+  const ritualProcedureLua = bundle.scripts['proc_ritual.lua'] ?? '';
+  assert.match(ravenLua, /Ritual\.AddWholeLevelTribute/,
+    'Ritual Raven must use its original whole-Level Ritual material effect');
+  assert.match(contractLua, /Ritual\.AddProcEqual/,
+    'Contract with the Abyss must use its original equal-sum Ritual procedure');
+  assert.match(ritualProcedureLua, /return \(lv<<16\)\|clv/,
+    'the pinned shared Ritual helper must encode both the printed Level and whole-tribute Level');
+  assert.match(ritualProcedureLua, /SelectWithSumEqual\(tp,requirementfunc or Card\.GetRitualLevel/,
+    'the pinned Ritual helper must pass Card.GetRitualLevel to the real Core SELECT_SUM processor');
+
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyesCode = codeFor(blueEyes());
+  const debugCodes = new Set(requiredCodes);
+  const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle,
+    [Array(20).fill(blueEyesCode), Array(20).fill(blueEyesCode)], [[], []], 8000,
+    [BigInt('20261208'), 131n, 137n, 139n], {
+      hand: [String(contractCode), String(zorcCode)],
+      monsters: [String(ravenCode), String(battleOxCode)],
+      traps: [], opponentMonsters: [], extra: [], codeFor: debugCodeFor,
+    });
+
+  const messages: OcgMessage[] = [];
+  const rejected: string[] = [];
+  let activated = false;
+  let targetPromptCount = 0;
+  let sumPromptCount = 0;
+  let sumResponse: OcgResponse | undefined;
+  let chainEnded = false;
+
+  const nameForCode = (code: number) =>
+    bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+
+  try {
+    for (let guard = 0; guard < 160; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      if (next.retry) rejected.push('RETRY');
+      if (sumResponse && next.messages.some(message => message.type === OcgMessageType.CHAIN_END)) {
+        chainEnded = true;
+        break;
+      }
+      assert.equal(next.ended, false, 'the duel must remain active until the original Ritual Spell resolves');
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the live Core must return its next player prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: OcgResponse | undefined;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 0 && !activated) {
+          const activate = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[choice.response.index]?.code === contractCode);
+          assert.ok(activate, 'player 0 must receive a real activation action for Contract with the Abyss');
+          activated = true;
+          response = activate.response;
+        } else {
+          const endPhase = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.TO_EP);
+          assert.ok(endPhase, 'the non-activating player must be able to pass their turn');
+          response = endPhase.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        targetPromptCount++;
+        assert.equal(prompt.player, 0, 'the Ritual Spell controller must select the Ritual Monster from hand');
+        assert.ok(targetPromptCount <= 1, 'Contract with the Abyss should request its Ritual Monster target once');
+        const targetIndex = prompt.selects.findIndex(card => card.code === zorcCode);
+        assert.ok(targetIndex >= 0, 'the real Core target prompt must include Dark Master - Zorc');
+        assert.ok(mapped.selection, 'the Adapter must map the Ritual Monster target prompt');
+        assert.ok(mapped.selection.valid([targetIndex]), 'Dark Master - Zorc must satisfy the Core target bounds');
+        response = mapped.selection.response([targetIndex]);
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        sumPromptCount++;
+        assert.equal(prompt.player, 0, 'the Ritual Spell controller must choose the Ritual materials');
+        assert.equal(prompt.amount, 8, 'Dark Master - Zorc requires a Ritual Level sum of eight');
+        assert.equal(prompt.min, 1, 'the original Ritual procedure must require at least one material');
+        assert.equal(prompt.selects_must.length, 0, 'Ritual Raven is not a forced material in this fixture');
+        const ravenIndex = prompt.selects.findIndex(card => card.code === ravenCode);
+        const oxIndex = prompt.selects.findIndex(card => card.code === battleOxCode);
+        assert.ok(ravenIndex >= 0 && oxIndex >= 0,
+          'the live Core SELECT_SUM prompt must include Ritual Raven and Battle Ox');
+        assert.equal(prompt.selects[ravenIndex]!.amount, (1 << 16) | 8,
+          'Ritual Raven must carry the exact packed value: Level 1 or whole-tribute Level 8');
+        assert.equal(prompt.selects[oxIndex]!.amount, 4,
+          'Battle Ox must carry its ordinary Level 4 amount');
+        assert.ok(mapped.selection, 'the Adapter must map SELECT_SUM to a multi-card sum selection');
+        assert.equal(mapped.selection.valid([ravenIndex]), true,
+          'the Adapter must recognize Ritual Raven’s alternate Level 8 value as an exact sum');
+        assert.equal(mapped.selection.valid([oxIndex]), false,
+          'Battle Ox Level 4 alone must not satisfy the Ritual Level 8 requirement');
+        assert.equal(mapped.selection.valid([ravenIndex, oxIndex]), false,
+          'Ritual Raven plus Battle Ox must not pass by mixing its Level 1 alternative with Level 4');
+        sumResponse = mapped.selection.response([ravenIndex]);
+        assert.deepEqual(sumResponse, { type: OcgResponseType.SELECT_SUM, indicies: [ravenIndex] },
+          'the Adapter must serialize the selected dual-value material index in Core prompt order');
+        response = sumResponse;
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
+        const attack = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_POSITION
+          && choice.response.position === OcgPosition.FACEUP_ATTACK);
+        assert.ok(attack, 'Dark Master - Zorc must have a legal face-up Attack Position');
+        response = attack.response;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        assert.equal(prompt.forced, false, 'the fixture may pass only optional chain windows');
+        response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+      } else if (mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'the test response must satisfy the live Core selection bounds');
+        response = mapped.selection.response(indices);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices.find(choice => choice.label === 'Yes')
+          ?? mapped.choices[0];
+        assert.ok(fallback, 'the prompt must have a supported response: ' + OcgMessageType[prompt.type]);
+        response = fallback.response;
+      }
+      session.respond(response);
+    }
+
+    assert.ok(chainEnded, 'the original Contract with the Abyss chain must resolve and reach CHAIN_END');
+    assert.ok(activated, 'the test must activate the original Contract with the Abyss Spell');
+    assert.equal(targetPromptCount, 1, 'the original Ritual procedure must select exactly one Ritual Monster');
+    assert.equal(sumPromptCount, 1, 'the original Ritual procedure must produce one live dual-value SELECT_SUM prompt');
+    assert.ok(sumResponse, 'the adapter must submit the exact-sum Ritual Raven response');
+    assert.deepEqual(rejected, [], 'the pinned Core must accept the dual-value SELECT_SUM response without RETRY');
+
+    const field = session.cards(0, OcgLocation.MZONE).flatMap(card => card ? [card.code] : []);
+    const grave = session.cards(0, OcgLocation.GRAVE).flatMap(card => card ? [card.code] : []);
+    assert.ok(field.includes(zorcCode),
+      'the original Contract with the Abyss effect must Ritual Summon Dark Master - Zorc');
+    assert.ok(field.includes(battleOxCode),
+      'the unselected Battle Ox must remain on the field');
+    assert.ok(!field.includes(ravenCode) && grave.includes(ravenCode),
+      'Ritual Raven must be sent to the Graveyard as the selected Ritual material');
+  } finally {
+    session.close();
+  }
+});
+
+
 test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent across both controllers', { timeout: 30000 }, async () => {
   const bundle = readBundle();
   const darkHoleCode = 53129443;
