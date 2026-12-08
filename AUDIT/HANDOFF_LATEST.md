@@ -923,3 +923,43 @@ The change closes the missing live actor/response/BattleCmd diagnostic output. I
 - PR #2 remains Draft/Open and unmerged.
 - No changes were made to `main`; no merge, rebase, or deployment was performed.
 - The handoff documentation update is separate from the code commits validated by CI #854.
+
+
+## 29. Cancelled CPU attacker identity lifecycle — MOVE/return boundary — 2026-12-08
+
+### Source trace reviewed
+
+- Branch reviewed: `audit/engine-quality-roadmap-20261123`.
+- Source file: `src/ocgcore/duel.ts`, blob `71024ca0ee755a3dc9dba57f6f55c2a9c00d10b2`.
+- Existing regression file reviewed: `tests/integration/ocgcore.test.ts`, blob `1731f7c647f7e382c17f3b722e63f063dde298e1`.
+- This is a source-only follow-up to the candidate noted in Section 26. No production or test code was changed and no runtime test was executed in this review.
+
+### Exact state lifecycle observed
+
+1. `cancelledCpuAttacks` is a `Set<number>` keyed by `Card.uid` (field identity), declared with the CPU attack state near the top of `OcgDuel`.
+2. The set is cleared on `M.NEW_TURN`.
+3. A UID is added only after the pending cancelled-target response survives `session.advance()` without RETRY. The pending UID is discarded on RETRY.
+4. An accepted subsequent CPU BattleCmd selection deletes the selected attacker's UID from the set.
+5. The `M.MOVE` handler resolves the existing card object, removes it from its old zone, and puts the same object into its destination. It does not clear `cancelledCpuAttacks` when the card leaves or re-enters MZONE.
+6. The `M.REMOVE_CARDS` handler deletes the card UID from the live identity map but does not remove that UID from `cancelledCpuAttacks`. Whether that identity can later be re-established as the same UID depends on the subsequent Core message/query reconciliation path; this review does not assume that it can.
+
+### Risk statement — candidate, not confirmed defect
+
+A card that was previously marked as voluntarily cancelled, then leaves MZONE and returns through an identity-preserving `MOVE` sequence during the same turn, may retain its cancelled UID. When a later BattleCmd has `to_m2 || to_ep`, the CPU candidate builder filters that UID before ranking attacks. If Core has reset that card's attack eligibility on the new field entry, the stale set entry could suppress a now-legal attack and cause the CPU to choose a phase exit instead.
+
+This is **STATIC_ONLY / CANDIDATE**. No official-card runtime scenario has yet demonstrated the exact sequence, Core's attack-count reset semantics for the selected transition have not been asserted in this project's harness, and no production defect is confirmed.
+
+### Required real-Core regression before any fix
+
+- Start with an optional CPU attack whose only legal target is strategically unfavorable; let the CPU cancel it and prove the UID is committed to the set only after Core accepts the cancellation.
+- Cause that exact attacker to leave MZONE and return to MZONE during the same turn using a real card/script or a narrowly controlled real-Core effect fixture.
+- Record the card's UID before/after the transition, Core's attack eligibility, subsequent `SELECT_BATTLECMD` attacker list and `to_m2/to_ep` flags.
+- Assert whether Core permits the returned card to attack again; if it does, assert the CPU does not suppress it because of the stale cancelled UID.
+- Include controls for a same-zone control change (MZONE to MZONE) and a leave-without-return case, so a cleanup does not accidentally reset cancellation for unrelated transitions.
+- Keep the existing mandatory-attack and RETRY regressions unchanged.
+
+### Decision
+
+- No code change is justified until the real-Core fixture proves that the same UID survives a leave/return and that Core grants a fresh attack opportunity.
+- If confirmed, prefer the narrowest cleanup tied to a verified new field-entry identity/attack reset; do not indiscriminately clear the set on every `MOVE`, because same-zone control changes and ordinary movement may have different rules semantics.
+- CI #854 remains the latest verified full gate for code commit `d88971101c180122eb2ebf3b86f9abdbc829cbcf`. This documentation-only addition does not alter that tested code and does not claim a new CI pass.
