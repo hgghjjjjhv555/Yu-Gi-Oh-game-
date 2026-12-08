@@ -64,6 +64,9 @@ jobs:
       - name: Run Phaser Deck-top browser regression
         run: npm run test:browser
 
+      - name: Run DeckEditor desktop and mobile browser regression
+        run: npm run test:browser:deck-editor
+
       - name: Run real Phaser card-image loader browser regression
         run: npm run test:browser:images
 
@@ -92,6 +95,8 @@ jobs:
             reports/spectator-legal-response-boundaries.json
             reports/deck-top-browser-e2e.json
             reports/deck-top-browser-e2e.png
+            reports/deck-editor-browser-e2e.json
+            reports/deck-editor-browser-e2e.png
             reports/card-image-browser-e2e.json
             reports/worker-relay-integration.json
           if-no-files-found: warn
