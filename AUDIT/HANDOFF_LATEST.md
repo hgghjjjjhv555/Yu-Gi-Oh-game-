@@ -1579,7 +1579,7 @@ The project pins ProjectIgnis/CardScripts revision `9a5738639924bbbf3b86c4599f3f
 - Its value function compares each attacking monster's `GetRealFieldID()` with the selected target's real field ID.
 - The effect resets at `PHASE_END`.
 
-This is the exact script revision consumed by the project's pinned OCGCore data preparation, not an inferred card-text implementation. The source was used as fixture design evidence; the external repository itself was not modified.
+This is the exact script revision consumed by the project's pinned OCGCore data preparation, not an inferred card-text implementation. The external repository itself was not modified.
 
 ### Test added
 
@@ -1587,42 +1587,44 @@ Added a real-Core integration test to `tests/integration/ocgcore.test.ts`:
 
 `Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinned OCGCore`
 
-The fixture:
+The final fixture:
 - Loads the pinned original Taunt Lua script and asserts it contains both `EFFECT_MUST_ATTACK_MONSTER` and `GetRealFieldID()`.
-- Sets Taunt for the human player, with Blue-Eyes White Dragon as the intended target and Battle Ox as a decoy.
-- Gives the CPU Feral Imp and Battle Ox as attackers, both weaker than the selected Blue-Eyes so the target should survive the first battle.
-- Activates Taunt through the actual human chain prompt during the CPU Main Phase 1 and chooses the target through the real target-selection prompt.
+- Sets Taunt for the human player, targets face-up Marshmallon, and places Blue-Eyes White Dragon as a decoy.
+- Gives the CPU Battle Ox and Dark Elf as attackers. Both are stronger than Marshmallon; Marshmallon's original pinned script registers `EFFECT_INDESTRUCTABLE_BATTLE`, so it survives both attacks.
+- Activates Taunt through the actual human chain prompt during the CPU Main Phase 1 and chooses Marshmallon through the real target-selection prompt.
 - Captures raw CPU SELECT_BATTLECMD attacker lists, hint-549 SELECT_CARD legal target lists and responses, public attack events, and OCGCore rejects.
-- Asserts every captured restricted target prompt offers only Blue-Eyes, the adapter responds with the sole Core-provided index, both CPU attackers attack that target, and no response is rejected.
+- Asserts the Core-provided restricted target list contains only Marshmallon, the adapter responds with the sole Core-provided index, both CPU attackers attack Marshmallon, Marshmallon remains on the field, and no response is rejected.
 
-The test is deliberately not a mocked message sequence. It runs through `OcgDuel.run` and the pinned `ocgcore-wasm` runtime in CI.
+The target was changed from Blue-Eyes to Marshmallon after inspecting the adapter's `battleScore`: a stronger target could cause the CPU policy to cancel a losing attack when Core allows phase exit, confounding the test of Core's mandatory-target rule. The final target/attacker arrangement keeps each attack strategically positive and keeps the target available for the second attacker. The original Marshmallon script at the same pinned revision was checked: `official/c31305911.lua`, blob `89330a3537a3884ed4ae60662a1560d1ccdfd7e0`; its battle-indestructibility applies face-up, while its unrelated 1000-damage trigger requires it to be face-down.
+
+The test is not a mocked message sequence. It runs through `OcgDuel.run` and the pinned `ocgcore-wasm` runtime in CI.
 
 ### Validation status
 
 - Exact pinned upstream Taunt script lookup/read: **PASS (SOURCE EVIDENCE)**.
+- Exact pinned Marshmallon survival-control script lookup/read: **PASS (SOURCE EVIDENCE)**.
 - Test source added: **PASS (COMMITTED)**.
 - Local execution in this environment: **NOT_RUN** (no local checkout/Node runtime available).
-- CI #870 (run ID `48040184421`) on intermediate test commit `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb` was **CANCELLED** during the OCGCore integration step when the fixture was refined; this is not a test failure and it is not a passing test.
-- The final fixture commit is `8009f75097ae02448a86ba94b0e84a1ded58099a`; CI #871 (run ID `48040439764`) was **IN_PROGRESS** after checkout at the time of this correction. No runtime result is claimed yet.
-- Fixture refinement: the initial Blue-Eyes target was stronger than the CPU attackers. The adapter's `battleScore` can intentionally cancel a losing attack when Core permits phase exit, which would confound testing the Core's mandatory-target rule. The final fixture instead targets Marshmallon (whose original effect prevents battle destruction) with stronger Battle Ox and Dark Elf attackers, while Blue-Eyes is the decoy. This keeps the target present for both attack decisions and makes each attack strategically positive to the CPU policy. The test also asserts Marshmallon remains on the field after both attacks.
-- CI #869 on the first test commit `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f` was **CANCELLED** when the follow-up selector correction superseded it; this is not a test failure.
-- No production code changed; the successive commits refine only the integration fixture.
+- CI #869 (run ID `48040164418`) on first test commit `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f`: **CANCELLED** when the follow-up commit superseded it.
+- CI #870 (run ID `48040184421`) on intermediate fixture commit `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`: **CANCELLED** during the integration step when the final fixture refinement superseded it. Neither cancellation is a test failure or a pass.
+- Final fixture commit: `8009f75097ae02448a86ba94b0e84a1ded58099a`.
+- CI #871 (run ID `48040439764`) on that final fixture commit: **PASS** for Unit tests, project self-check, and OCGCore/duel integration (step 8). At the latest poll, seeded OCGCore Fuzz was **IN_PROGRESS**; CPU benchmark, production build, browser tests, Worker Relay, manifest and message-matrix gates were still pending. Therefore the Taunt runtime assertions have passed as part of the integration suite, but the complete workflow is not yet complete.
+- No production code changed; only the integration test was added/refined.
 
 ### Git safety
 
-- Test commit 1: `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f`.
-- Final test commit: `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`.
-- No production source file changed in this step; only the integration test was added.
-- This entry is a docs-only follow-up with `[skip ci]`; it must not be represented as a runtime test result.
+- Test commits: `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f`, `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`, final `8009f75097ae02448a86ba94b0e84a1ded58099a`.
+- Documentation-only follow-ups use `[skip ci]`; they do not imply new test execution.
 - No main-branch modification, PR merge, or Production deployment.
 
 ### Next
 
-1. Wait for CI #870 and inspect the exact integration-test failure/success output. If it fails, fix only the fixture assumptions demonstrated by the pinned Core trace, then rerun the full gates.
-2. If it passes, add separate M2/EP exit controls and target-departure/replay-rollback cases without conflating them with Taunt's restricted-target semantics.
+1. Let CI #871 finish and inspect all remaining gates; the integration pass closes only the Taunt runtime fixture, not the full workflow.
+2. Add separate M2/EP exit controls and target-departure/replay-rollback cases without conflating them with Taunt's restricted-target semantics.
 3. Continue the same-turn leave/return fixture for `cancelledCpuAttacks`, then SELECT_SUM differential tests.
 
-Taunt coverage is **IN_PROGRESS**, not closed, until CI #870 reports the real runtime assertions passing.
+Taunt-only runtime coverage is now **PASS in CI integration**. Broader MUST_ATTACK_MONSTER transition coverage remains open.
+
 
 
 ### §42 addendum — Marshmallon control is also pinned-source grounded
