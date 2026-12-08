@@ -4728,3 +4728,27 @@ CI #868 هو أحدث full quality-gate SUCCESS، على commit `1883118`. commi
 4. SELECT_SUM zero/mandatory/select_max/order differential، ثم ANNOUNCE_CARD opcode parity، ثم تصنيف raw Fuzz codes الستة.
 
 هذا تحديث توثيقي فقط، ولا يغلق حالات runtime المفتوحة.
+
+
+## M.16 — Taunt script confirmed at pinned revision; live OCGCore test committed (HANDOFF §42)
+
+تم تتبع سكريبت Taunt الأصلي في الإصدار الذي يثبته المشروع فعلياً: ProjectIgnis/CardScripts commit `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`، الملف `official/c90740329.lua`، blob `45c066719078e2a2f68ff346aeb320d43ac55f37`. السكريبت يؤكد شرط التفعيل أثناء دور الخصم في Main Phase 1، واختيار وحش مكشوف لدى مفعّل الفخ، ثم تسجيل `EFFECT_MUST_ATTACK_MONSTER` على وحوش الخصم عبر `SetTargetRange(0,LOCATION_MZONE)`. تقارن دالة القيمة `GetRealFieldID()` للمهاجم مع هوية الهدف، وينتهي التأثير في نهاية Main Phase 1/الدور عند RESET_PHASE|PHASE_END. هذا دليل مصدر مطابق للنسخة المثبتة، وليس افتراضاً من نص البطاقة.
+
+أضيف اختبار integration جديد في `tests/integration/ocgcore.test.ts` بعنوان:
+
+`Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinned OCGCore`
+
+يستخدم الاختبار السكريبت الأصلي المثبت، ويفعّل Taunt من prompt السلسلة الحقيقي في Main Phase 1 للـCPU، ويختار Blue-Eyes White Dragon هدفاً مع وجود Battle Ox كهدف بديل، ويضع لدى CPU مهاجمين أضعف (Feral Imp وBattle Ox) حتى يبقى الهدف بعد المعركة الأولى. يلتقط الاختبار raw SELECT_BATTLECMD attacker lists وhint-549 SELECT_CARD targets/responses وأحداث الهجوم ورفض Core، ويتحقق من أن الهدف الوحيد المعروض هو Blue-Eyes وأن المهاجمين كليهما يهاجمانه دون RETRY.
+
+### Evidence / status
+
+- Pinned upstream script source lookup: **PASS**.
+- Integration test committed: **PASS (SOURCE CHANGE)**.
+- Local runtime: **NOT_RUN** لعدم وجود checkout/Node runtime في هذه البيئة.
+- CI #870، run ID `48040184421`، بدأ على final test commit `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`؛ كان **IN_PROGRESS** عند Node 24 setup وقت كتابة HANDOFF §42. لم يتم إعلان نجاح الاختبار بعد.
+- CI #869 على intermediate commit `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f` أُلغي عند وصول التصحيح النهائي، وليس فشل اختبار.
+- لا تعديل إنتاجي في هذه الخطوة؛ التغيير الوحيد في المصدر/الاختبار هو fixture integration الجديد.
+
+التوثيق في HANDOFF §42 وMASTER M.16. Test commits: `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f` ثم `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`. HANDOFF docs commit: `7684b9588aeb74fd1da35a6284b064e3d90b2486`. هذا السجل توثيقي ولا يُعد اختباراً.
+
+**قرار الإغلاق:** Taunt-only coverage = **IN_PROGRESS** حتى يكتمل CI #870 ويثبت أن assertions اجتازت runtime الحقيقي. بعده تُضاف ضوابط مستقلة لمخارج M2/EP وانتقال الهدف، ولا تخلط هذه النتائج مع دلالة Taunt نفسها.
