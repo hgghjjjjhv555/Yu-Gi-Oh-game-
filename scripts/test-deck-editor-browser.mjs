@@ -103,8 +103,10 @@ async function run() {
     await page.locator('[data-settings]').click();
     const settings = page.locator('dialog[open] [data-body]');
     await settings.waitFor({ state: 'visible' });
-    const settingCount = await settings.locator('button').count();
-    check('Title Settings opens with all four saved preference controls', settingCount === 4, { settingCount });
+    const settingCount = await settings.locator(':scope > .grid.gap-2 > button').count();
+    const volumeToggleCount = await settings.locator('button[data-mute]').count();
+    check('Title Settings opens with four saved preferences and a separate volume toggle',
+      settingCount === 4 && volumeToggleCount === 1, { settingCount, volumeToggleCount });
     await closeDialogByButton('[data-close]');
 
     // Both entry points must reach the same DeckEditor screen, and Back must return to their caller.
@@ -212,6 +214,14 @@ async function run() {
       await page.locator('[data-name]').textContent() === renamed, { shown: await page.locator('[data-name]').textContent() });
     check('Reopened deck restores the saved Main Deck count',
       /MAIN\s+1/.test(await mainStats()), { stats: await mainStats() });
+
+    // Verify persistence across a full document reload, not merely a second SPA screen entry.
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
+    await waitScreen('Title');
+    await openDeckEditorFromTitle();
+    check('Full browser reload restores renamed deck and saved card contents',
+      await page.locator('[data-name]').textContent() === renamed && /MAIN\s+1/.test(await mainStats()),
+      { shown: await page.locator('[data-name]').textContent(), stats: await mainStats() });
 
     // Dirty Back must offer Keep editing / Discard, and discarded cards must not leak into saved data.
     await addCardFromPool(cardFixtures.regular);
