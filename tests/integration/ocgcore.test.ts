@@ -1189,6 +1189,123 @@ test('Taunt does not offer another monster after its selected target leaves befo
 });
 
 
+test('Taunt target leaving during attack replay does not permit retargeting to another monster', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const tauntId = id('Taunt');
+  const compulsoryId = id('Compulsory Evacuation Device');
+  const targetId = id('Feral Imp');
+  const decoyId = id('Blue-Eyes White Dragon');
+  const attackerId = id('Battle Ox');
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const names = ['Taunt', 'Compulsory Evacuation Device', 'Feral Imp', 'Blue-Eyes White Dragon', 'Battle Ox'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const attacks: string[] = [];
+  const battlePrompts: string[][] = [];
+  const targetOptions: string[][] = [];
+  const compulsoryTargetOptions: string[][] = [];
+  const selectedTargets: string[] = [];
+  const rejected: string[] = [];
+  let tauntActivated = false;
+  let attackChosen = false;
+  let compulsoryActivated = false;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (attacks.length > 0) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const taunt = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Taunt');
+      if (taunt && !tauntActivated) {
+        tauntActivated = true;
+        return taunt;
+      }
+      const compulsory = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Compulsory Evacuation Device');
+      if (compulsory && attackChosen && !compulsoryActivated) {
+        compulsoryActivated = true;
+        return compulsory;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Feral Imp');
+      assert.ok(target, 'both Taunt and Compulsory Evacuation Device must be able to select Feral Imp');
+      selectedTargets.push(target.def.name);
+      return [target];
+    }
+    throw new Error('Unexpected human prompt in Taunt attack-replay fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [targetId, decoyId],
+      traps: [tauntId, compulsoryId],
+      opponentMonsters: [attackerId],
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261208', '947', '953', '967'],
+      exchange: async (message, _local, answer) => {
+        const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          battlePrompts.push(message.attacks.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`));
+          if (response?.type === OcgResponseType.SELECT_BATTLECMD
+            && response.action === SelectBattleCMDAction.SELECT_BATTLE) attackChosen = true;
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n) {
+          targetOptions.push(message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`));
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 0 && compulsoryActivated) {
+          compulsoryTargetOptions.push(message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`));
+        }
+        return response;
+      },
+    });
+
+    assert.ok(tauntActivated, 'Taunt must resolve before the CPU attack');
+    assert.ok(attackChosen, 'Core must accept a real Battle Ox attack selection before the trap chain');
+    assert.ok(compulsoryActivated, 'the human must activate Compulsory Evacuation Device after attack declaration');
+    assert.ok(selectedTargets.length >= 2,
+      'the human must select Feral Imp once for Taunt and again for the Compulsory target');
+    assert.ok(compulsoryTargetOptions.some(options => options.includes('Feral Imp')),
+      'the live Compulsory target prompt must include Feral Imp');
+    assert.ok(targetOptions.length >= 1 && targetOptions.every(options => options.length === 1
+      && options[0] === 'Feral Imp'),
+    'the CPU attack target must remain restricted to Feral Imp; replay must not offer Blue-Eyes');
+    assert.ok(attacks.length >= 1 && attacks.every(attack => attack.endsWith('-> Feral Imp')),
+      'no attack may be redirected to Blue-Eyes after Feral Imp leaves');
+    assert.ok(duel.players[0].hand.some(card => card.def.name === 'Feral Imp'),
+      'Compulsory Evacuation Device must return Feral Imp to the human hand');
+    assert.ok(!duel.players[0].m.some(card => card?.def.name === 'Feral Imp'),
+      'Feral Imp must leave the field before attack replay is processed');
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon'),
+      'Blue-Eyes must remain as a decoy and must not become a replay target');
+    assert.ok(duel.players[1].m.some(card => card?.def.name === 'Battle Ox'),
+      'Battle Ox must remain on the CPU field because the attack cannot be redirected to Blue-Eyes');
+    assert.equal(duel.players[0].lp, 8000, 'the replayed attack must not inflict battle damage');
+    assert.deepEqual(rejected, [], 'Core must accept the attack, trap chain, target bounce and replay without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
+
+
 test('OCGCore choices show coin calls and card effect descriptions in response order', () => {
   const bundle = readBundle();
   const { rows } = cardCatalog(bundle);
