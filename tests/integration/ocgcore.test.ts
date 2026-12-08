@@ -961,6 +961,120 @@ test('CPU obeys Volcanic Doomfire MUST_ATTACK_MONSTER legal-target restriction',
   assert.deepEqual(rejected, [], 'OCGCore must accept the CPU attack and its restricted target response');
 });
 
+test('Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinned OCGCore', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const tauntId = id('Taunt');
+  const tauntCode = codeFor(tauntId);
+  const tauntScript = bundle.scripts['c' + tauntCode + '.lua'];
+  assert.ok(tauntScript, 'the pinned original Taunt script must be present');
+  assert.ok(tauntScript.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && tauntScript.includes('GetRealFieldID()'),
+  'the fixture must exercise Taunt\'s original field-ID-based MUST_ATTACK_MONSTER effect');
+
+  const targetId = id('Blue-Eyes White Dragon');
+  const decoyId = id('Battle Ox');
+  const cpuAttackerIds = [id('Feral Imp'), id('Battle Ox')];
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const names = ['Taunt', 'Blue-Eyes White Dragon', 'Battle Ox', 'Feral Imp'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const attacks: string[] = [];
+  const battlePrompts: { to_m2: boolean; to_ep: boolean; attackers: string[] }[] = [];
+  const targetOptions: string[][] = [];
+  const targetResponses: { type: number; indicies?: number[] | null }[] = [];
+  const rejected: string[] = [];
+  let tauntActivated = false;
+  let selectedTarget = '';
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (attacks.length >= 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const taunt = prompt.actions.find(action => action.a === 'act' && action.card.def.name === 'Taunt');
+      if (taunt) {
+        tauntActivated = true;
+        return taunt;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.id === targetId
+        || card.def.name === 'Blue-Eyes White Dragon');
+      assert.ok(target, 'Taunt must offer the face-up Blue-Eyes White Dragon as its target');
+      selectedTarget = target.def.name;
+      return [target];
+    }
+    throw new Error('Unexpected human prompt in Taunt runtime fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') {
+      attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+    }
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [targetId, decoyId],
+      traps: [tauntId],
+      opponentMonsters: cpuAttackerIds,
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261208', '907', '911', '919'],
+      exchange: async (message, _local, answer) => {
+        const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          battlePrompts.push({
+            to_m2: message.to_m2,
+            to_ep: message.to_ep,
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`),
+          });
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n) {
+          targetOptions.push(message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`));
+          targetResponses.push(response as { type: number; indicies?: number[] | null });
+        }
+        return response;
+      },
+    });
+
+    assert.ok(tauntActivated, 'the real Taunt trap must activate during the CPU player\'s Main Phase 1');
+    assert.equal(selectedTarget, 'Blue-Eyes White Dragon',
+      'Taunt must target the selected face-up monster controlled by its activator');
+    assert.ok(battlePrompts.length > 0, 'the real Core must request a CPU BattleCmd after Taunt resolves');
+    assert.ok(battlePrompts[0]!.attackers.includes('Feral Imp')
+      && battlePrompts[0]!.attackers.includes('Battle Ox'),
+    'both CPU monsters must be eligible attackers while the selected target remains available');
+    assert.ok(targetOptions.length >= 1, 'Core must issue a real hint-549 target-selection prompt');
+    assert.ok(targetOptions.every(options => options.length === 1
+      && options[0] === 'Blue-Eyes White Dragon'),
+    'Taunt must restrict every offered CPU attack target to the selected monster, excluding the decoy');
+    assert.ok(targetResponses.every(response => response.type === OcgResponseType.SELECT_CARD
+      && response.indicies?.length === 1 && response.indicies[0] === 0),
+    'the adapter must answer each restricted target prompt with the sole Core-provided legal target');
+    assert.deepEqual([...attacks].sort(), [
+      'Battle Ox -> Blue-Eyes White Dragon',
+      'Feral Imp -> Blue-Eyes White Dragon',
+    ].sort(), 'both weaker CPU attackers must attack the surviving Taunt target');
+    assert.deepEqual(rejected, [], 'pinned OCGCore must accept all Taunt and battle responses without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
+
+
 test('OCGCore choices show coin calls and card effect descriptions in response order', () => {
   const bundle = readBundle();
   const { rows } = cardCatalog(bundle);
