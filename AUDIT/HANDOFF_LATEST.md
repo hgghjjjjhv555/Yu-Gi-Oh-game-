@@ -1780,3 +1780,8 @@ The test asserts the real prompt is amount 8, min 0, max 0, select_max true, and
 
 1. Inspect CI #874's real SELECT_SUM prompt and response result; correct fixture assumptions only if the Core trace disproves them.
 2. If it passes, continue `selects_must`, zero-value boundaries and card-order permutations. Do not modify production SELECT_SUM without a Core-vs-adapter mismatch.
+
+
+### §45 addendum — first select_max runtime attempt exposed a test-type mismatch
+
+CI #874 (run ID `48044063457`) reached the real OCGCore integration suite. Unit tests and project self-check passed; integration failed only at the new assertion expecting `prompt.select_max === true`. The actual decoded Core message value was numeric `1`, not boolean `true` (failure at `tests/integration/ocgcore-runtime-gaps.test.ts:7321`). This is a fixture assertion-type error, not evidence of a production adapter defect. The test now asserts the exact numeric wire value `1` in commit `80cbf588d886ef344c6d051d6a4b3bf79f58ed1d`. CI #875 (run ID `48044400342`) is running on that corrected commit; the select_max runtime assertions remain **PENDING CI #875**. The #874 failure is retained in the audit record and is not relabeled as pass.
