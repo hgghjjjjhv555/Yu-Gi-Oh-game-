@@ -4810,3 +4810,27 @@ CI #868 هو أحدث full quality-gate SUCCESS، على commit `1883118`. commi
 في حساب مخارج BattleCmd (نحو الأسطر 1864–1869)، Core يضبط `to_m2` و`to_ep` على true افتراضياً، ثم يحجبها عند وجود مهاجم متأثر بـ`EFFECT_MUST_ATTACK` العام؛ كما يمكن حجب M2 منفرداً بـ`EFFECT_CANNOT_M2`. تأثير `EFFECT_MUST_ATTACK_MONSTER` لا يدخل في قائمة حجب مخارج المرحلة. لذلك Doomfire (الذي يجمع التأثيرين) يختبر false/false، بينما Taunt وحده يجب أن يسجل true/true مع إبقاء قيد هدف الهجوم.
 
 أضيف assertion صريح في اختبار Taunt لـ`to_m2=true` و`to_ep=true` حتى لا نخلط بين MUST_ATTACK العام وقيد MUST_ATTACK_MONSTER. Test commit `d68ecea9ea3a428e2f31243d8e1ecbd65cc96bbf`; CI #872 (run ID `48041966853`) اجتاز Unit tests وproject self-check وOCGCore/duel integration، ولذلك phase-exit assertions الجديدة **PASS في pinned-Core runtime**. عند آخر تحقق كان seeded OCGCore Fuzz قيد التنفيذ، وبقية workflow gates pending. لا تعديل إنتاجي.
+
+
+## M.17 — Taunt M2/EP flag assertions and CI #872 full success (HANDOFF §43)
+
+أضيف assertionان إلى اختبار Taunt الحقيقي: `to_m2=true` و`to_ep=true` عند وجود `EFFECT_MUST_ATTACK_MONSTER` وحده. مصدر Core المطابق للإصدار المثبت موثق في M.16: `ocgcore-wasm@0.1.6` → wrapper commit `a4f6cf65a20298f55e3df2028da7ff2f09af6d96` → Core submodule `baa3881d0bae48e9994f915f5c931be53c1ba8ef`، `processor.cpp` blob `ab8a51dd1eaf396c649b2c4c94cef555b34f33c9`. يوضح Core أن generic `EFFECT_MUST_ATTACK` هو ما يحجب مخارج M2/EP، بينما `EFFECT_CANNOT_M2` يحجب M2 فقط. Taunt-only لا يحجبها. Doomfire القائم يجمع MUST_ATTACK ويثبت false/false؛ Taunt-only الآن يثبت true/true. لا نخلط القيدين.
+
+### CI #872
+
+- Run ID `48041966853`, number **#872**, full workflow **SUCCESS** على source/test HEAD `d68ecea9ea3a428e2f31243d8e1ecbd65cc96bbf`.
+- Unit: **867/867 PASS**.
+- OCGCore/duel integration: **157/157 PASS**، واختبار Taunt الجديد PASS (108.878 ms) بما فيه assertions الجديدة لمخارج M2/EP.
+- Fuzz 100/100، 0 rejected/unanswered، 0 normalized chain mismatch، 0 field-state mismatch؛ 7,247 UID move checks / 0 mismatch؛ 2,948,806 projected cards / 0 mismatch؛ 651 raw observed codes.
+- CPU benchmark 100/100 complete، Hard 79 wins / Normal 21، 50/50 mirrored pairs؛ one-ply heuristic only.
+- Browser: Deck-top 12/12، image loader 9/9؛ Worker Relay 39/39.
+- Artifact ID `16158149493`, size `911,284 bytes`, SHA-256 `25db55bc0b42336e86869f666f58c632e7def1929e799fe337addb88918b8254`, created `2026-12-08T10:43:23Z`, expires `2026-12-22T10:43:23Z`; downloaded and inspected.
+- Card manifest/message matrix remain same as #871: 3,208 unique IDs, 3,201 passcoded, 3,155 runtime cards + 37 tokens, 3,343 CDB rows, 2,683 scripts, 3,183 exact CDB matches, 9 CDB missing/unavailable, 0 runtime art refs, 3 local image matches, 3,190 Arabic-complete passcodes / 11 missing, 1,115 smoke-exercised, 648 manifest observed records / 645 unique passcodes versus 651 raw Fuzz codes (six unmatched remain unclassified). Matrix 94 types / 15 review_required.
+
+### Next
+
+1. Real pinned-Core Ritual Raven + Contract with the Abyss fixture to validate packed dual-value `Card.GetRitualLevel` through SELECT_SUM and the accepted response for a Level 8 Dark Ritual Monster.
+2. Then SELECT_SUM `SelectWithSumGreater`/`select_max`, `selects_must`, zero-value and ordering cases.
+3. Continue target-leave/replay/handler-removal and `cancelledCpuAttacks` same-turn leave/return fixtures.
+
+Taunt-only target restriction and Taunt-only M2/EP flags are **PASS in pinned-Core integration**; CI #872 is **SUCCESS**. No production code changed in this step.
