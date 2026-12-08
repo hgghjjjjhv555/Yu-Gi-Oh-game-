@@ -103,7 +103,7 @@ const duelMetrics: {
   rejected: number; decisionMs: number; humanInteractions: number; fuzzGuardSurrenders: number; lastHumanPromptType: string;
   chainEvents: number; chainLinks: number; chainSessionsStarted: number; chainSessionsEnded: number;
   turns: number; winner: number | null; reason: string; completed: boolean; messageTail: string[];
-  battleCommandRepeatMax: number; battleCommandTrace: { turn: number; fingerprint: string; attacks: number; to_m2: boolean; to_ep: boolean }[];
+  battleCommandRepeatMax: number; battleCommandTrace: { turn: number; fingerprint: string; attacks: number; attackerCodes: number[]; to_m2: boolean; to_ep: boolean; response: string }[];
   decisionPackets: number; decisionPacketBytes: number; maxDecisionPacketBytes: number;
 }[] = [];
 let promptCount = 0;
@@ -161,11 +161,24 @@ for (let i = 0; i < N; i++) {
   const metrics = { prompts: 0, responses: 0, rejected: 0, decisionMs: 0, chainEvents: 0, chainLinks: 0, chainSessionsStarted: 0, chainSessionsEnded: 0, winner: null as number | null, reason: 'unknown', completed: false, messageTail: [] as string[], battleCommandRepeatMax: 0, decisionPackets: 0, decisionPacketBytes: 0, maxDecisionPacketBytes: 0 };
   const duelStartedAt = performance.now();
   let lastPromptType = 'none';
+  let lastPromptActor = 'none';
+  let lastResponseSummary = 'none';
   let lastUpdateType = 'none';
+  let lastBattleCommandFingerprint = '';
+  let lastBattleCommandTurn = -1;
   let lastBattlePromptFingerprint = '';
   let lastBattlePromptTurn = -1;
   let battleCommandRepeatCount = 0;
-  const battleCommandTrace: { turn: number; fingerprint: string; attacks: number; to_m2: boolean; to_ep: boolean }[] = [];
+  const battleCommandTrace: { turn: number; fingerprint: string; attacks: number; attackerCodes: number[]; to_m2: boolean; to_ep: boolean; response: string }[] = [];
+  const summarizeResponse = (response: unknown): string => {
+    if (response === undefined) return 'undefined';
+    if (response === null) return 'null';
+    if (typeof response !== 'object') return String(response);
+    const value = response as { type?: unknown };
+    const type = typeof value.type === 'number' ? OcgResponseType[value.type] ?? String(value.type) : 'unknown';
+    const detail = JSON.stringify(response, (_key, item) => typeof item === 'bigint' ? item.toString() : item) ?? '';
+    return `${type}:${detail}`.slice(0, 180);
+  };
   let decisionSequence = 0;
   const recordDecisionPacket = (message: { player: number; type: number; [key: string]: unknown }, response: unknown) => {
     const packet = { seq: decisionSequence++, prompt: fingerprint(message), response: response ?? null };
@@ -476,6 +489,7 @@ for (let i = 0; i < N; i++) {
     const messageType = OcgMessageType[message.type] ?? String(message.type);
     lastPromptType = messageType;
     const actor = fuzzInternals.side(message.player) === 0 ? 'human' : 'cpu';
+    lastPromptActor = actor;
     const started = performance.now();
     metrics.prompts++;
     promptCount++;
@@ -488,10 +502,13 @@ for (let i = 0; i < N; i++) {
         else battleCommandRepeatCount = 1;
         lastBattlePromptFingerprint = promptFingerprint;
         lastBattlePromptTurn = duel.turn;
+        lastBattleCommandFingerprint = promptFingerprint;
+        lastBattleCommandTurn = duel.turn;
         metrics.battleCommandRepeatMax = Math.max(metrics.battleCommandRepeatMax, battleCommandRepeatCount);
         battleCommandTrace.push({
           turn: duel.turn, fingerprint: promptFingerprint, attacks: message.attacks.length,
-          to_m2: message.to_m2, to_ep: message.to_ep,
+          attackerCodes: message.attacks.map(attack => attack.code),
+          to_m2: message.to_m2, to_ep: message.to_ep, response: 'pending',
         });
         if (battleCommandTrace.length > 32) battleCommandTrace.shift();
         if (battleCommandRepeatCount >= 32) {
@@ -504,6 +521,10 @@ for (let i = 0; i < N; i++) {
         battleCommandRepeatCount = 0;
       }
       const response = await answer(message);
+      lastResponseSummary = summarizeResponse(response);
+      if (message.type === OcgMessageType.SELECT_BATTLECMD && battleCommandTrace.length) {
+        battleCommandTrace[battleCommandTrace.length - 1].response = lastResponseSummary;
+      }
       recordDecisionPacket(message, response);
       if (response) {
         metrics.responses++;
@@ -527,6 +548,7 @@ for (let i = 0; i < N; i++) {
     const messageType = OcgMessageType[message.type] ?? String(message.type);
     lastPromptType = messageType;
     const actor = fuzzInternals.side(message.player) === 0 ? 'human' : 'cpu';
+    lastPromptActor = actor;
     const started = performance.now();
     metrics.prompts++;
     promptCount++;
@@ -534,6 +556,10 @@ for (let i = 0; i < N; i++) {
     increment(promptTypesByActor, `${actor}:${messageType}`);
     try {
       const response = fallback(message);
+      lastResponseSummary = summarizeResponse(response);
+      if (message.type === OcgMessageType.SELECT_BATTLECMD && battleCommandTrace.length) {
+        battleCommandTrace[battleCommandTrace.length - 1].response = lastResponseSummary;
+      }
       recordDecisionPacket(message, response);
       metrics.responses++;
       responseCount++;
@@ -574,7 +600,9 @@ for (let i = 0; i < N; i++) {
   const progress = () => {
     const elapsedMs = Math.round(performance.now() - duelStartedAt);
     const lastMessage = metrics.messageTail[metrics.messageTail.length - 1] ?? 'none';
-    console.log(`[ocg-fuzz-progress] duel=${i + 1}/${N} seed=${seed} rival=${rival.name} turn=${duel.turn} prompts=${metrics.prompts} responses=${metrics.responses} rejected=${metrics.rejected} prompt=${lastPromptType} update=${lastUpdateType} last=${lastMessage} elapsed_ms=${elapsedMs}`);
+    const battleFingerprint = lastBattleCommandFingerprint
+      ? `${lastBattleCommandFingerprint}@turn-${lastBattleCommandTurn}` : 'none';
+    console.log(`[ocg-fuzz-progress] duel=${i + 1}/${N} seed=${seed} rival=${rival.name} turn=${duel.turn} prompts=${metrics.prompts} responses=${metrics.responses} rejected=${metrics.rejected} actor=${lastPromptActor} prompt=${lastPromptType} response=${lastResponseSummary} battle_cmd=${battleFingerprint} update=${lastUpdateType} last=${lastMessage} elapsed_ms=${elapsedMs}`);
   };
   console.log(`[ocg-fuzz] START duel=${i + 1}/${N} seed=${seed} rival=${rival.name}`);
   const progressTimer = setInterval(progress, 15000);
