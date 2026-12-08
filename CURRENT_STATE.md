@@ -1,3 +1,17 @@
+# الحالة المركزية الحالية — 8 ديسمبر 2026 (تحديث يتقدم على اللقطات التاريخية أدناه)
+
+**مرجع نقاط التدقيق:** `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`.  
+**مرجع أحدث تنفيذ CI:** `AUDIT/RECONCILIATION_2026-12-08_CI886.md`.  
+**الفرع:** `audit/engine-quality-roadmap-20261123`. **PR #2:** Draft / Open / Not merged. **main:** دون تغيير.  
+**آخر شجرة source/test مثبتة:** `f65f88d4cdc43d355a7c8b43d761b6e7d2ba0099`؛ commits التوثيق اللاحقة لم تغير source/tests.  
+**CI #886:** full quality gate SUCCESS؛ Unit 867/867، Integration 162/162، Fuzz 100/100، CPU 100/100، Build، Browser 12/12 و9/9، Worker/Relay local 39/39.
+
+**تصحيح العدادات:** #800–#1013 نقاط تدقيق حوارية، وليست أرقام CI. Phase 0–100 وGit commits وأرقام Actions عدادات منفصلة. #800–#904 لا يمكن إعادة بناء كل نقطة فيها فردياً من السجل المركزي المتاح؛ #905–#963 موثقة جزئياً/جولياً؛ #964–#1013 موصولة تجميعياً. لم يظهر سجل مستقل لـ#978 في الملفات المركزية المفحوصة. لا تخترع المحتوى المفقود.
+
+**ما ثبت وما بقي:** إغلاقات Core المحددة في تقرير التدقيق تبقى محصورة في fixtures وcommits المذكورة. SELECT_SUM zero/pointer order، cancelledCpuAttacks same-turn leave/return، Staunch Defender وبعض MUST_ATTACK_MONSTER، full ANNOUNCE_CARD opcode parity، 15 message review flags، data/art gaps، public services، Android/offline، وما يخص DeckEditor/full UI E2E تبقى مفتوحة أو غير مثبتة. Browser #886 لم يفتح DeckEditor ولم يختبر CRUD أو جميع routes أو layout الهاتف المطلوب؛ لذلك شكوى عدم الوصول إلى المحرر **لم تُنفَ**.
+
+الملفات أدناه مؤرخة في 20–28 نوفمبر وتظل سجلاً تاريخياً؛ لا تستخدم رأسها القديم كحالة حالية دون الرجوع إلى التحديث أعلاه.
+
 # الحالة المركزية المثبتة — 28 نوفمبر 2026
 
 - **HEAD قبل هذا التحديث الأخير:** `0f49238be5033a44e045401539bd955b2b85cf69` على `audit/engine-quality-roadmap-20261123`. هذا commit توثيقي جديد للحالة.
