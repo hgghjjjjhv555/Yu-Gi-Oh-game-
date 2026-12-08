@@ -5071,3 +5071,23 @@ See Handoff §37 for detailed limits and next actions.
 - الفرع diverged عن main بمقدار 1077 ahead / 2 behind؛ PR #2 Open/Draft/Not merged. رقم ahead ليس عداد تدقيق. لم أعثر في Master/Handoff الحاليين على سجل مستقل يمكن إثباته لـ#1050؛ #964–#1013 موثق جزئياً وفق ملحق M.
 
 **الحكم:** Full quality-gate PASS على source/test tree f65f88d4؛ لا إصلاح إنتاجي مطلوب بسبب هذا التشغيل، وتبقى البنود المفتوحة حسب حدودها. لا تعديل لـmain ولا نشر Production.
+
+
+## Current reconciliation — CI #886 and last 250 workflow runs (2026-12-08)
+
+The detailed evidence record is `AUDIT/RECONCILIATION_2026-12-08_CI886.md`. This entry supersedes earlier statements that #883 is the latest full gate.
+
+- CI #886 / run `48126338935`: FULL SUCCESS on branch HEAD `4f671791f1a31e7987c26f7f2be6260f6a825ae4`. The PR merge checkout recorded in the runner log is `d64088270051b1a07ae0305009e483647f70c431`.
+- The tested source/test tree remains `f65f88d4cdc43d355a7c8b43d761b6e7d2ba0099`; the 9 commits after that test head are documentation-only. Latest production-source commit identified remains `4e422cca0c59be4cb29d07d9e0388a21fb1afce4`.
+- Actual gates: Unit 867/867; OCGCore integration 162/162; project self-check PASS; seeded real-Core Fuzz 100/100; CPU benchmark 100/100; production build PASS; Deck-top browser 12/12; card-image loader 9/9; local Worker/Relay/Trystero/PrivateRoom/Lockstep 39/39; manifest, message matrix and artifact upload PASS.
+- Fuzz: 71,639 prompt/responses, 0 rejected/unanswered; 7,247 UID checks/0 mismatches; 2,948,806 projected-card checks/0 field mismatches; 71,739 chain snapshots/0 snapshot mismatches. Seven sessions without separate chain end are terminal WIN preemptions; zero nonterminal open sessions.
+- CPU: 100/100 duels, 50 valid mirrored pairs, Hard 79 wins / Normal 21; both policies use depth-1 heuristic and differ by judgement noise only. This is not a general AI-strength proof.
+- Build remains successful but reports generated chunks larger than 500 kB.
+- Browser scope does not include DeckEditor CRUD or all screen routes/mobile six-card layout. The reported UI navigation/editor concern remains NOT_VERIFIED.
+- Local Worker/WebRTC test uses empty ICE server list and local workerd/relay; public TURN/NAT and Production services are not established.
+- Last 250 workflow outcomes (#637–#886): 60 success, 92 failure, 98 cancelled. Cancelled != failed test; failure != confirmed product defect. Several recent failures were fixture/assertion issues later corrected; remaining failures are not all individually root-caused.
+- Current generated matrix: 94 types / 15 review_required (static queue, not confirmed bugs). Manifest: 3,208 IDs; 3,183 exact CDB matches; 16 name-only unverified; 9 CDB unavailable; 11 Arabic passcode gaps; 7 Arabic no-passcode entries; 775 source image refs; 0 runtime image refs; 3 local image matches. Fuzz raw observed-code count is 651 while manifest counter is 648; the 3-code delta is pending identity reconciliation.
+- Still open: cancelledCpuAttacks same-turn leave/return; remaining MUST_ATTACK_MONSTER cases; SELECT_SUM edge/permutation parity; ANNOUNCE_CARD opcode parity; 15 message flags; six raw Fuzz codes; card/Arabic/image/license provenance; public network/provider tests; Android/offline/accessibility/performance; complete UI/DeckEditor browser coverage.
+- PR #2 remains Draft/Open/Not merged; main is unchanged; no Production deployment.
+
+**Next priority:** add browser-level DeckEditor and full route CRUD/persistence/mobile coverage before marking the previously reported inaccessible editor/navigation flow resolved. Continue real pinned-Core engine differentials only on evidence-backed cases; do not treat this green aggregate gate as proof of untested features.
