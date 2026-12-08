@@ -1896,3 +1896,21 @@ This specifically covers **target leaves before the next BattleCmd**, distinct f
 - No production code changed; only integration test source changed.
 
 Next: inspect the raw Core result in #876; if target leaves, the remaining Battle Ox must not be offered against the Blue-Eyes decoy. Then test replay rollback after target leaves during an attack chain.
+
+
+## 49. Taunt target removal during attack declaration / replay fixture added (2026-12-08)
+
+Added a real pinned-Core integration test to `tests/integration/ocgcore.test.ts`:
+
+`Taunt target leaving during attack replay does not permit retargeting to another monster`
+
+Scenario: human controls Feral Imp, Blue-Eyes White Dragon as a decoy, and set Taunt plus Compulsory Evacuation Device; CPU controls Battle Ox. Taunt selects Feral Imp. After Core accepts the CPU's Battle Ox attack selection, the human activates Compulsory Evacuation Device in the attack chain and returns Feral Imp to hand. The test records the CPU's raw BattleCmd/target prompts, the Compulsory target prompt, attack events, field/hand state and rejected responses. It asserts the replay never offers Blue-Eyes as a new target, no attack is redirected to Blue-Eyes, Feral Imp is in hand and no longer on the field, Blue-Eyes remains, Battle Ox remains, LP is unchanged and Core emits no RETRY.
+
+This is intended to cover **target leaves after attack selection / attack declaration and replay**, separate from §48's before-next-BattleCmd case. The test uses original Taunt and Compulsory scripts and the real pinned Core; it does not synthesize message sequences.
+
+- Test commit: `37942c4e198bf1cbc472d14167bb50da6efc13cf`.
+- Local runtime: **NOT_RUN**.
+- CI #877 run ID `48047115940` is **IN_PROGRESS** on this commit; replay fixture status **PENDING CI**.
+- No production code changed; integration test only.
+
+Next: inspect actual Core replay/target prompts from #877. If assumptions fail, preserve the failure evidence and correct only the fixture response/expected legal target behavior grounded in the pinned script and Core trace.
