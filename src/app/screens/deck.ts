@@ -269,7 +269,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     const box = q('[data-pool-box]'), grid = q('[data-grid]'), gap = 6;
     const w = box.clientWidth - 16, h = box.clientHeight - 16;
     if (w <= 0 || h <= 0) return; // hidden tab: drawn when it shows
-    if (w < 520) {
+    if (window.innerWidth < 1024) {
       mobileMode = true;
       const cols = 6;
       const cw = Math.max(1, Math.floor((w - (cols - 1) * gap) / cols));

@@ -117,6 +117,17 @@ async function run() {
     await openDeckEditorFromTitle();
     check('Title → Deck Builder opens the real DeckEditor screen',
       await page.locator('[data-status]').count() === 1);
+    const desktopLayout = await page.locator('[data-grid]').evaluate(grid => {
+      const box = grid.closest('[data-pool-box]');
+      return {
+        overflowY: box ? getComputedStyle(box).overflowY : 'missing',
+        previousPageHidden: document.querySelector('[data-page="-1"]')?.hidden ?? true,
+        nextPageHidden: document.querySelector('[data-page="1"]')?.hidden ?? true,
+      };
+    });
+    check('Desktop Card List keeps fit-to-panel pagination, not mobile infinite scroll',
+      desktopLayout.overflowY !== 'auto' && !desktopLayout.previousPageHidden && !desktopLayout.nextPageHidden,
+      desktopLayout);
     await page.locator('[data-act="back"]').click();
     await waitScreen('Title');
 
