@@ -3335,7 +3335,7 @@ test('CPU cancels a losing optional attack and Core returns directly to BattleCm
     }
     if (prompt.t === 'chain') return null;
     throw new Error('Unexpected human prompt in optional attack-cancel fixture: ' + prompt.t);
-  }, undefined, 8000, 0, 0, undefined, ['normal', 'hard']);
+  }, () => {}, 8000, 0, 0, undefined, ['normal', 'hard']);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
 
   try {
