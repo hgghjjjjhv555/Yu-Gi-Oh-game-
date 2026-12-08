@@ -1871,3 +1871,21 @@ A packed low-half-zero/high-half-positive value could be treated as a zero contr
 1. Keep `selects_must` as a documented generic adapter path, not an official-card defect, unless a new bundled script call site is found.
 2. Continue Core order-permutation checks for SELECT_SUM prompt indices.
 3. Resume MUST_ATTACK_MONSTER target departure/replay rollback, effect-handler removal, multiple effect groups and `cancelledCpuAttacks` leave/return.
+
+
+## 48. Taunt target-leaves-before-next-BattleCmd fixture added (2026-12-08)
+
+Added a second real pinned-Core Taunt integration case to `tests/integration/ocgcore.test.ts`:
+
+`Taunt does not offer another monster after its selected target leaves before the next BattleCmd`
+
+Fixture setup: human controls face-up Feral Imp (1300 ATK), Blue-Eyes White Dragon as a decoy, and set Taunt; CPU controls two Battle Ox (1700 ATK each). The real Taunt chain selects Feral Imp. The first Battle Ox can destroy it by battle; Blue-Eyes remains on the field. The test captures every raw CPU SELECT_BATTLECMD attack list, hint-549 target list and response, and attack event. It asserts both Battle Ox are initially offered, the only first target is Feral Imp, exactly one Battle Ox attacks/destroys Feral Imp, Blue-Eyes remains, and every subsequent BattleCmd contains no attacker (so the remaining monster is not retargeted to Blue-Eyes). It also asserts no Core RETRY.
+
+This specifically covers **target leaves before the next BattleCmd**, distinct from the prior Marshmallon case where the target survives for both attackers. It does not yet cover target departure after attack declaration/replay rollback, handler removal, or multiple independent effect groups.
+
+- Test commit: `ac6252c6cc981a91c7a944812c2885187121f341`.
+- Local runtime: **NOT_RUN**.
+- CI #876 run ID `48046037816` is **IN_PROGRESS** on this commit; runtime status is **PENDING CI**.
+- No production code changed; only integration test source changed.
+
+Next: inspect the raw Core result in #876; if target leaves, the remaining Battle Ox must not be offered against the Blue-Eyes decoy. Then test replay rollback after target leaves during an attack chain.
