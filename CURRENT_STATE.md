@@ -1,31 +1,31 @@
-# الحالة المركزية الحالية — 8 ديسمبر 2026 (تحديث CI #903)
+# الحالة المركزية الحالية — 8 ديسمبر 2026 (آخر تحقق CI #905)
 
-**آخر بوابة جودة كاملة:** [CI #903](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48160411983) — SUCCESS على شجرة المصدر/الاختبار `38b35f20f7002613b2e699f8076312f310f4052d`.
-**رأس الفرع وقت نجاح الاختبار:** `38b35f20f7002613b2e699f8076312f310f4052d`. التحديثات التوثيقية اللاحقة لا تغير هذه الشجرة المختبرة.
+**آخر بوابة جودة كاملة:** [CI #905](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48163973086) — SUCCESS على رأس الفرع `fb961d0a0cb6f453081c503bed67411688a23b18`.
+**آخر اختبار DeckEditor:** Chromium **25/25 PASS** على CI #905؛ desktop 1440×900 وmobile 390×844؛ لا أخطاء صفحة. الهاتف: 6 أعمدة، تمرير عمودي، تحميل تدريجي 48→96.
 **PR #2:** Open / Draft / Not merged. **main:** `dea523b07dc69c222358606f8c5887d98094d956` دون تغيير.
-**التقرير:** `AUDIT/RECONCILIATION_2026-12-08_CI903.md`. **DeckEditor:** `AUDIT/RECONCILIATION_2026-12-08_DECKEDITOR_E2E.md`.
-**نقاط التدقيق:** `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`.
+**التقارير:** `AUDIT/RECONCILIATION_2026-12-08_CI905.md`، `AUDIT/RECONCILIATION_2026-12-08_CI903.md`، `AUDIT/RECONCILIATION_2026-12-08_DECKEDITOR_E2E.md`.
+**نقاط التدقيق الحوارية:** `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`.
 
-## ما تم إثباته في CI #903
+## ما أثبته CI #905
 
-- Unit **867/867**؛ OCGCore/Duel Integration **162/162**؛ Project self-check PASS.
-- Seeded OCGCore Fuzz **100/100**؛ CPU benchmark **100/100**؛ Production build PASS.
-- Chromium: Deck-top **12/12**؛ DeckEditor **25/25**؛ Card image loader **9/9**؛ Worker/Relay/Trystero/PrivateRoom/Lockstep المحلي **39/39**.
-- DeckEditor: Title → Deck Builder، وSetup → Edit Deck → Back؛ إنشاء مجموعة، إضافة/حذف بطاقة، حدود Limited/Forbidden، حفظ/إعادة تسمية/فتح وإعادة تحميل كاملة، Keep Editing/Discard.
-- الهاتف 390×844: **6 أعمدة**، تمرير عمودي، تحميل تدريجي **48→96** بطاقة. سطح المكتب 1440×900 يحافظ على pagination.
-- Manifest ومصفوفة الرسائل ورفع Artifact نجحت؛ Artifact [16216525462](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48160411983/artifacts/16216525462).
+- Unit **867/867**؛ OCGCore/Duel Integration **162/162**؛ self-check: 60 duels، P0 34 wins وP1 26.
+- Seeded OCGCore Fuzz **100/100**؛ 71,639 prompt/response؛ 0 rejected/unanswered؛ 7,247 UID checks و2,948,806 projected-card checks بلا mismatch.
+- CPU benchmark **100/100**؛ 50 mirrored pairs valid؛ Hard 79 wins مقابل Normal 21، depth 1 فقط.
+- Production build PASS؛ Deck-top **12/12**؛ DeckEditor **25/25**؛ card-image loader **9/9**؛ local Worker/Relay/Trystero/PrivateRoom/Lockstep **39/39**.
+- Manifest ومصفوفة الرسائل: 3,208 IDs؛ 94 message types و15 review flags. Artifact [16219646877](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48163973086/artifacts/16219646877).
+- #904 كان سباق توقيت في assertion إعادة التسمية؛ #905 اجتاز الاختبار بعد انتظار حالة التخزين الفعلية. لا تخفيض للـassertion ولا تغيير منطق rename.
 
 ## ما لم يُغلق
 
-- الاختبار لا يغطي Delete deck أو Import/Export أو كل شاشة/زر في التطبيق، ولا يثبت تغيير جميع إعدادات Settings وحفظها.
-- الهاتف اختبار Chromium viewport، لا Android/WebView حقيقي أو اختبار ذاكرة منخفضة أو جلسة لمس طويلة.
-- لا يزال public STUN/TURN/NAT، شبكات فعلية مستقلة، Cloudflare/D1 الإنتاجي، Public Nostr، Discord OAuth، Android/APK وoffline cold-start غير مثبت.
-- مفتوحات المحرك والبيانات: cancelledCpuAttacks same-turn leave/return؛ بقية MUST_ATTACK_MONSTER بما فيها Staunch Defender/source removal/multiple groups/retry؛ SELECT_SUM zero/pointer-order؛ exhaustive ANNOUNCE_CARD parity؛ 15 message review flags؛ فرق 651 raw Fuzz codes مقابل 648 manifest fuzz-observed؛ فجوات CDB/Arabic/art/licensing.
-- CPU benchmark عمقه 1 فقط، ولا يثبت جودة استراتيجية عامة.
+- DeckEditor: Delete deck، Import/Export، جميع مسارات التطبيق والأزرار، حفظ/استرجاع كل إعدادات Settings، Android/WebView فعلي، touch soak وlow-memory.
+- المحرك: cancelledCpuAttacks same-turn leave/return؛ بقية MUST_ATTACK_MONSTER؛ SELECT_SUM zero/pointer-order؛ exhaustive ANNOUNCE_CARD parity.
+- الأمن والبيانات: bad-signature direct test، Trystero/public-relay trust path، فرق 651 raw Fuzz codes مقابل 648 manifest fuzz-observed، CDB/Arabic/art gaps و15 message review flags.
+- الخارج: public STUN/TURN/NAT، شبكتان/جهازان فعليان، Cloudflare/D1 production، public Nostr، Discord OAuth، Android/APK، offline cold-start.
+- CPU benchmark عمقه 1 فقط ولا يثبت جودة استراتيجية عامة.
 
 ## فصل العدادات
 
-نقاط التدقيق الحوارية #800–#1013، Phases 0–100، Git commits/ahead count، وأرقام CI مثل #903 عدادات مختلفة. #800–#904 لا يمكن إعادة بنائها فردياً بالكامل؛ #978 UNRECONSTRUCTED؛ #1013 توثيق handoff وليس اختباراً مستقلاً. لا تملأ الفجوات بالتخمين.
+نقاط التدقيق الحوارية #800–#1013، Phases 0–100، Git commits/ahead count، وأرقام CI مثل #905 عدادات مختلفة. #800–#904 لا يمكن إعادة بنائها فردياً بالكامل؛ #978 UNRECONSTRUCTED؛ #1013 توثيق handoff وليس اختباراً مستقلاً. CI #905 لا يملأ هذه الفجوات.
 
 الملفات التاريخية أدناه محفوظة كدليل زمني، ولا تتقدم على هذه اللقطة الحالية.
 

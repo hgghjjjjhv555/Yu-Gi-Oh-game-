@@ -90,3 +90,20 @@ Implementation commits:
 - `b151d88b4ff78530f63a74bbc3c752dc114ce4f9`: remove one duplicate card in the browser test.
 - `a25969d5c7de6c404b6478386c7c3dc1f58d0c36`: keep localStorage across page.reload in the test setup.
 - `38b35f20f7002613b2e699f8076312f310f4052d`: mobile mode only below 1024px viewport width and explicit desktop pagination assertion.
+
+
+## Final acceptance result — CI #905 (2026-12-08)
+
+**PASS:** [CI #905](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48163973086), run ID `48163973086`, tested HEAD `fb961d0a0cb6f453081c503bed67411688a23b18`. All 19 substantive workflow steps succeeded; no failed or skipped gates.
+
+- DeckEditor browser report: **25/25 PASS**, Chromium 1.65.1, desktop 1440×900 and mobile 390×844, `pageErrors=[]`.
+- Routes: Title → Deck Builder; Solo Setup → Edit Deck → Back → Setup.
+- CRUD/persistence: create deck; add/remove cards; Limited/Forbidden validation; Save; Rename; reopen; full page reload restores name and card count; dirty marker; Keep Editing; Discard.
+- Mobile: six columns; vertical `overflowY=auto`; 48 initial cards; scroll appends 48 more (48→96); editor tabs remain reachable.
+- Desktop: fit-to-panel pagination remains active.
+- Unit 867/867; OCGCore integration 162/162; Fuzz 100/100; CPU 100/100; Deck-top 12/12; card images 9/9; local Worker/Relay/WebRTC/Lockstep 39/39; production build and manifest/matrix pass.
+- Artifact [16219646877](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48163973086/artifacts/16219646877).
+
+#904 is retained as a failed timing assertion in the test. The fix waits for the actual persisted rename state; it does not weaken the assertion or change application rename logic. #905 verifies the corrected test.
+
+**Remaining UI boundaries:** Delete deck, Import/Export, every application route/button, every Settings control's change-and-persist behavior, native Android/WebView, sustained touch, low-memory and device performance are not covered. The original inability to enter DeckEditor is disproven for the two tested entry routes, not for every screen.

@@ -2225,3 +2225,17 @@ This section supersedes the earlier “latest full gate = #883” snapshot above
 - Artifact [16216525462](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48160411983/artifacts/16216525462), 1,309,610 bytes.
 - `main` remained `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Draft/Open/Not merged. CI run number is not conversational audit-point numbering.
 - Next: cancelledCpuAttacks same-turn leave/return → remaining MUST_ATTACK_MONSTER cases → SELECT_SUM zero/pointer-order → ANNOUNCE_CARD parity → security/data/message reconciliation → external/device/release tests.
+
+
+## 54. Latest full quality gate and DeckEditor acceptance — CI #905 (2026-12-08)
+
+- Current branch head: `fb961d0a0cb6f453081c503bed67411688a23b18`; CI #905 run ID `48163973086` completed SUCCESS.
+- All 19 substantive workflow steps passed: Unit 867/867; self-check; OCGCore/Duel integration 162/162; Fuzz 100/100; CPU benchmark 100/100; production build; Deck-top 12/12; DeckEditor 25/25; image loader 9/9; local Worker/Relay/Trystero/PrivateRoom/Lockstep 39/39; manifest; message matrix; artifact upload.
+- DeckEditor acceptance: Chromium desktop 1440×900 and mobile 390×844; Title → Deck Builder and Setup → Edit Deck → Back; create/add/remove; Limited/Forbidden; save/rename/reopen/full reload; dirty marker/Keep Editing/Discard; desktop pagination; mobile six columns, vertical scroll and 48→96 incremental rendering; no page errors.
+- #904 was a timing race in the browser assertion after rename: the title updated, but localStorage was read before the async persistence write settled. The test now waits for the new key and old-key removal. CI #905 passes 25/25; this does not weaken the assertion or change production rename logic.
+- Artifact ID `16219646877`, size 1,309,583 bytes, ZIP SHA-256 `4adb82e3012d329cbc58457787f038d9e7bb77ddd3a1c8e25c02acdd6c0888cd`.
+- main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open/Draft/Not merged.
+- Remaining boundaries: delete deck, Import/Export, all routes/settings interactions, Android/WebView, real public NAT/STUN/TURN, production integrations and external trust tests.
+- Next P1: reproduce `cancelledCpuAttacks` same-turn leave/return against pinned Core before changing production logic.
+
+See `AUDIT/RECONCILIATION_2026-12-08_CI905.md` and `AUDIT/RECONCILIATION_2026-12-08_DECKEDITOR_E2E.md`.

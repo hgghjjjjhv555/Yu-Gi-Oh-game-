@@ -5118,3 +5118,14 @@ The detailed evidence record is `AUDIT/RECONCILIATION_2026-12-08_CI886.md`. This
 - Matrix 94 types / 15 static review flags (not confirmed defects). Manifest remains 9 CDB unavailable, 16 name-only unverified, 11 Arabic passcode gaps, 7 no-passcode records, 775 source image refs, 0 runtime art refs, 3 local matches.
 - Full report: `AUDIT/RECONCILIATION_2026-12-08_CI903.md`; DeckEditor timeline: `AUDIT/RECONCILIATION_2026-12-08_DECKEDITOR_E2E.md`.
 - `main` unchanged at `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Draft/Open/Not merged. Audit-point reconstruction #800–#1013 remains separately constrained.
+
+
+## M.17 — CI #905 full pass; DeckEditor route and mobile layout accepted (2026-12-08)
+
+CI #905 / run ID `48163973086` succeeded on `fb961d0a0cb6f453081c503bed67411688a23b18`. All substantive workflow gates passed. DeckEditor Chromium E2E passed 25/25 on desktop 1440×900 and mobile 390×844, including both tested entry paths, CRUD, Limited/Forbidden rules, save/rename/reopen/full reload, dirty-state navigation, six-column mobile layout and incremental 48→96 card rendering. No uncaught page errors.
+
+#904 is classified as a test timing race after the rename dialog closed, not a production persistence defect: the visible title changed, but the test read localStorage before the asynchronous persistence write settled. The test now waits for the new storage key and old-key removal; #905 passed the complete suite without weakening the assertion.
+
+The original “cannot enter DeckEditor” issue is closed only for the two tested routes and these workflows. Delete, Import/Export, every other app route, all Settings mutation/persistence, Android/WebView, and physical-device testing remain open.
+
+Current main SHA remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open/Draft/Not merged. The next P1 is a pinned-Core differential reproduction for `cancelledCpuAttacks` when the same attacker UID leaves and returns during the same turn. Do not patch production until Core's actual next `SELECT_BATTLECMD` proves the adapter is suppressing a legal attacker.

@@ -1,22 +1,23 @@
-# خطة العمل الحالية — بعد CI #903 (8 ديسمبر 2026)
+# خطة العمل الحالية — بعد CI #905 (8 ديسمبر 2026)
 
-**تم إغلاق P0 الخاص بمسار DeckEditor وتخطيط الهاتف في Chromium** على شجرة `38b35f20f7002613b2e699f8076312f310f4052d`. الدليل في `AUDIT/RECONCILIATION_2026-12-08_CI903.md` و`AUDIT/RECONCILIATION_2026-12-08_DECKEDITOR_E2E.md`.
+**P0 الخاص بمسار DeckEditor وتخطيط الهاتف في Chromium مغلق بالاختبار**: CI #905 على `fb961d0a0cb6f453081c503bed67411688a23b18`؛ DeckEditor 25/25. التقرير: `AUDIT/RECONCILIATION_2026-12-08_CI905.md`.
 
 ## ترتيب العمل التالي
 
-1. **P1 — Core/CPU correctness:** اختبار pinned real OCGCore لـ`cancelledCpuAttacks` عند مغادرة الهدف ثم عودته في الدور نفسه. ثم إكمال MUST_ATTACK_MONSTER: Staunch Defender، إزالة مصدر التأثير، مجموعات متعددة، retry/restricted target/no-target/replay. لا تغيير للقواعد دون mismatch قابل لإعادة الإنتاج.
-2. **P1 — SELECT_SUM:** differential ضد Core الحقيقي لصفر المساهمة، mandatory/optional، pointer permutations، وتكافؤ UI/CPU/Lockstep. لا تستخدم `filter(Boolean)` وحدها كإصلاح.
-3. **P1 — ANNOUNCE_CARD:** استكمال parity لكل opcode/filter form في CPU والإنسان والـLockstep بالاعتماد على pinned scripts/fixtures.
-4. **P1 — الأمن والبيانات:** اختبار bad signature مباشرة في Worker relay؛ استكمال Trystero/public-relay trust path؛ حل فرق 651 raw Fuzz observed مقابل 648 manifest؛ مراجعة 9 CDB unavailable و16 name-only و11 Arabic passcode gaps و7 no-passcode؛ وتصنيف 15 message review flags.
-5. **P2 — الخدمات الخارجية:** public STUN/TURN/NAT عبر شبكتين وأجهزة فعلية؛ Cloudflare Preview/D1؛ signed public Nostr وOAuth test app؛ CDN/image provenance/licensing.
-6. **P2 — الأجهزة والإصدار:** Android/APK/WebView، offline cold-start، RTL/accessibility، CPU/heap/long-session profiling، ثم release review مستقل.
+1. **P1 — cancelledCpuAttacks same-turn leave/return:** بناء اختبار differential ضيق باستخدام pinned real OCGCore. يجب أن يثبت: CPU يلغي هجوماً فعلياً ويُقبل الإلغاء؛ نفس UID يخرج من MZONE ثم يعود خلال الدور نفسه؛ Core يعرض/لا يعرض نفس البطاقة مجدداً في SELECT_BATTLECMD؛ adapter filter لا يخفي اختياراً قانونياً. أضف controls للمغادرة دون عودة، والعودة دون إعادة أهلية Core، وبقاء المهاجمين الآخرين. لا تغيّر الإنتاج قبل أن يثبت mismatch.
+2. **P1 — MUST_ATTACK_MONSTER:** استكمال Staunch Defender، إزالة مصدر التأثير، مجموعات متعددة، retry/restricted target/no-target/replay. لا تغيير للقواعد دون mismatch قابل لإعادة الإنتاج.
+3. **P1 — SELECT_SUM:** differential ضد Core الحقيقي لصفر المساهمة، mandatory/optional، pointer permutations، وتكافؤ UI/CPU/Lockstep. لا تستخدم `filter(Boolean)` وحدها كإصلاح.
+4. **P1 — ANNOUNCE_CARD:** استكمال parity لكل opcode/filter form في CPU والإنسان والـLockstep بالاعتماد على pinned scripts/fixtures.
+5. **P1 — الأمن والبيانات:** bad signature مباشرة في Worker relay؛ Trystero/public-relay trust path؛ حل فرق 651 raw مقابل 648 manifest؛ مراجعة CDB/Arabic/art و15 message review flags.
+6. **P2 — الخدمات الخارجية:** public STUN/TURN/NAT عبر شبكتين وأجهزة فعلية؛ Cloudflare Preview/D1؛ signed public Nostr وOAuth test app؛ CDN/image provenance/licensing.
+7. **P2 — الأجهزة والإصدار:** Android/APK/WebView، offline cold-start، RTL/accessibility، CPU/heap/long-session profiling، ثم release review مستقل.
 
 ## حدود قبول الواجهة
 
-- PASS في Chromium: Title → Deck Builder؛ Setup → Edit Deck → Back؛ Create/Add/Remove؛ حدود Limited/Forbidden؛ Save/Rename/Reopen/full reload؛ dirty/back Keep Editing/Discard؛ Settings panel opens؛ desktop pagination؛ phone six columns + vertical incremental scrolling.
-- ما زال خارج الإثبات: Delete deck، Import/Export، جميع الشاشات، سلوك/حفظ كل إعدادات Settings، وAndroid الحقيقي.
+- PASS في Chromium: Title → Deck Builder؛ Setup → Edit Deck → Back؛ Create/Add/Remove؛ Limited/Forbidden؛ Save/Rename/Reopen/full reload؛ dirty/back Keep Editing/Discard؛ Settings panel opens؛ desktop pagination؛ phone six columns + vertical incremental scrolling.
+- خارج الإثبات: Delete deck، Import/Export، جميع الشاشات، تغيير وحفظ كل Settings، Android الحقيقي، touch soak وlow-memory.
 
-**CI #903:** [النتيجة الكاملة](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48160411983)؛ Artifact [16216525462](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48160411983/artifacts/16216525462).
+**CI #905:** [النتيجة الكاملة](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48163973086)؛ Artifact [16219646877](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48163973086/artifacts/16219646877).
 
 ## حدود الإصدار
 
