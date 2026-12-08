@@ -1639,3 +1639,12 @@ Taunt-only runtime coverage is **PASS in CI #871 integration**. The full CI #871
 ### §42 addendum — Marshmallon control is also pinned-source grounded
 
 The final fixture uses Marshmallon as the selected target, not as a made-up test stub. Its canonical script was checked in the same pinned ProjectIgnis/CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`: `official/c31305911.lua`, blob `89330a3537a3884ed4ae60662a1560d1ccdfd7e0`. The original script registers `EFFECT_INDESTRUCTABLE_BATTLE` with value 1, so a face-up Marshmallon remains on the field after battle. Its 1000-damage trigger condition explicitly requires Marshmallon to be face-down, so the face-up target in this fixture does not introduce that unrelated damage effect. This confirms the target-survival control is grounded in the same pinned source revision. Runtime survival is still asserted by the new integration test and remains pending CI #871.
+
+
+### §42 addendum — exact pinned Core source explains Taunt phase-exit flags
+
+The installed engine is `ocgcore-wasm@0.1.6` (exact version in `package-lock.json`). Its upstream wrapper release commit is `a4f6cf65a20298f55e3df2028da7ff2f09af6d96`; that tree pins the `edo9300/ygopro-core` submodule to commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef`. The exact pinned `processor.cpp` blob is `ab8a51dd1eaf396c649b2c4c94cef555b34f33c9`.
+
+In the pinned Core's BattleCmd phase-exit calculation (processor.cpp around lines 1864–1869), `to_m2` and `to_ep` are suppressed by the generic `EFFECT_MUST_ATTACK` attacker list (and `to_m2` separately by `EFFECT_CANNOT_M2`); `EFFECT_MUST_ATTACK_MONSTER` is not included in that phase-exit suppression. The existing Doomfire integration test already asserts `to_m2=false` and `to_ep=false` because Doomfire combines generic MUST_ATTACK with MUST_ATTACK_MONSTER. Taunt alone should therefore expose both exits as true, while still restricting any attack target to its selected monster.
+
+Added two explicit assertions to the Taunt fixture for `to_m2=true` and `to_ep=true`, making this distinction an executable real-Core control rather than only captured metadata. Test commit: `d68ecea9ea3a428e2f31243d8e1ecbd65cc96bbf`. CI #872 (run ID `48041966853`) is running on this commit; the new assertions are **NOT_RUN / PENDING CI** until its OCGCore integration step completes. No production code changed.
