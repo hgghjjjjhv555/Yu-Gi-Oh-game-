@@ -4919,3 +4919,24 @@ Black Luster Ritual test proves Core select_max branch: 4+4 accepted for amount8
 3. Add Core order permutation checks, then resume MUST_ATTACK_MONSTER target departure/replay rollback and `cancelledCpuAttacks` same-turn leave/return.
 
 CI #875 is full **SUCCESS**. No production source changes, no main modification, no PR merge, no Production deployment.
+
+
+## M.21 — SELECT_SUM selects_must and zero-value scope bounded by pinned sources (HANDOFF §47)
+
+راجعنا نطاق الحزمة في `scripts/prepare-ocgcore.mjs` lines 94–100: يتم إدخال root scripts و`official/` و`pre-errata/` فقط؛ `unofficial/` غير مدرج.
+
+بحث pinned CardScripts عن `Duel.SetSelectedCard` أظهر:
+- `official/c63972571.lua` blob `e359695e4bbaf84aa979bc8e96e1d67c9b3f7b98` و`official/c85991529.lua` blob `5b0194e82b1ad1883d0af2cb147c036ce2e417fb` يستعملان SetSelectedCard مع CheckWithSumGreater داخل aux.SelectUnselectGroup، وليس SELECT_SUM prompt.
+- root `proc_ritual.lua` blob `9c730744f50a8d279e76ff692f58e95c50b1cde7` يستعمل SetSelectedCard في Finishcon/custom-selection path؛ direct SelectWithSumEqual/Greater path لا يسبقه SetSelectedCard.
+- scriptان يربطان SetSelectedCard بـSelectWithSum وُجدا في `unofficial/`، لكنهما خارج الحزمة الحالية: `c511001611.lua` blob `4becb41220c8b8a1729f52924bc85940725b6041` و`c511600133.lua` blob `25663a58d62e8f052e0a19ef024baf93efcae5c4`.
+
+**القرار:** لم نجد bundled official/pre-errata call site يملأ `core.must_select_cards` قبل SELECT_SUM. لذا `selects_must` **STATIC_ONLY / NOT EXERCISED BY CURRENT OFFICIAL BUNDLE**، وليس defect مثبتاً. لا نختلق card scenario رسمي؛ custom-script Core harness إن أضيف لاحقاً يصنف generic compatibility test فقط.
+
+في Core pinned، libgroup.cpp يرفض `sum_param==0` بخطأ Lua قبل إصدار SELECT_SUM. Ritual whole-level helper يعبئ `(lv<<16)|clv`؛ low half clv هو Ritual target level الإيجابي، وhigh half lv هو المستوى المطبوع وقد يكون 0 كـabsent alternate sentinel. لذلك filter(Boolean) الحالي متوافق مع المسار الرسمي الذي تحققنا منه ولا يوجد مبرر لتعديله. احتمال low-half-zero/high-half-positive لم نجد له official bundled producer؛ يصنف **STATIC_ONLY / NOT_PROVEN_DEFECT**.
+
+- Bundle scope / call-site inventory / Core zero guard: **PASS (SOURCE)**.
+- Live selects_must prompt: **NOT_RUN / no current official bundled path identified**.
+- Low-half-zero/high-half-positive official card: **NOT_FOUND / NOT_PROVEN_DEFECT**.
+- No source/test change and no production patch.
+
+Next: Core order-permutation checks, then MUST_ATTACK_MONSTER target departure/replay/handler/multiple-effect tests and cancelledCpuAttacks leave/return.
