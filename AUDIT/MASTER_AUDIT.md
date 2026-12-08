@@ -5042,3 +5042,15 @@ See `AUDIT/HANDOFF_LATEST.md` §36 for full commit/run evidence and next actions
 - CI #882 / run `48077882660` adds message/player/hint/candidate metadata for the repeated human “Choose cards” prompts seen in #881; at this ledger snapshot the run had passed unit, self-check, OCGCore integration, Fuzz, benchmark and build, with browser and remaining gates still in progress.
 
 **Disposition:** no production source change; continue with prompt metadata classification, then Staunch Defender replay regression and Volcanic Doomfire continuous-source removal test.
+
+
+## M.24 — CI #882 full pass; Terra Firma prompt classification pending (2026-12-08)
+
+- CI #882 / run `48077882660` associated with `fd305c8503d474184a4eaf8a3831f7106557f46c`: **SUCCESS**. Unit 867/867; self-check PASS; OCGCore integration 162/162; Fuzz 100/100; CPU benchmark 100/100; production build PASS; Deck-top browser 12/12; image-loader browser 9/9; Worker Relay/Trystero/PrivateRoom/Lockstep PASS; manifest and 94-message matrix generated.
+- Fuzz: 71,639 prompts/responses, 0 rejected/unanswered, 7,247 UID move identity checks / 0 mismatch, 2,948,806 projected cards / 0 field mismatch, 651 observed codes, 71,739 chain snapshots / 0 mismatch, 7,012 core/projected chain links, 7,040 projected history links.
+- Card manifest artifact `16176475526`, 911,345 bytes; 3,208 unique IDs, 3,343 CDB rows, 2,683 scripts, 3,190 Arabic records, 11 Arabic gaps, 9 CDB missing/unavailable, 16 unverified name-only matches. OCGCore message matrix: 94 total / 15 review required.
+- #882 validates the current source/test tree at `fd305c8`; only audit documents changed after it at the time of compare.
+- CI #883 / run `48079343191` on `f65f88d` is a diagnostic-only follow-up that logs Core message type/player/hint/candidates for 14 generic “Choose cards” prompts observed in Terra Firma Gravity test #881. It is pending; inspect before narrowing the responder or removing instrumentation.
+- Terra Firma original-script runtime assertions remain PASS. Staunch Defender is the next uncovered catalog card in the MUST_ATTACK_MONSTER family. No production source changes.
+
+See Handoff §37 for detailed limits and next actions.
