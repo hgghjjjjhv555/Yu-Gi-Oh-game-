@@ -544,3 +544,10 @@
 - الحالة المثبتة محدودة: exact Level sum 6، تحقق 4+2 و3+3 مقابل رفض 4+3، قبول Core دون RETRY، ثم نفي المختارين واستدعاء الهدف من المقبرة.
 - التغيير test-only لمعالجة خانات null في snapshot assertion. لا تعديل Core/Adapter ولا إغلاق شامل لـP1-01/P1-02.
 - التقرير: docs/AUDIT_PHASE76_AR.md.
+
+
+## تحديث مرجعي — تدقيق النقاط #800–#1013 وحالة الاختبارات (2026-12-08)
+
+هذه الخارطة أنشئت في 23 نوفمبر كخطة هندسية؛ ليست نتيجة تحقق حديثة. تم فصل ترقيم نقاط التدقيق الحوارية #800–#1013 عن Phase 0–100 وGit commits وCI run numbers. المرجع الحالي لإعادة البناء هو `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`، ومرجع أحدث تنفيذ هو `AUDIT/RECONCILIATION_2026-12-08_CI886.md`.
+
+الحالة المثبتة لا تبرر البدء بتغييرات قواعد أو CPU عامة الآن: أول خطوة عملية هي اختبار المتصفح الفعلي لـDeckEditor والتنقل/الحفظ على الهاتف لأن بوابة #886 لم تغطِّ هذه الصفحات. تبقى SELECT_SUM zero/order وcancelledCpuAttacks leave-return وMUST_ATTACK_MONSTER المتبقي وANNOUNCE_CARD full opcode parity في قائمة المحرك.
