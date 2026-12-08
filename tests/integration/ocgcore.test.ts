@@ -3337,6 +3337,7 @@ test('Terra Firma Gravity forces only Level 4 CPU monsters to attack its face-up
   const targetOptions: string[][] = [];
   const rejected: string[] = [];
   let gravityActivated = false;
+  const humanSelections: { text: string; cards: string[] }[] = [];
 
   const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
@@ -3350,6 +3351,13 @@ test('Terra Firma Gravity forces only Level 4 CPU monsters to attack its face-up
         return gravity;
       }
       return null;
+    }
+    if (prompt.t === 'select') {
+      const cards = prompt.cards.map(card => card.def.name);
+      humanSelections.push({ text: prompt.text, cards });
+      console.log('[Terra Firma Gravity human selection]', JSON.stringify({ text: prompt.text, cards }));
+      const preferred = prompt.cards.find(card => card.def.name === 'Elemental Hero Terra Firma');
+      return preferred ? [preferred] : prompt.cards.slice(0, prompt.min);
     }
     throw new Error('Unexpected human prompt in Terra Firma Gravity fixture: ' + prompt.t);
   }, event => {
