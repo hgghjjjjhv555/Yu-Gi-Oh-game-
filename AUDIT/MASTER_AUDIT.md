@@ -4693,3 +4693,38 @@ CI #868 هو أحدث full quality-gate SUCCESS، على commit `1883118`. commi
 - لا تعديل على main أو merge أو نشر Production.
 
 هذه مطابقة حالة Git فقط؛ لا تضيف اختباراً أو تغلق حالات المحرك المفتوحة.
+
+
+## M.15 — cancelledCpuAttacks lifecycle follow-up and Taunt fixture readiness (HANDOFF §41)
+
+أعيدت قراءة lifecycle الفعلي في `src/ocgcore/duel.ts` على فرع التدقيق. النتائج التالية **STATIC_ONLY** وليست إثبات runtime:
+
+- `cancelledCpuAttacks` مجموعة UID؛ تُمسح عند `M.NEW_TURN` فقط.
+- مرشح الهجوم يُحذف من CPU SELECT_BATTLECMD فقط إذا كان Core قد أتاح مخرج M2 أو EP، وكان UID ضمن المجموعة. هذا يحافظ على الهجوم الإجباري عندما لا يسمح Core بالخروج.
+- عند SELECT_CARD hint 549، تُجهز هوية المهاجم كإلغاء محتمل فقط إذا كان أفضل هدف غير إيجابي، وCore يسمح بالإلغاء، و`cpuAttackCanCancel` صحيح.
+- لا تُضاف الهوية إلى المجموعة إلا بعد قبول Core للرد النهائي. retry أو استبدال network.exchange لرد الإلغاء يزيل الحالة المؤقتة. اختيار المهاجم المقبول يزيل UID من المجموعة.
+- مسار `M.MOVE` يعيد استخدام كائن البطاقة المسجل، ما يعني أن UID قد يستمر عبر النقل. مسار `M.REMOVE_CARDS` يزيل هوية البطاقة من lookup ولا يظهر أنه يمسح المجموعة. لكن ذلك لا يثبت عيباً: لم يثبت أن Core يعيد عرض البطاقة في هجوم لاحق.
+
+**القرار:** لا تعديل إنتاجي. لا نمسح المجموعة على MOVE لأن ذلك قد يسمح بهجوم ثانٍ غير قانوني، ولا نحذف UID على REMOVE_CARDS دون مسار رجوع مؤكد. يلزم اختبار pinned OCGCore WASM حقيقي: cancel عند hint 549، ثم leave/return بنفس الهوية في الدور ذاته، والتقاط قائمة SELECT_BATTLECMD الخام ومقارنتها بما يحجبه adapter، مع controls لـcancel-only وleave-only وnew-turn. إذا لم يعرض Core البطاقة مجدداً تُرفض فرضية stale UID؛ وإذا عرضها وحجبها adapter وحده يصبح لدينا دليل خلل.
+
+### Taunt / MUST_ATTACK_MONSTER
+
+أعيد فحص ملفات الاختبار الستة المحددة في HANDOFF §38/§41؛ لا يوجد Taunt أو passcode `90740329` ضمنها. اختبار Doomfire لا يعادل Taunt لأنه يجمع MUST_ATTACK وMUST_ATTACK_MONSTER. Taunt-only pinned-Core fixture ما زال **NOT_RUN**، ويجب أن يسجل raw SELECT_BATTLECMD flags، وقائمة الأهداف المقيدة، والرد المقبول، attack event، rejects، وضوابط M2 وEP منفصلة.
+
+### Evidence status
+
+- Static source lifecycle inspection: **PASS (STATIC_ONLY)**.
+- Runtime reproduction against pinned OCGCore WASM: **NOT_RUN**.
+- Source/test files changed: **NO**.
+- Latest full quality-gate: CI #868 SUCCESS على `1883118f1a8542c1e62dabc39672c631556519a3`; لا يوجد run أحدث في قائمة الفرع وقت الفحص. Docs-only commits لا تغيّر source/test ولا تعني إعادة الاختبار.
+- Branch HEAD قبل تحديث HANDOFF: `51809179b5a194bbfdc322cc2f7112dc352ee53e`؛ HANDOFF update commit: `d671aa80470c16117e3dd8397ee7d2398ca2bbe1`.
+- `main` بقي `dea523b07dc69c222358606f8c5887d98094d956`، وPR #2 ما زال Open / Draft / Not merged وقت التحقق السابق؛ يعاد التحقق بعد تحديث هذا السجل.
+
+### Next
+
+1. Taunt-only integration fixture على pinned OCGCore WASM، بلا mocked message sequence.
+2. Target-leaves / replay rollback / handler and attacker removal / multiple effect groups / restricted-target RETRY.
+3. cancelledCpuAttacks same-turn leave/return differential fixture.
+4. SELECT_SUM zero/mandatory/select_max/order differential، ثم ANNOUNCE_CARD opcode parity، ثم تصنيف raw Fuzz codes الستة.
+
+هذا تحديث توثيقي فقط، ولا يغلق حالات runtime المفتوحة.
