@@ -675,6 +675,201 @@ test('CPU goes to Main Phase 2 when its only attack would lose', async () => {
   assert.deepEqual(attacks, []);
 });
 
+test('a seeded cancelled CPU attacker is eligible again after same-turn MZONE leave and return', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const pot = id('Pot of Greed');
+  const compulsory = id('Compulsory Evacuation Device');
+  const attacker = id('Battle Ox');
+  const target = id('Saggi the Dark Clown');
+  const potCode = codeFor(pot);
+  const compulsoryCode = codeFor(compulsory);
+  const attackerCode = codeFor(attacker);
+  const namesByCode = new Map([
+    [potCode, 'Pot of Greed'],
+    [compulsoryCode, 'Compulsory Evacuation Device'],
+    [attackerCode, 'Battle Ox'],
+    [codeFor(target), 'Saggi the Dark Clown'],
+  ]);
+  const returnHint = 98311;
+  // The human chains Compulsory to the CPU's Pot of Greed. The test-only script
+  // returns the exact same physical CPU monster to its owner's MZONE.
+  bundle.scripts['c' + compulsoryCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_ACTIVATE)',
+    '  e:SetCode(EVENT_FREE_CHAIN)',
+    '  e:SetCondition(s.condition)',
+    '  e:SetTarget(s.target)',
+    '  e:SetOperation(s.activate)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.condition(e,tp,eg,ep,ev,re,r,rp)',
+    '  return Duel.GetCurrentChain()>0',
+    'end',
+    'function s.target(e,tp,eg,ep,ev,re,r,rp,chk)',
+    '  if chk==0 then return true end',
+    '  Duel.SelectTarget(tp,aux.TRUE,1-tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)',
+    'end',
+    'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
+    '  local tc=Duel.GetFirstTarget()',
+    '  if not tc or not tc:IsRelateToEffect(e) then return end',
+    '  local owner=tc:GetOwner()',
+    '  local sent=Duel.SendtoHand(tc,owner,REASON_EFFECT)',
+    '  if sent>0 then',
+    '    local summoned=Duel.SpecialSummon(tc,0,owner,owner,false,false,POS_FACEUP)',
+    '    if summoned>0 then Duel.Hint(HINT_MESSAGE,tp,' + returnHint + ') end',
+    '  end',
+    'end',
+  ].join('\n');
+
+  const core = await createCore({ sync: true });
+  const inertDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] as string[] };
+  const cancelled = (duel: object) =>
+    (duel as { cancelledCpuAttacks: Set<number> }).cancelledCpuAttacks;
+  let seededUid: number | undefined;
+  let potForced = false;
+  let compulsoryActivated = false;
+  let battlePhaseForced = false;
+  let markerAfterReturn: boolean | undefined;
+  const moveEvents: { from: string; to: string; uid: number }[] = [];
+  const attacks: string[] = [];
+  const battlePrompts: {
+    offered: string[];
+    markerPresent: boolean;
+    uid: number | undefined;
+    response: string;
+  }[] = [];
+  const targetPrompts: string[][] = [];
+  const rejected: string[] = [];
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const action = prompt.actions.find(item => item.a === 'act'
+        && item.card.def.name === 'Compulsory Evacuation Device');
+      if (action && !compulsoryActivated) {
+        compulsoryActivated = true;
+        return action;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const selected = prompt.cards.find(card => card.def.name === 'Battle Ox');
+      assert.ok(selected, 'Compulsory must target the CPU Battle Ox');
+      return [selected];
+    }
+    throw new Error('Unexpected human prompt in cancelled-attacker re-entry fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'move' && event.card.def.name === 'Battle Ox') {
+      moveEvents.push({ from: event.from, to: event.to, uid: event.card.uid });
+    }
+    if (event.t === 'attack') attacks.push(
+      event.attacker.def.name + ' -> ' + (event.target?.def.name ?? 'direct'),
+    );
+  }, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [target],
+      traps: [compulsory],
+      opponentHand: [pot],
+      opponentMonsters: [attacker],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261209', '1013', '1019', '1021'],
+      exchange: async (message, _local, answer) => {
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1 && !potForced) {
+          const cpuAttacker = duel.players[1].m.find(card => card?.def.name === 'Battle Ox');
+          assert.ok(cpuAttacker, 'the seeded Battle Ox must be projected before the CPU Main Phase prompt');
+          seededUid = cpuAttacker.uid;
+          // Seed the exact accepted-cancel marker to isolate its lifecycle. The following
+          // real-Core MOVE pair must invalidate it before Core offers BattleCmd again.
+          cancelled(duel).add(seededUid);
+          const index = message.activates.findIndex(card => card.code === potCode);
+          assert.ok(index >= 0, 'the CPU must have Pot of Greed available for the chain fixture');
+          potForced = true;
+          return {
+            type: OcgResponseType.SELECT_IDLECMD,
+            action: SelectIdleCMDAction.SELECT_ACTIVATE,
+            index,
+          };
+        }
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1
+          && potForced && !battlePhaseForced && message.to_bp) {
+          markerAfterReturn = seededUid === undefined ? undefined : cancelled(duel).has(seededUid);
+          battlePhaseForced = true;
+          return {
+            type: OcgResponseType.SELECT_IDLECMD,
+            action: SelectIdleCMDAction.TO_BP,
+            index: null,
+          };
+        }
+
+        const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          const cpuAttacker = duel.players[1].m.find(card => card?.def.name === 'Battle Ox');
+          const selected = response?.type === OcgResponseType.SELECT_BATTLECMD
+            && response.action === SelectBattleCMDAction.SELECT_BATTLE
+            && response.index !== null
+            ? namesByCode.get(message.attacks[response.index]?.code ?? -1) ?? 'unknown'
+            : response?.type === OcgResponseType.SELECT_BATTLECMD
+              ? 'phase:' + response.action
+              : 'other';
+          battlePrompts.push({
+            offered: message.attacks.map(loc => namesByCode.get(loc.code) ?? String(loc.code)),
+            markerPresent: seededUid === undefined ? false : cancelled(duel).has(seededUid),
+            uid: cpuAttacker?.uid,
+            response: selected,
+          });
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && hint === 549n) {
+          targetPrompts.push(message.selects.map(loc => namesByCode.get(loc.code) ?? String(loc.code)));
+        }
+        return response;
+      },
+    });
+
+    assert.equal(potForced, true, 'the CPU must activate Pot of Greed to open the real chain window');
+    assert.equal(compulsoryActivated, true, 'the human must chain Compulsory to the CPU activation');
+    assert.equal(battlePhaseForced, true, 'the CPU must enter Battle Phase after the leave/return effect');
+    assert.ok(seededUid !== undefined, 'the original attacker UID must be captured');
+    assert.deepEqual(moveEvents.map(({ from, to }) => [from, to]), [
+      ['mzone', 'hand'],
+      ['hand', 'mzone'],
+    ], 'the same Battle Ox must leave MZONE and return before the BattleCmd prompt');
+    assert.ok(moveEvents.every(move => move.uid === seededUid),
+      'both real Core MOVE transitions must preserve the same projected physical UID');
+    assert.equal(markerAfterReturn, false,
+      'leaving MZONE must clear a stale cancelled-attacker marker before the same card returns');
+    assert.ok(battlePrompts.some(prompt => prompt.offered.includes('Battle Ox')),
+      'the authoritative Core must offer the returned Battle Ox in SELECT_BATTLECMD');
+    assert.ok(battlePrompts.some(prompt => prompt.uid === seededUid && !prompt.markerPresent
+      && prompt.response === 'Battle Ox'),
+    'the adapter must accept the Core-legal returned attacker instead of suppressing its UID');
+    assert.deepEqual(targetPrompts, [['Saggi the Dark Clown']],
+      'the returned Battle Ox must be allowed to choose the real weak defender');
+    assert.deepEqual(attacks, ['Battle Ox -> Saggi the Dark Clown'],
+      'the returned attacker must complete the Core-legal attack');
+    assert.deepEqual(rejected, [], 'Core must accept the chain, leave/return and attack without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
+
 test('CPU chooses the weaker legal defender instead of attacking the first slot', { timeout: 5000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
