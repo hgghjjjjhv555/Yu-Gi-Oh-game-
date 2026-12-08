@@ -4488,3 +4488,16 @@ This counterexample is about the exact Core algorithm and an allowed packed-valu
 
 **الحالة:** هذا الملحق يعيد ربط السجل المرجعي حتى #963 بالعمل اللاحق الموثق في HANDOFF. لا يدعي إعادة بناء كل رقم حواري منفرد من #964 إلى #1013. الفرع `audit/engine-quality-roadmap-20261123` فقط؛ لا تغيير على `main` ولا دمج PR.
 
+
+
+## M.6 متابعة #29 — تحليل دورة حياة UID بعد الإلغاء (HANDOFF §32)
+
+أعيد فحص `src/ocgcore/duel.ts` على الفرع الحالي:
+- الإلغاء عند Hint 549 لا يصبح دائماً إلا بعد قبول Core؛ RETRY يمحو القيمة المعلقة.
+- الاستبعاد من قائمة BattleCmd يحدث فقط عندما يسمح Core بالخروج إلى M2 أو EP.
+- `M.MOVE` ينقل نفس كائن Card ويحافظ على UID المسقط؛ لا يمسح `cancelledCpuAttacks`.
+- `M.REMOVE_CARDS` يحذف UID من خريطة البطاقات، لكن لا يثبت وحده أن UID ذاته سيعود لاحقاً.
+- لا يوجد حتى الآن إثبات حقيقي أن Core يعيد السماح بالهجوم بعد leave/return في الحالة التي يمكن أن تحتفظ بالـUID.
+
+الحكم ما زال **STATIC_ONLY / CANDIDATE**. لا إصلاح إنتاجي. العقد الاختباري المطلوب، مع الضوابط الثلاثة، موجود بالتفصيل في `AUDIT/HANDOFF_LATEST.md` §32. لا تُجرِ cleanup على كل MOVE قبل نجاح اختبار pinned-WASM.
+
