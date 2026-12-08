@@ -1885,7 +1885,7 @@ This specifically covers **target leaves before the next BattleCmd**, distinct f
 
 - Test commit: `ac6252c6cc981a91c7a944812c2885187121f341`.
 - Local runtime: **NOT_RUN**.
-- CI #876 run ID `48046037816` is **IN_PROGRESS** on this commit; runtime status is **PENDING CI**.
+- CI #876 run ID `48046037816` on this commit has passed Unit tests, project self-check and OCGCore/duel integration (step 8). The target-leaves-before-next-BattleCmd fixture is **PASS in pinned-Core runtime**: first Battle Ox destroys Feral Imp, the Blue-Eyes decoy remains, the remaining Battle Ox is not offered as an attacker, and no RETRY occurs. At the latest poll, seeded OCGCore Fuzz was **IN_PROGRESS**; full workflow remains pending.
 - No production code changed; only integration test source changed.
 
 Next: inspect the raw Core result in #876; if target leaves, the remaining Battle Ox must not be offered against the Blue-Eyes decoy. Then test replay rollback after target leaves during an attack chain.
