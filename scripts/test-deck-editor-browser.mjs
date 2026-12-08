@@ -166,7 +166,7 @@ async function run() {
     await addCardFromPool(cardFixtures.regular);
     check('A second legal copy increments Main Deck count to 2',
       /MAIN\s+2/.test(await mainStats()), { stats: await mainStats() });
-    await page.locator(`[data-main] button[data-from="main"][data-id="${cardFixtures.regular.id}"]`).click();
+    await page.locator(`[data-main] button[data-from="main"][data-id="${cardFixtures.regular.id}"]`).first().click();
     check('Clicking a deck card removes exactly one copy',
       /MAIN\s+1/.test(await mainStats()), { stats: await mainStats() });
 
