@@ -1565,3 +1565,59 @@ The six previously inventoried test files were re-read at the current branch rev
 4. Continue SELECT_SUM differential cases (zero values, mandatory selection, select_max and Core ordering), then ANNOUNCE_CARD opcode parity and the six unmatched Fuzz codes.
 
 This section is a documentation-only continuation. It does not close any runtime issue and does not change the latest tested source revision.
+
+
+## 42. Taunt original-script verification and pinned-Core integration fixture added (2026-12-08)
+
+### Exact upstream script verified at the project's pinned revision
+
+The project pins ProjectIgnis/CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6` in `scripts/prepare-ocgcore.mjs`. The canonical script was located in that exact revision at `official/c90740329.lua` (blob `45c066719078e2a2f68ff346aeb320d43ac55f37`) and read directly. It confirms:
+
+- Taunt's activation condition is the opponent's turn and `PHASE_MAIN1`.
+- It targets one face-up monster controlled by the activating player.
+- On resolution it registers a field effect with `EFFECT_MUST_ATTACK_MONSTER` and target range `(0, LOCATION_MZONE)`, so the restriction applies to the opponent's monsters.
+- Its value function compares each attacking monster's `GetRealFieldID()` with the selected target's real field ID.
+- The effect resets at `PHASE_END`.
+
+This is the exact script revision consumed by the project's pinned OCGCore data preparation, not an inferred card-text implementation. The source was used as fixture design evidence; the external repository itself was not modified.
+
+### Test added
+
+Added a real-Core integration test to `tests/integration/ocgcore.test.ts`:
+
+`Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinned OCGCore`
+
+The fixture:
+- Loads the pinned original Taunt Lua script and asserts it contains both `EFFECT_MUST_ATTACK_MONSTER` and `GetRealFieldID()`.
+- Sets Taunt for the human player, with Blue-Eyes White Dragon as the intended target and Battle Ox as a decoy.
+- Gives the CPU Feral Imp and Battle Ox as attackers, both weaker than the selected Blue-Eyes so the target should survive the first battle.
+- Activates Taunt through the actual human chain prompt during the CPU Main Phase 1 and chooses the target through the real target-selection prompt.
+- Captures raw CPU SELECT_BATTLECMD attacker lists, hint-549 SELECT_CARD legal target lists and responses, public attack events, and OCGCore rejects.
+- Asserts every captured restricted target prompt offers only Blue-Eyes, the adapter responds with the sole Core-provided index, both CPU attackers attack that target, and no response is rejected.
+
+The test is deliberately not a mocked message sequence. It runs through `OcgDuel.run` and the pinned `ocgcore-wasm` runtime in CI.
+
+### Validation status
+
+- Exact pinned upstream Taunt script lookup/read: **PASS (SOURCE EVIDENCE)**.
+- Test source added: **PASS (COMMITTED)**.
+- Local execution in this environment: **NOT_RUN** (no local checkout/Node runtime available).
+- CI #870 (run ID `48040184421`) started on the final test commit `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`; at the time of this entry it was **IN_PROGRESS**, at Node.js 24 setup. No runtime result is claimed yet.
+- CI #869 on the intermediate test commit `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f` was **CANCELLED** when the corrected final test commit superseded it; this is not a test failure.
+- The second test commit only removes a potentially incompatible projected-card property lookup from the selector; it does not change production code.
+
+### Git safety
+
+- Test commit 1: `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f`.
+- Final test commit: `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`.
+- No production source file changed in this step; only the integration test was added.
+- This entry is a docs-only follow-up with `[skip ci]`; it must not be represented as a runtime test result.
+- No main-branch modification, PR merge, or Production deployment.
+
+### Next
+
+1. Wait for CI #870 and inspect the exact integration-test failure/success output. If it fails, fix only the fixture assumptions demonstrated by the pinned Core trace, then rerun the full gates.
+2. If it passes, add separate M2/EP exit controls and target-departure/replay-rollback cases without conflating them with Taunt's restricted-target semantics.
+3. Continue the same-turn leave/return fixture for `cancelledCpuAttacks`, then SELECT_SUM differential tests.
+
+Taunt coverage is **IN_PROGRESS**, not closed, until CI #870 reports the real runtime assertions passing.
