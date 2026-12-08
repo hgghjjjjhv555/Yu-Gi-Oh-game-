@@ -2047,3 +2047,21 @@ Assessment: `STATIC_ONLY / CANDIDATE`, not a confirmed production defect. Do not
 - CI #868 and #877: **FULL QUALITY GATE PASS** on their respective tested commits; current branch-tip correlation for #877 remains **NOT_VERIFIED**.
 - Current branch vs main: **1061 ahead / 2 behind**, diverged; no merge or main change.
 - Next priority: build and run the focused real-Core cancelled-attacker leave/return regression, then complete the remaining MUST_ATTACK_MONSTER matrix. Only after that continue the exhaustive ANNOUNCE_CARD opcode matrix, SELECT_SUM edge cases and the 15-message review queue.
+
+
+## 34. Exact CI #877 source/test correlation and current HEAD — 2026-12-08
+
+This section supersedes the temporary uncertainty recorded in Section 33 about whether CI #877 covered the live source/test state.
+
+- Exact tested source/test commit: `37942c4e198bf1cbc472d14167bb50da6efc13cf`.
+- GitHub commit inspection shows this commit changes only `tests/integration/ocgcore.test.ts`; it is a test-only commit, not a production-source change.
+- A direct commit-workflow lookup for `37942c4` returns **CI #877**, run ID `48047115940`, conclusion **SUCCESS**. This establishes the exact CI-to-commit relationship.
+- A direct compare from `37942c4` to the current audit branch reports **6 commits ahead / 0 behind**, with only `AUDIT/HANDOFF_LATEST.md` and `AUDIT/MASTER_AUDIT.md` changed. No source or test path changed after the tested commit.
+- Therefore CI #877 validates the current production-source and test-code state on the audit branch; the only commits after it are documentation-only. The earlier statement that #877's tested SHA was not correlated is superseded by this exact lookup.
+- CI #877's recorded gate results: OCGCore integration **161/161**, unit tests **867/867**, seeded Fuzz **100/100**, CPU benchmark **100/100**, Deck-top browser **12/12**, card-image browser **9/9**, Worker Relay **39/39**, production build, manifest and message matrix all passed. Fuzz recorded 71,639 requests/responses, 7,247 UID identity checks with zero mismatches, 2,948,806 projected-card checks with zero mismatches, 651 raw card codes, and zero rejected responses. These are run-specific observations, not proof of all card behaviors.
+- Latest production-source commit identified in the post-`d889711` comparison remains `d889711`; latest test-code commit is `37942c4`. Do not conflate the two.
+- After the two documentation commits made for this reconciliation, the verified branch HEAD is `c832dc7fa9081325937c3b6ce9a49d8ed5ad7784`: compare of that SHA against the branch is identical (0 ahead / 0 behind).
+- Current branch-vs-main compare after these documentation commits: **1063 ahead / 2 behind**, merge base `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`, main `dea523b07dc69c222358606f8c5887d98094d956`.
+- PR #2 remains Open / Draft / Not merged. No main change, merge, production deployment or production-source edit occurred in this reconciliation.
+
+**Final CI classification:** FULL QUALITY GATE PASS for current source/test code, because the only commits after the exact tested commit `37942c4` are documentation-only. The open audit findings in Section 33 remain open because a green suite does not prove untested edge cases.
