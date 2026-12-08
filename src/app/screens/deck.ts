@@ -167,7 +167,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     const errors = validateDeck(deck);
     status.textContent = errors.length ? `⚠ ${errors[0]}${errors.length > 1 ? ` ${t('(+{n} more)', { n: errors.length - 1 })}` : ''}` : `✔ ${t('Deck is legal')}`;
     status.className = `-mt-1 truncate text-center text-xs ${errors.length ? 'text-[#ffb070]' : 'text-ok'}`;
-    q('[data-name]').textContent = `${name}${dirty ? ' *' : ''}`;
+    q('header [data-name]').textContent = `${name}${dirty ? ' *' : ''}`;
   };
   const flash = (message: string, good = false) => {
     if (!alive) return;
@@ -197,7 +197,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
   const renderDeck = () => {
     const main = sorted(deck.main), extra = sorted(deck.extra);
     const kind = (k: CardDef['kind']) => countDeckKind(deck.main, k);
-    q('[data-stats]').textContent = t('MAIN {main}  ·  MONSTERS {monsters}  ·  SPELLS {spells}  ·  TRAPS {traps}', { main: main.length, monsters: kind('monster'), spells: kind('spell'), traps: kind('trap') });
+    q('[data-deck] [data-stats]').textContent = t('MAIN {main}  ·  MONSTERS {monsters}  ·  SPELLS {spells}  ·  TRAPS {traps}', { main: main.length, monsters: kind('monster'), spells: kind('spell'), traps: kind('trap') });
     const box = q('[data-main-box]'), gap = 4;
     const { cols, cw } = fit(Math.max(main.length, 40), box.clientWidth - 16, box.clientHeight - 16, gap);
     const grid = q('[data-main]');

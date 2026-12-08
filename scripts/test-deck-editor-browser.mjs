@@ -149,7 +149,7 @@ async function run() {
     await page.locator('[data-act="new"]').click();
     const createdName = 'QA Deck Browser E2E';
     await submitNameDialog(createdName);
-    await page.waitForFunction(name => document.querySelector('[data-name]')?.textContent === name, createdName);
+    await page.waitForFunction(name => document.querySelector('header [data-name]')?.textContent === name, createdName);
     check('New Deck creates and opens a named empty deck', true, { name: createdName });
 
     const addCardFromPool = async card => {
@@ -211,7 +211,7 @@ async function run() {
     await waitScreen('Title');
     await openDeckEditorFromTitle();
     check('Reopening Deck Builder restores the renamed deck selection',
-      await page.locator('[data-name]').textContent() === renamed, { shown: await page.locator('[data-name]').textContent() });
+      await page.locator('header [data-name]').textContent() === renamed, { shown: await page.locator('header [data-name]').textContent() });
     check('Reopened deck restores the saved Main Deck count',
       /MAIN\s+1/.test(await mainStats()), { stats: await mainStats() });
 
@@ -220,12 +220,12 @@ async function run() {
     await waitScreen('Title');
     await openDeckEditorFromTitle();
     check('Full browser reload restores renamed deck and saved card contents',
-      await page.locator('[data-name]').textContent() === renamed && /MAIN\s+1/.test(await mainStats()),
-      { shown: await page.locator('[data-name]').textContent(), stats: await mainStats() });
+      await page.locator('header [data-name]').textContent() === renamed && /MAIN\s+1/.test(await mainStats()),
+      { shown: await page.locator('header [data-name]').textContent(), stats: await mainStats() });
 
     // Dirty Back must offer Keep editing / Discard, and discarded cards must not leak into saved data.
     await addCardFromPool(cardFixtures.regular);
-    check('An unsaved card edit marks the deck dirty', (await page.locator('[data-name]').textContent())?.includes('*'));
+    check('An unsaved card edit marks the deck dirty', (await page.locator('header [data-name]').textContent())?.includes('*'));
     await page.locator('[data-act="back"]').click();
     const discardDialog = page.locator('dialog[open]');
     await discardDialog.waitFor({ state: 'visible' });
