@@ -718,6 +718,11 @@ The static project path is present: `src/ocgcore/catalog.ts` builds the runtime 
 
 ### Required real-Core regression matrix — still NOT_RUN
 
+Existing real-Core integration coverage to preserve and extend:
+- `tests/integration/ocgcore.test.ts`: **CPU Retry scores the target using the attacker accepted by OCGCore** (the existing fixture deliberately submits an invalid first BattleCmd response, observes RETRY, captures the fallback attacker, and asserts that the subsequent legal target choice is scored against that accepted attacker). This covers generic BattleCmd retry context, not restricted `MUST_ATTACK_MONSTER` target sets.
+- The same file's **CPU completes Berserk Gorilla mandatory attack when its only target is stronger** test proves the generic `EFFECT_MUST_ATTACK` path against real WASM, including `to_m2/to_ep`, the initially cancelable target prompt, a legal selected target, and zero rejection. It does not cover `EFFECT_MUST_ATTACK_MONSTER`.
+- **CPU chooses the weaker legal defender instead of attacking the first slot** is the existing baseline for ordinary legal-target ranking. Do not duplicate these fixtures; extend them with the restricted-target and target-movement dimensions below.
+
 Build these as separate tests so a pass in one behavior cannot mask a failure in another:
 
 1. **Pure target restriction:** Taunt, with multiple opposing monsters but only one legal attack target. Assert the Core target prompt contains only the selected target; assert ordinary M2/EP exits remain available because this card does not apply generic MUST_ATTACK.
