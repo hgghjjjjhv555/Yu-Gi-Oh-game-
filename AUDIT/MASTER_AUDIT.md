@@ -4884,3 +4884,10 @@ Taunt-only target restriction and Taunt-only M2/EP flags are **PASS in pinned-Co
 ### M.19 addendum — CI #874 failure was a wire-type assertion mismatch
 
 CI #874 run ID `48044063457` passed Unit and self-check, then failed in OCGCore integration at the assertion `prompt.select_max === true`. Actual Core decoder value was numeric `1`, not boolean `true` (line 7321). This was a test assertion type mismatch, not a production-code finding. Corrected the assertion to exact numeric `1` in commit `80cbf588d886ef344c6d051d6a4b3bf79f58ed1d`. CI #875 run ID `48044400342` is running on the corrected test. Until its integration step passes, select_max runtime fixture remains pending. CI #874 remains recorded as **FAIL (test assertion)**; no attempt to hide or reclassify the failure.
+
+
+### M.19 addendum — select_max real-Core fixture PASS after wire-type correction
+
+CI #875 run ID `48044400342` على test commit `80cbf588d886ef344c6d051d6a4b3bf79f58ed1d` اجتاز Unit tests وself-check وOCGCore/duel integration. اختبار Black Luster Ritual select_max اجتاز Core الحقيقي: قيمة الرسالة الرقمية `select_max=1`؛ مادتان Level 4 valid؛ إضافة Level 3 ثالثة invalid عند حد المجموعة الدنيا الكافية؛ الاستجابة قُبلت دون RETRY وتمت عملية Ritual. عند آخر تحقق كان Fuzz قيد التنفيذ، لذلك الاختبار **PASS** لكن full CI #875 لم يكتمل بعد.
+
+فشل #874 كان حصراً لأن الاختبار توقع Boolean true بينما wire value الفعلية رقمية 1؛ صُحح ذلك في test-only commit، ولا يوجد تعديل production.
