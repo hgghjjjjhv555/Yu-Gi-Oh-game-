@@ -1509,3 +1509,59 @@ Verified after the #868 artifact review and both audit-file updates:
 - The current audit commits after #868 are documentation-only and use `[skip ci]`; no source or test file changed.
 - Latest source/test commit remains `d88971101c180122eb2ebf3b86f9abdbc829cbcf`.
 - No merge, Production deployment, or main-branch modification.
+
+
+## 41. Follow-up source audit: cancelledCpuAttacks lifecycle and Taunt fixture readiness (2026-12-08)
+
+### Repository state checked
+
+- Audited branch: `audit/engine-quality-roadmap-20261123`.
+- HEAD before this documentation update: `51809179b5a194bbfdc322cc2f7112dc352ee53e`.
+- Latest source/test commit remains `d88971101c180122eb2ebf3b86f9abdbc829cbcf`; the inspected changes below are source reading only.
+- Latest full quality gate remains CI #868, SUCCESS on `1883118f1a8542c1e62dabc39672c631556519a3`. The current docs-only HEAD is not that tested HEAD.
+- Current recent-run listing contains #868 SUCCESS and #867 CANCELLED (superseded), with no newer run. #868 remains the latest full-gate success.
+
+### Exact lifecycle found in src/ocgcore/duel.ts
+
+- `cancelledCpuAttacks` is a `Set<number>` keyed by projected card UID (field declaration near line 119).
+- The set is cleared on `M.NEW_TURN` (near line 613), not on each phase transition.
+- In CPU `SELECT_BATTLECMD`, an attacker is filtered only when Core also offers a legal phase exit (`to_m2 || to_ep`) and its UID is in the set (near lines 1361–1365). Thus the filter is intentionally conditional; it does not suppress a mandatory attack when there is no phase exit.
+- At the attack-target selection prompt with hint `549n`, the adapter stages `pendingCancelledCpuAttack = attacker.uid` and returns a null-index SELECT_CARD only when the best target score is non-positive, Core marks the prompt cancellable, and `cpuAttackCanCancel` is true (near lines 1408–1418).
+- The staged UID is committed to the set only in the accepted-response path (near lines 1657–1661). Retry clears staged state (near lines 1652–1656); if network exchange replaces the proposed cancel with a different final response, the staged UID is discarded (near lines 1717–1721).
+- An accepted selection of an attacker removes that attacker's UID from the set (near lines 1666–1674).
+- `M.MOVE` resolves the existing projected card through its source location and reuses that card object (near lines 683–690); therefore ordinary movement can preserve its UID.
+- `M.REMOVE_CARDS` is a separate removal path (near line 645 onward) and removes projected identity from the UID lookup. The cancelled-attack set is not visibly cleared there. This alone does not prove a stale-UID defect: the card may be permanently removed, or Core may not offer it again after any move/return sequence.
+
+### Classification
+
+**STATIC_ONLY — hypothesis remains unproven; no production patch.** The source confirms a same-turn UID can survive a MOVE and that the cancellation set is turn-scoped. It does not establish that pinned OCGCore will re-offer a moved-and-returned card in its attack list. Clearing the set on every MOVE could permit a second attack that Core intended to suppress; deleting on REMOVE_CARDS is also unjustified without proving a return path and Core prompt sequence.
+
+Required pinned-WASM fixture remains:
+1. Reach a real hint-549 target prompt and accept the CPU cancel.
+2. Record the Core response acceptance and the UID stored by the adapter.
+3. Move that same card out and back in the same turn, preserving or explicitly re-resolving its Core identity.
+4. Capture the next raw Core SELECT_BATTLECMD attack list and phase-exit flags.
+5. Compare raw Core offers with adapter-filtered offers and assert the actual response is accepted with zero rejects.
+6. Controls: cancel without leaving; leave without returning; return after a new turn; and a Core prompt in which the card is not re-offered.
+
+Only if Core re-offers the UID and the adapter alone suppresses it is there evidence for a production bug. If Core does not re-offer it, the stale-set theory is refuted for that scenario.
+
+### Taunt / MUST_ATTACK_MONSTER readiness
+
+The six previously inventoried test files were re-read at the current branch revision. The bounded inventory still contains no Taunt name or passcode `90740329`; the Doomfire integration case remains non-equivalent because it combines MUST_ATTACK with MUST_ATTACK_MONSTER. The Taunt-only fixture is still **NOT_RUN**. Required evidence remains raw Core attack flags, restricted target locations, response acceptance, emitted attack event and rejected-response count, plus separate M2 and EP controls.
+
+### Validation and safety
+
+- Source inspection: **PASS** for the lifecycle facts listed above (static source evidence only).
+- Pinned OCGCore runtime reproduction: **NOT_RUN** in this round; no local checkout/runtime execution was available.
+- Production code or tests changed: **NO**.
+- No source/test commit, no merge, no Production deployment, and no change to `main`.
+
+### Next execution order
+
+1. Implement the Taunt-only fixture in the integration test suite and run it against the pinned OCGCore WASM bundle; do not mock prompt/response messages.
+2. Use the same test harness to cover target departure before the next BattleCmd, replay rollback after attack declaration, handler/attacker removal, multiple attackers/effect groups, and restricted-target RETRY.
+3. Build the `cancelledCpuAttacks` leave/return fixture and decide from raw Core offers whether the adapter filter is stale.
+4. Continue SELECT_SUM differential cases (zero values, mandatory selection, select_max and Core ordering), then ANNOUNCE_CARD opcode parity and the six unmatched Fuzz codes.
+
+This section is a documentation-only continuation. It does not close any runtime issue and does not change the latest tested source revision.
