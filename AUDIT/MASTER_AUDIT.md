@@ -5018,3 +5018,13 @@ The detailed operational record is in `AUDIT/HANDOFF_LATEST.md`, Section 33. Thi
 - PR #2 remains Open / Draft / Not merged. No production source, tests, main or Production deployment changed in this documentation update.
 
 **Interpretation:** CI is fully green for the current source/test code. It does not close the cancelled-attacker same-turn leave/return candidate, uncovered MUST_ATTACK_MONSTER cases, exhaustive ANNOUNCE_CARD opcode parity, SELECT_SUM permutations/edge cases, or the 15-message review queue. These remain open until directly tested.
+
+
+## M.22 — Final documentation-ref verification — 2026-12-08
+
+- The prior Section M.21 branch HEAD `c832dc7fa9081325937c3b6ce9a49d8ed5ad7784` was subsequently advanced by documentation-only commits `30ce062818a27e4f95fb309bd21d57142d7bceb5` and `782a7d807647881e61b88290ccd72c328f373a31`.
+- Immediately before this final two-file update, GitHub compare verified `782a7d` was identical to the live branch and branch-vs-main was 1065 ahead / 2 behind. The two documentation commits from this final reconciliation add two further ancestry commits; no source or test path is changed.
+- This M.22 commit is the final documentation commit in this update sequence and its SHA is the expected live branch tip; verify by comparing that exact SHA against the branch.
+- CI #877 / run `48047115940` on test commit `37942c4e198bf1cbc472d14167bb50da6efc13cf` remains valid for the unchanged source/test tree. No new CI run is needed for these documentation-only commits.
+- No production/test source, `main`, PR merge or Production deployment changed.
+
