@@ -1602,9 +1602,11 @@ The test is deliberately not a mocked message sequence. It runs through `OcgDuel
 - Exact pinned upstream Taunt script lookup/read: **PASS (SOURCE EVIDENCE)**.
 - Test source added: **PASS (COMMITTED)**.
 - Local execution in this environment: **NOT_RUN** (no local checkout/Node runtime available).
-- CI #870 (run ID `48040184421`) started on the final test commit `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`; at the time of this entry it was **IN_PROGRESS**, at Node.js 24 setup. No runtime result is claimed yet.
-- CI #869 on the intermediate test commit `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f` was **CANCELLED** when the corrected final test commit superseded it; this is not a test failure.
-- The second test commit only removes a potentially incompatible projected-card property lookup from the selector; it does not change production code.
+- CI #870 (run ID `48040184421`) on intermediate test commit `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb` was **CANCELLED** during the OCGCore integration step when the fixture was refined; this is not a test failure and it is not a passing test.
+- The final fixture commit is `8009f75097ae02448a86ba94b0e84a1ded58099a`; CI #871 (run ID `48040439764`) was **IN_PROGRESS** after checkout at the time of this correction. No runtime result is claimed yet.
+- Fixture refinement: the initial Blue-Eyes target was stronger than the CPU attackers. The adapter's `battleScore` can intentionally cancel a losing attack when Core permits phase exit, which would confound testing the Core's mandatory-target rule. The final fixture instead targets Marshmallon (whose original effect prevents battle destruction) with stronger Battle Ox and Dark Elf attackers, while Blue-Eyes is the decoy. This keeps the target present for both attack decisions and makes each attack strategically positive to the CPU policy. The test also asserts Marshmallon remains on the field after both attacks.
+- CI #869 on the first test commit `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f` was **CANCELLED** when the follow-up selector correction superseded it; this is not a test failure.
+- No production code changed; the successive commits refine only the integration fixture.
 
 ### Git safety
 
