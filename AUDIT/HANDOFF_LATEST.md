@@ -876,3 +876,49 @@ The two failing runs were test-harness defects, not product-code regressions. Th
 
 **Current classification:** CPU and local-human ANNOUNCE_CARD filtering — **FIXED / REAL_CORE_TESTED / CI #851 PASS**. Full opcode evaluator parity and multiplayer retry synchronization — **OPEN COVERAGE**, not yet closed.
 
+
+
+## 28. #968 — Live OCG Fuzz prompt/response observability — FIXED / CI-VERIFIED — 2026-12-08
+
+### Problem
+
+The Fuzz runner already derived whether a prompt belonged to the simulated human side or CPU side, but the live progress output did not expose that actor. It also lacked a concise last-response summary and a stable fingerprint for the most recent `SELECT_BATTLECMD`. This made a long-running seed difficult to diagnose from the console when a duel stalled or repeatedly revisited a BattleCmd prompt.
+
+### Change applied to the branch
+
+File: `tests/ocgFuzz.ts`.
+
+The runner now retains and reports:
+- `actor`: human or cpu for the most recently handled prompt.
+- `prompt`: most recent prompt type.
+- `response`: bounded summary of the most recently generated response, including response type and compact JSON payload.
+- `battle_cmd`: last BattleCmd fingerprint and turn.
+- `attackers`: attacker passcodes and relevant attack-position/target data from the most recent BattleCmd trace.
+- Each BattleCmd trace entry records the chosen response as well as the attacker passcodes.
+
+This is diagnostic/test-harness instrumentation only. It does not change OCGCore, CPU decision policy, card legality, or duel rules.
+
+### Evidence and chronology
+
+1. Commit `a1629af9e367ceb44740c15205db17f62f92aa93` — `test(fuzz): include prompt actor and battle response context`.
+2. CI #853, run `47977480155`, completed successfully on that commit. All workflow steps passed: Node 24 setup, pinned Project Ignis data preparation, Unit, project self-check, OCGCore/integration, seeded Fuzz (100 duels, seed `20261123`), 100-duel Hard-vs-Normal CPU benchmark, production build, Phaser browser regressions, Worker Relay/Trystero/PrivateRoom/Lockstep, coverage manifest, message matrix, and artifact upload. Artifact `card-coverage-manifest` ID `16131625564`, 902,728 bytes, not expired.
+3. Follow-up commit `d88971101c180122eb2ebf3b86f9abdbc829cbcf` — `test(fuzz): retain battle response and attacker field identity` — refined the trace to retain explicit attacker field identity and response association.
+4. CI #854, run `47978380380`, completed successfully on the current branch HEAD `d88971101c180122eb2ebf3b86f9abdbc829cbcf`. Every workflow step passed, including all steps listed above. The uploaded `card-coverage-manifest` artifact is ID `16131003115`, 911,275 bytes, not expired.
+5. The #854 job log contains actual live Fuzz lines, not just a successful exit code. Example:
+   - Duel 1/100: `actor=human`, `prompt=SELECT_CHAIN`, response summary `SELECT_CHAIN:...`, BattleCmd fingerprint and attacker passcode/field information were printed.
+   - Duel 6/100: `actor=cpu` was printed, demonstrating that the actor field changes with the actual prompt side.
+   - The first 12 logged duels show `rejected=0`; the full seeded run completed successfully under the gate. The sample lines are illustrative, not a claim that the entire run had zero rejects unless the generated report confirms it.
+6. The CI #854 workflow is the authoritative validation for the final refinement commit. CI #853 remains recorded as the first successful validation of the initial implementation.
+
+### Classification
+
+**#968: FIXED / PRESENT ON BRANCH HEAD / REAL SEEDED OCGCORE FUZZ EXECUTED / CI #854 PASS.**
+
+The change closes the missing live actor/response/BattleCmd diagnostic output. It does not retroactively complete the historical interrupted #837 run, and it does not itself resolve any CPU strategy or Core legality issue. The earlier #837 execution remains historically incomplete (81/100 completed); the new CI #853/#854 seeded gates are separate later runs.
+
+### Scope and branch safety
+
+- Current branch HEAD at this documentation update: `d88971101c180122eb2ebf3b86f9abdbc829cbcf`.
+- PR #2 remains Draft/Open and unmerged.
+- No changes were made to `main`; no merge, rebase, or deployment was performed.
+- The handoff documentation update is separate from the code commits validated by CI #854.
