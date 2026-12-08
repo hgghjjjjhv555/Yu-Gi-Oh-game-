@@ -239,6 +239,9 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     return list.sort((a, b) => key(a, b) || a.name.localeCompare(b.name));
   };
   let pool: CardDef[] = [], page = 0, perPage = 1;
+  let mobileMode = false;
+  let mobileRendered = 0;
+  const MOBILE_BATCH_SIZE = 48;
   const badge = (button: HTMLElement) => {
     const id = button.dataset.id!, n = count(id), limit = copyLimit(getCard(id));
     const el = button.querySelector<HTMLElement>('[data-badge]');
@@ -249,11 +252,49 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     el.style.color = n >= limit ? '#ff9a7a' : n ? '#f0d08a' : '#a39cb8';
   };
   const refreshBadges = () => q('[data-grid]').querySelectorAll<HTMLElement>('[data-id]').forEach(badge);
-  /** One page of the list: as many cards as fit the panel, about 92px wide (78px on narrow panels). */
+  /** Append only a small batch on mobile to keep the card catalogue responsive. */
+  const appendMobileBatch = () => {
+    if (!mobileMode || mobileRendered >= pool.length) return;
+    const grid = q('[data-grid]');
+    const startAt = mobileRendered;
+    const batch = pool.slice(startAt, startAt + MOBILE_BATCH_SIZE);
+    if (!batch.length) return;
+    grid.insertAdjacentHTML('beforeend', batch.map((card) => tile(card.id, 'pool')).join(''));
+    Array.from(grid.children).slice(startAt).forEach((element) => badge(element as HTMLElement));
+    mobileRendered += batch.length;
+    q('[data-pages]').textContent = `${num(mobileRendered)} / ${num(pool.length)}`;
+  };
+  /** Desktop uses fit-to-panel pages; narrow screens use six columns and incremental vertical scrolling. */
   const drawPage = () => {
     const box = q('[data-pool-box]'), grid = q('[data-grid]'), gap = 6;
     const w = box.clientWidth - 16, h = box.clientHeight - 16;
     if (w <= 0 || h <= 0) return; // hidden tab: drawn when it shows
+    if (w < 520) {
+      mobileMode = true;
+      const cols = 6;
+      const cw = Math.max(1, Math.floor((w - (cols - 1) * gap) / cols));
+      grid.style.gridTemplateColumns = `repeat(${cols}, ${cw}px)`;
+      box.style.overflowY = 'auto';
+      box.style.overflowX = 'hidden';
+      box.style.overscrollBehavior = 'contain';
+      q<HTMLButtonElement>('[data-page="-1"]').hidden = true;
+      q<HTMLButtonElement>('[data-page="1"]').hidden = true;
+      page = 0;
+      perPage = Math.max(1, pool.length);
+      mobileRendered = 0;
+      grid.innerHTML = '';
+      box.scrollTop = 0;
+      if (pool.length) appendMobileBatch();
+      else grid.innerHTML = `<p class="col-span-full py-10 text-center text-dim">${esc(t('No cards match.'))}</p>`;
+      return;
+    }
+    mobileMode = false;
+    mobileRendered = 0;
+    box.style.overflowY = '';
+    box.style.overflowX = '';
+    box.style.overscrollBehavior = '';
+    q<HTMLButtonElement>('[data-page="-1"]').hidden = false;
+    q<HTMLButtonElement>('[data-page="1"]').hidden = false;
     const cols = Math.max(3, Math.floor((w + gap) / ((w < 520 ? 78 : 92) + gap)));
     const wide = (w - (cols - 1) * gap) / cols;
     // round to the nearest row count, then shrink the cards a little so those rows fill the height exactly
@@ -285,8 +326,14 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
   root.querySelectorAll<HTMLButtonElement>('[data-page]').forEach((button) => { button.onclick = () => turn(Number(button.dataset.page)); });
   // the wheel and a sideways swipe turn pages too
   const poolBox = q('[data-pool-box]');
+  poolBox.addEventListener('scroll', () => {
+    if (!mobileMode || mobileRendered >= pool.length) return;
+    const remaining = poolBox.scrollHeight - poolBox.scrollTop - poolBox.clientHeight;
+    if (remaining < 180) appendMobileBatch();
+  }, { passive: true });
   let wheelAt = 0;
   poolBox.addEventListener('wheel', (event) => {
+    if (mobileMode) return; // native vertical scrolling on the mobile card catalogue
     event.preventDefault();
     if (Math.abs(event.deltaY) < 4 || performance.now() - wheelAt < 180) return;
     wheelAt = performance.now();
@@ -305,6 +352,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     swiped = false;
   }, true);
   poolBox.addEventListener('pointerup', (event) => {
+    if (mobileMode) return; // vertical touch gestures scroll the mobile catalogue
     const start = swipeStart;
     if (!start || start.id !== event.pointerId || !start.inPool || event.pointerType === 'mouse') return;
     const dx = event.clientX - start.x, dy = event.clientY - start.y;
@@ -323,6 +371,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     q('[data-deck]').classList.toggle('max-lg:hidden', tab !== 'deck');
     q('[data-pool]').classList.toggle('max-lg:hidden', tab !== 'pool');
     root.querySelectorAll<HTMLElement>('[data-tab]').forEach((button) => { button.classList.toggle('on', button.dataset.tab === tab); button.setAttribute('aria-selected', String(button.dataset.tab === tab)); });
+    if (next === 'pool') drawPage();
   };
   const touch = () => { dirty = true; renderDeck(); refreshBadges(); };
   const add = (id: string) => {

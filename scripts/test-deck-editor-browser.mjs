@@ -262,6 +262,16 @@ async function run() {
     check('Mobile Card List supports vertical scrolling through the card catalogue',
       mobileLayout.scrollHeight > mobileLayout.clientHeight && ['auto', 'scroll'].includes(mobileLayout.overflowY),
       mobileLayout);
+    await page.locator('[data-pool-box]').evaluate(box => {
+      box.scrollTop = box.scrollHeight;
+      box.dispatchEvent(new Event('scroll'));
+    });
+    await page.waitForFunction(before => (document.querySelector('[data-grid]')?.children.length ?? 0) > before,
+      mobileLayout.renderedCards);
+    const mobileLoadedAfterScroll = await page.locator('[data-grid]').evaluate(grid => grid.children.length);
+    check('Mobile vertical scrolling appends the next card batch',
+      mobileLoadedAfterScroll > mobileLayout.renderedCards,
+      { before: mobileLayout.renderedCards, after: mobileLoadedAfterScroll });
     check('Mobile editor tabs keep the deck and Card List panels reachable',
       await page.locator('[data-pool]').isVisible() && !(await page.locator('[data-deck]').isVisible()));
 
