@@ -1,10 +1,10 @@
 # YGO Duel Origins — Master Audit Handoff
 
-Last verified: 2026-12-06
+Last verified: 2026-12-08
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
 Latest source/test commit: c82290508121f73dc32ad8e74db6e5de2bc1e440 (strict BigInt-only ANNOUNCE_RACE response contract and regression coverage)
-Latest documentation baseline reviewed: bca2e7139348105bab7cf6cb7bdc7a231eb0cba5 (docs-only; source/test code remains at c822905)
+Latest documentation baseline reviewed before this continuation: 56cd631ccf6d1c3b33b5aca360a211f83abfc6ae (docs-only; source/test code remains at d88971101c180122eb2ebf3b86f9abdbc829cbcf)
 Last full quality-gate source baseline: 47f55995790cafb8bff18c40c771a35180eca13b (CI #767; predates the December 3 CPU Retry fixes)
 Main HEAD at verification: dea523b07dc69c222358606f8c5887d98094d956
 PR: #2 — Draft / Open / Not merged
@@ -1252,3 +1252,64 @@ No production source, test source, or runtime behavior changed in this review. T
 - لا ادعاء بإغلاق مصفوفة الحركة/Replay/handler/no-target.
 - يظل العمل التالي هو اختبار انتقال الهدف والـhandler وReplay وRETRY والحد الفاصل no-target باستخدام WASM الحقيقي، مع إضافة حالة Taunt للتحقق من عدم الخلط بين قيد الهدف وحده وبين MUST_ATTACK.
 
+
+
+## 36. متابعة MUST_ATTACK_MONSTER — تدقيق Taunt وفصل قيد الهدف عن مخارج Battle Phase — 2026-12-08
+
+### حالة الفرع والنطاق
+
+- الفرع: `audit/engine-quality-roadmap-20261123`.
+- HEAD الذي بدأت منه هذه المراجعة: `56cd631ccf6d1c3b33b5aca360a211f83abfc6ae`.
+- آخر commit مصدر/اختبار في تاريخ الفرع قبل commits التوثيق اللاحقة: `d88971101c180122eb2ebf3b86f9abdbc829cbcf` (`test(fuzz): retain battle response and attacker field identity`).
+- `main` لم يتغير: `dea523b07dc69c222358606f8c5887d98094d956`.
+- PR #2 ما زال Open / Draft / Not merged.
+- فحص تشغيلات push المرتبطة مباشرة بـHEAD التوثيق `56cd631...` أعاد قائمة فارغة؛ لا توجد نتيجة CI جديدة على هذا الرأس.
+- المراجعة تمت عبر GitHub source inspection. لا checkout محلي ولا تشغيل npm في هذه الجولة؛ لذلك لا ندعي تنفيذ اختبار جديد.
+
+### البحث عن اختبار Taunt الموجود
+
+أعيد البحث في كامل:
+- `tests/integration/ocgcore.test.ts`
+- `tests/integration/ocgcore-runtime-gaps.test.ts`
+
+النتيجة:
+- يوجد اختبار `CPU obeys Volcanic Doomfire MUST_ATTACK_MONSTER legal-target restriction` فقط ضمن التغطية المباشرة التي عُثر عليها لقيد MUST_ATTACK_MONSTER.
+- لم يُعثر على اختبار باسم Taunt أو passcode `90740329` في هذين الملفين.
+- لم يُعثر على fixture يغطي Taunt مع خصمين محتملين ثم يثبت استمرار مخارج M2 وEP.
+- لا يجوز اعتبار اختبار Doomfire بديلاً: Doomfire يطبّق MUST_ATTACK العام مع MUST_ATTACK_MONSTER، بينما Taunt يطبق قيد MUST_ATTACK_MONSTER وحده. اختلاف الأثرين هو جوهر حالة الاختبار.
+
+### مطابقة منطق المحول
+
+في `src/ocgcore/duel.ts`:
+- عند بناء خيارات الهجوم، يقرأ المحول `message.to_m2 || message.to_ep` في `phaseExitAvailable`.
+- عندما تكون مخارج المرحلة متاحة، تُستبعد UID الموجودة في `cancelledCpuAttacks` وتُستبعد خيارات الأهداف ذات التقييم غير الموجب.
+- عندما لا يكون أي مخرج مرحلة متاحاً، يسمح المحول بخيارات الأهداف حتى لو كان تقييمها الاستراتيجي غير موجب، كي لا يرفض هجوماً إلزامياً.
+- إذا لم ينتج أي خيار هجوم، يختار المحول M2 إن كان `to_m2` صحيحاً، وإلا EP إن كان `to_ep` صحيحاً.
+- في فرع Hint 549، لا يرسل CPU إلغاء اختيار الهدف إلا إذا كانت الرسالة قابلة للإلغاء وكان `cpuAttackCanCancel` صحيحاً؛ وإلا يختار أفضل هدف من القائمة التي قدمها Core.
+
+هذه قراءة للمحول وليست إثباتاً أن Core يرسل القيم المتوقعة مع Taunt. المطلوب أن يثبت اختبار Taunt نفسه من رسائل Core الحية: وجود قيد الهدف في SELECT_CARD، مع بقاء `to_m2` و/أو `to_ep` متاحين حيث تسمح قواعد البطاقة/الحالة.
+
+### مصفوفة التغطية بعد هذه الجولة
+
+| الحالة | التصنيف |
+|---|---|
+| Doomfire restricted target list + CPU legal response | **PASS — REAL OCGCore / CI #857** |
+| Taunt pure target restriction | **NOT_RUN** |
+| Taunt ordinary M2/EP exit control | **NOT_RUN** |
+| Target leaves before next BattleCmd | **NOT_RUN** |
+| Target leaves after attack declaration / replay rollback | **NOT_RUN** |
+| Handler/attacker leaves and restriction expires | **NOT_RUN** |
+| Multiple attackers / independent effect groups | **NOT_RUN** |
+| Restricted-target RETRY and accepted-context preservation | **NOT_RUN** |
+| No-target boundary with active restriction | **STATIC_ONLY / NOT_RUN** |
+| cancelledCpuAttacks same-turn leave/return | **STATIC_ONLY / CANDIDATE** |
+
+### القرار
+
+- لم يُضف اختبار Taunt غير منفذ؛ لا تتوفر هنا بيئة Node 24 + pinned OCGCore لتشغيله والتحقق منه.
+- لم يتغير `src/ocgcore/duel.ts` أو أي ملف اختبار.
+- لم يُجرَ cleanup لمجموعة `cancelledCpuAttacks` عند MOVE؛ لا يوجد دليل runtime يبرر ذلك.
+- لا نغلق Taunt أو انتقال الهدف أو replay أو handler removal بناءً على static inspection.
+- الاختبار التالي المحدد: fixture منفصل لـTaunt يلتقط رسائل Core الفعلية، يثبت قائمة الأهداف المقيدة، ثم يثبت `to_m2` و`to_ep` واستجابة CPU المقبولة. بعده تُبنى fixtures مستقلة لانتقال الهدف والـhandler والـreplay والـRETRY.
+
+هذا القسم متابعة مصدرية فقط. لا تغيير إنتاجي أو اختبار جديد أو CI جديد، ولا تغيير على `main` أو دمج PR.
