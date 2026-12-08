@@ -4649,3 +4649,33 @@ This counterexample is about the exact Core algorithm and an allowed packed-valu
 - تصنيف الأكواد الستة عبر Core messages وCDB/token identity قبل أي تغيير.
 
 تم توثيق تفاصيل الأدلة في HANDOFF §38 في commit `2e0756c22f4643be946bca54034e3e51ffc3313e`. هذا تحديث توثيقي فقط؛ لا تغييرات source/test، ولا تغيير على main، ولا دمج PR #2.
+
+
+## M.13 — CI #868 full quality-gate SUCCESS (HANDOFF §39)
+
+اكتمل CI #868 (run ID `48035547834`) بنجاح على HEAD `1883118f1a8542c1e62dabc39672c631556519a3`. جميع الخطوات نجحت: Node 24، الاعتماديات المقفلة، pinned OCGCore preparation، Unit، self-check، OCGCore/duel integration، Fuzz، CPU benchmark، production build، Playwright/Chromium، Phaser Deck-top، card-image loader، Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep، توليد card coverage وmessage matrix، ورفع artifact.
+
+### Artifact
+
+- `card-coverage-manifest`
+- ID: `16155593204`
+- Size: `911,350 bytes`
+- SHA-256: `fbbab0c744179a88b867d5b93743a5508596900eb21d97799de64d98e175f635`
+- Created: `2026-12-08T10:08:05Z`
+- Expires: `2026-12-22T10:08:04Z`
+- Run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48035547834
+
+### فحص artifact بعد التنزيل
+
+- Worker Relay integration: **39/39 PASS**. يغطي local Wrangler/workerd وDurable Object وNostr ephemeral events وTrystero WebRTC وPrivateRoom handshakes وLockstep وreal OCGCore WASM peer parity وdeparture/fresh-room/fail-closed paths. هذا لا يثبت public production NAT/TURN أو مزودي الخدمة الخارجيين.
+- Phaser Deck-top browser: **12/12 PASS**. الاختبار يستخدم تطبيق Vite/Phaser الحقيقي وDuelScene مع projected markers؛ لا يستبدل live Core trace لكل انتقال Deck-top.
+- Phaser card-image loader: **9/9 PASS**. يشمل CORS success/rejection و404 وtimeout وreassignment race وتدمير GameObject أثناء التحميل. الصور المستخدمة PNG fixtures حتمية؛ لذلك لا يثبت توافر مزود الصور الخارجي أو صحة artwork الإنتاجي أو حقوقه.
+- Fuzz/manifest/CPU/message-matrix metrics في artifact #868 تطابق أرقام artifact #866، مع اختلاف طفيف متوقع في أزمنة benchmark.
+
+### نطاق النجاح
+
+CI #868 هو أحدث full quality-gate SUCCESS، على commit `1883118`. commits التوثيق اللاحقة `2e0756c22f4643be946bca54034e3e51ffc3313e` و`722003ff4abe75272a2992dad464a6d8d3c57b76` و`750fd7c3c5fa7de46653c37609748ddca7063811` لا تغيّر source/test؛ أُنشئت برسائل `[skip ci]`، فلا ندعي أن workflow نفذ على هذه commits. إلغاء #867 سببه استبداله بتشغيل #868 على نفس الفرع، وليس فشل اختبار.
+
+تبقى حالات Taunt-only، انتقال الهدف/replay/handler/RETRY، leave/return لـ`cancelledCpuAttacks`، SELECT_SUM differential، ANNOUNCE_CARD opcode parity، وتصنيف الأكواد الستة غير المطابقة بين raw Fuzz وmanifest مفتوحة كما في HANDOFF §§38–39. نجاح CI العام لا يغلق هذه الحالات.
+
+تم تحديث HANDOFF §39 في commit `750fd7c3c5fa7de46653c37609748ddca7063811`. لا تغييرات مصدر/اختبار، ولا تعديل على main أو دمج PR #2 أو نشر Production.
