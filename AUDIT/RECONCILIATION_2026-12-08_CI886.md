@@ -1,4 +1,7 @@
-# Reconciliation report — CI #886 and last 250 workflow runs
+# Reconciliation report — CI #886 and 250 recent workflow runs (supplemental CI data only)
+
+> **Scope correction (2026-12-08):** the user's “last 250#” means conversational audit points #800–#1000 and beyond, not the last 250 GitHub Actions runs. This report's #637–#886 statistics are a supplementary workflow-history measure only. The authoritative point-by-point/ grouped audit reconciliation is `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`. Do not use CI run numbers to infer missing conversational audit-point numbers.
+
 
 **Snapshot date:** 2026-12-08  
 **Repository:** `hgghjjjjhv555/Yu-Gi-Oh-game-`  
