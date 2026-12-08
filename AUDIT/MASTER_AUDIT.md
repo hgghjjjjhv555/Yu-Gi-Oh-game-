@@ -4520,3 +4520,10 @@ This counterexample is about the exact Core algorithm and an allowed packed-valu
 تؤكد المراجعة الإضافية في `AUDIT/HANDOFF_LATEST.md` §34 أن اختبارَي UID الموجودين يعيدان بطاقة عبر Hand أو face-down banish أثناء حل سلسلة، ولا يختبران CPU hint 549 أو `cancelledCpuAttacks` أو BattleCmd لاحقاً. أُعيدت قراءة مسار الإنتاج: pending cancellation لا تُثبت إلا بعد قبول Core، وتُلغى عند RETRY؛ التصفية لا تعمل إلا عند وجود `to_m2` أو `to_ep`. لا يوجد دليل كافٍ لتغيير هذا السلوك.
 
 لم يُضف اختبار مركب في هذه الجولة لأن لا يوجد حالياً تسلسل مثبت قابل للتشغيل يجمع إلغاء CPU الحقيقي ثم حركة العودة ثم BattleCmd حقيقي؛ حقن الرسائل أو تغيير المجموعة يدوياً سيكون اختباراً مصطنعاً. لم تُشغّل اختبارات جديدة، ولم تتغير ملفات الإنتاج أو الاختبارات. التصنيف: **NOT_RUN / STATIC_ONLY CANDIDATE**، والعيب **NOT_PROVEN**. يلزم اختبار pinned-WASM يقرأ قائمة المهاجمين ورايتي الخروج من Core مباشرة قبل أي إصلاح. تفاصيل حدود الإثبات وخطوة المتابعة في HANDOFF §34.
+
+
+## M.9 — MUST_ATTACK_MONSTER: إغلاق الاختبار الأساسي بعد مطابقة سجل CI
+
+تصحيحاً لحالة المصفوفة في M.4 وHANDOFF §25: اختبار `CPU obeys Volcanic Doomfire MUST_ATTACK_MONSTER legal-target restriction` موجود في `tests/integration/ocgcore.test.ts`، وليس مجرد عمل مقترح. تمت مطابقة محتواه مع بصمة الملف عند CI #857، ثم فُحص سجل الـrunner وظهر نجاح الاختبار بالاسم صراحة. CI #857 run ID `48020852189` على HEAD `427e7f9a1d5ea31bc88c927df847afa53212864e` نفّذ OCGCore/duel integration job بنجاح.
+
+الدليل يغطي Core target list المقيدة إلى Volcanic Doomfire، استجابة CPU القانونية، والهجوم النهائي دون rejected responses. لذلك Pure target restriction = **PASS / REAL OCGCore / CI #857**. لا يغطي Taunt M2/EP control، target movement، replay rollback، handler removal، multiple effect groups، restricted RETRY، أو no-target boundary؛ تبقى هذه **NOT_RUN** أو **STATIC_ONLY** كما في HANDOFF §35. لا تغييرات إنتاج أو اختبارات مطلوبة للحالة المغطاة، ولا يُعاد فتحها بلا دليل جديد.
