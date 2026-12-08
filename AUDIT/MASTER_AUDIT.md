@@ -5091,3 +5091,17 @@ The detailed evidence record is `AUDIT/RECONCILIATION_2026-12-08_CI886.md`. This
 - PR #2 remains Draft/Open/Not merged; main is unchanged; no Production deployment.
 
 **Next priority:** add browser-level DeckEditor and full route CRUD/persistence/mobile coverage before marking the previously reported inaccessible editor/navigation flow resolved. Continue real pinned-Core engine differentials only on evidence-backed cases; do not treat this green aggregate gate as proof of untested features.
+
+
+## ملحق تصحيح نطاق التدقيق — النقاط الحوارية #800–#1013 (2026-12-08)
+
+هذا الملحق يصحح تفسيراً سابقاً لعبارة «آخر 250#». المقصود هو **نقاط التدقيق الحوارية #800–#1000 وما بعدها**، وليس آخر 250 تشغيل Actions. تقرير إعادة البناء المرجعي الآن هو `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`.
+
+- لا تخلط نقاط المحادثة # مع Phase 0–100 أو Git commits/ahead count أو CI run numbers.
+- سجل Master الحالي يصرح أن نصوص كل #0–#904 ليست محفوظة بالكامل؛ لذلك يبقى #800–#904 غير قابل لإعادة البناء فردياً من السجل المتاح، ولا يُملأ بالتخمين.
+- #905–#913 لها إعادة بناء جزئية في §14/ملحق F؛ #914–#931 لها أقسام موثقة لكن كثيراً منها STATIC_ONLY أو DESIGN/NOT_RUN؛ #932–#963 لها عناوين وfindings منفصلة؛ و#964–#1013 موصولة تجميعياً في ملحق M وHANDOFF §§25–31، لا كسجل واحد لكل رقم.
+- لم يظهر سجل مستقل قابل للتحقق لـ#978 في الملفات المركزية التي تمت مراجعتها؛ التصنيف UNRECONSTRUCTED، لا ادعاء أنه لم يُناقش في أي transcript قديم.
+- #1013 مدرج ضمن no-target/replay reconciliation، لكن commit `82276ee8dd3d0f42fd28ed61db90b4ad5029639b` وثائقي في HANDOFF فقط؛ لا يصنف كاختبار أو إصلاح Runtime.
+- إحصاء آخر 250 تشغيل CI في تقرير CI886 هو **معلومة تكميلية عن Actions فقط** وليس المقصود من طلب #800–#1013.
+
+الحالة التالية يجب أن تبنى على ملف إعادة البناء المذكور، وأن تبقي CONFIRMED / FIXED / PARTIAL / STATIC_ONLY / NOT_RUN / UNRECONSTRUCTED منفصلة. لا merge ولا تغيير `main` ولا Production.
