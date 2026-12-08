@@ -206,3 +206,11 @@
 - #978 UNRECONSTRUCTED، و#1013 يبقى وثائقياً؛ لا نمحو الفجوات أو نعيد ترقيمها.
 
 **التصنيف بعد هذا التحديث:** ما أُغلق يُغلق على مستوى الحالة التي اختُبرت فقط؛ وما لم يختبر يبقى NOT_RUN / NOT_PROVEN / STATIC_ONLY. لا merge أو main أو Production.
+
+
+## 11. Staunch Defender test attempt after #1013 (2026-12-09; no new conversation point)
+
+- Added real pinned-Core test on `62bc4ab44e71d7a4683de45d7bd46eb4696cc8cf` for Staunch Defender's original attack-announcement path. Exact pinned script: `official/c92854392.lua`, passcode `92854392`, catalogue `ygo_105737`.
+- CI #912 / run `48189607022` is pending/in progress in the current attempt record. Do not record pass/fail until the final log is inspected.
+- This is a post-range test/CI event, not a new numbered conversational audit point. No #1014 is created from the workflow number or commit.
+- Report: `AUDIT/RECONCILIATION_2026-12-09_STAUNCH_DEFENDER.md`.

@@ -2283,3 +2283,14 @@ See `AUDIT/RECONCILIATION_2026-12-08_CI905.md` and `AUDIT/RECONCILIATION_2026-12
 PR #2 is Open / Draft / Not merged. Main remains `dea523b07dc69c222358606f8c5887d98094d956`. CI #911 validates source/test HEAD `b56cdb7367f11fdac659ceb88c7d4debbc2e5e42`; this follow-up is documentation-only and must not be described as another source/test CI run. No main change, merge, Production deployment or production code change is part of this handoff.
 
 Full evidence: `AUDIT/RECONCILIATION_2026-12-09_CI911.md` and M.26 in `AUDIT/MASTER_AUDIT.md`.
+
+
+## 56. Staunch Defender source-backed Runtime attempt — CI #912 pending (2026-12-09)
+
+- Confirmed exact pinned script: ProjectIgnis/CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, `official/c92854392.lua`, blob `2e678bdb9c6b0a37cd660007bc856e5920f4710e`; project catalogue `ygo_105737`, passcode `92854392`.
+- Script triggers on `EVENT_ATTACK_ANNOUNCE`, only on the opponent's turn; human selects one face-up own monster. It then applies generic `EFFECT_MUST_ATTACK` plus `EFFECT_MUST_ATTACK_MONSTER` restricted by the selected monster's real field ID until Battle Phase end.
+- Added a real pinned-WASM integration case in `tests/integration/ocgcore.test.ts`, commit `62bc4ab44e71d7a4683de45d7bd46eb4696cc8cf`, test path only. Test captures the selected target, subsequent BattleCmd attacker offers, `to_m2` / `to_ep`, actual hint-549 target lists, attack events and any rejected response. No production source change.
+- CI [#912](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48189607022), run ID `48189607022`, job `147913667480`: **IN_PROGRESS / final outcome pending** at the time of this handoff update. Local runtime is NOT_RUN.
+- Do not describe this test as passing until the final log shows its test result and the workflow conclusion. A failed test fixture is not by itself evidence of a production defect.
+
+**Immediate next action:** inspect CI #912 logs; classify the actual Core replay and target response sequence; refine test assumptions if necessary, without changing production rules until a focused mismatch is shown.

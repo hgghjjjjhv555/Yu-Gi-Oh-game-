@@ -5150,3 +5150,17 @@ The authoritative detailed report is `AUDIT/RECONCILIATION_2026-12-09_CI911.md`.
 - Local Worker test uses empty ICE server list; no public STUN/TURN/NAT or Production proof. Build passes with chunk-size warnings. PR #2 remains Open/Draft/Not merged; main unchanged.
 
 **Next:** Staunch Defender real pinned-script attack-announcement/replay regression; then source removal, multiple groups, restricted RETRY and complete cancelledCpuAttacks lifecycle; then SELECT_SUM order/permutation and ANNOUNCE_CARD opcode parity; then Terra Firma prompt origin, message/data/security queues and external/device/release proof. No source patch without a focused Core differential.
+
+
+## M.27 — Staunch Defender real-Core regression attempt (2026-12-09)
+
+Full attempt record: `AUDIT/RECONCILIATION_2026-12-09_STAUNCH_DEFENDER.md`.
+
+- Exact pinned ProjectIgnis/CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`: Staunch Defender `ygo_105737`, passcode `92854392`, script `official/c92854392.lua`, blob `2e678bdb9c6b0a37cd660007bc856e5920f4710e`.
+- Original script activates on `EVENT_ATTACK_ANNOUNCE`, selects one face-up monster controlled by the Trap player, then registers generic `EFFECT_MUST_ATTACK` and `EFFECT_MUST_ATTACK_MONSTER` using the selected card's `GetRealFieldID()` until Battle Phase end.
+- Added pinned-WASM integration test `Staunch Defender applies its original attack-announcement MUST_ATTACK and target restriction in pinned OCGCore` in `tests/integration/ocgcore.test.ts`. Commit `62bc4ab44e71d7a4683de45d7bd46eb4696cc8cf`; test file only, no production source changes.
+- The fixture sets Marshmallon and Blue-Eyes on the human field, two Battle Ox for CPU, activates the original trap on attack announcement, selects Blue-Eyes, then captures raw BattleCmd, M2/EP flags, Hint 549 candidates and attacks. Its expectations are limited to evidence available through real Core messages; the first already-declared attack is not assumed to be retroactively retargeted.
+- CI #912 / run `48189607022`, job `147913667480`, was observed `in_progress`; final result not yet available when this section was written. Local execution was not run. Do not call this PASS or FAIL until final job evidence is inspected.
+- No production defect is established by adding the test. If it fails, first classify fixture premise / responder / Core replay timing versus product mismatch. No production change without direct evidence.
+
+**Next:** inspect CI #912 complete logs, then update this record with the exact final status and narrow closure boundary. Do not create a conversation audit point from the CI run number.

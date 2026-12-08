@@ -2043,3 +2043,11 @@ This is the newest Actions inventory entry and supersedes the older current-stat
 - Engine correction: `fb0ae063d0dfe7f942a99a309e43ff935705e0f2` clears cancelledCpuAttacks on MZONE exit and REMOVE_CARDS. Test `b56cdb7` proves seeded same-turn leave/return through real Core with same UID, face-up Attack position, raw BattleCmd offer and accepted attack without RETRY. It does not naturally create the cancellation marker through Hint 549; preserve that open boundary.
 - The next engine task is the original pinned Staunch Defender attack-announcement/replay test, then effect-source removal/multiple groups/restricted RETRY, natural cancellation lifecycle and SELECT_SUM order/permutation / ANNOUNCE_CARD opcode parity.
 - Main unchanged; PR #2 Open/Draft/Not merged; local relay only, no public NAT/TURN or Production proof.
+
+
+## 2026-12-09 — Staunch Defender test attempt / CI #912 pending
+
+- Added real pinned-WASM integration test `Staunch Defender applies its original attack-announcement MUST_ATTACK and target restriction in pinned OCGCore` on commit `62bc4ab44e71d7a4683de45d7bd46eb4696cc8cf`; only `tests/integration/ocgcore.test.ts` changed.
+- Pinned source: ProjectIgnis/CardScripts `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, `official/c92854392.lua`, passcode `92854392`, catalogue `ygo_105737`.
+- CI #912 run ID `48189607022`, job `147913667480`, observed in progress; no final result logged here. Local test not run. No production code changes.
+- Full trace/status and boundaries: `AUDIT/RECONCILIATION_2026-12-09_STAUNCH_DEFENDER.md`.
