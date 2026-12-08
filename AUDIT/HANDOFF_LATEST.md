@@ -1703,3 +1703,39 @@ This is intentionally contrasted with the existing Volcanic Doomfire integration
 3. Continue target-leave/replay/handler-removal and `cancelledCpuAttacks` same-turn leave/return fixtures.
 
 Taunt-only target restriction and Taunt-only M2/EP flags are now **PASS in pinned-Core integration**, and full CI #872 is **SUCCESS**.
+
+
+## 44. Ritual Raven packed dual-value SELECT_SUM fixture added (2026-12-08)
+
+### Pinned script evidence
+
+The exact ProjectIgnis/CardScripts revision pinned by the project is `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`. At that revision:
+- Ritual Raven passcode `34334692`, script `official/c34334692.lua`, blob `b09b06f361406e2bf57e9e915a8065a078757549`, calls `Ritual.AddWholeLevelTribute` for DARK Ritual Monsters.
+- Contract with the Abyss passcode `69035382`, script `official/c69035382.lua`, blob `2f0e775c0c7bfa764cf2a14b4377cd7478c7c97a`, calls `Ritual.AddProcEqual` for DARK Ritual Monsters.
+- Shared `proc_ritual.lua` blob `9c730744f50a8d279e76ff692f58e95c50b1cde7` computes the packed Ritual material value as `(lv<<16)|clv`, and its operation calls `SelectWithSumEqual(tp,requirementfunc or Card.GetRitualLevel,...)`.
+
+For Dark Master - Zorc (passcode `97642679`, DARK Level 8), Ritual Raven is Level 1 but its original whole-Level effect returns a packed amount `(1<<16)|8 = 65544`. The adapter's `amounts()` decodes that as the two legal values `[8,1]`. Battle Ox (passcode `5053103`, Level 4) is included as a control.
+
+### Test added
+
+Added to `tests/integration/ocgcore-runtime-gaps.test.ts`:
+
+`Ritual Raven exercises packed dual-value Ritual Level through Contract with the Abyss and live SELECT_SUM`
+
+The test uses the real pinned Ritual Raven, Contract with the Abyss, shared ritual helper, Dark Master - Zorc and Battle Ox scripts/CDB rows. It activates Contract through a real SELECT_IDLECMD, selects Zorc through the Core target prompt, then checks the real SELECT_SUM prompt's target amount (8), minimum count (1), no forced materials, Ritual Raven packed amount (65544), and Battle Ox amount (4). It asserts the adapter accepts Ritual Raven alone as the exact Level 8 sum, rejects Battle Ox alone and rejects the combined group, sends the selected Core index, receives no RETRY, resolves CHAIN_END, summons Zorc and sends Ritual Raven to the Graveyard while Battle Ox remains.
+
+This is a real Core session using `openDuel`, `session.advance/respond`, original pinned scripts and original CDB records; no mocked SELECT_SUM message is used.
+
+### Validation status
+
+- Pinned Ritual Raven / Contract / proc_ritual script lookup: **PASS (SOURCE EVIDENCE)**.
+- Test source added: **PASS (COMMITTED)** in commit `6ccd4cd49235dd1fb2ccad0fdd376b545408faf4`.
+- Local execution: **NOT_RUN** (no local checkout/Node runtime available).
+- CI #873 (run ID `48042869873`) is **IN_PROGRESS** on the new test commit; at the time of this entry, locked dependency installation was in progress. The new Ritual fixture is **PENDING CI**, not yet a runtime pass.
+- No production source code changed; only the integration test file changed.
+
+### Next
+
+1. Inspect CI #873's unit and OCGCore integration output. If the fixture fails, correct only the actual script/prompt assumptions shown by the Core trace, then rerun full CI.
+2. If the dual-value test passes, add a separate pinned-Core fixture for `SelectWithSumGreater`/`select_max`, then `selects_must`, zero-value and Core ordering boundaries.
+3. Keep SELECT_SUM production logic unchanged until a real Core differential case demonstrates a mismatch.
