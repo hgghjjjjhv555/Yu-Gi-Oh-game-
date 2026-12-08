@@ -3337,7 +3337,8 @@ test('Terra Firma Gravity forces only Level 4 CPU monsters to attack its face-up
   const targetOptions: string[][] = [];
   const rejected: string[] = [];
   let gravityActivated = false;
-  const humanSelections: { text: string; cards: string[] }[] = [];
+  let activePromptMeta: { type: string; player: number; hint: string | null; candidates: string[] } | undefined;
+  const humanSelections: { text: string; cards: string[]; meta?: typeof activePromptMeta }[] = [];
 
   const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
@@ -3354,8 +3355,7 @@ test('Terra Firma Gravity forces only Level 4 CPU monsters to attack its face-up
     }
     if (prompt.t === 'select') {
       const cards = prompt.cards.map(card => card.def.name);
-      humanSelections.push({ text: prompt.text, cards });
-      console.log('[Terra Firma Gravity human selection]', JSON.stringify({ text: prompt.text, cards }));
+      humanSelections.push({ text: prompt.text, cards, meta: activePromptMeta });
       const preferred = prompt.cards.find(card => card.def.name === 'Elemental Hero Terra Firma');
       return preferred ? [preferred] : prompt.cards.slice(0, prompt.min);
     }
@@ -3378,7 +3378,15 @@ test('Terra Firma Gravity forces only Level 4 CPU monsters to attack its face-up
       seed: ['20261208', '991', '997', '1009'],
       exchange: async (message, _local, answer) => {
         const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const candidates = message.type === OcgMessageType.SELECT_CARD
+          ? message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`)
+          : message.type === OcgMessageType.SELECT_UNSELECT_CARD
+            ? [...message.select_cards, ...message.unselect_cards].map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`)
+            : [];
+        activePromptMeta = { type: OcgMessageType[message.type] ?? String(message.type), player: message.player,
+          hint: hint?.toString() ?? null, candidates };
         const response = await answer();
+        activePromptMeta = undefined;
         if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
           battlePrompts.push({
             to_m2: message.to_m2,
