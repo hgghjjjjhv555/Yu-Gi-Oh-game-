@@ -1201,3 +1201,54 @@ No production source, test source, or runtime behavior changed in this review. T
 لا تُجرِ cleanup على كل MOVE ولا تمسح المجموعة عند عودة أي بطاقة. الخطوة الصحيحة هي إعداد fixture متكامل يحقق تسلسل CPU المذكور عبر تأثير حقيقي متاح في Battle Phase أو تأثير Lua اختباري لا يحقن رسائل Core، ثم تشغيله على pinned WASM. يجب تسجيل payload الأصلي لـ`SELECT_BATTLECMD` (attacks و`to_m2/to_ep`)، UID البطاقة قبل وبعد الحركة، استجابة المحول، وأي RETRY. إذا لم يعد Core يعرض البطاقة كمهاجم قانوني، تُرفض فرضية stale suppression لذلك السيناريو. إذا عرضها ثم حذفها المحول مع وجود مخرج مرحلة، يصبح لدينا دليل يسمح بإصلاح دقيق.
 
 هذه متابعة توثيقية فقط؛ لا تغييرات على `main` أو PR merge أو runtime behavior.
+
+
+## 35. إغلاق حالة الاختبار الأساسي لـMUST_ATTACK_MONSTER — Volcanic Doomfire — 2026-12-08
+
+### تصحيح سجل المصفوفة
+
+أثناء إعادة مطابقة مصفوفة §25 مع الاختبارات والـCI، تبيّن أن حالة **Pure target restriction** لم تعد NOT_RUN كما أوحى ملخص المتابعة؛ الاختبار موجود بالفعل في `tests/integration/ocgcore.test.ts` بالاسم:
+
+`CPU obeys Volcanic Doomfire MUST_ATTACK_MONSTER legal-target restriction`
+
+### ما يثبته الاختبار
+
+- يحمّل سكربت Volcanic Doomfire من حزمة ProjectIgnis المثبتة، ويتحقق من وجوده في `bundle.scripts`.
+- يشغّل OCGCore الحقيقي عبر `createCore({ sync: true })`.
+- يضع Volcanic Doomfire وBlue-Eyes White Dragon على جهة CPU، وBattle Ox على جهة الخصم.
+- يراقب رسالة `SELECT_BATTLECMD` الحقيقية، ويثبت أن Core يعرض Battle Ox كمهاجم CPU.
+- يراقب Prompt الهدف عند Hint 549، ويثبت أن قائمة `message.selects` تحتوي Volcanic Doomfire وحده، ولا تحتوي Blue-Eyes.
+- يثبت أن CPU يرسل استجابة `SELECT_CARD` باختيار الفهرس القانوني الوحيد، وأن الهجوم المنفذ هو Battle Ox → Volcanic Doomfire.
+- يثبت عدم وجود أي استجابة مرفوضة.
+
+### مطابقة التنفيذ مع CI
+
+- الاختبار موجود في ملف الاختبارات الحالي، وبصمة الملف نفسها عند HEAD الخاص بـCI #857: `1731f7c647f7e382c17f3b722e63f063dde298e1`.
+- أُعيد فحص سجل Job الفعلي لـCI #857، وظهر سطر نجاح الاختبار صراحة: `✔ CPU obeys Volcanic Doomfire MUST_ATTACK_MONSTER legal-target restriction`.
+- CI #857: run ID `48020852189`, tested HEAD `427e7f9a1d5ea31bc88c927df847afa53212864e`, والـjob الذي نفذ OCGCore/duel integration tests انتهى بنجاح.
+- هذا ليس استنتاجاً من وجود الاختبار في المصدر فقط؛ سجل الـrunner يثبت تنفيذه ونجاحه على HEAD المذكور.
+
+### إعادة تصنيف المصفوفة
+
+| الحالة | التصنيف |
+|---|---|
+| Pure target restriction — Volcanic Doomfire | **PASS — REAL OCGCore + CI #857** |
+| CPU chooses only Core-provided restricted target | **PASS — REAL OCGCore + CI #857** |
+| No rejected response in this fixture | **PASS — REAL OCGCore + CI #857** |
+| Ordinary M2/EP exit control for Taunt (without generic MUST_ATTACK) | **NOT_RUN** |
+| Target leaves before next Battle Command | **NOT_RUN** |
+| Target leaves after attack declaration / replay rollback | **NOT_RUN** |
+| Handler leaves and restriction expires | **NOT_RUN** |
+| Multiple attackers / independent effect groups | **NOT_RUN** |
+| Restricted-target RETRY / stale accepted context | **NOT_RUN** |
+| No-target boundary with active restriction | **STATIC_ONLY / NOT_RUN** |
+
+هذا النجاح لا يثبت كل حالات MUST_ATTACK_MONSTER ولا يبرر تغيير الإنتاج. وهو يثبت أن Core يطبق قيد الهدف في سيناريو Volcanic Doomfire المحدد، وأن CPU يختار من القائمة القانونية التي يعرضها Core.
+
+### قرار التغيير
+
+- لا تعديل إنتاجي؛ لا يوجد خلل مثبت في الحالة التي يغطيها الاختبار.
+- لا اختبار مكرر؛ الاختبار الحالي وسجل CI يغطيان الحالة الأساسية.
+- لا ادعاء بإغلاق مصفوفة الحركة/Replay/handler/no-target.
+- يظل العمل التالي هو اختبار انتقال الهدف والـhandler وReplay وRETRY والحد الفاصل no-target باستخدام WASM الحقيقي، مع إضافة حالة Taunt للتحقق من عدم الخلط بين قيد الهدف وحده وبين MUST_ATTACK.
+
