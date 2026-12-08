@@ -3637,3 +3637,147 @@ test('Terra Firma Gravity forces only Level 4 CPU monsters to attack its face-up
     duel.stop();
   }
 });
+
+
+test('Staunch Defender applies its original attack-announcement MUST_ATTACK and target restriction in pinned OCGCore', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const staunchId = id('Staunch Defender');
+  const staunchCode = codeFor(staunchId);
+  const staunchScript = bundle.scripts['c' + staunchCode + '.lua'];
+  assert.equal(staunchCode, 92854392, 'the catalogue must resolve the pinned Staunch Defender passcode');
+  assert.ok(staunchScript?.includes('EVENT_ATTACK_ANNOUNCE')
+    && staunchScript.includes('EFFECT_MUST_ATTACK')
+    && staunchScript.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && staunchScript.includes('GetRealFieldID()'),
+  'the fixture must exercise the original pinned attack-announcement and field-ID target restriction script');
+
+  const targetId = id('Marshmallon');
+  const chosenId = id('Blue-Eyes White Dragon');
+  const attackerId = id('Battle Ox');
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const names = ['Staunch Defender', 'Marshmallon', 'Blue-Eyes White Dragon', 'Battle Ox'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const attackEvents: { attacker: string; target: string }[] = [];
+  const battlePrompts: {
+    afterStaunchActivation: boolean;
+    to_m2: boolean;
+    to_ep: boolean;
+    attackers: string[];
+    response: string;
+  }[] = [];
+  const humanTargetPrompts: string[][] = [];
+  const restrictedTargetPrompts: string[][] = [];
+  const rejected: string[] = [];
+  let staunchActivated = false;
+  let selectedTarget = '';
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const action = prompt.actions.find(item => item.a === 'act'
+        && item.card.def.name === 'Staunch Defender');
+      if (action && !staunchActivated) {
+        staunchActivated = true;
+        return action;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
+      assert.ok(target, 'Staunch Defender must offer the selected face-up Blue-Eyes target');
+      selectedTarget = target.def.name;
+      return [target];
+    }
+    throw new Error('Unexpected human prompt in Staunch Defender fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') {
+      attackEvents.push({
+        attacker: event.attacker.def.name,
+        target: event.target?.def.name ?? 'direct',
+      });
+    }
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [targetId, chosenId],
+      traps: [staunchId],
+      opponentMonsters: [attackerId, attackerId],
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261209', '137', '149', '157'],
+      exchange: async (message, _local, answer) => {
+        const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          const chosen = response?.type === OcgResponseType.SELECT_BATTLECMD
+            && response.action === SelectBattleCMDAction.SELECT_BATTLE
+            && response.index !== null
+            ? namesByCode.get(message.attacks[response.index]?.code ?? -1) ?? 'unknown'
+            : response?.type === OcgResponseType.SELECT_BATTLECMD
+              ? 'phase:' + response.action
+              : 'other';
+          battlePrompts.push({
+            afterStaunchActivation: staunchActivated,
+            to_m2: message.to_m2,
+            to_ep: message.to_ep,
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
+            response: chosen,
+          });
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 0) {
+          humanTargetPrompts.push(message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code));
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n) {
+          restrictedTargetPrompts.push(message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code));
+        }
+        return response;
+      },
+    });
+
+    assert.ok(staunchActivated,
+      'the original Staunch Defender trap must activate in response to the CPU attack announcement');
+    assert.equal(selectedTarget, 'Blue-Eyes White Dragon',
+      'the human must select the intended face-up defender for Staunch Defender');
+    assert.ok(humanTargetPrompts.some(options => options.includes('Blue-Eyes White Dragon')
+      && options.includes('Marshmallon')),
+    'the real Core target prompt must offer both face-up human monsters');
+    assert.ok(battlePrompts.length >= 1, 'Core must issue the CPU BattleCmd before the attack');
+    assert.ok(battlePrompts.some(prompt => prompt.afterStaunchActivation
+      && prompt.attackers.includes('Battle Ox') && !prompt.to_m2 && !prompt.to_ep),
+    'after Staunch Defender resolves, generic MUST_ATTACK must suppress M2 and EP while a CPU attacker remains; prompts='
+      + JSON.stringify(battlePrompts));
+    assert.ok(restrictedTargetPrompts.length >= 1,
+      'the pinned Core must issue a real hint-549 target prompt under Staunch Defender');
+    assert.ok(restrictedTargetPrompts.every(options => options.length === 1
+      && options[0] === 'Blue-Eyes White Dragon'),
+    'every post-effect CPU target prompt must contain only the selected face-up monster; prompts='
+      + JSON.stringify(restrictedTargetPrompts));
+    assert.ok(attackEvents.some(event => event.target === 'Blue-Eyes White Dragon'),
+      'at least one CPU attack must resolve against the monster selected by Staunch Defender; attacks='
+        + JSON.stringify(attackEvents));
+    assert.ok(attackEvents.every(event => event.target === 'Blue-Eyes White Dragon'
+      || event.target === 'Marshmallon'),
+    'the already-declared attack may resolve/replay according to Core, but no attack may be redirected to an unrelated target');
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon'),
+      'the selected Blue-Eyes target must remain on the human field for the second mandatory attacker');
+    assert.deepEqual(rejected, [],
+      'pinned OCGCore must accept the attack-announcement chain, selected target and mandatory attacks without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
