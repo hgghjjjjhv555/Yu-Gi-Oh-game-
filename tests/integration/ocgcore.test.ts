@@ -1007,8 +1007,7 @@ test('Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinn
       return null;
     }
     if (prompt.t === 'select') {
-      const target = prompt.cards.find(card => card.def.id === targetId
-        || card.def.name === 'Blue-Eyes White Dragon');
+      const target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
       assert.ok(target, 'Taunt must offer the face-up Blue-Eyes White Dragon as its target');
       selectedTarget = target.def.name;
       return [target];
