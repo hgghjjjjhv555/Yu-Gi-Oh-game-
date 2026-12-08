@@ -773,7 +773,9 @@ test('a seeded cancelled CPU attacker is eligible again after same-turn MZONE le
     }
     throw new Error('Unexpected human prompt in cancelled-attacker re-entry fixture: ' + prompt.t);
   }, event => {
-    if (event.t === 'move' && event.card.def.name === 'Battle Ox') {
+    // Opponent-hand privacy intentionally anonymizes the card definition on MZONE -> HAND.
+    // Track the physical card by its pre-captured UID, not by its now-hidden name.
+    if (event.t === 'move' && seededUid !== undefined && event.card.uid === seededUid) {
       moveEvents.push({ from: event.from, to: event.to, uid: event.card.uid });
     }
     if (event.t === 'attack') attacks.push(
