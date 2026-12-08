@@ -4745,10 +4745,12 @@ CI #868 هو أحدث full quality-gate SUCCESS، على commit `1883118`. commi
 - Pinned upstream script source lookup: **PASS**.
 - Integration test committed: **PASS (SOURCE CHANGE)**.
 - Local runtime: **NOT_RUN** لعدم وجود checkout/Node runtime في هذه البيئة.
-- CI #870، run ID `48040184421`، بدأ على final test commit `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`؛ كان **IN_PROGRESS** عند Node 24 setup وقت كتابة HANDOFF §42. لم يتم إعلان نجاح الاختبار بعد.
-- CI #869 على intermediate commit `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f` أُلغي عند وصول التصحيح النهائي، وليس فشل اختبار.
-- لا تعديل إنتاجي في هذه الخطوة؛ التغيير الوحيد في المصدر/الاختبار هو fixture integration الجديد.
+- CI #870، run ID `48040184421`، على intermediate fixture commit `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`، أُلغي أثناء integration step عندما جرى تحسين fixture؛ ليس فشل اختبار ولا نجاحاً.
+- التعديل النهائي للـfixture هو commit `8009f75097ae02448a86ba94b0e84a1ded58099a`، وCI #871 (run ID `48040439764`) كان **IN_PROGRESS** بعد checkout وقت تحديث السجل. لم تُعلن نتيجة runtime.
+- سبب تعديل السيناريو: Blue-Eyes كهدف كان أقوى من مهاجمي CPU، وقد يختار adapter إلغاء هجوم خاسر عندما يسمح Core بالخروج من Battle Phase، ما يخلط سلوك CPU policy مع اختبار mandatory target. استُبدل الهدف بـMarshmallon الذي لا يُدمّر بالمعركة وفق سكريبت البطاقة الأصلي، وأصبح المهاجمان Battle Ox وDark Elf أقوى منه، بينما Blue-Eyes هو الهدف البديل. بذلك يبقى الهدف في الملعب للمهاجم الثاني، وتكون الهجمات إيجابية وفق `battleScore`، ويؤكد الاختبار بقاء Marshmallon بعد الهجومين.
+- CI #869 على commit `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f` أُلغي عند التصحيح اللاحق، وليس فشل اختبار.
+- لا تعديل إنتاجي؛ commits المتتابعة عدّلت اختبار التكامل فقط.
 
-التوثيق في HANDOFF §42 وMASTER M.16. Test commits: `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f` ثم `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`. HANDOFF docs commit: `7684b9588aeb74fd1da35a6284b064e3d90b2486`. هذا السجل توثيقي ولا يُعد اختباراً.
+التوثيق في HANDOFF §42 وMASTER M.16. Test commits: `e2d2d19a6ff0e2c76aaa1da1ebdbb279c4b0637f`، `c118bb9b52813760d3cbbb6b7b6481d8b3f58edb`، ثم النهائي `8009f75097ae02448a86ba94b0e84a1ded58099a`. HANDOFF docs commits: `7684b9588aeb74fd1da35a6284b064e3d90b2486` ثم `75968f127791cb84db1c78bcab2ab4edf838c697`. هذا السجل توثيقي ولا يُعد اختباراً.
 
 **قرار الإغلاق:** Taunt-only coverage = **IN_PROGRESS** حتى يكتمل CI #870 ويثبت أن assertions اجتازت runtime الحقيقي. بعده تُضاف ضوابط مستقلة لمخارج M2/EP وانتقال الهدف، ولا تخلط هذه النتائج مع دلالة Taunt نفسها.
