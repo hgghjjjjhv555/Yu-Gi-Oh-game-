@@ -87,8 +87,12 @@ async function run() {
       reducedMotion: 'reduce',
     });
     await context.addInitScript(() => {
-      localStorage.clear();
-      localStorage.setItem('arcana-duel.reduced-effects', '1');
+      // Reset once per browser tab, not on page.reload(): reload persistence is part of this test.
+      if (sessionStorage.getItem('__deckEditorE2EInitialized') !== '1') {
+        localStorage.clear();
+        localStorage.setItem('arcana-duel.reduced-effects', '1');
+        sessionStorage.setItem('__deckEditorE2EInitialized', '1');
+      }
     });
     page = await context.newPage();
     page.setDefaultTimeout(30000);
