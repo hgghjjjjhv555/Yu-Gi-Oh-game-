@@ -1731,7 +1731,7 @@ This is a real Core session using `openDuel`, `session.advance/respond`, origina
 - Pinned Ritual Raven / Contract / proc_ritual script lookup: **PASS (SOURCE EVIDENCE)**.
 - Test source added: **PASS (COMMITTED)** in commit `6ccd4cd49235dd1fb2ccad0fdd376b545408faf4`.
 - Local execution: **NOT_RUN** (no local checkout/Node runtime available).
-- CI #873 (run ID `48042869873`) is **IN_PROGRESS** on the new test commit; at the time of this entry, locked dependency installation was in progress. The new Ritual fixture is **PENDING CI**, not yet a runtime pass.
+- CI #873 (run ID `48042869873`) on test commit `6ccd4cd49235dd1fb2ccad0fdd376b545408faf4`: Unit tests, project self-check and OCGCore/duel integration are **PASS**. The new Ritual Raven dual-value SELECT_SUM fixture passed in the real pinned-Core integration suite. At the latest poll, seeded OCGCore Fuzz was **IN_PROGRESS**; later full-workflow gates remain pending. Therefore the runtime fixture is **PASS**, while the complete CI workflow is not yet complete.
 - No production source code changed; only the integration test file changed.
 
 ### Next
