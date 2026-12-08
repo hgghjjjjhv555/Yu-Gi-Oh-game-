@@ -3306,7 +3306,7 @@ test('the real OCGCore WASM emits MATCH_KILL before WIN for lethal direct battle
 });
 
 
-test('CPU cancels a losing optional attack and Core returns directly to BattleCmd without an intervening chain window', { timeout: 20000 }, async () => {
+test('Terra Firma Gravity forces only Level 4 CPU monsters to attack its face-up Elemental Hero target', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => {
     const card = CARDS.find(item => item.name === name);
@@ -3314,78 +3314,97 @@ test('CPU cancels a losing optional attack and Core returns directly to BattleCm
     return card.id;
   };
   const bundle = readBundle();
-  const blueEyesId = id('Blue-Eyes White Dragon');
-  const attackerId = id('Marauding Captain');
+  const { codeFor } = cardCatalog(bundle);
+  const terraFirmaId = id('Elemental Hero Terra Firma');
+  const gravityId = id('Terra Firma Gravity');
+  const terraFirmaCode = codeFor(terraFirmaId);
+  const gravityCode = codeFor(gravityId);
+  const gravityScript = bundle.scripts['c' + gravityCode + '.lua'];
+  assert.ok(gravityScript, 'the exact pinned Terra Firma Gravity Lua script must be in the duel bundle');
+  assert.ok(gravityScript.includes('EFFECT_MUST_ATTACK')
+    && gravityScript.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && gravityScript.includes('IsLevelBelow(4)')
+    && gravityScript.includes('IsCode(74711057)'),
+  'the fixture must exercise Terra Firma Gravity original Level-4 and named-target restrictions');
+
+  const attackerIds = [id('Battle Ox'), id('Dark Elf')];
+  const names = ['Elemental Hero Terra Firma', 'Terra Firma Gravity', 'Battle Ox', 'Dark Elf'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
   const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
   const core = await createCore({ sync: true });
-  const promptOrder: string[] = [];
+  const attacks: string[] = [];
+  const battlePrompts: { to_m2: boolean; to_ep: boolean; attackers: string[] }[] = [];
+  const targetOptions: string[][] = [];
   const rejected: string[] = [];
-  let firstHumanMain = true;
-  let cancelResponse: { type: number; indicies?: number[] | null } | undefined;
-  let nextBattlePrompt: { attackers: string[]; to_m2: boolean; to_ep: boolean } | undefined;
-  let nextBattleResponse: { type: number; action?: number; index?: number | null } | undefined;
-  let cancelled = false;
+  let gravityActivated = false;
+
   const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
-      if (firstHumanMain) {
-        firstHumanMain = false;
-        return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
-      }
-      return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     }
-    if (prompt.t === 'chain') return null;
-    throw new Error('Unexpected human prompt in optional attack-cancel fixture: ' + prompt.t);
-  }, () => {}, 8000, 0, 0, undefined, ['normal', 'hard']);
+    if (prompt.t === 'chain') {
+      const gravity = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Terra Firma Gravity');
+      if (gravity && !gravityActivated) {
+        gravityActivated = true;
+        return gravity;
+      }
+      return null;
+    }
+    throw new Error('Unexpected human prompt in Terra Firma Gravity fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
 
   try {
     await duel.run(core, bundle, {
       hand: [],
-      monsters: [blueEyesId],
-      opponentMonsters: [attackerId],
-      traps: [],
+      monsters: [terraFirmaId],
+      traps: [gravityId],
+      opponentMonsters: attackerIds,
       opponentHand: [],
       opponentTraps: [],
       extra: [],
     }, 0, {
-      seed: ['20261208', '971', '977', '983'],
+      seed: ['20261208', '991', '997', '1009'],
       exchange: async (message, _local, answer) => {
         const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
         const response = await answer();
-        promptOrder.push(OcgMessageType[message.type] ?? String(message.type));
-        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && hint === 549n) {
-          cancelled = true;
-          cancelResponse = response as { type: number; indicies?: number[] | null };
-        } else if (cancelled && message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1
-          && !nextBattlePrompt) {
-          nextBattlePrompt = {
-            attackers: message.attacks.map(loc => bundle.cards.find(card => Number(card.id) === loc.code)?.name ?? String(loc.code)),
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          battlePrompts.push({
             to_m2: message.to_m2,
             to_ep: message.to_ep,
-          };
-          nextBattleResponse = response as { type: number; action?: number; index?: number | null };
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`),
+          });
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && hint === 549n) {
+          targetOptions.push(message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`));
         }
         return response;
       },
     });
 
-    assert.ok(cancelled, 'the live Core must issue a real hint-549 target prompt for the CPU attacker');
-    assert.equal(cancelResponse?.type, OcgResponseType.SELECT_CARD);
-    assert.equal(cancelResponse?.indicies, null,
-      'the CPU may cancel only because the losing attack has a legal phase exit');
-    assert.ok(nextBattlePrompt,
-      'after accepting the cancel, Core must return to a BattleCmd decision');
-    const cancelIndex = promptOrder.indexOf('SELECT_CARD');
-    assert.ok(cancelIndex >= 0);
-    assert.equal(promptOrder[cancelIndex + 1], 'SELECT_BATTLECMD',
-      'no opponent chain/activation prompt may intervene between the accepted target cancel and the next BattleCmd');
-    assert.equal(nextBattlePrompt.to_m2, true);
-    assert.equal(nextBattlePrompt.to_ep, true);
-    assert.equal(nextBattleResponse?.type, OcgResponseType.SELECT_BATTLECMD);
-    assert.equal(nextBattleResponse?.action, SelectBattleCMDAction.TO_M2,
-      'the adapter must choose a legal phase exit rather than repeatedly selecting the cancelled attacker');
-    assert.equal(nextBattleResponse?.index, null);
-    assert.deepEqual(rejected, [], 'Core must accept both the target cancel and the following BattleCmd phase exit');
+    assert.ok(gravityActivated, 'Terra Firma Gravity must activate in the CPU Battle Phase');
+    assert.ok(battlePrompts.length > 0, 'the live Core must request a CPU BattleCmd');
+    assert.equal(battlePrompts[0]!.to_m2, false,
+      'the original global MUST_ATTACK effect must remove the Main Phase 2 exit while Level-4 attackers remain');
+    assert.equal(battlePrompts[0]!.to_ep, false,
+      'the original global MUST_ATTACK effect must remove the End Phase exit while Level-4 attackers remain');
+    assert.deepEqual([...battlePrompts[0]!.attackers].sort(), ['Battle Ox', 'Dark Elf'].sort(),
+      'both Level-4 monsters must be included in the real Core BattleCmd');
+    assert.ok(targetOptions.length >= 2,
+      'Core must request a real hint-549 target for each forced attack');
+    assert.ok(targetOptions.every(options => options.length === 1
+      && options[0] === 'Elemental Hero Terra Firma'),
+    'the original MUST_ATTACK_MONSTER value must exclude every other target and keep only Elemental Hero Terra Firma');
+    assert.deepEqual([...attacks].sort(), [
+      'Battle Ox -> Elemental Hero Terra Firma',
+      'Dark Elf -> Elemental Hero Terra Firma',
+    ].sort(), 'both Level-4 CPU monsters must attack the single permitted target');
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Elemental Hero Terra Firma'),
+      'the Fusion target must remain on the field after the weaker attackers battle it');
+    assert.deepEqual(rejected, [], 'the pinned Core must accept the effect, forced attacks and target selections without RETRY');
   } finally {
     duel.stop();
   }
