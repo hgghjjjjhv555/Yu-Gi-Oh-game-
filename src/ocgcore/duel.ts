@@ -6,8 +6,9 @@ import type { CardDef, Side, Zone } from '../engine/types';
 import type { DebugSetup } from '../engine/debug';
 import { cardImagePasscode } from '../data/cardImages';
 import { CARDS, getCard } from './catalog';
-import { cardCatalog } from './data';
-import type { Bundle } from './data';
+import { cardCatalog, cardData } from './data';
+import type { Bundle, DatabaseRow } from './data';
+import { cardMatchesAnnounceOpcodes } from './announce';
 import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
@@ -280,9 +281,11 @@ export class OcgDuel {
   }
 
   /** Build legal ANNOUNCE_CARD candidates from the opponent's known deck list, never from hidden draw order. */
-  private cpuAnnounceOptions(side: Side): { code: number; score: number }[] {
+  private cpuAnnounceOptions(side: Side, opcodes?: readonly bigint[]): { code: number; score: number }[] {
     const rows = this.session?.rows;
     if (!rows?.size) return [];
+    const matchesOpcodeFilter = (row: DatabaseRow) => !opcodes
+      || cardMatchesAnnounceOpcodes(cardData(row), opcodes);
     const opponentDeck = this.decks[opp(side)];
     const counts = new Map<string, number>();
     for (const id of [...opponentDeck.main, ...opponentDeck.extra]) counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -290,7 +293,7 @@ export class OcgDuel {
     for (const [id, copies] of counts) {
       const code = Number(cardImagePasscode(id));
       const row = rows.get(code);
-      if (!Number.isSafeInteger(code) || code <= 0 || !row) continue;
+      if (!Number.isSafeInteger(code) || code <= 0 || !row || !matchesOpcodeFilter(row)) continue;
       let card: CardDef | undefined;
       try { card = getCard(id); } catch { /* Some imported legacy IDs have no UI definition. */ }
       const atk = card?.atk ?? Number(row.atk);
@@ -304,7 +307,7 @@ export class OcgDuel {
     }
     if (candidates.size) return [...candidates.values()];
     // A valid fallback still exists if a legacy deck ID cannot be mapped to the imported catalog.
-    return [...rows.values()].map(row => {
+    return [...rows.values()].filter(matchesOpcodeFilter).map(row => {
       const code = Number(row.id);
       const atk = Number(row.atk), def = Number(row.def);
       return { code, score: (Number.isFinite(atk) ? atk : 0) + (Number.isFinite(def) ? def * 0.15 : 0) };
@@ -316,7 +319,7 @@ export class OcgDuel {
     const side = this.side(message.player);
     const difficulty = this.cpuDifficulty[side];
     return cpuChoice(decision(message, code => cardName(this.definition(code)), this.session?.describe,
-      this.cpuAnnounceOptions(side)), difficulty, this.cpuRandom);
+      this.cpuAnnounceOptions(side, message.type === M.ANNOUNCE_CARD ? message.opcodes : undefined)), difficulty, this.cpuRandom);
   }
 
   private card(owner: Side, zone: Zone, def = hidden): Card {
@@ -1304,7 +1307,8 @@ export class OcgDuel {
     const selectionHint = this.selectionHint;
     const hint = selectionHint && selectionHint.player === message.player ? selectionHint.id : undefined;
     this.selectionHint = undefined;
-    const prompt = decision(message, code => cardName(this.definition(code)), this.session?.describe, this.cpuAnnounceOptions(side));
+    const prompt = decision(message, code => cardName(this.definition(code)), this.session?.describe,
+      this.cpuAnnounceOptions(side, message.type === M.ANNOUNCE_CARD ? message.opcodes : undefined));
     if (message.type === M.SELECT_CHAIN && !message.forced && !message.selects.length) return { type: R.SELECT_CHAIN, index: null };
     if (message.type === M.SELECT_PLACE) {
       const index = this.slot === undefined ? -1 : prompt.selection!.labels.findIndex(

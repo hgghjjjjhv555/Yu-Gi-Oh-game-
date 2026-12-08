@@ -2,15 +2,31 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
-import createCore, { OcgLocation, OcgMessageType, OcgResponseType, SelectBattleCMDAction, SelectIdleCMDAction, type OcgMessage } from 'ocgcore-wasm';
+import createCore, { OcgAttribute, OcgLocation, OcgMessageType, OcgOpCode, OcgRace, OcgResponseType, OcgType, SelectBattleCMDAction, SelectIdleCMDAction, type OcgCardData, type OcgMessage } from 'ocgcore-wasm';
 import { OPPONENTS } from '../../src/data/decks';
 import { cardCatalog, effectDescription, type Bundle } from '../../src/ocgcore/data';
+import { cardMatchesAnnounceOpcodes } from '../../src/ocgcore/announce';
 import { cpuChoice, decision } from '../../src/ocgcore/choices';
 import { shouldCpuChainOnOpponentEffect } from '../../src/ocgcore/cpuPolicy';
 import { openDuel } from '../../src/ocgcore/session';
 import { CARDS } from '../../src/ocgcore/catalog';
 
 const readBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
+
+
+test('ANNOUNCE_CARD opcode evaluator follows Core card metadata checks', () => {
+  const lightDragon: OcgCardData = {
+    code: 89631139, alias: 0, setcodes: [], type: OcgType.MONSTER | OcgType.EFFECT,
+    level: 8, attribute: OcgAttribute.LIGHT, race: OcgRace.DRAGON,
+    attack: 3000, defense: 2500, lscale: 0, rscale: 0, link_marker: 0,
+  };
+  assert.equal(cardMatchesAnnounceOpcodes(lightDragon, [BigInt(OcgAttribute.LIGHT), OcgOpCode.ISATTRIBUTE]), true);
+  assert.equal(cardMatchesAnnounceOpcodes(lightDragon, [BigInt(OcgAttribute.EARTH), OcgOpCode.ISATTRIBUTE]), false,
+    'ISATTRIBUTE must read the attribute bitmask, not the card passcode');
+  assert.equal(cardMatchesAnnounceOpcodes(lightDragon, [BigInt(OcgType.MONSTER), OcgOpCode.ISTYPE]), true);
+  assert.equal(cardMatchesAnnounceOpcodes(lightDragon, [BigInt(OcgRace.DRAGON), OcgOpCode.ISRACE]), true);
+});
+
 
 
 async function runAxelVolcanicShellCostDecision(
@@ -1598,6 +1614,63 @@ test('Big Eye reaches the live SORT_CARD prompt and its byte-safe response is ac
   } finally { duel.stop(); }
 });
 
+
+test('CPU obeys D.D. Designator ANNOUNCE_CARD non-Extra filter through OCGCore', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const aquaSnakeId = id('Aqua Snake');
+  const masterOfOzId = id('Master of Oz');
+  const designatorId = id('D.D. Designator');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const designatorCode = codeFor(designatorId);
+  const aquaSnakeCode = codeFor(aquaSnakeId);
+  const masterOfOzCode = codeFor(masterOfOzId);
+  assert.ok(bundle.scripts['c' + designatorCode + '.lua'],
+    'the exact pinned D.D. Designator script must be loaded');
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(aquaSnakeId), extra: [masterOfOzId] };
+  const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] as string[] };
+  const rejected: string[] = [];
+  let announcePrompts = 0;
+  let announceOpcodes: readonly bigint[] = [];
+  let announcedCode: number | undefined;
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') return SURRENDER;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'chain') return null;
+    throw new Error(`Unexpected prompt ${prompt.t}`);
+  }, () => {}, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
+  try {
+    await duel.run(core, bundle, {
+      hand: [id('Blue-Eyes White Dragon')],
+      opponentHand: [aquaSnakeId],
+      monsters: [], opponentMonsters: [], traps: [designatorId], extra: [],
+    }, 1, {
+      seed: ['20261208', '109', '113', '127'],
+      exchange: async (message, _local, answer) => {
+        const response = await answer();
+        if (message.type === OcgMessageType.ANNOUNCE_CARD) {
+          announcePrompts++;
+          announceOpcodes = message.opcodes;
+          if (response.type === OcgResponseType.ANNOUNCE_CARD) announcedCode = response.card;
+        }
+        return response;
+      },
+    });
+    assert.equal(announcePrompts, 1, 'the real Lua effect must request a card announcement');
+    assert.ok(announceOpcodes.length >= 3, 'Core must send the ANNOUNCE_CARD opcode program');
+    assert.equal(announcedCode, aquaSnakeCode,
+      'CPU must choose the known non-Extra card, not the higher-scoring Extra Deck card');
+    assert.notEqual(announcedCode, masterOfOzCode);
+    assert.deepEqual(rejected, [], 'Core must accept the filtered announcement without RETRY');
+  } finally { duel.stop(); }
+});
 
 test('CPU answers a real Prohibition ANNOUNCE_CARD prompt through OCGCore and Lua', { timeout: 15000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
