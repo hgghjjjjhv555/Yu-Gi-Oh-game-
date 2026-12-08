@@ -7233,6 +7233,165 @@ test('Ritual Raven exercises packed dual-value Ritual Level through Contract wit
 });
 
 
+test('Black Luster Ritual exercises the pinned Core select_max branch through live SELECT_SUM', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const ritualSpellCode = 55761792;
+  const ritualMonsterCode = 5405694;
+  const battleOxCode = 5053103;
+  const giantSoldierCode = 13039848;
+  const requiredCodes = [ritualSpellCode, ritualMonsterCode, battleOxCode, giantSoldierCode];
+  for (const code of requiredCodes) {
+    assert.ok(bundle.cards.some(row => Number(row.id) === code),
+      'the pinned OCGCore CDB must contain required original card passcode ' + code);
+  }
+
+  const ritualSpellLua = bundle.scripts['c' + ritualSpellCode + '.lua'] ?? '';
+  const ritualProcedureLua = bundle.scripts['proc_ritual.lua'] ?? '';
+  assert.match(ritualSpellLua, /Ritual\.AddProcGreaterCode\(c,8,nil,5405694\)/,
+    'Black Luster Ritual must use its original greater-than-or-equal Ritual procedure for Black Luster Soldier');
+  assert.match(ritualProcedureLua, /SelectWithSumGreater\(tp,requirementfunc or Card\.GetRitualLevel,lv,tc\)/,
+    'the pinned Ritual helper must route this procedure through the Core SelectWithSumGreater operation');
+
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyesCode = codeFor(blueEyes());
+  const debugCodes = new Set(requiredCodes);
+  const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle,
+    [Array(20).fill(blueEyesCode), Array(20).fill(blueEyesCode)], [[], []], 8000,
+    [BigInt('20261208'), 149n, 151n, 157n], {
+      hand: [String(ritualSpellCode), String(ritualMonsterCode)],
+      monsters: [String(battleOxCode), String(battleOxCode), String(giantSoldierCode)],
+      traps: [], opponentMonsters: [], extra: [], codeFor: debugCodeFor,
+    });
+
+  const rejected: string[] = [];
+  let activated = false;
+  let targetPromptCount = 0;
+  let sumPromptCount = 0;
+  let sumResponse: OcgResponse | undefined;
+  let chainEnded = false;
+
+  const nameForCode = (code: number) =>
+    bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+
+  try {
+    for (let guard = 0; guard < 160; guard++) {
+      const next = session.advance();
+      if (next.retry) rejected.push('RETRY');
+      if (sumResponse && next.messages.some(message => message.type === OcgMessageType.CHAIN_END)) {
+        chainEnded = true;
+        break;
+      }
+      assert.equal(next.ended, false, 'the duel must remain active until Black Luster Ritual resolves');
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the live Core must return its next player prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: OcgResponse | undefined;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 0 && !activated) {
+          const activate = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[choice.response.index]?.code === ritualSpellCode);
+          assert.ok(activate, 'player 0 must receive a real activation action for Black Luster Ritual');
+          activated = true;
+          response = activate.response;
+        } else {
+          const endPhase = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.TO_EP);
+          assert.ok(endPhase, 'the non-activating player must be able to pass their turn');
+          response = endPhase.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        targetPromptCount++;
+        assert.equal(prompt.player, 0, 'the Ritual Spell controller must select the Ritual Monster from hand');
+        assert.ok(targetPromptCount <= 1, 'Black Luster Ritual should request its Ritual Monster target once');
+        const targetIndex = prompt.selects.findIndex(card => card.code === ritualMonsterCode);
+        assert.ok(targetIndex >= 0, 'the real Core target prompt must include Black Luster Soldier');
+        assert.ok(mapped.selection, 'the Adapter must map the Ritual Monster target prompt');
+        assert.ok(mapped.selection.valid([targetIndex]), 'Black Luster Soldier must satisfy the Core target bounds');
+        response = mapped.selection.response([targetIndex]);
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        sumPromptCount++;
+        assert.equal(prompt.player, 0, 'the Ritual Spell controller must choose the materials');
+        assert.equal(prompt.amount, 8, 'Black Luster Soldier requires a Ritual Level sum of eight');
+        assert.equal(prompt.min, 0, 'the original SelectWithSumGreater call must expose min=0');
+        assert.equal(prompt.max, 0, 'the original SelectWithSumGreater call must expose max=0');
+        assert.equal(prompt.select_max, true,
+          'Core must mark the max=0 SelectSum branch with the select_max message flag');
+        assert.equal(prompt.selects_must.length, 0, 'this Ritual procedure does not force a material before selection');
+        const oxIndices = prompt.selects.map((card, index) => card.code === battleOxCode ? index : -1)
+          .filter(index => index >= 0);
+        const stoneIndex = prompt.selects.findIndex(card => card.code === giantSoldierCode);
+        assert.equal(oxIndices.length, 2, 'the live Core prompt must contain both Level 4 Battle Ox cards');
+        assert.ok(stoneIndex >= 0, 'the live Core prompt must contain the Level 3 Giant Soldier of Stone');
+        assert.ok(oxIndices.every(index => prompt.selects[index]!.amount === 4),
+          'both Battle Ox cards must carry their actual Level 4 amounts');
+        assert.equal(prompt.selects[stoneIndex]!.amount, 3,
+          'Giant Soldier of Stone must carry its actual Level 3 amount');
+
+        assert.ok(mapped.selection, 'the Adapter must map the select_max prompt to a material selection');
+        const twoOxen = [...oxIndices].sort((a, b) => a - b);
+        const allThree = [...oxIndices, stoneIndex].sort((a, b) => a - b);
+        const oxAndStone = [oxIndices[0]!, stoneIndex].sort((a, b) => a - b);
+        assert.equal(mapped.selection.valid(twoOxen), true,
+          'two Level 4 materials must meet the Level 8 threshold with a minimal group');
+        assert.equal(mapped.selection.valid(allThree), false,
+          'adding Level 3 after the Level 4 + Level 4 group must fail the Core minimal-group boundary');
+        assert.equal(mapped.selection.valid([oxIndices[0]!]), false,
+          'one Level 4 material must not meet the Level 8 threshold');
+        assert.equal(mapped.selection.valid(oxAndStone), false,
+          'Level 4 + Level 3 must not meet the Level 8 threshold');
+        sumResponse = mapped.selection.response(twoOxen);
+        assert.deepEqual(sumResponse, { type: OcgResponseType.SELECT_SUM, indicies: twoOxen },
+          'the Adapter must serialize the selected minimal group in Core prompt order');
+        response = sumResponse;
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
+        const attack = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_POSITION
+          && choice.response.position === OcgPosition.FACEUP_ATTACK);
+        assert.ok(attack, 'Black Luster Soldier must have a legal face-up Attack Position');
+        response = attack.response;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        assert.equal(prompt.forced, false, 'the fixture may pass only optional chain windows');
+        response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+      } else if (mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'the test response must satisfy the live Core selection bounds');
+        response = mapped.selection.response(indices);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices.find(choice => choice.label === 'Yes')
+          ?? mapped.choices[0];
+        assert.ok(fallback, 'the prompt must have a supported response: ' + OcgMessageType[prompt.type]);
+        response = fallback.response;
+      }
+      session.respond(response);
+    }
+
+    assert.ok(chainEnded, 'the original Black Luster Ritual chain must resolve and reach CHAIN_END');
+    assert.ok(activated, 'the test must activate the original Black Luster Ritual Spell');
+    assert.equal(targetPromptCount, 1, 'the original Ritual procedure must select exactly one Ritual Monster');
+    assert.equal(sumPromptCount, 1, 'SelectWithSumGreater must produce one live select_max SELECT_SUM prompt');
+    assert.ok(sumResponse, 'the Adapter must submit the two-card Level 8 minimal-group response');
+    assert.deepEqual(rejected, [], 'the pinned Core must accept the select_max response without RETRY');
+
+    const field = session.cards(0, OcgLocation.MZONE).flatMap(card => card ? [card.code] : []);
+    const grave = session.cards(0, OcgLocation.GRAVE).flatMap(card => card ? [card.code] : []);
+    assert.ok(field.includes(ritualMonsterCode),
+      'the original Black Luster Ritual effect must summon Black Luster Soldier');
+    assert.ok(field.includes(giantSoldierCode),
+      'the unselected Giant Soldier of Stone must remain on the field');
+    assert.equal(field.filter(code => code === battleOxCode).length, 0,
+      'both selected Battle Ox materials must leave the field');
+    assert.equal(grave.filter(code => code === battleOxCode).length, 2,
+      'both selected Battle Ox materials must reach the Graveyard');
+  } finally {
+    session.close();
+  }
+});
+
+
 test('Dark Hole queues original EVENT_TO_GRAVE triggers through PointEvent across both controllers', { timeout: 30000 }, async () => {
   const bundle = readBundle();
   const darkHoleCode = 53129443;
