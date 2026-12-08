@@ -4501,3 +4501,15 @@ This counterexample is about the exact Core algorithm and an allowed packed-valu
 
 الحكم ما زال **STATIC_ONLY / CANDIDATE**. لا إصلاح إنتاجي. العقد الاختباري المطلوب، مع الضوابط الثلاثة، موجود بالتفصيل في `AUDIT/HANDOFF_LATEST.md` §32. لا تُجرِ cleanup على كل MOVE قبل نجاح اختبار pinned-WASM.
 
+## M.7 متابعة #29 — إعادة استخدام اختبارات UID الموجودة لتجهيز regression الهجوم
+
+أعيد فحص `tests/integration/ocgcore-runtime-gaps.test.ts` واكتُشف اختباران حقيقيان على pinned OCGCore/WASM يثبتان بالفعل بقاء UID للبطاقة نفسها عبر:
+
+- MZONE → Hand → MZONE (الاختبار قرب السطر 5540).
+- MZONE → face-down banished → MZONE (الاختبار قرب السطر 5708).
+
+كلا الاختبارين يستخدم `createCore({ sync: true })` وسكربتات Lua اختبارية داخل نسخة الحزمة في الذاكرة، ويتحقق من رسائل Core وهوية الإسقاط. وهما دليل على استمرارية UID وإبطال علاقة الاستهداف القديمة، **وليستا** دليلاً على سلوك `cancelledCpuAttacks`؛ فلا يصل أي منهما إلى إلغاء CPU عند Hint 549 ولا يثبت أن Core يمنح البطاقة فرصة هجوم جديدة بعد عودتها.
+
+قرار المتابعة: إعادة استخدام هذا الـharness ونمط Lua fixture، لا إنشاء اختبار MOVE مكرر. يلزم اختبار مركب يثبت قبول إلغاء CPU عند Hint 549، ثم خروج وعودة نفس UID في الدور ذاته، ثم يقرأ قائمة `SELECT_BATTLECMD` ورايتي `to_m2/to_ep` من Core ويقارنها بقرار CPU. يجب إضافة ضوابط للحركة العادية، والخروج دون عودة، والعودة دون إتاحة هجوم جديد. Core هو المرجع لتحديد قانونية الهجوم؛ لا تفترض أن كل عودة تعيد الهجوم.
+
+**التصنيف:** UID continuity tests موجودة في المصدر **PASS (source assertions; not executed in this review)**؛ stale cancellation after leave/return **NOT_RUN / STATIC_ONLY CANDIDATE**؛ إصلاح الإنتاج **غير مبرر حالياً**؛ لم يضف هذا التحديث اختباراً أو تغييراً إنتاجياً. مراجعة الملفات تمت عبر GitHub source inspection فقط؛ لا يوجد تشغيل محلي لـ`npm run test:integration` في هذه الجولة. التفاصيل وخطوات الإغلاق في `AUDIT/HANDOFF_LATEST.md` §33.
