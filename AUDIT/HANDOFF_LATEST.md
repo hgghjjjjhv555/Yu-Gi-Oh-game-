@@ -1060,3 +1060,45 @@ The post-#963 work must be used as a cumulative evidence chain, not treated as i
 - The exact transcript-to-number mapping for every conversational checkpoint #969–#1013 is not fully recoverable from the tracked Git evidence. Do not manufacture individual findings for missing numbers. Keep the verified grouped source/test/commit evidence and explicitly label missing per-number history as unreconstructed.
 - The master audit file still needs a matching continuation index after #963; until then, this HANDOFF remains the detailed operational continuation record.
 
+
+
+## 32. #29 follow-up — cancelled attacker UID lifecycle, exact projection path — 2026-12-08
+
+### Source evidence (re-read on current branch HEAD)
+
+Files:
+- `src/ocgcore/duel.ts` — `OcgDuel.update()`, `M.REMOVE_CARDS`, `M.MOVE`, `M.NEW_TURN`, CPU `SELECT_BATTLECMD` policy and `run()` acceptance staging.
+
+Confirmed:
+1. A target-selection cancellation is staged only for the current accepted CPU attacker: when the CPU handles `SELECT_CARD` with hint `549n`, if all legal targets score non-positive and Core says `can_cancel` and `cpuAttackCanCancel`, it sets `pendingCancelledCpuAttack = attacker.uid` and returns a null-index `SELECT_CARD` response.
+2. The pending UID is committed to `cancelledCpuAttacks` only after the next `session.advance()` is not a RETRY. RETRY clears the pending value. This acceptance boundary is correct and should not be changed.
+3. The next CPU `SELECT_BATTLECMD` filters a cancelled UID only when `message.to_m2 || message.to_ep` is true. When Core does not offer a legal phase exit, the candidate is not filtered by this set.
+4. `M.MOVE` moves the same projected `Card` object through `remove(message.from)` and `put(card, message.to, ...)`; it does not delete its app UID from `cancelledCpuAttacks`. A same-object move from MZONE to another zone and back can therefore preserve the UID key.
+5. `M.REMOVE_CARDS` deletes the UID from the live `ids` map, but does not explicitly remove it from `cancelledCpuAttacks`. Do not assume a removed identity is reintroduced with the same UID; that requires a separate identity/reconciliation proof.
+6. `M.NEW_TURN` clears the set, and an accepted new BattleCmd attacker deletes its own UID from the set.
+
+### Assessment
+
+**STATIC_ONLY / CANDIDATE — no production defect proven.**
+
+The narrow candidate is not “any card MOVE”: it is an identity-preserving `M.MOVE` path in which the same projected Card UID leaves MZONE, returns to MZONE during the same turn, Core grants that returned monster a fresh attack opportunity, and a later BattleCmd still offers a legal phase exit. Only then can the retained cancellation UID suppress a Core-legal attacker.
+
+No source-only argument proves that Core grants a fresh attack after the particular leave/return sequence, nor that the exact identity survives all Core reconciliation cases. Therefore no code change is justified. In particular, do not clear cancellation state on every MOVE: that could permit a previously cancelled monster to attack again after an ordinary same-turn move where Core has not reset its attack eligibility.
+
+### Focused test contract before any fix
+
+Create a pinned-WASM regression using a real same-turn banish/return effect (or a minimal test-only Lua effect fixture if the production card path cannot deterministically create the exact sequence):
+- CPU attacker reaches hint 549 and legally cancels; capture its app UID.
+- The same card object leaves MZONE and returns to MZONE during that same turn; assert object identity and UID explicitly.
+- Observe Core's next BattleCmd attacker list and phase-exit flags directly.
+- If Core offers that returned card as a fresh legal attacker while a phase exit is available, assert the CPU selects it rather than filtering it by stale cancellation state.
+- Controls: an ordinary MZONE-to-MZONE control change, a leave-without-return path, and a leave/return where Core does not grant a new attack.
+- Assert no RETRY, no duplicate identical BattleCmd loop, and no unrelated attacker's cancellation state is cleared.
+
+### Next decision
+
+- If the real-Core test proves the candidate, make the smallest state-pruning change at the precise identity/zone transition and add regression coverage.
+- If Core does not grant a fresh attack, classify the candidate **REFUTED for that path** and retain the current implementation.
+- Do not modify production code based on this static review alone.
+
+This section extends #29; it does not close #29. No production/test code changed in this investigation.
