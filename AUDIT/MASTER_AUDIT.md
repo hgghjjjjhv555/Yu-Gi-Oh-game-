@@ -5005,3 +5005,16 @@ The detailed operational record is in `AUDIT/HANDOFF_LATEST.md`, Section 33. Thi
 - The 94-message matrix still has 15 items in review; this is a review queue, not 15 confirmed bugs. Card provenance, Arabic text, artwork/licensing, public NAT/TURN, external auth/services, Android/APK and offline limitations remain separate open workstreams.
 
 **Disposition:** no production change is justified for cancelled-attacker UID lifecycle until a real pinned-WASM leave/return test proves Core grants the same identity a fresh legal attack while phase exit is available. Next: that focused test, then the remaining MUST_ATTACK_MONSTER matrix; preserve the exact status boundaries above. No main change, merge, or Production deployment.
+
+
+## M.21 — CI #877 exact commit correlation and current branch validation (2026-12-08)
+
+- Exact commit `37942c4e198bf1cbc472d14167bb50da6efc13cf` is test-only (`tests/integration/ocgcore.test.ts`) and has a directly associated GitHub Actions run: **CI #877 / 48047115940 / SUCCESS**.
+- Compare from `37942c4` to the live branch: **6 commits ahead / 0 behind**, with only `AUDIT/HANDOFF_LATEST.md` and `AUDIT/MASTER_AUDIT.md` changed. No source or test file changed after the tested commit.
+- Consequently CI #877 validates the current source/test state of the audit branch; the earlier uncertainty in M.20/Handoff §33 about exact head correlation is superseded.
+- CI #877 gates: OCGCore integration 161/161; unit 867/867; seeded Fuzz 100/100; CPU benchmark 100/100; Deck-top browser 12/12; image-loader browser 9/9; Worker Relay 39/39; production build, card manifest and message matrix all PASS. Fuzz: 71,639 requests/responses; 7,247 UID identity checks with zero mismatch; 2,948,806 projected-card checks with zero mismatch; 651 raw codes; zero rejected responses.
+- Distinguish commits: `d889711` is the latest production-source commit identified in the delta; `37942c4` is the latest test-code commit. CI #854 is associated with d889711; #877 with 37942c4. CI #868 (run 48035547834, tested head 1883118f1a8542c1e62dabc39672c631556519a3) is an earlier full success.
+- After this documentation-only reconciliation, branch HEAD `c832dc7fa9081325937c3b6ce9a49d8ed5ad7784` was verified identical to the live branch. Branch-vs-main is now 1063 ahead / 2 behind; merge base remains `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`; main remains `dea523b07dc69c222358606f8c5887d98094d956`.
+- PR #2 remains Open / Draft / Not merged. No production source, tests, main or Production deployment changed in this documentation update.
+
+**Interpretation:** CI is fully green for the current source/test code. It does not close the cancelled-attacker same-turn leave/return candidate, uncovered MUST_ATTACK_MONSTER cases, exhaustive ANNOUNCE_CARD opcode parity, SELECT_SUM permutations/edge cases, or the 15-message review queue. These remain open until directly tested.
