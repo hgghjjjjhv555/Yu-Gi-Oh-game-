@@ -1731,11 +1731,17 @@ This is a real Core session using `openDuel`, `session.advance/respond`, origina
 - Pinned Ritual Raven / Contract / proc_ritual script lookup: **PASS (SOURCE EVIDENCE)**.
 - Test source added: **PASS (COMMITTED)** in commit `6ccd4cd49235dd1fb2ccad0fdd376b545408faf4`.
 - Local execution: **NOT_RUN** (no local checkout/Node runtime available).
-- CI #873 (run ID `48042869873`) on test commit `6ccd4cd49235dd1fb2ccad0fdd376b545408faf4`: Unit tests, project self-check and OCGCore/duel integration are **PASS**. The new Ritual Raven dual-value SELECT_SUM fixture passed in the real pinned-Core integration suite. At the latest poll, seeded OCGCore Fuzz was **IN_PROGRESS**; later full-workflow gates remain pending. Therefore the runtime fixture is **PASS**, while the complete CI workflow is not yet complete.
+- CI #873 (run ID `48042869873`) on test commit `6ccd4cd49235dd1fb2ccad0fdd376b545408faf4`: **FULL WORKFLOW SUCCESS**. Unit tests **867/867 PASS**; project self-check PASS; OCGCore/duel integration **158/158 PASS**, including the new Ritual Raven test (61.499 ms) and Taunt test (128.173 ms); seeded Fuzz, CPU benchmark, production build, both Phaser browser tests, Worker Relay, coverage manifest, message matrix, artifact upload and cleanup all passed.
+- Fuzz #873: 100/100 completed, 0 incomplete/rejected/unanswered/fuzz-guard surrender/BattleCmd no-progress; 71,639 prompts/responses/decision packets; 71,739 field/chain snapshots; 0 normalized chain mismatches; 7,247 UID move checks / 0 mismatches; 2,948,806 projected cards / 0 field-state mismatches; 651 unique raw observed codes. Seven chain sessions lacked CHAIN_END before duel finish, all after terminal WIN; keep **OBSERVED TERMINAL BOUNDARY / NOT_PROVEN_DEFECT**.
+- CPU benchmark #873: 100/100 complete, 0 failed, 0 draws, 0 rejected; 50/50 mirrored pairs valid; Hard 79 wins / 21 losses, Normal 21 wins / 79 losses. One-ply heuristic comparison only.
+- Browser: Deck-top **12/12 PASS**, card-image loader **9/9 PASS**. Worker Relay **39/39 PASS**.
+- Artifact `card-coverage-manifest` ID `16160460758`, size `911,326 bytes`, SHA-256 `374617919bf277b08445539b060e86a95e5315bc5f86312fa5b45c41e13b3bf6`, created `2026-12-08T10:50:34Z`, expires `2026-12-22T10:50:33Z`; downloaded and inspected.
+- Coverage and matrix are unchanged from #872: 3,208 unique IDs, 3,201 passcoded, 3,155 runtime cards + 37 tokens, 3,343 CDB rows, 2,683 Lua scripts, 3,183 exact CDB matches, 9 CDB missing/unavailable, 2,537 direct scripts, 0 runtime art refs, 3 local image matches, 3,190 Arabic-complete passcodes / 11 missing, 1,115 smoke-exercised, 648 observed manifest records / 645 unique passcodes vs 651 raw Fuzz codes; six unmatched raw codes remain unclassified. Message matrix: 94 types / 15 review_required.
+- CI #873 is full-gate success on the test commit; subsequent docs-only skip-ci commits are not tested by #873.
 - No production source code changed; only the integration test file changed.
 
 ### Next
 
-1. Inspect CI #873's unit and OCGCore integration output. If the fixture fails, correct only the actual script/prompt assumptions shown by the Core trace, then rerun full CI.
-2. If the dual-value test passes, add a separate pinned-Core fixture for `SelectWithSumGreater`/`select_max`, then `selects_must`, zero-value and Core ordering boundaries.
+1. Add a pinned-Core Black Luster Ritual / Black Luster Soldier fixture for `SelectWithSumGreater` and the `select_max` branch, then assert the adapter's minimal-group boundary against Core.
+2. Add `selects_must`, zero-value and Core ordering cases only when a real pinned script or Core fixture provides meaningful inputs.
 3. Keep SELECT_SUM production logic unchanged until a real Core differential case demonstrates a mismatch.
