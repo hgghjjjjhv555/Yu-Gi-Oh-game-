@@ -4425,3 +4425,66 @@ This counterexample is about the exact Core algorithm and an allowed packed-valu
 - Add exact pinned-Core differential fixtures for both false-negative and naive-fix false-positive cases, mandatory selections, `select_max` 0/1, min/max bounds and repeated RETRY; retain current strict bounds and no-duplicate assertions.
 
 **Next:** treat #955 and #963 as one unresolved SELECT_SUM correctness workstream with two distinct constraints. Prepare a bounded design before modifying source; do not close either finding until UI, CPU and both Lockstep decision paths are covered by real-Core differential tests.
+
+
+# ملحق M — الاستكمال التراكمي بعد #963: #964–#1013 وما ثبت في المصدر والاختبارات (2026-12-08)
+
+## M.1 لماذا هذا الملحق موجود؟
+
+كان سجل `AUDIT/MASTER_AUDIT.md` مفصلاً حتى #963، بينما انتقلت تفاصيل التحقيقات التالية إلى `AUDIT/HANDOFF_LATEST.md`، ولا سيما الأقسام 25–31. هذا انقسام غير مناسب لملف مرجعي شامل. هذا الملحق يعيد وصل المسارين ويمنع فقدان النتائج السابقة عند بدء جولة جديدة.
+
+لا يعني ذلك أن كل رقم حواري بين #964 و#1013 له سجل مستقل مكتمل. Git يثبت مجموعات العمل والـcommits والاختبارات أدناه، لكنه لا يثبت وجود تطابق واحد-إلى-واحد لكل رسالة أو رقم حواري. الأرقام غير القابلة لإعادة البناء تبقى **UNRECONSTRUCTED** ولا تُملأ بالتخمين.
+
+## M.2 تسلسل الأدلة المثبتة
+
+| المسار | ما ثبت في Git / الاختبار | الحالة الحالية |
+| --- | --- | --- |
+| #964 — Fuzz #837 | أعيد فحص سجل Fuzz التاريخي، مع تصحيح هوية الخصوم/السطح: Berserk Gorilla كان في Deck Chumley لا على board. تشغيل #837 التاريخي بقي غير مكتمل عند 81 مبارزة؛ لا يُستكمل بأثر رجعي. | HISTORICAL / INCOMPLETE |
+| #965–#967 — MUST_ATTACK / MUST_ATTACK_MONSTER | التمييز بين الأثرين موثق في HANDOFF §25، مع تحليل pinned Core وسكربتات Taunt وTerra Firma Gravity وEvil HERO Malicious Fiend وStaunch Defender وVolcanic Doomfire. أضيف اختبار OCGCore حقيقي لـVolcanic Doomfire في commit `f86828cd1cfe568a2d0d54a599281db3dc725596`; CI #846 نجح. | ONE REAL-CORE PATH PASS; MATRIX OPEN |
+| #968 — Fuzz diagnostics | commits `a1629af9e367ceb44740c15205db17f62f92aa93` و`d88971101c180122eb2ebf3b86f9abdbc829cbcf` حسّنت actor/prompt/response/BattleCmd trace؛ CI #853 ثم #854 نجحا. | FIXED / CI #854 PASS |
+| ANNOUNCE_CARD continuation (#949–#954, then real repair) | commits `d03839409ef74603cde3e40963298e9d1982bc5e` و`4e422cca0c59be4cb29d07d9e0388a21fb1afce4` أضافت opcode evaluator محلياً وفلترة CPU والاختيار البشري؛ D.D. Designator اختُبر مع Core الحقيقي؛ CI #848 و#851 نجحا بعد إصلاح fixture failures #849/#850. | CPU/HUMAN LEGALITY FIXED; FULL OPCODE PARITY OPEN |
+| #955/#963 — SELECT_SUM | صفر المساهمة والحدود لم تُغلق؛ #963 أثبت أن Core يرتب المؤشرات/البطاقات داخلياً ويستخدم فحصاً تكرارياً حساساً للترتيب. لا تطبق إزالة `.filter(Boolean)` وحدها أو sum-set غير مرتب. | STATIC CONFIRMED; LIVE-WASM DIFFERENTIAL NOT_RUN |
+| #956–#959 — data/import/security | تم تسجيل passcode/CDB/كتالوج الهوية، حد استيراد YDK، مدخل Nostr forged-signaling، وحدود ثقة leaderboard ذاتية التقرير في السجل التفصيلي. لا تخلط تحليل مسار الهجوم الساكن بإعادة إنتاج runtime أو إصلاح منشور. | MIXED: SOURCE-REVIEW / FIX-AND-TEST STATUS PER HANDOFF |
+| #960–#962 — ANNOUNCE_RACE / ANNOUNCE_CARD | #960 يثبت رفض BigInt في validator الخاص بـLockstep، و#961 يثبت أن سكربتات pinned تستخدم ANNOUNCE_RACE، و#962 يثبت وجود سكربتات ANNOUNCE_CARD بفلاتر فعلية. الإصلاحات/اختبارات الإعلان اللاحقة موثقة في HANDOFF §27. | RACE FIXED IN BRANCH HISTORY; ANNOUNCE_CARD PARTIALLY CLOSED |
+| #966/#1013 — no-target/replay boundary | Core source يضع شروط بناء BattleCmd وترتيب mandatory attacker بعد اختبار الهدف؛ غياب الهدف في لحظة البناء لا يثبت الحلقة الأصلية. تبقى حالات إزالة الهدف بعد الإعلان/replay والمجموعات المتعددة والـRetry بحاجة إلى مصفوفة حقيقية. | STATIC_ONLY FOR UNTESTED CASES |
+| #29 — cancelledCpuAttacks UID lifecycle | Set تحفظ UID عبر MOVE؛ لا اختبار حقيقي leave-return يثبت أن Core يعيد فرصة الهجوم للبطاقة ذاتها. | STATIC_ONLY / CANDIDATE |
+| CI #857/#858 | #857 نجح على `427e7f9a1d5ea31bc88c927df847afa53212864e`; #858 نجح على `bafb7bb296f5d24aa6cd61b2a874aef87b0e66a8`. #858 يثبت اكتمال بوابات الجودة بعد تحديث handoff، وليس إغلاق جميع بنود التدقيق. | FULL QUALITY GATES PASS |
+
+## M.3 روابط الأدلة التفصيلية والـcommits
+
+- التفاصيل الكاملة لمصفوفة MUST_ATTACK_MONSTER واختبار Volcanic Doomfire: `AUDIT/HANDOFF_LATEST.md` §§25–26.
+- ANNOUNCE_CARD evaluator، CPU/Human filtering، D.D. Designator، وفشل/نجاح fixtures: `AUDIT/HANDOFF_LATEST.md` §27.
+- Fuzz diagnostics وتاريخ #837 مقابل #853/#854: `AUDIT/HANDOFF_LATEST.md` §28.
+- دورة حياة `cancelledCpuAttacks` وشرط الاختبار قبل أي إصلاح: `AUDIT/HANDOFF_LATEST.md` §29.
+- أرقام CI #857 وفجوات التغطية: `AUDIT/HANDOFF_LATEST.md` §30.
+- CI #858 وبيان الربط التراكمي: `AUDIT/HANDOFF_LATEST.md` §31.
+- #1013 reconciliation commit: `82276ee8dd3d0f42fd28ed61db90b4ad5029639b`.
+- Volcanic Doomfire real-Core test: `f86828cd1cfe568a2d0d54a599281db3dc725596`.
+- ANNOUNCE_CARD CPU/Human fixes: `d03839409ef74603cde3e40963298e9d1982bc5e`, `4e422cca0c59be4cb29d07d9e0388a21fb1afce4`.
+- Fuzz diagnostic implementation/refinement: `a1629af9e367ceb44740c15205db17f62f92aa93`, `d88971101c180122eb2ebf3b86f9abdbc829cbcf`.
+
+## M.4 ما يجب أن يبقى مفتوحاً ولا يجوز اعتباره منجزاً
+
+1. استكمال الحالات الثماني لـMUST_ATTACK_MONSTER، خصوصاً target leaves after declaration/replay، handler leaves، effect groups، RETRY/stale UID، CANNOT_M2، وno-target boundary.
+2. اختبار OCGCore حقيقي لـcancelled attacker leave/return في الدور نفسه؛ لا تمسح المجموعة عند كل MOVE.
+3. SELECT_SUM: differential fixture من pinned WASM يختبر zero lower bound وmandatory cards وselect_max وCore pointer-sorted order، مع UI وCPU وLockstep.
+4. ANNOUNCE_CARD: opcode coverage لكل الأنماط المستخدمة في CardScripts المضمّنة، بما فيها ISCODE وISSETCARD وalias/token flags والـfallback؛ لا تكتفِ باختبار D.D. Designator.
+5. رسائل OCGCore الـ15 ذات review_required: trace من Core emission إلى update/projection/replay/Lockstep/UI؛ لا تُصنف كلها bugs قبل إثبات استعمالها.
+6. استخراج فرق 651 observed codes في Fuzz مقابل 648 في manifest وتحديد الرموز الثلاثة المختلف عليها.
+7. متابعة فجوات CDB وLua والعربية والصور والترخيص كما في HANDOFF §30.
+8. فصل اختبارات localhost عن public TURN/NAT traversal وProduction relay/deployment وD1/DO وDiscord OAuth وNostr trust.
+9. لا تبدأ APK/Offline/UI قبل إغلاق أولويات المحرك والبيانات كما اتفق سابقاً.
+
+## M.5 قاعدة تراكمية إلزامية للجولات التالية
+
+كل جولة جديدة يجب أن:
+- تبدأ من آخر HEAD فعلي على فرع التدقيق، وتربطها بالـcommits والاختبارات السابقة.
+- تعيد استخدام fixtures الحالية قبل إنشاء مكررات؛ توسع الاختبار الموجود إذا كان يغطي نفس السلوك.
+- تسجل ما تغيّر في الحكم: CONFIRMED / REFUTED / PARTIALLY_CLOSED / STATIC_ONLY / NOT_RUN.
+- تربط كل استنتاج بملف/دالة/commit أو سجل CI محدد.
+- تحفظ إخفاقات fixture والاختبارات التاريخية، ولا تمحوها من التسلسل.
+- لا تحوّل نتائج fuzz أو benchmark إلى إثبات شامل لقواعد اللعبة أو جودة AI.
+- لا تغيّر الإنتاج إلا عند ثبوت خلل مباشر، مع اختبار regression حقيقي وحواجز تمنع كسر السلوك المجاور.
+
+**الحالة:** هذا الملحق يعيد ربط السجل المرجعي حتى #963 بالعمل اللاحق الموثق في HANDOFF. لا يدعي إعادة بناء كل رقم حواري منفرد من #964 إلى #1013. الفرع `audit/engine-quality-roadmap-20261123` فقط؛ لا تغيير على `main` ولا دمج PR.
+
