@@ -4947,7 +4947,14 @@ Next: Core order-permutation checks, then MUST_ATTACK_MONSTER target departure/r
 أضيف اختبار real-Core في `tests/integration/ocgcore.test.ts`: `Taunt does not offer another monster after its selected target leaves before the next BattleCmd`. يضع Feral Imp (1300 ATK) كهدف Taunt، وBlue-Eyes White Dragon كهدف بديل، واثنين Battle Ox (1700 ATK) لدى CPU. يلتقط SELECT_BATTLECMD lists وhint-549 target options/responses وattack events. يجب أن يعرض Core المهاجمين الاثنين أولاً، ثم يهاجم الأول Feral Imp ويدمره؛ يبقى Blue-Eyes، ولا يعرض Core المهاجم المتبقي بعد اختفاء هدف Taunt، ولا يسمح له بإعادة الاستهداف إلى Blue-Eyes. يثبت الاختبار عدم RETRY.
 
 - Test commit `ac6252c6cc981a91c7a944812c2885187121f341`.
-- CI #876 run ID `48046037816` اجتاز Unit tests وself-check وOCGCore/duel integration؛ target-leaves-before-next-BattleCmd fixture **PASS** على pinned Core: Battle Ox الأول دمر Feral Imp، بقي Blue-Eyes، ولم يعرض Core Battle Ox الثاني كمهاجم، ولم يحدث RETRY. Fuzz كان قيد التنفيذ عند آخر تحقق، لذلك full workflow ما زال pending.
+- CI #876 run ID `48046037816` على test commit `ac6252c6cc981a91c7a944812c2885187121f341`: **FULL WORKFLOW SUCCESS**؛ Unit **867/867**، OCGCore integration **160/160**. Taunt target restriction PASS (64.799 ms)، target-leaves-before-next-BattleCmd PASS (87.872 ms).
+- Runtime result: Battle Ox الأول دمر Feral Imp، بقي Blue-Eyes، لم يعرض Core Battle Ox الثاني كمهاجم، ولا RETRY. يغلق حالة target-leaves-before-next-BattleCmd فقط.
+- Fuzz 100/100، 0 rejected/unanswered/no-progress، 71,639 prompts، 7,247 UID move checks / 0 mismatch، 2,948,806 projected cards / 0 mismatch، 651 raw codes؛ سبع chain sessions بلا CHAIN_END كلها بعد terminal WIN.
+- CPU benchmark 100/100، 0 failed/draw/rejected، 50/50 mirrored pairs، Hard 79 / Normal 21؛ one-ply only.
+- Browser Deck-top 12/12، image loader 9/9، Worker Relay 39/39.
+- Artifact ID `16161626750`, size `911,323 bytes`, SHA-256 `550f279f14503139a5d27ea782800ef7d410a887fdf566ca5603ada730d44e5a`, created `2026-12-08T11:08:24Z`, expires `2026-12-22T11:08:22Z`; downloaded and inspected.
+- Coverage unchanged: 3,208 unique IDs; 3,201 passcoded; 3,155 runtime + 37 tokens; 3,343 CDB rows; 2,683 scripts; 3,183 exact CDB matches; 9 missing; 0 runtime art refs; 3 local image matches; 3,190 Arabic complete / 11 missing; 1,115 smoke; 648 observed manifest / 645 unique passcodes vs 651 raw Fuzz; six unmatched remain unclassified. Message matrix 94 types / 15 review_required.
+- Later docs-only skip-ci commits are not re-tested by #876.
 - لا تعديل production؛ integration test فقط.
 
 هذا يغطي target-leaves-before-next-BattleCmd فقط؛ replay rollback بعد إعلان الهجوم، handler removal، multiple effect groups وcancelledCpuAttacks leave/return ما زالت مفتوحة.
