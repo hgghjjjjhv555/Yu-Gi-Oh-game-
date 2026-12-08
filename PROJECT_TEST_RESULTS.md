@@ -544,3 +544,10 @@ Additional Fuzz invariants: 7,247 UID movement checks / 0 mismatches; 2,948,806 
 
 Current card manifest details: 3,208 unique IDs; 3,183 exact CDB matches; 16 unverified name-only candidates; 9 CDB missing/unavailable (8 excluded by NO_DUEL_DATA and 1 source-only); 11 Arabic passcode gaps; 7 Arabic records without passcode; 775 source image references; zero runtime art references; 3 local matches. Fuzz JSON reports 651 unique raw observed card codes while the manifest reports 648 fuzz-observed records; reconcile this 3-code identity delta before combining counters. The current generated matrix has 15 review flags, not the older 17 snapshot.
 
+
+
+## Scope-correct audit-point reconciliation — 2026-12-08
+
+The phrase “last 250#” refers to conversational audit points #800–#1000 and later, not 250 GitHub Actions runs. Use `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md` as the current evidence index. CI #886's green test results above/below are a separate execution record.
+
+Do not mark all points #800–#904 reconstructed: the central audit ledger explicitly states that earlier conversational text is incomplete. #905–#963 are represented in Master Audit, while #964–#1013 are linked by workstream in Master Audit Appendix M and Handoff §§25–31; individual mapping is not complete. #978 was not found as a standalone verifiable entry in the reviewed central ledgers. Commit #1013 is documentation-only. The detailed report distinguishes PASS / FIXED FOR TESTED CASE / PARTIAL / STATIC_ONLY / NOT_RUN / UNRECONSTRUCTED.
