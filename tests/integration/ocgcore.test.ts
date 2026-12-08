@@ -1053,6 +1053,10 @@ test('Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinn
     assert.equal(selectedTarget, 'Marshmallon',
       'Taunt must target the selected face-up monster controlled by its activator');
     assert.ok(battlePrompts.length > 0, 'the real Core must request a CPU BattleCmd after Taunt resolves');
+    assert.equal(battlePrompts[0]!.to_m2, true,
+      'Taunt-only MUST_ATTACK_MONSTER must not be conflated with generic MUST_ATTACK when Core reports the M2 exit');
+    assert.equal(battlePrompts[0]!.to_ep, true,
+      'Taunt-only MUST_ATTACK_MONSTER must not be conflated with generic MUST_ATTACK when Core reports the EP exit');
     assert.ok(battlePrompts[0]!.attackers.includes('Battle Ox')
       && battlePrompts[0]!.attackers.includes('Dark Elf'),
     'both CPU monsters must be eligible attackers while the selected target remains available');
