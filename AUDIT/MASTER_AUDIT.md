@@ -3,7 +3,7 @@
 **تاريخ إعداد هذه النسخة:** 8 ديسمبر 2026  
 **المستودع:** `hgghjjjjhv555/Yu-Gi-Oh-game-`  
 **فرع التدقيق:** `audit/engine-quality-roadmap-20261123`  
-**آخر رأس فرع تم التحقق منه قبل تحديث هذا السجل:** `74b9e7e29fb4c66af34e06aa98667f92af830392` (توثيق فقط؛ آخر تغيير مصدر/اختبار `d88971101c180122eb2ebf3b86f9abdbc829cbcf`)  
+**آخر رأس فرع قبل ملحق CI #883:** `d07a3243543efb32bf352c79e5a6eeb01f8c44d9` (توثيق فقط؛ آخر تغيير مصدر `4e422cca0c59be4cb29d07d9e0388a21fb1afce4`؛ آخر تغيير اختبار/تشخيص `f65f88d4cdc43d355a7c8b43d761b6e7d2ba0099`). نتيجة CI #883 موثقة في M.25.  
 **Commit الجذر في النطاق المعروض من Git:** `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`  
 **PR:** [#2 — Engine Quality, CPU Strategy, and OCGCore Coverage](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2)  
 **الحالة الحية وقت التحقق:** Open / Draft / Not merged. لا تعديل على `main` ولا نشر Production.
