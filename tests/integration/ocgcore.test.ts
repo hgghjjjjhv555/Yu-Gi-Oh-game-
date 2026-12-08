@@ -749,9 +749,12 @@ test('a seeded cancelled CPU attacker is eligible again after same-turn MZONE le
   }[] = [];
   const targetPrompts: string[][] = [];
   const rejected: string[] = [];
+  let humanMainPrompts = 0;
 
   const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
+      humanMainPrompts++;
+      if (humanMainPrompts > 1) return SURRENDER;
       return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     }
     if (prompt.t === 'chain') {
