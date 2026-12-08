@@ -215,11 +215,28 @@ async function run() {
     await page.locator('[data-act="rename"]').click();
     const renamed = 'QA Deck Browser E2E Renamed';
     await submitNameDialog(renamed);
+    const renamedPayload = {
+      key: 'arcana-duel.ygo.decks.premade-v2',
+      oldName: createdName,
+      newName: renamed,
+      id: cardFixtures.regular.id,
+    };
+    // Closing the name dialog schedules its close event; wait for the rename action's
+    // localStorage write rather than racing the close event with an immediate read.
+    await page.waitForFunction(({ key, oldName, newName }) => {
+      try {
+        const decks = JSON.parse(localStorage.getItem(key) ?? '{}');
+        return !Object.prototype.hasOwnProperty.call(decks, oldName)
+          && Object.prototype.hasOwnProperty.call(decks, newName);
+      } catch { return false; }
+    }, renamedPayload, { timeout: 10000 });
     const renamedStored = await page.evaluate(({ key, oldName, newName, id }) => {
-      const decks = JSON.parse(localStorage.getItem(key) ?? '{}');
-      return !Object.prototype.hasOwnProperty.call(decks, oldName)
-        && decks[newName]?.main?.filter(cardId => String(cardId) === id).length === 1;
-    }, { key: 'arcana-duel.ygo.decks.premade-v2', oldName: createdName, newName: renamed, id: cardFixtures.regular.id });
+      try {
+        const decks = JSON.parse(localStorage.getItem(key) ?? '{}');
+        return !Object.prototype.hasOwnProperty.call(decks, oldName)
+          && decks[newName]?.main?.filter(cardId => String(cardId) === id).length === 1;
+      } catch { return false; }
+    }, renamedPayload);
     check('Rename persists the new deck name while preserving its cards', renamedStored, { renamed });
 
     await page.locator('[data-act="back"]').click();

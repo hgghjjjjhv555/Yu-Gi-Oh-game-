@@ -19,6 +19,7 @@ No change was made to `main`, the PR remains Draft, and this work does not chang
 | #901 | `b151d88b4ff78530f63a74bbc3c752dc114ce4f9` | Cancelled | A newer branch update arrived while the run was active; no DeckEditor assertion completed. |
 | #902 | `a25969d5c7de6c404b6478386c7c3dc1f58d0c36` | Cancelled | Unit/self-check/integration/Fuzz passed; cancelled during CPU benchmark after a newer branch update; no browser test. |
 | #903 | `38b35f20f7002613b2e699f8076312f310f4052d` | **FULL SUCCESS** | Dedicated DeckEditor E2E 25/25 on Chromium; all substantive workflow gates passed. See CI #903 report. |
+| #904 | `9385092a6159e16743ff0f731fbaace2ceeb63a6` | Failed in test timing | Thirteen DeckEditor assertions passed, including routes, card edits, banlist and Save. Rename changed the visible header, but the test read localStorage immediately after the dialog closed; the dialog close event resolves the async rename handler, so the immediate storage assertion raced the write. No page errors. The browser test now waits for the new key and old-key removal before checking card preservation. This is a test synchronization fix, not a production source change. |
 
 Run evidence:
 - #895: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48145574953
