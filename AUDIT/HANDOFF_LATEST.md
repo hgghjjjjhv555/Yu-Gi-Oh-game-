@@ -1971,3 +1971,79 @@ No production code changed in the replay fixture commit; it adds an integration 
 3. Add restricted-target RETRY and CANNOT_M2 controls.
 4. Then run the same-turn cancelledCpuAttacks leave/return differential fixture.
 5. Continue SELECT_SUM and ANNOUNCE_CARD parity and classify the six unmatched raw Fuzz codes.
+
+
+## 33. Reconciliation of live branch, CI and CPU attack lifecycle — 2026-12-08
+
+### Git and PR state recheck
+
+- Repository: `hgghjjjjhv555/Yu-Gi-Oh-game-`.
+- Active audit branch: `audit/engine-quality-roadmap-20261123`.
+- PR #2 remains Open / Draft / Not merged.
+- Live GitHub compare against `main`: **diverged, 1061 ahead / 2 behind**; merge base `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`; main base commit `dea523b07dc69c222358606f8c5887d98094d956`.
+- This supersedes the older 905-ahead count in the earlier Master Audit snapshot. Ahead/behind is commit ancestry, not a count of completed findings or verified commits.
+- The Handoff's earlier HEAD marker `4ddbe47c48d3a5673c4eed495ca77e9ab4c2b327` and the Master Audit's `74b9e7e29fb4c66af34e06aa98667f92af830392` are both ancestors of the live branch, not its current tip: live compare shows 57 commits after 4ddbe47 and 55 after 74b9e7e.
+- The connected branch-search response exposes the branch name but not its tip SHA. Do not state either old documentation SHA as the current branch HEAD. The exact current tip SHA still requires a ref-level lookup.
+
+### Source/test delta after #968 diagnostics commit
+
+- Commit `d88971101c180122eb2ebf3b86f9abdbc829cbcf` changes `tests/ocgFuzz.ts` (Fuzz diagnostics).
+- Compare from `d889711` to the live branch: 81 commits ahead, 0 behind. The changed paths in that comparison are limited to:
+  - `AUDIT/HANDOFF_LATEST.md`
+  - `AUDIT/MASTER_AUDIT.md`
+  - `tests/integration/ocgcore-runtime-gaps.test.ts` (+313 lines)
+  - `tests/integration/ocgcore.test.ts` (+345 lines)
+- No `src/` production path appears in this delta. Therefore `d889711` remains the latest production-source change identified by this comparison, while later integration-test and documentation changes must not be omitted when describing the latest test state.
+- This is a path-level comparison; it does not independently prove every test addition passed CI.
+
+### Full quality-gate evidence reconciliation
+
+- **CI #854**, run ID `47978380380`, is associated with `d889711` and completed SUCCESS.
+- **CI #868**, run ID `48035547834`, completed SUCCESS; the workflow job and every listed quality-gate step completed successfully. Its recorded tested head is `1883118f1a8542c1e62dabc39672c631556519a3`.
+- **CI #877**, run ID `48047115940`, completed SUCCESS; the workflow job and every listed quality-gate step completed successfully, including Node 24, locked install, pinned OCGCore data preparation, unit tests, self-check, OCGCore integration, seeded Fuzz, CPU benchmark, production build, both browser regressions, Worker Relay/Trystero/PrivateRoom/Lockstep, card manifest, message matrix and artifact upload.
+- #877 is the later observed successful run by run number and supersedes the Handoff's earlier statement that #868 was the latest observed full pass. However, the current connected job listing did not expose #877's head SHA; do not claim it validates the live branch tip until that SHA is independently correlated.
+- A successful full gate validates the tested commit and its test suite. It does not close audit cases that have no corresponding assertion, nor prove public NAT/TURN, production services, physical Android, all-card behavior or complete rules coverage.
+
+### CPU mandatory attack and cancelled UID — current source/test review
+
+Source reviewed on the live branch:
+- `src/ocgcore/duel.ts`: NEW_TURN reset, BattleCmd candidate filtering, target hint 549, response acceptance staging and RETRY handling.
+- `tests/integration/ocgcore.test.ts`: CPU Retry attacker identity, Berserk Gorilla, Volcanic Doomfire and Taunt regressions.
+- `tests/integration/ocgcore-runtime-gaps.test.ts`: broader real-WASM card/UID/chain/SELECT_SUM cases.
+
+Confirmed source behavior:
+1. `pendingCancelledCpuAttack` is committed to `cancelledCpuAttacks` only after the response survives Core advance without RETRY; RETRY clears the pending cancellation. Keep this acceptance boundary.
+2. `M.NEW_TURN` clears `cancelledCpuAttacks`.
+3. An accepted subsequent CPU BattleCmd attacker selection deletes that attacker's UID from the set.
+4. BattleCmd filters a cancelled UID only when Core offers a phase exit (`to_m2 || to_ep`).
+5. The ordinary `M.MOVE` projection path can move the same Card object between zones without clearing its UID from the cancellation set.
+6. `M.REMOVE_CARDS` removes the UID from the live identity map but does not directly prune the cancellation set. Whether a later identity can be restored with the same UID is not assumed.
+
+Real-Core test coverage present:
+- CPU Retry test asserts that the accepted BattleCmd attacker, not the rejected specialized attacker, determines the later target score.
+- Berserk Gorilla test observes Core's mandatory attack: `to_m2=false`, `to_ep=false`, one attacker, target prompt `can_cancel=true`; CPU selects the only legal target and no RETRY occurs. This disproves the narrow theory that this tested EFFECT_MUST_ATTACK scenario lets CPU cancel and loop back to the same attacker.
+- Volcanic Doomfire test proves the pinned Core `MUST_ATTACK_MONSTER` legal-target restriction.
+- Three Taunt tests cover target restriction, target leaving before the next BattleCmd, and target leaving during attack replay.
+- Existing leave/return UID tests in runtime-gaps cover chain/target relation identity; they do **not** prove the cancelled-attacker set lifecycle.
+
+Assessment: `STATIC_ONLY / CANDIDATE`, not a confirmed production defect. Do not clear cancellation state on every MOVE. The remaining focused test must use a real pinned-WASM same-turn leave/return sequence after an actual CPU target cancellation, assert the same app UID/object, inspect Core's next BattleCmd list and phase-exit flags, and prove Core grants a fresh legal attack before any code change.
+
+### Other confirmed coverage and remaining work
+
+- **ANNOUNCE_CARD:** the local evaluator and shared human/CPU candidate filtering exist. Real Core D.D. Designator tests cover CPU and human legality; Prohibition coverage remains. Current evidence is not an exhaustive differential test of every opcode emitted by every bundled script. Finish an opcode-to-Core-enum matrix before declaring closure.
+- **SELECT_SUM:** real pinned-WASM tests cover Puppet Magic exact Level sum, Ritual Raven packed dual Ritual Level through Contract with the Abyss, and Black Luster Ritual's `select_max` branch. Full permutation/pointer-order differential coverage and any authentic zero-contribution edge case remain open; do not patch based on a hypothetical card.
+- **MUST_ATTACK_MONSTER:** current real tests close the three Taunt scenarios and the Volcanic Doomfire restricted-target case. Remaining matrix includes effect-source removal, multiple attacker/target groups, RETRY under restricted targets, no-target boundary, and phase-exit/CANNOT_M2 controls.
+- **OCGCore message matrix:** 94 message types remain the inventory; 15 are still in the review queue. Review-required is not a confirmed bug count. Trace each candidate through Core producer, parser, update, projection, UI and replay before closure.
+- **Card/data gaps:** keep the manifest findings separate from behavioral correctness: 9 CDB unavailable/missing records, 16 name-only CDB candidates, 11 Arabic passcode gaps, 7 Arabic no-passcode records, local art matches and licensing gaps. Do not auto-fill uncertain provenance.
+- **External integrations:** public STUN/TURN and NAT traversal, production relay/deployment, Nostr authenticity, Discord OAuth and production D1/DO remain separate from local CI proof.
+- **Android/APK/offline/performance:** remain deferred until engine/data gates and the user's agreed priority order permit them.
+
+### Status and operating decision
+
+- Production source change in this reconciliation: **NONE**.
+- Production defect in cancelled-attacker UID lifecycle: **NOT_PROVEN**.
+- Berserk Gorilla mandatory-attack scenario: **PASS** for the tested real-Core case; do not generalize beyond it.
+- Taunt three-case runtime coverage: **PASS** for those exact scenarios.
+- CI #868 and #877: **FULL QUALITY GATE PASS** on their respective tested commits; current branch-tip correlation for #877 remains **NOT_VERIFIED**.
+- Current branch vs main: **1061 ahead / 2 behind**, diverged; no merge or main change.
+- Next priority: build and run the focused real-Core cancelled-attacker leave/return regression, then complete the remaining MUST_ATTACK_MONSTER matrix. Only after that continue the exhaustive ANNOUNCE_CARD opcode matrix, SELECT_SUM edge cases and the 15-message review queue.
