@@ -514,3 +514,33 @@ Raw logs for the above commands are included under `audit-evidence/2026-11-21/`.
 `coverage/effects.json` الموجود مولّد بتاريخ 2026-11-09؛ لا يعد تقريرًا حديثًا. `coverage/README.md` يوضح ذلك. ملف المصدر الغائب لم يُنشأ أو يُستبدل ببيانات تخمينية. سجلات الجولة النهائية محفوظة في `audit-evidence/2026-11-21/`.
 
 **NOT RUN / NOT VERIFIED:** لم يُختبر browser E2E تفاعلي، Android، لمس فعلي، RTL بصري أو وصول لوحة مفاتيح/قارئ شاشة، عميلان مستقلان أو relay/WebRTC/ICE/TURN حي، Cloudflare/D1/OAuth عن بعد، ولا heap/CPU profiling طويل. غياب Git metadata يمنع إثبات provenance بمقارنة commit. لا تصنف هذه البنود PASS.
+
+
+## Reconciliation addendum — CI #886 (2026-12-08)
+
+The preceding environment and command tables are dated 2026-11-20/21 and describe those historical local/container snapshots. They are not the current GitHub Actions environment. The latest full remote execution is CI #886, run `48126338935`; full evidence and artifact digest are in `AUDIT/RECONCILIATION_2026-12-08_CI886.md`.
+
+**Actual runner:** Ubuntu 26.04.1; Node 24.22.3; npm 11.19.1. `npm ci` added 58 packages and reported 0 vulnerabilities for the 65-package audit set. Pinned OCGCore preparation completed and generated the trimmed duel bundle from 3,343 selected CDB rows and 2,683 Lua scripts.
+
+| Test / gate | CI #886 result | Evidence boundary |
+|---|---:|---|
+| Unit suite | 867/867 PASS | Exact test runner summary in the job log |
+| Project self-check | PASS | Workflow step completed |
+| OCGCore / duel integration | 162/162 PASS | Real pinned OCGCore WASM bundle prepared in this run |
+| Seeded OCGCore Fuzz | 100/100 duels PASS | Seed 20261123; 71,639 prompts/responses; 0 rejected/unanswered |
+| CPU benchmark | 100/100 PASS | 50 mirrored pairs; depth-1 heuristic comparison only |
+| Production build | PASS | Chunk-size warning >500 kB remains |
+| Deck-top Browser / Chromium | 12/12 PASS | Title → Setup → Duel and Deck-top projection cases; not full screen-navigation E2E |
+| Phaser card-image loader / Chromium | 9/9 PASS | Controlled local responses and deterministic image fixture; not external CDN/license proof |
+| Worker Relay / Trystero / PrivateRoom / Lockstep | 39/39 PASS | Local workerd/DO/relay and Chromium WebRTC with empty ICE server list; not public STUN/TURN or Production |
+| Card manifest / OCG message matrix | PASS | 3,208 IDs; 94 message types / 15 review flags |
+| Artifact upload | PASS | Artifact `16197259698`, expires 2026-12-22 |
+
+Additional Fuzz invariants: 7,247 UID movement checks / 0 mismatches; 2,948,806 projected-card checks / 0 field mismatches; 71,739 field/chain snapshots / 0 snapshot mismatches. Seven sessions without standalone chain-end were terminal WIN preemptions; no nonterminal chain session remained open. CPU benchmark: Hard 79 wins / Normal 21 in 50 valid mirrored pairs, no draws/rejections; the policy has depth 1 and no tree search.
+
+**Last 250 workflow outcomes (#637–#886):** 60 success / 92 failure / 98 cancelled. Cancellation is not failure. Failure status is a workflow outcome, not a product root-cause classification. Inspected examples include test-fixture/assertion problems (#874, #878–#880) with later passing corrections; remaining failures are not all individually root-caused.
+
+**Current unresolved evidence gaps:** actual browser access to DeckEditor and its create/edit/save/reopen/delete flows; complete screen navigation and Settings; requested mobile six-card layout; public NAT/TURN and Production services; Android/offline/accessibility/RTL/performance profiles; and the engine/data/message queue listed in the reconciliation report. The prior user report that pages/editor did not open is therefore not yet disproven by the current browser suite. Do not claim this UI issue is fixed.
+
+Current card manifest details: 3,208 unique IDs; 3,183 exact CDB matches; 16 unverified name-only candidates; 9 CDB missing/unavailable (8 excluded by NO_DUEL_DATA and 1 source-only); 11 Arabic passcode gaps; 7 Arabic records without passcode; 775 source image references; zero runtime art references; 3 local matches. Fuzz JSON reports 651 unique raw observed card codes while the manifest reports 648 fuzz-observed records; reconcile this 3-code identity delta before combining counters. The current generated matrix has 15 review flags, not the older 17 snapshot.
+
