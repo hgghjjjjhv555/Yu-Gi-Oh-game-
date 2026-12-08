@@ -4852,7 +4852,7 @@ Taunt-only target restriction and Taunt-only M2/EP flags are **PASS in pinned-Co
 - Original pinned Ritual scripts/helper: **PASS (SOURCE EVIDENCE)**.
 - Test committed: `6ccd4cd49235dd1fb2ccad0fdd376b545408faf4`.
 - Local runtime: **NOT_RUN**.
-- CI #873 run ID `48042869873` كان **IN_PROGRESS** عند locked dependency installation؛ fixture runtime **PENDING CI**.
+- CI #873 run ID `48042869873` على test commit `6ccd4cd49235dd1fb2ccad0fdd376b545408faf4`: Unit tests وproject self-check وOCGCore/duel integration **PASS**؛ اختبار Ritual Raven packed dual-value SELECT_SUM اجتاز runtime الحقيقي. عند آخر تحقق كان seeded Fuzz قيد التنفيذ وبقية full-workflow gates pending؛ الاختبار نفسه **PASS** لكن full CI لم يكتمل بعد.
 - لا تعديل production source؛ التغيير في integration test فقط.
 
 بعد نجاح fixture، الخطوة التالية SelectWithSumGreater/select_max ثم selects_must وzero/order boundaries. لا تغيير في production SELECT_SUM قبل إثبات mismatch من Core حقيقي.
