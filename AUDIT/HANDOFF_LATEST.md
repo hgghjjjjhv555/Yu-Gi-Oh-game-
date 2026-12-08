@@ -1039,3 +1039,24 @@ This is **STATIC_ONLY / CANDIDATE**. No official-card runtime scenario has yet d
 - Production/test code changes in this documentation commit: **NONE**.
 - Open audit items above: **NOT_CLOSED** unless an exact regression is listed as passing.
 - No change to `main`; no PR merge; no Production deployment.
+
+
+## 31. CI #858 — validation of the #30 handoff state — 2026-12-08
+
+- Run ID: `48022000144`; workflow conclusion: **SUCCESS**.
+- Tested HEAD: `bafb7bb296f5d24aa6cd61b2a874aef87b0e66a8`, the documentation commit that added Section 30. No production/test source changed between the code validated in CI #857 and this documentation-only HEAD.
+- The full quality-gate job completed successfully, including Node 24 setup, locked dependency install, pinned ProjectIgnis OCGCore preparation, Unit tests, project self-check, OCGCore/duel integration, seeded OCGCore Fuzz, CPU benchmark, production build, Playwright/Chromium setup, Phaser Deck-top browser regression, real Phaser card-image loader browser regression, Worker Relay/Trystero/PrivateRoom/WebRTC/Lockstep integration, card coverage manifest, OCGCore message matrix and artifact upload.
+- The final in-progress browser image-loader regression completed successfully; no job or step failure remained.
+- Run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48022000144
+- Classification: **FULL QUALITY GATE PASS** for the source/test ancestry and documentation HEAD above. This validates the existing test suite; it does not close the still-open audit cases listed in Sections 25–30.
+- This entry is documentation-only. No production code, tests, `main`, PR merge or Production deployment changed.
+
+### Cumulative audit use — explicit correction
+
+The post-#963 work must be used as a cumulative evidence chain, not treated as isolated chat numbers:
+- #964–#968 are represented by the post-#1013 reconciliation, real-Core Volcanic Doomfire regression, ANNOUNCE_CARD CPU/human legality repair, and Fuzz diagnostics work in Sections 25–28.
+- #949–#963 are the upstream findings that explain why those later tests/fixes were needed: ANNOUNCE_CARD opcode parity, SELECT_SUM semantics and pointer-order constraint, card identity/data gaps, and related multiplayer/input trust boundaries.
+- The follow-on #29 and #30 entries add the cancelled-attacker UID lifecycle candidate and fresh full-CI/coverage evidence.
+- The exact transcript-to-number mapping for every conversational checkpoint #969–#1013 is not fully recoverable from the tracked Git evidence. Do not manufacture individual findings for missing numbers. Keep the verified grouped source/test/commit evidence and explicitly label missing per-number history as unreconstructed.
+- The master audit file still needs a matching continuation index after #963; until then, this HANDOFF remains the detailed operational continuation record.
+
