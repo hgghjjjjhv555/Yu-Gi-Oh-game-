@@ -3,7 +3,7 @@
 **تاريخ إعداد هذه النسخة:** 8 ديسمبر 2026  
 **المستودع:** `hgghjjjjhv555/Yu-Gi-Oh-game-`  
 **فرع التدقيق:** `audit/engine-quality-roadmap-20261123`  
-**رأس الفرع عند آخر تحديث موثق:** `56cd631ccf6d1c3b33b5aca360a211f83abfc6ae` (ثم تحديث HANDOFF في `55378ae60d75288cea81aa8498b92318358b6793` ضمن هذه المتابعة)  
+**رأس الفرع بعد تحديث CI #866 والتوثيق:** `339335537ba109367375d7a5d674391cb97b46da` (ثم تحديث HANDOFF في هذا commit؛ لا تغييرات مصدر/اختبار)  
 **Commit الجذر في النطاق المعروض من Git:** `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`  
 **PR:** [#2 — Engine Quality, CPU Strategy, and OCGCore Coverage](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2)  
 **الحالة الحية وقت التحقق:** Open / Draft / Not merged. لا تعديل على `main` ولا نشر Production.
@@ -4541,3 +4541,57 @@ This counterexample is about the exact Core algorithm and an allowed packed-valu
 ### M.10a — تحديث مرجع المصدر وCI بعد تدقيق Taunt
 
 تمت مطابقة مقدمة HANDOFF مع تاريخ Git على الفرع: آخر commit مصدر/اختبار قبل سلسلة التوثيق هو `d88971101c180122eb2ebf3b86f9abdbc829cbcf`. آخر بوابة جودة كاملة موثقة هي CI #857 على `427e7f9a1d5ea31bc88c927df847afa53212864e`، مع CI #858 على docs head `bafb7bb296f5d24aa6cd61b2a874aef87b0e66a8`. لا يُنسب نجاح أي منهما إلى commits التوثيق الأحدث. تحديث HANDOFF الذي يضبط هذه المراجع أُرسل في commit `6d3f84e7add16735ca1e79b096e6bb7f499cb9ec`؛ ولم يظهر له push workflow run عند التحقق.
+
+
+## M.11 — CI #866: اكتمال بوابات الجودة على HEAD الحالي (2026-12-08)
+
+تمت إعادة التحقق من GitHub Actions بعد استمرار التشغيل الذي كان متوقفاً عند Playwright/Worker Relay. التشغيل رقم **#866**، run ID `48034449099`، اكتمل بالحالة **SUCCESS** على commit `353a7024ad3303891523a3da99a60af07147cb71`.
+
+### البوابات التي نجحت
+
+- Node.js 24 وإعداد الاعتماديات المقفلة.
+- تحضير بيانات Project Ignis OCGCore المثبتة.
+- Unit tests وProject self-check.
+- OCGCore وduel integration tests.
+- Seeded OCGCore prompt/response fuzz.
+- CPU benchmark (Hard مقابل Normal).
+- Production build.
+- Playwright وChromium.
+- Phaser Deck-top browser regression.
+- Phaser card-image loader browser regression الحقيقي.
+- Worker Relay وTrystero/WebRTC وPrivateRoom وLockstep integration.
+- توليد Card/script/image/Arabic coverage manifest.
+- توليد OCGCore message/prompt matrix.
+- رفع artifact.
+
+### Artifact
+
+- الاسم: `card-coverage-manifest`
+- ID: `16156666720`
+- الحجم: `911,277 bytes`
+- SHA-256: `73755a294e1e9195b985f6cc895a79814f07676473b07ecf2821ba58eacd8a1d`
+- ينتهي في: `2026-12-22T10:01:03Z`
+- رابط التشغيل: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48034449099
+
+رفع artifact يثبت توليده ورفعه، ولا يثبت وحده صحة كل بطاقة أو صورة أو سلوك تأثير. نجاح بوابات CI لا يغلق تلقائياً حالات التدقيق المتبقية.
+
+### تفسير نطاق النجاح
+
+هذا هو أحدث full quality-gate SUCCESS، بعد حالات CANCELLED التاريخية #835/#836، وعلى docs-only HEAD `353a7024`. آخر تغيير مصدر/اختبار ما زال `d88971101c180122eb2ebf3b86f9abdbc829cbcf`؛ لم تتغير ملفات المصدر والاختبار في commits التوثيق اللاحقة.
+
+تبقى البنود التالية مفتوحة كما هي، ولا تُغلق بسبب نجاح CI العام:
+1. Taunt النقي الذي يستخدم MUST_ATTACK_MONSTER دون MUST_ATTACK، وبقية مصفوفة انتقال الهدف وإعادة الهجوم وhandler removal وRETRY.
+2. اختبار leave/return حقيقي لـ`cancelledCpuAttacks` على pinned OCGCore WASM.
+3. SELECT_SUM differential fixture يشمل الصفر والاختيار الإجباري وselect_max وترتيب Core، مع UI/CPU/Lockstep.
+4. استكمال ANNOUNCE_CARD opcode parity لكل الأنماط المستخدمة في السكربتات المضمّنة.
+5. تتبع رسائل OCGCore ذات review_required من Core إلى projection/replay/Lockstep/UI.
+6. مطابقة الفرق بين أكواد Fuzz observed وmanifest.
+7. مراجعة CDB/Lua/Arabic/image availability/licensing.
+8. public NAT/TURN وProduction relay/D1/DO وDiscord OAuth وNostr trust؛ اختبارات localhost ليست بديلاً عنها.
+9. Android/APK وoffline cold-start مؤجلان حتى إغلاق أولويات المحرك والبيانات.
+
+### حالة Git بعد التوثيق
+
+- CI #866 نجح على `353a7024ad3303891523a3da99a60af07147cb71`.
+- أضيف هذا السجل إلى HANDOFF في commit `339335537ba109367375d7a5d674391cb97b46da`.
+- لا تغيير على `main`، ولا merge لـPR #2، ولا نشر Production.
