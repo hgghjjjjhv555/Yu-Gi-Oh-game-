@@ -1,3 +1,6 @@
+
+
+> **Current-state correction — 2026-12-08:** this file's original header is a historical 2026-11-27 snapshot, not the current verification state. The reconstructed conversational audit-point scope #800–#1013 and exact open/closed evidence are now indexed in `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`. The latest full quality execution is CI #886 (details in `AUDIT/RECONCILIATION_2026-12-08_CI886.md`). Keep the dated findings below as history; do not assume each old finding remains open or is fixed without the current reconciliation.
 # آخر تحقق مثبت — 27 نوفمبر 2026 بعد CI #585
 
 - **آخر HEAD كود تم اختباره:** `3970eeff470b54dfbdf8b9912396061f39afa480`، ويتضمن اختبار حماية بطاقات `NO_DUEL_DATA` الثماني.
