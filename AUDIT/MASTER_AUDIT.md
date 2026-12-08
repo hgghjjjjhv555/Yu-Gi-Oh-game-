@@ -5054,3 +5054,20 @@ See `AUDIT/HANDOFF_LATEST.md` §36 for full commit/run evidence and next actions
 - Terra Firma original-script runtime assertions remain PASS. Staunch Defender is the next uncovered catalog card in the MUST_ATTACK_MONSTER family. No production source changes.
 
 See Handoff §37 for detailed limits and next actions.
+
+
+## M.25 — إغلاق نتيجة CI #883 ومطابقة السجلات الحية (2026-12-08)
+
+كان M.24 يصف CI #883 بأنه pending. هذا الوصف أصبح قديماً: تم فحص GitHub run وjob steps وlog كاملاً، والنتيجة النهائية **SUCCESS**. التفاصيل الرقمية وحدود الإثبات وخطة العمل في `AUDIT/RECONCILIATION_2026-12-08_CI883.md` وHANDOFF §51.
+
+- CI #883 / run `48079343191`; branch source/test head `f65f88d4cdc43d355a7c8b43d761b6e7d2ba0099`; PR merge checkout `b18f7b365048cb59e3ce49346b561dc409007334`; job `147522784443`؛ كل الخطوات listed completed/success.
+- Unit 867/867؛ Integration 162/162؛ Fuzz 100/100؛ CPU benchmark 100/100؛ build PASS؛ browser 12/12 و9/9؛ Worker Relay PASS؛ manifest وmessage matrix PASS؛ artifact `16176541993` / 911,309 bytes.
+- Fuzz: 71,639 prompt/response، 0 rejects/unanswered؛ 7,247 UID checks/0 mismatch؛ 2,948,806 projected-card checks/0 field mismatch؛ 71,739 chain snapshots/0 mismatch. 28 raw count differences ليست mismatches. سبع جلسات chain انتهت مع terminal WIN فقط.
+- 14 Terra Firma human prompts صارت معروفة metadata: SELECT_CARD / player 0 / hint 501 / 7×Mirror Force (code 44095762). السبب الجذري ما زال غير محسوم؛ لا نعدها عيب منتج ولا نزيل التشخيص قبل trace.
+- المصدر لم يتغير بعد test head f65f88d4؛ المقارنة إلى HEAD السابق d07a3243 وجدت تغيير HANDOFF وMASTER فقط. آخر production-source commit الذي عُثر عليه `4e422cca0c59be4cb29d07d9e0388a21fb1afce4`.
+- Manifest gaps الحالية: 9 CDB missing/unavailable؛ 16 name-only unverified؛ 11 Arabic passcode gaps؛ 7 Arabic records without passcode؛ 775 source image refs؛ 0 runtime art refs؛ 3 local image matches؛ 648 OCGCore fuzz-observed.
+- Worker Relay يثبت البيئة المحلية فقط؛ ICE servers فارغة ولا يوجد دليل public TURN/NAT أو Production.
+- لا تغلق هذه النتيجة cancelledCpuAttacks leave/return، بقية MUST_ATTACK_MONSTER، SELECT_SUM edge/permutation parity، ANNOUNCE_CARD exhaustive opcode parity، 15 message review flags أو data/external/mobile gaps.
+- الفرع diverged عن main بمقدار 1077 ahead / 2 behind؛ PR #2 Open/Draft/Not merged. رقم ahead ليس عداد تدقيق. لم أعثر في Master/Handoff الحاليين على سجل مستقل يمكن إثباته لـ#1050؛ #964–#1013 موثق جزئياً وفق ملحق M.
+
+**الحكم:** Full quality-gate PASS على source/test tree f65f88d4؛ لا إصلاح إنتاجي مطلوب بسبب هذا التشغيل، وتبقى البنود المفتوحة حسب حدودها. لا تعديل لـmain ولا نشر Production.
