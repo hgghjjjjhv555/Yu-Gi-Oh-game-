@@ -3,9 +3,9 @@
 Last verified: 2026-12-08
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Latest source/test commit: c82290508121f73dc32ad8e74db6e5de2bc1e440 (strict BigInt-only ANNOUNCE_RACE response contract and regression coverage)
+Latest source/test commit: d88971101c180122eb2ebf3b86f9abdbc829cbcf (fuzz trace retains battle response and attacker field identity)
 Latest documentation baseline reviewed before this continuation: 56cd631ccf6d1c3b33b5aca360a211f83abfc6ae (docs-only; source/test code remains at d88971101c180122eb2ebf3b86f9abdbc829cbcf)
-Last full quality-gate source baseline: 47f55995790cafb8bff18c40c771a35180eca13b (CI #767; predates the December 3 CPU Retry fixes)
+Last full quality-gate source baseline: 427e7f9a1d5ea31bc88c927df847afa53212864e (CI #857; full quality gates passed, including 100/100 seeded fuzz and 156 OCGCore integration tests; CI #858 also passed on docs head bafb7bb296f5d24aa6cd61b2a874aef87b0e66a8)
 Main HEAD at verification: dea523b07dc69c222358606f8c5887d98094d956
 PR: #2 — Draft / Open / Not merged
 Main: unchanged; no merge or Production deployment
