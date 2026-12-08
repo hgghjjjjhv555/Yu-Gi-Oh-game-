@@ -3304,3 +3304,89 @@ test('the real OCGCore WASM emits MATCH_KILL before WIN for lethal direct battle
     duel.stop();
   }
 });
+
+
+test('CPU cancels a losing optional attack and Core returns directly to BattleCmd without an intervening chain window', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const blueEyesId = id('Blue-Eyes White Dragon');
+  const attackerId = id('Marauding Captain');
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const promptOrder: string[] = [];
+  const rejected: string[] = [];
+  let firstHumanMain = true;
+  let cancelResponse: { type: number; indicies?: number[] | null } | undefined;
+  let nextBattlePrompt: { attackers: string[]; to_m2: boolean; to_ep: boolean } | undefined;
+  let nextBattleResponse: { type: number; action?: number; index?: number | null } | undefined;
+  let cancelled = false;
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (firstHumanMain) {
+        firstHumanMain = false;
+        return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    throw new Error('Unexpected human prompt in optional attack-cancel fixture: ' + prompt.t);
+  }, undefined, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [blueEyesId],
+      opponentMonsters: [attackerId],
+      traps: [],
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261208', '971', '977', '983'],
+      exchange: async (message, _local, answer) => {
+        const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+        promptOrder.push(OcgMessageType[message.type] ?? String(message.type));
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && hint === 549n) {
+          cancelled = true;
+          cancelResponse = response as { type: number; indicies?: number[] | null };
+        } else if (cancelled && message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1
+          && !nextBattlePrompt) {
+          nextBattlePrompt = {
+            attackers: message.attacks.map(loc => bundle.cards.find(card => Number(card.id) === loc.code)?.name ?? String(loc.code)),
+            to_m2: message.to_m2,
+            to_ep: message.to_ep,
+          };
+          nextBattleResponse = response as { type: number; action?: number; index?: number | null };
+        }
+        return response;
+      },
+    });
+
+    assert.ok(cancelled, 'the live Core must issue a real hint-549 target prompt for the CPU attacker');
+    assert.equal(cancelResponse?.type, OcgResponseType.SELECT_CARD);
+    assert.equal(cancelResponse?.indicies, null,
+      'the CPU may cancel only because the losing attack has a legal phase exit');
+    assert.ok(nextBattlePrompt,
+      'after accepting the cancel, Core must return to a BattleCmd decision');
+    const cancelIndex = promptOrder.indexOf('SELECT_CARD');
+    assert.ok(cancelIndex >= 0);
+    assert.equal(promptOrder[cancelIndex + 1], 'SELECT_BATTLECMD',
+      'no opponent chain/activation prompt may intervene between the accepted target cancel and the next BattleCmd');
+    assert.equal(nextBattlePrompt.to_m2, true);
+    assert.equal(nextBattlePrompt.to_ep, true);
+    assert.equal(nextBattleResponse?.type, OcgResponseType.SELECT_BATTLECMD);
+    assert.equal(nextBattleResponse?.action, SelectBattleCMDAction.TO_M2,
+      'the adapter must choose a legal phase exit rather than repeatedly selecting the cancelled attacker');
+    assert.equal(nextBattleResponse?.index, null);
+    assert.deepEqual(rejected, [], 'Core must accept both the target cancel and the following BattleCmd phase exit');
+  } finally {
+    duel.stop();
+  }
+});
