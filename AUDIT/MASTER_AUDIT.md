@@ -4988,3 +4988,20 @@ Next: Core order-permutation checks, then MUST_ATTACK_MONSTER target departure/r
 - Branch HEAD before this docs update: `d5104cd217ce9b03951277c6cc5086d8c6ae7ca2`.
 - HANDOFF §50 update commit: `20acea2d02ccc0cddc71712268c4c0c06e028bef`.
 - Latest source/test commit remains `37942c4e198bf1cbc472d14167bb50da6efc13cf`; CI #877 covers it. This new ledger update is documentation-only and does not require re-running source gates.
+
+
+## M.20 — Live branch / CI / CPU cancelled-attacker reconciliation (2026-12-08)
+
+The detailed operational record is in `AUDIT/HANDOFF_LATEST.md`, Section 33. This ledger entry preserves the current conclusions:
+
+- Live GitHub compare: audit branch is diverged from `main`, **1061 ahead / 2 behind**, merge base `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`; main base `dea523b07dc69c222358606f8c5887d98094d956`. The old 905-ahead value is stale ancestry metadata, not completed findings.
+- The Handoff HEAD marker `4ddbe47` and this file's prior marker `74b9e7e` are ancestors, 57 and 55 commits behind the live branch respectively. The connected branch-search response did not expose the exact live tip SHA.
+- Compare from source commit `d889711` to the live branch is 81 commits ahead and shows only two audit documents and two integration-test files changed; no production `src/` path appears in that delta. Thus `d889711` remains the latest production-source commit identified by this comparison, but it is not the latest test change.
+- CI #854 (run `47978380380`) on `d889711`, CI #868 (run `48035547834`, tested head `1883118f1a8542c1e62dabc39672c631556519a3`), and CI #877 (run `48047115940`) are observed successful full quality-gate runs. The #877 job and every listed step succeeded; its exact tested head SHA was not exposed by the current job listing, so correlation with the live branch tip remains NOT_VERIFIED.
+- The CPU cancelled-attacker lifecycle remains STATIC_ONLY / CANDIDATE. The pending cancellation is committed only after Core accepts the response; RETRY clears it; NEW_TURN clears the set; accepted attacker reselection removes its UID; MOVE can preserve the Card object/UID; REMOVE_CARDS removes the live identity mapping but not the set entry. No fresh legal attack after same-turn leave/return has been demonstrated.
+- Berserk Gorilla real-Core test passes the exact mandatory-attack scenario with `to_m2=false`, `to_ep=false`, one attacker, `can_cancel=true`, CPU selects the target and no RETRY. This falsifies only the narrow proposed cancellation loop for that tested scenario.
+- Real-Core Taunt tests cover target restriction, target departure before next BattleCmd, and departure during attack replay. The cancelled-attacker leave/return case remains untested.
+- ANNOUNCE_CARD evaluator coverage is real and useful but not exhaustive across all opcodes emitted by bundled scripts. SELECT_SUM real-WASM tests cover Puppet Magic, Ritual Raven/Contract with the Abyss, and Black Luster Ritual `select_max`; permutation/pointer-order and authentic zero-contribution edge coverage remain open.
+- The 94-message matrix still has 15 items in review; this is a review queue, not 15 confirmed bugs. Card provenance, Arabic text, artwork/licensing, public NAT/TURN, external auth/services, Android/APK and offline limitations remain separate open workstreams.
+
+**Disposition:** no production change is justified for cancelled-attacker UID lifecycle until a real pinned-WASM leave/return test proves Core grants the same identity a fresh legal attack while phase exit is available. Next: that focused test, then the remaining MUST_ATTACK_MONSTER matrix; preserve the exact status boundaries above. No main change, merge, or Production deployment.
