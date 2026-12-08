@@ -4891,3 +4891,31 @@ CI #874 run ID `48044063457` passed Unit and self-check, then failed in OCGCore 
 CI #875 run ID `48044400342` على test commit `80cbf588d886ef344c6d051d6a4b3bf79f58ed1d` اجتاز Unit tests وself-check وOCGCore/duel integration. اختبار Black Luster Ritual select_max اجتاز Core الحقيقي: قيمة الرسالة الرقمية `select_max=1`؛ مادتان Level 4 valid؛ إضافة Level 3 ثالثة invalid عند حد المجموعة الدنيا الكافية؛ الاستجابة قُبلت دون RETRY وتمت عملية Ritual. عند آخر تحقق كان Fuzz قيد التنفيذ، لذلك الاختبار **PASS** لكن full CI #875 لم يكتمل بعد.
 
 فشل #874 كان حصراً لأن الاختبار توقع Boolean true بينما wire value الفعلية رقمية 1؛ صُحح ذلك في test-only commit، ولا يوجد تعديل production.
+
+
+## M.20 — SelectWithSumGreater runtime PASS and CI #875 full success (HANDOFF §46)
+
+- CI #875 run ID `48044400342`, source/test HEAD `80cbf588d886ef344c6d051d6a4b3bf79f58ed1d`: **FULL WORKFLOW SUCCESS**.
+- Unit tests **867/867 PASS**; OCGCore/duel integration **159/159 PASS**.
+- Ritual Raven dual-value SELECT_SUM **PASS (75.494 ms)**; Black Luster Ritual select_max **PASS (57.250 ms)**; Taunt target/M2/EP **PASS (112.810 ms)**.
+- Fuzz 100/100, 0 rejected/unanswered/no-progress, 71,639 prompts, 7,247 UID move checks / 0 mismatch, 2,948,806 projected cards / 0 mismatch, 651 raw codes. Seven chain sessions missing CHAIN_END only after terminal WIN (not proven defect).
+- CPU benchmark 100/100, 0 failed/draw/rejected, 50/50 mirrored pairs, Hard 79 / Normal 21; one-ply heuristic only.
+- Browser Deck-top 12/12; card-image loader 9/9; Worker Relay 39/39.
+- Artifact ID `16160197856`, size `911,304 bytes`, SHA-256 `e0cf255e84cbaeb5311686df9557faf46df2b2127f2a29ea630da5895b5c2d6a`, created `2026-12-08T10:59:41Z`, expires `2026-12-22T10:59:40Z`; downloaded and inspected.
+- Manifest/matrix unchanged: 3,208 unique IDs; 3,201 passcoded; 3,155 runtime + 37 tokens; 3,343 CDB rows; 2,683 scripts; 3,183 exact CDB matches; 9 missing; 0 runtime art refs; 3 local image matches; 3,190 Arabic complete / 11 missing; 1,115 smoke; 648 observed records / 645 unique passcodes vs 651 raw Fuzz; 94 message types / 15 review_required.
+
+Black Luster Ritual test proves Core select_max branch: 4+4 accepted for amount8, 4+4+3 rejected at minimal-group boundary, response accepted without RETRY. CI #874 failed only because the test expected Boolean true instead of numeric wire value 1; corrected test passed in #875. No production code changed.
+
+### Remaining SELECT_SUM boundaries
+
+- `selects_must`: not yet exercised in live SELECT_SUM. Pinned Core populates `core.must_select_cards` through `Duel.SetSelectedCard`; search for an official script that leaves this state set immediately before SelectWithSumEqual/Greater before adding a production-representative fixture.
+- Zero handling: pinned Core rejects an entirely zero `sum_param` before SELECT_SUM; official Ritual whole-level helper packs target Ritual Level in the low 16 bits (positive for Ritual targets) and optional printed Level in the high half. A low-half-zero/high-half-positive value remains a theoretical boundary with no known official script reproduction. Do not patch `amounts().filter(Boolean)` without evidence.
+- Card-order permutations remain open.
+
+### Next
+
+1. Bounded search of pinned scripts for actual `Duel.SetSelectedCard` use preceding a live SelectWithSumEqual/Greater; add `selects_must` fixture only if an official path exists.
+2. Search for low-half-zero/high-half-positive packed values; otherwise retain as theoretical.
+3. Add Core order permutation checks, then resume MUST_ATTACK_MONSTER target departure/replay rollback and `cancelledCpuAttacks` same-turn leave/return.
+
+CI #875 is full **SUCCESS**. No production source changes, no main modification, no PR merge, no Production deployment.
