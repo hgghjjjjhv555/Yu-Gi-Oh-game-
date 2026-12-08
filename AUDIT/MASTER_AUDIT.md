@@ -5105,3 +5105,16 @@ The detailed evidence record is `AUDIT/RECONCILIATION_2026-12-08_CI886.md`. This
 - إحصاء آخر 250 تشغيل CI في تقرير CI886 هو **معلومة تكميلية عن Actions فقط** وليس المقصود من طلب #800–#1013.
 
 الحالة التالية يجب أن تبنى على ملف إعادة البناء المذكور، وأن تبقي CONFIRMED / FIXED / PARTIAL / STATIC_ONLY / NOT_RUN / UNRECONSTRUCTED منفصلة. لا merge ولا تغيير `main` ولا Production.
+
+
+## Latest full verification — CI #903 (2026-12-08)
+
+- [CI #903](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48160411983) SUCCESS on source/test head `38b35f20f7002613b2e699f8076312f310f4052d`; all 19 substantive gates passed.
+- Unit 867/867; OCGCore integration 162/162; Fuzz 100/100; CPU 100/100; Build; Deck-top Chromium 12/12; DeckEditor Chromium 25/25; card-image loader 9/9; local Worker/Relay/WebRTC/Lockstep 39/39; manifest, matrix, artifact upload PASS.
+- DeckEditor tested paths pass: Title → Deck Builder; Setup → Edit Deck → Back; create/add/remove/banlist; save/rename/reopen/full reload; dirty/keep/discard; desktop pagination; mobile 6-column list with vertical scrolling and batch append 48→96.
+- Boundaries: Delete deck, Import/Export, every app route, actual Settings changes, Android/WebView and production services are not covered. Worker uses local relay and empty ICE server list; no public STUN/TURN/NAT proof.
+- Fuzz: 71,639 accepted responses; 0 rejected/unanswered; 7,247 UID checks/0 mismatch; 2,948,806 projection checks/0 mismatch; 71,739 snapshots/0 chain mismatch. Seven missing separate CHAIN_ENDs all follow terminal WIN; none remain open after nonterminal termination. Raw Fuzz card-code counter 651 vs manifest 648 remains a three-code identity discrepancy.
+- CPU comparison is depth-1 only: 50 mirrored pairs, Hard 79 wins / Normal 21; not broad AI-strength certification.
+- Matrix 94 types / 15 static review flags (not confirmed defects). Manifest remains 9 CDB unavailable, 16 name-only unverified, 11 Arabic passcode gaps, 7 no-passcode records, 775 source image refs, 0 runtime art refs, 3 local matches.
+- Full report: `AUDIT/RECONCILIATION_2026-12-08_CI903.md`; DeckEditor timeline: `AUDIT/RECONCILIATION_2026-12-08_DECKEDITOR_E2E.md`.
+- `main` unchanged at `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Draft/Open/Not merged. Audit-point reconstruction #800–#1013 remains separately constrained.

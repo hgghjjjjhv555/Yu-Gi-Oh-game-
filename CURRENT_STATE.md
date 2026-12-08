@@ -1,16 +1,33 @@
-# الحالة المركزية الحالية — 8 ديسمبر 2026 (تحديث يتقدم على اللقطات التاريخية أدناه)
+# الحالة المركزية الحالية — 8 ديسمبر 2026 (تحديث CI #903)
 
-**مرجع نقاط التدقيق:** `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`.  
-**مرجع أحدث تنفيذ CI:** `AUDIT/RECONCILIATION_2026-12-08_CI886.md`.  
-**الفرع:** `audit/engine-quality-roadmap-20261123`. **PR #2:** Draft / Open / Not merged. **main:** دون تغيير.  
-**آخر شجرة source/test مثبتة:** `f65f88d4cdc43d355a7c8b43d761b6e7d2ba0099`؛ commits التوثيق اللاحقة لم تغير source/tests.  
-**CI #886:** full quality gate SUCCESS؛ Unit 867/867، Integration 162/162، Fuzz 100/100، CPU 100/100، Build، Browser 12/12 و9/9، Worker/Relay local 39/39.
+**آخر بوابة جودة كاملة:** [CI #903](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48160411983) — SUCCESS على شجرة المصدر/الاختبار `38b35f20f7002613b2e699f8076312f310f4052d`.
+**رأس الفرع وقت نجاح الاختبار:** `38b35f20f7002613b2e699f8076312f310f4052d`. التحديثات التوثيقية اللاحقة لا تغير هذه الشجرة المختبرة.
+**PR #2:** Open / Draft / Not merged. **main:** `dea523b07dc69c222358606f8c5887d98094d956` دون تغيير.
+**التقرير:** `AUDIT/RECONCILIATION_2026-12-08_CI903.md`. **DeckEditor:** `AUDIT/RECONCILIATION_2026-12-08_DECKEDITOR_E2E.md`.
+**نقاط التدقيق:** `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`.
 
-**تصحيح العدادات:** #800–#1013 نقاط تدقيق حوارية، وليست أرقام CI. Phase 0–100 وGit commits وأرقام Actions عدادات منفصلة. #800–#904 لا يمكن إعادة بناء كل نقطة فيها فردياً من السجل المركزي المتاح؛ #905–#963 موثقة جزئياً/جولياً؛ #964–#1013 موصولة تجميعياً. لم يظهر سجل مستقل لـ#978 في الملفات المركزية المفحوصة. لا تخترع المحتوى المفقود.
+## ما تم إثباته في CI #903
 
-**ما ثبت وما بقي:** إغلاقات Core المحددة في تقرير التدقيق تبقى محصورة في fixtures وcommits المذكورة. SELECT_SUM zero/pointer order، cancelledCpuAttacks same-turn leave/return، Staunch Defender وبعض MUST_ATTACK_MONSTER، full ANNOUNCE_CARD opcode parity، 15 message review flags، data/art gaps، public services، Android/offline، وما يخص DeckEditor/full UI E2E تبقى مفتوحة أو غير مثبتة. Browser #886 لم يفتح DeckEditor ولم يختبر CRUD أو جميع routes أو layout الهاتف المطلوب؛ لذلك شكوى عدم الوصول إلى المحرر **لم تُنفَ**.
+- Unit **867/867**؛ OCGCore/Duel Integration **162/162**؛ Project self-check PASS.
+- Seeded OCGCore Fuzz **100/100**؛ CPU benchmark **100/100**؛ Production build PASS.
+- Chromium: Deck-top **12/12**؛ DeckEditor **25/25**؛ Card image loader **9/9**؛ Worker/Relay/Trystero/PrivateRoom/Lockstep المحلي **39/39**.
+- DeckEditor: Title → Deck Builder، وSetup → Edit Deck → Back؛ إنشاء مجموعة، إضافة/حذف بطاقة، حدود Limited/Forbidden، حفظ/إعادة تسمية/فتح وإعادة تحميل كاملة، Keep Editing/Discard.
+- الهاتف 390×844: **6 أعمدة**، تمرير عمودي، تحميل تدريجي **48→96** بطاقة. سطح المكتب 1440×900 يحافظ على pagination.
+- Manifest ومصفوفة الرسائل ورفع Artifact نجحت؛ Artifact [16216525462](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48160411983/artifacts/16216525462).
 
-الملفات أدناه مؤرخة في 20–28 نوفمبر وتظل سجلاً تاريخياً؛ لا تستخدم رأسها القديم كحالة حالية دون الرجوع إلى التحديث أعلاه.
+## ما لم يُغلق
+
+- الاختبار لا يغطي Delete deck أو Import/Export أو كل شاشة/زر في التطبيق، ولا يثبت تغيير جميع إعدادات Settings وحفظها.
+- الهاتف اختبار Chromium viewport، لا Android/WebView حقيقي أو اختبار ذاكرة منخفضة أو جلسة لمس طويلة.
+- لا يزال public STUN/TURN/NAT، شبكات فعلية مستقلة، Cloudflare/D1 الإنتاجي، Public Nostr، Discord OAuth، Android/APK وoffline cold-start غير مثبت.
+- مفتوحات المحرك والبيانات: cancelledCpuAttacks same-turn leave/return؛ بقية MUST_ATTACK_MONSTER بما فيها Staunch Defender/source removal/multiple groups/retry؛ SELECT_SUM zero/pointer-order؛ exhaustive ANNOUNCE_CARD parity؛ 15 message review flags؛ فرق 651 raw Fuzz codes مقابل 648 manifest fuzz-observed؛ فجوات CDB/Arabic/art/licensing.
+- CPU benchmark عمقه 1 فقط، ولا يثبت جودة استراتيجية عامة.
+
+## فصل العدادات
+
+نقاط التدقيق الحوارية #800–#1013، Phases 0–100، Git commits/ahead count، وأرقام CI مثل #903 عدادات مختلفة. #800–#904 لا يمكن إعادة بنائها فردياً بالكامل؛ #978 UNRECONSTRUCTED؛ #1013 توثيق handoff وليس اختباراً مستقلاً. لا تملأ الفجوات بالتخمين.
+
+الملفات التاريخية أدناه محفوظة كدليل زمني، ولا تتقدم على هذه اللقطة الحالية.
 
 # الحالة المركزية المثبتة — 28 نوفمبر 2026
 

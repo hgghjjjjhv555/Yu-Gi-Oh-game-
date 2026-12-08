@@ -2213,3 +2213,15 @@ This section supersedes the earlier “latest full gate = #883” snapshot above
 - إحصاء #637–#886 هو Actions supplement فقط؛ لا يجيب عن نطاق نقاط التدقيق الذي قصده المستخدم.
 
 **ترتيب المتابعة:** أولاً تثبيت نقاط السجل والفجوات كما في التقرير؛ ثم Browser E2E للواجهات/DeckEditor؛ ثم engine Core differential gaps؛ ثم data/security/message matrix؛ وأخيراً الخدمات العامة/Android/offline/performance. لا source fixes قبل الاختبار الموجه والدليل.
+
+
+## 54. CI #903 — full gate and DeckEditor acceptance (2026-12-08)
+
+- [CI #903](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48160411983) SUCCESS on code/test head `38b35f20f7002613b2e699f8076312f310f4052d`; all 19 substantive workflow steps passed.
+- Unit 867/867; integration 162/162; Fuzz 100/100; CPU 100/100; Build; Deck-top 12/12; DeckEditor 25/25; image loader 9/9; local Worker/Relay/WebRTC/Lockstep 39/39; manifest, message matrix, artifact upload PASS.
+- DeckEditor: Title and Setup entry routes; correct Back; create/add/remove; Limited/Forbidden; save/rename/reopen/full reload; dirty/Keep Editing/Discard; desktop pagination; mobile 6 columns, vertical scrolling and incremental load 48→96; no page errors.
+- Settings test checks panel open and counts four preference controls plus separate mute toggle only; it does not test all settings changes/persistence. Delete deck and Import/Export are not covered. Mobile is Chromium viewport 390×844, not native Android/WebView.
+- Full metrics and boundaries: `AUDIT/RECONCILIATION_2026-12-08_CI903.md`; source/test timeline: `AUDIT/RECONCILIATION_2026-12-08_DECKEDITOR_E2E.md`.
+- Artifact [16216525462](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48160411983/artifacts/16216525462), 1,309,610 bytes.
+- `main` remained `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Draft/Open/Not merged. CI run number is not conversational audit-point numbering.
+- Next: cancelledCpuAttacks same-turn leave/return → remaining MUST_ATTACK_MONSTER cases → SELECT_SUM zero/pointer-order → ANNOUNCE_CARD parity → security/data/message reconciliation → external/device/release tests.

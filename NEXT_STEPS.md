@@ -1,18 +1,26 @@
-# خطة العمل الحالية — 8 ديسمبر 2026 (تحديث أعلى الخطة التاريخية)
+# خطة العمل الحالية — بعد CI #903 (8 ديسمبر 2026)
 
-**المرجع:** `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`. افصل أرقام نقاط التدقيق عن Phases وGit commits وCI runs. لم تكتمل إعادة بناء كل #800–#904؛ لا تفترض وجود #978 مستقلة؛ #1013 موثق كتجميع handoff لا كاختبار بحد ذاته.
+**تم إغلاق P0 الخاص بمسار DeckEditor وتخطيط الهاتف في Chromium** على شجرة `38b35f20f7002613b2e699f8076312f310f4052d`. الدليل في `AUDIT/RECONCILIATION_2026-12-08_CI903.md` و`AUDIT/RECONCILIATION_2026-12-08_DECKEDITOR_E2E.md`.
 
-## ترتيب العمل المعتمد الآن
+## ترتيب العمل التالي
 
-1. **تثبيت خط الأساس والملفات:** استخدم تقرير إعادة البناء كمرجع موحد؛ حدّث كل finding بحالته الدقيقة PASS / FIXED FOR TESTED CASE / PARTIAL / STATIC_ONLY / NOT_RUN / UNRECONSTRUCTED. لا تبدأ إصلاح source لمجرد أن finding ورد في وثيقة قديمة.
-2. **P0 — الواجهة التي أبلغ المستخدم أنها لا تعمل:** أضف Playwright E2E حقيقياً لـTitle → DeckEditor؛ إنشاء مجموعة، إضافة/حذف بطاقات، التحقق من counts/banlist، save/reopen، rename، new deck، cancel/back، persistence بعد reload. اختبر أيضاً routes الفعلية وSettings وعدم وجود page errors أو أزرار غير فعالة.
-3. **P0 — تخطيط الهاتف:** اختبر mobile view للصف الأفقي المطلوب (6 بطاقات مع scroll أفقي/رأسي صحيح)، touch reachability وSettings. لا تعتبر المحرر سليماً قبل هذه السيناريوهات.
-4. **P1 — OCGCore:** اختبار real pinned-WASM لـcancelled CPU attacker same-turn leave/return؛ استكمال MUST_ATTACK_MONSTER (Staunch Defender/source removal/multiple groups/RETRY/no-target)؛ ثم SELECT_SUM zero/pointer-order differential؛ ثم ANNOUNCE_CARD opcode parity. لا تغيّر القواعد أو handlers دون mismatch مثبت.
-5. **P1 — الأمن/البيانات/الرسائل:** اختبار bad-signature مباشرة في Worker relay؛ استكمال Trystero/public-relay trust path؛ reconciliation للـ651 raw codes مقابل 648 manifest؛ 9 CDB missing، 16 name-only، 11 Arabic passcode gaps، 7 no-passcode؛ ومراجعة 15 message flags واحداً واحداً.
-6. **P2 — قبول خارجي:** public STUN/TURN/NAT عبر شبكات/أجهزة مستقلة، Cloudflare preview/D1، live OAuth/Nostr، image fetch/licensing، Android/APK، offline cold-start، visual RTL/accessibility، sustained CPU/heap profiling.
-7. لا merge لـPR #2 ولا تغييرات main ولا Production قبل إغلاق بوابات القبول ومراجعة مستقلة.
+1. **P1 — Core/CPU correctness:** اختبار pinned real OCGCore لـ`cancelledCpuAttacks` عند مغادرة الهدف ثم عودته في الدور نفسه. ثم إكمال MUST_ATTACK_MONSTER: Staunch Defender، إزالة مصدر التأثير، مجموعات متعددة، retry/restricted target/no-target/replay. لا تغيير للقواعد دون mismatch قابل لإعادة الإنتاج.
+2. **P1 — SELECT_SUM:** differential ضد Core الحقيقي لصفر المساهمة، mandatory/optional، pointer permutations، وتكافؤ UI/CPU/Lockstep. لا تستخدم `filter(Boolean)` وحدها كإصلاح.
+3. **P1 — ANNOUNCE_CARD:** استكمال parity لكل opcode/filter form في CPU والإنسان والـLockstep بالاعتماد على pinned scripts/fixtures.
+4. **P1 — الأمن والبيانات:** اختبار bad signature مباشرة في Worker relay؛ استكمال Trystero/public-relay trust path؛ حل فرق 651 raw Fuzz observed مقابل 648 manifest؛ مراجعة 9 CDB unavailable و16 name-only و11 Arabic passcode gaps و7 no-passcode؛ وتصنيف 15 message review flags.
+5. **P2 — الخدمات الخارجية:** public STUN/TURN/NAT عبر شبكتين وأجهزة فعلية؛ Cloudflare Preview/D1؛ signed public Nostr وOAuth test app؛ CDN/image provenance/licensing.
+6. **P2 — الأجهزة والإصدار:** Android/APK/WebView، offline cold-start، RTL/accessibility، CPU/heap/long-session profiling، ثم release review مستقل.
 
-**CI #886** يثبت بوابات quality workflow الحالية فقط؛ لا يثبت DeckEditor/full route UI، ولا public services، ولا كل بطاقة/قواعد المحرك. رأس الخطة أدناه هو سجل تاريخي سابق لا يزال محفوظاً.
+## حدود قبول الواجهة
+
+- PASS في Chromium: Title → Deck Builder؛ Setup → Edit Deck → Back؛ Create/Add/Remove؛ حدود Limited/Forbidden؛ Save/Rename/Reopen/full reload؛ dirty/back Keep Editing/Discard؛ Settings panel opens؛ desktop pagination؛ phone six columns + vertical incremental scrolling.
+- ما زال خارج الإثبات: Delete deck، Import/Export، جميع الشاشات، سلوك/حفظ كل إعدادات Settings، وAndroid الحقيقي.
+
+**CI #903:** [النتيجة الكاملة](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48160411983)؛ Artifact [16216525462](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48160411983/artifacts/16216525462).
+
+## حدود الإصدار
+
+لا merge لـPR #2، ولا تغيير لـmain، ولا Production deployment دون موافقة صريحة ومراجعة مستقلة. لا تخلط audit points (#) مع Phases أو commits أو CI run numbers. لا تخفف assertions.
 
 # خطة العمل المركزية — تحديث 28 نوفمبر 2026
 

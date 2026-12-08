@@ -164,17 +164,17 @@ The feature rows above contain historical statements dated 2026-11-21 and must b
 | Deck-top rendering | PASS 12/12 Chromium cases | Real app/Phaser DuelScene visibility projection cases | Not a full duel journey or all screen route validation |
 | Card image loading | PASS 9/9 Chromium cases | Production loader + Phaser TextureManager with controlled local responses | External CDN, real-art correctness and licensing not proven |
 | Local multiplayer / Worker / WebRTC | PASS 39/39 | Local workerd + Durable Object + local relay + Chromium peers + real OCGCore duel | Empty ICE server list; no public STUN/TURN, Internet NAT, Production, or separate-device validation |
-| DeckEditor / full navigation / settings | NOT VERIFIED E2E | Setup source has Edit/New wiring and route-stack unit tests exist | Current browser suite never enters DeckEditor; no create/edit/save/reopen/delete/persistence test; Settings and all screen routes unverified |
-| Mobile six-card horizontal layout | NOT VERIFIED | No #886 browser artifact for this requested viewport/layout behavior | Add touch/viewport tests with horizontal card strip and vertical page scroll |
+| DeckEditor tested entry/CRUD flows | PASS — CI #903 Chromium 25/25 | Title → Deck Builder; Setup → Edit Deck → Back; create/add/remove; Limited/Forbidden; save/rename/reopen/full reload; dirty/keep/discard | Delete deck, Import/Export, all app routes and actual Settings changes/saved preferences are not covered |
+| Mobile DeckEditor six-column list | PASS — CI #903 Chromium 390×844 | Six columns; native vertical scrolling; incremental append 48→96; tabs reachable | Chromium emulation only; no Android/WebView, low-memory or physical-device soak test |
 | Data / localization / artwork | PARTIAL | Latest manifest counts and gaps are recorded in reconciliation | 9 CDB unavailable, 16 name-only unverified, 11 Arabic passcode gaps, 7 no-passcode Arabic, 0 runtime art refs, 3 local matches, CDN/license not verified |
 | OCGCore message matrix | REVIEW REQUIRED | 94 types, 15 static flags | Flags are not confirmed defects; trace each through actual runtime |
 | External services / Android / offline / accessibility | NOT TESTED / BLOCKED | No #886 external credentials/public relay/device runs | Public TURN/NAT, Cloudflare production/D1, live OAuth/Nostr, Android, offline cold-start, RTL/accessibility, sustained profiling |
 
-**Important disposition:** The previously reported inability to open pages or DeckEditor is still an open user-facing verification item. CI #886 is green, but its browser coverage is Title → Setup → Duel and a Deck-top rendering fixture; it does not prove the deck editor opens or works. Do not close this item until dedicated browser flows pass.
+**Important disposition:** DeckEditor reachability and the listed create/edit/save/reopen/mobile flows are now PASS in CI #903 (25/25 Chromium scenarios). This supersedes the older #886-only statement. Do not extend this pass to Delete, Import/Export, every route/settings action, Android or production flows.
 
 
 ## Current audit-point baseline — 2026-12-08
 
 The current audit-point history is consolidated in `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`. Its numbering is separate from Phase 0–100, Git commits and CI workflow run numbers. The last 250 Actions run count in CI886 reporting is supplemental and is not the range of conversational audit points requested.
 
-Current user-facing boundary: DeckEditor/full navigation and the six-card mobile layout remain NOT_VERIFIED E2E. The #886 Chromium Deck-top fixture reaches Title → Setup → Duel only. Do not infer the editor works from source wiring or route-stack unit tests.
+Current boundary: DeckEditor tested entry paths and six-column mobile layout are verified by CI #903; the rest of full-app navigation, settings behavior, delete/import/export and Android behavior remain outside the test.
