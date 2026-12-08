@@ -1709,6 +1709,7 @@ test('human D.D. Designator ANNOUNCE_CARD menu only offers Core-legal cards', { 
       announceCards = prompt.cards;
       return aquaSnakeCode;
     }
+    if (prompt.t === 'select' && prompt.min === 0 && prompt.max === 0 && prompt.reveal) return [];
     if (prompt.t === 'yesno') return true;
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     if (prompt.t === 'chain') return null;
