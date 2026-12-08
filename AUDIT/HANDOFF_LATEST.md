@@ -681,7 +681,7 @@ Next: finish the included `preErrata/` and custom-callback scan, determine wheth
 ### Evidence boundary and branch integrity
 
 - Branch rechecked: `audit/engine-quality-roadmap-20261123`.
-- The source commit validated by CI #840 remains `20321164ecca61c4b124c8d6af59e6c7b96af623`. The branch is two documentation-only commits ahead of that source commit in this snapshot; this review made no production-code or test-code changes.
+- The source commit validated by CI #840 remains `20321164ecca61c4b124c8d6af59e6c7b96af623`. Changes after that tested source commit in this handoff history are documentation-only; this review made no production-code or test-code changes.
 - CI #840 remains the latest verified full gate in the handoff: PASS on the source commit above. No new Actions run was triggered by this static review.
 - Main was not changed. This section records source inspection and a proposed test matrix; it does not claim a new runtime pass.
 
