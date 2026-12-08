@@ -1623,3 +1623,8 @@ The test is deliberately not a mocked message sequence. It runs through `OcgDuel
 3. Continue the same-turn leave/return fixture for `cancelledCpuAttacks`, then SELECT_SUM differential tests.
 
 Taunt coverage is **IN_PROGRESS**, not closed, until CI #870 reports the real runtime assertions passing.
+
+
+### §42 addendum — Marshmallon control is also pinned-source grounded
+
+The final fixture uses Marshmallon as the selected target, not as a made-up test stub. Its canonical script was checked in the same pinned ProjectIgnis/CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`: `official/c31305911.lua`, blob `89330a3537a3884ed4ae60662a1560d1ccdfd7e0`. The original script registers `EFFECT_INDESTRUCTABLE_BATTLE` with value 1, so a face-up Marshmallon remains on the field after battle. Its 1000-damage trigger condition explicitly requires Marshmallon to be face-down, so the face-up target in this fixture does not introduce that unrelated damage effect. This confirms the target-survival control is grounded in the same pinned source revision. Runtime survival is still asserted by the new integration test and remains pending CI #871.
