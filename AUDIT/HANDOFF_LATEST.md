@@ -1885,7 +1885,14 @@ This specifically covers **target leaves before the next BattleCmd**, distinct f
 
 - Test commit: `ac6252c6cc981a91c7a944812c2885187121f341`.
 - Local runtime: **NOT_RUN**.
-- CI #876 run ID `48046037816` on this commit has passed Unit tests, project self-check and OCGCore/duel integration (step 8). The target-leaves-before-next-BattleCmd fixture is **PASS in pinned-Core runtime**: first Battle Ox destroys Feral Imp, the Blue-Eyes decoy remains, the remaining Battle Ox is not offered as an attacker, and no RETRY occurs. At the latest poll, seeded OCGCore Fuzz was **IN_PROGRESS**; full workflow remains pending.
+- CI #876 run ID `48046037816` on test commit `ac6252c6cc981a91c7a944812c2885187121f341`: **FULL WORKFLOW SUCCESS**. Unit tests **867/867 PASS**; project self-check PASS; OCGCore/duel integration **160/160 PASS**. Taunt-only restriction test PASS (64.799 ms); target-leaves-before-next-BattleCmd test PASS (87.872 ms).
+- The target-leaves result: first Battle Ox destroys Feral Imp, Blue-Eyes decoy remains, the remaining Battle Ox is not offered as an attacker, and no RETRY occurs. This closes the before-next-BattleCmd target-removal case only.
+- Fuzz: 100/100 complete, 0 incomplete/rejected/unanswered/fuzz-guard surrender/BattleCmd no-progress; 71,639 prompts/responses; 71,739 field/chain snapshots; 0 normalized chain mismatches; 7,247 UID move checks / 0 mismatch; 2,948,806 projected cards / 0 field-state mismatch; 651 raw observed codes. Seven chain sessions without CHAIN_END before duel finish were all after terminal WIN (not proven defect).
+- CPU benchmark: 100/100 complete, 0 failed/draw/rejected; 50/50 mirrored pairs; Hard 79 wins / Normal 21 wins; one-ply heuristic only.
+- Browser: Deck-top **12/12 PASS**; card-image loader **9/9 PASS**; Worker Relay **39/39 PASS**.
+- Artifact `card-coverage-manifest` ID `16161626750`, size `911,323 bytes`, SHA-256 `550f279f14503139a5d27ea782800ef7d410a887fdf566ca5603ada730d44e5a`, created `2026-12-08T11:08:24Z`, expires `2026-12-22T11:08:22Z`; downloaded and inspected.
+- Coverage unchanged: 3,208 unique IDs; 3,201 passcoded; 3,155 runtime cards + 37 tokens; 3,343 CDB rows; 2,683 Lua scripts; 3,183 exact CDB matches; 9 missing/unavailable; 2,537 direct scripts; 0 runtime art refs; 3 local image matches; 3,190 Arabic-complete / 11 missing; 1,115 smoke-exercised; 648 observed manifest records / 645 unique passcodes vs 651 raw Fuzz codes; six unmatched raw codes remain unclassified. Message matrix 94 types / 15 review_required.
+- CI #876 is full-gate success on the test commit; later docs-only skip-ci commits are not re-tested by #876.
 - No production code changed; only integration test source changed.
 
 Next: inspect the raw Core result in #876; if target leaves, the remaining Battle Ox must not be offered against the Blue-Eyes decoy. Then test replay rollback after target leaves during an attack chain.
