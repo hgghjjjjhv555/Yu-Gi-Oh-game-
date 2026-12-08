@@ -1648,3 +1648,58 @@ The installed engine is `ocgcore-wasm@0.1.6` (exact version in `package-lock.jso
 In the pinned Core's BattleCmd phase-exit calculation (processor.cpp around lines 1864–1869), `to_m2` and `to_ep` are suppressed by the generic `EFFECT_MUST_ATTACK` attacker list (and `to_m2` separately by `EFFECT_CANNOT_M2`); `EFFECT_MUST_ATTACK_MONSTER` is not included in that phase-exit suppression. The existing Doomfire integration test already asserts `to_m2=false` and `to_ep=false` because Doomfire combines generic MUST_ATTACK with MUST_ATTACK_MONSTER. Taunt alone should therefore expose both exits as true, while still restricting any attack target to its selected monster.
 
 Added two explicit assertions to the Taunt fixture for `to_m2=true` and `to_ep=true`, making this distinction an executable real-Core control rather than only captured metadata. Test commit: `d68ecea9ea3a428e2f31243d8e1ecbd65cc96bbf`. CI #872 (run ID `48041966853`) has now passed Unit tests, project self-check, and OCGCore/duel integration (step 8), so both new phase-exit assertions are **PASS in pinned-Core runtime**. At the latest poll, seeded OCGCore Fuzz was **IN_PROGRESS**; later workflow gates were still pending. No production code changed.
+
+
+## 43. Taunt phase-exit flag assertions and CI #872 full success (2026-12-08)
+
+### Source-level confirmation tied to the exact installed Core
+
+The project lockfile installs `ocgcore-wasm@0.1.6`. Its wrapper release commit `a4f6cf65a20298f55e3df2028da7ff2f09af6d96` pins `edo9300/ygopro-core` submodule commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef`; the exact `processor.cpp` blob is `ab8a51dd1eaf396c649b2c4c94cef555b34f33c9`. In the pinned BattleCmd phase-exit calculation (around lines 1864–1869), generic `EFFECT_MUST_ATTACK` suppresses M2 and EP; `EFFECT_CANNOT_M2` independently suppresses M2. `EFFECT_MUST_ATTACK_MONSTER` is not in that generic MUST_ATTACK list.
+
+### New executable assertions
+
+Added to the Taunt real-Core fixture:
+- `to_m2 === true` for Taunt-only `MUST_ATTACK_MONSTER`.
+- `to_ep === true` for Taunt-only `MUST_ATTACK_MONSTER`.
+
+This is intentionally contrasted with the existing Volcanic Doomfire integration test, which asserts both flags false because Doomfire combines `MUST_ATTACK` and `MUST_ATTACK_MONSTER`. The test now verifies target restriction and phase-exit semantics independently; no production code changed.
+
+### CI #872 — FULL WORKFLOW SUCCESS
+
+- Run number: **#872**.
+- Run ID: `48041966853`.
+- Tested source/test HEAD: `d68ecea9ea3a428e2f31243d8e1ecbd65cc96bbf`.
+- Conclusion: **SUCCESS**; all configured gates passed, including unit, self-check, OCGCore/duel integration, 100-duel Fuzz, CPU benchmark, production build, both Phaser browser regressions, Worker Relay/Trystero/PrivateRoom/Lockstep, coverage manifest, message matrix, artifact upload and cleanup.
+- Unit tests: **867/867 PASS**.
+- OCGCore/duel integration: **157/157 PASS**. Taunt test line: `Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinned OCGCore` — PASS (108.878 ms). The new `to_m2=true` and `to_ep=true` assertions passed in that run.
+
+### Artifact #872
+
+- Name: `card-coverage-manifest`.
+- ID: `16158149493`.
+- Size: `911,284 bytes`.
+- SHA-256: `25db55bc0b42336e86869f666f58c632e7def1929e799fe337addb88918b8254`.
+- Created: `2026-12-08T10:43:23Z`; expires: `2026-12-22T10:43:23Z`.
+- Downloaded and inspected.
+
+### Artifact regression comparison
+
+- Fuzz: 100/100 completed, 0 incomplete, 0 rejected, 0 unanswered, 0 fuzz-guard surrender, 0 BattleCmd no-progress, max identical BattleCmd prompts 1; 71,639 prompts/responses/decision packets; 71,739 field/chain snapshots; 0 normalized chain mismatches; 7,247 UID move checks / 0 mismatch; 2,948,806 projected cards / 0 field-state mismatch; 651 raw observed codes.
+- Seven chain sessions without CHAIN_END before duel finish; all seven after terminal WIN, none after other termination. Keep **OBSERVED TERMINAL BOUNDARY / NOT_PROVEN_DEFECT**.
+- CPU benchmark: 100/100 complete, 0 failed, 0 draws, 0 rejected, 50/50 mirrored pairs; Hard 79 wins / Normal 21 wins. One-ply heuristic comparison only.
+- Deck-top browser **12/12 PASS**; card-image loader **9/9 PASS**; Worker Relay **39/39 PASS**.
+- Card manifest and OCG message matrix remain numerically unchanged from #871: 3,208 unique IDs; 3,201 passcoded; 3,155 runtime cards + 37 tokens; 3,343 CDB rows; 2,683 Lua scripts; 3,183 exact CDB matches; 9 missing/unavailable CDB rows; 2,537 direct scripts; 0 runtime art refs; 3 local image matches; 3,190 Arabic name/text passcodes; 11 Arabic-missing passcodes; 1,115 smoke-exercised; 648 observed manifest records / 645 unique passcodes vs 651 raw Fuzz codes. Six unmatched raw codes remain unclassified.
+- Message matrix: 94 types; 15 review_required remain unchanged.
+
+### Git boundary
+
+- CI #872 tests source/test commit `d68ecea9ea3a428e2f31243d8e1ecbd65cc96bbf`; docs-only commits after it use [skip ci] and are not new test runs.
+- No production code change, main modification, PR merge, or Production deployment.
+
+### Next
+
+1. Add a pinned-Core Ritual Raven + Contract with the Abyss fixture: prove that `Card.GetRitualLevel` returns a packed dual value (Ritual Raven Level 1 / whole tribute Level 8) and that the adapter accepts the actual SELECT_SUM response for a Level 8 Dark ritual monster.
+2. Then cover `SelectWithSumGreater` / `select_max`, `selects_must`, zero-value boundaries and ordering against Core.
+3. Continue target-leave/replay/handler-removal and `cancelledCpuAttacks` same-turn leave/return fixtures.
+
+Taunt-only target restriction and Taunt-only M2/EP flags are now **PASS in pinned-Core integration**, and full CI #872 is **SUCCESS**.
