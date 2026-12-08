@@ -1720,7 +1720,10 @@ test('human D.D. Designator ANNOUNCE_CARD menu only offers Core-legal cards', { 
       hand: [aquaSnakeId],
       opponentHand: [id('Blue-Eyes White Dragon')],
       monsters: [], opponentMonsters: [], traps: [designatorId], extra: [],
-    }, 0, { seed: ['20261208', '131', '137', '139'] });
+    }, 0, {
+      seed: ['20261208', '131', '137', '139'],
+      exchange: async (_message, _local, answer) => answer(),
+    });
     assert.equal(activated, true, 'the human must activate the real D.D. Designator script');
     assert.ok(announceCards, 'the real Lua effect must request a human card announcement');
     assert.ok(announceCards.some(card => card.code === aquaSnakeCode),
