@@ -4595,3 +4595,57 @@ This counterexample is about the exact Core algorithm and an allowed packed-valu
 - CI #866 نجح على `353a7024ad3303891523a3da99a60af07147cb71`.
 - أضيف هذا السجل إلى HANDOFF في commit `339335537ba109367375d7a5d674391cb97b46da`.
 - لا تغيير على `main`، ولا merge لـPR #2، ولا نشر Production.
+
+
+## M.12 — Deep review of CI #866 artifacts and Taunt coverage (HANDOFF §38)
+
+تم تنزيل وفحص artifact `card-coverage-manifest` من CI #866 (ID `16156666720`، ZIP بحجم 911,277 بايت). يتضمن التقريرين JSON/Markdown لتغطية البطاقات ومصفوفة الرسائل، وFuzz report، وCPU benchmark، وتقارير spectator، ونتائج متصفح Phaser/الصور، وتكامل Worker Relay. هذا تحليل لنتائج CI القائمة، وليس تشغيل اختبارات جديدة.
+
+### Fuzz evidence
+
+- 100/100 مبارزة مكتملة، 0 غير مكتملة.
+- 71,639 prompt/response/decision packet؛ 0 rejected، 0 unanswered، 0 fuzz guard surrender.
+- 0 BattleCmd no-progress، وأقصى تكرار متطابق لـBattleCmd هو 1.
+- 71,739 field snapshots وchain snapshot checks.
+- 7,012 Core/projected chain links و7,040 projected chain-history links؛ 0 normalized chain snapshot mismatch (مع تسجيل 28 raw-count differences).
+- 7,247 UID move identity checks؛ 0 mismatch.
+- 2,948,806 projected cards checked؛ 0 field-state mismatch.
+- 651 unique raw observed card codes.
+
+### تفسير الفرق بين Fuzz وManifest
+
+- سجل Manifest عدد 648 سجل بطاقة مع `ocgcore_fuzz_observed=true`.
+- هذه السجلات تمثل 645 passcodes فريدة بسبب ثلاثة passcodes لها سجلان في الكتالوج.
+- سجل Fuzz عدد 651 raw codes فريدة؛ ستة منها لا تطابق passcode في manifest: `29843092`, `29843093`, `29843094`, `73915053`, `73915054`, `73915055`.
+- جميع سجلات manifest الـ648 المصنفة observed موجودة passcodes الخاصة بها في raw Fuzz set. لذلك لا يثبت الفرق فقدان ست بطاقات كتالوج مرصودة؛ بل يكشف اختلاف scope/identity بين أكواد Core الخام وسجلات manifest.
+- الأكواد الستة **UNCLASSIFIED / NOT_PROVEN_DEFECT**. يجب تتبعها إلى token/internal identity أو CDB قبل تعديل manifest أو بيانات البطاقات.
+
+### Chain terminal boundary
+
+بدأت 2,277 chain sessions، وانتهت 2,270 بـCHAIN_END قبل نهاية المبارزة. سبع جلسات لم يصلها CHAIN_END قبل نهاية المبارزة، وجميع الحالات السبع بعد terminal WIN، ولا توجد حالة بعد إنهاء غير نهائي. تصنيفها الحالي **OBSERVED TERMINAL BOUNDARY / NOT_PROVEN_DEFECT**؛ لا تضاف رسائل CHAIN_END اصطناعياً ولا يتغير projection من دون فشل قابل لإعادة الإنتاج.
+
+### CPU benchmark
+
+100/100 duels completed، 0 failed، 0 draws، 0 rejected responses، و50/50 mirrored pairs valid. Hard حقق 79 فوزاً مقابل 21 لـNormal. التقرير يحدد أن السياسة one-ply heuristic و`tree_search=false`؛ النتيجة تثبت التمييز بين إعدادَي الصعوبة ضمن هذا benchmark فقط، ولا تثبت optimal play.
+
+### Taunt source inventory
+
+أعيد فحص ملفات:
+`tests/integration/ocgcore.test.ts`,
+`tests/integration/ocgcore-runtime-gaps.test.ts`,
+`tests/integration/cpu.test.ts`,
+`tests/engine/cpuPolicy.test.ts`,
+`tests/engine/duelRevision.test.ts`,
+`tests/engine/ocgcoreRuntimeIdentity.test.ts`.
+
+لم يظهر اسم Taunt أو passcode `90740329` في هذه الملفات. اختبار Doomfire الحقيقي موجود لكنه لا يغطي Taunt النقي لأن Doomfire يجمع MUST_ATTACK وMUST_ATTACK_MONSTER، بينما Taunt يختبر MUST_ATTACK_MONSTER وحده. هذا inventory محدد لهذه الملفات، لا ادعاء بمسح كل ملف في المستودع.
+
+### التصنيف والخطوة التالية
+
+- لا تعديل إنتاجي بناءً على فرق manifest أو chain terminal boundary.
+- Taunt-only pinned OCGCore fixture هو الاختبار التالي: Core SELECT_BATTLECMD flags، SELECT_CARD legal targets، accepted response، attack event، rejects، مع controls منفصلة لمخارج M2/EP.
+- بعده target leaves before next BattleCmd، replay rollback بعد إعلان الهجوم، handler/attacker removal، multiple attackers/effect groups، restricted-target RETRY.
+- استكمال `cancelledCpuAttacks` leave/return عبر Core sequence حقيقي؛ لا يوجد مبرر لتنظيف المجموعة عند MOVE/REMOVE_CARDS حالياً.
+- تصنيف الأكواد الستة عبر Core messages وCDB/token identity قبل أي تغيير.
+
+تم توثيق تفاصيل الأدلة في HANDOFF §38 في commit `2e0756c22f4643be946bca54034e3e51ffc3313e`. هذا تحديث توثيقي فقط؛ لا تغييرات source/test، ولا تغيير على main، ولا دمج PR #2.
