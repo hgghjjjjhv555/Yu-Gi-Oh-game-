@@ -2175,3 +2175,26 @@ The prior §37/M.24 snapshot described CI #883 as pending. That statement is sup
 - The repository ledger reconstructs #964–#1013 but does not currently contain a verifiable standalone #1050 entry. Do not infer audit numbering from CI #883 or commit-ahead count.
 
 **Current disposition:** CI #883 is a full PASS for the source/test tree at f65f88d4. The outstanding findings above remain open because the full gate does not exercise them. No production or test code changed in this reconciliation.
+
+
+## 52. Current verified state — CI #886 and last-250 reconciliation (2026-12-08)
+
+This section supersedes the earlier “latest full gate = #883” snapshot above. The complete evidence and detailed caveats are in `AUDIT/RECONCILIATION_2026-12-08_CI886.md`.
+
+- Latest full workflow: [CI #886](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48126338935), run `48126338935`, SUCCESS, run head `4f671791f1a31e7987c26f7f2be6260f6a825ae4`; PR merge checkout `d64088270051b1a07ae0305009e483647f70c431`.
+- Exact source/test tree is unchanged after test head `f65f88d4cdc43d355a7c8b43d761b6e7d2ba0099`; branch compare to #886 snapshot HEAD shows only audit documentation commits. Latest production-source commit identified remains `4e422cca0c59be4cb29d07d9e0388a21fb1afce4`.
+- #886 actual job log: Node 24.22.3, `npm ci` success, pinned OCGCore preparation success (3,343 selected CDB rows / 2,683 Lua scripts); Unit 867/867; integration 162/162; self-check PASS; real OCGCore seeded Fuzz 100/100; CPU benchmark 100/100; production build PASS; Chromium Deck-top 12/12; card-image loader 9/9; local Worker/Relay/Trystero/PrivateRoom/Lockstep 39/39; manifest and 94-message matrix generated; artifact uploaded.
+- Fuzz #886: 71,639 prompts/responses, 0 rejected/unanswered; 7,247 UID identity checks / 0 mismatches; 2,948,806 projected-card checks / 0 field mismatches; 71,739 chain snapshots / 0 chain snapshot mismatches. Seven chain sessions without a separate end were terminal WIN preemptions; zero remained open after nonterminal termination.
+- CPU benchmark: 100/100 completed, 0 draws/rejects; Hard 79 wins / Normal 21 in 50 valid mirrored pairs. Both policies use depth-1 heuristic; no tree search. Do not infer general competitive AI quality.
+- Browser scope is limited: Deck-top test enters Title → Setup → Duel and exercises DuelScene Deck-top projection; it does not navigate into DeckEditor or test deck CRUD, all screens, Settings, or requested six-card mobile layout. The previous DeckEditor/navigation complaint is therefore **NOT_VERIFIED**, not fixed by this CI.
+- Worker Relay test proves local workerd/DO/relay + Chromium WebRTC + real pinned Core peer duels; ICE server list was empty and candidates were host/prflx. No public STUN/TURN, Internet NAT traversal, separate physical networks, production Cloudflare/D1, live Discord OAuth or public Nostr Relay proof.
+- Build emits a large-chunk warning (>500 kB); build success does not close performance/chunking work.
+- Generated message matrix is 94 types / 15 review_required; these 15 are static review flags, not 15 confirmed defects. Current generated count supersedes older 17-flag snapshots.
+- Last 250 Actions records (#637–#886): 60 success / 92 failure / 98 cancelled. Cancellation is not a test failure; failures are not automatically product defects. Representative fixture/assertion failures (#874, #878–#880) and their corrected passing follow-ups are documented in the reconciliation report. The remaining failures are not all individually root-caused and must remain unclassified.
+- Current manifest: 3,208 unique IDs; 3,183 exact CDB matches; 16 name-only unverified; 9 CDB missing/unavailable (8 no-duel-data exclusions, 1 source-only); 11 Arabic passcode gaps; 7 Arabic records without passcodes; 775 source image refs; 0 runtime art refs; 3 local image matches; remote resolver configured does not prove fetch or licensing.
+- Fuzz artifact reports 651 unique observed card codes, while the card manifest reports 648 OCGCore fuzz-observed cards. These are different recorded counters; reconcile the three-code delta by provenance before treating them as the same set.
+- Open engine queue: cancelledCpuAttacks same-turn leave/return; remaining MUST_ATTACK_MONSTER effect-source removal/multiple groups/restricted retry/Staunch Defender replay; SELECT_SUM zero/mandatory/permutation and UI/CPU/Lockstep parity; exhaustive ANNOUNCE_CARD opcode parity; 15 message review flags; six raw Fuzz codes.
+- Data/assets, external services, Android/APK, offline cold-start, visual RTL/accessibility and sustained performance profiling remain open.
+- PR #2 remains Draft/Open/Not merged; main unchanged; no Production deployment.
+
+**Next order:** P0 add real Chromium screen-route and DeckEditor CRUD/persistence/mobile-layout tests first; P1 continue pinned-Core cancelled-attacker and MUST_ATTACK_MONSTER cases, then SELECT_SUM/ANNOUNCE_CARD and Terra Firma prompt-origin trace; P1 reconcile data/message queues; P2 external/provider/device/release acceptance. Do not change production rules or merge until a focused failing case or an explicit approval justifies it.
