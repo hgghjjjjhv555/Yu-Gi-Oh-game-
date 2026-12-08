@@ -724,7 +724,7 @@ test('a seeded cancelled CPU attacker is eligible again after same-turn MZONE le
     '  local owner=tc:GetOwner()',
     '  local sent=Duel.SendtoHand(tc,owner,REASON_EFFECT)',
     '  if sent>0 then',
-    '    local summoned=Duel.SpecialSummon(tc,0,owner,owner,false,false,POS_FACEUP)',
+    '    local summoned=Duel.SpecialSummon(tc,0,owner,owner,false,false,POS_FACEUP_ATTACK)',
     '    if summoned>0 then Duel.Hint(HINT_MESSAGE,tp,' + returnHint + ') end',
     '  end',
     'end',
@@ -745,6 +745,8 @@ test('a seeded cancelled CPU attacker is eligible again after same-turn MZONE le
     offered: string[];
     markerPresent: boolean;
     uid: number | undefined;
+    position: string | undefined;
+    faceUp: boolean | undefined;
     response: string;
   }[] = [];
   const targetPrompts: string[][] = [];
@@ -838,6 +840,8 @@ test('a seeded cancelled CPU attacker is eligible again after same-turn MZONE le
             offered: message.attacks.map(loc => namesByCode.get(loc.code) ?? String(loc.code)),
             markerPresent: seededUid === undefined ? false : cancelled(duel).has(seededUid),
             uid: cpuAttacker?.uid,
+            position: cpuAttacker?.pos,
+            faceUp: cpuAttacker?.faceUp,
             response: selected,
           });
         }
@@ -858,9 +862,10 @@ test('a seeded cancelled CPU attacker is eligible again after same-turn MZONE le
     ], 'the same Battle Ox must leave MZONE and return before the BattleCmd prompt');
     assert.ok(moveEvents.every(move => move.uid === seededUid),
       'both real Core MOVE transitions must preserve the same projected physical UID');
-    assert.ok(battlePrompts.some(prompt => prompt.uid === seededUid && prompt.offered.includes('Battle Ox')),
-      'the authoritative raw Core SELECT_BATTLECMD must re-offer the same returned physical attacker; prompts='
-        + JSON.stringify(battlePrompts));
+    assert.ok(battlePrompts.some(prompt => prompt.uid === seededUid && prompt.position === 'atk'
+      && prompt.faceUp && prompt.offered.includes('Battle Ox')),
+    'the authoritative raw Core SELECT_BATTLECMD must re-offer the same returned face-up Attack-position monster; prompts='
+      + JSON.stringify(battlePrompts));
     assert.equal(markerAfterReturn, false,
       'leaving MZONE must clear a stale cancelled-attacker marker before the same card returns; prompts='
         + JSON.stringify(battlePrompts));
