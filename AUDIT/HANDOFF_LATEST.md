@@ -2073,3 +2073,60 @@ This section supersedes the temporary uncertainty recorded in Section 33 about w
 - Immediately before this final note, GitHub compare verified `782a7d` was identical to the live branch, and branch-vs-main was 1065 ahead / 2 behind. The two documentation commits created by this final reconciliation will add two more ahead commits; no source/test paths are changed.
 - The current exact branch tip after this final two-file update is recorded by the resulting Master Audit commit. Recheck the branch ref before using this snapshot as a later starting point.
 - No code/test changes, main changes, merge or Production deployment were made. CI #877 remains the full quality-gate evidence for unchanged source/test code.
+
+
+## 36. Mandatory-attack source inventory and real-Core coverage expansion — 2026-12-08
+
+### Pinned upstream source cross-check
+
+The source comparison used ProjectIgnis/CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, the Scripts revision pinned by this project's OCGCore preparation workflow, and cross-checked candidate names against the current `src/data/sourceCards.ts` catalog. Upstream script existence alone is not proof that a card is playable in this project; the source catalog membership check is required.
+
+Current catalog cards relevant to the mandatory-attack / restricted-target family:
+
+| Project card | Catalog ID | Card type | Source behavior | Runtime state |
+|---|---|---|---|---|
+| Taunt | `ygo_106140` | Normal Trap | Field-ID-based MUST_ATTACK_MONSTER target restriction; no generic MUST_ATTACK | PASS: target restriction, target leaves before next BattleCmd, target leaves during replay |
+| Terra Firma Gravity | `ygo_106922` | Normal Trap | Opposing Level 4 or lower monsters must attack face-up Elemental Hero Terra Firma; generic MUST_ATTACK plus MUST_ATTACK_MONSTER | PASS: new real-WASM integration test in CI #881 |
+| Staunch Defender | `ygo_105737` | Normal Trap | Activates on EVENT_ATTACK_ANNOUNCE; selected face-up monster becomes the only attack target and opponent monsters must attack it | NOT_RUN: next runtime target |
+| Volcanic Doomfire | `ygo_107085` | Effect Monster | Opponent's Attack Position monsters must attack this monster | PASS: real-Core restricted-target test |
+| Berserk Gorilla | `ygo_105823` | Effect Monster | Generic must-attack behavior; not the MUST_ATTACK_MONSTER target-restriction family | PASS: exact mandatory-attack scenario |
+
+Reviewed upstream candidates not present in the current `sourceCards.ts` catalog include Cyberse Wizard, Evil HERO Malicious Fiend, Bounzer Guard, A.I. Shadow, Triamid Sphinx, Nightmare Pain, Heavenly Gate of the Mikanko, Number iC1000: Numerounius Numerounia, Mementotlan Cranium Burst, Chevreuil, Elfnotes: Rhapsodia of Madness, Link Bumper, Angry Burger, Cerynemesia, Puppet Rook, Light Law Medium, Zoma the Earthbound Spirit, Maiden in Love, Mystical Elf - White Lightning and Hypnosister. These are upstream research leads, not current supported-catalog requirements. Recheck the inventory whenever the catalog expands.
+
+### Terra Firma Gravity runtime regression
+
+- Added a real pinned-WASM integration test to `tests/integration/ocgcore.test.ts`.
+- The test asserts the exact bundled original Lua script contains the Level 4 condition and named target code, activates the real Normal Trap during the opponent's Battle Phase, verifies the Core BattleCmd has no M2/EP exit while eligible Level 4 attackers remain, verifies real hint-549 target prompts contain only Elemental Hero Terra Firma, and verifies Battle Ox and Dark Elf attack that target without RETRY.
+- **CI #881**, run ID `48076896052`, exact test commit `c312de12507b561136c97cc3ca94ad1331530843`, completed SUCCESS.
+- Integration suite: **162/162 PASS**, 0 failures, 0 cancelled, 0 skipped.
+- Other #881 gates: unit tests and self-check PASS; seeded OCGCore Fuzz 100/100 PASS; CPU benchmark 100/100 PASS; production build PASS; Deck-top browser 12/12 PASS; image-loader browser 9/9 PASS; Worker Relay/Trystero/PrivateRoom/Lockstep PASS; card manifest and 94-message matrix generated; artifact ID `16174089132`, 911,264 bytes.
+- This is a test-only addition. No production source changed.
+
+### Cancelled-attacker investigation: test attempts and corrections
+
+These attempts are preserved as evidence and must not be misreported as product failures:
+
+1. **CI #878**, run `48075508642`, commit `7399c8ef08811fc5e52e2775cb43d0971bb7c2d9`: the first fixture failed because the test constructed `OcgDuel` with an undefined event-emitter callback. This was a test-harness setup failure; no production code was changed.
+2. **CI #879**, run `48075810040`, commit `f9e5c4788e1c0361f9511a1b7dcd4a4ae830de0b`: after fixing the callback, the assumed optional losing attack never reached hint 549. The CPU's real BattleCmd ranking filtered the losing optional attack before target selection and chose the legal phase exit. This matches the existing real-Core regression “CPU goes to Main Phase 2 when its only attack would lose”. The fixture premise was invalid; it did not expose a production defect.
+3. **CI #880**, run `48076385345`, commit `95dd147cd8bb16ab836ccedb0b6c0515356f0286`: the first Terra Firma Gravity fixture did not handle a human-side selection prompt. This was an incomplete test responder, not a Core rejection.
+4. **CI #881**: adding a bounded human selection responder allowed the Terra Firma Gravity real-Core test to pass. The test logged repeated generic “Choose cards” prompts whose card labels were Mirror Force; these prompts are not yet sufficiently classified. Do not treat the passing forced-attack assertions as proof that these additional prompts are understood.
+5. **CI #882**, run `48077882660`, commit `fd305c8503d474184a4eaf8a3831f7106557f46c`: added prompt metadata (Core message type, player, hint and candidate names) to classify those human selection prompts. At the time this section was written, unit tests, self-check, OCGCore integration, Fuzz, CPU benchmark and production build had passed; browser and remaining quality gates were still running. Final conclusion must be updated after the run completes.
+
+### Current interpretation of cancelledCpuAttacks
+
+- The ordinary losing optional-attack scenario does not reach target selection: CPU filters it at BattleCmd and exits to M2. This is now backed by the existing real-Core test and the failed fixture's observed behavior.
+- The accepted hint-549 cancellation path therefore needs a state change between initial attacker selection and replay target selection; do not invent a normal optional-attack path.
+- The same-turn leave/return UID candidate remains **NOT_PROVEN**. Existing UID tests prove card identity preservation through selected zone transitions, and source inspection shows the cancellation set is not directly pruned by ordinary MOVE. Neither fact alone proves the canceled-attacker state can be reached and then become attackable again.
+- Staunch Defender is the next high-value source fixture because its original script activates on attack announcement and changes the target restriction during an already declared attack. It also applies generic MUST_ATTACK, so record Core's actual `can_cancel`, phase-exit flags and target response rather than assuming cancellation is legal.
+- Do not alter `cancelledCpuAttacks`, clear it on every MOVE, or change production logic until the Staunch Defender / replay path and any leave-return path are proven by real pinned-WASM behavior.
+
+### Next ordered work
+
+1. Finish CI #882 and inspect the newly recorded human selection prompt metadata; remove diagnostic-only logging or replace broad fallback selection with a narrowly justified responder.
+2. Add a real Staunch Defender attack-announcement/replay regression using its original pinned Lua script; assert selected target, replay target list, can_cancel, phase-exit flags, accepted response and post-resolution board.
+3. Test effect-source removal for the continuous Volcanic Doomfire source separately from Normal Trap source cards that naturally go to the Graveyard after resolving.
+4. Complete multiple independent MUST_ATTACK_MONSTER groups and restricted-target RETRY controls.
+5. Only then decide whether the cancelled UID leave/return scenario is reachable; otherwise record NOT_APPLICABLE with Core prompt evidence.
+6. Continue ANNOUNCE_CARD opcode parity, SELECT_SUM edge cases and the 15 OCGCore message handler reviews.
+
+**Production disposition:** no production-code change in this section. All additions so far are integration-test and diagnostic changes only.
