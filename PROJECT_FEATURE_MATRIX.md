@@ -171,3 +171,10 @@ The feature rows above contain historical statements dated 2026-11-21 and must b
 | External services / Android / offline / accessibility | NOT TESTED / BLOCKED | No #886 external credentials/public relay/device runs | Public TURN/NAT, Cloudflare production/D1, live OAuth/Nostr, Android, offline cold-start, RTL/accessibility, sustained profiling |
 
 **Important disposition:** The previously reported inability to open pages or DeckEditor is still an open user-facing verification item. CI #886 is green, but its browser coverage is Title → Setup → Duel and a Deck-top rendering fixture; it does not prove the deck editor opens or works. Do not close this item until dedicated browser flows pass.
+
+
+## Current audit-point baseline — 2026-12-08
+
+The current audit-point history is consolidated in `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`. Its numbering is separate from Phase 0–100, Git commits and CI workflow run numbers. The last 250 Actions run count in CI886 reporting is supplemental and is not the range of conversational audit points requested.
+
+Current user-facing boundary: DeckEditor/full navigation and the six-card mobile layout remain NOT_VERIFIED E2E. The #886 Chromium Deck-top fixture reaches Title → Setup → Duel only. Do not infer the editor works from source wiring or route-stack unit tests.
