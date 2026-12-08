@@ -1152,3 +1152,52 @@ The regression must not assume that every leave/return resets attack eligibility
 5. Keep CI evidence tied to the exact tested HEAD. CI #857/#858 do not validate this new test because it has not been added.
 
 No production source, test source, or runtime behavior changed in this review. This section refines and extends §32; it does not close #29.
+
+
+## 34. متابعة #29 — إعادة فحص إمكانية بناء اختبار CPU cancellation + leave/return — 2026-12-08
+
+### تحقق حالة المستودع قبل المتابعة
+
+- فرع التدقيق الحالي: `audit/engine-quality-roadmap-20261123`.
+- HEAD قبل هذا التوثيق: `4fc4646077f234f4612dd80817ddc7b8acb7e2cb`.
+- `main` بقي عند `dea523b07dc69c222358606f8c5887d98094d956`.
+- PR #2 ما زال Open / Draft / غير مدمج، ورأسه يطابق HEAD أعلاه.
+- لا يوجد status/check مسجل على HEAD الحالي عند الفحص (`total_count=0`)، لذلك لا يُصنف ذلك كنجاح أو فشل CI.
+- لا تتوفر في جلسة التنفيذ الحالية بيئة checkout وتشغيل npm أو واجهة dispatch لسير عمل GitHub Actions. لذلك لم يُنفذ أي اختبار محلي أو CI جديد في هذه الجولة.
+
+### إعادة قراءة منطق الإنتاج — `src/ocgcore/duel.ts`
+
+أُعيد فحص الحقول ومسار القرار، مع مطابقة مواضعها الفعلية:
+
+1. `cancelledCpuAttacks` مجموعة UID خاصة بالمبارزة؛ و`pendingCancelledCpuAttack` قيمة مؤقتة لا تُضاف إلا بعد قبول Core للاستجابة التالية.
+2. عند `next.retry` تُمسح القيمة المؤقتة، ولا تُضاف UID إلى المجموعة. هذا يمنع تثبيت إلغاء رفضه Core.
+3. عند قبول BattleCmd attacker جديد، تُحذف UID الخاصة بذلك المهاجم من المجموعة. أما التنظيف العام للمجموعة فيحدث عند `M.NEW_TURN`.
+4. في `SELECT_BATTLECMD`، يستعمل المحول `message.to_m2 || message.to_ep` كشرط لتصفية UID الملغاة؛ أي إن سلوك التصفية مرتبط بوجود مخرج قانوني من Battle Phase.
+5. لا يظهر في مسار `M.MOVE` تنظيف مقابل للمجموعة. لكن ذلك وحده لا يثبت خطأً: Core قد لا يمنح البطاقة العائدة فرصة هجوم جديدة، أو قد يرسلها في BattleCmd دون مخرج مرحلة، وفي الحالتين لا يجوز استنتاج أن الاحتفاظ بالـUID غير صحيح.
+
+### إعادة فحص اختبارات UID الموجودة
+
+أعيدت قراءة الاختبارين كاملين في `tests/integration/ocgcore-runtime-gaps.test.ts`، وليس الاكتفاء بعناوينهما:
+
+- اختبار MZONE → Hand → MZONE يبني ثلاث روابط حقيقية Pot of Greed / Book of Moon / Compulsory Evacuation Device، ويجعل Compulsory يعيد Battle Ox أثناء حل السلسلة. يتحقق من ترتيب MOVE، فقدان علاقة الهدف القديمة، UID نفسها، ورفض صفر.
+- اختبار MZONE → face-down banished → MZONE يفحص أيضاً الحالة الوسيطة: البطاقة مخفية في REMOVED، لا تظهر في MZONE، ثم تعود بنفس UID؛ كما يفحص snapshots وCore removed rows.
+
+هذه fixtures قوية لإعادة استخدام نمط Lua والـprojection audit، لكنها تنفذ الحركة خلال حل سلسلة موجودة. لا تحتوي على CPU attacker، ولا Hint 549، ولا مجموعة `cancelledCpuAttacks`، ولا تقرأ قائمة BattleCmd بعد الإلغاء. لذلك لا يمكن إعادة تسميتها أو احتسابها اختباراً للحالة المطلوبة.
+
+### قرار التنفيذ في هذه الجولة
+
+**لم أضف اختباراً مركباً غير قابل للتشغيل والتحقق، ولم أغيّر كود الإنتاج.** السبب ليس أن الحالة refuted؛ بل إن التسلسل المطلوب يحتاج أن يصل CPU فعلياً إلى إلغاء قانوني عند Hint 549، ثم تحدث حركة leave/return في الدور نفسه، ثم نقرأ من Core فرصة الهجوم اللاحقة. إعادة استخدام Lua fixture وحدها لا توفر هذا التسلسل تلقائياً؛ وحقن رسائل BattleCmd أو تعديل المجموعة مباشرة سيصنع اختباراً مصطنعاً لا يثبت سلوك Core.
+
+التصنيف:
+- Acceptance staging / RETRY cleanup: **SOURCE_REVIEW_PASS** (مراجعة مصدر، دون تشغيل جديد).
+- UID continuity عبر Hand وface-down banish: **EXISTING_TEST_SOURCE_PASS** (الاختبارات موجودة، ولم تُشغّل في هذه الجولة).
+- CPU hint-549 cancellation ثم leave/return ثم Core BattleCmd: **NOT_RUN / STATIC_ONLY CANDIDATE**.
+- Production defect: **NOT_PROVEN**.
+- Production/test code changes: **NONE**.
+- New runtime test execution: **NOT_RUN**.
+
+### الخطوة التالية المحددة
+
+لا تُجرِ cleanup على كل MOVE ولا تمسح المجموعة عند عودة أي بطاقة. الخطوة الصحيحة هي إعداد fixture متكامل يحقق تسلسل CPU المذكور عبر تأثير حقيقي متاح في Battle Phase أو تأثير Lua اختباري لا يحقن رسائل Core، ثم تشغيله على pinned WASM. يجب تسجيل payload الأصلي لـ`SELECT_BATTLECMD` (attacks و`to_m2/to_ep`)، UID البطاقة قبل وبعد الحركة، استجابة المحول، وأي RETRY. إذا لم يعد Core يعرض البطاقة كمهاجم قانوني، تُرفض فرضية stale suppression لذلك السيناريو. إذا عرضها ثم حذفها المحول مع وجود مخرج مرحلة، يصبح لدينا دليل يسمح بإصلاح دقيق.
+
+هذه متابعة توثيقية فقط؛ لا تغييرات على `main` أو PR merge أو runtime behavior.
