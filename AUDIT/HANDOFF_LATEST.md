@@ -4,8 +4,8 @@ Last verified: 2026-12-08
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
 Latest source/test commit: d88971101c180122eb2ebf3b86f9abdbc829cbcf (fuzz trace retains battle response and attacker field identity)
-Latest documentation baseline reviewed before this continuation: 56cd631ccf6d1c3b33b5aca360a211f83abfc6ae (docs-only; source/test code remains at d88971101c180122eb2ebf3b86f9abdbc829cbcf)
-Last full quality-gate source baseline: 427e7f9a1d5ea31bc88c927df847afa53212864e (CI #857; full quality gates passed, including 100/100 seeded fuzz and 156 OCGCore integration tests; CI #858 also passed on docs head bafb7bb296f5d24aa6cd61b2a874aef87b0e66a8)
+Latest documentation baseline: 353a7024ad3303891523a3da99a60af07147cb71 (docs-only; source/test code remains at d88971101c180122eb2ebf3b86f9abdbc829cbcf)
+Latest full quality-gate run: CI #866 / 48034449099, SUCCESS on 353a7024ad3303891523a3da99a60af07147cb71
 Main HEAD at verification: dea523b07dc69c222358606f8c5887d98094d956
 PR: #2 — Draft / Open / Not merged
 Main: unchanged; no merge or Production deployment
@@ -1313,3 +1313,51 @@ No production source, test source, or runtime behavior changed in this review. T
 - الاختبار التالي المحدد: fixture منفصل لـTaunt يلتقط رسائل Core الفعلية، يثبت قائمة الأهداف المقيدة، ثم يثبت `to_m2` و`to_ep` واستجابة CPU المقبولة. بعده تُبنى fixtures مستقلة لانتقال الهدف والـhandler والـreplay والـRETRY.
 
 هذا القسم متابعة مصدرية فقط. لا تغيير إنتاجي أو اختبار جديد أو CI جديد، ولا تغيير على `main` أو دمج PR.
+
+
+## 37. CI #866 — Full quality-gate success on current documentation HEAD (2026-12-08)
+
+Workflow: Engine and Data Quality Gates
+Run: #866
+Run ID: 48034449099
+URL: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48034449099
+Branch: audit/engine-quality-roadmap-20261123
+Head: 353a7024ad3303891523a3da99a60af07147cb71
+Conclusion: SUCCESS
+Environment: GitHub Actions, Node.js 24, pinned Project Ignis OCGCore data, Playwright/Chromium.
+
+All job steps completed successfully:
+- Node 24 setup, locked dependency install, and pinned OCGCore data preparation.
+- Unit tests.
+- Project self-check.
+- OCGCore and duel integration tests.
+- Seeded OCGCore prompt/response fuzz gate.
+- Hard-vs-Normal OCGCore CPU benchmark.
+- Production bundle build.
+- Playwright and Chromium installation.
+- Phaser Deck-top browser regression.
+- Real Phaser card-image loader browser regression.
+- Local Worker Relay / Trystero WebRTC / PrivateRoom / Lockstep integration.
+- Card/script/image/Arabic coverage manifest generation.
+- OCGCore message and prompt matrix generation.
+- Card coverage artifact upload.
+
+Artifact:
+- Name: card-coverage-manifest
+- ID: 16156666720
+- Size: 911,277 bytes
+- SHA-256: 73755a294e1e9195b985f6cc895a79814f07676473b07ecf2821ba58eacd8a1d
+- Expires: 2026-12-22T10:01:03Z
+- The artifact was generated and uploaded. Its metadata alone does not establish that every card, image, or effect has been behaviorally validated.
+
+Interpretation:
+- This is the first full quality-gate SUCCESS recorded after the previously cancelled #835/#836 runs and the earlier full baseline #857/#858.
+- The run is on documentation-only commit 353a7024. The latest source/test commit remains d88971101c180122eb2ebf3b86f9abdbc829cbcf; the docs-only ancestry does not change source/test content.
+- CI success proves the configured automated gates passed. It does not close the remaining audit matrix: Taunt-only MUST_ATTACK_MONSTER, target movement/replay/RETRY edge cases, cancelledCpuAttacks leave/return, SELECT_SUM differential behavior, full ANNOUNCE_CARD opcode parity, all review_required message/UI paths, public NAT/TURN, production external services, Android/APK, offline cold start, and image rights remain separate.
+- CI #866 is the current full-gate evidence; earlier cancelled runs remain in the history and are not rewritten as successes.
+
+Repository state checked with this run:
+- Branch HEAD: 353a7024ad3303891523a3da99a60af07147cb71.
+- main HEAD: dea523b07dc69c222358606f8c5887d98094d956 (unchanged).
+- PR #2: Open / Draft / Not merged.
+- No source code changed in this CI/documentation reconciliation; no production deployment or merge.
