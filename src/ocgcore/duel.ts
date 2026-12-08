@@ -1580,7 +1580,10 @@ export class OcgDuel {
       }
     }
     if (prompt.announce) {
-      const code = await ask({ t: 'announce', text: prompt.title, cards: [...this.session!.rows.values()].map(row => ({ name: row.name, code: Number(row.id) })) });
+      const cards = [...this.session!.rows.values()]
+        .filter(row => message.type !== M.ANNOUNCE_CARD || cardMatchesAnnounceOpcodes(cardData(row), message.opcodes))
+        .map(row => ({ name: row.name, code: Number(row.id) }));
+      const code = await ask({ t: 'announce', text: prompt.title, cards });
       return code === SURRENDER ? undefined : prompt.announce(code as number);
     }
     if (prompt.selection) {

@@ -1672,6 +1672,65 @@ test('CPU obeys D.D. Designator ANNOUNCE_CARD non-Extra filter through OCGCore',
   } finally { duel.stop(); }
 });
 
+test('human D.D. Designator ANNOUNCE_CARD menu only offers Core-legal cards', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const aquaSnakeId = id('Aqua Snake');
+  const masterOfOzId = id('Master of Oz');
+  const designatorId = id('D.D. Designator');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const aquaSnakeCode = codeFor(aquaSnakeId);
+  const masterOfOzCode = codeFor(masterOfOzId);
+  assert.ok(bundle.scripts['c' + codeFor(designatorId) + '.lua'],
+    'the exact pinned D.D. Designator script must be loaded');
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(aquaSnakeId), extra: [masterOfOzId] };
+  const cpuDeck = { main: Array(20).fill(id('Blue-Eyes White Dragon')), extra: [] as string[] };
+  const rejected: string[] = [];
+  let activated = false;
+  let announceCards: { name: string; code: number }[] | undefined;
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!activated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'D.D. Designator');
+        if (action) {
+          activated = true;
+          return action;
+        }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'announce') {
+      announceCards = prompt.cards;
+      return aquaSnakeCode;
+    }
+    if (prompt.t === 'yesno') return true;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'chain') return null;
+    throw new Error(`Unexpected prompt ${prompt.t}`);
+  }, () => {}, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(`${info.prompt}#${info.attempt}`);
+  try {
+    await duel.run(core, bundle, {
+      hand: [aquaSnakeId],
+      opponentHand: [id('Blue-Eyes White Dragon')],
+      monsters: [], opponentMonsters: [], traps: [designatorId], extra: [],
+    }, 0, { seed: ['20261208', '131', '137', '139'] });
+    assert.equal(activated, true, 'the human must activate the real D.D. Designator script');
+    assert.ok(announceCards, 'the real Lua effect must request a human card announcement');
+    assert.ok(announceCards.some(card => card.code === aquaSnakeCode),
+      'the legal Main Deck card must remain selectable');
+    assert.ok(!announceCards.some(card => card.code === masterOfOzCode),
+      'the higher-ATK Extra Deck card must not be offered by the human announcement menu');
+    assert.deepEqual(rejected, [], 'the selected legal declaration must be accepted without RETRY');
+  } finally { duel.stop(); }
+});
+
 test('CPU answers a real Prohibition ANNOUNCE_CARD prompt through OCGCore and Lua', { timeout: 15000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
