@@ -766,3 +766,41 @@ Do not replace these tests with a mocked message sequence if the claim is about 
 - #966: **UNRESOLVED_RUNTIME_QUESTION**, not a confirmed bug.
 - #968: **PARTIALLY_CLOSED**, with a bounded diagnostics improvement remaining.
 - Next: add the focused WASM tests only after checking the existing real-Core fixture helpers, run them with the pinned bundle, then perform regression and full quality gates. Continue the 15-message review queue only after this attack matrix has exact runtime evidence.
+
+
+## 26. Real-Core regression — Volcanic Doomfire MUST_ATTACK_MONSTER — 2026-12-08
+
+### Test implementation
+
+- Added a real-WASM integration test in `tests/integration/ocgcore.test.ts`:
+  `CPU obeys Volcanic Doomfire MUST_ATTACK_MONSTER legal-target restriction`.
+- Test commit: `f86828cd1cfe568a2d0d54a599281db3dc725596`.
+- Test uses the exact project card Volcanic Doomfire (passcode `32543380`) and asserts its pinned Lua script exists in the prepared Core bundle.
+- The controlled field gives the CPU a Battle Ox while the opponent has Volcanic Doomfire and Blue-Eyes White Dragon. During the real CPU BattleCmd, the test records Core's attacker list, phase-exit flags, actual target-selection candidates, cancelability, response, attack event and any rejected response.
+- Assertions prove that Core presents Battle Ox as the attacker, hides M2/EP due the live MUST_ATTACK effect, and offers only Volcanic Doomfire as a legal target (not Blue-Eyes). The CPU selects the sole legal target; Core accepts it; the attack event is `Battle Ox -> Volcanic Doomfire`; no response is rejected.
+- The test also records that Core's initial target prompt can report `can_cancel=true`. The accepted response is nevertheless a real target selection, showing the app's mandatory-attack policy prevents voluntary cancellation in this case.
+
+### CI evidence
+
+- GitHub Actions run **#846**: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/47973769387
+- Run ID: `47973769387`; workflow conclusion: **success**.
+- Tested commit: `f86828cd1cfe568a2d0d54a599281db3dc725596`.
+- The single quality-gate job completed successfully. Steps passed: Node 24 setup, locked dependency install, pinned OCGCore preparation, Unit tests, project self-check, OCGCore/duel integration tests, seeded prompt/response fuzz, CPU benchmark, production build, pinned Playwright/Chromium install, Phaser Deck-top browser regression, real Phaser card-image-loader browser regression, local Worker/PrivateRoom/Trystero WebRTC/Lockstep integration, coverage-manifest generation, OCGCore message/prompt matrix generation, and artifact upload.
+- Uploaded artifact: `card-coverage-manifest`, artifact ID `16129072915`, size 888,888 bytes; retention status was not expired at verification.
+- Classification: **PASS** for the new real-WASM test and the full CI #846 quality-gate run. This establishes the initial `MUST_ATTACK_MONSTER` legal-target restriction path only; it does **not** prove target-removal/replay, multiple-effect grouping, stale-target retry, or post-zone-change attacker identity cases.
+
+### Branch safety and scope
+
+- The source comparison from the previously CI-tested baseline `20321164ecca61c4b124c8d6af59e6c7b96af623` to the branch head was `ahead 6 / behind 0`.
+- Compared files: `AUDIT/HANDOFF_LATEST.md` (documentation additions) and `tests/integration/ocgcore.test.ts` (85 added lines). No production engine, card script, or runtime adapter file was changed in this phase.
+- PR #2 remains Draft/Open/Not merged. No direct `main` update, merge, rebase, or Production deployment was performed.
+- CI #846 verifies the test commit before this documentation update; this documentation-only append is not represented as another code test run.
+
+### Next tests
+
+1. Pure target restriction without generic `MUST_ATTACK` using the project's Taunt card; verify legal options are restricted while M2 and EP remain available.
+2. Target removed or moved during the attack/replay path; assert Core recomputes the list, does not reuse a stale target, and progresses without a repeated BattleCmd loop.
+3. Multiple `MUST_ATTACK_MONSTER` effects with different target groups, covering Core's grouped-target selection path.
+4. Invalid target response and RETRY; assert accepted attacker identity remains stable and rejected pending state is discarded.
+5. Recheck `cancelledCpuAttacks` persistence when the field/attacker identity changes; current source inspection shows the set resets at turn start and on accepted re-selection, but not on every MOVE. This is a **candidate for a focused test**, not a confirmed defect.
+
