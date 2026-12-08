@@ -4862,3 +4862,20 @@ Taunt-only target restriction and Taunt-only M2/EP flags are **PASS in pinned-Co
 - لا تعديل production source؛ التغيير في integration test فقط.
 
 الخطوة التالية pinned-Core Black Luster Ritual / Black Luster Soldier fixture لمسار SelectWithSumGreater/select_max، ثم selects_must وzero/order boundaries. لا تغيير في production SELECT_SUM قبل إثبات mismatch من Core حقيقي.
+
+
+## M.19 — Black Luster Ritual SelectWithSumGreater / select_max fixture (HANDOFF §45)
+
+تمت مراجعة فرع Core المثبت نفسه:
+- `ocgcore-wasm@0.1.6` wrapper commit `a4f6cf65a20298f55e3df2028da7ff2f09af6d96` pins Core `baa3881d0bae48e9994f915f5c931be53c1ba8ef`.
+- `libgroup.cpp` blob `1053240765dd27d63f8e358210b063e07e3b5b59`: SelectWithSumGreater creates SelectSum with min=0,max=0.
+- `playerop.cpp` blob `c1596eb7d22d2e83ab18477f87fac786e838178b`: max=0 emits select_max flag and accepts only when maximum possible sum >= amount and minimum possible sum minus its smallest contribution < amount.
+- `src/ocgcore/choices.ts` select_max validator implements the same predicate. This is static parity, not yet runtime proof.
+
+أضيف اختبار حقيقي في `tests/integration/ocgcore-runtime-gaps.test.ts` بعنوان `Black Luster Ritual exercises the pinned Core select_max branch through live SELECT_SUM`. يستخدم Black Luster Ritual passcode 55761792، Black Luster Soldier 5405694، مادتين Battle Ox Level4 وGiant Soldier of Stone Level3. يتحقق من SELECT_SUM amount=8, min=0, max=0, select_max=true، ويثبت أن 4+4 صالح، 4+4+3 غير صالح لأنه ليس minimal sufficient group، وأن 4 وحده و4+3 غير كافيين. ثم يرسل 4+4 ويتحقق من عدم RETRY، استدعاء Black Luster Soldier، انتقال Battle Ox الاثنين للمقبرة وبقاء Giant Soldier.
+
+- Test commit: `3fd07724c0473fe1cdc8aae908e1ef7c6c3399d0`.
+- CI #874 run ID `48044063457` بدأ على هذا commit؛ fixture runtime **PENDING CI** عند كتابة هذا السجل.
+- لا تعديل production source؛ التغيير اختبار integration فقط.
+
+بعدها: selects_must، zero-value boundaries وcard-order permutations. لا تعديل إنتاجي دون mismatch مثبت بين Core والـadapter.
