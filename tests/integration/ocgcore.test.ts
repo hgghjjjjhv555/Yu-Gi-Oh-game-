@@ -860,6 +860,91 @@ test('CPU completes Berserk Gorilla mandatory attack when its only target is str
   assert.deepEqual(rejected, []);
 });
 
+test('CPU obeys Volcanic Doomfire MUST_ATTACK_MONSTER legal-target restriction', { timeout: 15000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const doomfireId = id('Volcanic Doomfire');
+  const doomfireCode = codeFor(doomfireId);
+  assert.ok(bundle.scripts['c' + doomfireCode + '.lua'],
+    'the exact pinned Volcanic Doomfire script must be loaded');
+
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const names = ['Volcanic Doomfire', 'Blue-Eyes White Dragon', 'Battle Ox'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const attacks: string[] = [];
+  const rejected: string[] = [];
+  let mandatoryAttackObserved = false;
+  let firstCpuBattlePrompt: { to_m2: boolean; to_ep: boolean; attackers: string[] } | undefined;
+  let targetCanCancel: boolean | undefined;
+  let targetOptions: string[] = [];
+  let targetResponse: { type: number; indicies?: number[] | null } | undefined;
+  let cpuBattlePrompts = 0;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (mandatoryAttackObserved) return SURRENDER;
+    if (prompt.t === 'main') return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    if (prompt.t === 'chain') return null;
+    throw new Error('Unexpected human prompt: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') {
+      attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+      if (event.attacker.def.name === 'Battle Ox') mandatoryAttackObserved = true;
+    }
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  await duel.run(core, bundle, {
+    hand: [],
+    monsters: [doomfireId, id('Blue-Eyes White Dragon')],
+    opponentMonsters: [id('Battle Ox')],
+    traps: [],
+    opponentHand: [],
+    opponentTraps: [],
+    extra: [],
+  }, 0, {
+    seed: ['20261208', '101', '103', '107'],
+    exchange: async (message, _local, answer) => {
+      const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+      const response = await answer();
+      if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+        cpuBattlePrompts++;
+        if (!firstCpuBattlePrompt) firstCpuBattlePrompt = {
+          to_m2: message.to_m2,
+          to_ep: message.to_ep,
+          attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`),
+        };
+        if (cpuBattlePrompts > 12) throw new Error('Repeated CPU BattleCmd prompts without completing the restricted attack.');
+      }
+      if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n) {
+        targetCanCancel = message.can_cancel;
+        targetOptions = message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`);
+        targetResponse = response as { type: number; indicies?: number[] | null };
+      }
+      return response;
+    },
+  });
+
+  assert.ok(firstCpuBattlePrompt, 'real OCGCore must request the CPU BattleCmd');
+  assert.deepEqual(firstCpuBattlePrompt.attackers, ['Battle Ox']);
+  assert.equal(firstCpuBattlePrompt.to_m2, false, 'the live MUST_ATTACK effect removes Main Phase 2');
+  assert.equal(firstCpuBattlePrompt.to_ep, false, 'the live MUST_ATTACK effect removes End Phase');
+  assert.equal(targetCanCancel, true, 'initial Core target-selection may still be marked cancelable');
+  assert.deepEqual(targetOptions, ['Volcanic Doomfire'],
+    'MUST_ATTACK_MONSTER must exclude the other opposing monster from the legal target list');
+  assert.ok(targetResponse && targetResponse.type === OcgResponseType.SELECT_CARD
+    && targetResponse.indicies?.length === 1 && targetResponse.indicies[0] === 0,
+  'CPU must select the sole legal Core-provided target instead of canceling the mandatory attack');
+  assert.deepEqual(attacks, ['Battle Ox -> Volcanic Doomfire']);
+  assert.deepEqual(rejected, [], 'OCGCore must accept the CPU attack and its restricted target response');
+});
+
 test('OCGCore choices show coin calls and card effect descriptions in response order', () => {
   const bundle = readBundle();
   const { rows } = cardCatalog(bundle);
