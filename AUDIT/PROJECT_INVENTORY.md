@@ -2014,3 +2014,16 @@ Open engine items: cancelledCpuAttacks same-turn leave/return; MUST_ATTACK_MONST
 - Local peer integration passed with local relay and empty ICE servers only; public STUN/TURN/NAT, Production services/credentials, Android, offline cold start, visual RTL/accessibility and long-run profiling remain untested.
 - PR #2 is still Draft/Open/Not merged; main unchanged; no Production deployment.
 - Next: P0 real Playwright route + DeckEditor CRUD/persistence/mobile suite; P1 close remaining pinned-Core CPU/MUST_ATTACK_MONSTER/SELECT_SUM/ANNOUNCE_CARD differentials and Terra Firma prompt origin; reconcile raw Fuzz IDs, CDB/Arabic/assets and 15 message flags; P2 external services and device/release acceptance.
+
+
+## 2026-12-08 — تصحيح نطاق #800–#1013 (نقاط تدقيق حوارية وليست CI runs)
+
+التفصيل: `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`.
+
+- #800–#904 لا يمكن إعادة بناء كل نقطة فيها واحداً واحداً من Master/Handoff الحاليين؛ تُترك UNRECONSTRUCTED حيث لا يوجد نص أو evidence. لا تُنشأ نقاط من CI numbering.
+- #905–#963 لها نقاط/جولات موثقة في Master Audit؛ #964–#1013 موصولة في ملحق M وHandoff §§25–31 على مستوى workstreams. #978 لم يظهر له سجل مستقل في الملفات المركزية المفحوصة. #1013 commit موثق فقط، وليس تنفيذ اختبار.
+- الوضع المفتوح الذي يجب أن يبقى ظاهراً: SELECT_SUM zero/pointer order؛ cancelledCpuAttacks same-turn leave/return؛ Staunch Defender وبقية MUST_ATTACK_MONSTER؛ ANNOUNCE_CARD full opcode parity؛ Trystero/public-relay verification؛ 15 message review flags؛ فرق 651/648 raw-vs-manifest؛ بيانات CDB/Arabic/artwork/license؛ DeckEditor/routes/mobile E2E.
+- CI #886 latest full gate للـsource/test tree عند `f65f88d4`: 867 Unit، 162 Integration، Fuzz/CPU 100/100، Build، Browser 12/12 و9/9، Worker 39/39. هذا لا يغلق النقاط غير المغطاة.
+- إحصاء آخر 250 CI run (#637–#886) ملحق تشغيلي فقط ولا يمثل المقصود بـ#800–#1013.
+
+لا تغييرات مصدرية أو merge/Production في هذه المصالحة.
