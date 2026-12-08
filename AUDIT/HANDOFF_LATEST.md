@@ -1785,3 +1785,10 @@ The test asserts the real prompt is amount 8, min 0, max 0, select_max true, and
 ### §45 addendum — first select_max runtime attempt exposed a test-type mismatch
 
 CI #874 (run ID `48044063457`) reached the real OCGCore integration suite. Unit tests and project self-check passed; integration failed only at the new assertion expecting `prompt.select_max === true`. The actual decoded Core message value was numeric `1`, not boolean `true` (failure at `tests/integration/ocgcore-runtime-gaps.test.ts:7321`). This is a fixture assertion-type error, not evidence of a production adapter defect. The test now asserts the exact numeric wire value `1` in commit `80cbf588d886ef344c6d051d6a4b3bf79f58ed1d`. CI #875 (run ID `48044400342`) is running on that corrected commit; the select_max runtime assertions remain **PENDING CI #875**. The #874 failure is retained in the audit record and is not relabeled as pass.
+
+
+### §45 addendum — select_max runtime fixture passed after correcting wire type
+
+CI #875 (run ID `48044400342`) on corrected test commit `80cbf588d886ef344c6d051d6a4b3bf79f58ed1d` has passed Unit tests, project self-check and OCGCore/duel integration. The Black Luster Ritual select_max fixture passed against pinned OCGCore: the real prompt carries numeric `select_max=1`; the two Level 4 Battle Ox selection is valid; adding the Level 3 Giant Soldier makes the group invalid at Core's minimal-sufficient-group boundary; the accepted response resolves without RETRY. At the latest poll, seeded OCGCore Fuzz was **IN_PROGRESS**, so the fixture is **PASS**, but full CI #875 remains pending.
+
+CI #874's sole failure was the test expecting boolean true instead of the actual numeric wire value 1. This is fixed in the final test commit; no production code changed.
