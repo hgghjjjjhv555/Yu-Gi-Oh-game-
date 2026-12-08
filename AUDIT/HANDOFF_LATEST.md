@@ -1102,3 +1102,53 @@ Create a pinned-WASM regression using a real same-turn banish/return effect (or 
 - Do not modify production code based on this static review alone.
 
 This section extends #29; it does not close #29. No production/test code changed in this investigation.
+
+## 33. Follow-up — reuse existing real-Core UID re-entry fixtures for cancelled-attacker test — 2026-12-08
+
+### Existing fixture discovery (source inspection)
+
+File: `tests/integration/ocgcore-runtime-gaps.test.ts`.
+
+Two existing pinned-OCGCore/WASM integration tests already establish the physical-card projection behavior needed as a foundation:
+
+1. Test at approximately line 5540: **“a target that leaves MZONE and returns before resolution keeps its UID but loses the old chain relation”**.
+   - Uses the pinned bundle and live `createCore({ sync: true })`.
+   - Replaces selected card scripts in the in-memory test bundle with deterministic Lua test effects; this does not edit production card data.
+   - Drives the same Battle Ox through MZONE → Hand → MZONE.
+   - Asserts Core MOVE ordering, same projected UID, same final card object, cleared old chain relation, projection snapshots, UID move checks and zero rejected responses.
+2. Test at approximately line 5708: **“a targeted monster that is banished face-down and returns before an earlier link resolves keeps its UID but loses the old relation”**.
+   - Uses the live pinned Core and a deterministic test-only Lua effect.
+   - Exercises MZONE → face-down banished → MZONE while an earlier chain link still holds the former target relation.
+   - Separately checks Core removed-card snapshots and final projected monster identity.
+
+These are genuine Core integration fixtures for UID continuity and relation invalidation. They are **not** cancelled-attacker regressions: neither currently reaches CPU hint 549, populates `cancelledCpuAttacks`, nor proves Core grants a fresh BattleCmd attack after the return. Do not describe them as closing #29.
+
+### Reuse decision
+
+Prefer extending the existing runtime-gaps test harness and its deterministic Lua-fixture pattern over adding a duplicate generic MOVE test. The new test must explicitly combine both independent behaviors:
+
+- accepted CPU attack-target cancellation at hint `549n`, with the exact attacker UID captured;
+- same-turn leave/return of that same projected card;
+- a subsequent real Core `SELECT_BATTLECMD` payload showing whether Core again offers that card as an attacker, including `to_m2` / `to_ep`;
+- adapter CPU response and rejection trace proving whether the retained UID wrongly suppresses the Core-legal choice.
+
+The regression must not assume that every leave/return resets attack eligibility. Core's actual BattleCmd payload is the authority. Include controls for ordinary movement, leave-without-return, and return without a new Core-legal attack. Preserve unrelated cancelled attackers and assert no repeated identical BattleCmd/no RETRY loop.
+
+### Current evidence classification
+
+- Existing UID continuity across MZONE → Hand → MZONE: **PASS — existing test source assertions**, but this review did not execute the test.
+- Existing UID continuity across MZONE → face-down banished → MZONE: **PASS — existing test source assertions**, but this review did not execute the test.
+- `cancelledCpuAttacks` stale suppression after same-turn leave/return: **NOT_RUN / STATIC_ONLY CANDIDATE**.
+- Production fix: **NOT JUSTIFIED / NONE**.
+- New regression test: **NOT ADDED** in this review.
+- Runtime test execution: **NOT_RUN**; this review used GitHub source inspection only and had no local checkout/runtime to execute npm scripts.
+
+### Next actions
+
+1. Implement the narrow combined fixture by reusing the existing live-Core harness, only if the CPU hint-549 cancellation can be deterministically reached without destabilizing the current fixtures.
+2. Run the focused test and then `npm run test:integration` under the repository's Node 24 + pinned OCGCore preparation workflow.
+3. If Core re-offers the same UID and the adapter filters it, prove the resulting wrong choice/phase behavior and add the smallest targeted cleanup with controls.
+4. If Core does not re-offer the UID, mark this candidate REFUTED for the tested path; retain production logic.
+5. Keep CI evidence tied to the exact tested HEAD. CI #857/#858 do not validate this new test because it has not been added.
+
+No production source, test source, or runtime behavior changed in this review. This section refines and extends §32; it does not close #29.
