@@ -1626,11 +1626,13 @@ The test is not a mocked message sequence. It runs through `OcgDuel.run` and the
 
 ### Next
 
-1. Let CI #871 finish and inspect all remaining gates; the integration pass closes only the Taunt runtime fixture, not the full workflow.
-2. Add separate M2/EP exit controls and target-departure/replay-rollback cases without conflating them with Taunt's restricted-target semantics.
-3. Continue the same-turn leave/return fixture for `cancelledCpuAttacks`, then SELECT_SUM differential tests.
+1. Add separate M2/EP exit controls and verify Core's phase-exit flags for Taunt without assuming they behave like generic MUST_ATTACK.
+2. Test target departure before the next BattleCmd, target departure after attack declaration/replay rollback, effect-handler removal, attacker removal, multiple effect groups and restricted-target RETRY.
+3. Build the `cancelledCpuAttacks` same-turn leave/return fixture and compare raw Core attack offers with adapter filtering.
+4. Expand SELECT_SUM beyond Puppet Magic's ordinary exact-Level case: pinned ritual scripts using `Card.GetRitualLevel`, dual packed values, `selects_must`, `select_max`, zero-value boundaries and Core ordering.
+5. Continue ANNOUNCE_CARD opcode parity and classify the six raw Fuzz codes not represented as manifest passcodes.
 
-Taunt-only runtime coverage is now **PASS in CI integration**. Broader MUST_ATTACK_MONSTER transition coverage remains open.
+Taunt-only runtime coverage is **PASS in CI #871 integration**. The full CI #871 workflow is also **SUCCESS**. Broader MUST_ATTACK_MONSTER transition coverage remains open.
 
 
 
