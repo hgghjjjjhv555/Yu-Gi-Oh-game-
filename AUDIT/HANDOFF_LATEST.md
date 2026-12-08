@@ -2198,3 +2198,18 @@ This section supersedes the earlier “latest full gate = #883” snapshot above
 - PR #2 remains Draft/Open/Not merged; main unchanged; no Production deployment.
 
 **Next order:** P0 add real Chromium screen-route and DeckEditor CRUD/persistence/mobile-layout tests first; P1 continue pinned-Core cancelled-attacker and MUST_ATTACK_MONSTER cases, then SELECT_SUM/ANNOUNCE_CARD and Terra Firma prompt-origin trace; P1 reconcile data/message queues; P2 external/provider/device/release acceptance. Do not change production rules or merge until a focused failing case or an explicit approval justifies it.
+
+
+## 53. تصحيح نطاق «آخر 250#» — إعادة بناء النقاط الحوارية #800–#1013 (2026-12-08)
+
+توضيح لاحق من المستخدم: المقصود بآخر 250# هو نقاط التدقيق الحوارية #800–#1000 وما بعدها، وليس آخر 250 GitHub Actions run. تقرير التجميع المرجعي: `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`.
+
+- عدادات المشروع أربعة ومنفصلة: Phase 0–100؛ نقاط التدقيق الحوارية #؛ commits/ahead count في Git؛ أرقام CI workflow. لا تساوي بينها.
+- #800–#904 لا يوجد لها في السجلات المركزية الحالية تسلسل كامل قابل لإعادة البناء؛ #905 وما بعدها له مواد موثقة جزئياً. لا تخترع أرقاماً فرعية أو عناوين مفقودة.
+- #905–#963 موثقة في Master Audit بدرجات مختلفة؛ #964–#1013 موصولة تجميعياً في ملحق M §§M.1–M.25 وHANDOFF §§25–31. ليس كل رقم بينهما له سجل حواري مستقل.
+- #978 لم يظهر له سجل مستقل في Master/Handoff/Inventory/تقارير المصالحة الرئيسية التي فُحصت: UNRECONSTRUCTED.
+- #1013 reconciliation commit `82276ee8dd3d0f42fd28ed61db90b4ad5029639b` إضافة توثيق handoff؛ لا يعني أنه اختبر أو أصلح no-target/replay. الحالات التي اجتازت Runtime هي فقط ما ارتبط باختبار Core وCI المحددين في الأقسام 25–50.
+- نتائج CI #886 تظل اختباراً كاملاً لشجرة source/test عند `f65f88d4`، ولا تحل جميع findings. DeckEditor/full route/mobile UI E2E غير منفذة، وSELECT_SUM zero/pointer-order وcancelledCpuAttacks same-turn leave/return ما زالت مفتوحة.
+- إحصاء #637–#886 هو Actions supplement فقط؛ لا يجيب عن نطاق نقاط التدقيق الذي قصده المستخدم.
+
+**ترتيب المتابعة:** أولاً تثبيت نقاط السجل والفجوات كما في التقرير؛ ثم Browser E2E للواجهات/DeckEditor؛ ثم engine Core differential gaps؛ ثم data/security/message matrix؛ وأخيراً الخدمات العامة/Android/offline/performance. لا source fixes قبل الاختبار الموجه والدليل.
