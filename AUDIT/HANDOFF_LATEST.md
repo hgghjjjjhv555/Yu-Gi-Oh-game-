@@ -1792,3 +1792,48 @@ CI #874 (run ID `48044063457`) reached the real OCGCore integration suite. Unit 
 CI #875 (run ID `48044400342`) on corrected test commit `80cbf588d886ef344c6d051d6a4b3bf79f58ed1d` has passed Unit tests, project self-check and OCGCore/duel integration. The Black Luster Ritual select_max fixture passed against pinned OCGCore: the real prompt carries numeric `select_max=1`; the two Level 4 Battle Ox selection is valid; adding the Level 3 Giant Soldier makes the group invalid at Core's minimal-sufficient-group boundary; the accepted response resolves without RETRY. At the latest poll, seeded OCGCore Fuzz was **IN_PROGRESS**, so the fixture is **PASS**, but full CI #875 remains pending.
 
 CI #874's sole failure was the test expecting boolean true instead of the actual numeric wire value 1. This is fixed in the final test commit; no production code changed.
+
+
+## 46. SelectWithSumGreater runtime closure and CI #875 full success (2026-12-08)
+
+### CI #875
+
+- Run number **#875**, ID `48044400342`.
+- Tested source/test HEAD: `80cbf588d886ef344c6d051d6a4b3bf79f58ed1d`.
+- Conclusion: **FULL WORKFLOW SUCCESS**. All gates passed: Node 24, locked install, pinned OCGCore preparation, unit tests, project self-check, OCGCore/duel integration, seeded Fuzz, CPU benchmark, production build, Playwright/Chromium, both Phaser browser regressions, Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep, card coverage manifest, message matrix, artifact upload and cleanup.
+- Unit tests: **867/867 PASS**.
+- OCGCore/duel integration: **159/159 PASS**.
+- New tests: Ritual Raven dual-value SELECT_SUM **PASS (75.494 ms)**; Black Luster Ritual select_max **PASS (57.250 ms)**; Taunt target restriction + M2/EP flags **PASS (112.810 ms)**.
+
+### Artifact #875
+
+- `card-coverage-manifest` ID `16160197856`, size `911,304 bytes`.
+- SHA-256: `e0cf255e84cbaeb5311686df9557faf46df2b2127f2a29ea630da5895b5c2d6a`.
+- Created `2026-12-08T10:59:41Z`; expires `2026-12-22T10:59:40Z`.
+- Downloaded and inspected.
+
+### Other CI #875 evidence
+
+- Fuzz: 100/100 completed, 0 incomplete/rejected/unanswered/fuzz-guard surrender/BattleCmd no-progress; 71,639 prompts/responses/decision packets; 71,739 field/chain snapshots; 0 normalized chain mismatches; 7,247 UID move checks / 0 mismatch; 2,948,806 projected cards / 0 field-state mismatch; 651 unique raw observed codes.
+- Seven chain sessions lacked CHAIN_END before duel finish; all seven after terminal WIN, none after other termination: **OBSERVED TERMINAL BOUNDARY / NOT_PROVEN_DEFECT**.
+- CPU benchmark: 100/100 complete, 0 failures/draws/rejected, 50/50 mirrored pairs, Hard 79 wins / Normal 21 wins; one-ply heuristic only.
+- Browser: Deck-top **12/12 PASS**, card-image loader **9/9 PASS**.
+- Worker Relay: **39/39 PASS**. Local integration only; no claim of public production NAT/TURN/provider verification.
+- Manifest/message matrix unchanged: 3,208 unique IDs; 3,201 passcoded; 3,155 runtime cards + 37 tokens; 3,343 CDB rows; 2,683 Lua scripts; 3,183 exact CDB matches; 9 missing/unavailable; 2,537 direct scripts; 0 runtime art refs; 3 local image matches; 3,190 Arabic-complete passcodes / 11 missing; 1,115 smoke-exercised; 648 observed manifest records / 645 unique passcodes vs 651 raw Fuzz codes (six unmatched remain unclassified); message matrix 94 types / 15 review_required.
+
+### Select_max result and remaining boundaries
+
+The Black Luster Ritual fixture proves the adapter's select_max predicate against the real pinned Core branch: two Level 4 materials are accepted for amount 8; adding Level 3 as a third material is rejected as not a minimal sufficient group; the actual response resolves without RETRY. CI #874's earlier failure was solely the test expecting boolean `true` rather than numeric wire value `1`; the corrected assertion passed in #875. No production code changed.
+
+Remaining SELECT_SUM boundaries: `selects_must` is still not exercised by a live SELECT_SUM fixture; zero-valued raw `sum_param` is rejected by the pinned Core before the prompt, and the official pinned Ritual helper uses a positive target Ritual Level in the low 16-bit component, but unusual low-half-zero/high-half-positive custom values remain a theoretical unproven boundary. Do not change `amounts().filter(Boolean)` without a pinned script/Core reproduction. Card ordering permutations remain to be checked.
+
+### Git boundary
+
+- #875 tested source/test commit `80cbf588d886ef344c6d051d6a4b3bf79f58ed1d`; docs-only commits after it use [skip ci] and were not retested by #875.
+- No production source modification, main modification, PR merge, or Production deployment.
+
+### Next
+
+1. Investigate whether any pinned official script actually populates Core `must_select_cards` before SELECT_SUM; if so, add a real fixture for `selects_must`. If no official path exists, keep this as bounded STATIC_ONLY rather than inventing an artificial card behavior.
+2. Search pinned script call sites for a valid low-half-zero/high-half-positive sum parameter; Core rejects an all-zero value, so only the packed alternate case is relevant.
+3. Add prompt-order permutation coverage, then return to MUST_ATTACK_MONSTER target departure/replay rollback and `cancelledCpuAttacks` same-turn leave/return.
