@@ -2027,3 +2027,19 @@ Open engine items: cancelledCpuAttacks same-turn leave/return; MUST_ATTACK_MONST
 - إحصاء آخر 250 CI run (#637–#886) ملحق تشغيلي فقط ولا يمثل المقصود بـ#800–#1013.
 
 لا تغييرات مصدرية أو merge/Production في هذه المصالحة.
+
+
+## 2026-12-09 — Current CI #911 and engine handoff reconciliation
+
+This is the newest Actions inventory entry and supersedes the older current-state addenda ending at CI #886 / #905. Full evidence: `AUDIT/RECONCILIATION_2026-12-09_CI911.md`.
+
+- [CI #911](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48175751264) completed SUCCESS on exact branch head `b56cdb7367f11fdac659ceb88c7d4debbc2e5e42`, run ID `48175751264`, job `147865192506`; PR #2 / audit branch.
+- Unit 867/867; self-check PASS; OCGCore integration 163/163; seeded Fuzz 100/100; CPU benchmark 100/100; build PASS; Deck-top 12/12; DeckEditor 25 assertions/0 failed (desktop 1440×900, mobile 390×844); image loader 9/9; Worker/Relay/WebRTC/Lockstep 39/39; manifest and matrix PASS; artifact upload PASS.
+- Fuzz: 71,639 prompt/responses; 0 rejected/unanswered/guard surrender; 0 BattleCmd no-progress; max identical prompts 1; 7,247 UID checks/0 mismatch; 2,948,806 projected cards/0 field mismatches; 71,739 chain snapshots/0 normalized mismatch; 651 raw unique codes.
+- CPU benchmark Hard 79 wins / Normal 21 wins, depth-1 heuristic only. Build emits chunk-size/config warnings; the build itself passed.
+- DeckEditor Chromium test covers both tested entry routes, CRUD, banlist, save/rename/reopen/reload, dirty state, six-card mobile layout and scrolling. Delete, Import/Export, every route, mutable Settings, Android/WebView remain open.
+- Manifest: 3,208 IDs; 3,343 CDB rows; 2,683 scripts; 3,183 exact CDB matches; 16 name-only unverified; 9 unavailable; 11 Arabic passcode gaps; 7 records without passcode; 775 source image refs; 0 runtime art refs; 3 local matches. Message matrix 94/15 review_required. Fuzz raw 651 and manifest fuzz-observed 648 are not interchangeable counters.
+- Artifact ID `16224183945`; 1,309,625 bytes; SHA-256 `9fc721e555647ff4016b8a00f7c2ac63166fa949169ea5ba6e727353cc23235a`.
+- Engine correction: `fb0ae063d0dfe7f942a99a309e43ff935705e0f2` clears cancelledCpuAttacks on MZONE exit and REMOVE_CARDS. Test `b56cdb7` proves seeded same-turn leave/return through real Core with same UID, face-up Attack position, raw BattleCmd offer and accepted attack without RETRY. It does not naturally create the cancellation marker through Hint 549; preserve that open boundary.
+- The next engine task is the original pinned Staunch Defender attack-announcement/replay test, then effect-source removal/multiple groups/restricted RETRY, natural cancellation lifecycle and SELECT_SUM order/permutation / ANNOUNCE_CARD opcode parity.
+- Main unchanged; PR #2 Open/Draft/Not merged; local relay only, no public NAT/TURN or Production proof.

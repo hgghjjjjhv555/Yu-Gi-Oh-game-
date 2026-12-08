@@ -186,3 +186,23 @@
 - `PROJECT_TEST_RESULTS.md` و`PROJECT_FEATURE_MATRIX.md` — old environment snapshots and newer CI886 addenda; read their dated boundaries.
 - `docs/PHASE_LEDGER_0_100_2026-11-28.md` — phase evidence inventory, not a #800–#1013 conversation-point ledger.
 - `docs/ENGINE_QUALITY_ROADMAP_AR.md` — planning source, not current verification.
+
+
+## 10. تحديث لاحق بعد #1013 — مصالحة CI #911 (2026-12-09، ليست نقطة حوارية جديدة)
+
+التقرير التفصيلي الجديد: `AUDIT/RECONCILIATION_2026-12-09_CI911.md`. هذا ملحق نتائج لاحقة لسجل #800–#1013، وليس إنشاءً للنقطة #1014. لا تُحوّل CI #911 أو Commit أو Phase إلى رقم تدقيق حواري.
+
+- CI #911 / run `48175751264` نجح على source/test HEAD `b56cdb7367f11fdac659ceb88c7d4debbc2e5e42`: Unit 867/867، Integration 163/163، Fuzz 100/100، CPU 100/100، Build، DeckEditor 25 assertions، Deck-top 12/12، image loader 9/9، Worker 39/39، manifest/message matrix/artifact PASS.
+- **تصحيح #964:** نتيجة #837 التاريخية 81/100 تبقى كما هي؛ Fuzz اللاحق 100/100 لا يغير تاريخها.
+- **#968:** actor/prompt/response/BattleCmd fingerprint/attacker trace وno-progress guard موجودة في `tests/ocgFuzz.ts` ومخرجات CI تعرضها. لا إعادة تنفيذ.
+- **#949–#954 / #962:** ANNOUNCE_CARD evaluator وفلترة الإنسان وCPU واختبارات D.D. Designator موجودة. الإغلاق جزئي؛ full opcode parity ما زال مفتوحاً.
+- **#955 / #963:** لم تعد الحالة RUNTIME_NOT_RUN. Ritual Raven packed dual-value وBlack Luster Ritual select_max وPuppet Magic لها Runtime evidence. المتبقي Core order/permutation؛ `selects_must` لم يُعثر له على مسار رسمي مضمن فعلي، والصفر الافتراضي لا يُختلق.
+- **#966 / MUST_ATTACK:** الحلقة العامة غير مثبتة كعيب منتج. الاختبارات تغلق حالات محددة فقط؛ Staunch Defender وبقية انتقالات MUST_ATTACK_MONSTER تبقى مفتوحة.
+- **cancelledCpuAttacks:** إصلاح `fb0ae063d0dfe7f942a99a309e43ff935705e0f2` يمسح UID عند خروج MZONE وعند REMOVE_CARDS. اختبار `b56cdb7367f11fdac659ceb88c7d4debbc2e5e42` يثبت نفس-turn leave/return عبر Core، وثبات UID، وعودة الوحش face-up Attack وعرضه في Core BattleCmd والهجوم دون RETRY.
+- **حد الاختبار:** علامة الإلغاء مزروعة من fixture مباشرة؛ لم تُنشأ من مسار CPU طبيعي عبر Hint 549. لذلك الإغلاق هو seeded same-turn MZONE re-entry فقط. natural cancellation-origin flow NOT_RUN/NOT_PROVEN؛ وREMOVE_CARDS يحتاج اختباراً مستقلاً إن لم توجد تغطية أخرى.
+- Staunch Defender `ygo_105737` هو أقرب اختبار مصدر موثق لم يكتمل Runtime: attack-announcement/replay بالسكربت المثبت.
+- Terra Firma 14 prompts ما زالت SELECT_CARD / player 0 / hint 501 / سبع Mirror Force candidates؛ المصدر لم يُحدد.
+- 15 message review flags queue لا bugs؛ raw Fuzz 651 وmanifest 648 عدادان مختلفان؛ لا فرق نهائي محسوم دون identity mapping.
+- #978 UNRECONSTRUCTED، و#1013 يبقى وثائقياً؛ لا نمحو الفجوات أو نعيد ترقيمها.
+
+**التصنيف بعد هذا التحديث:** ما أُغلق يُغلق على مستوى الحالة التي اختُبرت فقط؛ وما لم يختبر يبقى NOT_RUN / NOT_PROVEN / STATIC_ONLY. لا merge أو main أو Production.

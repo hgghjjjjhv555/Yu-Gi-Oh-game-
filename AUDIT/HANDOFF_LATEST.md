@@ -2239,3 +2239,47 @@ This section supersedes the earlier “latest full gate = #883” snapshot above
 - Next P1: reproduce `cancelledCpuAttacks` same-turn leave/return against pinned Core before changing production logic.
 
 See `AUDIT/RECONCILIATION_2026-12-08_CI905.md` and `AUDIT/RECONCILIATION_2026-12-08_DECKEDITOR_E2E.md`.
+
+
+## 55. Latest verified state — CI #911 and cancelledCpuAttacks seeded re-entry (2026-12-09)
+
+### Latest source/test gate
+
+- CI [#911](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48175751264), run ID `48175751264`, completed **SUCCESS** on exact branch source/test HEAD `b56cdb7367f11fdac659ceb88c7d4debbc2e5e42`; job `147865192506` completed all substantive gates.
+- Unit 867/867; self-check PASS; OCGCore integration 163/163; seeded real-Core Fuzz 100/100; CPU benchmark 100/100; production build PASS; Deck-top browser 12/12; DeckEditor browser 25 assertions/0 failed on desktop 1440×900 and mobile 390×844; image loader 9/9; local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep 39/39; manifest/matrix/artifact PASS.
+- Fuzz: 71,639 prompts and responses; 0 rejected/unanswered; 0 guard surrender; 0 BattleCmd no-progress; max same-turn repeated BattleCmd prompts 1; 7,247 UID checks/0 mismatch; 2,948,806 projected cards/0 field mismatch; 71,739 chain snapshots/0 normalized mismatch; 651 unique raw observed card codes.
+- CPU Hard 79 wins / Normal 21 wins across 100 duels; depth-1 heuristic only, not general optimal-play proof.
+- DeckEditor covers creation, add/remove, banlist, save/rename/reopen/reload, dirty keep/discard, six-card mobile layout and scrolling/incremental load. Delete, Import/Export, every route and all Settings mutations remain untested. Android/WebView is not covered.
+- Manifest current run: 3,208 IDs; 3,343 CDB rows; 2,683 Lua scripts; 3,183 exact CDB matches; 16 name-only unverified; 9 unavailable; Arabic gaps 11 + 7 no-passcode; 775 source image references; 0 runtime art refs; 3 local matches. Matrix: 94 types / 15 review_required. Raw Fuzz codes 651 and manifest Fuzz-observed 648 are distinct counters; identity reconciliation stays open.
+- Artifact ID `16224183945`, size 1,309,625 bytes, SHA-256 `9fc721e555647ff4016b8a00f7c2ac63166fa949169ea5ba6e727353cc23235a`.
+
+### cancelledCpuAttacks — source fix and exact test limit
+
+- Source commit `fb0ae063d0dfe7f942a99a309e43ff935705e0f2` removes the card UID from `cancelledCpuAttacks` on MZONE → non-MZONE MOVE and on REMOVE_CARDS.
+- Final integration-test commit `b56cdb7367f11fdac659ceb88c7d4debbc2e5e42` pins the returned physical card to face-up Attack position and verifies the raw Core BattleCmd offers the same UID after its same-turn MZONE leave/return. CI #911 integration test passes; the CPU attacks Saggi the Dark Clown without RETRY.
+- Fixture caveat: the test seeds the cancellation marker directly before the leave/return. It uses real OCGCore for the card movements, BattleCmd and attack; it does not naturally trigger the marker via a CPU Hint 549 target-cancel path. Test-only Compulsory script is injected in-memory, not written to the production bundle.
+- Classification: **FIXED / TESTED FOR SEEDED SAME-TURN RE-ENTRY**. Natural Hint 549 → cancellation marker → leave/return remains **NOT_RUN / NOT_PROVEN**. REMOVE_CARDS source cleanup does not yet have its own isolated assertion.
+
+### Engine work status — don't repeat closed tests
+
+- ANNOUNCE_CARD local evaluator and shared human/CPU filtering exist; D.D. Designator CPU and human Core tests pass. Exhaustive opcode parity remains open. #968 Fuzz diagnostics are already implemented.
+- SELECT_SUM: Puppet Magic, Ritual Raven dual packed value and Black Luster Ritual select_max have real pinned-Core Runtime evidence. Remaining: Core prompt-order/permutation parity. No fabricated selects_must/zero-value card case.
+- MUST_ATTACK_MONSTER: Volcanic Doomfire, Taunt target/phase-exit/target-leave/replay and Terra Firma base assertions have bounded Runtime evidence. Remaining: Staunch Defender original script replay, effect-source removal, multiple independent groups, restricted RETRY, attacker/source removal and the complete cancellation lifecycle.
+- #966 generic loop theory remains NOT_CONFIRMED as a product defect. Berserk Gorilla case and losing optional-attack phase exit do not prove every replay path.
+- Terra Firma's 14 SELECT_CARD / player 0 / hint 501 / seven Mirror Force candidates remain origin-unresolved; keep diagnostics.
+- 94 message types / 15 review flags, CDB/Arabic/art/license gaps, raw Fuzz identity mismatch, public relay/NAT, Android/offline, performance and accessibility remain open.
+
+### Next sequence
+
+1. Staunch Defender real pinned-script attack-announcement/replay differential. Record actual Core target choices, can_cancel, to_m2/to_ep, RETRY and board outcome.
+2. Volcanic Doomfire effect-source removal, multiple MUST_ATTACK_MONSTER groups, restricted-target RETRY and explicit CANNOT_M2 controls.
+3. Decide whether natural Hint 549 cancellation can be followed by same-turn MZONE leave/return; if not reachable, document NOT_APPLICABLE from raw Core evidence. Add separate REMOVE_CARDS cleanup assertion if needed.
+4. SELECT_SUM order/permutation differential; no speculative production change.
+5. ANNOUNCE_CARD opcode-to-pinned-Core matrix and opponent-deck-information policy review.
+6. Trace Terra Firma's 14 prompts; reconcile 15 message flags and card/Fuzz data; then external/provider/device/release gates.
+
+### Repository safety
+
+PR #2 is Open / Draft / Not merged. Main remains `dea523b07dc69c222358606f8c5887d98094d956`. CI #911 validates source/test HEAD `b56cdb7367f11fdac659ceb88c7d4debbc2e5e42`; this follow-up is documentation-only and must not be described as another source/test CI run. No main change, merge, Production deployment or production code change is part of this handoff.
+
+Full evidence: `AUDIT/RECONCILIATION_2026-12-09_CI911.md` and M.26 in `AUDIT/MASTER_AUDIT.md`.
