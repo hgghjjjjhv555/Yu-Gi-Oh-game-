@@ -4536,3 +4536,8 @@ This counterexample is about the exact Core algorithm and an allowed packed-valu
 مراجعة `src/ocgcore/duel.ts` تؤكد أن المحول يفرّق بين توفر `to_m2/to_ep` وبين قيد الهدف عند بناء خيارات CPU؛ لكن ذلك **STATIC_ONLY** ولا يثبت payload الذي يصدره Core في Taunt. لم يُضف اختبار غير منفذ، ولم تتغير ملفات الإنتاج أو الاختبارات، ولم تُشغّل اختبارات أو CI جديدة. الفرع عند بداية هذه المتابعة كان `56cd631ccf6d1c3b33b5aca360a211f83abfc6ae`، ثم أضيف هذا التوثيق في commit `55378ae60d75288cea81aa8498b92318358b6793`. `main` بقي `dea523b07dc69c222358606f8c5887d98094d956` وPR #2 بقي Open / Draft / Not merged.
 
 **الخطوة التالية:** اختبار Taunt منفصل على pinned OCGCore يلتقط قائمة SELECT_CARD ورايتي `to_m2/to_ep` واستجابة CPU المقبولة، ثم متابعة target leave/replay/handler/RETRY كلٌّ كحالة مستقلة. التفاصيل وحدود الأدلة في HANDOFF §36.
+
+
+### M.10a — تحديث مرجع المصدر وCI بعد تدقيق Taunt
+
+تمت مطابقة مقدمة HANDOFF مع تاريخ Git على الفرع: آخر commit مصدر/اختبار قبل سلسلة التوثيق هو `d88971101c180122eb2ebf3b86f9abdbc829cbcf`. آخر بوابة جودة كاملة موثقة هي CI #857 على `427e7f9a1d5ea31bc88c927df847afa53212864e`، مع CI #858 على docs head `bafb7bb296f5d24aa6cd61b2a874aef87b0e66a8`. لا يُنسب نجاح أي منهما إلى commits التوثيق الأحدث. تحديث HANDOFF الذي يضبط هذه المراجع أُرسل في commit `6d3f84e7add16735ca1e79b096e6bb7f499cb9ec`؛ ولم يظهر له push workflow run عند التحقق.
