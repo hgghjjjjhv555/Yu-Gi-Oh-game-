@@ -1837,3 +1837,37 @@ Remaining SELECT_SUM boundaries: `selects_must` is still not exercised by a live
 1. Investigate whether any pinned official script actually populates Core `must_select_cards` before SELECT_SUM; if so, add a real fixture for `selects_must`. If no official path exists, keep this as bounded STATIC_ONLY rather than inventing an artificial card behavior.
 2. Search pinned script call sites for a valid low-half-zero/high-half-positive sum parameter; Core rejects an all-zero value, so only the packed alternate case is relevant.
 3. Add prompt-order permutation coverage, then return to MUST_ATTACK_MONSTER target departure/replay rollback and `cancelledCpuAttacks` same-turn leave/return.
+
+
+## 47. Bounded SELECT_SUM selects_must / zero-value source audit (2026-12-08)
+
+### Bundled script scope
+
+The current `scripts/prepare-ocgcore.mjs` lines 94–100 explicitly bundle only the CardScripts repository root, `official/`, and `pre-errata/`; `unofficial/` is not included. A pinned-revision search for `Duel.SetSelectedCard` found:
+
+- Official `official/c63972571.lua` (blob `e359695e4bbaf84aa979bc8e96e1d67c9b3f7b98`) and `official/c85991529.lua` (blob `5b0194e82b1ad1883d0af2cb147c036ce2e417fb`) use `Duel.SetSelectedCard` with `CheckWithSumGreater` inside `aux.SelectUnselectGroup`; they do not invoke a SELECT_SUM prompt.
+- Root `proc_ritual.lua` (blob `9c730744f50a8d279e76ff692f58e95c50b1cde7`) uses `Duel.SetSelectedCard` in the custom `Finishcon` selection path; the direct `ft>0 and not func` path invokes `SelectWithSumEqual/Greater` without setting a forced group first.
+- Two scripts using SetSelectedCard plus SelectWithSum were found under `unofficial/` (`c511001611.lua`, blob `4becb41220c8b8a1729f52924bc85940725b6041`; `c511600133.lua`, blob `25663a58d62e8f052e0a19ef024baf93efcae5c4`), but they are excluded by the current preparation script and are not in the installed OCGCore bundle.
+
+**Conclusion:** no current bundled official/pre-errata script path was found that populates `core.must_select_cards` immediately before a live SELECT_SUM prompt. The adapter's `selects_must` support remains **STATIC_ONLY / NOT EXERCISED BY CURRENT OFFICIAL BUNDLE**, not a demonstrated runtime defect. Do not add a fabricated official-card scenario; a custom-script Core harness would be a separate generic compatibility test and should be labeled as such.
+
+### Zero-value semantics from pinned Core
+
+Pinned Core `libgroup.cpp` blobs for `SelectWithSumEqual` and `SelectWithSumGreater` check `sum_param == 0` and raise a Lua error before a SELECT_SUM prompt is emitted. The official whole-level Ritual helper returns `(lv<<16)|clv`, where the low 16-bit `clv` is the target Ritual Monster's Ritual Level (positive for the official Ritual targets) and the high 16-bit `lv` is the material's printed Level; high-half zero is the absent alternate-value sentinel. Thus the current `amounts().filter(Boolean)` behavior matches the observed official helper encoding and no production change is justified.
+
+A packed low-half-zero/high-half-positive value could be treated as a zero contribution by Core's internal validator, but no current bundled official script producing such a value was found. Classify this narrow case **STATIC_ONLY / NOT_PROVEN_DEFECT** until an exact official script/card path is identified. Do not remove the zero filter speculatively.
+
+### Evidence status
+
+- Bundle folder scope: **PASS (SOURCE)**.
+- SetSelectedCard call-site inventory: **PASS (BOUNDED SOURCE SEARCH)**.
+- Zero-parameter Core guard: **PASS (PINNED CORE SOURCE)**.
+- Live `selects_must` prompt: **NOT_RUN / no current official bundled path identified**.
+- Low-half-zero/high-half-positive official card: **NOT_FOUND / NOT_PROVEN_DEFECT**.
+- No source/test changes in this audit; no production patch.
+
+### Next
+
+1. Keep `selects_must` as a documented generic adapter path, not an official-card defect, unless a new bundled script call site is found.
+2. Continue Core order-permutation checks for SELECT_SUM prompt indices.
+3. Resume MUST_ATTACK_MONSTER target departure/replay rollback, effect-handler removal, multiple effect groups and `cancelledCpuAttacks` leave/return.
