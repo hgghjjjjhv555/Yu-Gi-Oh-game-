@@ -3674,6 +3674,8 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
     response: string;
   }[] = [];
   const humanTargetPrompts: string[][] = [];
+  const humanSelectionTrace: { text: string; selectionKind?: string; cards: string[]; chosen: string | null }[] = [];
+  const rawPromptTrace: { type: string; player: number; hint?: string; candidates?: string[]; min?: number; max?: number }[] = [];
   const restrictedTargetPrompts: string[][] = [];
   const rejected: string[] = [];
   let staunchActivated = false;
@@ -3693,10 +3695,19 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
       return null;
     }
     if (prompt.t === 'select') {
-      const target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
-      assert.ok(target, 'Staunch Defender must offer the selected face-up Blue-Eyes target');
-      selectedTarget = target.def.name;
-      return [target];
+      const options = prompt.cards.map(card => card.def.name);
+      const target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon')
+        ?? prompt.cards[0];
+      const chosen = target?.def.name ?? null;
+      humanSelectionTrace.push({
+        text: prompt.text,
+        selectionKind: prompt.selectionKind,
+        cards: options,
+        chosen,
+      });
+      if (chosen === 'Blue-Eyes White Dragon') selectedTarget = chosen;
+      else if (!selectedTarget && chosen) selectedTarget = chosen;
+      return target ? [target] : [];
     }
     throw new Error('Unexpected human prompt in Staunch Defender fixture: ' + prompt.t);
   }, event => {
@@ -3722,6 +3733,23 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
       seed: ['20261209', '137', '149', '157'],
       exchange: async (message, _local, answer) => {
         const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        if (message.type === OcgMessageType.SELECT_CARD) {
+          rawPromptTrace.push({
+            type: 'SELECT_CARD',
+            player: message.player,
+            hint: selectionHint?.toString(),
+            candidates: message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
+            min: message.min,
+            max: message.max,
+          });
+        }
+        if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 0) {
+          rawPromptTrace.push({
+            type: 'SELECT_CHAIN',
+            player: message.player,
+            candidates: message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
+          });
+        }
         const response = await answer();
         if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
           const chosen = response?.type === OcgResponseType.SELECT_BATTLECMD
@@ -3752,7 +3780,8 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
     assert.ok(staunchActivated,
       'the original Staunch Defender trap must activate in response to the CPU attack announcement');
     assert.equal(selectedTarget, 'Blue-Eyes White Dragon',
-      'the human must select the intended face-up defender for Staunch Defender');
+      'the human must select the intended face-up defender for Staunch Defender; humanSelections='
+        + JSON.stringify(humanSelectionTrace) + '; rawPrompts=' + JSON.stringify(rawPromptTrace));
     assert.ok(humanTargetPrompts.some(options => options.includes('Blue-Eyes White Dragon')
       && options.includes('Marshmallon')),
     'the real Core target prompt must offer both face-up human monsters');
