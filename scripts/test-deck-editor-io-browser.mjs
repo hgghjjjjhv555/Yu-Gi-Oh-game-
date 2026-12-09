@@ -37,6 +37,7 @@ async function run() {
   let browser;
   let page;
   const pageErrors = [];
+  const copyPrompts = [];
   const report = {
     title: 'DeckEditor import, validation, export, delete and persistence browser acceptance',
     status: 'running',
@@ -120,6 +121,18 @@ async function run() {
   const clickExportOption = async index => {
     await page.locator('dialog[open] [data-i]').nth(index).click();
   };
+  const waitForCopyPayload = async expected => {
+    const deadline = Date.now() + 8000;
+    while (Date.now() < deadline) {
+      const clipboard = await page.evaluate(async () => {
+        try { return await navigator.clipboard.readText(); } catch { return ''; }
+      });
+      if (clipboard === expected) return { method: 'clipboard', value: clipboard };
+      if (copyPrompts.includes(expected)) return { method: 'fallback-prompt', value: expected };
+      await delay(100);
+    }
+    return { method: 'timeout', value: '' };
+  };
 
   try {
     await waitForServer(server, () => serverOutput);
@@ -131,7 +144,7 @@ async function run() {
       acceptDownloads: true,
       reducedMotion: 'reduce',
     });
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin });
     await context.addInitScript(() => {
       if (sessionStorage.getItem('__deckEditorIoE2EInitialized') !== '1') {
         localStorage.clear();
@@ -142,6 +155,12 @@ async function run() {
     page = await context.newPage();
     page.setDefaultTimeout(30000);
     page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('dialog', async dialog => {
+      if (dialog.type() === 'prompt') {
+        copyPrompts.push(dialog.defaultValue());
+        await dialog.accept();
+      } else await dialog.dismiss();
+    });
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await waitScreen('Title');
     await openEditor();
@@ -229,14 +248,15 @@ async function run() {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openExportOptions(false);
     await clickExportOption(0);
-    const copiedCode = await page.evaluate(() => navigator.clipboard.readText());
-    check('Copy deck code exports the expected ydke:// payload', copiedCode === fixture.ydke, { copiedCode });
+    const copiedCode = await waitForCopyPayload(fixture.ydke);
+    check('Copy deck code delivers the exact ydke:// payload through clipboard or the app fallback prompt',
+      copiedCode.method !== 'timeout', copiedCode);
 
     await openExportOptions(false);
     await clickExportOption(1);
-    const copiedShare = await page.evaluate(() => navigator.clipboard.readText());
-    check('Copy share link exports a link with the encoded #deck= payload',
-      copiedShare.includes('#deck=') && copiedShare.includes(fixture.ydke.slice('ydke://'.length)), { copiedShare });
+    const copiedShare = await waitForCopyPayload(fixture.share);
+    check('Copy share link delivers the exact #deck= URL through clipboard or the app fallback prompt',
+      copiedShare.method !== 'timeout', copiedShare);
 
     // Mobile export path through More: download a .ydk and inspect the downloaded bytes.
     await page.setViewportSize({ width: 390, height: 844 });
