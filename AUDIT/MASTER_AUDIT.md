@@ -5251,3 +5251,30 @@ This entry supersedes the **pending / not validated** trace-retry state in M.28�
 
 No #1014 created from CI #926. Main unchanged at `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Open/Draft/Not merged; no Production deployment.
 
+
+
+## M.33 — CI #929–#932: pinned-Core attacker departure under Taunt (2026-12-09)
+
+Detailed reconciliation: AUDIT/RECONCILIATION_2026-12-09_CI929_CI932_ATTACKER_DEPARTURE.md. This is an evidence ledger update, not a new conversational audit point inferred from CI numbering.
+
+### Baseline and diagnostic attempts
+- CI [#929](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48282804451), run 48282804451, completed SUCCESS on docs-only head c16864bd917719476cc3618b01c2500b56f77013; the tested source/test commit remained 3c09db6140b92f4ba6bb5546b98b89caae66f1cc. Integration 167/167; all 19 substantive gates PASS. Artifact 16272462764, 1,309,610 bytes, SHA-256 8999e9108cd5d917cb2a5992b1b8174875b7c317523ab061cd568264571216af.
+- Test-only commit 2a4b6730871916d4ee0d15f381c313d48be50967 added a real pinned-WASM attacker-departure test using original Taunt / Compulsory Evacuation Device scripts. CI [#930](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48285822494) FAILURE: Unit 867/867 and self-check PASS; integration 167/168. Failure: checking opponent hand card by def.name after MZONE → HAND. The hand is intentionally anonymized. This is an invalid fixture assumption, not a product defect.
+- Test-only commit 3758cefe04398959ade737fd7f2993a9d37ae4a6 captured UID before movement. CI [#931](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48287684124) FAILURE: 167/168. The raw move observer captured the original UID, but the hidden hand projection did not preserve that UID. Again, this is a projection/observer mismatch, not evidence of a Core or production bug. Later quality gates were skipped on both #930 and #931 after integration failed.
+
+### Corrected test and validated outcome
+- Test-only commit 0f8178fe0013ff200044d09413d5b68bf328b73e switched to the raw MOVE event for the pre-captured UID and asserted mzone → hand. It further requires that the remaining CPU attacker is both listed in the next BattleCmd and chosen by the CPU.
+- CI [#932](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48288074130), job 148247963306, completed SUCCESS on exact HEAD 0f8178fe0013ff200044d09413d5b68bf328b73e. Integration 168/168, 0 fail/cancelled/skipped; the test line "Taunt keeps its mandatory target restriction when the selected CPU attacker leaves MZONE" passed. All 19 substantive quality-gate steps succeeded.
+- Unit 867/867; self-check PASS; Fuzz 100/100; CPU benchmark 100/100; Production build PASS; Deck-top browser PASS; DeckEditor desktop/mobile PASS; image loader PASS; local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS; manifest and 94-type / 15-review-flag message matrix PASS; artifact upload PASS.
+- Fuzz: 71,639 prompts/responses; 0 unanswered/rejected/guard surrender; 100/100 completed; 0 BattleCmd no-progress; maximum repeated BattleCmd prompt count 1; 71,739 field/chain snapshots / 0 normalized mismatch; 7,247 UID checks / 0 mismatch; 2,948,806 projected-card checks / 0 field mismatch; 651 raw unique card codes. Seven unfinished chain sessions occurred only after terminal WIN; zero after other termination.
+- CPU benchmark: 50 valid mirrored pairs, 100 duels; Hard 79 wins / 21 losses, Normal 21 / 79, no draws or rejected responses. Depth-1 heuristic benchmark only, not optimal-play evidence.
+- Artifact 16276061823, 1,309,590 bytes, SHA-256 7cba1ade197eae5a42e718c80c614e68b4d718a4bc0117f67b56722e000c7e18.
+- The test establishes only this ordering: one CPU attacker declares; original Compulsory sends that attacker MZONE → HAND; Core re-prompts with the remaining attacker; CPU selects it; the original Taunt restriction remains limited to Feral Imp, excluding Blue-Eyes. No production source, script or card data changed in this sequence.
+
+### Still open / guardrails
+- Restricted-target RETRY and legal recovery remains OPEN. A forced invalid response must be explicitly classified as adapter-rejection-path injection, not a natural legal choice or live exploit.
+- Natural Hint 549 cancellation → same-turn MZONE leave/return remains NOT_RUN / NOT_PROVEN; seeded-marker re-entry is distinct evidence. Isolated REMOVE_CARDS cleanup assertion remains OPEN unless proven covered elsewhere.
+- SELECT_SUM order/permutation; ANNOUNCE_CARD exhaustive opcode parity; Terra Firma 14 prompt origin; 15 message review flags; Fuzz 651 vs manifest 648 provenance; public STUN/TURN/NAT; Production providers; Android/WebView; offline; RTL/accessibility; sustained performance and release evidence remain OPEN.
+- Manifest remains 3,208 catalogue IDs / 3,343 CDB rows / 2,683 Lua scripts / 3,183 exact matches / 16 name-only / 9 unavailable / Arabic gaps 11 + 7 / 775 source-image refs / 0 runtime art refs / 3 local matches. 94 message types / 15 review_required are a review queue, not a count of confirmed defects.
+- Local relay proof does not establish public NAT traversal or Production relay/provider readiness. CPU benchmark is not proof of optimal play.
+- PR #2 remains Open/Draft/Not merged; main dea523b07dc69c222358606f8c5887d98094d956 unchanged. No merge or Production deployment. CI numbers do not create audit-point numbers.
