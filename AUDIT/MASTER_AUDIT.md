@@ -5387,3 +5387,15 @@ The post-#1013 work is now evidenced through CI #943, but the historical audit-p
 - **Priority correction:** P0 is to complete application route/DeckEditor/Settings browser acceptance, because the user's previously reported inaccessible pages/editor complaint is not fully closed by the existing 25 + 12 browser assertions. Then P1 SELECT_SUM #955/#963 Core pointer-order differential, remaining MUST_ATTACK natural cases, ANNOUNCE_CARD opcode parity, Terra Firma, message/data/security and external/device/release gates. See NEXT_STEPS.md.
 - #964 historical Fuzz #837 remains 81/100 incomplete; #968 diagnostics already implemented; #978 UNRECONSTRUCTED; #1013 documentation-only. No #1014 is created.
 - PR #2 Open/Draft/Not merged; main unchanged. No merge or Production deployment.
+
+
+## M.39 — Latest verified update — P0 browser acceptance / CI #949 (2026-12-09)
+
+- **P0 browser acceptance passed** on tested code/test commit `0945d0a1ccd1ba2bd6e287be62fa23775d1ffccc`; full CI #949 run `48366462087`, job `148526640471`, SUCCESS.
+- App routes, Settings and Duel acceptance: **24/24 PASS**. This includes Title/Setup browser history, Watch, Multiplayer guest modal without room creation, DeckEditor from Title and Setup, Debug shortcut, six Settings preferences and reload persistence, two actual OCG DuelScene entries, Escape/Resume/Quit cleanup and zero page errors.
+- DeckEditor IO acceptance: **17/17 PASS**. YDK/YDKE/share-link imports, invalid and oversized text/file rejection, exact clipboard exports, downloaded YDK content, deck deletion and reload persistence.
+- Existing DeckEditor desktop/mobile and Deck-top browser regressions passed again. Phaser card-image loader, local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep integration, manifest, message matrix and artifact upload also passed.
+- Artifact `16315522345`, 2,399,925 bytes, SHA-256 `7d5c1da9a27127ac555d08b828f459e6d11e85add0a0f9e665efb94bddef4dc7`. Full report: `AUDIT/RECONCILIATION_2026-12-09_P0_BROWSER_ACCEPTANCE_CI949.md`.
+- CI #947 and #948 exposed two test-harness issues (modal intercept; immediate clipboard read). Both were corrected in test code; CI #949 is the full successful confirmation. No product defect was established by those earlier failures.
+- P0 browser acceptance is now verified; this does not replace physical Android/WebView, accessibility/RTL, external NAT/TURN or release testing. Next priority is P1 SELECT_SUM #955/#963 pointer/order differential, preserving the requirement for a real pinned-Core mismatch before any production change.
+- PR #2 remains Open/Draft/Not merged; main unchanged; no Production deployment. No new audit point #1014 is created.

@@ -638,3 +638,20 @@ The original audit-point reconciliation (section 8) identifies the previously re
 - P1/P2: CDB/Arabic/artwork/security, external public networking/providers, Android/WebView/device, offline, RTL/accessibility, profiling and release gates.
 
 Historical point boundaries remain: #964 / CI #837 is 81/100 incomplete and is not rewritten by current 100-duel Fuzz gates; #968 diagnostics are already implemented; #978 UNRECONSTRUCTED; #1013 documentation-only. No CI number creates #1014.
+
+
+## Priority update after CI #949 — P0 browser acceptance completed
+
+The P0 browser acceptance gaps listed in the earlier section are now **PASS** on CI #949 (run `48366462087`, job `148526640471`, tested code/test commit `0945d0a1ccd1ba2bd6e287be62fa23775d1ffccc`). Do not continue to label these browser checks as NOT_RUN:
+
+- Route/Settings/Duel acceptance: 24/24 PASS.
+- DeckEditor import/export/delete acceptance: 17/17 PASS.
+- Existing DeckEditor desktop/mobile and Deck-top browser regression passed in the same run.
+
+### Next order
+1. **P1 — SELECT_SUM #955/#963**: design a pinned-Core differential that proves an actual cardid order versus raw-pointer order mismatch reaching the final Core check. Do not remove `filter(Boolean)` or modify UI/CPU/Lockstep validators on static suspicion alone.
+2. **P1 — MUST_ATTACK**: continue natural Core-generated restricted-target RETRY only if a genuine official/runtime scenario can be demonstrated; #933 remains adapter-injected recovery only.
+3. **P1 — ANNOUNCE_CARD**: exhaustive opcode parity and hidden-opponent-information review; Terra Firma 14 prompt origin; 15 message review flags; raw Fuzz 651 versus manifest 648 provenance.
+4. **P1/P2**: CDB/Arabic/artwork rights/security, external STUN/TURN/NAT/public relay, Android/APK/WebView physical-device acceptance, offline cold start, RTL/accessibility, performance/profiling and release gates.
+
+Limits: CI #949 browser coverage is Chromium desktop/mobile viewport emulation, not physical-device acceptance. Multiplayer UI test exits from the guest name modal without creating a room; real local relay/WebRTC coverage remains a separate CI gate. Historical #964/CI #837 remains 81/100 incomplete; #978 remains UNRECONSTRUCTED; #1013 documentation-only. No #1014.

@@ -618,3 +618,15 @@ Remaining boundaries: SELECT_SUM pointer/order permutation; no bundled official 
 - CI #944 (run 48346974151) was CANCELLED by workflow cancel-in-progress when the follow-up documentation commit superseded its branch head. It is an operational cancellation, not a test failure. CI #945 is the complete successful run on the final documentation head at this point.
 - Latest branch head at this record: 2239b008ff3cefc5eea77d1b6a4f70ed1cc4b084; latest tested source/test head remains 70fb616ecb6a2a4380c65da0a04e5f520483b88e because subsequent commits are documentation-only.
 - PR #2 Open/Draft/Not merged; main remains dea523b07dc69c222358606f8c5887d98094d956; branch comparison 1,172 ahead / 2 behind. No merge, main edit or Production deployment.
+
+
+## Latest verified update — P0 browser acceptance / CI #949 (2026-12-09)
+
+- **P0 browser acceptance passed** on tested code/test commit `0945d0a1ccd1ba2bd6e287be62fa23775d1ffccc`; full CI #949 run `48366462087`, job `148526640471`, SUCCESS.
+- App routes, Settings and Duel acceptance: **24/24 PASS**. This includes Title/Setup browser history, Watch, Multiplayer guest modal without room creation, DeckEditor from Title and Setup, Debug shortcut, six Settings preferences and reload persistence, two actual OCG DuelScene entries, Escape/Resume/Quit cleanup and zero page errors.
+- DeckEditor IO acceptance: **17/17 PASS**. YDK/YDKE/share-link imports, invalid and oversized text/file rejection, exact clipboard exports, downloaded YDK content, deck deletion and reload persistence.
+- Existing DeckEditor desktop/mobile and Deck-top browser regressions passed again. Phaser card-image loader, local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep integration, manifest, message matrix and artifact upload also passed.
+- Artifact `16315522345`, 2,399,925 bytes, SHA-256 `7d5c1da9a27127ac555d08b828f459e6d11e85add0a0f9e665efb94bddef4dc7`. Full report: `AUDIT/RECONCILIATION_2026-12-09_P0_BROWSER_ACCEPTANCE_CI949.md`.
+- CI #947 and #948 exposed two test-harness issues (modal intercept; immediate clipboard read). Both were corrected in test code; CI #949 is the full successful confirmation. No product defect was established by those earlier failures.
+- P0 browser acceptance is now verified; this does not replace physical Android/WebView, accessibility/RTL, external NAT/TURN or release testing. Next priority is P1 SELECT_SUM #955/#963 pointer/order differential, preserving the requirement for a real pinned-Core mismatch before any production change.
+- PR #2 remains Open/Draft/Not merged; main unchanged; no Production deployment. No new audit point #1014 is created.

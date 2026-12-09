@@ -2628,3 +2628,13 @@ CI #944 was CANCELLED by cancel-in-progress when the follow-up docs commit advan
 **P0 next:** complete the application route matrix (Title, Setup, DeckEditor, Multiplayer, Watch, Debug, Duel), browser Back/Forward and cleanup; DeckEditor delete/import/export; Settings mutations and persistence; Duel pause/back/leave. Existing DeckEditor 25 assertions already cover create/add/remove/save/rename/reload/discard/banlist and mobile six-column/vertical scroll; Deck-top 12/12 covers Title→Setup→Duel. These are partial route/UI coverage, not proof that every page works.
 
 **P1 after P0:** SELECT_SUM #955/#963 pinned-Core pointer-order differential (do not patch filter(Boolean) alone); remaining MUST_ATTACK natural RETRY only if a genuine Core scenario is found; ANNOUNCE_CARD full opcode parity; Terra Firma prompt origin; message/data provenance; then external/device/release gates. #933 remains adapter-injected retry only. #964 historical CI #837 remains 81/100; #968 diagnostics implemented; #978 UNRECONSTRUCTED; #1013 documentation-only. No #1014.
+
+
+## 69. P0 browser acceptance completed — CI #949 (2026-12-09)
+
+- Tested code/test commit `0945d0a1ccd1ba2bd6e287be62fa23775d1ffccc`; CI #949 run `48366462087`, job `148526640471`, SUCCESS.
+- New app route/Settings/Duel acceptance 24/24 PASS; DeckEditor IO 17/17 PASS. The first covers Title/Setup Back/Forward, Watch, Multiplayer guest entry and modal Back without creating a room, DeckEditor from Title/Setup, Debug shortcut, all Settings mutations and reload persistence, Duel Escape/Resume/Quit and a second duel. The second covers YDK/YDKE/share-link import, invalid and oversized inputs, exact clipboard exports, YDK download, delete and reload persistence.
+- Existing DeckEditor desktop/mobile and Deck-top, Phaser card-image loader, local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep, manifest and message matrix gates also passed.
+- Diagnostic history: CI #947 failed at the wrong Back selector behind the guest modal; CI #948 passed routes but exposed immediate clipboard-read timing. Both test-only issues were corrected; CI #949 is the final full success.
+- Artifact `16315522345`, 2,399,925 bytes, SHA-256 `7d5c1da9a27127ac555d08b828f459e6d11e85add0a0f9e665efb94bddef4dc7`. Report: `AUDIT/RECONCILIATION_2026-12-09_P0_BROWSER_ACCEPTANCE_CI949.md`.
+- P0 browser acceptance is verified, not all-device/product release acceptance. Next: P1 SELECT_SUM pinned-Core pointer/order differential; then remaining MUST_ATTACK, ANNOUNCE_CARD and data/security/external/device gates. PR #2 remains Draft/Open/Not merged; no main or Production changes; no #1014.
