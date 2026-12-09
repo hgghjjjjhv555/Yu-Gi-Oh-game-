@@ -5376,3 +5376,14 @@ The post-#1013 work is now evidenced through CI #943, but the historical audit-p
 - #964 historical Fuzz #837 remains 81 duels/incomplete; CI #943 Fuzz is a separate current gate. #978 remains UNRECONSTRUCTED; #1013 remains documentation-only. No one-to-one reconstruction is claimed for all points #964–#1013.
 - This is an evidence update, not a new conversational audit point. No #1014 is created.
 - Full run evidence: AUDIT/RECONCILIATION_2026-12-09_CI943_REMOVE_CARDS.md, including this revalidation addendum.
+
+
+## M.38 — CI #945 full revalidation and P0 route-acceptance priority correction (2026-12-09)
+
+- CI #945 / run 48347481651 / job 148458579909 SUCCESS on branch HEAD 2239b008ff3cefc5eea77d1b6a4f70ed1cc4b084. Unit 867/867, integration 171/171, self-check and all 19 substantive gates PASS.
+- It re-ran REMOVE_CARDS natural cancellation (80.895198 ms), Puppet Magic SELECT_SUM (58.515835 ms), Ritual Raven packed dual-value SELECT_SUM (64.813206 ms), Black Luster Ritual select_max (48.785380 ms), CPU/human D.D. Designator ANNOUNCE_CARD and CPU Prohibition ANNOUNCE_CARD. DeckEditor browser and Deck-top browser also passed.
+- CI #944 was cancelled by cancel-in-progress after the branch advanced to the follow-up documentation commit; it is not a product/test failure. CI #945 is the full successful run on the resulting branch HEAD.
+- DeckEditor browser coverage currently includes 25 assertions: Title/Setup entry and Back, create/add/remove/save/rename/reopen/reload/discard, banlist, mobile six-card grid and vertical scrolling. Deck-top browser is 12/12. Still untested: every screen route (Multiplayer/Watch/Debug/Duel back-forward), DeckEditor delete/import/export, Settings preference mutation/persistence, and complete route matrix.
+- **Priority correction:** P0 is to complete application route/DeckEditor/Settings browser acceptance, because the user's previously reported inaccessible pages/editor complaint is not fully closed by the existing 25 + 12 browser assertions. Then P1 SELECT_SUM #955/#963 Core pointer-order differential, remaining MUST_ATTACK natural cases, ANNOUNCE_CARD opcode parity, Terra Firma, message/data/security and external/device/release gates. See NEXT_STEPS.md.
+- #964 historical Fuzz #837 remains 81/100 incomplete; #968 diagnostics already implemented; #978 UNRECONSTRUCTED; #1013 documentation-only. No #1014 is created.
+- PR #2 Open/Draft/Not merged; main unchanged. No merge or Production deployment.

@@ -612,3 +612,29 @@ This section supersedes the older CI #917/#926 next-step lists above. It is a se
 ### Immediate next action
 
 Begin Stage 1 only after preserving CI #943 as the baseline. Do not rerun REMOVE_CARDS or other already passing fixtures without a specific regression reason. The next test design must target the natural Core-driven restricted-target RETRY boundary, because CI #933 covers adapter-injected retry only.
+
+
+## Priority correction after CI #945 — P0 application acceptance before further engine expansion
+
+The original audit-point reconciliation (section 8) identifies the previously reported inaccessible-page / DeckEditor navigation issue as P0. The earlier appended Stage 1–8 list in this file put the app-route work too late. This correction is authoritative and supersedes that ordering where they conflict.
+
+### What CI #945 has actually revalidated
+- DeckEditor route from Title and Setup → Edit Deck, including Back to caller.
+- DeckEditor: create deck, add/remove cards, banlist enforcement, save, rename, reopen, full reload persistence, dirty-state Keep editing / Discard, mobile six-column card grid and vertical scrolling. The existing browser script contains 25 assertions and passed.
+- Deck-top browser flow: Title → Setup → Duel and Deck-top visibility regression, 12/12 PASS.
+- Title Settings: the test verifies the sheet opens and exposes four preference controls plus volume toggle. It does not mutate each preference and verify persistence.
+
+### P0 gaps to close next
+1. Full route matrix for Title, Setup, DeckEditor, Multiplayer, Watch, Debug and Duel, including entry, screen render, Back, browser Back/Forward, cleanup and no NavigationError/page errors. Multiplayer route must be tested without joining a public room unless an explicitly authorized local relay fixture is used.
+2. DeckEditor missing actions: delete deck, import YDK/ydke/share-link, export code/share-link/downloaded YDK, validation and persistence after reload. Cover desktop and mobile menu entry points.
+3. Settings mutation/persistence: Chain prompts, Speed, Effects, Cards Official/Anime, volume and mute; verify localStorage values and reload restoration.
+4. Duel pause/back/leave and return-to-caller route behavior; Watch and Debug entry/exit flows.
+5. Record each route/action as PASS/FAIL/PARTIAL/NOT_RUN. Do not mark all pages working based only on DeckEditor and Deck-top tests.
+
+### Next order after P0
+- P1: SELECT_SUM #955/#963 pinned-Core differential, because exact Core sorts selected card pointers and uses order-sensitive recursion while UI/CPU/Lockstep use an order-independent validator. Do not simply remove filter(Boolean); first add a generic, explicitly test-only Core fixture proving accepted and rejected pointer-order cases, then design a shared UI/CPU/Lockstep contract.
+- P1: remaining MUST_ATTACK_MONSTER and natural restricted-target RETRY only where a genuine Core-generated scenario exists. CI #933 is adapter-injected invalid-response recovery, not natural retry proof; do not invent a card scenario.
+- P1: ANNOUNCE_CARD full opcode parity; Terra Firma 14 prompt origin; 15 message review flags; raw Fuzz 651 vs manifest 648 provenance.
+- P1/P2: CDB/Arabic/artwork/security, external public networking/providers, Android/WebView/device, offline, RTL/accessibility, profiling and release gates.
+
+Historical point boundaries remain: #964 / CI #837 is 81/100 incomplete and is not rewritten by current 100-duel Fuzz gates; #968 diagnostics are already implemented; #978 UNRECONSTRUCTED; #1013 documentation-only. No CI number creates #1014.

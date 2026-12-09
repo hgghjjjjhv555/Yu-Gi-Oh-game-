@@ -606,3 +606,15 @@ The CI #943 integration log explicitly confirms these existing pinned-Core tests
 | ANNOUNCE_CARD / #949–#954, #960–#962 | CPU Prohibition announcement | PASS — 60.135521 ms |
 
 Remaining boundaries: SELECT_SUM pointer/order permutation; no bundled official live selects_must path or authentic low-half-zero/high-half-positive case identified; ANNOUNCE_CARD exhaustive opcode parity and hidden-opponent-information review remain open. CI #943's Fuzz run does not rewrite historical #964 / CI #837 (81 duels, incomplete).
+
+
+## Latest branch-wide revalidation — CI #945 (2026-12-09)
+
+- CI #945: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48347481651
+- Run ID 48347481651; Job ID 148458579909; exact tested branch HEAD 2239b008ff3cefc5eea77d1b6a4f70ed1cc4b084; SUCCESS.
+- All 19 substantive quality-gate steps completed successfully. Unit 867/867 PASS; project self-check PASS; pinned OCGCore integration 171/171 PASS, 0 failures. Seeded Fuzz, CPU benchmark, production build, Playwright/Chromium, Deck-top, DeckEditor desktop/mobile, Phaser image loader, local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep, manifest, message matrix and artifact upload all passed.
+- CI #945 explicitly re-ran the new natural-cancellation + REMOVE_CARDS test (80.895198 ms), the three SELECT_SUM fixtures (Puppet Magic 58.515835 ms; Ritual Raven packed dual value 64.813206 ms; Black Luster Ritual select_max 48.785380 ms), and three ANNOUNCE_CARD fixtures (CPU D.D. Designator 63.298822 ms; human D.D. Designator 72.018052 ms; CPU Prohibition 61.960622 ms).
+- CI #945 also reran DeckEditor browser E2E and Deck-top browser regression. Existing DeckEditor script covers 25 assertions; Deck-top is 12/12. This does not cover every screen route, DeckEditor delete/import/export, or Settings mutations/persistence.
+- CI #944 (run 48346974151) was CANCELLED by workflow cancel-in-progress when the follow-up documentation commit superseded its branch head. It is an operational cancellation, not a test failure. CI #945 is the complete successful run on the final documentation head at this point.
+- Latest branch head at this record: 2239b008ff3cefc5eea77d1b6a4f70ed1cc4b084; latest tested source/test head remains 70fb616ecb6a2a4380c65da0a04e5f520483b88e because subsequent commits are documentation-only.
+- PR #2 Open/Draft/Not merged; main remains dea523b07dc69c222358606f8c5887d98094d956; branch comparison 1,172 ahead / 2 behind. No merge, main edit or Production deployment.

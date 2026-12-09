@@ -2617,3 +2617,14 @@ The complete CI #943 integration suite (171/171 PASS) re-executed the following 
 This revalidates existing bounded cases for the historical #955/#963 and #949–#954/#960–#962 workstreams. Still open: SELECT_SUM pointer/order permutation; live selects_must and authentic zero-value edge (no current official bundled path identified); exhaustive ANNOUNCE_CARD opcode parity and information-policy review. Do not mark these workstreams globally complete.
 
 Historical #964 Fuzz #837 remains incomplete at 81 duels; the CI #943 100-run Fuzz gate is a separate run and does not rewrite it. #978 remains UNRECONSTRUCTED and #1013 documentation-only. No #1014 is created from CI #943.
+
+
+## 68. CI #945 full run and corrected next priority
+
+CI #945 (run 48347481651, job 148458579909) is SUCCESS on 2239b008ff3cefc5eea77d1b6a4f70ed1cc4b084: Unit 867/867, integration 171/171, self-check and all 19 substantive gates PASS. It re-ran the natural Hint 549 + REMOVE_CARDS test, the three SELECT_SUM fixtures, three ANNOUNCE_CARD fixtures, DeckEditor browser and Deck-top browser. Exact runtimes are recorded in PROJECT_TEST_RESULTS.md and Master Audit M.38.
+
+CI #944 was CANCELLED by cancel-in-progress when the follow-up docs commit advanced the branch. It is not a test failure. CI #945 is the full successful run on the new branch head.
+
+**P0 next:** complete the application route matrix (Title, Setup, DeckEditor, Multiplayer, Watch, Debug, Duel), browser Back/Forward and cleanup; DeckEditor delete/import/export; Settings mutations and persistence; Duel pause/back/leave. Existing DeckEditor 25 assertions already cover create/add/remove/save/rename/reload/discard/banlist and mobile six-column/vertical scroll; Deck-top 12/12 covers Title→Setup→Duel. These are partial route/UI coverage, not proof that every page works.
+
+**P1 after P0:** SELECT_SUM #955/#963 pinned-Core pointer-order differential (do not patch filter(Boolean) alone); remaining MUST_ATTACK natural RETRY only if a genuine Core scenario is found; ANNOUNCE_CARD full opcode parity; Terra Firma prompt origin; message/data provenance; then external/device/release gates. #933 remains adapter-injected retry only. #964 historical CI #837 remains 81/100; #968 diagnostics implemented; #978 UNRECONSTRUCTED; #1013 documentation-only. No #1014.
