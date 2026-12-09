@@ -162,9 +162,9 @@ async function run() {
     check('Guest entry sheet is shown without entering or creating a room',
       await page.locator('#mp-name-modal').evaluate(dialog => dialog.open)
         && !(await page.locator('#mp-room-modal').evaluate(dialog => dialog.open)));
-    await page.locator('#mp-back').click();
+    await page.locator('#mp-name-back').click();
     await waitScreen('Title');
-    check('Multiplayer Back removes its screen root and returns to Title',
+    check('Guest name modal Back removes the Multiplayer screen root and returns to Title',
       await page.locator('.mp-root').count() === 0);
 
     // DeckEditor routing is checked from Title and Setup; CRUD and responsive layout remain in the existing test.
