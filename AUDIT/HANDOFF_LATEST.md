@@ -2408,3 +2408,51 @@ PR #2 remains Open / Draft / Not merged. Main SHA `dea523b07dc69c222358606f8c588
 
 **Freeze branch during the next CI run.** Workflow uses cancel-in-progress. PR #2 remains Open/Draft/Not merged; main remains unchanged; no merge or Production deployment.
 
+
+
+## 62. CI #928 PASS — mixed original Taunt + Staunch Defender groups; target departure coverage reconciliation (2026-12-09)
+
+### Exact CI identity
+
+- [CI #928](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48257951214), run ID `48257951214`, job `148144248914`, completed **SUCCESS** on exact test HEAD `3c09db6140b92f4ba6bb5546b98b89caae66f1cc`.
+- All 19 substantive quality-gate steps completed successfully: locked install, pinned Project Ignis data, Unit, self-check, OCGCore integration, seeded Fuzz, CPU benchmark, production build, Deck-top browser, DeckEditor desktop/mobile, image loader, local Worker/Relay/WebRTC/PrivateRoom/Lockstep, manifest, message matrix and artifact upload.
+- Unit tests: 867/867 PASS. Pinned OCGCore integration: **167/167 PASS**, 0 fail/cancelled/skipped.
+- The test commit `3c09db6140b92f4ba6bb5546b98b89caae66f1cc` changed `tests/integration/ocgcore.test.ts` only. No production source, card script, CDB, workflow or main-branch change.
+- Artifact ID `16262101110`, size `1,309,598 bytes`, ZIP SHA-256 `48fa0367063d0d309e71e56748ddae336abd430a4b5229d875225e7ce5e4616f`.
+
+### Mixed Taunt + Staunch — bounded PASS
+
+- New test: `Taunt and Staunch Defender expose distinct original mandatory-attack targets to the defender in pinned OCGCore` (71.670 ms).
+- Uses pinned Project Ignis/CardScripts revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`; original Taunt passcode `90740329` and original Staunch Defender passcode `92854392`. The test checks the original Lua scripts for their field-ID-based `EFFECT_MUST_ATTACK_MONSTER`; Staunch additionally registers generic `EFFECT_MUST_ATTACK` on `EVENT_ATTACK_ANNOUNCE`.
+- Taunt selects Marshmallon; Staunch selects Blue-Eyes White Dragon; Saggi is an unrelated decoy. The live Core prompt asks the defending human (player 0) to choose between the two distinct original effect targets. The raw options contain both intended monsters and exclude Saggi; the adapter response is one legal Core option.
+- Staunch keeps M2/EP unavailable while a CPU attacker remains. Two CPU attacks resolve only against the two allowed targets. Rejected responses / RETRY = 0.
+- Classification: **PASS for this exact mixed original-script fixture**. Do not generalize to all mixed families or all source/attacker departure and replay states.
+
+### Existing target-disappearance tests confirmed in the same passing integration run
+
+The current `tests/integration/ocgcore.test.ts` already contains and CI #928 executed these two distinct cases; they are not new additions in commit #928:
+
+1. `Taunt does not offer another monster after its selected target leaves before the next BattleCmd`: Taunt restricts CPU to Feral Imp; one Battle Ox destroys it; Blue-Eyes remains as a decoy; the next Core BattleCmd offers no remaining attacker and does not retarget Blue-Eyes. No rejected response.
+2. `Taunt target leaving during attack replay does not permit retargeting to another monster`: after a real Battle Ox attack declaration, the human chains Compulsory Evacuation Device against Taunt's Feral Imp target; it returns to hand before replay. Core does not redirect the attack to Blue-Eyes; the attacker remains, no battle damage is dealt, and no response is rejected.
+
+Together with the prior #917 Volcanic Doomfire source-removal PASS, these establish bounded coverage for (a) target leaving before a later BattleCmd, (b) target leaving during attack replay, and (c) a continuous effect source leaving MZONE. They do not establish every possible departure ordering, multiple attacker/source departure combinations, or every restricted RETRY path.
+
+### Current MUST_ATTACK_MONSTER status after #928
+
+- **PASS (bounded):** Staunch Defender single original target; Volcanic Doomfire continuous-source removal; two independent Taunt effects; mixed Taunt + Staunch effect families; Taunt target disappearance before next BattleCmd; Taunt target disappearance during attack replay.
+- **OPEN / NOT_PROVEN:** the attacker itself leaving MZONE while the mandatory target restriction remains active; other source/attacker departure orderings; restricted-target response rejection followed by Core RETRY/re-prompt and legal recovery; full matrix of multiple groups and target disappearance combinations.
+- No production defect has been demonstrated by these passing scenarios. Do not add a production patch without a pinned-Core versus adapter differential and raw prompt/response evidence.
+
+### Next ordered work
+
+1. Build a source-backed pinned-Core fixture where the **attacker** leaves MZONE while the Taunt/Staunch/Doomfire mandatory-target effect is still active; first prove the exact original script and trigger order, then assert Core's next BattleCmd and phase flags.
+2. Investigate a real, valid restricted-target RETRY path. Do not manufacture a rejection by corrupting a response unless the test explicitly labels it as adapter rejection-path injection rather than an authentic Core legality case. Capture raw Core prompt, attempted response, RETRY prompt and final board/phase state.
+3. Preserve all six bounded PASS cases above; no repeat unless a new differential requires them.
+4. Continue `cancelledCpuAttacks` natural Hint-549 cancellation → same-turn MZONE leave/return, plus independent `REMOVE_CARDS` cleanup assertion.
+5. Then SELECT_SUM pointer/order permutation, ANNOUNCE_CARD opcode parity, Terra Firma prompt origin, message/data provenance and external/device/release gates.
+
+### Repository safety and numbering
+
+- This entry is a reconciliation of CI #928, not a new conversational audit point. CI run number 928 is not an audit-point number; do not infer #1014 or advance the point counter from it.
+- PR #2 remains Open / Draft / Not merged. Main remains `dea523b07dc69c222358606f8c5887d98094d956`. No merge, main change or Production deployment.
+- The next documentation update will trigger a new workflow because the branch workflow uses `cancel-in-progress: true`; freeze the branch until that workflow completes.
