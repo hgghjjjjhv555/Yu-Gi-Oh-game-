@@ -4017,3 +4017,173 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
     duel.stop();
   }
 });
+
+test('two independent MUST_ATTACK_MONSTER groups preserve both original targets in pinned OCGCore', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const tauntId = id('Taunt');
+  const staunchId = id('Staunch Defender');
+  const firstTargetId = id('Saggi the Dark Clown');
+  const secondTargetId = id('Blue-Eyes White Dragon');
+  const unrelatedTargetId = id('Marshmallon');
+  const attackerId = id('Battle Ox');
+  const tauntCode = codeFor(tauntId);
+  const staunchCode = codeFor(staunchId);
+  const tauntScript = bundle.scripts['c' + tauntCode + '.lua'];
+  const staunchScript = bundle.scripts['c' + staunchCode + '.lua'];
+  assert.equal(tauntCode, 90740329, 'the catalogue must resolve the pinned Taunt passcode');
+  assert.equal(staunchCode, 92854392, 'the catalogue must resolve the pinned Staunch Defender passcode');
+  assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && tauntScript.includes('GetRealFieldID()'),
+  'Taunt must use its original pinned field-ID target restriction script');
+  assert.ok(staunchScript?.includes('EFFECT_MUST_ATTACK')
+    && staunchScript.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && staunchScript.includes('EVENT_ATTACK_ANNOUNCE')
+    && staunchScript.includes('GetRealFieldID()'),
+  'Staunch Defender must use its original pinned attack-announcement and field-ID restriction script');
+
+  const names = [
+    'Taunt', 'Staunch Defender', 'Saggi the Dark Clown',
+    'Blue-Eyes White Dragon', 'Marshmallon', 'Battle Ox',
+  ];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const attackEvents: { attacker: string; target: string }[] = [];
+  const battlePrompts: { to_m2: boolean; to_ep: boolean; attackers: string[] }[] = [];
+  const rawTargetPrompts: {
+    afterTauntAccepted: boolean;
+    afterStaunchAccepted: boolean;
+    candidates: string[];
+    sequences: number[];
+  }[] = [];
+  const humanSelections: { cards: string[]; chosen: string | null }[] = [];
+  const rejected: string[] = [];
+  let tauntOffered = false;
+  let tauntAccepted = false;
+  let tauntTargetSelected = false;
+  let staunchOffered = false;
+  let staunchAccepted = false;
+  let staunchTargetSelected = false;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const taunt = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Taunt');
+      if (taunt && !tauntOffered) {
+        tauntOffered = true;
+        return taunt;
+      }
+      const staunch = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Staunch Defender');
+      if (staunch && !staunchOffered) {
+        staunchOffered = true;
+        return staunch;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const cards = prompt.cards.map(card => card.def.name);
+      let target = !tauntTargetSelected
+        ? prompt.cards.find(card => card.def.name === 'Saggi the Dark Clown')
+        : undefined;
+      if (target) tauntTargetSelected = true;
+      if (!target && !staunchTargetSelected) {
+        target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
+        if (target) staunchTargetSelected = true;
+      }
+      target ??= prompt.cards[0];
+      humanSelections.push({ cards, chosen: target?.def.name ?? null });
+      return target ? [target] : prompt.cards.slice(0, prompt.min);
+    }
+    throw new Error('Unexpected human prompt in multiple MUST_ATTACK_MONSTER fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') {
+      attackEvents.push({
+        attacker: event.attacker.def.name,
+        target: event.target?.def.name ?? 'direct',
+      });
+    }
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [firstTargetId, secondTargetId, unrelatedTargetId],
+      traps: [tauntId, staunchId],
+      opponentMonsters: [attackerId, attackerId],
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261209', '163', '167', '173'],
+      exchange: async (message, _local, answer) => {
+        const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          battlePrompts.push({
+            to_m2: message.to_m2,
+            to_ep: message.to_ep,
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
+          });
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n) {
+          rawTargetPrompts.push({
+            afterTauntAccepted: tauntAccepted,
+            afterStaunchAccepted: staunchAccepted,
+            candidates: message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
+            sequences: message.selects.map(loc => loc.sequence),
+          });
+        }
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 0
+          && response?.type === OcgResponseType.SELECT_CHAIN && response.index !== null) {
+          const selectedCode = message.selects[response.index]?.code;
+          if (selectedCode === tauntCode) tauntAccepted = true;
+          if (selectedCode === staunchCode) staunchAccepted = true;
+        }
+        return response;
+      },
+    });
+
+    assert.ok(tauntOffered && tauntAccepted,
+      'the original Taunt trap must activate during the opponent Main Phase 1');
+    assert.ok(staunchOffered && staunchAccepted,
+      'the original Staunch Defender trap must activate in the opponent attack-announcement chain');
+    assert.ok(tauntTargetSelected && staunchTargetSelected,
+      'the two original traps must select two different face-up targets; selections='
+        + JSON.stringify(humanSelections));
+    assert.ok(battlePrompts.some(prompt => prompt.attackers.includes('Battle Ox')),
+      'pinned Core must issue a real BattleCmd while the two restriction effects are active');
+    const combinedPrompts = rawTargetPrompts.filter(prompt => prompt.afterTauntAccepted && prompt.afterStaunchAccepted);
+    assert.ok(combinedPrompts.length >= 1,
+      'Core must issue a fresh hint-549 target prompt after both independent effects resolve; prompts='
+        + JSON.stringify(rawTargetPrompts));
+    assert.ok(combinedPrompts.some(prompt => prompt.candidates.includes('Saggi the Dark Clown')
+      && prompt.candidates.includes('Blue-Eyes White Dragon')
+      && !prompt.candidates.includes('Marshmallon')),
+    'the raw Core target prompt must preserve both independent effect targets and exclude the unrelated monster; prompts='
+      + JSON.stringify(combinedPrompts));
+    assert.ok(attackEvents.some(event => event.target === 'Saggi the Dark Clown'
+      || event.target === 'Blue-Eyes White Dragon'),
+    'the CPU must resolve an attack against one of the two Core-permitted targets; attacks='
+      + JSON.stringify(attackEvents));
+    assert.ok(attackEvents.every(event => event.target === 'Saggi the Dark Clown'
+      || event.target === 'Blue-Eyes White Dragon'),
+    'no CPU attack may be redirected to the unrelated Marshmallon; attacks=' + JSON.stringify(attackEvents));
+    assert.deepEqual(rejected, [],
+      'pinned OCGCore must accept both restriction groups and all selected responses without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
+
