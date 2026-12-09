@@ -894,17 +894,26 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
     assert.ok(card, 'missing card definition: ' + name);
     return card.id;
   };
-  const attackerId = id('Saggi the Dark Clown');
+  const attackerId = id('Battle Ox');
   const defenderId = id('Blue-Eyes White Dragon');
+  const attractiveDecoyId = id('Feral Imp');
+  const tauntId = id('Taunt');
   const potId = id('Pot of Greed');
   const compulsoryId = id('Compulsory Evacuation Device');
   const attackerCode = codeFor(attackerId);
   const defenderCode = codeFor(defenderId);
+  const tauntCode = codeFor(tauntId);
   const potCode = codeFor(potId);
   const compulsoryCode = codeFor(compulsoryId);
+  const tauntScript = bundle.scripts['c' + tauntCode + '.lua'];
+  assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && tauntScript.includes('GetRealFieldID()'),
+  'the fixture must use the original pinned Taunt target restriction');
   const namesByCode = new Map([
-    [attackerCode, 'Saggi the Dark Clown'],
+    [attackerCode, 'Battle Ox'],
     [defenderCode, 'Blue-Eyes White Dragon'],
+    [codeFor(attractiveDecoyId), 'Feral Imp'],
+    [tauntCode, 'Taunt'],
     [potCode, 'Pot of Greed'],
     [compulsoryCode, 'Compulsory Evacuation Device'],
   ]);
@@ -953,6 +962,8 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
   let battlePhaseForced = false;
   let main2Reached = false;
   let potForced = false;
+  let tauntActivated = false;
+  let tauntTargetSelected = false;
   let naturalCancelObserved = false;
   let compulsoryActivated = false;
   let attackerUid: number | undefined;
@@ -971,17 +982,27 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
       return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     }
     if (prompt.t === 'chain') {
-      const action = prompt.actions.find(item => item.a === 'act'
+      const taunt = prompt.actions.find(item => item.a === 'act'
+        && item.card.def.name === 'Taunt');
+      if (taunt && !tauntActivated) {
+        tauntActivated = true;
+        return taunt;
+      }
+      const compulsory = prompt.actions.find(item => item.a === 'act'
         && item.card.def.name === 'Compulsory Evacuation Device');
-      if (action && naturalCancelObserved && !compulsoryActivated) {
+      if (compulsory && naturalCancelObserved && !compulsoryActivated) {
         compulsoryActivated = true;
-        return action;
+        return compulsory;
       }
       return null;
     }
     if (prompt.t === 'select') {
-      const selected = prompt.cards.find(card => card.def.name === 'Saggi the Dark Clown');
-      assert.ok(selected, 'the test-only return effect must target the naturally cancelled CPU Saggi');
+      const selected = prompt.cards.find(card => card.def.name === (compulsoryActivated
+        ? 'Battle Ox' : 'Blue-Eyes White Dragon'));
+      assert.ok(selected, compulsoryActivated
+        ? 'the test-only return effect must target the naturally cancelled CPU Battle Ox'
+        : 'the original Taunt script must select the Blue-Eyes target that restricts the CPU attack');
+      if (!compulsoryActivated) tauntTargetSelected = true;
       return [selected];
     }
     throw new Error('Unexpected human prompt in natural cancelled-attacker lifecycle fixture: ' + prompt.t);
@@ -1000,8 +1021,8 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
   try {
     await duel.run(core, bundle, {
       hand: [],
-      monsters: [defenderId],
-      traps: [compulsoryId],
+      monsters: [defenderId, attractiveDecoyId],
+      traps: [tauntId, compulsoryId],
       opponentHand: [potId],
       opponentMonsters: [attackerId],
       opponentTraps: [],
@@ -1044,7 +1065,7 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
           naturalCancelResponse = response as { type: number; indicies?: number[] | null };
           if (response?.type === OcgResponseType.SELECT_CARD && response.indicies === null) {
             naturalCancelObserved = true;
-            attackerUid = duel.players[1].m.find(card => card?.def.name === 'Saggi the Dark Clown')?.uid;
+            attackerUid = duel.players[1].m.find(card => card?.def.name === 'Battle Ox')?.uid;
             turnAtNaturalCancel = duel.turn;
           }
         }
@@ -1058,6 +1079,8 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
     });
 
     assert.equal(battlePhaseForced, true, 'the CPU must enter Battle Phase before Pot of Greed is used');
+    assert.ok(tauntActivated && tauntTargetSelected,
+      'the original Taunt must select Blue-Eyes while Feral Imp remains an attractive but disallowed decoy');
     assert.ok(naturalCancelObserved,
       'the CPU must naturally cancel the real Core hint-549 target prompt without any injected response');
     assert.equal(naturalCancelCanCancel, true,
@@ -1067,7 +1090,7 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
       indicies: null,
     }, 'the adapter must submit its ordinary null-index cancellation response');
     assert.deepEqual(naturalCancelOptions, ['Blue-Eyes White Dragon'],
-      'the natural cancellation must be caused by the sole stronger legal Blue-Eyes defender');
+      'the original Taunt effect must leave only the losing Blue-Eyes target in the real Core prompt');
     assert.ok(attackerUid !== undefined, 'the cancelled Saggi physical UID must be captured');
     assert.equal(markerAtMain2, true,
       'the accepted natural cancellation must commit the cancelledCpuAttacks marker before the later chain');
