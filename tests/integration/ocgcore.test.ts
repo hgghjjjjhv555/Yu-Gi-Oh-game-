@@ -4960,3 +4960,240 @@ test('adapter-injected invalid Taunt target response exercises Core RETRY and le
     duel.stop();
   }
 });
+
+
+
+test('real Core REMOVE_CARDS message clears a naturally cancelled CPU attacker marker', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const attackerId = id('Battle Ox');
+  const defenderId = id('Blue-Eyes White Dragon');
+  const attractiveDecoyId = id('Feral Imp');
+  const tauntId = id('Taunt');
+  const potId = id('Pot of Greed');
+  const removeCarrierId = id('Compulsory Evacuation Device');
+  const attackerCode = codeFor(attackerId);
+  const defenderCode = codeFor(defenderId);
+  const tauntCode = codeFor(tauntId);
+  const potCode = codeFor(potId);
+  const removeCarrierCode = codeFor(removeCarrierId);
+  const tauntScript = bundle.scripts['c' + tauntCode + '.lua'];
+  assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && tauntScript.includes('GetRealFieldID()'),
+  'the natural cancellation must use the original pinned Taunt target restriction');
+
+  const namesByCode = new Map([
+    [attackerCode, 'Battle Ox'],
+    [defenderCode, 'Blue-Eyes White Dragon'],
+    [codeFor(attractiveDecoyId), 'Feral Imp'],
+    [tauntCode, 'Taunt'],
+    [potCode, 'Pot of Greed'],
+    [removeCarrierCode, 'Compulsory Evacuation Device'],
+  ]);
+
+  // The carrier uses a purpose-built in-memory test script only. Duel.RemoveCards()
+  // exercises the real pinned Core REMOVE_CARDS protocol; this is not the official
+  // Compulsory Evacuation Device script/effect and is never written to production assets.
+  bundle.scripts['c' + removeCarrierCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_ACTIVATE)',
+    '  e:SetCode(EVENT_FREE_CHAIN)',
+    '  e:SetCondition(s.condition)',
+    '  e:SetTarget(s.target)',
+    '  e:SetOperation(s.activate)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.condition(e,tp,eg,ep,ev,re,r,rp)',
+    '  return Duel.GetCurrentChain()>0',
+    'end',
+    'function s.target(e,tp,eg,ep,ev,re,r,rp,chk)',
+    '  if chk==0 then return true end',
+    '  Duel.SelectTarget(tp,aux.TRUE,1-tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)',
+    'end',
+    'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
+    '  local tc=Duel.GetFirstTarget()',
+    '  if tc and tc:IsRelateToEffect(e) then Duel.RemoveCards(tc) end',
+    'end',
+  ].join('\n');
+
+  const core = await createCore({ sync: true });
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const cancelled = (duel: object) =>
+    (duel as { cancelledCpuAttacks: Set<number> }).cancelledCpuAttacks;
+  const rejected: string[] = [];
+  let humanMainPrompts = 0;
+  let battlePhaseForced = false;
+  let main2Reached = false;
+  let potForced = false;
+  let tauntActivated = false;
+  let tauntTargetSelected = false;
+  let naturalCancelObserved = false;
+  let removeCarrierActivated = false;
+  let attackerUid: number | undefined;
+  let markerAtMain2: boolean | undefined;
+  let markerBeforeRemove: boolean | undefined;
+  let attackerPresentBeforeRemove: boolean | undefined;
+  let removeCardsMessageCount = 0;
+  let removedCardLocations: Array<{
+    controller: number;
+    location: number;
+    sequence: number;
+    position: number;
+  }> = [];
+  let expectedAttackerSequence: number | undefined;
+  let turnAtNaturalCancel: number | undefined;
+  let turnAtRemove: number | undefined;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      humanMainPrompts++;
+      if (humanMainPrompts > 1) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const taunt = prompt.actions.find(item => item.a === 'act'
+        && item.card.def.name === 'Taunt');
+      if (taunt && !tauntActivated) {
+        tauntActivated = true;
+        return taunt;
+      }
+      const removeCarrier = prompt.actions.find(item => item.a === 'act'
+        && item.card.def.name === 'Compulsory Evacuation Device');
+      if (removeCarrier && naturalCancelObserved && !removeCarrierActivated) {
+        removeCarrierActivated = true;
+        return removeCarrier;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const selected = prompt.cards.find(card => card.def.name === (removeCarrierActivated
+        ? 'Battle Ox' : 'Blue-Eyes White Dragon'));
+      assert.ok(selected, removeCarrierActivated
+        ? 'the test-only RemoveCards effect must target the naturally cancelled Battle Ox'
+        : 'the original Taunt script must select Blue-Eyes as its mandatory target');
+      if (!removeCarrierActivated) tauntTargetSelected = true;
+      return [selected];
+    }
+    throw new Error('Unexpected human prompt in REMOVE_CARDS cleanup fixture: ' + prompt.t);
+  }, undefined, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [defenderId, attractiveDecoyId],
+      traps: [tauntId, removeCarrierId],
+      opponentHand: [potId],
+      opponentMonsters: [attackerId],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261209', '283', '293', '307'],
+      exchange: async (message, _local, answer) => {
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1
+          && message.to_bp && !main2Reached && (!battlePhaseForced || tauntActivated)
+          && !naturalCancelObserved) {
+          battlePhaseForced = true;
+          return {
+            type: OcgResponseType.SELECT_IDLECMD,
+            action: SelectIdleCMDAction.TO_BP,
+            index: null,
+          };
+        }
+
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1
+          && main2Reached && naturalCancelObserved && !potForced) {
+          assert.ok(attackerUid !== undefined, 'capture the physical Battle Ox before M2');
+          markerAtMain2 = cancelled(duel).has(attackerUid);
+          assert.equal(markerAtMain2, true,
+            'the real natural Hint 549 cancellation must create the marker before the removal chain');
+          const index = message.activates.findIndex(card => card.code === potCode);
+          assert.ok(index >= 0, 'Pot of Greed must be available to open the M2 chain window');
+          potForced = true;
+          return {
+            type: OcgResponseType.SELECT_IDLECMD,
+            action: SelectIdleCMDAction.SELECT_ACTIVATE,
+            index,
+          };
+        }
+
+        const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && hint === 549n
+          && response?.type === OcgResponseType.SELECT_CARD && response.indicies === null) {
+          naturalCancelObserved = true;
+          attackerUid = duel.players[1].m.find(card => card?.def.name === 'Battle Ox')?.uid;
+          turnAtNaturalCancel = duel.turn;
+        }
+
+        if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 0
+          && response?.type === OcgResponseType.SELECT_CHAIN && response.index !== null
+          && message.selects[response.index]?.code === removeCarrierCode) {
+          removeCarrierActivated = true;
+        }
+
+        if (message.type === OcgMessageType.REMOVE_CARDS) {
+          removeCardsMessageCount++;
+          assert.ok(attackerUid !== undefined,
+            'the naturally cancelled attacker UID must be known before Core removes it');
+          const payload = message as Extract<OcgMessage, { type: OcgMessageType.REMOVE_CARDS }>;
+          removedCardLocations = payload.cards.map(card => ({
+            controller: card.controller,
+            location: card.location,
+            sequence: card.sequence,
+            position: card.position,
+          }));
+          markerBeforeRemove = cancelled(duel).has(attackerUid);
+          attackerPresentBeforeRemove = duel.players[1].m.some(card => card?.uid === attackerUid);
+          expectedAttackerSequence = duel.players[1].m.findIndex(card => card?.uid === attackerUid);
+          turnAtRemove = duel.turn;
+        }
+
+        return response;
+      },
+    });
+
+    assert.ok(tauntActivated && tauntTargetSelected,
+      'the original Taunt must resolve and select Blue-Eyes before the CPU battle');
+    assert.ok(naturalCancelObserved,
+      'the CPU must naturally accept the cancelable real Core hint-549 target prompt');
+    assert.ok(attackerUid !== undefined, 'the cancelled Battle Ox physical UID must be captured');
+    assert.equal(markerAtMain2, true,
+      'the accepted natural cancellation marker must exist before Pot of Greed opens the chain');
+    assert.equal(main2Reached, true, 'the duel must reach Main Phase 2');
+    assert.equal(potForced, true, 'Pot of Greed must open the real chain window');
+    assert.equal(removeCarrierActivated, true,
+      'the human must activate the test-only RemoveCards effect in response to the M2 chain');
+    assert.equal(removeCardsMessageCount, 1,
+      'Duel.RemoveCards must emit exactly one real Core REMOVE_CARDS message');
+    assert.equal(markerBeforeRemove, true,
+      'cancelledCpuAttacks must still contain the attacker immediately before REMOVE_CARDS is applied');
+    assert.equal(attackerPresentBeforeRemove, true,
+      'the cancelled attacker must still occupy MZONE immediately before Core removes it');
+    assert.equal(turnAtRemove, turnAtNaturalCancel,
+      'the REMOVE_CARDS effect must resolve during the same turn as the natural cancellation');
+    assert.deepEqual(removedCardLocations, [{
+      controller: 1,
+      location: OcgLocation.MZONE,
+      sequence: expectedAttackerSequence,
+      position: 1,
+    }], 'the real Core REMOVE_CARDS payload must identify the exact face-up Attack CPU attacker location');
+    assert.equal(cancelled(duel).has(attackerUid), false,
+      'the REMOVE_CARDS adapter branch must clear the cancelledCpuAttacks marker');
+    assert.ok(!duel.players[1].m.some(card => card?.uid === attackerUid),
+      'the REMOVE_CARDS adapter branch must delete the removed physical attacker from the projected MZONE');
+    assert.deepEqual(rejected, [],
+      'Core must accept the natural cancellation, M2 chain and real REMOVE_CARDS response path without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
