@@ -1053,8 +1053,11 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
             ? message.selects.map(loc => namesByCode.get(loc.code) ?? String(loc.code)) : undefined,
         };
         promptTrace.push(rawTrace);
-        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1 && !battlePhaseForced) {
-          // Prevent the CPU from activating Pot in M1: the natural cancellation must occur first in BP.
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1
+          && message.to_bp && !main2Reached && (!battlePhaseForced || tauntActivated)
+          && !naturalCancelObserved) {
+          // Taunt's activation chain can return Core to M1. Re-enter BP after that chain
+          // resolves instead of letting the CPU spend Pot of Greed before attempting battle.
           battlePhaseForced = true;
           rawTrace.response = { type: OcgResponseType.SELECT_IDLECMD, action: SelectIdleCMDAction.TO_BP, index: null };
           return {
