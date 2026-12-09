@@ -4105,7 +4105,6 @@ test('two independent Taunt effects preserve both selected targets in pinned OCG
     }, 0, {
       seed: ['20261209', '197', '199', '211'],
       exchange: async (message, _local, answer) => {
-        const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
         if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
           battlePrompts.push({
             to_m2: message.to_m2,
