@@ -4173,3 +4173,193 @@ test('two independent Taunt effects preserve both selected targets in pinned OCG
     duel.stop();
   }
 });
+
+test('Taunt and Staunch Defender expose distinct original mandatory-attack targets to the defender in pinned OCGCore', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const tauntId = id('Taunt');
+  const staunchId = id('Staunch Defender');
+  const tauntCode = codeFor(tauntId);
+  const staunchCode = codeFor(staunchId);
+  const tauntScript = bundle.scripts['c' + tauntCode + '.lua'];
+  const staunchScript = bundle.scripts['c' + staunchCode + '.lua'];
+  assert.equal(tauntCode, 90740329);
+  assert.equal(staunchCode, 92854392);
+  assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && tauntScript.includes('GetRealFieldID()'),
+  'Taunt must use its original pinned field-ID target restriction');
+  assert.ok(staunchScript?.includes('EVENT_ATTACK_ANNOUNCE')
+    && staunchScript.includes('EFFECT_MUST_ATTACK')
+    && staunchScript.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && staunchScript.includes('GetRealFieldID()'),
+  'Staunch Defender must use its original pinned attack-announcement, generic mandatory-attack and target-restriction effects');
+
+  const targetTauntId = id('Marshmallon');
+  const targetStaunchId = id('Blue-Eyes White Dragon');
+  const unrelatedTargetId = id('Saggi the Dark Clown');
+  const cpuAttackerIds = [id('Battle Ox'), id('Dark Elf')];
+  const names = [
+    'Taunt', 'Staunch Defender', 'Marshmallon', 'Blue-Eyes White Dragon',
+    'Saggi the Dark Clown', 'Battle Ox', 'Dark Elf',
+  ];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const attacks: string[] = [];
+  const battlePrompts: {
+    afterTauntAccepted: boolean;
+    afterStaunchAccepted: boolean;
+    to_m2: boolean;
+    to_ep: boolean;
+    attackers: string[];
+  }[] = [];
+  const multipleEffectOptions: string[][] = [];
+  const multipleEffectResponses: { type: number; indicies?: number[] | null }[] = [];
+  const humanSelections: { cards: string[]; chosen: string | null }[] = [];
+  const rejected: string[] = [];
+  let tauntOffered = false;
+  let tauntAccepted = false;
+  let staunchOffered = false;
+  let staunchAccepted = false;
+  let tauntTargetSelected = false;
+  let staunchTargetSelected = false;
+  let multipleEffectChoiceCount = 0;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (attacks.length >= 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const taunt = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Taunt');
+      if (taunt && !tauntOffered) {
+        tauntOffered = true;
+        return taunt;
+      }
+      const staunch = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Staunch Defender');
+      if (staunch && !staunchOffered) {
+        staunchOffered = true;
+        return staunch;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const cards = prompt.cards.map(card => card.def.name);
+      let target = !tauntTargetSelected
+        ? prompt.cards.find(card => card.def.name === 'Marshmallon')
+        : undefined;
+      if (target) tauntTargetSelected = true;
+      if (!target && !staunchTargetSelected) {
+        target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
+        if (target) staunchTargetSelected = true;
+      }
+      if (!target && prompt.cards.length === 2
+        && cards.includes('Marshmallon') && cards.includes('Blue-Eyes White Dragon')) {
+        multipleEffectChoiceCount++;
+        const desired = multipleEffectChoiceCount === 1
+          ? 'Blue-Eyes White Dragon'
+          : 'Marshmallon';
+        target = prompt.cards.find(card => card.def.name === desired);
+      }
+      target ??= prompt.cards[0];
+      humanSelections.push({ cards, chosen: target?.def.name ?? null });
+      return target ? [target] : prompt.cards.slice(0, prompt.min);
+    }
+    throw new Error('Unexpected human prompt in mixed Taunt/Staunch fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') {
+      attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+    }
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [targetTauntId, targetStaunchId],
+      defenseMonsters: [unrelatedTargetId],
+      traps: [tauntId, staunchId],
+      opponentMonsters: cpuAttackerIds,
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261209', '223', '227', '229'],
+      exchange: async (message, _local, answer) => {
+        const isMixedEffectChoice = message.type === OcgMessageType.SELECT_CARD && message.player === 0
+          && message.min === 1 && message.max === 1 && message.selects.length === 2
+          && message.selects.some(loc => loc.code === codeFor(targetTauntId))
+          && message.selects.some(loc => loc.code === codeFor(targetStaunchId))
+          && message.selects.every(loc => loc.location === OcgLocation.MZONE && loc.controller === 0);
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          battlePrompts.push({
+            afterTauntAccepted: tauntAccepted,
+            afterStaunchAccepted: staunchAccepted,
+            to_m2: message.to_m2,
+            to_ep: message.to_ep,
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
+          });
+        }
+        if (isMixedEffectChoice && tauntAccepted && staunchAccepted && attacks.length < 2) {
+          multipleEffectOptions.push(message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code));
+        }
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 0
+          && response?.type === OcgResponseType.SELECT_CHAIN && response.index !== null) {
+          const selectedCode = message.selects[response.index]?.code;
+          if (selectedCode === tauntCode) tauntAccepted = true;
+          if (selectedCode === staunchCode) staunchAccepted = true;
+        }
+        if (isMixedEffectChoice && tauntAccepted && staunchAccepted && attacks.length < 2) {
+          multipleEffectResponses.push(response as { type: number; indicies?: number[] | null });
+        }
+        return response;
+      },
+    });
+
+    assert.ok(tauntOffered && tauntAccepted,
+      'original Taunt must activate and resolve during opponent Main Phase 1');
+    assert.ok(staunchOffered && staunchAccepted,
+      'original Staunch Defender must activate and resolve at attack announcement');
+    assert.ok(tauntTargetSelected && staunchTargetSelected,
+      'Taunt and Staunch must select different face-up monsters; selections=' + JSON.stringify(humanSelections));
+    assert.ok(multipleEffectOptions.length >= 1,
+      'Core must ask the defender to choose between the distinct Taunt and Staunch effect targets; prompts='
+        + JSON.stringify(multipleEffectOptions) + '; selections=' + JSON.stringify(humanSelections)
+        + '; battle=' + JSON.stringify(battlePrompts) + '; attacks=' + JSON.stringify(attacks));
+    assert.ok(multipleEffectOptions.every(options => options.length === 2
+      && options.includes('Marshmallon')
+      && options.includes('Blue-Eyes White Dragon')
+      && !options.includes('Saggi the Dark Clown')),
+    'the defender-side Core prompt must expose both distinct original targets and exclude unrelated Saggi; prompts='
+      + JSON.stringify(multipleEffectOptions));
+    assert.ok(multipleEffectResponses.every(response => response.type === OcgResponseType.SELECT_CARD
+      && response.indicies?.length === 1),
+    'the adapter must answer the defender-side multiple-effect prompt with one of Core legal options');
+    assert.ok(battlePrompts.some(prompt => prompt.afterStaunchAccepted
+      && prompt.attackers.length > 0 && !prompt.to_m2 && !prompt.to_ep),
+    'Staunch generic MUST_ATTACK must keep the Battle Phase open while a CPU attacker remains; prompts='
+      + JSON.stringify(battlePrompts));
+    assert.ok(attacks.length >= 2,
+      'both CPU monsters must attack in the same Battle Phase under Staunch MUST_ATTACK; attacks='
+        + JSON.stringify(attacks));
+    assert.ok(attacks.every(attack => attack.endsWith(' -> Marshmallon')
+      || attack.endsWith(' -> Blue-Eyes White Dragon')),
+    'no CPU attack may target the unrelated Saggi; attacks=' + JSON.stringify(attacks));
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon'),
+      'the Staunch-selected Blue-Eyes target must remain on the field through the tested Battle Phase');
+    assert.deepEqual(rejected, [],
+      'pinned OCGCore must accept the mixed original effect groups and all responses without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
+
