@@ -4119,9 +4119,10 @@ test('two independent MUST_ATTACK_MONSTER groups preserve both original targets 
   try {
     await duel.run(core, bundle, {
       hand: [],
-      monsters: [firstTargetId, secondTargetId, unrelatedTargetId],
+      monsters: [secondTargetId, unrelatedTargetId],
+      defenseMonsters: [firstTargetId],
       traps: [tauntId, staunchId],
-      opponentMonsters: [attackerId, attackerId],
+      opponentMonsters: [attackerId],
       opponentHand: [],
       opponentTraps: [],
       extra: [],
@@ -4173,6 +4174,8 @@ test('two independent MUST_ATTACK_MONSTER groups preserve both original targets 
       && !prompt.candidates.includes('Marshmallon')),
     'the raw Core target prompt must preserve both independent effect targets and exclude the unrelated monster; prompts='
       + JSON.stringify(combinedPrompts));
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Saggi the Dark Clown'),
+      'the Taunt target must remain face-up on the field so the second effect is tested without target disappearance');
     assert.ok(attackEvents.some(event => event.target === 'Saggi the Dark Clown'
       || event.target === 'Blue-Eyes White Dragon'),
     'the CPU must resolve an attack against one of the two Core-permitted targets; attacks='
