@@ -2051,3 +2051,10 @@ This is the newest Actions inventory entry and supersedes the older current-stat
 - Pinned source: ProjectIgnis/CardScripts `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, `official/c92854392.lua`, passcode `92854392`, catalogue `ygo_105737`.
 - CI #912 run ID `48189607022`, job `147913667480`, observed in progress; no final result logged here. Local test not run. No production code changes.
 - Full trace/status and boundaries: `AUDIT/RECONCILIATION_2026-12-09_STAUNCH_DEFENDER.md`.
+
+
+## 2026-12-09 — CI #912 failure and Staunch Defender diagnostic follow-up
+
+- [CI #912](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48189607022) failed at OCGCore integration: 163/164. Unit 867/867 and self-check passed. All later workflow gates were skipped. Exact assertion: human select callback expected Blue-Eyes but the current UI select prompt did not offer it; callback aborted before diagnostics. This is not evidence by itself of a production rule/adapter defect.
+- Follow-up trace-only test commit: `8c02262bf468a7bbb0228bebb4f9086fc6ebf727`; changed file remains `tests/integration/ocgcore.test.ts`. Captures human select prompt labels/kinds/candidate names/chosen card and raw Core SELECT_CARD player/hint/candidate/min/max plus human chain candidates. This commit has no observed CI run yet.
+- Full attempt history in `AUDIT/RECONCILIATION_2026-12-09_STAUNCH_DEFENDER.md`; keep #912 failure and diagnostic pending status separate.

@@ -2294,3 +2294,13 @@ Full evidence: `AUDIT/RECONCILIATION_2026-12-09_CI911.md` and M.26 in `AUDIT/MAS
 - Do not describe this test as passing until the final log shows its test result and the workflow conclusion. A failed test fixture is not by itself evidence of a production defect.
 
 **Immediate next action:** inspect CI #912 logs; classify the actual Core replay and target response sequence; refine test assumptions if necessary, without changing production rules until a focused mismatch is shown.
+
+
+## 57. Staunch Defender — first CI result and diagnostic retry
+
+- CI #912 completed **FAILURE** on test commit `62bc4ab44e71d7a4683de45d7bd46eb4696cc8cf`. Unit 867/867 and project self-check passed. OCGCore integration: 163 passed / 1 failed. Fuzz, CPU, build, browser, relay and manifest steps were skipped after the integration gate failure.
+- Sole failure: `Staunch Defender must offer the selected face-up Blue-Eyes target` inside the generic human select callback (`tests/integration/ocgcore.test.ts:3697`). The callback aborted before tracing the prompt, so the failed run does not tell us which Core selection generated it. Treat as **FIXTURE / PROMPT-IDENTIFICATION FAILURE, PRODUCT STATUS NOT_ESTABLISHED**; do not call it a confirmed engine bug.
+- Commit `8c02262bf468a7bbb0228bebb4f9086fc6ebf727` adds diagnostic tracing to that test only. It records the UI select title/kind/candidates/chosen candidate, and raw SELECT_CARD player/hint/candidates/min/max plus human SELECT_CHAIN candidates. It chooses Blue-Eyes if present, otherwise the first offered legal candidate, to allow the test to reach later diagnostics instead of aborting at the first nonmatching prompt.
+- No new workflow run was visible for `8c02262b` at this snapshot; test status for that commit remains **NOT_RUN / CI NOT OBSERVED**. No production source change.
+
+**Next:** get the trace run; identify the exact human prompt and card codes; capture the Staunch Defender chain's accepted SELECT_CHAIN response; then assert the script's actual MUST_ATTACK/MUST_ATTACK_MONSTER behavior without assuming prompt order.

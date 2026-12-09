@@ -78,3 +78,14 @@ The test is intended to establish Core's actual post-announcement behavior. If C
 - [Test commit](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/62bc4ab44e71d7a4683de45d7bd46eb4696cc8cf)
 - [Pinned ProjectIgnis script](https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c92854392.lua)
 - [PR #2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2)
+
+
+## Outcome update — CI #912 failure and tracing follow-up (2026-12-09)
+
+The earlier section 3 pending status is now superseded by the following exact result:
+
+- CI #912 completed **FAILURE** on test commit `62bc4ab44e71d7a4683de45d7bd46eb4696cc8cf`: Unit 867/867 PASS; project self-check PASS; OCGCore integration 163/164. The failing assertion was `Staunch Defender must offer the selected face-up Blue-Eyes target` inside the human select callback, `tests/integration/ocgcore.test.ts:3697`. The callback threw before printing any prompt candidates. Fuzz, CPU benchmark, build, browser, relay and manifest gates were skipped.
+- This failure identifies a **test prompt-assumption gap**, not a proven engine defect. The raw failing run did not reveal whether the select prompt was Staunch Defender's own target request or another human selection.
+- Trace follow-up test commit: `8c02262bf468a7bbb0228bebb4f9086fc6ebf727`. It captures prompt text/kind/candidates and raw SELECT_CARD / SELECT_CHAIN candidate details, and selects a legal fallback if Blue-Eyes is absent, so the later assertion can print the trace.
+- No CI result was observed for the trace commit when this update was written. Its status remains **COMMITTED / CI NOT OBSERVED**. It is not a passing test.
+- No production source changed. Keep the original failing attempt; do not erase it or turn it into a product bug claim.

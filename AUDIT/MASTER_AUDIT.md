@@ -5164,3 +5164,16 @@ Full attempt record: `AUDIT/RECONCILIATION_2026-12-09_STAUNCH_DEFENDER.md`.
 - No production defect is established by adding the test. If it fails, first classify fixture premise / responder / Core replay timing versus product mismatch. No production change without direct evidence.
 
 **Next:** inspect CI #912 complete logs, then update this record with the exact final status and narrow closure boundary. Do not create a conversation audit point from the CI run number.
+
+
+## M.28 — CI #912 result and Staunch Defender trace follow-up (2026-12-09)
+
+This entry supersedes the **pending** snapshot in M.27; it does not delete that historical state.
+
+- CI [#912](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48189607022), run `48189607022`, source/test HEAD `62bc4ab44e71d7a4683de45d7bd46eb4696cc8cf`, completed **FAILURE**. Unit 867/867 PASS; project self-check PASS; OCGCore integration 163/164, with exactly one failing Staunch Defender fixture. All later gates (Fuzz, CPU benchmark, build, browser, relay, manifest and matrix) were skipped because the integration step failed. Do not label #912 a full gate pass.
+- Exact failure: `AssertionError: Staunch Defender must offer the selected face-up Blue-Eyes target`, in the human `prompt.t === 'select'` callback at `tests/integration/ocgcore.test.ts:3697`. The callback threw before printing a candidate trace. It establishes only that the first select prompt passed to this callback did not contain the expected Blue-Eyes card; it does **not** establish whether that prompt was the Staunch target selection or another selection, nor does it prove a production Core/adapter defect.
+- Commit `8c02262bf468a7bbb0228bebb4f9086fc6ebf727` changes only this test fixture: on a select prompt it records prompt title, selection kind, candidate names and chosen card; it selects Blue-Eyes where offered, otherwise a legal first candidate so the duel can proceed to a diagnostic assertion. It also records raw SELECT_CARD player/hint/candidate/min/max and human SELECT_CHAIN candidates.
+- No CI run was returned for `8c02262b` at the time this reconciliation was written. Thus this trace revision is **COMMITTED / CI NOT OBSERVED**, not PASS. The earlier #912 failure remains in the record as the first attempt.
+- No production code change. No #1014 audit point created from CI #912 or any commit.
+
+**Next:** inspect the trace output on the next run; distinguish the exact source of the human select prompt, then validate the attack-announcement chain response and target restriction with the real Core response indices. Do not weaken the assertion or patch production code to fit the fixture.

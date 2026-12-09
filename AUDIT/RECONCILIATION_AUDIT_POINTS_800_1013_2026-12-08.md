@@ -214,3 +214,12 @@
 - CI #912 / run `48189607022` is pending/in progress in the current attempt record. Do not record pass/fail until the final log is inspected.
 - This is a post-range test/CI event, not a new numbered conversational audit point. No #1014 is created from the workflow number or commit.
 - Report: `AUDIT/RECONCILIATION_2026-12-09_STAUNCH_DEFENDER.md`.
+
+
+## 12. Staunch Defender test outcome — CI #912 and tracing follow-up (2026-12-09)
+
+- CI #912 on test commit `62bc4ab44e71d7a4683de45d7bd46eb4696cc8cf`: **FAILURE**, Unit 867/867 PASS, self-check PASS, Integration 163/164. Exact error: generic UI select callback could not find Blue-Eyes; no trace was emitted before the callback threw. All later workflow steps were skipped.
+- This is a fixture/prompt-identification failure until the actual select prompt is identified; it is not a proven product defect and does not close the Staunch Defender Runtime question.
+- Follow-up commit `8c02262bf468a7bbb0228bebb4f9086fc6ebf727` adds select and raw Core prompt tracing, choosing a legal fallback candidate solely to keep the test alive long enough to report the actual options. CI for that commit was not yet observed.
+- No new numbered conversational audit point is inferred from CI run #912 or these commit SHAs.
+- Report: `AUDIT/RECONCILIATION_2026-12-09_STAUNCH_DEFENDER.md`.
