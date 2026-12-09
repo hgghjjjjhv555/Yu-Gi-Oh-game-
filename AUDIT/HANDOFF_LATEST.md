@@ -2391,3 +2391,20 @@ PR #2 remains Open / Draft / Not merged. Main SHA `dea523b07dc69c222358606f8c588
 
 **Freeze the branch during the next CI run.** The workflow uses cancel-in-progress; after this documentation-only reconciliation, do not push another commit until the next run is complete.
 
+## 61. Latest verified handoff — CI #926 / two independent Taunt groups
+
+- [CI #926](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48255797557), Run ID 48255797557, Job 148137072543, completed SUCCESS at 2026-12-09 07:57:44 UTC.
+- Exact tested HEAD: `154b1ded161d668cb668047217f955a383327468`. Unit 867/867; self-check PASS; pinned OCGCore Integration **166/166**; Fuzz 100/100; CPU 100/100; Build PASS; Deck-top 12/12; DeckEditor desktop/mobile PASS; image loader 9/9; local Worker/Relay/WebRTC/Lockstep PASS; manifest, message matrix and artifact PASS.
+- New test: `two independent Taunt effects preserve both selected targets in pinned OCGCore`, 68.180 ms. Uses two original Taunt copies (90740329) and original pinned script revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`; targets Marshmallon and Blue-Eyes, unrelated Saggi excluded.
+- Core asks the defending player (player 0) to choose among the two different `MUST_ATTACK_MONSTER` effect targets. Both attack-target prompts expose exactly the two effect targets; no rejected responses / RETRY. Taunt-only leaves `to_m2` and `to_ep` true because it does not register generic `MUST_ATTACK`.
+- Bounded PASS only. Mixed Taunt + Staunch, target disappearance, source/attacker departure and restricted RETRY remain OPEN/NOT_PROVEN.
+- Fuzz: 71,639 prompts/responses; 100/100 completed; zero unanswered/rejected/guard surrender/no-progress; 71,739 snapshots, 7,247 UID checks, 2,948,806 projected-card checks with zero mismatches; 651 raw codes. Seven unclosed chain sessions followed terminal WIN only.
+- CPU: 50 valid mirrored pairs; Hard 79–21; Normal 21–79; zero draws; depth-1 heuristic only.
+- Manifest: 3,208 IDs / 3,343 CDB / 2,683 Lua / 3,183 exact / 16 name-only / 9 unavailable / Arabic gaps 11 + 7 / 775 source art refs / 0 runtime art refs / 3 local matches. Matrix 94 types / 15 review_required. Raw Fuzz 651 vs manifest 648 remains unresolved provenance.
+- Artifact ID 16259559888, 1,309,572 bytes, SHA-256 `2a3bc9b9d0c0cd696f2f60533ac9de20c4f6126e6aa7a9976c10fbb44701c0c8`.
+- History #919–#925 preserved in the detailed report; test-development failures/cancellation were fixture/observer problems, not evidence of a production regression.
+- Full report: `AUDIT/RECONCILIATION_2026-12-09_CI926_MUST_ATTACK_GROUPS.md`.
+- Next: mixed effect families / target disappearance / source-attacker departure / restricted RETRY; then natural cancelledCpuAttacks Hint-549 lifecycle + isolated REMOVE_CARDS; SELECT_SUM permutation; ANNOUNCE_CARD full opcode parity; Terra Firma prompts; data/message/network/device/release gates.
+
+**Freeze branch during the next CI run.** Workflow uses cancel-in-progress. PR #2 remains Open/Draft/Not merged; main remains unchanged; no merge or Production deployment.
+

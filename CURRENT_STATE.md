@@ -745,3 +745,18 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - main لا يزال dea523b07dc69c222358606f8c5887d98094d956؛ PR #2 Open/Draft/Not merged.
 - لا تزال تغطية MUST_ATTACK_MONSTER العامة، دورة cancelledCpuAttacks الطبيعية، SELECT_SUM permutation، ANNOUNCE_CARD parity، Terra Firma prompt origin، public networking/providers، Android/WebView/offline/accessibility/RTL غير مغلقة.
 - المرجع التفصيلي: AUDIT/RECONCILIATION_2026-12-09_CI917.md. CI run number ليس رقم نقطة تدقيق حوارية.
+
+---
+
+## Latest verified state — 2026-12-09 after CI #926
+
+- Branch `audit/engine-quality-roadmap-20261123` tested at `154b1ded161d668cb668047217f955a383327468`; CI #926 completed SUCCESS, Run ID 48255797557 / Job 148137072543.
+- Unit 867/867; self-check; pinned OCGCore integration 166/166; Fuzz 100/100; CPU benchmark 100/100; Build; Deck-top 12/12; DeckEditor desktop/mobile; image loader 9/9; local Worker/Relay/WebRTC/Lockstep; manifest, matrix and artifact PASS.
+- New bounded runtime test: two original Taunt copies create distinct `MUST_ATTACK_MONSTER` effects; Core asks defending player 0 to choose between Marshmallon and Blue-Eyes, excluding unrelated Saggi. Both CPU attack prompts expose both effect targets; no RETRY. Taunt does not add generic `MUST_ATTACK`, so M2/EP remain available.
+- No production source change; only `tests/integration/ocgcore.test.ts` changed during test development. Mixed Taunt + Staunch behavior remains NOT_PROVEN; no bug conclusion.
+- Artifact 16259559888 / 1,309,572 bytes / SHA-256 2a3bc9b9d0c0cd696f2f60533ac9de20c4f6126e6aa7a9976c10fbb44701c0c8.
+- Fuzz counters and CPU outcomes are recorded in `AUDIT/RECONCILIATION_2026-12-09_CI926_MUST_ATTACK_GROUPS.md`; 651 raw Fuzz codes versus manifest 648 remains a provenance issue.
+- Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Open/Draft/Not merged. No Production deployment.
+- Next: mixed effect families, target disappearance, source/attacker departure, restricted RETRY; then natural cancelledCpuAttacks lifecycle and isolated REMOVE_CARDS; SELECT_SUM permutation; ANNOUNCE_CARD parity; Terra Firma prompts; data/message/network/device/release.
+- CI #926 is a GitHub workflow number, not conversational audit point #1014. No new conversational point number was created.
+

@@ -2091,3 +2091,14 @@ This is the newest Actions inventory entry and supersedes the older current-stat
 - Artifact 16232918799 / 1,309,614 bytes / SHA-256 9f022b4fa2b743e26c3020cea977b4a6b7056041b9d0a157d114a08d5fd5d43a.
 - Existing gaps remain: multiple groups, target disappearance, source/attacker departure, restricted RETRY; natural cancelledCpuAttacks Hint 549 leave/return and isolated REMOVE_CARDS assertion; SELECT_SUM permutation; ANNOUNCE_CARD parity; Terra Firma prompt origin; public networking/provider/device/release evidence.
 - Full detail: AUDIT/RECONCILIATION_2026-12-09_CI917.md. Do not merge or deploy; PR #2 remains Draft/Open/Not merged.
+
+## 2026-12-09 — CI #926 PASS / multiple original Taunt groups
+
+- [CI #926](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48255797557) completed SUCCESS on `154b1ded161d668cb668047217f955a383327468`; Unit 867/867, self-check, OCGCore Integration 166/166, Fuzz 100/100, CPU 100/100, Build, Deck-top 12/12, DeckEditor 25 assertions, image loader 9/9, local Worker/Relay/WebRTC/Lockstep, manifest, message matrix and artifact PASS.
+- New pinned-Core test uses two original Taunt copies (90740329) and two different target identities; Core asks the defender to choose between them. The two options are exposed in raw Core prompts, unrelated Saggi excluded, no RETRY. Taunt-only leaves M2/EP available.
+- This is a bounded multiple-effect PASS. Mixed Taunt+Staunch and other MUST_ATTACK_MONSTER cases remain OPEN/NOT_PROVEN. No production code change; test-only commit.
+- Fuzz 71,639 prompt/responses; 100/100 complete; zero rejected/unanswered/no-progress; 71,739 snapshots, 7,247 UID checks and 2,948,806 projected-card checks with zero mismatch; 651 raw observed codes. CPU 50 pairs, Hard 79–21, Normal 21–79, zero draws, depth-1.
+- Artifact 16259559888 / 1,309,572 bytes / SHA-256 2a3bc9b9d0c0cd696f2f60533ac9de20c4f6126e6aa7a9976c10fbb44701c0c8.
+- Detailed report: `AUDIT/RECONCILIATION_2026-12-09_CI926_MUST_ATTACK_GROUPS.md`. Workflow numbers #919–#926 are not conversational audit points; no #1014 created.
+- Main unchanged; PR #2 Open/Draft/Not merged; no Production deployment.
+

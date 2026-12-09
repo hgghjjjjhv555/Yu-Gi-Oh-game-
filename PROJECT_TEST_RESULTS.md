@@ -564,3 +564,17 @@ Do not mark all points #800–#904 reconstructed: the central audit ledger expli
 - Artifact ID 16232918799, 1,309,614 bytes, SHA-256 9f022b4fa2b743e26c3020cea977b4a6b7056041b9d0a157d114a08d5fd5d43a.
 - Browser coverage is still bounded; Delete/Import/Export/all routes/all Settings mutations and native Android/WebView are not all covered. Local relay does not prove public STUN/TURN/NAT or Production. Build has nonblocking >500 kB chunk warnings.
 - This supersedes the older statement above that DeckEditor browser entry was still unverified, but only for the routes and workflows listed in the detailed CI #917 report. Full report: AUDIT/RECONCILIATION_2026-12-09_CI917.md.
+
+## Latest complete quality gate — CI #926 (2026-12-09)
+
+- [CI #926](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48255797557) completed SUCCESS on exact HEAD `154b1ded161d668cb668047217f955a383327468`.
+- Unit 867/867; project self-check PASS; pinned OCGCore Integration **166/166**; Fuzz 100/100; CPU benchmark 100/100; production Build; Deck-top 12/12; DeckEditor Chromium desktop/mobile (25 assertions); card-image loader 9/9; local Worker/Relay/WebRTC/Lockstep; card manifest, OCGCore message matrix and artifact upload all PASS.
+- New test: two independent original Taunt effects preserve both selected targets in pinned OCGCore. Taunt passcode 90740329, original script from pinned Project Ignis revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`. Core prompts the defending player to choose between Marshmallon and Blue-Eyes; unrelated Saggi is excluded; no RETRY. Taunt-only leaves M2/EP available. This is a bounded multiple-group PASS, not blanket coverage.
+- Fuzz: 71,639 prompts/responses; 100/100 duels completed; zero unanswered/rejected/guard surrender/BattleCmd no-progress; 71,739 snapshots / 0 normalized chain mismatch; 7,247 UID checks / 0 mismatch; 2,948,806 projected cards / 0 field mismatch; 651 raw unique codes. Seven non-ended chain sessions occurred only after terminal WIN.
+- CPU: 50 valid mirrored pairs; Hard 79 wins / 21 losses; Normal 21 wins / 79 losses; no draws; depth-1 heuristic only.
+- Artifact ID 16259559888, 1,309,572 bytes, ZIP SHA-256 `2a3bc9b9d0c0cd696f2f60533ac9de20c4f6126e6aa7a9976c10fbb44701c0c8`.
+- Manifest 3,208 IDs / 3,343 CDB / 2,683 Lua / 3,183 exact / 16 name-only / 9 unavailable / Arabic gaps 11 + 7 / 775 source image refs / 0 runtime art refs / 3 local matches; message matrix 94 types / 15 review_required. Fuzz 651 vs manifest 648 remains an unresolved provenance counter difference.
+- Local networking tests do not prove public STUN/TURN/NAT or Production services. Android/WebView/physical device, offline, RTL/accessibility and sustained profiling remain NOT_RUN. Delete/Import/Export/all routes/all Settings mutations remain incomplete. Build has nonblocking JSON import / large chunk warnings.
+- Test-development chronology #919–#925 is retained in the detailed report. Those failures/cancellation came from fixture-window or observer-side mistakes; #926 is the first complete PASS of the corrected two-Taunt multiple-effect fixture. Mixed Taunt+Staunch remains NOT_PROVEN.
+- Full report: `AUDIT/RECONCILIATION_2026-12-09_CI926_MUST_ATTACK_GROUPS.md`.
+

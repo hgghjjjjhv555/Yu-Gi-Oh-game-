@@ -263,3 +263,13 @@
 - main dea523b07dc69c222358606f8c5887d98094d956؛ PR #2 Open/Draft/Not merged؛ لا Production.
 
 **التصنيف بعد #917:** MUST_ATTACK_MONSTER مصدر Doomfire المستمر مغلق لهذا السيناريو فقط؛ بقية المصفوفة تبقى OPEN/NOT_RUN كما سبق. لا تعمم النتيجة ولا تضعف الاختبارات المتبقية.
+
+## 16. مصالحة لاحقة — CI #926 / multiple Taunt groups (2026-12-09؛ ليست نقطة حوارية جديدة)
+
+- CI [#926](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48255797557) Run ID 48255797557، انتهى SUCCESS على exact HEAD `154b1ded161d668cb668047217f955a383327468`; Integration 166/166.
+- اختبار مجموعتي Taunt الأصليتين PASS: Core يطلب من المدافع اختياراً بين هدفي `MUST_ATTACK_MONSTER` المستقلين؛ يظهر Marshmallon وBlue-Eyes، ويستبعد Saggi؛ لا RETRY.
+- هذا يثبت السيناريو المحدد ولا يغلق mixed effect families أو target/source/attacker departure أو restricted RETRY.
+- CI #919–#925 محفوظة كأرقام workflow development، وتشمل fixture/observer failures وcancelled run؛ #926 هو corrected complete PASS.
+- التقرير التفصيلي: `AUDIT/RECONCILIATION_2026-12-09_CI926_MUST_ATTACK_GROUPS.md`.
+- لا ينشأ #1014 من CI #926 أو commit التوثيق. #964 ليس سقف التدقيق؛ الملف الحالي يربط تاريخياً نطاق #800–#1013 فقط ولا يدعي أن كل نقطة منفردة أعيد بناؤها. استمر في الترقيم الحواري من آخر نقطة موثقة مستقلة عند الحاجة، ولا تخلطها بأرقام GitHub Actions.
+

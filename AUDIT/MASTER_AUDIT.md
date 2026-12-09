@@ -5229,3 +5229,25 @@ This entry supersedes the **pending / not validated** trace-retry state in M.28�
 - main بقي dea523b07dc69c222358606f8c5887d98094d956؛ PR #2 Open/Draft/Not merged؛ لا Production deployment.
 
 **Next:** MUST_ATTACK_MONSTER multiple groups / target disappearance / source-attacker leave / restricted RETRY؛ ثم cancelledCpuAttacks natural Hint 549 + REMOVE_CARDS isolated assertion؛ ثم SELECT_SUM permutation وANNOUNCE_CARD parity؛ ثم Terra Firma prompt origin وdata/message/security/external/device/release.
+
+## M.32 — CI #926: two concurrent original Taunt target groups (2026-12-09)
+
+التقرير التفصيلي: `AUDIT/RECONCILIATION_2026-12-09_CI926_MUST_ATTACK_GROUPS.md`. هذا ملحق لاحق لـM.31، وليس نقطة تدقيق حوارية جديدة.
+
+- CI [#926](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48255797557)، Run ID 48255797557، Job 148137072543، انتهى SUCCESS على exact HEAD `154b1ded161d668cb668047217f955a383327468` عند 07:57:44 UTC.
+- الاختبار الجديد `two independent Taunt effects preserve both selected targets in pinned OCGCore` PASS خلال 68.180ms؛ Integration أصبحت 166/166.
+- Taunt passcode 90740329؛ يستخدم نسختين من السكربت الأصلي `official/c90740329.lua` من pinned Project Ignis revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`. يختار النسختان هدفين فعليين مختلفين: Marshmallon وBlue-Eyes White Dragon، مع Saggi كهدف غير مسموح به.
+- عند وجود مجموعتي `EFFECT_MUST_ATTACK_MONSTER` مستقلتين، Core يطلب اختيار هدف التأثير من اللاعب المدافع (player 0)، لا من لاعب الدور (CPU player 1). الاختبار يثبت أن نافذتي اختيار الهدف تعرضان الهدفين وتستبعدان Saggi؛ الردود مقبولة والهجمات تحل بلا RETRY.
+- Taunt-only لا يسجل `EFFECT_MUST_ATTACK`; لذلك `to_m2` و`to_ep` يبقيان true. لا نخلط MUST_ATTACK_MONSTER مع mandatory phase lock.
+- CI #926: Unit 867/867؛ self-check PASS؛ Integration 166/166؛ Fuzz 100/100؛ CPU 100/100؛ Build؛ Deck-top 12/12؛ DeckEditor desktop/mobile 25 assertions؛ image loader 9/9؛ local Worker/Relay/WebRTC/Lockstep؛ manifest/matrix/artifact PASS.
+- Fuzz: 71,639 prompts/responses؛ 100/100 duels complete؛ صفر unanswered/rejected/guard surrender/no-progress؛ 71,739 snapshots بلا chain mismatch؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected-card checks بلا mismatch؛ 651 raw unique codes. السبع chain sessions غير المنتهية حدثت بعد terminal WIN فقط.
+- CPU: 50 mirrored pairs؛ Hard 79–21؛ Normal 21–79؛ بلا تعادل أو rejected؛ heuristic depth-1 فقط.
+- Artifact 16259559888؛ 1,309,572 bytes؛ ZIP SHA-256 `2a3bc9b9d0c0cd696f2f60533ac9de20c4f6126e6aa7a9976c10fbb44701c0c8`.
+- Manifest 3,208 IDs / 3,343 CDB / 2,683 Lua / 3,183 exact / 16 name-only / 9 unavailable / Arabic gaps 11 + 7 / 775 source art refs / 0 runtime art refs / 3 local matches؛ matrix 94 types / 15 review_required. Fuzz 651 مقابل manifest 648 ما زال provenance reconciliation.
+- محاولات #919–#925 محفوظة: mixed Taunt+Staunch لم يثبت خللاً إنتاجياً؛ fixture/active-window assumptions لم تكن محكمة. #923/#925 راقبتا طرفاً غير صحيح؛ مسار تعدد effects يطلب من المدافع الاختيار. #924 cancelled بسبب تقدم الفرع أثناء cancel-in-progress. #926 هو أول PASS كامل للاختبار المصحح.
+- Mixed Taunt + Staunch remains NOT_PROVEN/OPEN؛ لا تعمم PASS مجموعتي Taunt على اختلاف عائلات التأثير. لم يتغير كود الإنتاج.
+
+**Next P1:** mixed effect families؛ target disappearance؛ source/attacker departure؛ restricted RETRY؛ ثم natural `cancelledCpuAttacks` lifecycle وREMOVE_CARDS؛ SELECT_SUM permutation؛ ANNOUNCE_CARD parity؛ Terra Firma 14 prompts؛ 15 message flags؛ 651/648 provenance؛ external/device/release gates.
+
+No #1014 created from CI #926. Main unchanged at `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Open/Draft/Not merged; no Production deployment.
+

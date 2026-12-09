@@ -539,3 +539,18 @@ Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 8. بعد التوثيق الحالي، جمّد الفرع حتى انتهاء CI التالية؛ workflow يستخدم cancel-in-progress. لا تعدّل main أو تدمج PR #2 أو تنشر Production.
 
 التقرير المرجعي: AUDIT/RECONCILIATION_2026-12-09_CI917.md.
+
+## ترتيب العمل بعد CI #926 — 2026-12-09
+
+1. **MUST_ATTACK_MONSTER — الاستكمال الدقيق:** اختبار mixed effect families (Taunt + Staunch أو بدائل أصلية موثقة) وفق قواعد Core، ثم target disappearance قبل/أثناء attack replay، source departure، attacker departure، restricted-target RETRY. اختبار مجموعتي Taunt الأصليتين PASS في CI #926؛ لا تكرره ولا تعمم نتيجته.
+2. **cancelledCpuAttacks:** دورة طبيعية تنشئ marker من CPU Hint 549 cancellation ثم خروج UID من MZONE وعودته في الدور نفسه؛ assertion مستقل لمسار REMOVE_CARDS.
+3. **SELECT_SUM:** Core pointer/order permutation differential؛ لا تغيّر matching أو filter(Boolean) قبل إثبات mismatch.
+4. **ANNOUNCE_CARD:** exhaustive opcode parity مقابل جميع scripts الرسمية المثبتة، لا الاكتفاء بـD.D. Designator.
+5. **Terra Firma Gravity:** تحديد منشأ 14 SELECT_CARD / player 0 / hint 501 prompts قبل تغيير responder أو حذف diagnostics.
+6. **البيانات والرسائل:** reconciliation لهويات 651 raw Fuzz codes مقابل manifest 648؛ مراجعة 15 message review_required واحداً واحداً.
+7. **إثبات خارجي/جهاز:** public STUN/TURN/NAT بين شبكتين، providers، Android/WebView/APK، جهاز فعلي، offline cold start، RTL/accessibility، sustained profiling.
+8. **Release gate:** استكمال Delete وImport/Export وجميع routes وSettings mutations/persistence؛ مراجعة تراخيص/مصادر الصور والبيانات؛ جمع تقرير قبول/موانع. لا دمج PR #2 أو تعديل main أو Production.
+9. سجل CI #919–#925 محفوظ كمسار تطوير اختبار؛ #926 هو أول complete PASS لاختبار مجموعتي Taunt بعد تصحيح التقاط اختيار المدافع. لا تحوّل أرقام CI إلى audit-point numbers.
+
+التقرير المرجعي: `AUDIT/RECONCILIATION_2026-12-09_CI926_MUST_ATTACK_GROUPS.md`.
+
