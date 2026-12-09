@@ -2312,3 +2312,43 @@ Full evidence: `AUDIT/RECONCILIATION_2026-12-09_CI911.md` and M.26 in `AUDIT/MAS
 - Workflow configuration explicitly uses `concurrency.cancel-in-progress: true` for `quality-${{ github.workflow }}-${{ github.ref }}`. The branch moved to documentation commit `08df589b0497d68fd2426b7c6f974bd6b3fae9c6` during #913. This is consistent with the cancellation, although GitHub's internal cancel event detail is not exposed in the job summary.
 - The documentation commit did not change test or production source. The test-with-trace code remains `8c02262b`. The current reconciliation commit triggers the next run on the current PR head; freeze branch changes until it completes.
 - No CI pass/fail for the trace retry yet. CI #912 still records the first attempt's one fixture failure.
+
+
+## 59. Latest verified handoff — CI #916 PASS / Staunch Defender covered for one pinned fixture
+
+### Latest complete quality gate
+
+- [CI #916](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48195168396), run ID `48195168396`, **SUCCESS** on exact source/test HEAD `33df45e662e4f5afc9856d91cbc93a559abd134b`; job `147932925464`. All substantive steps succeeded.
+- Unit 867/867; project self-check PASS; OCGCore integration 164/164; seeded Fuzz 100/100; CPU benchmark 100/100; production build PASS; Deck-top browser 12/12; DeckEditor browser 25 assertions/0 failed; image loader 9/9; local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS; manifest, message matrix and artifact upload PASS.
+- Integration's final test line explicitly passes: `Staunch Defender applies its original attack-announcement MUST_ATTACK and target restriction in pinned OCGCore`.
+- Fuzz: 100/100 duels complete; 71,639 prompt responses; 0 rejected/unanswered; 0 guard surrenders; 0 BattleCmd no-progress; max repeated BattleCmd prompt count 1; 71,739 chain snapshots / 0 normalized mismatch; 7,247 UID checks / 0 mismatch; 2,948,806 projected card checks / 0 field mismatch; raw observed code counter 651. Seven chain sessions without end all occur after terminal WIN.
+- CPU benchmark: 50 mirrored pairs; Hard 79–21, Normal 21–79, no draws. Depth-1 heuristic, not universal strength proof.
+- Artifact ID `16234696629`, 1,309,592 bytes, SHA-256 `f1e2bd8281808c6b99264e57d86f243854a6fe6606ab5e20762ae099fc8ce841`.
+
+### Staunch Defender — PASS with narrow scope
+
+- Pinned original source: ProjectIgnis/CardScripts `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, `official/c92854392.lua`, passcode `92854392`, catalogue `ygo_105737`. Activation uses `EVENT_ATTACK_ANNOUNCE`, selects one face-up monster on the Trap controller's field, then registers generic `EFFECT_MUST_ATTACK` and selected-field-ID `EFFECT_MUST_ATTACK_MONSTER` until Battle Phase end.
+- CI #915 raw trace showed first hint-549 candidate set `[Marshmallon, Blue-Eyes White Dragon]` before chain acceptance; the two later sets were `[Blue-Eyes White Dragon]`. The earlier test assertion incorrectly labelled the first pre-chain prompt as post-effect.
+- Commit `33df45e662e4f5afc9856d91cbc93a559abd134b` makes the test capture the actual Staunch `SELECT_CHAIN` selection and separates pre-chain versus post-chain target prompts. CI #916 now proves both subsequent targets are restricted to Blue-Eyes, sees no M2/EP exit while mandatory attacks remain, records the attack, and reports no Core rejection/RETRY.
+- Classification: **PASS — pinned original Staunch Defender behavior in the tested scenario**. Do not broaden this to all MUST_ATTACK_MONSTER cards or every replay/removal configuration. #966's broad generic loop remains NOT_CONFIRMED as a product defect.
+
+### Existing findings not to reopen or overstate
+
+- cancelledCpuAttacks source fix and seeded same-turn MZONE re-entry PASS remain as recorded in M.26 / prior handoff. Natural Hint 549 marker creation then same-turn leave/return is still NOT_RUN / NOT_PROVEN; REMOVE_CARDS branch still needs a separate assertion if no other test covers it.
+- ANNOUNCE_CARD evaluator and D.D. Designator CPU/human Runtime evidence remain present; exhaustive opcode parity remains OPEN.
+- SELECT_SUM Puppet Magic, Ritual Raven packed dual value, Black Luster Ritual `select_max` Runtime evidence remains present; Core pointer/order permutation OPEN. No manufactured official `selects_must` or zero-value card example.
+- #968 Fuzz diagnostics already implemented; do not recreate. Terra Firma prompt trace still has 14 SELECT_CARD/player 0/hint 501 prompts with seven Mirror Force candidates, source unresolved.
+- Manifest 3,208 IDs / 3,183 exact matches / 16 unverified / 9 unavailable / Arabic gaps 11 + 7 / 775 source image refs / 0 runtime art refs / 3 local matches. Message matrix 94/15 review flags. Fuzz raw 651 and manifest 648 are distinct counters; provenance reconciliation open.
+- DeckEditor delete, Import/Export, all app routes, all mutable Settings, Android/WebView, external public relay/NAT/TURN, Production services, offline cold start, RTL/accessibility and sustained performance remain outside CI #916.
+
+### Next sequence
+
+1. MUST_ATTACK_MONSTER source lifecycle: Volcanic Doomfire continuous source removal, multiple effect groups, source/attacker leave, target disappearance and restricted-target RETRY. Use original script and raw Core traces for each.
+2. cancelledCpuAttacks natural Hint 549 cancel → MZONE leave/return path; add REMOVE_CARDS cleanup assertion independently if still uncovered.
+3. SELECT_SUM Core pointer/order permutation differential and ANNOUNCE_CARD full opcode-to-script matrix.
+4. Terra Firma 14 prompt source investigation; classify all 15 message review flags and resolve card/Fuzz counter provenance.
+5. External/provider/device/release acceptance only after permissions and test credentials: public STUN/TURN/NAT, production providers, Android/WebView, offline, accessibility/RTL and profiling.
+
+### Repository guardrails
+
+PR #2 remains Open / Draft / Not merged. Main SHA `dea523b07dc69c222358606f8c5887d98094d956` unchanged. CI #916 tested code/test HEAD `33df45e6`; this follow-up is docs-only. No main change, merge or Production deployment.

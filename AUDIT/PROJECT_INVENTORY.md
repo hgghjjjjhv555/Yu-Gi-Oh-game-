@@ -2065,3 +2065,18 @@ This is the newest Actions inventory entry and supersedes the older current-stat
 - [CI #913](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48194399257) used trace test head `8c02262bf468a7bbb0228bebb4f9086fc6ebf727` but was cancelled during Unit Tests; later gates skipped. Do not count it as PASS or FAIL.
 - Workflow configuration uses `concurrency.cancel-in-progress: true`; branch was advanced by documentation commit `08df589b` during the run. This matches the configured cancellation pattern. Freeze the PR head during the next run.
 - The trace-only test is still not validated. Full log: `AUDIT/RECONCILIATION_2026-12-09_STAUNCH_DEFENDER.md`.
+
+
+## 2026-12-09 — Latest CI #916 PASS and Staunch Defender regression closure (bounded)
+
+- [CI #916](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48195168396) completed SUCCESS on code/test commit `33df45e662e4f5afc9856d91cbc93a559abd134b`; Unit 867/867, self-check PASS, Integration 164/164, Fuzz 100/100, CPU 100/100, Build PASS, Deck-top 12/12, DeckEditor 25 assertions, image loader 9/9, local Worker/Relay/WebRTC/Lockstep integration, manifests/matrix/artifact PASS.
+- Staunch Defender test now PASSES using pinned ProjectIgnis script `official/c92854392.lua` from revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, passcode `92854392`. The test distinguishes the first pre-chain attack-target prompt from the post-Staunch hint-549 prompts; only post-chain prompts must contain the selected Blue-Eyes target. This proves the card-specific scenario only, not complete MUST_ATTACK_MONSTER coverage.
+- Fuzz: 71,639 responses, 100/100 duels complete, 0 rejected/unanswered/guard surrender, 0 BattleCmd no-progress, 7,247 UID checks/0 mismatch, 2,948,806 projected cards/0 mismatch, 71,739 chain snapshots/0 normalized mismatch, 651 raw observed passcodes. Seven unclosed chain sessions were after terminal WIN only.
+- CPU mirror benchmark: 50 pairs; Hard 79 wins/21 losses, Normal 21 wins/79 losses, 0 draws; depth-1 only.
+- DeckEditor Chromium 1440×900 and 390×844: 25 assertions / 0 failures. Deck-top 12/12. Image loader 9/9 with real local cross-origin HTTP server, CORS/404/timeout/reassignment/destroy cases.
+- Manifest: 3,208 IDs; 3,343 CDB rows; 2,683 scripts; 3,183 exact CDB matches; 16 name-only unverified; 9 unavailable; 11 Arabic passcode gaps; 7 no-passcode Arabic records; 775 source image refs; 0 runtime art refs; 3 local matches. Message matrix 94/15 review_required. Raw Fuzz count 651 vs manifest 648 different aggregation counters.
+- Artifact ID `16234696629`; 1,309,592 bytes; SHA-256 `f1e2bd8281808c6b99264e57d86f243854a6fe6606ab5e20762ae099fc8ce841`.
+- Build warnings: Vite JSON import compatibility, >500 kB chunks, dependency and Node20 action deprecations. Build itself PASS.
+- Public STUN/TURN/NAT and Production providers remain NOT_PROVEN; current networking gate uses local relay/empty ICE servers. Android/WebView/device, offline, accessibility/RTL and sustained profiling remain NOT_RUN.
+- History preserved: #912 fixture failed because wrong generic human-select assumption; #913 and #914 cancelled during Unit Tests with workflow concurrency cancel-in-progress; #915 test failed because pre-chain prompt was misclassified; #916 is the first complete passing run of corrected test. Do not erase failures/cancellations.
+- Main unchanged; PR #2 Draft/Open/Not merged. No new conversational audit point is created from CI #916.

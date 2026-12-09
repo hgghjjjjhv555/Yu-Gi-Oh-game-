@@ -230,3 +230,19 @@
 - CI #913 on test commit `8c02262bf468a7bbb0228bebb4f9086fc6ebf727` was cancelled during Unit Tests; all later quality gates were skipped. No inference about Staunch Defender behavior is allowed from this run.
 - Workflow config has `cancel-in-progress: true` for a branch-scoped concurrency group. The branch was advanced with a documentation-only commit while this run was active; that timing is consistent with the cancellation. Do not update the PR branch during the next CI run.
 - The trace test remains **NOT_VALIDATED** until a completed run. #912's fixture failure remains preserved separately.
+
+
+## 14. مصالحة لاحقة — CI #916 واختبار Staunch Defender (2026-12-09؛ ليست نقطة حوارية جديدة)
+
+- CI [#916](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48195168396) نجح بالكامل على commit الكود/الاختبار `33df45e662e4f5afc9856d91cbc93a559abd134b`: Unit 867/867، self-check، Integration 164/164، Fuzz 100/100، CPU 100/100، Build، Deck-top 12/12، DeckEditor 25 assertion، image loader 9/9، local Worker/Relay/WebRTC/Lockstep، manifest/message matrix/artifact PASS.
+- **Staunch Defender PASS** الآن: السكربت الأصلي المثبت `official/c92854392.lua`، passcode `92854392`. التتبع فصل نافذة هدف الهجوم الأولى السابقة لسلسلة الفخ، التي عرضت Marshmallon وBlue-Eyes، عن نافذتي الهدف اللاحقتين بعد اختيار/قبول Staunch، اللتين عرضتا Blue-Eyes وحده. لا Core RETRY/rejected response.
+- هذا يغلق السيناريو المحدد للبطاقة والـfixture فقط؛ لا يغلق جميع MUST_ATTACK_MONSTER أو إزالة مصدر التأثير أو تعدد المجموعات أو RETRY أو زوال الهدف.
+- Fuzz: 71,639 prompt/response؛ 100/100 complete؛ صفر rejected/unanswered/guard-surrender؛ صفر BattleCmd no-progress؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected card checks بلا mismatch؛ 71,739 chain snapshots بلا normalized mismatch؛ 651 raw unique codes. 7 chain sessions بلا CHAIN_END كانت بعد terminal WIN فقط.
+- CPU: 50 mirrored pairs؛ Hard 79–21، Normal 21–79، بلا تعادل؛ heuristic depth-1 فقط.
+- DeckEditor: 25 assertion على Chromium desktop 1440×900/mobile 390×844؛ Deck-top 12/12؛ image loader 9/9. تبقى delete وImport/Export وكل Settings mutation/كل routes وAndroid/WebView مفتوحة.
+- Artifact ID `16234696629`، 1,309,592 bytes، SHA-256 `f1e2bd8281808c6b99264e57d86f243854a6fe6606ab5e20762ae099fc8ce841`.
+- 3,208 IDs؛ 3,183 exact CDB match؛ 16 name-only unverified؛ 9 unavailable؛ Arabic gaps 11 + 7؛ 775 source art refs / 0 runtime art refs / 3 local matches؛ matrix 94 types / 15 review_required؛ Fuzz raw 651 مقابل manifest 648 عدادان مختلفان بحاجة إلى provenance reconciliation.
+- #912 failure و#913/#914 cancellation و#915 fixture assertion mistake تبقى في التاريخ؛ #916 هو أول complete PASS بعد تصحيح ترتيب pre-chain/post-chain. لا يُمحى التاريخ ولا يُحوّل CI إلى رقم نقطة حوارية.
+- لا #1014 مستحدثة. main unchanged؛ PR #2 Draft/Open/Not merged؛ لا Production.
+
+**Next:** بقية MUST_ATTACK_MONSTER: effect-source removal، multiple groups، source/attacker leave، target disappearance/restricted RETRY؛ ثم natural cancelledCpuAttacks Hint 549 lifecycle وREMOVE_CARDS assertion؛ ثم SELECT_SUM permutation وANNOUNCE_CARD full parity؛ ثم Terra Firma/data/message/network/device boundaries.
