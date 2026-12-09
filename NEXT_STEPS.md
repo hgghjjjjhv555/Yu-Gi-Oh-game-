@@ -183,6 +183,14 @@
 8. تنفيذ Browser visual regression على لقطات مرجعية مستقرة، لكن لا تجعل تغيرات صور عشوائية سبباً لخفض assertions.
 9. اختبار جميع الأزرار والوظائف على أجهزة فعلية لاحقاً؛ Chromium viewport emulation لا يثبت hit-testing الحقيقي باللمس.
 
+### اختبارات قبول إضافية للّمس والمبارزة الحية والوسائط
+
+- `docs/EFFECTS.md` يذكر أن `scripts/browserSmoke.mjs` الأوسع موجود في فرع R6 ولا يدخل حالياً في فرع التدقيق. يجب نقله/تكييفه واختباره هنا: RPS، أول Prompt حقيقي من OCGCore، إضافة/حذف البطاقات باللمس، long-press وpointercancel، وتأثيرات Flute of Summoning Dragon وRaigeki → Monster Reborn. هذا لا يعوض اختبار Android فعلي.
+- إضافة Browser/Phaser E2E لمطابقة prompt والاختيار والـChain controls والبطاقات والنتيجة المرئية مع Core الحي؛ Deck-top seeded projection لا يثبت كل انتقال حي.
+- مقارنة Smart وAlways في نفس السيناريو والبذور والـDeck قبل تصنيف غياب Prompt اختياري عيباً؛ Smart قد يمرر بعض النوافذ الاختيارية عمداً.
+- اختبار الصوت والموسيقى فعلياً: autoplay policy، بدء/إيقاف الصوت، انتقال المشاهد، volume/mute، فقدان التركيز والعودة. حفظ volume/mute بعد Reload اجتاز P0، لكن ذلك لا يثبت تشغيل كل المؤثرات أو سياسة autoplay.
+- اختبار Chat/GIF/Emoji/Emotes والساعة والتحدي والـRematch، مع فصل المحادثة عن تحميل الوسائط الخارجية والتحقق من الفشل والمهلة.
+
 **شرط قبول:** كل شاشة قابلة للوصول والخروج دون dead-end، ولا Console/page errors، ولا فقد بيانات/حالة، وتجربة قابلة للاستخدام على الهاتف والكيبورد وRTL.
 
 ---
@@ -205,6 +213,11 @@
 - صور الشخصيات الإضافية، أصوات/موسيقى إضافية، خلفيات وDeck packs.
 - تحديثات CDB/Lua/catalog/banlists كحزم بيانات موقعة ومحددة الإصدار.
 - الموارد الإضافية يمكن تنزيلها عند الاتصال وتخزينها محلياً، لكن يجب أن تبقى الواجهة مفهومة إذا لم تُنزّل.
+- GIF/Emotes: توجد مكتبة تفاعلات مدمجة تقارب 120 مدخلاً مع بحث KLIPY خارجي. افحص هل الملفات نفسها محلية أم مجرد مراجع URL؛ تحقق من الحقوق وcache والانتهاء وفشل المزود. مفتاح KLIPY في حزمة المتصفح مرئي للعميل؛ لا تعامله كسر سري، واضبط الحصة/القيود أو استخدم وسيطاً خادمياً.
+- الصور الشخصية: جرد Avatars (346 اختياراً) ومصدرها الخارجي وCORS والحقوق؛ قرر حزمة محلية اختيارية أو Cache أو إخفاءها Offline.
+- الأعلام: جرد مصادر flags والصور البديلة المطلوبة للـcanvas، ويجب ألا تمنع عرض المبارزة عند فشلها.
+- تحديد البلد: `api.country.is` تتلقى IP المستخدم وفق توثيق Multiplayer الحالي. راجع الإفصاح والاختيار/التعطيل وعدم استدعائها Offline؛ لا تخزن IP ولا تضفه إلى بيانات اللاعبين.
+- الصوت/الموسيقى/المؤثرات: افصل الملفات المحلية المرخصة عن أي مصدر أو بث خارجي؛ لا تجعل GIF أو YouTube اعتماداً لبدء اللعبة.
 
 ## E3. خدمات سحابية اختيارية لا تعتمد عليها المبارزة المحلية
 - حسابات/مصادقة، حفظ/مزامنة اختيارية بين الأجهزة.
@@ -235,10 +248,11 @@
 3. حزم OCGCore/WASM وCDB/Lua/catalog/banlist والترجمات والموارد الأساسية محلياً ومثبتة بالـhash.
 4. جعل DeckEditor والبطاقات الأساسية وCPU duel وإعدادات اللاعب تعمل دون طلبات شبكة.
 5. تقييد الصور: الأساسيات محلية، والإضافية cached أو optional packs؛ لا توقف المبارزة بسبب صورة غير متاحة.
-6. فصل ميزات Online في الواجهة بوضوح: lobby/relay/TURN/auth/sync/cloud stats لا تعمل دون اتصال، مع رسالة حالة بدلاً من spinner لا ينتهي.
-7. اختبار تشغيل بارد بعد إغلاق المتصفح/التطبيق، ثم Airplane mode، ثم فتح القوائم والمحرر وبدء عدة مبارزات CPU، وحفظ/إعادة تحميل البيانات.
-8. اختبار تحديث حزمة ناقص/تالف، انقطاع تنزيل، مساحة تخزين غير كافية، cache eviction، رجوع إصدار التطبيق، وتغيير schema.
-9. توثيق السلوك عند نفاد مساحة التخزين أو إزالة المستخدم للبيانات، دون إفساد المجموعات المحلية.
+6. فصل ميزات Online في الواجهة بوضوح: lobby/relay/TURN/auth/sync/cloud stats وGIF search وcountry lookup والبحث الخارجي عن avatars/flags لا تعمل Offline، مع رسالة حالة واضحة.
+7. تحقق أن مكتبة GIF البديلة تحتوي أصولاً محلية فعلية أو وفّر fallback emoji؛ لا تعتبر قائمة URLs أنها Offline. الصور الشخصية والأعلام إما حزم مرخصة مخزنة أو لا تُعرض Offline. لا تستخدم country/IP lookup دون اتصال.
+8. اختبار تشغيل بارد بعد إغلاق المتصفح/التطبيق، ثم Airplane mode، ثم فتح القوائم والمحرر وبدء عدة مبارزات CPU، وحفظ/إعادة تحميل البيانات.
+9. اختبار تحديث حزمة ناقص/تالف، انقطاع تنزيل، مساحة تخزين غير كافية، cache eviction، رجوع إصدار التطبيق، وتغيير schema.
+10. توثيق السلوك عند نفاد مساحة التخزين أو إزالة المستخدم للبيانات، دون إفساد المجموعات المحلية.
 
 **شرط القبول:** من تثبيت/حزم الموارد المعتمدة يستطيع اللاعب فتح اللعبة بعد cold start دون شبكة، إنشاء/تعديل Deck، تشغيل مبارزة CPU حقيقية، استخدام النصوص والموارد الأساسية، وحفظ التقدم المحلي؛ وتظهر الخدمات Online كميزات غير متاحة بوضوح لا كأعطال. اختبر ذلك على Chrome Android وWebView إذا تم اعتماد Wrapper.
 
@@ -269,8 +283,11 @@
 2. أكمل اختبارات bad signature، invalid/missing fields، replay/duplicate/conflicting sequence، gap recovery، timeout، peer departure، relay restart، ICE failure، room recreation وseed/session isolation.
 3. نفّذ اختبار شبكتين وجهازين فعليين لقياس direct/STUN/TURN selected candidate pair؛ يحتاج حساب/مفاتيح اختبار وموافقة واضحة، ولا يستخدم Production secrets.
 4. اختبر Cloudflare Preview/D1 migrations، Worker routes، TURN credential issuance، Nostr signed publish/receive وOAuth test app في بيئة منفصلة.
-5. وثق حدود النظام الحالي: P2P casual وليس authoritative anti-cheat؛ انقطاع الاتصال ينهي الجلسة ولا يثبت same-session resume/reconnect.
-6. أي تغيير في Core/data/protocol يجب أن يتحقق من engine/data/protocol revision والتوافق بين الطرفين.
+5. أضف قبولاً مستقلاً لمسارات lobby discovery وchallenge/accept/expiry (30 ثانية بالمصدر الحالي)، invite/room code، clocks (10 دقائق بالمصدر الحالي)، surrender/forfeit، Rematch/seed handshake، Back/Home، chat وemotes/GIF والـspectator/replay.
+6. اختبر TURN credential issuance والتجديد والانتهاء؛ لا تضع credentials طويلة العمر داخل browser bundle. قارن Host candidates المحلي مع direct/STUN/TURN عبر شبكتين فعليتين بعد التفويض.
+7. وثق الحدود المقبولة: same-session reconnect غير مدعوم حالياً؛ بعد الانقطاع تنشأ غرفة جديدة. ليس Bug ما لم يُعتمد مطلب resume. النظام P2P casual وليس authoritative anti-cheat؛ الإحصاءات self-reported ولا تثبت نزاهة تنافسية خادمية. أي هدف competitive/server-authoritative يحتاج قراراً وتصميماً منفصلين.
+8. بيانات الأفاتار والعلم وcountry lookup جزء من الخصوصية؛ راجع ما يرسل للخدمات الخارجية، الإفصاح/opt-out، CORS/cache، وعدم استخدامها كشرط للاتصال أو Offline.
+9. أي تغيير في Core/data/protocol يجب أن يتحقق من engine/data/protocol revision والتوافق بين الطرفين.
 
 **شرط قبول:** اتصالات موثوقة في بيئات الاختبار المستهدفة، fail-closed عند فقد الاتصال، لا اختلاف قرارات/حالة بين الطرفين، ولا كشف لمعلومات مخفية.
 
@@ -284,7 +301,8 @@
 4. مراجعة البطاقات وتأثيراتها بحسب API/Script family، مع Tests حقيقية للحالات متعددة البطاقات والسلاسل/الأهداف/التكاليف.
 5. فصل Classic 2004 وGOAT وModern في Profiles مستقلة إذا تقرر دعمها: banlist، draw rules، zones، deck validation، summoning procedures، card pool والـUI.
 6. فصل النص الرسمي عن pre-errata وAnime/Video Game card text، وعدم دمج نسخ متعارضة في سجل واحد.
-7. لا تضف بطاقة إلى كتالوج لعب لمجرد وجود Script لها في مصدر خارجي؛ يجب أن تتوفر بياناتها واختبار قبولها في المشروع.
+7. وسّع مصفوفة التفاعلات pairwise/three-way حسب المخاطر: activation locks، effect negation، targeting immunity، تغيير ATK/DEF، السيطرة، سعة المناطق، timing، costs وchain ordering. لكل حالة مصدر وfixture معلن.
+8. لا تضف بطاقة إلى كتالوج لعب لمجرد وجود Script لها في مصدر خارجي؛ يجب أن تتوفر بياناتها واختبار قبولها في المشروع.
 
 **شرط قبول:** كل بطاقة/فورمات معلن له مصدر وبيانات وقواعد وواجهة واختبارات وحدود معروفة، ولا يوجد ادعاء تغطية أوسع من الاختبارات.
 

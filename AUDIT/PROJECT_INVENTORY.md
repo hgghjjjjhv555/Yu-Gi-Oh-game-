@@ -2127,3 +2127,8 @@ This is the newest Actions inventory entry and supersedes the older current-stat
 - CI #947 and #948 exposed two test-harness issues (modal intercept; immediate clipboard read). Both were corrected in test code; CI #949 is the full successful confirmation. No product defect was established by those earlier failures.
 - P0 browser acceptance is now verified; this does not replace physical Android/WebView, accessibility/RTL, external NAT/TURN or release testing. Next priority is P1 SELECT_SUM #955/#963 pointer/order differential, preserving the requirement for a real pinned-Core mismatch before any production change.
 - PR #2 remains Open/Draft/Not merged; main unchanged; no Production deployment. No new audit point #1014 is created.
+
+
+## 2026-12-09 — CI #952 and unified project roadmap
+
+See `AUDIT/RECONCILIATION_2026-12-09_CI952_ROADMAP.md` for exact run/job/artifact provenance. CI #952 SUCCESS on docs HEAD `c06e9478e7b4f1ea711adbdabbfadad62098af5d`, source/test baseline `0b239393d34b50bada86b48c74e57d5337d02312`. Unit 869/869; integration 171/171; Fuzz 100/100 with 71,639 prompt/responses and 0 rejects; 7,247 UID checks and 2,948,806 projected-card checks with zero mismatch gates; CPU 50 pairs / 100 duels, Hard 79–21, Normal 21–79, depth-1; build PASS; routes 24/24; DeckEditor IO 17/17; Deck-top 12/12; DeckEditor desktop/mobile; image loader 9/9; local Worker/WebRTC 39/39. Artifact `16332458243`, 2,601,830 bytes, SHA-256 `b0a42eca86ce1081ed3e726364b20ddaa61d97bad9776bc2736b2ab2872d4e75`. No production source change. CI numbers are not audit-point numbers.

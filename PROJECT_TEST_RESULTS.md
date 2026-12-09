@@ -1,9 +1,19 @@
 # YGO Duel Origins — Test Results
 
-**تاريخ آخر تحديث:** 2026-11-21.
+**تاريخ آخر تحديث:** 2026-12-09 (آخر بوابة كاملة CI #952).
 هذا السجل يميز بين اختبار اجتاز بالفعل وفحص لم يتمكن من التشغيل لأسباب بيئية.
 
-## البيئة
+## أحدث نتيجة كاملة — CI #952 (9 ديسمبر 2026)
+
+- CI [#952](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48399400627) / Run `48399400627` / Job `148644615240` — SUCCESS على doc HEAD `c06e9478e7b4f1ea711adbdabbfadad62098af5d`; source/test HEAD `0b239393d34b50bada86b48c74e57d5337d02312` لم يتغير في هذا commit.
+- Unit 869/869؛ Integration 171/171؛ Fuzz 100/100 (71,639 Prompt/Response، صفر rejected/unanswered، 71,739 snapshots، 7,247 UID checks، 2,948,806 projected-card checks، صفر mismatch gates).
+- CPU benchmark: 50 pairs/100 duels؛ Hard 79–21، Normal 21–79، 0 draws/rejected؛ depth-1 heuristic.
+- Build PASS؛ route/Settings/Duel 24/24؛ DeckEditor IO 17/17؛ Deck-top 12/12؛ existing DeckEditor desktop/mobile؛ image loader 9/9؛ Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep 39/39 محلياً.
+- Manifest 3,208 IDs؛ 3,343 CDB rows؛ 2,683 Lua؛ 3,183 exact CDB؛ 16 name-only؛ 9 unavailable؛ Arabic gaps 11 + 7؛ 775 source image refs؛ 0 runtime art refs؛ 3 local matches؛ 648 fuzz-observed. Matrix 94 types / 15 review flags.
+- Artifact `16332458243` / 2,601,830 bytes / SHA-256 `b0a42eca86ce1081ed3e726364b20ddaa61d97bad9776bc2736b2ab2872d4e75`.
+- Local WebRTC does not prove public NAT/TURN/Production; Chromium viewport does not prove physical Android; Offline cold-start and device profiling are not run.
+
+## البيئة التاريخية عند بداية التدقيق — 21 نوفمبر 2026
 
 | العنصر | القيمة |
 |---|---|
@@ -630,3 +640,8 @@ Remaining boundaries: SELECT_SUM pointer/order permutation; no bundled official 
 - CI #947 and #948 exposed two test-harness issues (modal intercept; immediate clipboard read). Both were corrected in test code; CI #949 is the full successful confirmation. No product defect was established by those earlier failures.
 - P0 browser acceptance is now verified; this does not replace physical Android/WebView, accessibility/RTL, external NAT/TURN or release testing. Next priority is P1 SELECT_SUM #955/#963 pointer/order differential, preserving the requirement for a real pinned-Core mismatch before any production change.
 - PR #2 remains Open/Draft/Not merged; main unchanged; no Production deployment. No new audit point #1014 is created.
+
+
+## CI #952 — full quality-gate revalidation after roadmap documentation update
+
+Run 48399400627 / Job 148644615240 SUCCESS on `c06e9478e7b4f1ea711adbdabbfadad62098af5d`; source/test baseline `0b239393d34b50bada86b48c74e57d5337d02312`. The tested commit was documentation-only. See `AUDIT/RECONCILIATION_2026-12-09_CI952_ROADMAP.md` for exact metrics and boundaries.

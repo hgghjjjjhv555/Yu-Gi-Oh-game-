@@ -195,3 +195,24 @@ Current boundary: DeckEditor tested entry paths and six-column mobile layout are
 | Audit point range #964–#1013 | PARTIALLY RECONSTRUCTED | Master Appendix M, Handoff §§25–66, audit-point reconciliation | #978 UNRECONSTRUCTED; #1013 docs-only; not one-to-one per number |
 
 PR #2 remains Draft/Open/Not merged; main unchanged. See AUDIT/RECONCILIATION_2026-12-09_CI943_REMOVE_CARDS.md and the authoritative NEXT_STEPS.md order.
+
+
+## Latest evidence reconciliation — CI #952 (2026-12-09; supersedes older dated snapshots above)
+
+| Feature / system | Latest verified result | Exact boundary still open |
+|---|---|---|
+| Unit / OCGCore integration | 869/869 Unit and 171/171 real pinned OCGCore integration PASS in CI #952 | Does not prove every card, script, ruling or all interactions |
+| Seeded Core fuzz | 100/100 duels, 71,639 prompts/responses, 0 rejects/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected cards, zero mismatch gates | Fuzz sampling is not exhaustive card correctness; raw 651 vs Manifest 648 identity delta is unresolved |
+| CPU benchmark | 100/100; Hard 79 wins/21 losses, Normal 21/79; no draws/rejections | Depth-1 heuristic only; strategy, archetype matchup and broader Elo comparison remain open |
+| Browser routes / Settings / Duel | 24/24 PASS; real routes, settings persistence and Phaser DuelScene lifecycle | Chromium route run; no physical touch or Android/WebView certification |
+| DeckEditor IO | 17/17 PASS for YDK/YDKE/share import, invalid/oversized rejection, export, delete and reload persistence | Does not cover every import/export edge or physical file picker |
+| DeckEditor desktop/mobile and Deck-top | Existing browser regressions pass; Deck-top 12/12 | Mobile viewport is emulation; live effect touch flows and real Android hit-testing remain open |
+| Card-image loading | Phaser loader 9/9 PASS against controlled local responses | Does not prove all remote art availability, offline local assets or image licensing |
+| Local multiplayer | Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep 39/39 PASS with real local Chromium peers and OCGCore | Local host candidates only; public STUN/TURN/NAT, separate physical networks/devices and Production services remain open |
+| Data and localization | Manifest 3,208 IDs; 3,183 exact CDB matches; 16 name-only; 9 unavailable; Arabic gaps 11 + 7; 775 source image refs / 0 runtime refs / 3 local matches | Provenance and translation gaps remain; image source/license and local resource-pack coverage unresolved |
+| OCGCore message matrix | 94 types; 15 handler-review flags | Flags are review queue, not 15 confirmed bugs; trace each producer/consumer |
+| Audio/music and browser autoplay | Volume/mute preference persistence is verified in P0 | Actual playback, autoplay restrictions, scene teardown and mobile audio policy not verified |
+| GIF/chat/emotes/avatar/flags | Source paths and fallback behavior are documented in `docs/MULTIPLAYER.md` | External providers, actual media bytes, licensing, privacy, CORS/cache and Offline fallback need validation |
+| Offline and physical mobile | NOT VERIFIED as complete | Service Worker/resource packs/cold start/Airplane mode, Android/WebView physical device, PSS/RSS/FPS/thermal/soak tests remain open |
+
+P0 browser acceptance is closed only for the scenarios listed in CI #952; see `AUDIT/RECONCILIATION_2026-12-09_CI952_ROADMAP.md`. The authoritative future order and acceptance criteria are in `NEXT_STEPS.md`. PR #2 remains Draft/Open/Not merged; main unchanged.

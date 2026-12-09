@@ -5399,3 +5399,14 @@ The post-#1013 work is now evidenced through CI #943, but the historical audit-p
 - CI #947 and #948 exposed two test-harness issues (modal intercept; immediate clipboard read). Both were corrected in test code; CI #949 is the full successful confirmation. No product defect was established by those earlier failures.
 - P0 browser acceptance is now verified; this does not replace physical Android/WebView, accessibility/RTL, external NAT/TURN or release testing. Next priority is P1 SELECT_SUM #955/#963 pointer/order differential, preserving the requirement for a real pinned-Core mismatch before any production change.
 - PR #2 remains Open/Draft/Not merged; main unchanged; no Production deployment. No new audit point #1014 is created.
+
+
+## M.40 — CI #952: full revalidation of the consolidated roadmap HEAD (2026-12-09)
+
+- [CI #952](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48399400627), run `48399400627`, job `148644615240`, SUCCESS on doc HEAD `c06e9478e7b4f1ea711adbdabbfadad62098af5d`; source/test HEAD remains `0b239393d34b50bada86b48c74e57d5337d02312`.
+- Unit 869/869; OCGCore Integration 171/171; Fuzz 100/100 (71,639 prompts/responses, 0 rejected/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected-card checks, zero mismatch gates); CPU 100/100, Hard 79–21, Normal 21–79, depth-1 heuristic; build PASS.
+- Browser route/Settings/Duel 24/24; DeckEditor IO 17/17; Deck-top 12/12; DeckEditor desktop/mobile; image loader 9/9; local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep 39/39.
+- Manifest: 3,208 IDs; 3,343 CDB rows; 2,683 scripts; 3,183 exact CDB; 16 name-only; 9 unavailable; Arabic gaps 11 and 7 no-passcode records; 775 source image refs; 0 runtime refs; 3 local matches; Fuzz-observed 648. Matrix 94 types / 15 review flags.
+- Artifact `16332458243` / 2,601,830 bytes / SHA-256 `b0a42eca86ce1081ed3e726364b20ddaa61d97bad9776bc2736b2ab2872d4e75`.
+- This is evidence for the current CI execution, not a new audit point. #964/CI #837 remains 81/100 incomplete; #978 UNRECONSTRUCTED; #1013 documentation-only; no #1014.
+- The authoritative roadmap is `NEXT_STEPS.md`; it records the open Core differentials and later CPU/UI/media/Offline/mobile/performance/comparative work with explicit acceptance criteria and boundaries.

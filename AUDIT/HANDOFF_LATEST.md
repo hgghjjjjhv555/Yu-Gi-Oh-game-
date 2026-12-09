@@ -1,16 +1,20 @@
-# YGO Duel Origins — Master Audit Handoff
+# YGO Duel Origins — Master Audit Handoff (Current)
 
-Last verified: 2026-12-09
+Last verified: 2026-12-09 20:41 UTC
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Latest source/test commit: f1639c9b860c80b78d3c67e7ca24879370e97767 (test-only natural Hint 549 cancellation and same-turn MZONE leave/return regression; production source unchanged)
-Latest verified repository HEAD before this docs reconciliation: f1639c9b860c80b78d3c67e7ca24879370e97767
-Latest full quality-gate run: CI #939 / 48294166601, SUCCESS; exact source/test head f1639c9; integration 170/170; all 19 substantive gates passed
-Immediately preceding complete baseline: CI #933 / 48289715921, SUCCESS on test head 555834fa; integration 169/169
-Main HEAD at verification: dea523b07dc69c222358606f8c5887d98094d956
-PR: #2 — Draft / Open / Not merged
-Main: unchanged; no merge or Production deployment
+Latest source/test commit: `0b239393d34b50bada86b48c74e57d5337d02312` (SELECT_SUM Adapter/CPU/Lockstep contract tests; no production changes).
+Latest roadmap documentation commit: `c06e9478e7b4f1ea711adbdabbfadad62098af5d`.
+Latest full quality-gate: CI #952 / `48399400627`, SUCCESS; tested doc HEAD `c06e9478e7b4f1ea711adbdabbfadad62098af5d`, same code/test head `0b239393d34b50bada86b48c74e57d5337d02312`.
+Unit 869/869; Integration 171/171; Fuzz 100/100; CPU 100/100; Build PASS; routes 24/24; DeckEditor IO 17/17; local Worker/WebRTC 39/39.
+Main: `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Draft/Open/Not merged; no merge or Production deployment.
+Artifact `16332458243` / 2,601,830 bytes / SHA-256 `b0a42eca86ce1081ed3e726364b20ddaa61d97bad9776bc2736b2ab2872d4e75`.
 
+Current ordered continuation: `NEXT_STEPS.md` is the authoritative plan. Immediate technical work: SELECT_SUM pinned-Core pointer/order differential; remaining natural MUST_ATTACK cases; ANNOUNCE_CARD/Terra Firma/15 message flags; Fuzz/data provenance. Later work: CPU strategy, live mobile touch/UI, media, local/cloud resource split, Offline, privacy, performance and comparative benchmarking. Preserve all explicit evidence boundaries.
+
+---
+
+## Historical handoff snapshot — CI #939 and earlier (preserved below)
 ## 1. Operating Rules
 
 - Work only on audit/engine-quality-roadmap-20261123.
@@ -2638,3 +2642,8 @@ CI #944 was CANCELLED by cancel-in-progress when the follow-up docs commit advan
 - Diagnostic history: CI #947 failed at the wrong Back selector behind the guest modal; CI #948 passed routes but exposed immediate clipboard-read timing. Both test-only issues were corrected; CI #949 is the final full success.
 - Artifact `16315522345`, 2,399,925 bytes, SHA-256 `7d5c1da9a27127ac555d08b828f459e6d11e85add0a0f9e665efb94bddef4dc7`. Report: `AUDIT/RECONCILIATION_2026-12-09_P0_BROWSER_ACCEPTANCE_CI949.md`.
 - P0 browser acceptance is verified, not all-device/product release acceptance. Next: P1 SELECT_SUM pinned-Core pointer/order differential; then remaining MUST_ATTACK, ANNOUNCE_CARD and data/security/external/device gates. PR #2 remains Draft/Open/Not merged; no main or Production changes; no #1014.
+
+
+## CI #952 current revalidation (2026-12-09)
+
+CI #952 SUCCESS, Run 48399400627, Job 148644615240, doc HEAD `c06e9478e7b4f1ea711adbdabbfadad62098af5d`; source/test head `0b239393d34b50bada86b48c74e57d5337d02312`. Unit 869/869; Integration 171/171; Fuzz 100/100; CPU Hard 79–21 vs Normal 21–79; Build PASS; route 24/24; IO 17/17; Deck-top 12/12; images 9/9; local networking 39/39. Artifact `16332458243`, SHA-256 `b0a42eca86ce1081ed3e726364b20ddaa61d97bad9776bc2736b2ab2872d4e75`. Public NAT/TURN, physical Android, Offline and sustained-device profiling remain open.
