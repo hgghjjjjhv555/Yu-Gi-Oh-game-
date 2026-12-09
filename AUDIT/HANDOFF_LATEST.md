@@ -1,11 +1,12 @@
 # YGO Duel Origins — Master Audit Handoff
 
-Last verified: 2026-12-08
+Last verified: 2026-12-09
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Latest source/test commit: f65f88d4cdc43d355a7c8b43d761b6e7d2ba0099 (Terra Firma prompt metadata diagnostic)
-Latest verified repository HEAD before this handoff entry: d07a3243543efb32bf352c79e5a6eeb01f8c44d9 (two docs-only commits after tested source/test commit f65f88d4)
-Latest full quality-gate run: CI #883 / 48079343191, SUCCESS; branch source/test head f65f88d4, PR merge checkout b18f7b365048cb59e3ce49346b561dc409007334
+Latest source/test commit: 0f8178fe0013ff200044d09413d5b68bf328b73e (test-only attacker-departure regression; production source unchanged)
+Latest verified repository HEAD before this docs reconciliation: 0f8178fe0013ff200044d09413d5b68bf328b73e
+Latest full quality-gate run: CI #932 / 48288074130, SUCCESS; exact source/test head 0f8178fe; integration 168/168; all 19 substantive gates passed
+Immediately preceding complete baseline: CI #929 / 48282804451, SUCCESS on docs-only child c16864bd; tested source/test code remained 3c09db61
 Main HEAD at verification: dea523b07dc69c222358606f8c5887d98094d956
 PR: #2 — Draft / Open / Not merged
 Main: unchanged; no merge or Production deployment
@@ -2456,3 +2457,41 @@ Together with the prior #917 Volcanic Doomfire source-removal PASS, these establ
 - This entry is a reconciliation of CI #928, not a new conversational audit point. CI run number 928 is not an audit-point number; do not infer #1014 or advance the point counter from it.
 - PR #2 remains Open / Draft / Not merged. Main remains `dea523b07dc69c222358606f8c5887d98094d956`. No merge, main change or Production deployment.
 - The next documentation update will trigger a new workflow because the branch workflow uses `cancel-in-progress: true`; freeze the branch until that workflow completes.
+
+
+## 63. CI #929–#932 — attacker departure under Taunt; fixture reconciliation (2026-12-09)
+
+Full evidence: `AUDIT/RECONCILIATION_2026-12-09_CI929_CI932_ATTACKER_DEPARTURE.md`.
+
+### Baseline #929
+- CI [#929](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48282804451), run ID `48282804451`, completed **SUCCESS**. The head commit `c16864bd917719476cc3618b01c2500b56f77013` changed only `AUDIT/HANDOFF_LATEST.md`; source/test HEAD remained `3c09db6140b92f4ba6bb5546b98b89caae66f1cc`.
+- Unit 867/867; OCGCore integration 167/167; Fuzz 100/100; CPU benchmark 100/100; production build, Deck-top, DeckEditor desktop/mobile, image loader, local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep, manifest, 94-message matrix / 15 review_required and artifact upload all PASS.
+- Artifact ID `16272462764`, 1,309,610 bytes, ZIP SHA-256 `8999e9108cd5d917cb2a5992b1b8174875b7c317523ab061cd568264571216af`.
+
+### #930 and #931 — retained fixture failures, not product defects
+- Test-only commit `2a4b6730871916d4ee0d15f381c313d48be50967` added a pinned-Core scenario in which original Taunt selects Feral Imp, original Compulsory Evacuation Device removes one CPU attacker, and a second CPU attacker should remain restricted to Feral Imp.
+- CI [#930](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48285822494) ended **FAILURE**: Unit 867/867 and self-check PASS; integration 167/168, one failure at the assertion that expected the opponent's hidden hand card to retain its face-up `def.name`. All later substantive gates were skipped. Opponent-hand privacy intentionally anonymizes card definitions after MZONE → HAND; this was an invalid UI-projection assertion, not evidence that Core failed to move the attacker.
+- Test-only commit `3758cefe04398959ade737fd7f2993a9d37ae4a6` captured the attacker UID before the move. CI [#931](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48287684124) also ended **FAILURE** at a second invalid assertion: the anonymized hand projection did not preserve that UID, even though the observer had captured a MOVE event for the pre-move UID. Integration remained 167/168; later substantive gates were skipped.
+- Both failed runs are retained as **TEST FIXTURE / REPRESENTATION ASSUMPTION FAILURES**. Neither establishes a defect in `src/ocgcore/duel.ts` or pinned OCGCore. No production code or card script was changed.
+
+### #932 — bounded PASS
+- Test-only commit `0f8178fe0013ff200044d09413d5b68bf328b73e` changed the assertion to use the raw emitted MOVE event for the exact pre-captured attacker UID and explicitly require `from === 'mzone'` and `to === 'hand'`. It also requires the remaining attacker to be both offered and selected in the subsequent BattleCmd.
+- CI [#932](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48288074130), run ID `48288074130`, job `148247963306`, completed **SUCCESS** on exact source/test HEAD `0f8178fe0013ff200044d09413d5b68bf328b73e`. The new line explicitly passed: `Taunt keeps its mandatory target restriction when the selected CPU attacker leaves MZONE`. OCGCore integration **168/168**, 0 fail/cancelled/skipped. All 19 substantive quality-gate steps passed.
+- Unit 867/867; self-check PASS; integration 168/168; seeded Fuzz 100/100; CPU benchmark 100/100; production build PASS; Deck-top browser PASS; DeckEditor desktop/mobile PASS; image loader PASS; local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS; card/script/image/Arabic manifest PASS; OCGCore message matrix 94 types / 15 review_required PASS; artifact upload PASS.
+- Fuzz details: 71,639 prompts/responses; 0 unanswered, 0 rejected, 0 guard surrender; 100/100 duels completed; 0 BattleCmd no-progress; max repeated BattleCmd prompt 1; 71,739 field/chain snapshots with 0 normalized mismatch; 7,247 UID move checks with 0 mismatch; 2,948,806 projected-card checks with 0 field mismatch; 651 raw unique observed card codes. Seven chain sessions remained open only after terminal WIN; zero after other termination.
+- CPU: 50 valid mirrored pairs / 100 duels; Hard 79 wins–21 losses, Normal 21–79, zero draws or rejected responses. This remains a depth-1 heuristic benchmark, not an optimal-play or general strength proof.
+- Artifact ID `16276061823`, size 1,309,590 bytes, ZIP SHA-256 `7cba1ade197eae5a42e718c80c614e68b4d718a4bc0117f67b56722e000c7e18`.
+- Manifest/message limitations remain: 3,208 catalogue IDs; 3,343 CDB rows; 2,683 Lua scripts; 3,183 exact passcode matches; 16 name-only unverified; 9 unavailable; Arabic gaps 11 + 7; 775 source image references; 0 runtime art refs; 3 local image matches; raw Fuzz unique codes 651 vs manifest Fuzz-observed 648 remains a provenance reconciliation. The 94/15 message matrix is a review queue, not 15 confirmed defects.
+- This closes only the tested attacker-departure ordering: one CPU attacker declares, original Compulsory sends that attacker from MZONE to HAND, Core offers and CPU selects the remaining attacker, and the original Taunt target remains the only target (Feral Imp; Blue-Eyes excluded). No production fix was needed or made.
+- Local relay/ICE tests do not prove public STUN/TURN/NAT traversal, Production Worker/D1 or external OAuth/Nostr. Android/WebView, physical device, offline, RTL/accessibility and sustained profiling remain NOT_RUN. DeckEditor delete, Import/Export, every route and all mutable Settings remain incomplete.
+- PR #2 remains Open / Draft / Not merged; `main` remains `dea523b07dc69c222358606f8c5887d98094d956`; no merge or Production deployment. No conversational audit point is inferred from CI run numbers.
+
+### Next ordered work
+1. Restricted-target RETRY / re-prompt / legal recovery. Any injected invalid response must be explicitly labelled **adapter-rejection-path injection**, not a naturally occurring in-game legal choice or product exploit.
+2. Natural `cancelledCpuAttacks` Hint 549 marker creation followed by same-turn MZONE leave/return; keep the existing seeded-marker test's scope distinct. Add an isolated `REMOVE_CARDS` cleanup assertion only if the real Core path can be established.
+3. SELECT_SUM Core pointer/order permutation differential.
+4. ANNOUNCE_CARD exhaustive opcode-to-pinned-Core parity and information policy.
+5. Terra Firma 14 prompt-origin tracing; 15 message review flags; Fuzz 651/manifest 648 provenance reconciliation.
+6. External networking/provider, Android/device, offline, RTL/accessibility, performance and release acceptance.
+
+**Freeze the branch during each quality run.** The workflow concurrency group uses `cancel-in-progress: true`. All test/source commits for this sequence changed `tests/integration/ocgcore.test.ts` only; no production source changed.
