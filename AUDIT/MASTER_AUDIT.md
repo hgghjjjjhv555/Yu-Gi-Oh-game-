@@ -5177,3 +5177,11 @@ This entry supersedes the **pending** snapshot in M.27; it does not delete that 
 - No production code change. No #1014 audit point created from CI #912 or any commit.
 
 **Next:** inspect the trace output on the next run; distinguish the exact source of the human select prompt, then validate the attack-announcement chain response and target restriction with the real Core response indices. Do not weaken the assertion or patch production code to fit the fixture.
+
+
+## M.29 — CI #913 cancellation and concurrency boundary (2026-12-09)
+
+- CI [#913](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48194399257), run ID `48194399257`, head `8c02262bf468a7bbb0228bebb4f9086fc6ebf727`, ended **CANCELLED** at 2026-12-09 00:16:55Z. Job `147930249148`: Unit Tests were cancelled; project self-check, OCGCore integration, Fuzz, CPU, build, browser, relay and manifest were skipped. This is not a test pass or fail.
+- The checked workflow `.github/workflows/quality-gates.yml` has concurrency group `quality-${{ github.workflow }}-${{ github.ref }}` with `cancel-in-progress: true`. The audit branch was advanced from test commit `8c02262b` to docs commit `08df589b` while #913 was running. This timing is consistent with the configured cancellation behavior; do not attribute a test defect to the cancellation.
+- No source/test file changed in `08df589b`; it only updates audit docs. The diagnostic test code remains at `8c02262b`. This reconciliation commit will trigger the next quality-gate run against the stable updated PR head. Do not push further commits until that run completes, otherwise the same concurrency group can cancel it again.
+- CI #912 remains the only executed result for the first Staunch fixture: 163/164 integration, one fixture assertion failure; the prompt trace retry has not yet been executed by a completed workflow.

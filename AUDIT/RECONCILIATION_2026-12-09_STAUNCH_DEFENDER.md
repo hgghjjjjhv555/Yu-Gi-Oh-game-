@@ -89,3 +89,10 @@ The earlier section 3 pending status is now superseded by the following exact re
 - Trace follow-up test commit: `8c02262bf468a7bbb0228bebb4f9086fc6ebf727`. It captures prompt text/kind/candidates and raw SELECT_CARD / SELECT_CHAIN candidate details, and selects a legal fallback if Blue-Eyes is absent, so the later assertion can print the trace.
 - No CI result was observed for the trace commit when this update was written. Its status remains **COMMITTED / CI NOT OBSERVED**. It is not a passing test.
 - No production source changed. Keep the original failing attempt; do not erase it or turn it into a product bug claim.
+
+
+## Operational correction — CI #913 cancellation
+
+- CI #913 did start on trace-test commit `8c02262bf468a7bbb0228bebb4f9086fc6ebf727`, but it completed **CANCELLED**; Unit Tests were cancelled and every later test gate skipped. It is not PASS or FAIL.
+- The workflow at `.github/workflows/quality-gates.yml` defines a branch-scoped concurrency group with `cancel-in-progress: true`. The audit branch was advanced to documentation commit `08df589b` while #913 was active, a timing consistent with this cancellation behavior.
+- No source/test code changed in that docs commit. A current reconciliation commit triggers the next run on the latest PR head. Freeze all branch writes until it completes to avoid another concurrency cancellation.

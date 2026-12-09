@@ -223,3 +223,10 @@
 - Follow-up commit `8c02262bf468a7bbb0228bebb4f9086fc6ebf727` adds select and raw Core prompt tracing, choosing a legal fallback candidate solely to keep the test alive long enough to report the actual options. CI for that commit was not yet observed.
 - No new numbered conversational audit point is inferred from CI run #912 or these commit SHAs.
 - Report: `AUDIT/RECONCILIATION_2026-12-09_STAUNCH_DEFENDER.md`.
+
+
+## 13. CI #913 cancellation — operational, not a test result (2026-12-09)
+
+- CI #913 on test commit `8c02262bf468a7bbb0228bebb4f9086fc6ebf727` was cancelled during Unit Tests; all later quality gates were skipped. No inference about Staunch Defender behavior is allowed from this run.
+- Workflow config has `cancel-in-progress: true` for a branch-scoped concurrency group. The branch was advanced with a documentation-only commit while this run was active; that timing is consistent with the cancellation. Do not update the PR branch during the next CI run.
+- The trace test remains **NOT_VALIDATED** until a completed run. #912's fixture failure remains preserved separately.

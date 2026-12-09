@@ -2058,3 +2058,10 @@ This is the newest Actions inventory entry and supersedes the older current-stat
 - [CI #912](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48189607022) failed at OCGCore integration: 163/164. Unit 867/867 and self-check passed. All later workflow gates were skipped. Exact assertion: human select callback expected Blue-Eyes but the current UI select prompt did not offer it; callback aborted before diagnostics. This is not evidence by itself of a production rule/adapter defect.
 - Follow-up trace-only test commit: `8c02262bf468a7bbb0228bebb4f9086fc6ebf727`; changed file remains `tests/integration/ocgcore.test.ts`. Captures human select prompt labels/kinds/candidate names/chosen card and raw Core SELECT_CARD player/hint/candidate/min/max plus human chain candidates. This commit has no observed CI run yet.
 - Full attempt history in `AUDIT/RECONCILIATION_2026-12-09_STAUNCH_DEFENDER.md`; keep #912 failure and diagnostic pending status separate.
+
+
+## 2026-12-09 — CI #913 cancelled before any test result
+
+- [CI #913](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48194399257) used trace test head `8c02262bf468a7bbb0228bebb4f9086fc6ebf727` but was cancelled during Unit Tests; later gates skipped. Do not count it as PASS or FAIL.
+- Workflow configuration uses `concurrency.cancel-in-progress: true`; branch was advanced by documentation commit `08df589b` during the run. This matches the configured cancellation pattern. Freeze the PR head during the next run.
+- The trace-only test is still not validated. Full log: `AUDIT/RECONCILIATION_2026-12-09_STAUNCH_DEFENDER.md`.
