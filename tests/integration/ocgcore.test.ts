@@ -1647,7 +1647,7 @@ test('Taunt target leaving during attack replay does not permit retargeting to a
       hand: [],
       monsters: [targetId, decoyId],
       traps: [tauntId, compulsoryId],
-      opponentMonsters: [attackerId],
+      opponentMonsters: [attackerId, attackerId],
       opponentHand: [],
       opponentTraps: [],
       extra: [],
@@ -4137,7 +4137,10 @@ test('two independent MUST_ATTACK_MONSTER groups preserve both original targets 
             attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
           });
         }
-        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n) {
+        const latestBattlePrompt = battlePrompts[battlePrompts.length - 1];
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n
+          && tauntAccepted && staunchAccepted && latestBattlePrompt
+          && !latestBattlePrompt.to_m2 && !latestBattlePrompt.to_ep) {
           rawTargetPrompts.push({
             afterTauntAccepted: tauntAccepted,
             afterStaunchAccepted: staunchAccepted,
@@ -4163,8 +4166,10 @@ test('two independent MUST_ATTACK_MONSTER groups preserve both original targets 
     assert.ok(tauntTargetSelected && staunchTargetSelected,
       'the two original traps must select two different face-up targets; selections='
         + JSON.stringify(humanSelections));
-    assert.ok(battlePrompts.some(prompt => prompt.attackers.includes('Battle Ox')),
-      'pinned Core must issue a real BattleCmd while the two restriction effects are active');
+    assert.ok(battlePrompts.some(prompt => prompt.attackers.includes('Battle Ox')
+      && !prompt.to_m2 && !prompt.to_ep),
+    'Staunch Defender must keep the Battle Phase open while a second mandatory CPU attacker remains; prompts='
+      + JSON.stringify(battlePrompts));
     const combinedPrompts = rawTargetPrompts.filter(prompt => prompt.afterTauntAccepted && prompt.afterStaunchAccepted);
     assert.ok(combinedPrompts.length >= 1,
       'Core must issue a fresh hint-549 target prompt after both independent effects resolve; prompts='
@@ -4182,9 +4187,10 @@ test('two independent MUST_ATTACK_MONSTER groups preserve both original targets 
       || event.target === 'Blue-Eyes White Dragon'),
     'the CPU must resolve an attack against one of the two Core-permitted targets; attacks='
       + JSON.stringify(attackEvents));
-    assert.ok(attackEvents.every(event => event.target === 'Saggi the Dark Clown'
+    assert.ok(attackEvents.slice(0, 2).every(event => event.target === 'Saggi the Dark Clown'
       || event.target === 'Blue-Eyes White Dragon'),
-    'no CPU attack may be redirected to the unrelated Marshmallon; attacks=' + JSON.stringify(attackEvents));
+    'the two attacks in the tested Battle Phase must not be redirected to the unrelated Marshmallon; attacks='
+      + JSON.stringify(attackEvents));
     assert.deepEqual(rejected, [],
       'pinned OCGCore must accept both restriction groups and all selected responses without RETRY');
   } finally {
