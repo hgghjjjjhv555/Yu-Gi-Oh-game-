@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
-import createCore, { OcgHintType, OcgLocation, OcgMessageType, OcgPosition, OcgRace, OcgResponseType, SelectIdleCMDAction } from 'ocgcore-wasm';
+import createCore, { OcgHintType, OcgLocation, OcgMessageType, OcgPosition, OcgRace, OcgResponseType, SelectBattleCMDAction, SelectIdleCMDAction } from 'ocgcore-wasm';
 import type { Bundle } from '../../src/ocgcore/data';
 import type { OcgDuel } from '../../src/ocgcore/duel';
 import type { OcgMessage, OcgResponse } from 'ocgcore-wasm';
@@ -7790,5 +7790,244 @@ test('POS_CHANGE from the original Book of Moon is projected from live OCGCore i
       'the live OCGCore and Adapter must accept all responses without RETRY');
   } finally {
     duel.stop();
+  }
+});
+
+
+test('Staunch Defender releases mandatory Battle Phase when its only target is destroyed', { timeout: 20000 }, async () => {
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const staunchId = id('Staunch Defender');
+  const targetId = id('Saggi the Dark Clown');
+  const attackerIds = [id('Battle Ox'), id('Blue-Eyes White Dragon')];
+  const mirrorForceId = id('Mirror Force');
+  const staunchCode = codeFor(staunchId);
+  const targetCode = codeFor(targetId);
+  const attackerCodes = attackerIds.map(codeFor);
+  const staunchLua = bundle.scripts['c' + staunchCode + '.lua'];
+  assert.equal(staunchCode, 92854392);
+  assert.ok(staunchLua?.includes('EVENT_ATTACK_ANNOUNCE')
+    && staunchLua.includes('EFFECT_MUST_ATTACK')
+    && staunchLua.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && staunchLua.includes('GetRealFieldID()'),
+  'the fixture must use the original pinned Staunch Defender mandatory-attack script');
+
+  const blueEyesCode = codeFor(id('Blue-Eyes White Dragon'));
+  const inertDeck = { main: Array(20).fill(mirrorForceId), extra: [] as number[] };
+  const core = await createCore({ sync: true });
+  const debugCodes = new Set([staunchCode, targetCode, ...attackerCodes]);
+  const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
+  const session = openDuel(core, bundle,
+    [Array(20).fill(blueEyesCode), Array(20).fill(blueEyesCode)], [[], []], 8000,
+    [BigInt('20261210'), 181n, 191n, 193n], {
+      monsters: [String(targetId)],
+      traps: [String(staunchId)],
+      opponentMonsters: attackerIds.map(String),
+      extra: [],
+      codeFor: debugCodeFor,
+    });
+
+  const namesByCode = new Map<number, string>([
+    [staunchCode, 'Staunch Defender'],
+    [targetCode, 'Saggi the Dark Clown'],
+    [attackerCodes[0]!, 'Battle Ox'],
+    [attackerCodes[1]!, 'Blue-Eyes White Dragon'],
+  ]);
+  const trace: Array<Record<string, unknown>> = [];
+  const attacks: Array<{ attacker: string; target: string }> = [];
+  const rejected: string[] = [];
+  let cpuEnteredBattle = false;
+  let staunchSelected = false;
+  let staunchAccepted = false;
+  let targetSelectedByStaunch = false;
+  let targetSelectedForAttack = false;
+  let targetDestroyed = false;
+  let secondAttackerObserved = false;
+  let phaseExitAfterTargetDestroyed = false;
+  let blockedWithNoLegalTarget = false;
+  let emptyTargetPromptAfterDestruction = false;
+  let targetGoneBattleCmdCount = 0;
+
+  const chooseFirstLegal = (prompt: OcgMessage & { player: number }): OcgResponse => {
+    const mapped = decision(prompt, code => namesByCode.get(code) ?? String(code), session.describe);
+    if (mapped.selection) {
+      const indices = Array.from({ length: Math.max(prompt.min ?? 1, 0) }, (_value, index) => index);
+      if (mapped.selection.valid(indices)) return mapped.selection.response(indices);
+      throw new Error('The diagnostic fallback selection is not legal: '
+        + JSON.stringify({ type: OcgMessageType[prompt.type], indices, min: prompt.min, max: prompt.max }));
+    }
+    const choice = mapped.choices.find(item => item.label === 'Pass')
+      ?? mapped.choices.find(item => item.label === 'No')
+      ?? mapped.choices[0];
+    if (!choice) throw new Error('No legal fallback for Core prompt ' + OcgMessageType[prompt.type]);
+    return choice.response;
+  };
+
+  try {
+    for (let guard = 0; guard < 260; guard++) {
+      const next = session.advance();
+      const currentMessages = next.messages;
+      for (const message of currentMessages) {
+        if (message.type === OcgMessageType.ATTACK && 'attacker' in message) {
+          const attacker = message.attacker;
+          const target = 'attack_target' in message ? message.attack_target : undefined;
+          trace.push({ kind: 'ATTACK_MESSAGE', attacker, target });
+        }
+        if (message.type === OcgMessageType.DESTROY) {
+          trace.push({ kind: 'DESTROY_MESSAGE', player: message.player });
+        }
+        if (message.type === OcgMessageType.MOVE && 'from' in message && 'to' in message) {
+          trace.push({ kind: 'MOVE', from: message.from, to: message.to });
+        }
+      }
+      if (next.ended) break;
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the Core must return a player prompt while the duel is active');
+      if (next.retry) {
+        rejected.push(OcgMessageType[prompt.type] ?? String(prompt.type));
+        trace.push({ kind: 'RETRY', type: OcgMessageType[prompt.type], player: prompt.player });
+        session.respond(chooseFirstLegal(prompt));
+        continue;
+      }
+
+      let response: OcgResponse | undefined;
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 1 && prompt.to_bp && !cpuEnteredBattle) {
+          cpuEnteredBattle = true;
+          response = { type: OcgResponseType.SELECT_IDLECMD, action: SelectIdleCMDAction.TO_BP, index: null };
+        } else if (prompt.to_ep) {
+          response = { type: OcgResponseType.SELECT_IDLECMD, action: SelectIdleCMDAction.TO_EP, index: null };
+        } else if (prompt.to_m2) {
+          response = { type: OcgResponseType.SELECT_IDLECMD, action: SelectIdleCMDAction.TO_EP, index: null };
+        } else if (prompt.to_bp) {
+          response = { type: OcgResponseType.SELECT_IDLECMD, action: SelectIdleCMDAction.TO_BP, index: null };
+        } else {
+          response = chooseFirstLegal(prompt);
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const index = prompt.player === 0
+          ? prompt.selects.findIndex(card => card.code === staunchCode)
+          : -1;
+        if (index >= 0 && !staunchSelected) {
+          staunchSelected = true;
+          response = { type: OcgResponseType.SELECT_CHAIN, index };
+        } else {
+          response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        const index = prompt.selects.findIndex(card => card.code === targetCode);
+        trace.push({
+          kind: 'SELECT_CARD',
+          player: prompt.player,
+          hint: String(session.describe ? '' : ''),
+          candidates: prompt.selects.map(card => namesByCode.get(card.code) ?? String(card.code)),
+          targetAlreadyGone: targetDestroyed,
+        });
+        if (targetDestroyed && prompt.player === 1 && index < 0) {
+          emptyTargetPromptAfterDestruction = prompt.selects.length === 0;
+        }
+        if (index < 0) {
+          if (!prompt.selects.length) {
+            blockedWithNoLegalTarget = true;
+            trace.push({ kind: 'EMPTY_SELECT_CARD', player: prompt.player, targetDestroyed });
+            break;
+          }
+          response = chooseFirstLegal(prompt);
+        } else {
+          if (prompt.player === 0 && staunchAccepted) targetSelectedByStaunch = true;
+          if (prompt.player === 1) targetSelectedForAttack = true;
+          response = { type: OcgResponseType.SELECT_CARD, indicies: [index] };
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_BATTLECMD) {
+        const targetInMzone = session.cards(0, OcgLocation.MZONE).some(card => card?.code === targetCode);
+        const targetInGrave = session.cards(0, OcgLocation.GRAVE).some(card => card?.code === targetCode);
+        targetDestroyed ||= targetInGrave && !targetInMzone;
+        const offered = prompt.attacks.map(card => namesByCode.get(card.code) ?? String(card.code));
+        trace.push({
+          kind: 'SELECT_BATTLECMD',
+          player: prompt.player,
+          attackers: offered,
+          to_m2: prompt.to_m2,
+          to_ep: prompt.to_ep,
+          targetDestroyed,
+        });
+        if (prompt.player === 1 && targetDestroyed) {
+          targetGoneBattleCmdCount++;
+          if (prompt.attacks.length > 0) secondAttackerObserved = true;
+          if (prompt.to_m2 || prompt.to_ep) {
+            phaseExitAfterTargetDestroyed = true;
+            trace.push({ kind: 'PHASE_EXIT_AVAILABLE_AFTER_TARGET_DESTROYED' });
+            break;
+          }
+          if (prompt.attacks.length === 0) {
+            blockedWithNoLegalTarget = true;
+            trace.push({ kind: 'BLOCKED_BATTLECMD_NO_TARGET_NO_PHASE_EXIT' });
+            break;
+          }
+        }
+        if (prompt.player === 1 && prompt.attacks.length > 0) {
+          response = {
+            type: OcgResponseType.SELECT_BATTLECMD,
+            action: SelectBattleCMDAction.SELECT_BATTLE,
+            index: 0,
+          };
+        } else if (prompt.to_m2) {
+          response = { type: OcgResponseType.SELECT_BATTLECMD, action: SelectBattleCMDAction.TO_M2, index: null };
+        } else if (prompt.to_ep) {
+          response = { type: OcgResponseType.SELECT_BATTLECMD, action: SelectBattleCMDAction.TO_EP, index: null };
+        } else {
+          response = chooseFirstLegal(prompt);
+        }
+      } else {
+        response = chooseFirstLegal(prompt);
+      }
+
+      assert.ok(response, 'every Core prompt must receive a response');
+      if (prompt.type === OcgMessageType.SELECT_CHAIN && response.type === OcgResponseType.SELECT_CHAIN
+        && response.index !== null && prompt.player === 0
+        && prompt.selects[response.index]?.code === staunchCode) {
+        staunchAccepted = true;
+      }
+      session.respond(response);
+      if (prompt.type === OcgMessageType.SELECT_CARD && prompt.player === 0 && staunchAccepted) {
+        targetSelectedByStaunch = true;
+      }
+      if (prompt.type === OcgMessageType.SELECT_CARD && prompt.player === 1) targetSelectedForAttack = true;
+      if (targetInMzoneDestroyed()) {
+        // Deliberately evaluate from Core's next snapshot, not from an adapter-side card marker.
+        targetDestroyed = true;
+      }
+    }
+
+    function targetInMzoneDestroyed(): boolean {
+      return !session.cards(0, OcgLocation.MZONE).some(card => card?.code === targetCode)
+        && session.cards(0, OcgLocation.GRAVE).some(card => card?.code === targetCode);
+    }
+
+    const remainingCpuMonsters = session.cards(1, OcgLocation.MZONE)
+      .flatMap(card => card ? [namesByCode.get(card.code) ?? String(card.code)] : []);
+    const targetStillInGrave = session.cards(0, OcgLocation.GRAVE).some(card => card?.code === targetCode);
+    text({ traceLength: trace.length, rejected, targetStillInGrave, attacks, remainingCpuMonsters });
+
+    assert.ok(cpuEnteredBattle, 'the opponent CPU must enter a real Battle Phase');
+    assert.ok(staunchSelected && staunchAccepted, 'Core must offer and accept the original Staunch Defender trap');
+    assert.ok(targetSelectedByStaunch, 'Staunch Defender must select the sole face-up Saggi target');
+    assert.ok(targetSelectedForAttack, 'the CPU must select Saggi for its first real attack');
+    assert.ok(targetStillInGrave, 'the first CPU attacker must destroy the only Staunch-restricted target by battle');
+    assert.ok(remainingCpuMonsters.length >= 1,
+      'at least one second CPU monster must remain after the first attacker destroys the restricted target');
+    assert.ok(secondAttackerObserved || targetGoneBattleCmdCount > 0,
+      'Core must produce a BattleCmd after the restricted target has disappeared');
+    assert.ok(phaseExitAfterTargetDestroyed && !blockedWithNoLegalTarget,
+      'when no Staunch-restricted target remains, Core must provide a legal phase exit instead of leaving the CPU in a mandatory no-target Battle Phase; trace='
+        + JSON.stringify(trace));
+    assert.deepEqual(rejected, [], 'the pinned Core must accept the real Staunch chain, target choice, attack and phase-exit responses without RETRY');
+  } finally {
+    session.close();
   }
 });
