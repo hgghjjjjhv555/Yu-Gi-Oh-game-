@@ -1034,7 +1034,8 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
         const rawHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
         const rawTrace: Record<string, unknown> = {
           kind: 'RAW_PROMPT',
-          type: message.type,
+          type: OcgMessageType[message.type] ?? String(message.type),
+          raw_type: message.type,
           player: message.player,
           hint: message.type === OcgMessageType.SELECT_CARD ? String(rawHint) : undefined,
           to_m2: message.type === OcgMessageType.SELECT_BATTLECMD ? message.to_m2 : undefined,
