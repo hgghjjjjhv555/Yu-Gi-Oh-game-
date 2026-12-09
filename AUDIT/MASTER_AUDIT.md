@@ -5278,3 +5278,32 @@ Detailed reconciliation: AUDIT/RECONCILIATION_2026-12-09_CI929_CI932_ATTACKER_DE
 - Manifest remains 3,208 catalogue IDs / 3,343 CDB rows / 2,683 Lua scripts / 3,183 exact matches / 16 name-only / 9 unavailable / Arabic gaps 11 + 7 / 775 source-image refs / 0 runtime art refs / 3 local matches. 94 message types / 15 review_required are a review queue, not a count of confirmed defects.
 - Local relay proof does not establish public NAT traversal or Production relay/provider readiness. CPU benchmark is not proof of optimal play.
 - PR #2 remains Open/Draft/Not merged; main dea523b07dc69c222358606f8c5887d98094d956 unchanged. No merge or Production deployment. CI numbers do not create audit-point numbers.
+
+
+## M.34 — CI #933: adapter-injected restricted Taunt target RETRY and legal fallback (2026-12-09)
+
+Detailed evidence: AUDIT/RECONCILIATION_2026-12-09_CI933_RESTRICTED_TARGET_RETRY.md. This is a test-evidence reconciliation, not a new audit-point number derived from CI #933.
+
+- CI #933, run ID 48289715921, job 148253661272, completed SUCCESS on exact source/test HEAD 555834fadf79f00a03cc8f0ead021b2c846e864c. Run URL: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48289715921
+- Commit 555834fadf79f00a03cc8f0ead021b2c846e864c changed tests/integration/ocgcore.test.ts only. No production source, card Lua, CDB, workflow or main code changed.
+- Added test title: adapter-injected invalid Taunt target response exercises Core RETRY and legal recovery. It verifies the pinned original Taunt script (passcode 90740329) and a real pinned-Core SELECT_CARD hint-549 target prompt containing only Feral Imp; Blue-Eyes White Dragon is unrelated and excluded.
+- The adapter's normal response was observed as SELECT_CARD [0]. The test then deliberately injected SELECT_CARD [999] through the adapter exchange callback. This is explicitly a test-only adapter-response fault injection. It is not an ordinary player-legal response, a naturally occurring player action, or evidence of a live exploit.
+- Core rejected the injected invalid index and re-prompted. OcgDuel reported exactly SELECT_CARD#1. On retry, the legal fallback response was SELECT_CARD [0], the restricted list again contained only Feral Imp, and Battle Ox attacked Feral Imp. Blue-Eyes remained on the field.
+- Classification: **PASS — adapter-injected Core RETRY/re-prompt/legal fallback path for this specific restricted-target prompt**. Do not describe this as a naturally occurring legal in-game RETRY. Natural restricted-target RETRY remains **NOT_PROVEN** until a valid Core-generated scenario is found.
+- Integration: 169/169 PASS, 0 fail/cancelled/skipped. Unit: 867/867 PASS. Self-check PASS. The new integration line passed in 92.58557 ms. All 19 substantive quality-gate steps succeeded.
+- Fuzz: 100/100 completed; 71,639 prompts/responses; zero unanswered/rejected/guard surrender; zero BattleCmd no-progress; maximum repeated BattleCmd prompt count 1; 71,739 field/chain snapshots with zero normalized mismatch; 7,247 UID move checks with zero mismatch; 2,948,806 projected-card checks with zero field mismatch; 651 raw unique observed codes. Seven unfinished chain sessions were only after terminal WIN; none after another termination.
+- CPU benchmark: 50 valid mirrored pairs / 100 duels; Hard 79 wins / 21 losses; Normal 21 / 79; zero draws and rejected responses. Depth-1 heuristic only, not optimal-play proof.
+- Production build, Deck-top browser, DeckEditor desktop/mobile browser, real Phaser image loader, local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep, manifest generation, 94-type OCGCore message matrix / 15 handler-review flags, and artifact upload all PASS.
+- Artifact 16276795769, 1,309,616 bytes, SHA-256 e066994a826138beba74ebfe2580759ac6cfb904e455001cb31d25ffc737b847.
+- Existing limitations remain: Fuzz raw unique code count 651 vs manifest fuzz-observed 648 is an unresolved provenance difference; the latest reconciled manifest snapshot remains 3,208 catalogue IDs / 3,343 CDB rows / 2,683 Lua / 3,183 exact passcode matches / 16 name-only / 9 unavailable / Arabic gaps 11 + 7 / 775 source image refs / 0 runtime art refs / 3 local image matches. Message review flags are not confirmed bug counts.
+- Local relay proof is not public STUN/TURN/NAT or Production-provider evidence. Android/WebView, physical device, offline, RTL/accessibility, sustained profiling, DeckEditor delete, Import/Export, all routes and mutable Settings are not closed.
+- PR #2 remains Open / Draft / Not merged; main remains dea523b07dc69c222358606f8c5887d98094d956. No merge, main change, production deployment or production-code modification.
+
+### Next
+1. Natural cancelledCpuAttacks Hint 549 cancellation → same-turn MZONE leave/return, keeping the existing seeded-marker re-entry evidence separate.
+2. A separately established real-Core REMOVE_CARDS path and an isolated marker-cleanup assertion.
+3. Natural restricted-target RETRY remains NOT_PROVEN; the adapter-injected path above is a separate bounded PASS.
+4. SELECT_SUM Core pointer/order permutation.
+5. ANNOUNCE_CARD exhaustive opcode parity and information-policy review.
+6. Terra Firma prompt-origin, message flags and Fuzz/manifest provenance.
+7. Public networking, provider, Android/device, offline, RTL/accessibility, performance and release gates.
