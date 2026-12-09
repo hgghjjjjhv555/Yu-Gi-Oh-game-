@@ -4173,7 +4173,9 @@ test('two independent MUST_ATTACK_MONSTER groups preserve both original targets 
       && prompt.candidates.includes('Blue-Eyes White Dragon')
       && !prompt.candidates.includes('Marshmallon')),
     'the raw Core target prompt must preserve both independent effect targets and exclude the unrelated monster; prompts='
-      + JSON.stringify(combinedPrompts));
+      + JSON.stringify(combinedPrompts) + '; humanSelections=' + JSON.stringify(humanSelections)
+      + '; attacks=' + JSON.stringify(attackEvents) + '; battlePrompts=' + JSON.stringify(battlePrompts)
+      + '; rejected=' + JSON.stringify(rejected));
     assert.ok(duel.players[0].m.some(card => card?.def.name === 'Saggi the Dark Clown'),
       'the Taunt target must remain face-up on the field so the second effect is tested without target disappearance');
     assert.ok(attackEvents.some(event => event.target === 'Saggi the Dark Clown'
