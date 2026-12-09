@@ -3,10 +3,10 @@
 Last verified: 2026-12-09
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Latest source/test commit: 0f8178fe0013ff200044d09413d5b68bf328b73e (test-only attacker-departure regression; production source unchanged)
-Latest verified repository HEAD before this docs reconciliation: 0f8178fe0013ff200044d09413d5b68bf328b73e
-Latest full quality-gate run: CI #932 / 48288074130, SUCCESS; exact source/test head 0f8178fe; integration 168/168; all 19 substantive gates passed
-Immediately preceding complete baseline: CI #929 / 48282804451, SUCCESS on docs-only child c16864bd; tested source/test code remained 3c09db61
+Latest source/test commit: 555834fadf79f00a03cc8f0ead021b2c846e864c (test-only adapter-injected restricted-target RETRY/recovery regression; production source unchanged)
+Latest verified repository HEAD before this docs reconciliation: 555834fadf79f00a03cc8f0ead021b2c846e864c
+Latest full quality-gate run: CI #933 / 48289715921, SUCCESS; exact source/test head 555834fa; integration 169/169; all 19 substantive gates passed
+Immediately preceding complete baseline: CI #932 / 48288074130, SUCCESS on source/test head 0f8178fe; integration 168/168
 Main HEAD at verification: dea523b07dc69c222358606f8c5887d98094d956
 PR: #2 — Draft / Open / Not merged
 Main: unchanged; no merge or Production deployment
@@ -2495,3 +2495,32 @@ Full evidence: `AUDIT/RECONCILIATION_2026-12-09_CI929_CI932_ATTACKER_DEPARTURE.m
 6. External networking/provider, Android/device, offline, RTL/accessibility, performance and release acceptance.
 
 **Freeze the branch during each quality run.** The workflow concurrency group uses `cancel-in-progress: true`. All test/source commits for this sequence changed `tests/integration/ocgcore.test.ts` only; no production source changed.
+
+## 64. CI #933 PASS — adapter-injected restricted-target RETRY and legal fallback recovery (2026-12-09)
+
+- CI [#933](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48289715921), run ID 48289715921, job 148253661272, completed **SUCCESS** on exact source/test HEAD 555834fadf79f00a03cc8f0ead021b2c846e864c.
+- Test-only commit 555834fadf79f00a03cc8f0ead021b2c846e864c changed tests/integration/ocgcore.test.ts only. No production source, card script, CDB, workflow, or main-branch change.
+- New test: adapter-injected invalid Taunt target response exercises Core RETRY and legal recovery. It uses the original pinned Taunt script, Taunt passcode 90740329, Feral Imp as the selected target, Blue-Eyes White Dragon as an unrelated decoy, and Battle Ox as CPU attacker.
+- The real Core hint-549 prompt initially contains exactly Feral Imp. The adapter's normal answer is first observed as SELECT_CARD [0]. The test then deliberately injects SELECT_CARD [999] from the adapter exchange callback. This is explicitly an adapter-response fault injection, not a natural player action and not evidence of a live exploit.
+- Pinned OCGCore rejects the invalid response and emits one retry, recorded as SELECT_CARD#1. The same restricted prompt is presented again; OcgDuel's fallback supplies SELECT_CARD [0], which Core accepts. Battle Ox attacks Feral Imp, and Blue-Eyes remains on the field without becoming a target.
+- Classification: **PASS — adapter-injected Core RETRY/re-prompt/legal-fallback recovery path**. It does not prove that an ordinary legal player selection can naturally trigger this rejection, nor does it close every possible Core retry type or restricted-target lifecycle.
+- Integration output: **169 tests / 169 pass / 0 fail / 0 cancelled / 0 skipped**. New test passed in 92.58557 ms. Unit tests 867/867; project self-check PASS.
+- All 19 substantive quality-gate steps succeeded: locked install, pinned Project Ignis preparation, Unit, self-check, OCGCore integration, seeded Fuzz, CPU benchmark, production build, Playwright/Chromium setup, Deck-top browser, DeckEditor desktop/mobile, image loader, local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep, card/script/image/Arabic manifest, OCGCore message matrix, and artifact upload.
+- Fuzz: 100/100 duels complete; 71,639 prompts and responses; 0 unanswered; 0 rejected; 0 guard surrender; 0 BattleCmd no-progress; max identical BattleCmd prompt count 1; 71,739 field/chain snapshots / 0 normalized chain mismatch; 7,247 UID move checks / 0 mismatch; 2,948,806 projected-card checks / 0 field mismatch; 651 raw unique observed codes. Seven chain sessions without CHAIN_END occurred only after terminal WIN; zero after other termination.
+- CPU benchmark: 50 valid mirrored pairs / 100 duels; Hard 79 wins / 21 losses; Normal 21 wins / 79 losses; 0 draws; 0 rejected responses. This is still a depth-1 heuristic benchmark, not proof of optimal play.
+- Browser/other gates: Deck-top PASS; DeckEditor Chromium PASS at desktop 1440x900 and mobile 390x844; real Phaser image-loader PASS against local cross-origin HTTP server; local Worker/Relay/Trystero/WebRTC PASS; manifest and message matrix generation PASS. The matrix continues to report 94 message types and 15 handler-review flags; review flags are not 15 confirmed bugs.
+- Artifact ID 16276795769, 1,309,616 bytes, SHA-256 e066994a826138beba74ebfe2580759ac6cfb904e455001cb31d25ffc737b847.
+- Data/provenance limitations remain: raw Fuzz unique codes 651 vs manifest Fuzz-observed 648 require reconciliation; last fully reconciled manifest values remain 3,208 catalogue IDs / 3,343 CDB rows / 2,683 Lua / 3,183 exact matches / 16 name-only / 9 unavailable / Arabic gaps 11 + 7 / 775 source art references / 0 runtime art references / 3 local matches. Do not treat generated report success as proof that these unresolved categories are closed.
+- Local Worker/ICE test does not establish public STUN/TURN/NAT traversal, Production Worker/D1, OAuth or Nostr relay readiness. Android/WebView, physical device, offline, RTL/accessibility and sustained profiling remain NOT_RUN. DeckEditor delete, Import/Export, every route and every mutable Settings operation remain incomplete.
+- PR #2 remains Open / Draft / Not merged. Main remains dea523b07dc69c222358606f8c5887d98094d956. No merge or Production deployment. CI number #933 does not create an audit-point number.
+
+### Next ordered work after #933
+1. Natural cancelledCpuAttacks lifecycle: determine from pinned Core whether a real Hint 549 cancel can be accepted and then followed by same-turn MZONE leave/return. Keep this separate from the already passing seeded-marker re-entry fixture.
+2. Isolated REMOVE_CARDS cleanup coverage: establish a real Core path that emits REMOVE_CARDS and assert marker cleanup independently; do not simulate an unrelated message or claim coverage from static inspection alone.
+3. Keep natural restricted-target RETRY as NOT_PROVEN unless a valid in-game/Core-generated situation is found. The current PASS is specifically adapter-injected invalid-response recovery.
+4. SELECT_SUM Core pointer/order permutation differential.
+5. ANNOUNCE_CARD exhaustive opcode-to-pinned-Core parity and information policy.
+6. Terra Firma 14 prompt origin; 15 message review flags; Fuzz 651/manifest 648 provenance.
+7. External networking/provider, Android/device, offline, RTL/accessibility, performance and release acceptance.
+
+**Freeze the branch during each quality run.** The workflow uses cancel-in-progress. All test/source commits in #929–#933 changed tests/integration/ocgcore.test.ts only; no production source changed.
