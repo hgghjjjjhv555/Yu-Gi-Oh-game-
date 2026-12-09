@@ -100,6 +100,17 @@ test('lockstep validates OCGCore prompt and response contracts across all select
   const sum = { type: M.SELECT_SUM, min: 1, max: 2, amount: 5, select_max: false, selects_must: [], selects: [{ amount: 2 }, { amount: 3 }, { amount: 4 }] };
   assert.equal(valid(sum, { type: R.SELECT_SUM, indicies: [0, 1] }), true);
   assert.equal(valid(sum, { type: R.SELECT_SUM, indicies: [0, 2] }), false);
+  const packedSum = { type: M.SELECT_SUM, min: 2, max: 2, amount: 8, select_max: false,
+    selects_must: [], selects: [{ amount: (1 << 16) | 8 }, { amount: 7 }] };
+  assert.equal(valid(packedSum, { type: R.SELECT_SUM, indicies: [0, 1] }), true);
+  assert.equal(valid(packedSum, { type: R.SELECT_SUM, indicies: [1, 0] }), true,
+    'packed exact-sum responses are valid regardless of response index order');
+  assert.equal(valid(packedSum, { type: R.SELECT_SUM, indicies: [0, 0] }), false);
+  // Synthetic contract boundary only: no current official SELECT_SUM caller sets mandatory cards.
+  const mandatoryPackedSum = { type: M.SELECT_SUM, min: 1, max: 1, amount: 8, select_max: false,
+    selects_must: [{ amount: (1 << 16) | 8 }], selects: [{ amount: 7 }] };
+  assert.equal(valid(mandatoryPackedSum, { type: R.SELECT_SUM, indicies: [0] }), true,
+    'lockstep must include mandatory packed values when validating the optional selection');
   const disfield = { type: M.SELECT_DISFIELD, player: 0, count: 1, field_mask: 0 };
   assert.equal(valid(disfield, { type: R.SELECT_DISFIELD, places: [place] }), true);
   assert.equal(valid({ ...disfield, field_mask: 1 }, { type: R.SELECT_DISFIELD, places: [place] }), false);

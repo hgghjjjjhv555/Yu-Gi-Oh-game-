@@ -191,6 +191,53 @@ test('SELECT_SUM rejects repeated and out-of-range material indexes', () => {
   assert.equal(prompt.selection?.valid([0, 0]), false);
 });
 
+test('SELECT_SUM preserves positive packed-value alternatives across response order and CPU choice', () => {
+  const message = {
+    type: OcgMessageType.SELECT_SUM,
+    player: 0,
+    selects: [{ code: 34334692, amount: (1 << 16) | 8 }, { code: 74677422, amount: 7 }],
+    selects_must: [],
+    amount: 8,
+    min: 2,
+    max: 2,
+    select_max: false,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.ok(prompt.selection);
+  assert.equal(prompt.selection.valid([0, 1]), true,
+    'the packed Ritual Raven value may contribute Level 1 alongside the Level 7 material');
+  assert.equal(prompt.selection.valid([1, 0]), true,
+    'response index order must not change an exact-sum result');
+  assert.equal(prompt.selection.valid([0]), false, 'the minimum of two materials must be enforced');
+  assert.equal(prompt.selection.valid([1]), false, 'the scalar Level 7 alone must not satisfy eight');
+  const cpu = cpuChoice(prompt, 'hard', () => 0.5);
+  assert.deepEqual(cpu, { type: OcgResponseType.SELECT_SUM, indicies: [0, 1] },
+    'CPU must find the shortest legal pair for the same packed-value prompt');
+  if (cpu.type === OcgResponseType.SELECT_SUM)
+    assert.equal(prompt.selection.valid(cpu.indicies), true, 'CPU response must satisfy the same UI validator');
+});
+
+test('SELECT_SUM includes already-selected packed materials in exact-sum validation', () => {
+  // Synthetic adapter-contract boundary: the current official scripts do not emit selects_must for SELECT_SUM.
+  const message = {
+    type: OcgMessageType.SELECT_SUM,
+    player: 0,
+    selects: [{ code: 200, amount: 7 }],
+    selects_must: [{ code: 100, amount: (1 << 16) | 8 }],
+    amount: 8,
+    min: 1,
+    max: 1,
+    select_max: false,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.ok(prompt.selection);
+  assert.equal(prompt.selection.valid([0]), true,
+    'the mandatory packed card may contribute Level 1 with the optional Level 7 card');
+  assert.deepEqual(cpuChoice(prompt, 'hard', () => 0.5),
+    { type: OcgResponseType.SELECT_SUM, indicies: [0] },
+    'CPU must account for mandatory cards when choosing the optional material');
+});
+
 test('SELECT_COUNTER rejects duplicate counter slots and unknown indexes', () => {
   const message = {
     type: OcgMessageType.SELECT_COUNTER,
