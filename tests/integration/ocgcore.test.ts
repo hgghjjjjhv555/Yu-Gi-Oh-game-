@@ -3667,7 +3667,7 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
   const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
   const attackEvents: { attacker: string; target: string }[] = [];
   const battlePrompts: {
-    afterStaunchActivation: boolean;
+    afterStaunchChainAccepted: boolean;
     to_m2: boolean;
     to_ep: boolean;
     attackers: string[];
@@ -3676,9 +3676,11 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
   const humanTargetPrompts: string[][] = [];
   const humanSelectionTrace: { text: string; selectionKind?: string; cards: string[]; chosen: string | null }[] = [];
   const rawPromptTrace: { type: string; player: number; hint?: string; candidates?: string[]; min?: number; max?: number }[] = [];
-  const restrictedTargetPrompts: string[][] = [];
+  const restrictedTargetPrompts: { afterStaunchChainAccepted: boolean; options: string[] }[] = [];
+  const humanChainResponses: { options: string[]; selected: string | null; responseType: number | undefined }[] = [];
   const rejected: string[] = [];
-  let staunchActivated = false;
+  let staunchOffered = false;
+  let staunchChainAccepted = false;
   let selectedTarget = '';
 
   const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
@@ -3688,8 +3690,8 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
     if (prompt.t === 'chain') {
       const action = prompt.actions.find(item => item.a === 'act'
         && item.card.def.name === 'Staunch Defender');
-      if (action && !staunchActivated) {
-        staunchActivated = true;
+      if (action && !staunchOffered) {
+        staunchOffered = true;
         return action;
       }
       return null;
@@ -3751,6 +3753,18 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
           });
         }
         const response = await answer();
+        if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 0) {
+          const selectedCode = response?.type === OcgResponseType.SELECT_CHAIN
+            && response.index !== null
+            ? message.selects[response.index]?.code
+            : undefined;
+          const options = message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code);
+          const selected = selectedCode === undefined
+            ? null
+            : namesByCode.get(selectedCode) ?? 'code:' + selectedCode;
+          humanChainResponses.push({ options, selected, responseType: response?.type });
+          if (selectedCode === staunchCode) staunchChainAccepted = true;
+        }
         if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
           const chosen = response?.type === OcgResponseType.SELECT_BATTLECMD
             && response.action === SelectBattleCMDAction.SELECT_BATTLE
@@ -3760,7 +3774,7 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
               ? 'phase:' + response.action
               : 'other';
           battlePrompts.push({
-            afterStaunchActivation: staunchActivated,
+            afterStaunchChainAccepted: staunchChainAccepted,
             to_m2: message.to_m2,
             to_ep: message.to_ep,
             attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
@@ -3771,14 +3785,18 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
           humanTargetPrompts.push(message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code));
         }
         if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n) {
-          restrictedTargetPrompts.push(message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code));
+          restrictedTargetPrompts.push({
+            afterStaunchChainAccepted: staunchChainAccepted,
+            options: message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
+          });
         }
         return response;
       },
     });
 
-    assert.ok(staunchActivated,
-      'the original Staunch Defender trap must activate in response to the CPU attack announcement');
+    assert.ok(staunchOffered && staunchChainAccepted,
+      'the original Staunch Defender trap must be offered and accepted in the attack-announcement chain; chainResponses='
+        + JSON.stringify(humanChainResponses) + '; rawPrompts=' + JSON.stringify(rawPromptTrace));
     assert.equal(selectedTarget, 'Blue-Eyes White Dragon',
       'the human must select the intended face-up defender for Staunch Defender; humanSelections='
         + JSON.stringify(humanSelectionTrace) + '; rawPrompts=' + JSON.stringify(rawPromptTrace));
@@ -3786,15 +3804,20 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
       && options.includes('Marshmallon')),
     'the real Core target prompt must offer both face-up human monsters');
     assert.ok(battlePrompts.length >= 1, 'Core must issue the CPU BattleCmd before the attack');
-    assert.ok(battlePrompts.some(prompt => prompt.afterStaunchActivation
+    assert.ok(battlePrompts.some(prompt => prompt.afterStaunchChainAccepted
       && prompt.attackers.includes('Battle Ox') && !prompt.to_m2 && !prompt.to_ep),
-    'after Staunch Defender resolves, generic MUST_ATTACK must suppress M2 and EP while a CPU attacker remains; prompts='
+    'after the Staunch Defender chain response is accepted, generic MUST_ATTACK must suppress M2 and EP while a CPU attacker remains; prompts='
       + JSON.stringify(battlePrompts));
-    assert.ok(restrictedTargetPrompts.length >= 1,
-      'the pinned Core must issue a real hint-549 target prompt under Staunch Defender');
-    assert.ok(restrictedTargetPrompts.every(options => options.length === 1
-      && options[0] === 'Blue-Eyes White Dragon'),
-    'every post-effect CPU target prompt must contain only the selected face-up monster; prompts='
+    const preEffectTargetPrompts = restrictedTargetPrompts.filter(prompt => !prompt.afterStaunchChainAccepted);
+    const postEffectTargetPrompts = restrictedTargetPrompts.filter(prompt => prompt.afterStaunchChainAccepted);
+    assert.ok(postEffectTargetPrompts.length >= 1,
+      'the pinned Core must issue a real hint-549 target prompt after the Staunch Defender chain resolves; prompts='
+        + JSON.stringify(restrictedTargetPrompts));
+    assert.ok(preEffectTargetPrompts.every(prompt => prompt.options.length >= 1),
+      'the attack target-selection prompt before EVENT_ATTACK_ANNOUNCE may still contain ordinary targets');
+    assert.ok(postEffectTargetPrompts.every(prompt => prompt.options.length === 1
+      && prompt.options[0] === 'Blue-Eyes White Dragon'),
+    'only target prompts after the accepted Staunch Defender chain must be restricted to the selected face-up monster; prompts='
       + JSON.stringify(restrictedTargetPrompts));
     assert.ok(attackEvents.some(event => event.target === 'Blue-Eyes White Dragon'),
       'at least one CPU attack must resolve against the monster selected by Staunch Defender; attacks='
