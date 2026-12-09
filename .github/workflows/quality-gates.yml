@@ -67,6 +67,12 @@ jobs:
       - name: Run DeckEditor desktop and mobile browser regression
         run: npm run test:browser:deck-editor
 
+      - name: Run complete app routes, Settings and Duel browser acceptance
+        run: npm run test:browser:routes
+
+      - name: Run DeckEditor import, export and delete browser acceptance
+        run: npm run test:browser:deck-editor:io
+
       - name: Run real Phaser card-image loader browser regression
         run: npm run test:browser:images
 
@@ -97,6 +103,10 @@ jobs:
             reports/deck-top-browser-e2e.png
             reports/deck-editor-browser-e2e.json
             reports/deck-editor-browser-e2e.png
+            reports/app-routes-browser-e2e.json
+            reports/app-routes-browser-e2e.png
+            reports/deck-editor-io-browser-e2e.json
+            reports/deck-editor-io-browser-e2e.png
             reports/card-image-browser-e2e.json
             reports/worker-relay-integration.json
           if-no-files-found: warn
