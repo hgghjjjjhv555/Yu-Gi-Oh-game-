@@ -1,4 +1,4 @@
-# الخطة التنفيذية المرجعية الحالية — مراجعة CI #951 — 9 ديسمبر 2026
+# الخطة التنفيذية المرجعية الحالية — آخر تحقق كامل CI #953 — 9 ديسمبر 2026
 
 > **هذا القسم هو المرجع التنفيذي الحالي والوحيد لترتيب العمل.** الأقسام التاريخية المحفوظة بعده تسجل سياقاً ومحاولات سابقة، ولا تتقدم على هذه الخطة عند تعارض الأولويات. لا تحذف نتائج تاريخية، ولا تعِد فتح عمل أغلقه اختبار أحدث، ولا تعتبر وجود ميزة في المصدر دليلاً على قبولها.
 
@@ -6,13 +6,15 @@
 
 - Repository: `hgghjjjjhv555/Yu-Gi-Oh-game-`
 - Branch: `audit/engine-quality-roadmap-20261123`
-- Baseline HEAD: `0b239393d34b50bada86b48c74e57d5337d02312`
+- Source/test baseline HEAD: `0b239393d34b50bada86b48c74e57d5337d02312` (لا تغييرات إنتاجية أو اختبارية بعده في التوثيق الحالي).
+- Latest documentation reconciliation HEAD: `a101bb34c6d84ab4519f6cbc5567d05ca835408e`.
 - Main SHA: `dea523b07dc69c222358606f8c5887d98094d956` — لم يتغير.
 - PR #2: Open / Draft / Not merged؛ لا دمج ولا نشر Production.
-- آخر تشغيل كامل: [CI #951](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48385679032)، Run `48385679032`، Job `148595376451`، SUCCESS على HEAD أعلاه.
-- Artifact: [16323899332](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48385679032/artifacts/16323899332)، 2,612,670 bytes. SHA-256 للـZIP لم يُسجل هنا بعد؛ لا تخمّنه، واستخرجه من artifact قبل توثيقه إن احتجناه.
+- آخر تشغيل كامل: [CI #953](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48402046708)، Run `48402046708`، على الوثائق الموحدة HEAD `a101bb34c6d84ab4519f6cbc5567d05ca835408e`، SUCCESS.
+- Artifact: [16335345234](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48402046708/artifacts/16335345234)، 2,613,301 bytes، SHA-256 `ff8439c5675d039ca5b7a4bf1b817cf56246f22630d3052da1626fde419311f8`.
+- Run/Job: `48402046708` / `148661923450`.
 
-### ما أُثبت في CI #951
+### ما أُعيد التحقق منه في CI #953 (على نفس source/test baseline)
 
 - Unit: **869/869 PASS**.
 - OCGCore / Duel integration: **171/171 PASS**.
@@ -48,15 +50,15 @@
 
 ## A1. توحيد وثائق الحالة قبل دورة الاختبارات الجديدة
 
-**الحالة: مطلوبة الآن بعد #951.**
+**الحالة: COMPLETE — أُنجزت في Commit `a101bb34c6d84ab4519f6cbc5567d05ca835408e` وأُعيد التحقق منها في CI #953.**
 
-- مزامنة رؤوس وملخصات `CURRENT_STATE.md` و`PROJECT_TEST_RESULTS.md` و`AUDIT/HANDOFF_LATEST.md` و`AUDIT/PROJECT_INVENTORY.md` و`AUDIT/MASTER_AUDIT.md` و`PROJECT_FEATURE_MATRIX.md` مع CI #951 وHEAD الدقيق.
-- تحديث وصف PR #2 من لقطة Phase 92 / CI #678 إلى الوضع الحالي، مع بيان أنه Draft وغير جاهز للدمج وأنه لا توجد مراجعة بشرية مسجلة وقت الفحص.
+- تمت مزامنة `CURRENT_STATE.md` و`PROJECT_TEST_RESULTS.md` و`AUDIT/HANDOFF_LATEST.md` و`AUDIT/PROJECT_INVENTORY.md` و`AUDIT/MASTER_AUDIT.md` و`PROJECT_FEATURE_MATRIX.md` مع CI #952 ورأس التوثيق `a101bb34c6d84ab4519f6cbc5567d05ca835408e`.
+- تم تحديث وصف PR #2 من لقطة Phase 92 / CI #678 إلى الوضع الحالي، مع إبقاء حالة Draft وغير جاهز للدمج وتسجيل أن مراجعة بشرية مستقلة لا تزال مطلوبة.
 - إزالة تعارض الأولويات: أي ترتيب قديم بعد #905 أو #943 يبقى تاريخياً؛ هذا القسم هو مرجع الخطوات الحالي.
 - عدم استبدال أو حذف السجلات القديمة، وعدم ادعاء أن كل نقاط #800–#1013 أعيد بناؤها فردياً.
-- بعد مزامنة الوثائق، نفّذ CI على HEAD الوثائقي الجديد، وسجل SHA والـRun والـJob والـArtifact. هذا تشغيل توثيقي على HEAD جديد، وليس إعادة اختبار لتغيير كود إنتاج.
+- اكتمل التحقق على HEAD الوثائقي الجديد في CI #953: جميع البوابات الأساسية نجحت؛ وهذا revalidation للتوثيق مع نفس source/test tree، وليس اختبار تغيير كود إنتاج.
 
-**شرط الإغلاق:** جميع ملفات الحالة العليا ووصف PR تشير إلى نفس HEAD/CI وتستخدم الحالات والحدود نفسها؛ لا توجد قائمتان نشطتان بترتيب متعارض.
+**شرط الإغلاق:** تحقق — ملفات الحالة العليا والفهرس ومصفوفة الميزات ووصف PR تشير إلى نفس خط الأساس وحدود الإثبات؛ الأقسام التاريخية باقية ومحفوظة، والخطة الحالية لها ترتيب واحد. سجل الأدلة: `AUDIT/RECONCILIATION_2026-12-09_CI952_ROADMAP.md`.
 
 ## A2. SELECT_SUM — اختبار Core differential حقيقي
 
@@ -1032,3 +1034,10 @@ The P0 browser acceptance gaps listed in the earlier section are now **PASS** on
 4. **P1/P2**: CDB/Arabic/artwork rights/security, external STUN/TURN/NAT/public relay, Android/APK/WebView physical-device acceptance, offline cold start, RTL/accessibility, performance/profiling and release gates.
 
 Limits: CI #949 browser coverage is Chromium desktop/mobile viewport emulation, not physical-device acceptance. Multiplayer UI test exits from the guest name modal without creating a room; real local relay/WebRTC coverage remains a separate CI gate. Historical #964/CI #837 remains 81/100 incomplete; #978 remains UNRECONSTRUCTED; #1013 documentation-only. No #1014.
+
+
+## Latest roadmap verification — CI #953 (2026-12-09)
+
+- Run `48402046708`, Job `148661923450`, SUCCESS on documentation reconciliation HEAD `a101bb34c6d84ab4519f6cbc5567d05ca835408e`; underlying source/test baseline `0b239393d34b50bada86b48c74e57d5337d02312` unchanged.
+- Unit 869/869; OCGCore integration 171/171; Fuzz 100/100; CPU benchmark 100/100 (Hard 79–21 vs Normal 21–79, depth 1); build PASS; route/Settings/Duel 24/24; DeckEditor IO 17/17; Deck-top 12/12; image loader 9/9; local Worker/WebRTC 39/39; Manifest and message matrix generated; Artifact `16335345234`, SHA-256 `ff8439c5675d039ca5b7a4bf1b817cf56246f22630d3052da1626fde419311f8`.
+- No product code or test files changed by the documentation reconciliation. No audit point #1014.
