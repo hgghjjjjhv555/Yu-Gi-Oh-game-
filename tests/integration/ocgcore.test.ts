@@ -884,6 +884,213 @@ test('a seeded cancelled CPU attacker is eligible again after same-turn MZONE le
   }
 });
 
+
+test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave and return', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const attackerId = id('Saggi the Dark Clown');
+  const defenderId = id('Blue-Eyes White Dragon');
+  const potId = id('Pot of Greed');
+  const compulsoryId = id('Compulsory Evacuation Device');
+  const attackerCode = codeFor(attackerId);
+  const defenderCode = codeFor(defenderId);
+  const potCode = codeFor(potId);
+  const compulsoryCode = codeFor(compulsoryId);
+  const namesByCode = new Map([
+    [attackerCode, 'Saggi the Dark Clown'],
+    [defenderCode, 'Blue-Eyes White Dragon'],
+    [potCode, 'Pot of Greed'],
+    [compulsoryCode, 'Compulsory Evacuation Device'],
+  ]);
+
+  // Test-only script replacement: create one real MZONE -> HAND -> MZONE move pair
+  // after the natural CPU cancellation has been accepted. This is not the official
+  // Compulsory Evacuation Device effect and does not change the production bundle.
+  const returnHint = 98312;
+  bundle.scripts['c' + compulsoryCode + '.lua'] = [
+    'local s,id=GetID()',
+    'function s.initial_effect(c)',
+    '  local e=Effect.CreateEffect(c)',
+    '  e:SetType(EFFECT_TYPE_ACTIVATE)',
+    '  e:SetCode(EVENT_FREE_CHAIN)',
+    '  e:SetCondition(s.condition)',
+    '  e:SetTarget(s.target)',
+    '  e:SetOperation(s.activate)',
+    '  c:RegisterEffect(e)',
+    'end',
+    'function s.condition(e,tp,eg,ep,ev,re,r,rp)',
+    '  return Duel.GetCurrentChain()>0',
+    'end',
+    'function s.target(e,tp,eg,ep,ev,re,r,rp,chk)',
+    '  if chk==0 then return true end',
+    '  Duel.SelectTarget(tp,aux.TRUE,1-tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)',
+    'end',
+    'function s.activate(e,tp,eg,ep,ev,re,r,rp)',
+    '  local tc=Duel.GetFirstTarget()',
+    '  if not tc or not tc:IsRelateToEffect(e) then return end',
+    '  local owner=tc:GetOwner()',
+    '  local sent=Duel.SendtoHand(tc,owner,REASON_EFFECT)',
+    '  if sent>0 then',
+    '    local summoned=Duel.SpecialSummon(tc,0,owner,owner,false,false,POS_FACEUP_ATTACK)',
+    '    if summoned>0 then Duel.Hint(HINT_MESSAGE,tp,' + returnHint + ') end',
+    '  end',
+    'end',
+  ].join('\n');
+
+  const core = await createCore({ sync: true });
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const cancelled = (duel: object) =>
+    (duel as { cancelledCpuAttacks: Set<number> }).cancelledCpuAttacks;
+  const moveEvents: { from: string; to: string; uid: number }[] = [];
+  const rejected: string[] = [];
+  let humanMainPrompts = 0;
+  let battlePhaseForced = false;
+  let main2Reached = false;
+  let potForced = false;
+  let naturalCancelObserved = false;
+  let compulsoryActivated = false;
+  let attackerUid: number | undefined;
+  let naturalCancelOptions: string[] = [];
+  let naturalCancelCanCancel: boolean | undefined;
+  let naturalCancelResponse: { type: number; indicies?: number[] | null } | undefined;
+  let markerAtMain2: boolean | undefined;
+  let markerAfterReturn: boolean | undefined;
+  let turnAtNaturalCancel: number | undefined;
+  let turnAtReturn: number | undefined;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      humanMainPrompts++;
+      if (humanMainPrompts > 1) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const action = prompt.actions.find(item => item.a === 'act'
+        && item.card.def.name === 'Compulsory Evacuation Device');
+      if (action && naturalCancelObserved && !compulsoryActivated) {
+        compulsoryActivated = true;
+        return action;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const selected = prompt.cards.find(card => card.def.name === 'Saggi the Dark Clown');
+      assert.ok(selected, 'the test-only return effect must target the naturally cancelled CPU Saggi');
+      return [selected];
+    }
+    throw new Error('Unexpected human prompt in natural cancelled-attacker lifecycle fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'phase' && event.phase === 'M2') main2Reached = true;
+    if (event.t === 'move' && attackerUid !== undefined && event.card.uid === attackerUid) {
+      moveEvents.push({ from: event.from, to: event.to, uid: event.card.uid });
+      if (event.from === 'hand' && event.to === 'mzone') {
+        markerAfterReturn = cancelled(duel).has(attackerUid);
+        turnAtReturn = duel.turn;
+      }
+    }
+  }, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [defenderId],
+      traps: [compulsoryId],
+      opponentHand: [potId],
+      opponentMonsters: [attackerId],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261209', '271', '277', '281'],
+      exchange: async (message, _local, answer) => {
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1 && !battlePhaseForced) {
+          // Prevent the CPU from activating Pot in M1: the natural cancellation must occur first in BP.
+          battlePhaseForced = true;
+          return {
+            type: OcgResponseType.SELECT_IDLECMD,
+            action: SelectIdleCMDAction.TO_BP,
+            index: null,
+          };
+        }
+
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1
+          && main2Reached && naturalCancelObserved && !potForced) {
+          assert.ok(attackerUid !== undefined, 'capture the physical attacker before checking its marker');
+          markerAtMain2 = cancelled(duel).has(attackerUid);
+          assert.equal(markerAtMain2, true,
+            'the naturally accepted Hint 549 cancellation marker must already be committed before M2');
+          const index = message.activates.findIndex(card => card.code === potCode);
+          assert.ok(index >= 0, 'Pot of Greed must remain available to create a later real chain window in M2');
+          potForced = true;
+          return {
+            type: OcgResponseType.SELECT_IDLECMD,
+            action: SelectIdleCMDAction.SELECT_ACTIVATE,
+            index,
+          };
+        }
+
+        const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && hint === 549n) {
+          naturalCancelOptions = message.selects.map(loc => namesByCode.get(loc.code) ?? String(loc.code));
+          naturalCancelCanCancel = message.can_cancel;
+          naturalCancelResponse = response as { type: number; indicies?: number[] | null };
+          if (response?.type === OcgResponseType.SELECT_CARD && response.indicies === null) {
+            naturalCancelObserved = true;
+            attackerUid = duel.players[1].m.find(card => card?.def.name === 'Saggi the Dark Clown')?.uid;
+            turnAtNaturalCancel = duel.turn;
+          }
+        }
+        if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 0
+          && response?.type === OcgResponseType.SELECT_CHAIN && response.index !== null
+          && message.selects[response.index]?.code === compulsoryCode) {
+          compulsoryActivated = true;
+        }
+        return response;
+      },
+    });
+
+    assert.equal(battlePhaseForced, true, 'the CPU must enter Battle Phase before Pot of Greed is used');
+    assert.ok(naturalCancelObserved,
+      'the CPU must naturally cancel the real Core hint-549 target prompt without any injected response');
+    assert.equal(naturalCancelCanCancel, true,
+      'Core must mark the initial weak-target selection as cancelable');
+    assert.deepEqual(naturalCancelResponse, {
+      type: OcgResponseType.SELECT_CARD,
+      indicies: null,
+    }, 'the adapter must submit its ordinary null-index cancellation response');
+    assert.deepEqual(naturalCancelOptions, ['Blue-Eyes White Dragon'],
+      'the natural cancellation must be caused by the sole stronger legal Blue-Eyes defender');
+    assert.ok(attackerUid !== undefined, 'the cancelled Saggi physical UID must be captured');
+    assert.equal(markerAtMain2, true,
+      'the accepted natural cancellation must commit the cancelledCpuAttacks marker before the later chain');
+    assert.equal(main2Reached, true, 'Core must exit BP to Main Phase 2 after the natural cancellation');
+    assert.equal(potForced, true, 'the CPU must activate Pot of Greed in M2 to open a genuine chain window');
+    assert.equal(compulsoryActivated, true,
+      'the human must chain the test-only return effect after the natural cancellation has already been accepted');
+    assert.deepEqual(moveEvents.map(({ from, to }) => [from, to]), [
+      ['mzone', 'hand'],
+      ['hand', 'mzone'],
+    ], 'the exact cancelled attacker must leave MZONE and return before the duel turn changes');
+    assert.ok(moveEvents.every(move => move.uid === attackerUid),
+      'both physical move events must refer to the same CPU attacker UID');
+    assert.equal(markerAfterReturn, false,
+      'the natural cancellation marker must clear when the cancelled attacker leaves MZONE');
+    assert.equal(turnAtReturn, turnAtNaturalCancel,
+      'the attacker must return during the same turn in which Core accepted the natural cancellation');
+    assert.deepEqual(rejected, [], 'Core must accept the natural cancel, M2 chain, leave/return and phase responses without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
+
 test('CPU chooses the weaker legal defender instead of attacking the first slot', { timeout: 5000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => CARDS.find(card => card.name === name)!.id;
