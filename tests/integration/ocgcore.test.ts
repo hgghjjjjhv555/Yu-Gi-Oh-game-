@@ -4394,6 +4394,7 @@ test('Taunt keeps its mandatory target restriction when the selected CPU attacke
   ];
   const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
   const attacks: string[] = [];
+  const moveEvents: { uid: number; from: string; to: string }[] = [];
   const battlePrompts: {
     afterCompulsory: boolean;
     attackers: string[];
@@ -4406,6 +4407,7 @@ test('Taunt keeps its mandatory target restriction when the selected CPU attacke
   let compulsoryActivated = false;
   let attackChosen = false;
   let chosenAttacker: string | null = null;
+  let chosenAttackerUid: number | undefined;
   let remainingAttacker: string | null = null;
 
   const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
@@ -4442,6 +4444,11 @@ test('Taunt keeps its mandatory target restriction when the selected CPU attacke
     }
     throw new Error('Unexpected human prompt in attacker-departure fixture: ' + prompt.t);
   }, event => {
+    // Opponent-hand privacy anonymizes card definitions after MZONE -> HAND.
+    // Preserve physical identity before the move and assert by UID afterward.
+    if (event.t === 'move' && chosenAttackerUid !== undefined && event.card.uid === chosenAttackerUid) {
+      moveEvents.push({ uid: event.card.uid, from: event.from, to: event.to });
+    }
     if (event.t === 'attack') {
       attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
     }
@@ -4475,6 +4482,7 @@ test('Taunt keeps its mandatory target restriction when the selected CPU attacke
           });
           if (chosen && !chosenAttacker) {
             chosenAttacker = chosen;
+            chosenAttackerUid = duel.players[1].m.find(card => card?.def.name === chosen)?.uid;
             remainingAttacker = attackerIds
               .map(code => namesByCode.get(codeFor(code))!)
               .find(name => name !== chosen) ?? null;
@@ -4497,10 +4505,14 @@ test('Taunt keeps its mandatory target restriction when the selected CPU attacke
     assert.ok(remainingAttacker, 'the fixture must retain a distinct second CPU attacker');
     assert.ok(compulsoryTargetOptions.some(options => options.includes(chosenAttacker!)),
       'the live Compulsory target prompt must include the attacker selected by Core');
-    assert.ok(duel.players[1].hand.some(card => card.def.name === chosenAttacker),
-      'Compulsory must move the selected attacker from the CPU field to its hand');
-    assert.ok(!duel.players[1].m.some(card => card?.def.name === chosenAttacker),
-      'the selected attacker must have left MZONE before the next BattleCmd');
+    assert.ok(chosenAttackerUid !== undefined,
+      'capture the selected CPU attacker UID while its face-up identity is still visible in MZONE');
+    assert.ok(moveEvents.some(move => move.uid === chosenAttackerUid),
+      'Compulsory must emit a move event for the exact selected attacker UID');
+    assert.ok(duel.players[1].hand.some(card => card.uid === chosenAttackerUid),
+      'Compulsory must move the exact selected attacker to the CPU hand (tracked by UID because its name is hidden)');
+    assert.ok(!duel.players[1].m.some(card => card?.uid === chosenAttackerUid),
+      'the selected attacker UID must have left MZONE before the next BattleCmd');
     assert.ok(duel.players[1].m.some(card => card?.def.name === remainingAttacker),
       'the second CPU attacker must remain in MZONE');
     assert.ok(battlePrompts.some(prompt => prompt.afterCompulsory && prompt.attackers.includes(remainingAttacker!)),
