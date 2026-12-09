@@ -4018,7 +4018,7 @@ test('Staunch Defender applies its original attack-announcement MUST_ATTACK and 
   }
 });
 
-test('two independent MUST_ATTACK_MONSTER groups preserve both original targets in pinned OCGCore', { timeout: 20000 }, async () => {
+test('two independent Taunt effects preserve both selected targets in pinned OCGCore', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => {
     const card = CARDS.find(item => item.name === name);
@@ -4028,90 +4028,66 @@ test('two independent MUST_ATTACK_MONSTER groups preserve both original targets 
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
   const tauntId = id('Taunt');
-  const staunchId = id('Staunch Defender');
-  const firstTargetId = id('Saggi the Dark Clown');
+  const firstTargetId = id('Marshmallon');
   const secondTargetId = id('Blue-Eyes White Dragon');
-  const unrelatedTargetId = id('Marshmallon');
-  const attackerId = id('Battle Ox');
+  const unrelatedTargetId = id('Saggi the Dark Clown');
+  const cpuAttackerIds = [id('Battle Ox'), id('Dark Elf')];
   const tauntCode = codeFor(tauntId);
-  const staunchCode = codeFor(staunchId);
   const tauntScript = bundle.scripts['c' + tauntCode + '.lua'];
-  const staunchScript = bundle.scripts['c' + staunchCode + '.lua'];
   assert.equal(tauntCode, 90740329, 'the catalogue must resolve the pinned Taunt passcode');
-  assert.equal(staunchCode, 92854392, 'the catalogue must resolve the pinned Staunch Defender passcode');
   assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
     && tauntScript.includes('GetRealFieldID()'),
-  'Taunt must use its original pinned field-ID target restriction script');
-  assert.ok(staunchScript?.includes('EFFECT_MUST_ATTACK')
-    && staunchScript.includes('EFFECT_MUST_ATTACK_MONSTER')
-    && staunchScript.includes('EVENT_ATTACK_ANNOUNCE')
-    && staunchScript.includes('GetRealFieldID()'),
-  'Staunch Defender must use its original pinned attack-announcement and field-ID restriction script');
+  'both fixtures must exercise the original pinned field-ID-based MUST_ATTACK_MONSTER script');
 
   const names = [
-    'Taunt', 'Staunch Defender', 'Saggi the Dark Clown',
-    'Blue-Eyes White Dragon', 'Marshmallon', 'Battle Ox',
+    'Taunt', 'Marshmallon', 'Blue-Eyes White Dragon',
+    'Saggi the Dark Clown', 'Battle Ox', 'Dark Elf',
   ];
   const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
   const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
   const core = await createCore({ sync: true });
-  const attackEvents: { attacker: string; target: string }[] = [];
+  const attacks: string[] = [];
   const battlePrompts: { to_m2: boolean; to_ep: boolean; attackers: string[] }[] = [];
-  const rawTargetPrompts: {
-    afterTauntAccepted: boolean;
-    afterStaunchAccepted: boolean;
-    candidates: string[];
-    sequences: number[];
-  }[] = [];
+  const targetOptions: string[][] = [];
+  const targetResponses: { type: number; indicies?: number[] | null }[] = [];
   const humanSelections: { cards: string[]; chosen: string | null }[] = [];
   const rejected: string[] = [];
-  let tauntOffered = false;
-  let tauntAccepted = false;
-  let tauntTargetSelected = false;
-  let staunchOffered = false;
-  let staunchAccepted = false;
-  let staunchTargetSelected = false;
+  let tauntOffered = 0;
+  let tauntAccepted = 0;
+  let firstTargetSelected = false;
+  let secondTargetSelected = false;
 
   const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
+      if (attacks.length >= 2) return SURRENDER;
       return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     }
     if (prompt.t === 'chain') {
-      const taunt = prompt.actions.find(action => action.a === 'act'
-        && action.card.def.name === 'Taunt');
-      if (taunt && !tauntOffered) {
-        tauntOffered = true;
+      const taunt = prompt.actions.find(action => action.a === 'act' && action.card.def.name === 'Taunt');
+      if (taunt && tauntOffered < 2) {
+        tauntOffered++;
         return taunt;
-      }
-      const staunch = prompt.actions.find(action => action.a === 'act'
-        && action.card.def.name === 'Staunch Defender');
-      if (staunch && !staunchOffered) {
-        staunchOffered = true;
-        return staunch;
       }
       return null;
     }
     if (prompt.t === 'select') {
       const cards = prompt.cards.map(card => card.def.name);
-      let target = !tauntTargetSelected
-        ? prompt.cards.find(card => card.def.name === 'Saggi the Dark Clown')
+      let target = !firstTargetSelected
+        ? prompt.cards.find(card => card.def.name === 'Marshmallon')
         : undefined;
-      if (target) tauntTargetSelected = true;
-      if (!target && !staunchTargetSelected) {
+      if (target) firstTargetSelected = true;
+      if (!target && !secondTargetSelected) {
         target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
-        if (target) staunchTargetSelected = true;
+        if (target) secondTargetSelected = true;
       }
       target ??= prompt.cards[0];
       humanSelections.push({ cards, chosen: target?.def.name ?? null });
       return target ? [target] : prompt.cards.slice(0, prompt.min);
     }
-    throw new Error('Unexpected human prompt in multiple MUST_ATTACK_MONSTER fixture: ' + prompt.t);
+    throw new Error('Unexpected human prompt in multiple Taunt fixture: ' + prompt.t);
   }, event => {
     if (event.t === 'attack') {
-      attackEvents.push({
-        attacker: event.attacker.def.name,
-        target: event.target?.def.name ?? 'direct',
-      });
+      attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
     }
   }, 8000, 0, 0, undefined, ['normal', 'hard']);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
@@ -4119,15 +4095,15 @@ test('two independent MUST_ATTACK_MONSTER groups preserve both original targets 
   try {
     await duel.run(core, bundle, {
       hand: [],
-      monsters: [secondTargetId, unrelatedTargetId],
-      defenseMonsters: [firstTargetId],
-      traps: [tauntId, staunchId],
-      opponentMonsters: [attackerId],
+      monsters: [firstTargetId, secondTargetId],
+      defenseMonsters: [unrelatedTargetId],
+      traps: [tauntId, tauntId],
+      opponentMonsters: cpuAttackerIds,
       opponentHand: [],
       opponentTraps: [],
       extra: [],
     }, 0, {
-      seed: ['20261209', '163', '167', '173'],
+      seed: ['20261209', '197', '199', '211'],
       exchange: async (message, _local, answer) => {
         const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
         if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
@@ -4137,64 +4113,59 @@ test('two independent MUST_ATTACK_MONSTER groups preserve both original targets 
             attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
           });
         }
-        const latestBattlePrompt = battlePrompts[battlePrompts.length - 1];
-        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n
-          && tauntAccepted && staunchAccepted && latestBattlePrompt
-          && !latestBattlePrompt.to_m2 && !latestBattlePrompt.to_ep) {
-          rawTargetPrompts.push({
-            afterTauntAccepted: tauntAccepted,
-            afterStaunchAccepted: staunchAccepted,
-            candidates: message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
-            sequences: message.selects.map(loc => loc.sequence),
-          });
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1
+          && selectionHint === 549n && attacks.length < 2) {
+          targetOptions.push(message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code));
         }
         const response = await answer();
         if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 0
-          && response?.type === OcgResponseType.SELECT_CHAIN && response.index !== null) {
-          const selectedCode = message.selects[response.index]?.code;
-          if (selectedCode === tauntCode) tauntAccepted = true;
-          if (selectedCode === staunchCode) staunchAccepted = true;
+          && response?.type === OcgResponseType.SELECT_CHAIN && response.index !== null
+          && message.selects[response.index]?.code === tauntCode) {
+          tauntAccepted++;
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1
+          && selectionHint === 549n && attacks.length < 2) {
+          targetResponses.push(response as { type: number; indicies?: number[] | null });
         }
         return response;
       },
     });
 
-    assert.ok(tauntOffered && tauntAccepted,
-      'the original Taunt trap must activate during the opponent Main Phase 1');
-    assert.ok(staunchOffered && staunchAccepted,
-      'the original Staunch Defender trap must activate in the opponent attack-announcement chain');
-    assert.ok(tauntTargetSelected && staunchTargetSelected,
-      'the two original traps must select two different face-up targets; selections='
-        + JSON.stringify(humanSelections));
-    assert.ok(battlePrompts.some(prompt => prompt.attackers.includes('Battle Ox')
-      && !prompt.to_m2 && !prompt.to_ep),
-    'Staunch Defender must keep the Battle Phase open while a second mandatory CPU attacker remains; prompts='
-      + JSON.stringify(battlePrompts));
-    const combinedPrompts = rawTargetPrompts.filter(prompt => prompt.afterTauntAccepted && prompt.afterStaunchAccepted);
-    assert.ok(combinedPrompts.length >= 1,
-      'Core must issue a fresh hint-549 target prompt after both independent effects resolve; prompts='
-        + JSON.stringify(rawTargetPrompts));
-    assert.ok(combinedPrompts.some(prompt => prompt.candidates.includes('Saggi the Dark Clown')
-      && prompt.candidates.includes('Blue-Eyes White Dragon')
-      && !prompt.candidates.includes('Marshmallon')),
-    'the raw Core target prompt must preserve both independent effect targets and exclude the unrelated monster; prompts='
-      + JSON.stringify(combinedPrompts) + '; humanSelections=' + JSON.stringify(humanSelections)
-      + '; attacks=' + JSON.stringify(attackEvents) + '; battlePrompts=' + JSON.stringify(battlePrompts)
-      + '; rejected=' + JSON.stringify(rejected));
-    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Saggi the Dark Clown'),
-      'the Taunt target must remain face-up on the field so the second effect is tested without target disappearance');
-    assert.ok(attackEvents.some(event => event.target === 'Saggi the Dark Clown'
-      || event.target === 'Blue-Eyes White Dragon'),
-    'the CPU must resolve an attack against one of the two Core-permitted targets; attacks='
-      + JSON.stringify(attackEvents));
-    assert.ok(attackEvents.slice(0, 2).every(event => event.target === 'Saggi the Dark Clown'
-      || event.target === 'Blue-Eyes White Dragon'),
-    'the two attacks in the tested Battle Phase must not be redirected to the unrelated Marshmallon; attacks='
-      + JSON.stringify(attackEvents));
-    assert.deepEqual(rejected, [],
-      'pinned OCGCore must accept both restriction groups and all selected responses without RETRY');
+    assert.equal(tauntOffered, 2, 'both set Taunt copies must be offered in the opponent Main Phase 1');
+    assert.equal(tauntAccepted, 2, 'Core must accept both original Taunt activations');
+    assert.ok(firstTargetSelected && secondTargetSelected,
+      'the two Taunt copies must select different face-up targets; selections=' + JSON.stringify(humanSelections));
+    assert.ok(battlePrompts.length > 0, 'Core must issue a real CPU BattleCmd after both Taunt effects resolve');
+    assert.equal(battlePrompts[0]!.to_m2, true,
+      'Taunt-only MUST_ATTACK_MONSTER must not be conflated with generic MUST_ATTACK');
+    assert.equal(battlePrompts[0]!.to_ep, true,
+      'Taunt-only MUST_ATTACK_MONSTER must not be conflated with generic MUST_ATTACK');
+    assert.ok(battlePrompts[0]!.attackers.includes('Battle Ox')
+      && battlePrompts[0]!.attackers.includes('Dark Elf'),
+    'both CPU monsters must remain eligible attackers while both targets are available');
+    assert.ok(targetOptions.length >= 2,
+      'Core must issue a real hint-549 prompt for each of the two CPU attackers; prompts=' + JSON.stringify(targetOptions));
+    assert.ok(targetOptions.every(options => options.length === 2
+      && options.includes('Marshmallon')
+      && options.includes('Blue-Eyes White Dragon')
+      && !options.includes('Saggi the Dark Clown')),
+    'each Core target prompt must expose both independent Taunt targets and exclude the unrelated monster; prompts='
+      + JSON.stringify(targetOptions));
+    assert.ok(targetResponses.every(response => response.type === OcgResponseType.SELECT_CARD
+      && response.indicies?.length === 1),
+    'the adapter must answer each real Core target prompt with one of the offered legal targets');
+    assert.equal(attacks.length, 2, 'the fixture must stop after the two attacks in the tested Battle Phase; attacks='
+      + JSON.stringify(attacks));
+    assert.ok(attacks.every(attack => attack.endsWith(' -> Marshmallon')
+      || attack.endsWith(' -> Blue-Eyes White Dragon')),
+    'both CPU attacks must resolve against one of the two selected targets, never the unrelated Saggi; attacks='
+      + JSON.stringify(attacks));
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Marshmallon')
+      && duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon')
+      && duel.players[0].m.some(card => card?.def.name === 'Saggi the Dark Clown'),
+    'both selected targets and the unrelated decoy must remain available through the two-attack fixture');
+    assert.deepEqual(rejected, [], 'pinned OCGCore must accept both Taunt effects and all battle responses without RETRY');
   } finally {
     duel.stop();
   }
 });
-
