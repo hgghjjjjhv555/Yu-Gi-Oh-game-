@@ -1,16 +1,17 @@
 # YGO Duel Origins — Master Audit Handoff (Current)
 
-Last verified: 2026-12-09 20:41 UTC
+Last verified: 2026-12-10 after CI #956
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Latest source/test commit: `0b239393d34b50bada86b48c74e57d5337d02312` (SELECT_SUM Adapter/CPU/Lockstep contract tests; no production changes).
-Latest roadmap documentation commit: `c06e9478e7b4f1ea711adbdabbfadad62098af5d`.
-Latest full quality-gate: CI #952 / `48399400627`, SUCCESS; tested doc HEAD `c06e9478e7b4f1ea711adbdabbfadad62098af5d`, same code/test head `0b239393d34b50bada86b48c74e57d5337d02312`.
-Unit 869/869; Integration 171/171; Fuzz 100/100; CPU 100/100; Build PASS; routes 24/24; DeckEditor IO 17/17; local Worker/WebRTC 39/39.
-Main: `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Draft/Open/Not merged; no merge or Production deployment.
-Artifact `16332458243` / 2,601,830 bytes / SHA-256 `b0a42eca86ce1081ed3e726364b20ddaa61d97bad9776bc2736b2ab2872d4e75`.
+Branch HEAD: `67a389c737308d4a2a81936777240eb16169e204` (test-fixture cleanup; current source/test tree restored to baseline).
+Latest source/test baseline: `0b239393d34b50bada86b48c74e57d5337d02312`.
+Latest full quality gate: CI #956 / Run `48410356545` / Job `148683926603`, SUCCESS.
+Unit 869/869; Integration 171/171; Fuzz 100/100 (71,639 prompt/response, 0 rejected/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected-card checks); CPU 100/100 (Hard 79–21 vs Normal 21–79, depth-1 heuristic); Build PASS; routes 24/24; DeckEditor IO 17/17; Deck-top 12/12; image loader 9/9; local Worker/WebRTC/PrivateRoom/Lockstep gates PASS.
+Artifact `16336628436` / 2,612,676 bytes / SHA-256 `e551f9080a3d22537ea761281870a6b6e4a0443070249b370720c0e394f5f7d1`.
+Main: `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Open/Draft/Not merged; 1,183 commits ahead / 2 behind, 162 changed files; no merge or Production deployment.
 
-Current ordered continuation: `NEXT_STEPS.md` is the authoritative plan. Immediate technical work: SELECT_SUM pinned-Core pointer/order differential; remaining natural MUST_ATTACK cases; ANNOUNCE_CARD/Terra Firma/15 message flags; Fuzz/data provenance. Later work: CPU strategy, live mobile touch/UI, media, local/cloud resource split, Offline, privacy, performance and comparative benchmarking. Preserve all explicit evidence boundaries.
+SELECT_SUM: existing Puppet Magic, Ritual Raven and Black Luster Ritual real-Core fixtures remain bounded PASS. Pinned source analysis clarified that Equal procedure normalizes max before creating SelectSum, while Greater passes min=max=0; the attempted max=0/min>0 wire case was not reachable as fixture assumed. CI #955 failed before SELECT_SUM at a bad target fixture; diagnostic block removed; CI #956 passed on the cleaned tree. Pointer-order mismatch remains PARTIAL / NOT_PROVEN, with no production fix.
+Current ordered continuation: follow `NEXT_STEPS.md`: first build a valid real-Core SELECT_SUM permutation fixture if a real candidate inversion is obtainable; if not, document the exact blocker and proceed to remaining natural MUST_ATTACK gaps; then ANNOUNCE_CARD/Terra Firma/message/data provenance. Later: CPU strategy, UI/touch/mobile, resources/offline, privacy, performance and fair comparative benchmarking. Preserve every evidence boundary.
 
 ---
 

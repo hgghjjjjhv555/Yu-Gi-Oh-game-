@@ -1,19 +1,29 @@
 # YGO Duel Origins — Test Results
 
-**تاريخ آخر تحديث:** 2026-12-09 (آخر بوابة كاملة CI #952).
-هذا السجل يميز بين اختبار اجتاز بالفعل وفحص لم يتمكن من التشغيل لأسباب بيئية.
+**تاريخ آخر تحديث:** 2026-12-10 (آخر بوابة جودة كاملة CI #956).
+هذا السجل يميز بين اختبار اجتاز بالفعل وفحص لم يتمكن من التشغيل لأسباب بيئية، ويفصل فشل fixture عن فشل المنتج.
 
-## أحدث نتيجة كاملة — CI #952 (9 ديسمبر 2026)
+## أحدث نتيجة كاملة — CI #956 (10 ديسمبر 2026)
 
-- CI [#952](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48399400627) / Run `48399400627` / Job `148644615240` — SUCCESS على doc HEAD `c06e9478e7b4f1ea711adbdabbfadad62098af5d`; source/test HEAD `0b239393d34b50bada86b48c74e57d5337d02312` لم يتغير في هذا commit.
-- Unit 869/869؛ Integration 171/171؛ Fuzz 100/100 (71,639 Prompt/Response، صفر rejected/unanswered، 71,739 snapshots، 7,247 UID checks، 2,948,806 projected-card checks، صفر mismatch gates).
-- CPU benchmark: 50 pairs/100 duels؛ Hard 79–21، Normal 21–79، 0 draws/rejected؛ depth-1 heuristic.
-- Build PASS؛ route/Settings/Duel 24/24؛ DeckEditor IO 17/17؛ Deck-top 12/12؛ existing DeckEditor desktop/mobile؛ image loader 9/9؛ Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep 39/39 محلياً.
-- Manifest 3,208 IDs؛ 3,343 CDB rows؛ 2,683 Lua؛ 3,183 exact CDB؛ 16 name-only؛ 9 unavailable؛ Arabic gaps 11 + 7؛ 775 source image refs؛ 0 runtime art refs؛ 3 local matches؛ 648 fuzz-observed. Matrix 94 types / 15 review flags.
-- Artifact `16332458243` / 2,601,830 bytes / SHA-256 `b0a42eca86ce1081ed3e726364b20ddaa61d97bad9776bc2736b2ab2872d4e75`.
-- Local WebRTC does not prove public NAT/TURN/Production; Chromium viewport does not prove physical Android; Offline cold-start and device profiling are not run.
+- CI [#956](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48410356545) / Run `48410356545` / Job `148683926603` — **SUCCESS** على HEAD `67a389c737308d4a2a81936777240eb16169e204`.
+- Unit **869/869 PASS**؛ OCGCore/Duel Integration **171/171 PASS**.
+- Seeded Fuzz **100/100**؛ 71,639 Prompt/Response؛ 0 unanswered و0 rejected؛ 71,739 snapshots؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected-card checks بلا field-state mismatch.
+- CPU benchmark: 50 mirrored pairs / 100 duels؛ Hard 79–21 وNormal 21–79؛ 0 draws/rejected؛ depth-1 heuristic فقط.
+- Production build PASS؛ route/Settings/Duel **24/24**؛ DeckEditor IO **17/17**؛ Deck-top **12/12**؛ image loader **9/9**؛ DeckEditor desktop/mobile PASS؛ local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS.
+- Manifest 3,208 IDs؛ 3,343 CDB rows؛ 2,683 Lua؛ 3,183 exact CDB; 16 name-only; 9 unavailable; Arabic gaps 11 + 7; 775 source image refs; 0 runtime art refs; 3 local matches; 648 Manifest Fuzz-observed. Matrix 94 types / 15 review flags.
+- Artifact `16336628436` / 2,612,676 bytes / SHA-256 `e551f9080a3d22537ea761281870a6b6e4a0443070249b370720c0e394f5f7d1`.
+- حدود الإثبات: Worker/WebRTC محلي ولا يثبت public NAT/STUN/TURN/Production؛ Chromium mobile ليس جهاز Android فعلياً؛ Offline cold-start وdevice profiling ما زالا غير منفذين.
+
+## المحاولة التشخيصية — CI #955 (10 ديسمبر 2026)
+
+- [CI #955](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48409898504) على commit `706708b5580d91519207ca1444ebcee8a0ea072b`: Unit **869/869 PASS**؛ Integration **171/172 PASS**.
+- الاختبار التشخيصي الجديد فشل عند assertion العثور على هدف Summoned Skull قبل بلوغ SELECT_SUM؛ لذلك لم يصل إلى قياس ترتيب المرشحين ولم ينتج دليلاً على اختلاف Core.
+- التصنيف: **FAIL — invalid test fixture / setup**, لا Bug مثبت في المنتج. أزيل الاختبار في cleanup commit `67a389c737308d4a2a81936777240eb16169e204`، ثم أعاد CI #956 تشغيل الشجرة النظيفة كاملة ونجح.
+- لم تتغير ملفات الإنتاج أو Lua الرسمية أو بيانات CDB. لم يُخفّض أي assertion في الاختبارات القائمة.
 
 ## البيئة التاريخية عند بداية التدقيق — 21 نوفمبر 2026
+
+
 
 | العنصر | القيمة |
 |---|---|

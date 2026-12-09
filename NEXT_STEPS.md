@@ -1,4 +1,4 @@
-# الخطة التنفيذية المرجعية الحالية — آخر تحقق كامل CI #953 — 9 ديسمبر 2026
+# الخطة التنفيذية المرجعية الحالية — آخر تحقق كامل CI #956 — 10 ديسمبر 2026
 
 > **هذا القسم هو المرجع التنفيذي الحالي والوحيد لترتيب العمل.** الأقسام التاريخية المحفوظة بعده تسجل سياقاً ومحاولات سابقة، ولا تتقدم على هذه الخطة عند تعارض الأولويات. لا تحذف نتائج تاريخية، ولا تعِد فتح عمل أغلقه اختبار أحدث، ولا تعتبر وجود ميزة في المصدر دليلاً على قبولها.
 
@@ -6,15 +6,35 @@
 
 - Repository: `hgghjjjjhv555/Yu-Gi-Oh-game-`
 - Branch: `audit/engine-quality-roadmap-20261123`
-- Source/test baseline HEAD: `0b239393d34b50bada86b48c74e57d5337d02312` (لا تغييرات إنتاجية أو اختبارية بعده في التوثيق الحالي).
-- Latest documentation reconciliation HEAD: `a101bb34c6d84ab4519f6cbc5567d05ca835408e`.
+- Source/test baseline HEAD: `0b239393d34b50bada86b48c74e57d5337d02312` (شجرة الإنتاج والاختبارات الحالية عادت مطابقة لهذا الخط؛ محاولات #955 كانت اختباراً مؤقتاً ثم أزيلت).
+- Current branch HEAD at this reconciliation: `67a389c737308d4a2a81936777240eb16169e204` (commit تنظيف الاختبار التشخيصي؛ لا يغيّر شجرة الإنتاج/الاختبارات مقارنةً بخط الأساس).
 - Main SHA: `dea523b07dc69c222358606f8c5887d98094d956` — لم يتغير.
-- PR #2: Open / Draft / Not merged؛ لا دمج ولا نشر Production.
-- آخر تشغيل كامل: [CI #953](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48402046708)، Run `48402046708`، على الوثائق الموحدة HEAD `a101bb34c6d84ab4519f6cbc5567d05ca835408e`، SUCCESS.
-- Artifact: [16335345234](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48402046708/artifacts/16335345234)، 2,613,301 bytes، SHA-256 `ff8439c5675d039ca5b7a4bf1b817cf56246f22630d3052da1626fde419311f8`.
-- Run/Job: `48402046708` / `148661923450`.
+- PR #2: Open / Draft / Not merged؛ 1,183 commits ahead / 2 behind؛ 162 changed files؛ 44,380 additions / 550 deletions.
+- آخر تشغيل كامل: [CI #956](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48410356545)، Run `48410356545`، Job `148683926603`، على HEAD `67a389c737308d4a2a81936777240eb16169e204`، SUCCESS.
+- Artifact: [16336628436](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48410356545/artifacts/16336628436)، 2,612,676 bytes، SHA-256 `e551f9080a3d22537ea761281870a6b6e4a0443070249b370720c0e394f5f7d1`.
 
-### ما أُعيد التحقق منه في CI #953 (على نفس source/test baseline)
+### ما أُعيد التحقق منه في CI #956
+
+- Unit: **869/869 PASS**.
+- OCGCore / Duel integration: **171/171 PASS**.
+- Seeded Fuzz: **100/100 مبارزة مكتملة**؛ 71,639 Prompt/Response؛ صفر ردود مرفوضة أو غير مجابة؛ 71,739 فحص حالة؛ 7,247 UID checks دون mismatch؛ 2,948,806 projected-card checks دون field-state mismatch.
+- CPU benchmark: 100/100 مبارزة؛ 50 زوجاً mirrored؛ Hard 79 فوزاً / 21 خسارة، Normal 21 فوزاً / 79 خسارة، بلا تعادل أو ردود مرفوضة. هذا benchmark heuristic بعمق 1، وليس دليلاً على قوة استراتيجية عامة.
+- Production build: PASS.
+- Browser: مسارات التطبيق/Settings/Duel **24/24**؛ DeckEditor import/export/delete **17/17**؛ Deck-top **12/12**؛ Phaser image-loader **9/9**؛ DeckEditor desktop/mobile اجتاز بوابته.
+- Local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep: PASS في البيئة المحلية. لا يثبت Internet NAT/STUN/TURN أو Production.
+- Manifest: 3,208 IDs؛ 3,343 CDB rows؛ 2,683 Lua scripts؛ 3,183 exact CDB matches؛ 16 name-only unverified؛ 9 missing/unavailable؛ Arabic gaps 11 + 7؛ 775 source image references؛ 0 runtime art references؛ 3 local matches؛ 648 Manifest Fuzz-observed.
+- OCGCore message matrix: 94 message types و15 `review_required` flags؛ هذه إشارات مراجعة وليست 15 عيباً مؤكداً.
+- بقي raw Fuzz observed codes = 651 مقابل Manifest observed = 648 دون مطابقة هوية نهائية.
+
+### نتيجة المحاولة التشخيصية CI #955 وتصحيحها
+
+- CI [#955](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48409898504) شغّل Unit **869/869 PASS** وIntegration **171/172 PASS**. الاختبار الإضافي الوحيد تعثر في fixture عند اختيار هدف Summoned Skull قبل ظهور SELECT_SUM؛ لم يثبت اختلافاً في Core ولم ينتج دليلاً على خلل إنتاج.
+- كان التعديل اختبارياً فقط، وغيّر نسخة Lua داخل الذاكرة أثناء الاختبار؛ لم يُغيّر السكربت الرسمي أو كود الإنتاج.
+- أُزيل الاختبار التشخيصي غير الصالح في commit `67a389c737308d4a2a81936777240eb16169e204`. مقارنة شجرة الكود/الاختبارات بعد التنظيف أعادت الملفات إلى نفس شجرة خط الأساس `0b239393...`.
+- CI #956 أعاد تشغيل مجموعة الاختبارات الكاملة على رأس التنظيف ونجح **869/869 Unit و171/171 Integration** وجميع البوابات اللاحقة.
+- التصنيف: #955 = **FAIL / TEST_FIXTURE_INVALID**، وليس دليلاً على Bug بالمنتج؛ #956 = **PASS** لإعادة التحقق بعد إزالة التجربة.
+
+### سجل CI #953 التاريخي (9 ديسمبر 2026؛ ليس أحدث تشغيل)
 
 - Unit: **869/869 PASS**.
 - OCGCore / Duel integration: **171/171 PASS**.
@@ -63,6 +83,17 @@
 ## A2. SELECT_SUM — اختبار Core differential حقيقي
 
 **الأولوية التقنية الأولى بعد توثيق baseline. الحالة: PARTIAL / NOT_PROVEN للـpointer-order mismatch.**
+
+**مراجعة مصدر Core المثبّتة بعد CI #955 (لا تثبت Bug):**
+- `ocgcore-wasm@0.1.6` في lockfile؛ WASM source commit `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`؛ submodule Core commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef`.
+- `Group.SelectWithSumEqual` يطبع `max` إلى `min` قبل إنشاء `Processors::SelectSum`. أما `Group.SelectWithSumGreater` فينشئ المعالج بـ`min=0,max=0`. لذلك حالة `select_max=1` مع `min>0` التي حاول fixture #955 توليدها لا تنتجها هاتان الواجهتان كما افترض الاختبار.
+- Core يكوّن مجموعة precheck، ثم يفرز المرشحين المعروضين بواسطة `card::card_operation_sort` بحسب controller/location/sequence، ويحول استجابة المؤشرات إلى بطاقات داخلية لاحقاً. هذا اختلاف ترتيب في التنفيذ، لكنه لا يثبت وحده اختلاف النتيجة.
+- عند القيم الموجبة المعتادة، اختبار مجموع جزئي exact-sum رياضياً غير حساس لترتيب المرشحين. راجعنا مصادر `EFFECT_RITUAL_LEVEL` و`EFFECT_SYNCHRO_LEVEL` الرسمية المحددة في CardScripts pin `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`؛ لم نحدد ضمن الملفات التي تمت مراجعتها قيمة رسمية صالحة ذات low half = 0 وhigh half موجب. هذه مراجعة محددة وليست إعلاناً بتغطية كل Script.
+- النتيجة: لم يثبت حتى الآن permutation mismatch حيّ، ولم يثبت مسار رسمي `selects_must` غير فارغ أو zero-half يؤثر في الاختيار. لا تحذف `filter(Boolean)` ولا تعدّل الإنتاج بناءً على هذه الفرضيات.
+- مراجع Core المثبتة: [libgroup.cpp](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libgroup.cpp)، [playerop.cpp](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp)، [card.cpp](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/card.cpp)، [field.cpp](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp).
+- التسلسل ونتائج CI #955/#956 موثقة في `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_ORDER.md`.
+
+
 
 - تثبيت OCGCore والـWASM والـLua/CDB المستخدمة في الاختبار ببصماتها.
 - بناء fixture يحقق فرقاً حقيقياً بين ترتيب `cardid` الذي يراه precheck وترتيب raw pointers الذي يراه final check.

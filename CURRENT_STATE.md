@@ -1,13 +1,14 @@
-# الحالة المركزية الحالية — 9 ديسمبر 2026 (آخر بوابة كاملة CI #952)
+# الحالة المركزية الحالية — 10 ديسمبر 2026 (آخر بوابة كاملة CI #956)
 
-**آخر بوابة جودة كاملة:** [CI #952](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48399400627) — SUCCESS على رأس التوثيق `c06e9478e7b4f1ea711adbdabbfadad62098af5d`.
-**آخر source/test head:** `0b239393d34b50bada86b48c74e57d5337d02312`؛ Commit `c06e947` توثيقي فقط ولا يعدل كود الإنتاج أو الاختبارات.
+**آخر بوابة جودة كاملة:** [CI #956](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48410356545) — SUCCESS على HEAD `67a389c737308d4a2a81936777240eb16169e204`; Job `148683926603`.
+**آخر source/test baseline:** `0b239393d34b50bada86b48c74e57d5337d02312`؛ محاولة #955 أضافت fixture تشخيصياً اختبارياً ثم أزيلت، وشجرة الاختبارات الحالية بعد التنظيف عادت مطابقة للخط الأساس.
 **Main:** `dea523b07dc69c222358606f8c5887d98094d956` دون تغيير.
-**PR #2:** Open / Draft / Not merged؛ 1,179 commits، 161 files، 44,224 additions و548 deletions؛ مقارنة الفرع diverged: 1,179 ahead / 2 behind.
-**CI #952:** Unit 869/869؛ Integration 171/171؛ Fuzz 100/100 مع 71,639 Prompt/Response و0 rejected/unanswered؛ CPU benchmark 100/100؛ build PASS؛ routes 24/24؛ DeckEditor IO 17/17؛ Deck-top 12/12؛ DeckEditor desktop/mobile؛ image loader 9/9؛ local Worker/Relay/WebRTC 39/39؛ Manifest 3,208 IDs؛ Matrix 94 types / 15 review flags.
-**Artifact:** `16332458243`، 2,601,830 bytes، SHA-256 `b0a42eca86ce1081ed3e726364b20ddaa61d97bad9776bc2736b2ab2872d4e75`.
+**PR #2:** Open / Draft / Not merged؛ 1,183 commits؛ 162 files؛ 44,380 additions و550 deletions؛ comparison: 1,183 ahead / 2 behind (diverged).
+**CI #956:** Unit 869/869؛ Integration 171/171؛ Fuzz 100/100 و71,639 Prompt/Response و0 rejected/unanswered؛ 71,739 snapshots؛ 7,247 UID checks و2,948,806 projected-card checks دون mismatch؛ CPU 100/100 (Hard 79–21 / Normal 21–79، depth 1)؛ build PASS؛ routes 24/24؛ DeckEditor IO 17/17؛ Deck-top 12/12؛ image loader 9/9؛ local Worker/Relay/WebRTC PASS.
+**Artifact:** `16336628436`، 2,612,676 bytes، SHA-256 `e551f9080a3d22537ea761281870a6b6e4a0443070249b370720c0e394f5f7d1`.
 **Current roadmap:** `NEXT_STEPS.md` أعلى الملف هو المرجع التنفيذي الحالي؛ الأقسام الأقدم أدناه تاريخية.
-**حدود مفتوحة:** SELECT_SUM pointer-order؛ MUST_ATTACK الطبيعية؛ ANNOUNCE_CARD/Terra Firma؛ 15 message flags؛ Fuzz 651/648؛ CDB/Arabic/art provenance؛ security/public NAT/TURN؛ Android/WebView؛ Offline وRTL/performance.
+**SELECT_SUM:** 3 اختبارات Core حقيقية سابقة ما زالت PASS لحالاتها؛ تحليل pinned Core لم يثبت فرضية `select_max=1,min>0` ولم يظهر permutation mismatch؛ الحالة تبقى PARTIAL / NOT_PROVEN، ولا تعديل إنتاجي.
+**حدود مفتوحة:** SELECT_SUM order differential؛ حالات MUST_ATTACK الطبيعية المتبقية؛ ANNOUNCE_CARD/Terra Firma؛ 15 message flags؛ Fuzz 651/648؛ CDB/Arabic/art provenance؛ security/public NAT/TURN؛ Android/WebView؛ Offline وRTL/performance.
 
 ## سجل تاريخي — ما أثبته CI #905
 
