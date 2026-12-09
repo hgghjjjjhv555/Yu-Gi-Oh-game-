@@ -5083,7 +5083,9 @@ test('real Core REMOVE_CARDS message clears a naturally cancelled CPU attacker m
       return [selected];
     }
     throw new Error('Unexpected human prompt in REMOVE_CARDS cleanup fixture: ' + prompt.t);
-  }, () => {}, 8000, 0, 0);
+  }, event => {
+    if (event.t === 'phase' && event.phase === 'M2') main2Reached = true;
+  }, 8000, 0, 0);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
 
   try {
