@@ -246,3 +246,20 @@
 - لا #1014 مستحدثة. main unchanged؛ PR #2 Draft/Open/Not merged؛ لا Production.
 
 **Next:** بقية MUST_ATTACK_MONSTER: effect-source removal، multiple groups، source/attacker leave، target disappearance/restricted RETRY؛ ثم natural cancelledCpuAttacks Hint 549 lifecycle وREMOVE_CARDS assertion؛ ثم SELECT_SUM permutation وANNOUNCE_CARD full parity؛ ثم Terra Firma/data/message/network/device boundaries.
+
+
+## 15. مصالحة لاحقة — CI #917 وVolcanic Doomfire source removal (2026-12-09؛ ليست نقطة حوارية جديدة)
+
+- CI [#917](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48196776883)، Run ID 48196776883، اكتمل SUCCESS على exact HEAD 3ee71741bf2b13f1afd6486866be1597eecc39b1؛ job 147938519679.
+- Unit 867/867؛ self-check؛ Integration 165/165؛ Fuzz 100/100؛ CPU 100/100؛ Build؛ Deck-top 12/12؛ DeckEditor browser؛ image loader 9/9؛ local Worker/Relay/WebRTC/Lockstep؛ manifest/message matrix/artifact PASS.
+- الاختبار الجديد Volcanic Doomfire source removal clears its continuous mandatory-attack and target restrictions نجح على pinned OCGCore. يثبت عودة Core target list إلى Saggi/Feral Imp بعد Compulsory Evacuation Device إعادة Doomfire إلى اليد وخروجه من MZONE، وعودة M2/EP flags، وهجوم لاحق دون RETRY.
+- Commit 3ee71741 غيّر tests/integration/ocgcore.test.ts فقط؛ لا production source patch. لذلك النتيجة ليست FIXED BY NEW PRODUCTION CHANGE، بل **RUNTIME PASS / SOURCE-REMOVAL SCENARIO COVERED**.
+- لا يثبت هذا الاختبار multiple groups أو target disappearance أو source/attacker departure أو restricted RETRY أو دورة cancelledCpuAttacks الطبيعية.
+- Fuzz 71,639 prompts/responses؛ 100/100 complete؛ صفر rejected/unanswered/guard surrender/no-progress؛ 71,739 snapshots؛ 7,247 UID checks؛ 2,948,806 projected-card checks؛ 651 raw codes. 7 unclosed chain sessions كلها بعد terminal WIN.
+- CPU 50 mirrored pairs: Hard 79–21، Normal 21–79، بلا تعادل؛ depth-1.
+- Artifact 16232918799، 1,309,614 bytes، SHA-256 9f022b4fa2b743e26c3020cea977b4a6b7056041b9d0a157d114a08d5fd5d43a.
+- Manifest 3,208 IDs / 3,343 CDB / 2,683 Lua / 3,183 exact / 16 name-only / 9 unavailable / Arabic gaps 11 + 7 / 775 source art / 0 runtime art / 3 local matches؛ matrix 94/15. Fuzz raw 651 مقابل manifest 648 لا يزال غير reconciled.
+- التاريخ السابق محفوظ: #912 fixture failure، #913 cancellation، #916 Staunch Defender bounded PASS، #917 Doomfire bounded PASS. لا يُنشأ #1014 من CI.
+- main dea523b07dc69c222358606f8c5887d98094d956؛ PR #2 Open/Draft/Not merged؛ لا Production.
+
+**التصنيف بعد #917:** MUST_ATTACK_MONSTER مصدر Doomfire المستمر مغلق لهذا السيناريو فقط؛ بقية المصفوفة تبقى OPEN/NOT_RUN كما سبق. لا تعمم النتيجة ولا تضعف الاختبارات المتبقية.

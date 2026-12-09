@@ -730,3 +730,18 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - لم تتوفر في هذه الجلسة بيئة تنفيذ محلية لتشغيل الاختبار. لذلك الاختبار **مضاف وغير متحقق بالتنفيذ**. لا نغلق Phase 100 حتى نجاح CI الذي ينفذه، وفحص artifact الخاص بمتصفح/Worker وICE.
 - لا تعديل على منطق الإنتاج أو Workflow، ولا تغيير لقواعد اللعبة، ولا دمج PR أو تعديل `main`.
 - عائق Runner مستمر عبر #761 و#762 و#765؛ لا يمكن تغيير إعدادات Runner/الحساب أو billing من واجهة GitHub المتاحة في هذه الجلسة، ولا توجد أداة workflow-dispatch متاحة هنا. يلزم فحص Actions runner availability/usage limits وسياسات المؤسسة/المستودع من إعدادات GitHub بواسطة مالك لديه صلاحية الإدارة، دون تغيير صلاحيات المشروع عشوائياً.
+
+
+---
+
+## أحدث حالة موثقة — 9 ديسمبر 2026 (بعد CI #917)
+
+هذا الملحق الزمني أحدث من لقطات الحالة التاريخية أعلاه، ولا يحذفها:
+
+- الفرع audit/engine-quality-roadmap-20261123 عند 3ee71741bf2b13f1afd6486866be1597eecc39b1 قبل تحديثات التوثيق.
+- CI #917 / run 48196776883 اكتمل SUCCESS على هذا الـHEAD؛ Unit 867/867، OCGCore Integration 165/165، Fuzz 100/100، CPU 100/100، Build، Deck-top 12/12، DeckEditor browser، image loader 9/9، local relay, manifest, matrix, artifact PASS.
+- اختبار Volcanic Doomfire source-removal نجح على pinned Core؛ بعد Compulsory Evacuation Device وإخراج Doomfire من MZONE، تغيرت قائمة Core إلى Saggi/Feral Imp وعادت مخارج M2/EP، ثم نفذ CPU هجوماً بلا RETRY.
+- Commit الاختبار غيّر tests/integration/ocgcore.test.ts فقط؛ لا تعديل إنتاجي.
+- main لا يزال dea523b07dc69c222358606f8c5887d98094d956؛ PR #2 Open/Draft/Not merged.
+- لا تزال تغطية MUST_ATTACK_MONSTER العامة، دورة cancelledCpuAttacks الطبيعية، SELECT_SUM permutation، ANNOUNCE_CARD parity، Terra Firma prompt origin، public networking/providers، Android/WebView/offline/accessibility/RTL غير مغلقة.
+- المرجع التفصيلي: AUDIT/RECONCILIATION_2026-12-09_CI917.md. CI run number ليس رقم نقطة تدقيق حوارية.

@@ -2352,3 +2352,42 @@ Full evidence: `AUDIT/RECONCILIATION_2026-12-09_CI911.md` and M.26 in `AUDIT/MAS
 ### Repository guardrails
 
 PR #2 remains Open / Draft / Not merged. Main SHA `dea523b07dc69c222358606f8c5887d98094d956` unchanged. CI #916 tested code/test HEAD `33df45e6`; this follow-up is docs-only. No main change, merge or Production deployment.
+
+
+## 60. Latest verified handoff — CI #917 PASS / Volcanic Doomfire source removal
+
+### CI identity and exact result
+
+- [CI #917](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48196776883), Run ID 48196776883, Job 147938519679, completed SUCCESS at 2026-12-09 00:36:59 UTC.
+- Exact tested HEAD and current pre-docs branch head: 3ee71741bf2b13f1afd6486866be1597eecc39b1.
+- Unit 867/867; self-check PASS; Integration 165/165; Fuzz 100/100; CPU 100/100; Build PASS; Deck-top 12/12; DeckEditor Chromium desktop/mobile PASS; image loader 9/9; local Worker/Relay/WebRTC/Lockstep PASS; manifest, message matrix, artifact upload PASS.
+- Commit 3ee71741 changed tests/integration/ocgcore.test.ts only; it is test-only. No production source change in this commit.
+- Artifact ID 16232918799, 1,309,614 bytes, SHA-256 9f022b4fa2b743e26c3020cea977b4a6b7056041b9d0a157d114a08d5fd5d43a.
+
+### Volcanic Doomfire source-removal — bounded PASS
+
+- New pinned-WASM test: Volcanic Doomfire source removal clears its continuous mandatory-attack and target restrictions.
+- Doomfire passcode 32543380. The fixture checks the original bundled Doomfire script for MUST_ATTACK, MUST_ATTACK_MONSTER, MZONE range and Battle Phase condition, and loads original Compulsory Evacuation Device script.
+- Core initially restricts CPU hint-549 target selection to Doomfire. The accepted Compulsory chain returns Doomfire to the human hand. The subsequent Core hint-549 prompt includes Saggi and Feral Imp and excludes Doomfire; to_m2 and to_ep return true; CPU attacks a remaining monster; rejected responses = 0.
+- This proves recalculation after the continuous source leaves MZONE for this scenario. It does not prove every MUST_ATTACK_MONSTER group, target disappearance, source/attacker removal, restricted RETRY, or natural cancelledCpuAttacks marker lifecycle. No production fix was added or required by this test.
+
+### Other measured gates and limitations
+
+- Fuzz: 71,639 prompts/responses; 100/100 completed; 0 unanswered/rejected/guard surrender; 0 BattleCmd no-progress; 71,739 snapshots / 0 mismatch; 7,247 UID checks / 0 mismatch; 2,948,806 projected-card checks / 0 field mismatch; 651 raw observed codes. Seven non-ended chain sessions were all after terminal WIN.
+- CPU: 50 valid mirrored pairs; Hard 79 wins / 21 losses; Normal 21 wins / 79 losses; no draws; depth-1 heuristic only.
+- Manifest 3,208 IDs / 3,343 CDB / 2,683 Lua / 3,183 exact / 16 name-only / 9 unavailable / Arabic gaps 11 + 7 / 775 source art refs / 0 runtime art refs / 3 local matches. Matrix 94 message types / 15 review_required. Raw Fuzz 651 vs manifest 648 remains a provenance mismatch, not a reconciled card list.
+- Browser: Deck-top 12 scenarios; DeckEditor desktop 1440×900 and mobile 390×844 with no page errors; image loader 9 scenarios against local cross-origin HTTP server.
+- Build warnings include >500 kB chunks; nonblocking. Local network tests do not prove public STUN/TURN/NAT, Production relay, Cloudflare D1, OAuth or Nostr. Android/WebView, physical device, offline, RTL/accessibility and sustained profiling remain NOT_RUN. Delete/Import/Export/all routes/all Settings mutations remain incomplete.
+- PR #2 Open/Draft/Not merged; main unchanged at dea523b07dc69c222358606f8c5887d98094d956.
+
+### Next P1 sequence
+
+1. MUST_ATTACK_MONSTER: multiple groups, target disappearance, source/attacker departure, restricted RETRY.
+2. cancelledCpuAttacks: natural Hint 549 cancellation → same-turn MZONE leave/return; independent REMOVE_CARDS assertion.
+3. SELECT_SUM pointer/order permutation.
+4. ANNOUNCE_CARD exhaustive opcode parity.
+5. Terra Firma 14 prompt origin; 15 message review flags; 651/648 card-code provenance.
+6. Public networking, provider, Android/device, offline, RTL/accessibility and release proof.
+
+**Freeze the branch during the next CI run.** The workflow uses cancel-in-progress; after this documentation-only reconciliation, do not push another commit until the next run is complete.
+

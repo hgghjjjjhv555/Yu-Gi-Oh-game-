@@ -5208,3 +5208,24 @@ This entry supersedes the **pending / not validated** trace-retry state in M.28�
 - Current code/test CI head `33df45e6`; this M.30 documentation append is documentation-only and does not change the tested source/test tree. PR #2 remains Open / Draft / Not merged; main `dea523b07dc69c222358606f8c5887d98094d956` unchanged.
 
 **Next P1:** remaining MUST_ATTACK_MONSTER differential: effect-source removal, multiple effect groups, restricted RETRY, target/source departure and removal. Then cancelledCpuAttacks natural Hint 549 lifecycle + isolated REMOVE_CARDS assertion; SELECT_SUM order/permutation; ANNOUNCE_CARD full opcode parity; Terra Firma prompt origin; data/message/security and external/device/release gates.
+
+
+## M.31 — CI #917 full pass; Volcanic Doomfire continuous-source removal (2026-12-09)
+
+التقرير التفصيلي: AUDIT/RECONCILIATION_2026-12-09_CI917.md. هذا تحديث لاحق لـM.30؛ لا ينشئ نقطة تدقيق حوارية جديدة ولا يمحو تاريخ CI #912–#916.
+
+- CI [#917](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48196776883)، Run ID 48196776883، انتهى **SUCCESS** على exact HEAD 3ee71741bf2b13f1afd6486866be1597eecc39b1؛ Job 147938519679. بدأ 00:31:27Z وانتهى 00:36:59Z في 9 ديسمبر.
+- Unit 867/867؛ self-check PASS؛ pinned OCGCore Integration **165/165**؛ Fuzz 100/100؛ CPU benchmark 100/100؛ Build PASS؛ Deck-top Chromium 12/12؛ DeckEditor browser PASS على 1440×900 و390×844؛ image loader 9/9؛ local Worker/Relay/WebRTC/Lockstep PASS؛ manifest وmessage matrix وartifact upload PASS. كل خطوات الـquality gate الأساسية نجحت.
+- Commit 3ee71741... غيّر ملف tests/integration/ocgcore.test.ts فقط؛ لم يتغير كود الإنتاج في هذا commit.
+- الاختبار الجديد PASS: Volcanic Doomfire source removal clears its continuous mandatory-attack and target restrictions (120.886 ms). البطاقة passcode 32543380؛ fixture يقرأ السكربت الأصلي من pinned bundle ويتحقق من MUST_ATTACK وMUST_ATTACK_MONSTER وMZONE range وBattle Phase. يستخدم أيضاً سكربت Compulsory Evacuation Device الأصلي.
+- السيناريو: Doomfire يقيد هدف CPU إلى نفسه؛ يفعّل اللاعب Compulsory ويقبل Core السلسلة؛ يعود Doomfire إلى اليد ويغادر MZONE؛ يصدر Core نافذة hint-549 جديدة تعرض Saggi وFeral Imp ولا تعرض Doomfire؛ تعود to_m2/to_ep إلى true؛ وينفذ CPU هجوماً على أحد الوحوش المتبقية. صفر rejected/RETRY.
+- التصنيف: **PASS لهذا السيناريو المصدر-المستمر المحدد**. هذا إثبات أن Core يعيد تقييم القيد عند مغادرة المصدر MZONE؛ لا يثبت بقية MUST_ATTACK_MONSTER، ولا يبرر تعديل إنتاجي لهذا السيناريو. لا يغلق multiple groups أو target/source/attacker departure أو restricted RETRY.
+- Fuzz: 100/100؛ 71,639 prompt/response؛ صفر unanswered/rejected/guard surrender؛ صفر BattleCmd no-progress؛ 71,739 snapshots بلا mismatch؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected cards بلا field mismatch؛ 651 raw unique codes. السبع chain sessions غير المنتهية منفصلةً وقعت بعد terminal WIN فقط.
+- CPU: 50 mirrored pairs؛ Hard 79–21؛ Normal 21–79؛ بلا تعادل أو rejected responses؛ heuristic depth-1 فقط.
+- Manifest: 3,208 IDs؛ 3,343 CDB rows؛ 2,683 Lua؛ 3,183 exact matches؛ 16 name-only؛ 9 unavailable؛ Arabic gaps 11 + 7؛ 775 source image refs / 0 runtime art refs / 3 local matches. Matrix 94 types / 15 review_required. فرق Fuzz 651 مقابل manifest 648 ما زال provenance reconciliation.
+- Artifact 16232918799؛ 1,309,614 bytes؛ SHA-256 9f022b4fa2b743e26c3020cea977b4a6b7056041b9d0a157d114a08d5fd5d43a.
+- الحدود: Worker/relay محلي ولا يثبت public STUN/TURN/NAT أو Production providers؛ لا Android/WebView أو جهاز فعلي أو offline/accessibility/RTL/profile طويل؛ Delete وImport/Export وكل routes/Settings ليست كلها مغطاة؛ تحذير chunks >500 kB غير مانع.
+- التاريخ محفوظ: #912 fixture failure، و#913 cancellation، و#916 Staunch PASS، ثم #917 Doomfire PASS. لا تنشأ #1014 من CI أو commit.
+- main بقي dea523b07dc69c222358606f8c5887d98094d956؛ PR #2 Open/Draft/Not merged؛ لا Production deployment.
+
+**Next:** MUST_ATTACK_MONSTER multiple groups / target disappearance / source-attacker leave / restricted RETRY؛ ثم cancelledCpuAttacks natural Hint 549 + REMOVE_CARDS isolated assertion؛ ثم SELECT_SUM permutation وANNOUNCE_CARD parity؛ ثم Terra Firma prompt origin وdata/message/security/external/device/release.

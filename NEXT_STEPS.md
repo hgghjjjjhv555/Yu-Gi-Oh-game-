@@ -526,3 +526,16 @@ Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 4. قياس outer signed wire/envelope overhead وحدود per-message، وعدم الخلط بينها وبين packet payload.
 5. بعد هذه القياسات فقط، اختيار MAX_WATCH_HISTORY_BYTES وMAX_SPECTATOR_BUFFERED_BYTES وMAX_SYNC_BACKLOG_BYTES مع fail-closed boundary tests.
 6. لا reconnect/resume حتى اعتماد تصميم session generation/ack/snapshot reconciliation. AI/CPU strategy وصحة جميع القواعد ما زالت مؤجلة.
+
+## ترتيب العمل بعد CI #917 — 2026-12-09
+
+1. **MUST_ATTACK_MONSTER:** استكمال اختبارات pinned-Core لـmultiple groups، target disappearance، source/attacker departure، restricted-target RETRY. سيناريو Volcanic Doomfire source removal PASS في CI #917، فلا تعِد الاختبار نفسه ولا تعمم نتيجته.
+2. **cancelledCpuAttacks:** بناء دورة طبيعية تنشئ marker من CPU Hint 549 cancellation ثم خروج UID من MZONE وعودته في الدور نفسه؛ وإضافة assertion مستقل لمسار REMOVE_CARDS.
+3. **SELECT_SUM:** Core pointer/order permutation differential قبل أي تغيير في amount matching.
+4. **ANNOUNCE_CARD:** إكمال opcode parity مقابل scripts الرسمية المثبتة؛ لا تكتفِ بتغطية D.D. Designator.
+5. **Terra Firma Gravity:** تحديد مصدر 14 SELECT_CARD / player 0 / hint 501 prompts قبل حذف diagnostics أو تغيير responder.
+6. **البيانات والرسائل:** مطابقة 651 raw Fuzz codes مقابل manifest 648 بهويات passcode، ومراجعة 15 message review flags واحداً واحداً.
+7. **خارج CI المحلي:** public STUN/TURN/NAT، Cloudflare/D1 وOAuth/Nostr، Android/WebView، جهاز فعلي، offline cold-start، RTL/accessibility وprofiling.
+8. بعد التوثيق الحالي، جمّد الفرع حتى انتهاء CI التالية؛ workflow يستخدم cancel-in-progress. لا تعدّل main أو تدمج PR #2 أو تنشر Production.
+
+التقرير المرجعي: AUDIT/RECONCILIATION_2026-12-09_CI917.md.

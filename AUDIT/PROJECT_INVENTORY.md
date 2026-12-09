@@ -2080,3 +2080,14 @@ This is the newest Actions inventory entry and supersedes the older current-stat
 - Public STUN/TURN/NAT and Production providers remain NOT_PROVEN; current networking gate uses local relay/empty ICE servers. Android/WebView/device, offline, accessibility/RTL and sustained profiling remain NOT_RUN.
 - History preserved: #912 fixture failed because wrong generic human-select assumption; #913 and #914 cancelled during Unit Tests with workflow concurrency cancel-in-progress; #915 test failed because pre-chain prompt was misclassified; #916 is the first complete passing run of corrected test. Do not erase failures/cancellations.
 - Main unchanged; PR #2 Draft/Open/Not merged. No new conversational audit point is created from CI #916.
+
+
+## 2026-12-09 — CI #917 full pass / Volcanic Doomfire source removal
+
+- CI #917 / run 48196776883 / job 147938519679 completed SUCCESS on 3ee71741bf2b13f1afd6486866be1597eecc39b1.
+- Unit 867/867; self-check; Integration 165/165; Fuzz 100/100; CPU 100/100; build; Deck-top 12/12; DeckEditor Chromium desktop/mobile; image loader 9/9; local Worker/Relay/WebRTC/Lockstep; manifest/matrix/artifact PASS.
+- New test Volcanic Doomfire source removal clears its continuous mandatory-attack and target restrictions PASS on pinned OCGCore. Original bundled Doomfire and Compulsory scripts are loaded. Core's hint-549 target list changes from Doomfire-only to Saggi/Feral Imp after Compulsory returns Doomfire to hand; M2/EP restored; later CPU attack resolves without RETRY.
+- Commit 3ee71741 changed tests/integration/ocgcore.test.ts only; no production source change. This is a scenario-specific runtime PASS, not a blanket MUST_ATTACK_MONSTER closure.
+- Artifact 16232918799 / 1,309,614 bytes / SHA-256 9f022b4fa2b743e26c3020cea977b4a6b7056041b9d0a157d114a08d5fd5d43a.
+- Existing gaps remain: multiple groups, target disappearance, source/attacker departure, restricted RETRY; natural cancelledCpuAttacks Hint 549 leave/return and isolated REMOVE_CARDS assertion; SELECT_SUM permutation; ANNOUNCE_CARD parity; Terra Firma prompt origin; public networking/provider/device/release evidence.
+- Full detail: AUDIT/RECONCILIATION_2026-12-09_CI917.md. Do not merge or deploy; PR #2 remains Draft/Open/Not merged.

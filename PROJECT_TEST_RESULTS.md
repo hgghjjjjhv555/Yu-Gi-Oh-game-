@@ -551,3 +551,16 @@ Current card manifest details: 3,208 unique IDs; 3,183 exact CDB matches; 16 unv
 The phrase “last 250#” refers to conversational audit points #800–#1000 and later, not 250 GitHub Actions runs. Use `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md` as the current evidence index. CI #886's green test results above/below are a separate execution record.
 
 Do not mark all points #800–#904 reconstructed: the central audit ledger explicitly states that earlier conversational text is incomplete. #905–#963 are represented in Master Audit, while #964–#1013 are linked by workstream in Master Audit Appendix M and Handoff §§25–31; individual mapping is not complete. #978 was not found as a standalone verifiable entry in the reviewed central ledgers. Commit #1013 is documentation-only. The detailed report distinguishes PASS / FIXED FOR TESTED CASE / PARTIAL / STATIC_ONLY / NOT_RUN / UNRECONSTRUCTED.
+
+
+## Latest complete quality gate — CI #917 (2026-12-09)
+
+- [CI #917](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48196776883) completed SUCCESS on exact HEAD 3ee71741bf2b13f1afd6486866be1597eecc39b1; Unit 867/867, self-check, OCGCore Integration 165/165, Fuzz 100/100, CPU benchmark 100/100, Build, Deck-top 12/12, DeckEditor desktop/mobile, image loader 9/9, local Worker/Relay/WebRTC/Lockstep, manifest, message matrix and artifact upload PASS.
+- New real pinned-Core test: Volcanic Doomfire source removal clears its continuous mandatory-attack and target restrictions. Compulsory Evacuation Device returns Doomfire to hand; the subsequent Core hint-549 target list contains Saggi/Feral Imp and excludes Doomfire; M2/EP exit flags return; CPU attack resolves without RETRY.
+- The tested commit changes tests/integration/ocgcore.test.ts only; no production source patch. This is a bounded Runtime PASS, not blanket MUST_ATTACK_MONSTER closure.
+- Fuzz: 71,639 prompt/responses; 100/100 completed; zero unanswered/rejected/guard surrender/no-progress; 71,739 snapshots, 7,247 UID checks, 2,948,806 projected-card checks, zero mismatches; 651 raw observed codes. Seven unclosed chain sessions followed terminal WIN only.
+- CPU: 50 mirrored pairs; Hard 79–21; Normal 21–79; no draws; depth-1 heuristic only.
+- Manifest: 3,208 IDs; 3,343 CDB rows; 2,683 Lua; 3,183 exact; 16 name-only; 9 unavailable; Arabic gaps 11 + 7; 775 source image refs; 0 runtime art refs; 3 local matches. Message matrix 94/15 review_required. Fuzz 651 vs manifest 648 remains unreconciled.
+- Artifact ID 16232918799, 1,309,614 bytes, SHA-256 9f022b4fa2b743e26c3020cea977b4a6b7056041b9d0a157d114a08d5fd5d43a.
+- Browser coverage is still bounded; Delete/Import/Export/all routes/all Settings mutations and native Android/WebView are not all covered. Local relay does not prove public STUN/TURN/NAT or Production. Build has nonblocking >500 kB chunk warnings.
+- This supersedes the older statement above that DeckEditor browser entry was still unverified, but only for the routes and workflows listed in the detailed CI #917 report. Full report: AUDIT/RECONCILIATION_2026-12-09_CI917.md.
