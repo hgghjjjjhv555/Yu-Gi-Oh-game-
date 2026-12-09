@@ -5307,3 +5307,44 @@ Detailed evidence: AUDIT/RECONCILIATION_2026-12-09_CI933_RESTRICTED_TARGET_RETRY
 5. ANNOUNCE_CARD exhaustive opcode parity and information-policy review.
 6. Terra Firma prompt-origin, message flags and Fuzz/manifest provenance.
 7. Public networking, provider, Android/device, offline, RTL/accessibility, performance and release gates.
+
+
+## M.35 — CI #934–#939: natural Hint 549 cancellation and same-turn MZONE leave/return (2026-12-09)
+
+Detailed evidence: AUDIT/RECONCILIATION_2026-12-09_CI934_CI939_NATURAL_CANCELLED_ATTACKER.md. This entry records one bounded natural Core lifecycle and retains all diagnostic failures; it does not infer an audit-point number from CI numbering.
+
+### Final PASS — CI #939
+- CI [#939](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48294166601), run 48294166601, job 148269070427, SUCCESS on exact test HEAD f1639c9b860c80b78d3c67e7ca24879370e97767.
+- New test "a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave and return" passed (99.516833 ms); integration 170/170, zero fail/cancelled/skipped. Unit 867/867; self-check PASS; all 19 substantive quality gates PASS.
+- Test-only commit changed tests/integration/ocgcore.test.ts only. No production source, original Lua scripts, CDB, workflow, main, or deployed asset changed.
+- Original pinned Taunt is used to restrict the CPU's real hint-549 target list to Blue-Eyes White Dragon while Feral Imp remains an attractive but disallowed decoy. CPU Battle Ox reaches the actual hint-549 Core target prompt; Core candidate list is only Blue-Eyes and can_cancel=true; CPU naturally returns SELECT_CARD with indicies=null. No bad index injection and no manually seeded cancelledCpuAttacks marker.
+- Once Core accepts the natural cancellation, marker existence is asserted before M2. Pot of Greed opens a chain window in M2. For the return path only, the test temporarily replaces Compulsory Evacuation Device's Lua in the in-memory bundle with a dedicated script that sends Battle Ox MZONE to HAND and SpecialSummons it back face-up Attack. This is explicitly not the original Compulsory effect and is not written to production bundle/assets.
+- The two emitted MOVE events must carry the same physical UID and have exact order MZONE to HAND then HAND to MZONE. Marker is cleared on the leave/re-entry path; the turn before cancellation equals the turn after return. Rejected responses = 0.
+- Classification: **PASS — natural Core-accepted Hint 549 cancellation marker creation plus same-turn MZONE departure and return clears that marker**. This test does not itself assert the returned attacker is offered for a second attack; the seeded-marker re-entry test remains separate evidence for re-entry eligibility. REMOVE_CARDS cleanup remains open.
+
+### Diagnostic attempts retained
+- CI #934, run 48291752948, test commit d10ba4b9460aa704d3d972eae7fac9c34e1edf5f, FAILURE: unrestricted fixture omitted Taunt; CPU filtered out losing attack before Core could issue hint 549. Fixture-design issue, not product defect.
+- CI #935, run 48292254099, commit 9dce63eb7379607f7488540db1f141175de6b420, FAILURE: original Taunt added, but test forced TO_BP once before its activation chain. Chain resolution returned CPU to M1; CPU chose Pot of Greed. No hint549 prompt.
+- CI #936, run 48292762563, commit 5f037a891b9c0636a052c52f069392b082462d9d, FAILURE: added focused CPU BattleCmd/SELECT_CARD diagnostics; no matching CPU BattleCmd or hint549 prompt was observed.
+- CI #937, run 48293153898, commit 1bfe791d40ec4fe03b7ee5e2833ab5ffb5aa2c98, FAILURE: raw trace showed Taunt human target selection as SELECT_CARD hint 514, then another CPU SELECT_IDLECMD in M1; Pot remained available and no hint549 prompt arrived. This identified the phase re-entry defect in the test fixture.
+- CI #938, run 48293704977, commit b1be59e004edb623e13b05c40294a5125897daaf, FAILURE: enum-labeled diagnostics did not yet re-enter Battle Phase after Taunt chain resolution.
+- CI #939, run 48294166601, commit f1639c9b860c80b78d3c67e7ca24879370e97767, SUCCESS: force TO_BP again if Taunt's chain returns Core to M1; stop doing so after M2. Natural hint549 cancellation and same-turn marker cleanup then passed.
+- All six commits altered only tests/integration/ocgcore.test.ts. Failures were fixture orchestration/diagnostic failures; they do not establish a production engine bug. Preserve their chronology.
+
+### Quality details on #939
+- Fuzz 100/100 completed; 71,639 prompts/responses; zero unanswered/rejected/guard surrender; zero BattleCmd no-progress; maximum identical repeated BattleCmd prompt count 1; 71,739 field/chain snapshots / zero normalized mismatch; 7,247 UID move checks / zero mismatch; 2,948,806 projected-card checks / zero field mismatch; 651 raw unique observed codes; seven unclosed chain sessions occurred only after terminal WIN.
+- CPU benchmark: 50 mirrored pairs / 100 duels; Hard 79 wins / 21 losses; Normal 21 / 79; zero draws/rejected responses. Depth-1 heuristic, not a proof of optimal play.
+- Production build, Deck-top, DeckEditor desktop/mobile, Phaser image loader, local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep, manifest, 94-type OCGCore message matrix / 15 handler-review flags, and artifact upload all PASS.
+- Artifact 16278869824; 1,309,596 bytes; SHA-256 b26f552a789de135fff96cd5846c81d4fce0ebb765527309c7dfa837cd6d01cf.
+- 651 raw Fuzz observed codes vs manifest Fuzz-observed 648 remains a provenance mismatch. Last reconciled manifest: 3,208 catalogue IDs / 3,343 CDB rows / 2,683 Lua / 3,183 exact matches / 16 name-only / 9 unavailable / Arabic gaps 11+7 / 775 source art refs / 0 runtime art refs / 3 local image matches. Review flags are not confirmed defects.
+- Local networking is not proof of public STUN/TURN/NAT or production provider readiness. Android/WebView, device, offline, RTL/accessibility, sustained performance, DeckEditor Delete/Import/Export, all routes and mutable Settings remain NOT_RUN/incomplete.
+
+### Remaining work
+1. Establish an actual pinned-Core REMOVE_CARDS emission path and add an isolated cancelledCpuAttacks cleanup assertion. No synthetic message injection or static-only PASS.
+2. SELECT_SUM pointer/order permutation differential.
+3. ANNOUNCE_CARD exhaustive opcode parity / opponent-information policy.
+4. Terra Firma 14 prompt origin; 15 message review flags; Fuzz 651/manifest 648 provenance.
+5. External networking/provider, Android/device, offline, accessibility, performance and release evidence.
+6. Keep natural restricted-target RETRY distinct from the adapter-injected #933 PASS; natural legal-player-triggered retry remains NOT_PROVEN.
+
+PR #2 remains Open/Draft/Not merged; main dea523b07dc69c222358606f8c5887d98094d956 unchanged. No production change, main modification or Production deployment. Workflow concurrency remains cancel-in-progress; freeze branch during each CI.
