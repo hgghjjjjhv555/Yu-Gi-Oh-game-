@@ -3,10 +3,10 @@
 Last verified: 2026-12-09
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Latest source/test commit: 555834fadf79f00a03cc8f0ead021b2c846e864c (test-only adapter-injected restricted-target RETRY/recovery regression; production source unchanged)
-Latest verified repository HEAD before this docs reconciliation: 555834fadf79f00a03cc8f0ead021b2c846e864c
-Latest full quality-gate run: CI #933 / 48289715921, SUCCESS; exact source/test head 555834fa; integration 169/169; all 19 substantive gates passed
-Immediately preceding complete baseline: CI #932 / 48288074130, SUCCESS on source/test head 0f8178fe; integration 168/168
+Latest source/test commit: f1639c9b860c80b78d3c67e7ca24879370e97767 (test-only natural Hint 549 cancellation and same-turn MZONE leave/return regression; production source unchanged)
+Latest verified repository HEAD before this docs reconciliation: f1639c9b860c80b78d3c67e7ca24879370e97767
+Latest full quality-gate run: CI #939 / 48294166601, SUCCESS; exact source/test head f1639c9; integration 170/170; all 19 substantive gates passed
+Immediately preceding complete baseline: CI #933 / 48289715921, SUCCESS on test head 555834fa; integration 169/169
 Main HEAD at verification: dea523b07dc69c222358606f8c5887d98094d956
 PR: #2 — Draft / Open / Not merged
 Main: unchanged; no merge or Production deployment
@@ -2524,3 +2524,58 @@ Full evidence: `AUDIT/RECONCILIATION_2026-12-09_CI929_CI932_ATTACKER_DEPARTURE.m
 7. External networking/provider, Android/device, offline, RTL/accessibility, performance and release acceptance.
 
 **Freeze the branch during each quality run.** The workflow uses cancel-in-progress. All test/source commits in #929–#933 changed tests/integration/ocgcore.test.ts only; no production source changed.
+
+## 65. CI #934–#939 PASS — natural Hint 549 cancellation marker and same-turn leave/return (2026-12-09)
+
+Full evidence: AUDIT/RECONCILIATION_2026-12-09_CI934_CI939_NATURAL_CANCELLED_ATTACKER.md.
+
+### Final verified outcome — CI #939
+
+- CI [#939](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48294166601), run ID 48294166601, job 148269070427, completed **SUCCESS** on exact test HEAD f1639c9b860c80b78d3c67e7ca24879370e97767.
+- New test "a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave and return" passed in **99.516833 ms**. Full OCGCore integration: **170/170 PASS**, 0 failures, 0 cancelled, 0 skipped.
+- Test-only commit f1639c9b860c80b78d3c67e7ca24879370e97767 changed tests/integration/ocgcore.test.ts only. No production source, original Lua, CDB, workflow, main, or deployment change.
+- All 19 substantive quality gates passed: locked install; pinned Project Ignis data; Unit; self-check; OCGCore integration; seeded Fuzz; CPU benchmark; production build; Playwright/Chromium setup; Deck-top browser; DeckEditor desktop/mobile; Phaser image-loader browser; local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep; card/script/image/Arabic manifest; OCGCore message matrix; artifact upload.
+- Unit tests: 867/867 PASS; project self-check PASS.
+
+### What the natural lifecycle fixture actually proves
+
+- Uses the original pinned Taunt script and verifies its EFFECT_MUST_ATTACK_MONSTER plus GetRealFieldID behavior. Taunt selects Blue-Eyes White Dragon as the mandatory target; Feral Imp remains an attractive but disallowed decoy for CPU target scoring.
+- The CPU Battle Ox reaches the real Core hint-549 target-selection prompt. The Core candidate list contains only Blue-Eyes White Dragon and can_cancel=true. The CPU adapter naturally returns its ordinary null-index SELECT_CARD cancellation; the test does not inject an invalid response and does not seed cancelledCpuAttacks manually.
+- After Core accepts that cancellation, the test asserts the cancelled-attacker marker is present before Main Phase 2.
+- Pot of Greed is then activated in Main Phase 2 to open a real chain window.
+- For the later same-turn MZONE movement, the test replaces the Compulsory Evacuation Device Lua in the in-memory test bundle only with a purpose-built return effect. It sends the same Battle Ox to its owner's hand and Special Summons it back face-up in Attack Position. This is explicitly not the official Compulsory Evacuation Device script/effect and is not written to production assets.
+- Two raw MOVE events must refer to the same pre-captured physical UID and show exactly MZONE to HAND followed by HAND to MZONE. The marker must be present before Main Phase 2 and absent on the return event; the turn number before cancellation and after re-entry must match. Rejected Core responses: 0.
+- Classification: **PASS — natural Core-accepted Hint 549 cancellation creates the marker; same-turn MZONE departure clears it, and the same physical attacker can return to MZONE.**
+- Scope limit: this new test proves marker creation and cleanup on this natural cancellation/move-return ordering. It does **not itself** assert that the returned attacker is offered for another attack after re-entry. The prior seeded-marker re-entry test separately proves eligibility after a marker seeded by the fixture. Keep these two evidence scopes distinct.
+
+### Diagnostic attempt chronology retained
+
+All commits below changed tests/integration/ocgcore.test.ts only; none changed production behavior.
+
+- CI [#934](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48291752948), test commit d10ba4b9460aa704d3d972eae7fac9c34e1edf5f, **FAILURE**. Initial unrestricted fixture had no Taunt restriction. CPU filters losing attack pairs at BattleCmd and exits to M2 before Core creates hint 549, so there was no natural cancellation prompt. This is a test-design failure, not a confirmed product defect.
+- CI [#935](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48292254099), commit 9dce63eb7379607f7488540db1f141175de6b420, **FAILURE**. Added original Taunt and restricted target Blue-Eyes, but the fixture forced TO_BP only once before Taunt's activation chain. After Taunt resolved, Core returned to a CPU Main Phase 1 idle prompt; the CPU selected Pot of Greed instead of entering battle. The test never reached natural hint 549.
+- CI [#936](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48292762563), commit 5f037a891b9c0636a052c52f069392b082462d9d, **FAILURE**. Added focused CPU BattleCmd/SELECT_CARD trace; the trace had no matching CPU BattleCmd or hint-549 entry, confirming the path was not reached.
+- CI [#937](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48293153898), commit 1bfe791d40ec4fe03b7ee5e2833ab5ffb5aa2c98, **FAILURE**. Added raw message trace for all players and enum-name decoding. It explicitly showed Taunt's human target selection as SELECT_CARD hint 514, then a further CPU SELECT_IDLECMD while to_bp=true and Pot of Greed remained available; no SELECT_BATTLECMD / hint 549 was reached. This revealed that resolving the Taunt chain had returned the CPU to M1.
+- CI [#938](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48293704977), commit b1be59e004edb623e13b05c40294a5125897daaf, **FAILURE**. Enum-name diagnostics made the message order readable but did not yet change the phase re-entry behavior; the scenario still did not reach the natural target prompt.
+- CI [#939](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48294166601), commit f1639c9b860c80b78d3c67e7ca24879370e97767, **SUCCESS**. The test now sends TO_BP again when Taunt's activation chain has resolved and Core re-requests M1, but stops doing so after Main Phase 2. This reaches the actual BattleCmd and hint-549 prompt, then completes the full same-turn lifecycle described above.
+- Preserve all five failed diagnostic attempts as fixture/observer/order corrections. None demonstrates a production engine bug; the final success required only test orchestration and tracing.
+
+### CI #939 extended quality evidence
+
+- Seeded Fuzz: 100/100 duels completed; 71,639 prompts and 71,639 responses; 0 unanswered; 0 rejected; 0 guard surrender; 0 BattleCmd no-progress; maximum repeated identical BattleCmd prompt count 1.
+- Fuzz identity/state: 71,739 field/chain snapshots with 0 normalized chain mismatches; 7,247 UID move checks with 0 mismatches; 2,948,806 projected-card checks with 0 field-state mismatches; 651 raw unique observed card codes. Seven chain sessions without CHAIN_END occurred only after terminal WIN; zero remained open after other termination.
+- CPU benchmark: 50 valid mirrored pairs / 100 duels; Hard 79 wins / 21 losses / 0 draws; Normal 21 wins / 79 losses / 0 draws; 0 rejected responses. It remains a depth-1 heuristic benchmark, not optimal-play proof.
+- Production build PASS; Deck-top browser PASS; DeckEditor desktop 1440x900 and mobile 390x844 PASS; real Phaser image-loader browser PASS; local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS; manifest and message matrix generation PASS.
+- OCGCore message matrix remains 94 types / 15 handler-review flags; these are review flags, not 15 confirmed defects.
+- Artifact ID 16278869824, size 1,309,596 bytes, ZIP SHA-256 b26f552a789de135fff96cd5846c81d4fce0ebb765527309c7dfa837cd6d01cf.
+- Fuzz raw unique count 651 vs manifest Fuzz-observed 648 remains an open provenance discrepancy. Last reconciled manifest totals remain 3,208 catalogue IDs / 3,343 CDB rows / 2,683 Lua scripts / 3,183 exact passcode matches / 16 name-only unverified / 9 unavailable / Arabic gaps 11 + 7 / 775 source image references / 0 runtime art references / 3 local image matches.
+- Public STUN/TURN/NAT, production relay/D1, OAuth/Nostr, Android/WebView/physical device, offline cold-start, RTL/accessibility, sustained profiling, DeckEditor delete/Import/Export, all routes and mutable Settings remain NOT_RUN or incomplete.
+
+### Repository and next operation
+
+- PR #2 remains Open / Draft / Not merged; main remains dea523b07dc69c222358606f8c5887d98094d956. No merge, main edit or Production deployment.
+- Natural marker creation and same-turn marker cleanup now have bounded PASS. The separate REMOVE_CARDS cleanup branch is still **OPEN / NOT_PROVEN**; do not claim it is covered by the MZONE move test.
+- Next operation: locate a real pinned-Core path that emits REMOVE_CARDS, then add an isolated assertion that the marker clears on that exact message. Do not synthesize the message or infer coverage from the static cleanup branch.
+- After that: SELECT_SUM pointer/order permutation, ANNOUNCE_CARD opcode parity, Terra Firma prompt source, message/data provenance and external/device/release gates.
+
+**Freeze branch during quality runs.** The workflow uses cancel-in-progress=true. This entire #934–#939 sequence changed test code and test-only in-memory fixtures only; production source and original card data were not modified.
