@@ -4363,3 +4363,157 @@ test('Taunt and Staunch Defender expose distinct original mandatory-attack targe
   }
 });
 
+
+
+test('Taunt keeps its mandatory target restriction when the selected CPU attacker leaves MZONE', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const tauntId = id('Taunt');
+  const compulsoryId = id('Compulsory Evacuation Device');
+  const targetId = id('Feral Imp');
+  const decoyId = id('Blue-Eyes White Dragon');
+  const attackerIds = [id('Battle Ox'), id('Dark Elf')];
+  const tauntCode = codeFor(tauntId);
+  const tauntScript = bundle.scripts['c' + tauntCode + '.lua'];
+  assert.equal(tauntCode, 90740329, 'the catalogue must resolve the pinned Taunt passcode');
+  assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && tauntScript.includes('GetRealFieldID()'),
+  'the fixture must exercise the original pinned field-ID-based Taunt restriction');
+
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const names = [
+    'Taunt', 'Compulsory Evacuation Device', 'Feral Imp', 'Blue-Eyes White Dragon',
+    'Battle Ox', 'Dark Elf',
+  ];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const attacks: string[] = [];
+  const battlePrompts: {
+    afterCompulsory: boolean;
+    attackers: string[];
+    chosen: string | null;
+  }[] = [];
+  const restrictedTargetPrompts: string[][] = [];
+  const compulsoryTargetOptions: string[][] = [];
+  const rejected: string[] = [];
+  let tauntActivated = false;
+  let compulsoryActivated = false;
+  let attackChosen = false;
+  let chosenAttacker: string | null = null;
+  let remainingAttacker: string | null = null;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (remainingAttacker && attacks.some(attack => attack.startsWith(remainingAttacker + ' -> '))) {
+        return SURRENDER;
+      }
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const taunt = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Taunt');
+      if (taunt && !tauntActivated) {
+        tauntActivated = true;
+        return taunt;
+      }
+      const compulsory = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Compulsory Evacuation Device');
+      if (compulsory && attackChosen && !compulsoryActivated) {
+        compulsoryActivated = true;
+        return compulsory;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      if (compulsoryActivated) {
+        const attacker = prompt.cards.find(card => card.def.name === chosenAttacker);
+        assert.ok(attacker, 'Compulsory must be able to select the CPU attacker that just declared its attack');
+        return [attacker];
+      }
+      const target = prompt.cards.find(card => card.def.name === 'Feral Imp');
+      assert.ok(target, 'Taunt must select the original Feral Imp target');
+      return [target];
+    }
+    throw new Error('Unexpected human prompt in attacker-departure fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') {
+      attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+    }
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [targetId, decoyId],
+      traps: [tauntId, compulsoryId],
+      opponentMonsters: attackerIds,
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261209', '233', '239', '241'],
+      exchange: async (message, _local, answer) => {
+        const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          const chosen = response?.type === OcgResponseType.SELECT_BATTLECMD
+            && response.action === SelectBattleCMDAction.SELECT_BATTLE
+            && response.index !== null
+            ? namesByCode.get(message.attacks[response.index]?.code ?? -1) ?? null
+            : null;
+          battlePrompts.push({
+            afterCompulsory: compulsoryActivated,
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
+            chosen,
+          });
+          if (chosen && !chosenAttacker) {
+            chosenAttacker = chosen;
+            remainingAttacker = attackerIds
+              .map(code => namesByCode.get(codeFor(code))!)
+              .find(name => name !== chosen) ?? null;
+            attackChosen = true;
+          }
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n) {
+          restrictedTargetPrompts.push(message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code));
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 0 && compulsoryActivated) {
+          compulsoryTargetOptions.push(message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code));
+        }
+        return response;
+      },
+    });
+
+    assert.ok(tauntActivated, 'Taunt must resolve before the CPU BattleCmd');
+    assert.ok(chosenAttacker, 'Core must accept an actual CPU attack declaration');
+    assert.ok(compulsoryActivated, 'Compulsory must activate after the selected CPU attacker declares its attack');
+    assert.ok(remainingAttacker, 'the fixture must retain a distinct second CPU attacker');
+    assert.ok(compulsoryTargetOptions.some(options => options.includes(chosenAttacker!)),
+      'the live Compulsory target prompt must include the attacker selected by Core');
+    assert.ok(duel.players[1].hand.some(card => card.def.name === chosenAttacker),
+      'Compulsory must move the selected attacker from the CPU field to its hand');
+    assert.ok(!duel.players[1].m.some(card => card?.def.name === chosenAttacker),
+      'the selected attacker must have left MZONE before the next BattleCmd');
+    assert.ok(duel.players[1].m.some(card => card?.def.name === remainingAttacker),
+      'the second CPU attacker must remain in MZONE');
+    assert.ok(battlePrompts.some(prompt => prompt.afterCompulsory && prompt.attackers.includes(remainingAttacker!)),
+      'after the first attacker leaves, Core must offer the remaining attacker in a fresh BattleCmd');
+    assert.ok(restrictedTargetPrompts.length >= 1
+      && restrictedTargetPrompts.every(options => options.length === 1 && options[0] === 'Feral Imp'),
+    'the active Taunt restriction must continue to exclude Blue-Eyes after the attacker leaves MZONE');
+    assert.ok(attacks.some(attack => attack.startsWith(remainingAttacker + ' -> Feral Imp')),
+      'the remaining attacker must still attack the original Taunt target');
+    assert.ok(!attacks.some(attack => attack.startsWith(remainingAttacker + ' -> Blue-Eyes White Dragon')),
+      'the remaining attacker must not retarget the unrelated Blue-Eyes decoy');
+    assert.deepEqual(rejected, [], 'pinned OCGCore must accept attacker removal, replay and the remaining restricted attack without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
