@@ -4529,3 +4529,147 @@ test('Taunt keeps its mandatory target restriction when the selected CPU attacke
     duel.stop();
   }
 });
+
+
+test('adapter-injected invalid Taunt target response exercises Core RETRY and legal recovery', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const tauntId = id('Taunt');
+  const targetId = id('Feral Imp');
+  const decoyId = id('Blue-Eyes White Dragon');
+  const attackerId = id('Battle Ox');
+  const tauntCode = codeFor(tauntId);
+  const tauntScript = bundle.scripts['c' + tauntCode + '.lua'];
+  assert.equal(tauntCode, 90740329, 'the catalogue must resolve the pinned original Taunt passcode');
+  assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && tauntScript.includes('GetRealFieldID()'),
+  'the fixture must exercise the original pinned field-ID-based Taunt script');
+
+  const names = ['Taunt', 'Feral Imp', 'Blue-Eyes White Dragon', 'Battle Ox'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const attacks: string[] = [];
+  const rejected: string[] = [];
+  const targetPromptTrace: {
+    stage: 'initial-valid-response' | 'retry-fallback-response';
+    options: string[];
+    responseType: number | undefined;
+    indices: number[] | null | undefined;
+  }[] = [];
+  let tauntActivated = false;
+  let injectedInvalidResponse = false;
+  let retryPending = false;
+  let retryFallbackObserved = false;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (attacks.length > 0) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const taunt = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Taunt');
+      if (taunt && !tauntActivated) {
+        tauntActivated = true;
+        return taunt;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Feral Imp');
+      assert.ok(target, 'the original Taunt target-selection prompt must offer Feral Imp');
+      return [target];
+    }
+    throw new Error('Unexpected human prompt in restricted-target RETRY fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') {
+      attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+    }
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [targetId, decoyId],
+      traps: [tauntId],
+      opponentMonsters: [attackerId],
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261209', '251', '257', '263'],
+      exchange: async (message, _local, answer) => {
+        const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1
+          && selectionHint === 549n && !injectedInvalidResponse) {
+          const options = message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code);
+          assert.deepEqual(options, ['Feral Imp'],
+            'the initial real-Core hint-549 prompt must already contain only Taunt’s selected target');
+          assert.equal(response?.type, OcgResponseType.SELECT_CARD,
+            'the adapter must first generate an ordinary SELECT_CARD response from Core’s legal list');
+          assert.deepEqual(response.indicies, [0],
+            'before fault injection, the adapter’s suggested answer must be the sole legal index');
+          targetPromptTrace.push({
+            stage: 'initial-valid-response',
+            options,
+            responseType: response.type,
+            indices: response.indicies ?? null,
+          });
+
+          // Deliberate adapter-response fault injection. Index 999 is not a player-legal choice;
+          // this isolates the Core RETRY/re-prompt path and must not be described as a natural game action.
+          injectedInvalidResponse = true;
+          retryPending = true;
+          return { type: OcgResponseType.SELECT_CARD, indicies: [999] };
+        }
+
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1
+          && retryPending && !retryFallbackObserved) {
+          const options = message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code);
+          targetPromptTrace.push({
+            stage: 'retry-fallback-response',
+            options,
+            responseType: response?.type,
+            indices: response?.type === OcgResponseType.SELECT_CARD ? response.indicies ?? null : null,
+          });
+          retryFallbackObserved = true;
+          retryPending = false;
+        }
+
+        return response;
+      },
+    });
+
+    assert.ok(tauntActivated, 'the original Taunt script must resolve before the CPU attack');
+    assert.ok(injectedInvalidResponse,
+      'the test must inject one explicitly invalid adapter response after observing a valid Core target list');
+    assert.deepEqual(rejected, ['SELECT_CARD#1'],
+      'pinned OCGCore must reject the injected response once and report one SELECT_CARD RETRY');
+    assert.ok(retryFallbackObserved,
+      'Core must re-prompt the same restricted target selection and invoke legal fallback');
+    assert.equal(targetPromptTrace.length, 2,
+      'the fixture must capture exactly the initial target response and the Core retry response');
+    assert.deepEqual(targetPromptTrace[1]!.options, ['Feral Imp'],
+      'the legal Core candidate list must remain restricted on the retry');
+    assert.equal(targetPromptTrace[1]!.responseType, OcgResponseType.SELECT_CARD,
+      'the fallback must return a proper SELECT_CARD response');
+    assert.deepEqual(targetPromptTrace[1]!.indices, [0],
+      'the fallback must recover with the sole legal target index');
+    assert.deepEqual(attacks, ['Battle Ox -> Feral Imp'],
+      'after retry recovery, the CPU must attack only Taunt’s original Feral Imp target');
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon'),
+      'the unrelated Blue-Eyes decoy must remain on the field and must not become the retry target');
+  } finally {
+    duel.stop();
+  }
+});
