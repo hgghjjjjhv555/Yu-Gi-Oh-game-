@@ -4112,10 +4112,12 @@ test('two independent Taunt effects preserve both selected targets in pinned OCG
             attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
           });
         }
-        const isCpuAttackTargetPrompt = message.type === OcgMessageType.SELECT_CARD && message.player === 1
-          && message.min === 1 && message.max === 1 && message.selects.length > 0
+        // With multiple distinct MUST_ATTACK_MONSTER effects, Core asks the defending player
+        // to choose which effect's target the attacker must attack (not the turn player).
+        const isMultipleEffectTargetPrompt = message.type === OcgMessageType.SELECT_CARD && message.player === 0
+          && message.min === 1 && message.max === 1 && message.selects.length === 2
           && message.selects.every(loc => loc.location === OcgLocation.MZONE && loc.controller === 0);
-        if (isCpuAttackTargetPrompt && attacks.length < 2) {
+        if (isMultipleEffectTargetPrompt && attacks.length < 2) {
           targetOptions.push(message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code));
         }
         const response = await answer();
@@ -4124,7 +4126,7 @@ test('two independent Taunt effects preserve both selected targets in pinned OCG
           && message.selects[response.index]?.code === tauntCode) {
           tauntAccepted++;
         }
-        if (isCpuAttackTargetPrompt && attacks.length < 2) {
+        if (isMultipleEffectTargetPrompt && attacks.length < 2) {
           targetResponses.push(response as { type: number; indicies?: number[] | null });
         }
         return response;
@@ -4144,9 +4146,9 @@ test('two independent Taunt effects preserve both selected targets in pinned OCG
       && battlePrompts[0]!.attackers.includes('Dark Elf'),
     'both CPU monsters must remain eligible attackers while both targets are available');
     assert.ok(targetOptions.length >= 2,
-      'Core must issue a real CPU attack-target prompt for each attacker; prompts=' + JSON.stringify(targetOptions)
-        + '; selections=' + JSON.stringify(humanSelections) + '; battle=' + JSON.stringify(battlePrompts)
-        + '; attacks=' + JSON.stringify(attacks));
+      'Core must ask the defending player to choose between the two independent MUST_ATTACK_MONSTER targets for each attacker; prompts='
+        + JSON.stringify(targetOptions) + '; selections=' + JSON.stringify(humanSelections)
+        + '; battle=' + JSON.stringify(battlePrompts) + '; attacks=' + JSON.stringify(attacks));
     assert.ok(targetOptions.every(options => options.length === 2
       && options.includes('Marshmallon')
       && options.includes('Blue-Eyes White Dragon')
