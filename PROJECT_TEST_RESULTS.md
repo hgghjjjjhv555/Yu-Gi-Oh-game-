@@ -590,3 +590,19 @@ Do not mark all points #800–#904 reconstructed: the central audit ledger expli
 - Artifact ID 16281776907, 1,309,556 bytes, SHA-256 f1e67139f9e42682e652c0aa66b67db06a2d748a9906af8f7e6bcd93f3754227.
 - Detailed report: AUDIT/RECONCILIATION_2026-12-09_CI943_REMOVE_CARDS.md. Do not treat CI #943 as conversational audit point #1014.
 - Bounded result only: this closes the isolated REMOVE_CARDS cleanup assertion for a naturally created cancellation marker. It does not prove re-entry/another attack after removal or every cancelledCpuAttacks lifecycle.
+
+
+## CI #943 — explicit regression revalidation of historical engine workstreams
+
+The CI #943 integration log explicitly confirms these existing pinned-Core tests passed on d50effc564209f98371c67f6bba11183aeaf7b93:
+
+| Workstream | Test | Result |
+|---|---|---|
+| SELECT_SUM / #955–#963 | Puppet Magic exact Level sum | PASS — 53.907990 ms |
+| SELECT_SUM / #955–#963 | Ritual Raven packed dual-value Ritual Level | PASS — 67.281620 ms |
+| SELECT_SUM / #955–#963 | Black Luster Ritual select_max | PASS — 61.971645 ms |
+| ANNOUNCE_CARD / #949–#954, #960–#962 | CPU D.D. Designator non-Extra filter | PASS — 59.562021 ms |
+| ANNOUNCE_CARD / #949–#954, #960–#962 | Human D.D. Designator Core-legal menu | PASS — 74.182186 ms |
+| ANNOUNCE_CARD / #949–#954, #960–#962 | CPU Prohibition announcement | PASS — 60.135521 ms |
+
+Remaining boundaries: SELECT_SUM pointer/order permutation; no bundled official live selects_must path or authentic low-half-zero/high-half-positive case identified; ANNOUNCE_CARD exhaustive opcode parity and hidden-opponent-information review remain open. CI #943's Fuzz run does not rewrite historical #964 / CI #837 (81 duels, incomplete).

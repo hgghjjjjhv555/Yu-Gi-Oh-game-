@@ -284,3 +284,10 @@ This update records work after the reconstructed range #800–#1013. It does not
 - CI #942 remains a failed test-observer attempt (170/171); the REMOVE_CARDS message was not visible at the prompt exchange callback. CI #943 moves observation to the actual update boundary. Preserve both.
 - #964 historical Fuzz #837 remains incomplete at 81 duels. #968 Fuzz diagnostics are already implemented. #955/#963 SELECT_SUM cases are partly runtime-proven but pointer/order permutation remains open. ANNOUNCE_CARD full opcode parity remains open. #978 remains UNRECONSTRUCTED. #1013 remains documentation-only. #800–#904 remain non-reconstructable point-by-point from current central records.
 - Do not conflate audit points, Phase 0–100, commits or CI numbers. CI #943 does not generate a conversational audit-point number.
+
+
+## CI #943 revalidation note — #955/#963 and #949–#954/#960–#962
+
+The complete CI #943 integration log (171/171 PASS) explicitly re-ran three existing SELECT_SUM tests (Puppet Magic exact sum, Ritual Raven packed dual-value, Black Luster Ritual select_max) and three existing ANNOUNCE_CARD tests (CPU D.D. Designator filter, human D.D. Designator legal menu, CPU Prohibition). All six passed with runtimes recorded in AUDIT/RECONCILIATION_2026-12-09_CI943_REMOVE_CARDS.md.
+
+This is bounded current revalidation, not exhaustive closure: SELECT_SUM pointer/order permutation remains open; selects_must and the low-half-zero/high-half-positive official case remain without an authentic bundled source path; ANNOUNCE_CARD full opcode parity remains open. CI #943 does not rewrite #964's historical Fuzz #837 81/100 incomplete result and does not create #1014.

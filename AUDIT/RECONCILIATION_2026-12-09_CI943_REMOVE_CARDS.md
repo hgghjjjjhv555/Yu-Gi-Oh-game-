@@ -145,3 +145,26 @@ The existing audit-point reconstruction remains the governing index:
 - CI #943 test commit changed tests/integration/ocgcore.test.ts only.
 - No merge, main edit, production code patch, official Lua/CDB change or Production deployment.
 - Workflow concurrency uses cancel-in-progress. Freeze the branch during every quality run and inspect the exact tested HEAD before accepting results.
+
+
+## Revalidation of earlier #955/#963 and ANNOUNCE_CARD workstreams on CI #943
+
+CI #943 ran the complete integration glob (171/171 PASS). The Actions log explicitly records these existing real pinned-Core tests as PASS on the same tested HEAD d50effc564209f98371c67f6bba11183aeaf7b93:
+
+### SELECT_SUM — existing real-Core cases re-executed
+- The Puppet Magic of Dark Ruler selects an exact Level sum through original Lua and live OCGCore — PASS, 53.907990 ms.
+- Ritual Raven exercises packed dual-value Ritual Level through Contract with the Abyss and live SELECT_SUM — PASS, 67.281620 ms.
+- Black Luster Ritual exercises the pinned Core select_max branch through live SELECT_SUM — PASS, 61.971645 ms.
+
+These revalidate the exact Level sum, packed alternate Ritual Level and select_max minimal-group cases. They do not cover Core pointer/order permutation. The separate source audit still finds no current bundled official path for live selects_must, and no authentic official low-half-zero/high-half-positive case. Keep those NOT_RUN / NOT_FOUND / STATIC_ONLY as applicable; do not fabricate card behavior.
+
+### ANNOUNCE_CARD — existing real-Core cases re-executed
+- CPU obeys D.D. Designator ANNOUNCE_CARD non-Extra filter through OCGCore — PASS, 59.562021 ms.
+- human D.D. Designator ANNOUNCE_CARD menu only offers Core-legal cards — PASS, 74.182186 ms.
+- CPU answers a real Prohibition ANNOUNCE_CARD prompt through OCGCore and Lua — PASS, 60.135521 ms.
+
+These revalidate bounded CPU/human legality and Prohibition prompt handling. They do not establish exhaustive opcode parity across all bundled official scripts or close the opponent-information policy review.
+
+### Historical numbering and limits
+
+This is current execution evidence attached to existing workstreams #955/#963 and #949–#954/#960–#962. It does not reconstruct each conversational point one-to-one and does not create #1014. CI #943 remains a GitHub Actions run number. The historical CI #837 result referenced by #964 remains 81 duels/incomplete; the new CI #943 Fuzz gate is a separate current run and does not rewrite #837.

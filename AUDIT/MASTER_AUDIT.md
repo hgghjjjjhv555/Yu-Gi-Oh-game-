@@ -5366,3 +5366,13 @@ PR #2 remains Open/Draft/Not merged; main dea523b07dc69c222358606f8c5887d98094d9
 ### Rebased overall baseline and next sequence
 
 The post-#1013 work is now evidenced through CI #943, but the historical audit-point range remains only partially reconstructable. #964's historical Fuzz #837 result remains 81 duels/incomplete; #968 diagnostics are already implemented; #955/#963 Ritual SELECT_SUM cases are partly runtime-proven; ANNOUNCE_CARD parity remains partial; #978 remains UNRECONSTRUCTED; #1013 is documentation-only. Keep these distinct from CI/commit/Phase numbering. The next sequence is remaining natural MUST_ATTACK_MONSTER/Core RETRY boundaries → SELECT_SUM pointer/order differential → ANNOUNCE_CARD opcode parity → Terra Firma prompt origin → message/data provenance → app/browser and external/device/release gates. See the CI #943 report and updated NEXT_STEPS.md.
+
+
+## M.37 — CI #943 revalidates existing SELECT_SUM and ANNOUNCE_CARD fixtures (2026-12-09)
+
+- CI #943's complete pinned OCGCore integration suite passed 171/171 on d50effc564209f98371c67f6bba11183aeaf7b93; the raw Actions log explicitly records the three existing SELECT_SUM fixtures as PASS: Puppet Magic exact Level sum (53.907990 ms), Ritual Raven packed dual-value Level (67.281620 ms), and Black Luster Ritual select_max (61.971645 ms).
+- The same log records CPU D.D. Designator ANNOUNCE_CARD non-Extra filter PASS (59.562021 ms), human D.D. Designator legal-only menu PASS (74.182186 ms), and CPU Prohibition ANNOUNCE_CARD PASS (60.135521 ms).
+- This is current revalidation of existing tests for #955/#963 and #949–#954/#960–#962. It does not close SELECT_SUM Core pointer/order permutation, live selects_must (no bundled official path identified), the unproven low-half-zero/high-half-positive official case, or exhaustive ANNOUNCE_CARD opcode parity/information-policy review.
+- #964 historical Fuzz #837 remains 81 duels/incomplete; CI #943 Fuzz is a separate current gate. #978 remains UNRECONSTRUCTED; #1013 remains documentation-only. No one-to-one reconstruction is claimed for all points #964–#1013.
+- This is an evidence update, not a new conversational audit point. No #1014 is created.
+- Full run evidence: AUDIT/RECONCILIATION_2026-12-09_CI943_REMOVE_CARDS.md, including this revalidation addendum.

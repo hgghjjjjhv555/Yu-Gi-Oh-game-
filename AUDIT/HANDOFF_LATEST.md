@@ -2605,3 +2605,15 @@ All commits below changed tests/integration/ocgcore.test.ts only; none changed p
 7. Public networking/providers, Android/WebView/physical device, offline cold-start, sustained profiling and final release gate.
 
 PR #2 remains Open/Draft/Not merged; main unchanged at dea523b07dc69c222358606f8c5887d98094d956. CI #943 is a workflow run number, not a conversational audit point; no #1014 is created. Freeze the branch during each CI run.
+
+
+## 67. CI #943 regression revalidation — SELECT_SUM and ANNOUNCE_CARD historical workstreams
+
+The complete CI #943 integration suite (171/171 PASS) re-executed the following existing real pinned-Core tests on d50effc564209f98371c67f6bba11183aeaf7b93:
+
+- SELECT_SUM: Puppet Magic exact Level sum PASS (53.907990 ms); Ritual Raven packed dual-value Ritual Level PASS (67.281620 ms); Black Luster Ritual select_max PASS (61.971645 ms).
+- ANNOUNCE_CARD: CPU D.D. Designator non-Extra filter PASS (59.562021 ms); human D.D. Designator Core-legal menu PASS (74.182186 ms); CPU Prohibition announcement PASS (60.135521 ms).
+
+This revalidates existing bounded cases for the historical #955/#963 and #949–#954/#960–#962 workstreams. Still open: SELECT_SUM pointer/order permutation; live selects_must and authentic zero-value edge (no current official bundled path identified); exhaustive ANNOUNCE_CARD opcode parity and information-policy review. Do not mark these workstreams globally complete.
+
+Historical #964 Fuzz #837 remains incomplete at 81 duels; the CI #943 100-run Fuzz gate is a separate run and does not rewrite it. #978 remains UNRECONSTRUCTED and #1013 documentation-only. No #1014 is created from CI #943.
