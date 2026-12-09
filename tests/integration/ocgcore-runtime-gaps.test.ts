@@ -7804,6 +7804,7 @@ test('Staunch Defender releases mandatory Battle Phase when its only target is d
   };
   const staunchId = id('Staunch Defender');
   const targetId = id('Saggi the Dark Clown');
+  const decoyId = id('Blue-Eyes White Dragon');
   const attackerIds = [id('Battle Ox'), id('Blue-Eyes White Dragon')];
   const mirrorForceId = id('Mirror Force');
   const staunchCode = codeFor(staunchId);
@@ -7818,16 +7819,18 @@ test('Staunch Defender releases mandatory Battle Phase when its only target is d
   'the fixture must use the original pinned Staunch Defender mandatory-attack script');
 
   const blueEyesCode = codeFor(id('Blue-Eyes White Dragon'));
-  const inertDeck = { main: Array(20).fill(mirrorForceId), extra: [] as number[] };
   const core = await createCore({ sync: true });
   const debugCodes = new Set([staunchCode, targetCode, ...attackerCodes]);
   const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
   const session = openDuel(core, bundle,
     [Array(20).fill(blueEyesCode), Array(20).fill(blueEyesCode)], [[], []], 8000,
     [BigInt('20261210'), 181n, 191n, 193n], {
-      monsters: [String(targetId)],
+      hand: [],
+      monsters: [String(targetId), String(decoyId)],
       traps: [String(staunchId)],
+      opponentHand: [],
       opponentMonsters: attackerIds.map(String),
+      opponentTraps: [],
       extra: [],
       codeFor: debugCodeFor,
     });
@@ -7835,11 +7838,11 @@ test('Staunch Defender releases mandatory Battle Phase when its only target is d
   const namesByCode = new Map<number, string>([
     [staunchCode, 'Staunch Defender'],
     [targetCode, 'Saggi the Dark Clown'],
+    [codeFor(decoyId), 'Blue-Eyes White Dragon'],
     [attackerCodes[0]!, 'Battle Ox'],
     [attackerCodes[1]!, 'Blue-Eyes White Dragon'],
   ]);
   const trace: Array<Record<string, unknown>> = [];
-  const attacks: Array<{ attacker: string; target: string }> = [];
   const rejected: string[] = [];
   let cpuEnteredBattle = false;
   let staunchSelected = false;
@@ -7850,7 +7853,6 @@ test('Staunch Defender releases mandatory Battle Phase when its only target is d
   let secondAttackerObserved = false;
   let phaseExitAfterTargetDestroyed = false;
   let blockedWithNoLegalTarget = false;
-  let emptyTargetPromptAfterDestruction = false;
   let targetGoneBattleCmdCount = 0;
 
   const chooseFirstLegal = (prompt: OcgMessage & { player: number }): OcgResponse => {
@@ -7872,19 +7874,7 @@ test('Staunch Defender releases mandatory Battle Phase when its only target is d
     for (let guard = 0; guard < 260; guard++) {
       const next = session.advance();
       const currentMessages = next.messages;
-      for (const message of currentMessages) {
-        if (message.type === OcgMessageType.ATTACK && 'attacker' in message) {
-          const attacker = message.attacker;
-          const target = 'attack_target' in message ? message.attack_target : undefined;
-          trace.push({ kind: 'ATTACK_MESSAGE', attacker, target });
-        }
-        if (message.type === OcgMessageType.DESTROY) {
-          trace.push({ kind: 'DESTROY_MESSAGE', player: message.player });
-        }
-        if (message.type === OcgMessageType.MOVE && 'from' in message && 'to' in message) {
-          trace.push({ kind: 'MOVE', from: message.from, to: message.to });
-        }
-      }
+      if (currentMessages.length) trace.push({ kind: 'CORE_MESSAGES', types: currentMessages.map(message => OcgMessageType[message.type] ?? message.type) });
       if (next.ended) break;
       const prompt = next.prompt;
       assert.ok(prompt, 'the Core must return a player prompt while the duel is active');
@@ -7924,13 +7914,9 @@ test('Staunch Defender releases mandatory Battle Phase when its only target is d
         trace.push({
           kind: 'SELECT_CARD',
           player: prompt.player,
-          hint: String(session.describe ? '' : ''),
           candidates: prompt.selects.map(card => namesByCode.get(card.code) ?? String(card.code)),
           targetAlreadyGone: targetDestroyed,
         });
-        if (targetDestroyed && prompt.player === 1 && index < 0) {
-          emptyTargetPromptAfterDestruction = prompt.selects.length === 0;
-        }
         if (index < 0) {
           if (!prompt.selects.length) {
             blockedWithNoLegalTarget = true;
@@ -8012,7 +7998,8 @@ test('Staunch Defender releases mandatory Battle Phase when its only target is d
     const remainingCpuMonsters = session.cards(1, OcgLocation.MZONE)
       .flatMap(card => card ? [namesByCode.get(card.code) ?? String(card.code)] : []);
     const targetStillInGrave = session.cards(0, OcgLocation.GRAVE).some(card => card?.code === targetCode);
-    text({ traceLength: trace.length, rejected, targetStillInGrave, attacks, remainingCpuMonsters });
+    const decoyStillOnField = session.cards(0, OcgLocation.MZONE).some(card => card?.code === codeFor(decoyId));
+    text({ traceLength: trace.length, rejected, targetStillInGrave, remainingCpuMonsters, decoyStillOnField });
 
     assert.ok(cpuEnteredBattle, 'the opponent CPU must enter a real Battle Phase');
     assert.ok(staunchSelected && staunchAccepted, 'Core must offer and accept the original Staunch Defender trap');
@@ -8021,6 +8008,8 @@ test('Staunch Defender releases mandatory Battle Phase when its only target is d
     assert.ok(targetStillInGrave, 'the first CPU attacker must destroy the only Staunch-restricted target by battle');
     assert.ok(remainingCpuMonsters.length >= 1,
       'at least one second CPU monster must remain after the first attacker destroys the restricted target');
+    assert.ok(decoyStillOnField,
+      'the unrelated Blue-Eyes decoy must remain on the field but must not become a legal replacement target');
     assert.ok(secondAttackerObserved || targetGoneBattleCmdCount > 0,
       'Core must produce a BattleCmd after the restricted target has disappeared');
     assert.ok(phaseExitAfterTargetDestroyed && !blockedWithNoLegalTarget,
