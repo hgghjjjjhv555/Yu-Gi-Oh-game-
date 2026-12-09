@@ -1031,9 +1031,31 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
     }, 0, {
       seed: ['20261209', '271', '277', '281'],
       exchange: async (message, _local, answer) => {
+        const rawHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const rawTrace: Record<string, unknown> = {
+          kind: 'RAW_PROMPT',
+          type: message.type,
+          player: message.player,
+          hint: message.type === OcgMessageType.SELECT_CARD ? String(rawHint) : undefined,
+          to_m2: message.type === OcgMessageType.SELECT_BATTLECMD ? message.to_m2 : undefined,
+          to_ep: message.type === OcgMessageType.SELECT_BATTLECMD ? message.to_ep : undefined,
+          attackers: message.type === OcgMessageType.SELECT_BATTLECMD
+            ? message.attacks.map(loc => namesByCode.get(loc.code) ?? String(loc.code)) : undefined,
+          options: message.type === OcgMessageType.SELECT_CARD
+            ? message.selects.map(loc => namesByCode.get(loc.code) ?? String(loc.code)) : undefined,
+          can_cancel: message.type === OcgMessageType.SELECT_CARD ? message.can_cancel : undefined,
+          idle: message.type === OcgMessageType.SELECT_IDLECMD ? {
+            to_bp: message.to_bp,
+            activates: message.activates.map(loc => namesByCode.get(loc.code) ?? String(loc.code)),
+          } : undefined,
+          chains: message.type === OcgMessageType.SELECT_CHAIN
+            ? message.selects.map(loc => namesByCode.get(loc.code) ?? String(loc.code)) : undefined,
+        };
+        promptTrace.push(rawTrace);
         if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1 && !battlePhaseForced) {
           // Prevent the CPU from activating Pot in M1: the natural cancellation must occur first in BP.
           battlePhaseForced = true;
+          rawTrace.response = { type: OcgResponseType.SELECT_IDLECMD, action: SelectIdleCMDAction.TO_BP, index: null };
           return {
             type: OcgResponseType.SELECT_IDLECMD,
             action: SelectIdleCMDAction.TO_BP,
@@ -1050,6 +1072,7 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
           const index = message.activates.findIndex(card => card.code === potCode);
           assert.ok(index >= 0, 'Pot of Greed must remain available to create a later real chain window in M2');
           potForced = true;
+          rawTrace.response = { type: OcgResponseType.SELECT_IDLECMD, action: SelectIdleCMDAction.SELECT_ACTIVATE, index };
           return {
             type: OcgResponseType.SELECT_IDLECMD,
             action: SelectIdleCMDAction.SELECT_ACTIVATE,
@@ -1059,6 +1082,11 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
 
         const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
         const response = await answer();
+        rawTrace.response = response?.type === OcgResponseType.SELECT_BATTLECMD
+          ? { type: response.type, action: response.action, index: response.index }
+          : response?.type === OcgResponseType.SELECT_CARD
+            ? { type: response.type, indicies: response.indicies }
+            : response?.type;
         if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
           promptTrace.push({
             kind: 'SELECT_BATTLECMD',
