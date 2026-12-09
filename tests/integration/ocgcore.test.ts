@@ -1170,6 +1170,190 @@ test('CPU obeys Volcanic Doomfire MUST_ATTACK_MONSTER legal-target restriction',
   assert.deepEqual(rejected, [], 'OCGCore must accept the CPU attack and its restricted target response');
 });
 
+test('Volcanic Doomfire source removal clears its continuous mandatory-attack and target restrictions', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const doomfireId = id('Volcanic Doomfire');
+  const doomfireCode = codeFor(doomfireId);
+  const compulsoryId = id('Compulsory Evacuation Device');
+  const compulsoryCode = codeFor(compulsoryId);
+  assert.equal(doomfireCode, 32543380, 'the catalogue must resolve the pinned Volcanic Doomfire passcode');
+  const doomfireScript = bundle.scripts['c' + doomfireCode + '.lua'];
+  assert.ok(doomfireScript?.includes('EFFECT_MUST_ATTACK')
+    && doomfireScript.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && doomfireScript.includes('SetRange(LOCATION_MZONE)')
+    && doomfireScript.includes('Duel.IsBattlePhase()'),
+  'the fixture must exercise the original face-up MZONE continuous mandatory-attack source');
+  assert.ok(bundle.scripts['c' + compulsoryCode + '.lua'],
+    'the original Compulsory Evacuation Device script must be loaded');
+
+  const saggiId = id('Saggi the Dark Clown');
+  const feralImpId = id('Feral Imp');
+  const attackerId = id('Battle Ox');
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const names = [
+    'Volcanic Doomfire', 'Compulsory Evacuation Device',
+    'Saggi the Dark Clown', 'Feral Imp', 'Battle Ox',
+  ];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const attacks: string[] = [];
+  const battlePrompts: {
+    doomfireOnField: boolean;
+    to_m2: boolean;
+    to_ep: boolean;
+    attackers: string[];
+    selected: string;
+  }[] = [];
+  const cpuTargetPrompts: {
+    compulsoryChainAccepted: boolean;
+    doomfireOnField: boolean;
+    doomfireInHand: boolean;
+    options: string[];
+  }[] = [];
+  const compulsoryTargetPrompts: string[][] = [];
+  const humanSelections: { text: string; cards: string[]; chosen: string | null }[] = [];
+  const humanChainResponses: { options: string[]; selected: string | null }[] = [];
+  const rejected: string[] = [];
+  let attackChosen = false;
+  let compulsoryOffered = false;
+  let compulsoryChainAccepted = false;
+  let compulsoryActivated = false;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (attacks.length >= 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const compulsory = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Compulsory Evacuation Device');
+      if (compulsory && attackChosen && !compulsoryOffered) {
+        compulsoryOffered = true;
+        compulsoryActivated = true;
+        return compulsory;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const options = prompt.cards.map(card => card.def.name);
+      const target = prompt.cards.find(card => card.def.name === 'Volcanic Doomfire')
+        ?? prompt.cards[0];
+      const chosen = target?.def.name ?? null;
+      humanSelections.push({ text: prompt.text, cards: options, chosen });
+      return target ? [target] : [];
+    }
+    throw new Error('Unexpected human prompt in Volcanic Doomfire source-removal fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') attacks.push(event.attacker.def.name + ' -> ' + (event.target?.def.name ?? 'direct'));
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [doomfireId, saggiId, feralImpId],
+      traps: [compulsoryId],
+      opponentMonsters: [attackerId, attackerId],
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261209', '211', '223', '227'],
+      exchange: async (message, _local, answer) => {
+        const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 0) {
+          const selectedCode = response?.type === OcgResponseType.SELECT_CHAIN
+            && response.index !== null
+            ? message.selects[response.index]?.code
+            : undefined;
+          const options = message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code);
+          const selected = selectedCode === undefined
+            ? null
+            : namesByCode.get(selectedCode) ?? 'code:' + selectedCode;
+          humanChainResponses.push({ options, selected });
+          if (selectedCode === compulsoryCode) compulsoryChainAccepted = true;
+        }
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          const selected = response?.type === OcgResponseType.SELECT_BATTLECMD
+            && response.action === SelectBattleCMDAction.SELECT_BATTLE
+            && response.index !== null
+            ? namesByCode.get(message.attacks[response.index]?.code ?? -1) ?? 'unknown'
+            : response?.type === OcgResponseType.SELECT_BATTLECMD
+              ? 'phase:' + response.action
+              : 'other';
+          battlePrompts.push({
+            doomfireOnField: duel.players[0].m.some(card => card?.def.name === 'Volcanic Doomfire'),
+            to_m2: message.to_m2,
+            to_ep: message.to_ep,
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
+            selected,
+          });
+          if (response?.type === OcgResponseType.SELECT_BATTLECMD
+            && response.action === SelectBattleCMDAction.SELECT_BATTLE) attackChosen = true;
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n) {
+          const doomfireOnField = duel.players[0].m.some(card => card?.def.name === 'Volcanic Doomfire');
+          const doomfireInHand = duel.players[0].hand.some(card => card.def.name === 'Volcanic Doomfire');
+          cpuTargetPrompts.push({
+            compulsoryChainAccepted,
+            doomfireOnField,
+            doomfireInHand,
+            options: message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
+          });
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 0 && compulsoryActivated) {
+          compulsoryTargetPrompts.push(message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code));
+        }
+        return response;
+      },
+    });
+
+    assert.ok(compulsoryOffered && compulsoryActivated,
+      'Compulsory Evacuation Device must be offered after the first real attack declaration');
+    assert.ok(compulsoryChainAccepted,
+      'Core must accept the Compulsory Evacuation Device chain response; chainResponses='
+        + JSON.stringify(humanChainResponses));
+    assert.ok(compulsoryTargetPrompts.some(options => options.includes('Volcanic Doomfire')),
+      'the real Compulsory target prompt must include Volcanic Doomfire');
+    assert.ok(cpuTargetPrompts.some(prompt => !prompt.compulsoryChainAccepted
+      && prompt.options.length === 1 && prompt.options[0] === 'Volcanic Doomfire'),
+    'while the continuous source remains face-up, Core must restrict the first attack target to Doomfire; prompts='
+      + JSON.stringify(cpuTargetPrompts));
+    const afterRemoval = cpuTargetPrompts.filter(prompt => prompt.compulsoryChainAccepted
+      && !prompt.doomfireOnField && prompt.doomfireInHand);
+    assert.ok(afterRemoval.length >= 1,
+      'after the continuous source leaves MZONE, Core must produce a new live target prompt; prompts='
+        + JSON.stringify(cpuTargetPrompts));
+    assert.ok(afterRemoval.some(prompt => prompt.options.includes('Saggi the Dark Clown')
+      && prompt.options.includes('Feral Imp') && !prompt.options.includes('Volcanic Doomfire')),
+    'after source removal, the live Core target list must no longer be pinned to Doomfire and must offer the other monsters; prompts='
+      + JSON.stringify(cpuTargetPrompts));
+    assert.ok(battlePrompts.some(prompt => !prompt.doomfireOnField
+      && prompt.to_m2 && prompt.to_ep),
+    'after the continuous source leaves, Core must restore the ordinary M2/EP exit flags; prompts='
+      + JSON.stringify(battlePrompts));
+    assert.ok(attacks.some(attack => attack.includes('-> Saggi the Dark Clown')
+      || attack.includes('-> Feral Imp')),
+    'at least one real CPU attack must resolve against a remaining non-Doomfire monster after source removal; attacks='
+      + JSON.stringify(attacks));
+    assert.ok(duel.players[0].hand.some(card => card.def.name === 'Volcanic Doomfire'),
+      'Compulsory Evacuation Device must return the continuous-effect source to the human hand');
+    assert.deepEqual(rejected, [],
+      'pinned OCGCore must accept the attack, source-removal chain, replay target and later battle decisions without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
+
+
 test('Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinned OCGCore', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => {
