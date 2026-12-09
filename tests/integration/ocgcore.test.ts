@@ -957,6 +957,7 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
   const cancelled = (duel: object) =>
     (duel as { cancelledCpuAttacks: Set<number> }).cancelledCpuAttacks;
   const moveEvents: { from: string; to: string; uid: number }[] = [];
+  const promptTrace: Array<Record<string, unknown>> = [];
   const rejected: string[] = [];
   let humanMainPrompts = 0;
   let battlePhaseForced = false;
@@ -1058,6 +1059,29 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
 
         const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
         const response = await answer();
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          promptTrace.push({
+            kind: 'SELECT_BATTLECMD',
+            to_m2: message.to_m2,
+            to_ep: message.to_ep,
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? String(loc.code)),
+            response: response?.type === OcgResponseType.SELECT_BATTLECMD
+              ? { action: response.action, index: response.index }
+              : response?.type,
+          });
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1) {
+          promptTrace.push({
+            kind: 'SELECT_CARD',
+            hint: String(hint),
+            can_cancel: message.can_cancel,
+            options: message.selects.map(loc => namesByCode.get(loc.code) ?? String(loc.code)),
+            response: response?.type === OcgResponseType.SELECT_CARD
+              ? { type: response.type, indicies: response.indicies }
+              : response?.type,
+            cpuAttacker: duel.players[1].m.find(card => card?.def.name === 'Battle Ox')?.def.name,
+          });
+        }
 
         if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && hint === 549n) {
           naturalCancelOptions = message.selects.map(loc => namesByCode.get(loc.code) ?? String(loc.code));
@@ -1082,7 +1106,8 @@ test('a natural Hint 549 cancellation marker is cleared by same-turn MZONE leave
     assert.ok(tauntActivated && tauntTargetSelected,
       'the original Taunt must select Blue-Eyes while Feral Imp remains an attractive but disallowed decoy');
     assert.ok(naturalCancelObserved,
-      'the CPU must naturally cancel the real Core hint-549 target prompt without any injected response');
+      'the CPU must naturally cancel the real Core hint-549 target prompt without any injected response; trace='
+        + JSON.stringify(promptTrace));
     assert.equal(naturalCancelCanCancel, true,
       'Core must mark the initial weak-target selection as cancelable');
     assert.deepEqual(naturalCancelResponse, {
