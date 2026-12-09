@@ -5041,6 +5041,8 @@ test('real Core REMOVE_CARDS message clears a naturally cancelled CPU attacker m
   let markerAtMain2: boolean | undefined;
   let markerBeforeRemove: boolean | undefined;
   let attackerPresentBeforeRemove: boolean | undefined;
+  let markerAfterRemove: boolean | undefined;
+  let attackerPresentAfterRemove: boolean | undefined;
   let removeCardsMessageCount = 0;
   let removedCardLocations: Array<{
     controller: number;
@@ -5087,6 +5089,41 @@ test('real Core REMOVE_CARDS message clears a naturally cancelled CPU attacker m
     if (event.t === 'phase' && event.phase === 'M2') main2Reached = true;
   }, 8000, 0, 0);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  // OcgDuel.run() forwards only the active player prompt to exchange(); raw Core
+  // messages are applied through update(). Observe REMOVE_CARDS at that boundary
+  // before the real adapter handler mutates the card projection and marker set.
+  const rawCoreMessages: string[] = [];
+  const protocol = duel as unknown as {
+    update: (message: { type: number; cards?: Array<{
+      controller: number; location: number; sequence: number; position: number;
+    }> }) => Promise<void>;
+  };
+  const applyCoreMessage = protocol.update.bind(duel);
+  protocol.update = async message => {
+    rawCoreMessages.push(String(OcgMessageType[message.type] ?? message.type));
+    if (message.type === OcgMessageType.REMOVE_CARDS) {
+      removeCardsMessageCount++;
+      assert.ok(attackerUid !== undefined,
+        'the naturally cancelled attacker UID must be known before Core removes it');
+      const payloadCards = message.cards ?? [];
+      removedCardLocations = payloadCards.map(card => ({
+        controller: card.controller,
+        location: card.location,
+        sequence: card.sequence,
+        position: card.position,
+      }));
+      markerBeforeRemove = cancelled(duel).has(attackerUid);
+      attackerPresentBeforeRemove = duel.players[1].m.some(card => card?.uid === attackerUid);
+      expectedAttackerSequence = duel.players[1].m.findIndex(card => card?.uid === attackerUid);
+      turnAtRemove = duel.turn;
+      await applyCoreMessage(message);
+      markerAfterRemove = cancelled(duel).has(attackerUid);
+      attackerPresentAfterRemove = duel.players[1].m.some(card => card?.uid === attackerUid);
+      return;
+    }
+    await applyCoreMessage(message);
+  };
 
   try {
     await duel.run(core, bundle, {
@@ -5143,23 +5180,6 @@ test('real Core REMOVE_CARDS message clears a naturally cancelled CPU attacker m
           removeCarrierActivated = true;
         }
 
-        if (message.type === OcgMessageType.REMOVE_CARDS) {
-          removeCardsMessageCount++;
-          assert.ok(attackerUid !== undefined,
-            'the naturally cancelled attacker UID must be known before Core removes it');
-          const payload = message as Extract<OcgMessage, { type: OcgMessageType.REMOVE_CARDS }>;
-          removedCardLocations = payload.cards.map(card => ({
-            controller: card.controller,
-            location: card.location,
-            sequence: card.sequence,
-            position: card.position,
-          }));
-          markerBeforeRemove = cancelled(duel).has(attackerUid);
-          attackerPresentBeforeRemove = duel.players[1].m.some(card => card?.uid === attackerUid);
-          expectedAttackerSequence = duel.players[1].m.findIndex(card => card?.uid === attackerUid);
-          turnAtRemove = duel.turn;
-        }
-
         return response;
       },
     });
@@ -5176,7 +5196,8 @@ test('real Core REMOVE_CARDS message clears a naturally cancelled CPU attacker m
     assert.equal(removeCarrierActivated, true,
       'the human must activate the test-only RemoveCards effect in response to the M2 chain');
     assert.equal(removeCardsMessageCount, 1,
-      'Duel.RemoveCards must emit exactly one real Core REMOVE_CARDS message');
+      'Duel.RemoveCards must emit exactly one real Core REMOVE_CARDS message; raw messages='
+        + JSON.stringify(rawCoreMessages));
     assert.equal(markerBeforeRemove, true,
       'cancelledCpuAttacks must still contain the attacker immediately before REMOVE_CARDS is applied');
     assert.equal(attackerPresentBeforeRemove, true,
@@ -5189,10 +5210,12 @@ test('real Core REMOVE_CARDS message clears a naturally cancelled CPU attacker m
       sequence: expectedAttackerSequence,
       position: 1,
     }], 'the real Core REMOVE_CARDS payload must identify the exact face-up Attack CPU attacker location');
+    assert.equal(markerAfterRemove, false,
+      'the REMOVE_CARDS adapter branch must clear the marker during raw-message application');
+    assert.equal(attackerPresentAfterRemove, false,
+      'the REMOVE_CARDS adapter branch must delete the removed physical attacker during raw-message application');
     assert.equal(cancelled(duel).has(attackerUid), false,
-      'the REMOVE_CARDS adapter branch must clear the cancelledCpuAttacks marker');
-    assert.ok(!duel.players[1].m.some(card => card?.uid === attackerUid),
-      'the REMOVE_CARDS adapter branch must delete the removed physical attacker from the projected MZONE');
+      'the cancelledCpuAttacks marker must remain cleared after the duel run');
     assert.deepEqual(rejected, [],
       'Core must accept the natural cancellation, M2 chain and real REMOVE_CARDS response path without RETRY');
   } finally {
