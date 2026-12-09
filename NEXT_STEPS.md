@@ -1,3 +1,362 @@
+# الخطة التنفيذية المرجعية الحالية — مراجعة CI #951 — 9 ديسمبر 2026
+
+> **هذا القسم هو المرجع التنفيذي الحالي والوحيد لترتيب العمل.** الأقسام التاريخية المحفوظة بعده تسجل سياقاً ومحاولات سابقة، ولا تتقدم على هذه الخطة عند تعارض الأولويات. لا تحذف نتائج تاريخية، ولا تعِد فتح عمل أغلقه اختبار أحدث، ولا تعتبر وجود ميزة في المصدر دليلاً على قبولها.
+
+## 0. خط الأساس المعتمد وحدود هذه الخطة
+
+- Repository: `hgghjjjjhv555/Yu-Gi-Oh-game-`
+- Branch: `audit/engine-quality-roadmap-20261123`
+- Baseline HEAD: `0b239393d34b50bada86b48c74e57d5337d02312`
+- Main SHA: `dea523b07dc69c222358606f8c5887d98094d956` — لم يتغير.
+- PR #2: Open / Draft / Not merged؛ لا دمج ولا نشر Production.
+- آخر تشغيل كامل: [CI #951](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48385679032)، Run `48385679032`، Job `148595376451`، SUCCESS على HEAD أعلاه.
+- Artifact: [16323899332](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48385679032/artifacts/16323899332)، 2,612,670 bytes. SHA-256 للـZIP لم يُسجل هنا بعد؛ لا تخمّنه، واستخرجه من artifact قبل توثيقه إن احتجناه.
+
+### ما أُثبت في CI #951
+
+- Unit: **869/869 PASS**.
+- OCGCore / Duel integration: **171/171 PASS**.
+- Seeded Fuzz: **100/100 مبارزة مكتملة**؛ 71,639 Prompt/Response؛ صفر ردود مرفوضة أو غير مجابة؛ 71,739 فحص حالة؛ 7,247 UID checks دون mismatch؛ 2,948,806 projected-card checks دون field-state mismatch.
+- CPU benchmark: 100/100 مبارزة؛ 50 زوجاً صالحاً؛ Hard 79 فوزاً و21 خسارة، Normal 21 فوزاً و79 خسارة، بلا تعادل أو ردود مرفوضة. هذا benchmark heuristic بعمق 1، وليس دليلاً على قوة استراتيجية عامة.
+- Production build: PASS.
+- Browser P0: مسارات التطبيق/Settings/Duel **24/24**؛ DeckEditor import/export/delete **17/17**؛ DeckEditor desktop/mobile وDeck-top وPhaser card-image loader اجتازت بواباتها.
+- Local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep: PASS في بيئة محلية. لا يثبت Internet NAT/STUN/TURN أو Production.
+- Card manifest وOCGCore message matrix: تم توليدهما؛ المصفوفة 94 نوع رسالة و15 `review_required`.
+
+### ما أُغلق وما لا يجوز إعادة تسميته كمفتوح
+
+- P0 قبول مسارات التطبيق والإعدادات والمبارزة وإجراءات DeckEditor الأساسية مغلق **ضمن سيناريوهات Chromium الموثقة فقط**.
+- YDK/YDKE/share-link import، رفض المدخلات غير الصالحة/الأكبر من 200KB، نسخ الكود والرابط، تنزيل YDK، حذف المجموعة والاستمرارية بعد Reload: PASS في 17/17.
+- Deck-top 12/12، DeckEditor القائم 25 assertion، image loader 9/9، واختبارات الشبكات المحلية لها نتائجها المحدودة المسجلة.
+- MUST_ATTACK: توجد نتائج Runtime محددة لـStaunch Defender وTaunt groups وVolcanic Doomfire وإزالة المهاجم/الإلغاء الطبيعي وREMOVE_CARDS؛ لا تعِد تشغيل نفس الحالة الناجحة لمجرد زيادة العدد، ولا تعتبرها إغلاقاً لكل العائلة.
+- SELECT_SUM: اختبارات Puppet Magic وRitual Raven وBlack Luster Ritual السابقة ما زالت PASS لحالاتها المحددة. Commit #951 أضاف حدوداً واختبارات Adapter/CPU/Lockstep؛ لم يثبت بعد اختلاف pointer/cardid داخل Core.
+- #964 التاريخي / CI #837 يبقى 81/100 وغير مكتمل؛ Fuzz #951 تجربة مختلفة ولا تعيد كتابة التاريخ. #968 diagnostics موجودة؛ #978 UNRECONSTRUCTED؛ #1013 توثيق/تسليم وليس Runtime test. لا تنشئ #1014 من أرقام CI.
+
+### قواعد التنفيذ والإثبات
+
+1. لا تعديل في كود الإنتاج لمجرد الاشتباه أو نتيجة Static فقط. نثبت أولاً مساراً حقيقياً أو نصنفه STATIC_ONLY / NOT_PROVEN.
+2. لكل خلل: وصف قابل لإعادة الإنتاج، مصدر/رسالة/Trace، اختبار يفشل قبل الإصلاح، أصغر إصلاح، ثم اختبارات الطبقات المتأثرة.
+3. صنّف كل نتيجة: PASS، BOUNDED_PASS، PARTIAL، FAIL، STATIC_ONLY، NOT_RUN، BLOCKED، أو NOT_FOUND. اذكر ما لا تثبته النتيجة.
+4. لا تخلط Unit مع Runtime، ولا Test harness مع Core حقيقي، ولا Core integration مع Browser E2E، ولا Local WebRTC مع NAT خارجي، ولا Build مع APK.
+5. لا تخفض assertions لإمرار CI. احتفظ بالفشل التشخيصي والتصحيح والنجاح النهائي متجاورة.
+6. افحص exact tested SHA لكل CI، وراقب `cancel-in-progress: true`: جمّد الفرع أثناء التشغيل، ولا تعتمد CI على HEAD آخر.
+7. قبل أي تعديل كود إنتاج: اعرض Diff كاملاً وانتظر موافقة صريحة. لا تدمج PR #2 ولا تعدل `main` ولا تنشر Production دون موافقة صريحة ومراجعة مستقلة.
+
+---
+
+# A. الأعمال العاجلة — معالجة الفجوات الحالية
+
+## A1. توحيد وثائق الحالة قبل دورة الاختبارات الجديدة
+
+**الحالة: مطلوبة الآن بعد #951.**
+
+- مزامنة رؤوس وملخصات `CURRENT_STATE.md` و`PROJECT_TEST_RESULTS.md` و`AUDIT/HANDOFF_LATEST.md` و`AUDIT/PROJECT_INVENTORY.md` و`AUDIT/MASTER_AUDIT.md` و`PROJECT_FEATURE_MATRIX.md` مع CI #951 وHEAD الدقيق.
+- تحديث وصف PR #2 من لقطة Phase 92 / CI #678 إلى الوضع الحالي، مع بيان أنه Draft وغير جاهز للدمج وأنه لا توجد مراجعة بشرية مسجلة وقت الفحص.
+- إزالة تعارض الأولويات: أي ترتيب قديم بعد #905 أو #943 يبقى تاريخياً؛ هذا القسم هو مرجع الخطوات الحالي.
+- عدم استبدال أو حذف السجلات القديمة، وعدم ادعاء أن كل نقاط #800–#1013 أعيد بناؤها فردياً.
+- بعد مزامنة الوثائق، نفّذ CI على HEAD الوثائقي الجديد، وسجل SHA والـRun والـJob والـArtifact. هذا تشغيل توثيقي على HEAD جديد، وليس إعادة اختبار لتغيير كود إنتاج.
+
+**شرط الإغلاق:** جميع ملفات الحالة العليا ووصف PR تشير إلى نفس HEAD/CI وتستخدم الحالات والحدود نفسها؛ لا توجد قائمتان نشطتان بترتيب متعارض.
+
+## A2. SELECT_SUM — اختبار Core differential حقيقي
+
+**الأولوية التقنية الأولى بعد توثيق baseline. الحالة: PARTIAL / NOT_PROVEN للـpointer-order mismatch.**
+
+- تثبيت OCGCore والـWASM والـLua/CDB المستخدمة في الاختبار ببصماتها.
+- بناء fixture يحقق فرقاً حقيقياً بين ترتيب `cardid` الذي يراه precheck وترتيب raw pointers الذي يراه final check.
+- إثبات أن Core يسمح أولاً بظهور Prompt `SELECT_SUM`؛ لا يكفي اختبار يفشل قبل عرض Prompt.
+- تسجيل المرشحين والمجاميع والاختيارات والـRETRY/النتيجة النهائية وSnapshots قبل/بعد الرد.
+- إضافة controls: ترتيب طبيعي، ترتيب معكوس فعلياً، استجابة قانونية، استجابة غير قانونية، وحدود min/max/select_max.
+- التحقق منفصلاً من المساهمة الصفرية في packed value، ومن mandatory/optional إذا ظهر مسار رسمي حي؛ لا تخترع `selects_must` رسمياً إذا لم ينتجه Script حقيقي.
+- مقارنة Core مع UI validator وCPU وLockstep على نفس الـPrompt.
+- لا تحذف `filter(Boolean)` ولا تغير الإنتاج حتى يثبت mismatch فعلي ويُعرض Diff الإصلاح.
+
+**شرط الإغلاق:** Regression حقيقي يفشل قبل الإصلاح ويمر بعده، مع إثبات Core يقبل/يرفض الاختيارات المتوقعة دون اختلاف بين UI/CPU/Lockstep.
+
+## A3. MUST_ATTACK_MONSTER / cancelledCpuAttacks
+
+**الحالة: BOUNDED_PASS مع حالات مفتوحة.**
+
+لا تعِد سيناريوهات PASS الموثقة في CI #916/#926/#917/#932/#933/#939/#943 إلا لإعادة التحقق عند تعديل مؤثر. تابع فقط الفجوات التالية:
+
+- Staunch Defender مع مصادر تأثير مختلفة ومجموعات متداخلة.
+- زوال الهدف قبل إعلان الهجوم وأثناء replay/حل السلسلة، مع منع retarget غير قانوني.
+- زوال مصدر التأثير، ومغادرة المهاجم، وتعدد مجموعات التأثير، وترتيب الأحداث المتداخل.
+- Natural Core-generated restricted-target RETRY: لا يوجد إثبات بعد أن اختياراً قانونياً طبيعياً يسبب هذا RETRY. لا تستخدم index غير قانوني وتصفه بأنه اختيار لاعب طبيعي.
+- حد no-target مع وجود قيد MUST_ATTACK، ومتى يتيح Core الخروج إلى M2/EP.
+- دورة Hint 549 الطبيعية ثم MZONE leave/return، وما إذا كان Core يعرض الهجوم ثانية بعد العودة؛ افصلها عن اختبار seeded-marker وعن REMOVE_CARDS.
+- controls تبقي مهاجماً آخر وهدفاً قانونياً موجودين، وتفرق بين انتهاء الدور وتغير هوية البطاقة.
+
+**شرط الإغلاق:** مصفوفة حالات مرتبة ومثبتة بـCore الحقيقي؛ كل سيناريو يملك trace ونتيجة واضحة. لا تعديل إنتاجي لمجرد أن Set أو UID قد تبقى نظرياً.
+
+## A4. ANNOUNCE_CARD / Prompt parity / Terra Firma
+
+**الحالة: PARTIAL.**
+
+- إكمال opcode candidate evaluator مقابل دلالات pinned OCGCore، بما فيها aliases/tokens وعمليات bitwise والحدود غير الصالحة.
+- بناء مصفوفة من Scripts الرسمية التي تستدعي `Duel.AnnounceCard`: opcode list، المرشحين الذين يعيدهم Core، المرشح القانوني، واستجابة الإنسان وCPU وLockstep.
+- التحقق من عدم استخدام معلومات الخصم المخفية أو كتالوج غير متاح للاعب في اختيار الإعلان.
+- مراجعة 15 `review_required` في مصفوفة الرسائل واحدة واحدة: producer في Core، wrapper payload، adapter handler، UI event/presentation، Lockstep/replay، وسبب intentional ignore إن وجد. علامة المراجعة ليست Bug.
+- تحديد منشأ 14 Prompt من نوع `SELECT_CARD` / player 0 / hint 501 المرتبطة بـTerra Firma Gravity بالـtrace والسكريبت الأصلي قبل تغيير التوقعات.
+- لا تُغلق عائلة كاملة بناءً على D.D. Designator وProhibition وحدهما؛ هذه نتائج محددة وليست exhaustive parity.
+
+**شرط الإغلاق:** لا opcode/Script فعّال غير مصنف، ولا اختيار CPU خارج مرشحي Core، ولا تسريب معلومات، مع اختبارات بشرية/CPU/Lockstep متطابقة.
+
+## A5. الأمن والثقة ومصدر بيانات Fuzz
+
+**الحالة: جزئية وتحتاج أدلة مباشرة.**
+
+- اختبار bad signature وinvalid event id مباشرة على Worker Relay، ويجب أن يثبت رفض الحدث قبل fan-out؛ لا تكتفِ باختبار عميل يرفض رسالة بعد استلامها.
+- فحص مسار الثقة في Trystero/public relay وNostr event verification وإعادة إرسال الحدث وتكراره وحدود subscriptions.
+- إكمال مراجعة حدود الرسائل/الحزم والـsequence gaps والـduplicate/conflicting packets وtimeouts والإغلاق.
+- مطابقة 651 raw unique observed card codes مع 648 manifest fuzz-observed by identity، واستخراج الأسماء/Passcodes/سبب الاختلاف الثلاثي من الملفات الخام؛ لا تُعامل العدادات كمقياس واحد قبل المطابقة.
+- مراجعة CDB: 9 missing/unavailable، و16 name-only unverified؛ إثبات كل حالة من مصدر موثوق أو إبقاؤها مستثناة/غير مؤكدة.
+- مراجعة العربية: 11 فجوة لسجلات لها passcode و7 سجلات بلا passcode؛ لا تخترع passcodes أو ترجمة غير موثقة.
+- جرد الصور: 775 مصدر صورة، 0 runtime art references، 3 local matches. راجع المصدر والحقوق والترخيص قبل أي تنزيل/إعادة استضافة.
+
+**شرط الإغلاق:** اختبارات رفض مباشرة، وسجل provenance لكل اختلاف أو استثناء، ولا بيانات أو موارد مجهولة المصدر تُقدّم على أنها مؤكدة.
+
+---
+
+# B. اكتشاف المشاكل وإغلاقها بصورة مستمرة
+
+**هذه آلية عمل مستمرة، وليست مرحلة تنتهي بمجرد نجاح CI واحد.**
+
+1. إنشاء سجل موحد للمشاكل مع ID ثابت، الشدة، الجزء المتأثر، إصدار/فرع، خطوات إعادة الإنتاج، evidence، الحالة، قرار الإصلاح، test وcommit وCI.
+2. جرد تدفقات اللاعب من البداية للنهاية: Boot، Title، Settings، Setup، DeckEditor، Duel، Watch، Multiplayer، Debug، import/export، navigation/back، reload، storage، errors وempty states.
+3. جرد OCGCore prompts/events والبطاقات/السكريبتات والفورمات المستخدمة فعلياً، ثم استهداف المناطق التي لا تملك Runtime evidence.
+4. اختبار الحالات السلبية والحدية: بيانات غير صالحة، تكرار/ترتيب، إلغاء، RETRY، بطاقة تختفي أو تنتقل، فصل اتصال، فقد ذاكرة، نفاد مساحة التخزين، إعادة تحميل، وتوقف/استئناف التطبيق.
+5. إضافة deterministic seeds وproperty-based/model-based tests حيث يكون ذلك مناسباً، مع حفظ seed وtrace عند الفشل وإعادة إنتاجه.
+6. استخدام differential Core ↔ Adapter ↔ UI ↔ CPU ↔ Lockstep ↔ Replay عند وجود أكثر من تمثيل للحقيقة.
+7. اختبار سلاسل طويلة، عدة مبارزات متتابعة، لعب جلسات ممتدة، reload/back/forward، background/foreground، وانقطاع الشبكة.
+8. تصنيف كل اكتشاف قبل الإصلاح: bug مثبت، test harness defect، configuration/environment issue، missing feature، design limitation، security concern، أو unverified hypothesis.
+9. لا تدّعِ اكتشاف «كل» المشاكل نهائياً؛ حافظ على دورة اكتشاف مستمرة، واذكر دائماً نطاق الاختبارات وما بقي خارجها.
+
+**شرط الإغلاق لكل مشكلة:** reproduce → failing regression → root cause → minimal fix → targeted tests → full relevant gates → documentation/evidence. لا إغلاق شفهي.
+
+---
+
+# C. تحسين ذكاء CPU — مرحلة لاحقة بعد استقرار صحة المحرك
+
+**الحالة: هدف تحسين مستقبلي، وليس جزءاً من P0 أو دليلاً على وجود Bug واحد شامل.** لا نبدأ بحثاً مكلفاً قبل ثبات قانونية كل الردود.
+
+## C1. خط أساس قابل للقياس
+- الاحتفاظ بـbaseline الحالي: Hard 79/100 في benchmark #951 بعمق 1؛ وتوثيق أنه benchmark واحد وبـDeck/seed suite محددة.
+- تجهيز مجموعات Deck مختلفة: Decks جاهزة للشخصيات، Decks متوازنة، Decks ذات استراتيجيات مختلفة، ومواجهات mirrored عادلة.
+- تشغيل بذور متعددة مع تبديل لاعب البداية، وتسجيل النتائج لكل matchup بدلاً من رقم فوز إجمالي.
+- قياس Elo أو SPRT عند توفر حجم مباريات كافٍ، win/loss/draw، legal-response failures، missed triggers، wasted once-per-turn effects، life-point cost mistakes، missed lethal، turn count وdecision latency p50/p95/p99.
+- كل تحسين يقارن بالـbaseline على نفس الـDecks والبذور والبيانات والمحرك.
+
+## C2. جودة القرار
+- جعل كل Prompt يملك CPU path قانونياً ومختبراً؛ لا Timeout ولا fallback غير قانوني.
+- توثيق سبب القرار وسياقه: البطاقة التي أنشأت Prompt، Chain Link، الهدف، التكلفة، مرة الدور، حالة اليد/الملعب/المقبرة/المنفي، LP والموارد.
+- بناء evaluator موحد يأخذ قيمة البطاقات والموارد والـtempo والتهديد والنجاة والـlethal والـnegation والمقبرة والتكاليف وحدود الاستدعاء.
+- فصل قيمة الحركة اللحظية عن خطة الدور وخطة المباراة.
+- دعم Deck/archetype-specific strategy: starters، extenders، boss monsters، combo lines، القطع التي يجب حفظها، وما يوقف الخطة. لا تعتمد على Regex نصوص البطاقة وحده.
+- تحسين إدارة الموارد والتكاليف وonce-per-turn والهجوم والدفاع والسلاسل ومواد Fusion/Ritual وبقية Prompts من خلال اختبارات أصلية.
+- إنشاء تقارير post-duel تشرح الأخطاء: رد مفقود، هدف سيئ، تكلفة غير مناسبة، إهدار مورد، هجوم خاسر، أو Combo غير مكتمل.
+- مستويات Beginner/Normal/Hard/Expert وشخصيات CPU يجب أن تختلف سلوكياً واستراتيجياً، لا بمجرد مقدار random noise.
+- حماية hidden information: يبني CPU تقديره فقط من المعلومات التي يحق للاعب معرفتها؛ لا يقرأ Deck الخصم المخفي في نمط اللعب العادل.
+
+## C3. البحث والتعلم
+- بعد استقرار القياس، تجربة رد واحد/ردين وBeam Search محدود بميزانية زمن/ذاكرة معلومة.
+- لا تعتمد MCTS أو نسخ حالات المبارزة أو محركاً إضافياً قبل إثبات إمكان clone/replay دقيق وتكلفته على أجهزة الهاتف.
+- تدريب أو تحسين السياسات خارج جلسة اللاعب، باستخدام مباريات صناعية واختبارات غير شخصية؛ inference على الهاتف خفيف ومحلي.
+- إبقاء CPU قادراً على اللعب Offline عند غياب أي نموذج أو خدمة سحابية؛ لا تجعل Cloud AI شرطاً لبدء المبارزة.
+- لا تستخدم نموذجاً سحابياً لاتخاذ قرار داخل مبارزة محلية إلا كميزة اختيارية صريحة، ولا ترسل أوراقاً مخفية أو بيانات لعب خاصة دون تصميم وخصوصية واضحة.
+
+**شرط قبول تحسين CPU:** زيادة قابلة للتكرار على Matchups متعددة، ضمن ميزانية الهاتف، مع عدم تراجع قانونية الردود أو الخصوصية أو سرعة الواجهة. لا يُعلن التفوق من benchmark واحد.
+
+---
+
+# D. الواجهة وتجربة الاستخدام والقوائم
+
+**الحالة: P0 تقني للـroutes الأساسية PASS في Chromium؛ التحسين البصري وتجربة الأجهزة ما زالا لاحقين ومفتوحين.**
+
+1. رسم خريطة لكل الشاشات والانتقالات والرجوع، بما فيها browser history وmodal dismissal وإعادة الدخول والتنظيف.
+2. مراجعة Title/Setup/DeckEditor/Duel/Watch/Multiplayer/Settings/Debug وكل الأزرار والـmenus والـdialogs وحالات loading/error/empty/disabled.
+3. توحيد نظام التصميم: الخطوط والأحجام والمسافات والألوان والتباين والأيقونات وحالات hover/pressed/disabled/focus، مع الحفاظ على وضوح المعلومات وليس الزينة فقط.
+4. مراجعة محرر المجموعات: إضافة/حذف/بحث/فلترة/ترتيب/banlist/import/export/rename/duplicate/delete/save/dirty state، والتفاعل في portrait/landscape وعلى عرض صغير.
+5. تحسين القوائم والتنقل والكبسولات وأحجام اللمس ومنع تداخل المودالات والـscroll؛ لا تكسر routes التي اجتازت #951.
+6. مراجعة العربية وRTL/LTR، التفاف النصوص الطويلة وأسماء البطاقات وترجمة Prompts والـfont fallback.
+7. مراجعة keyboard navigation، focus order، screen-reader labels، contrast، reduced motion وإتاحة إغلاق النوافذ.
+8. تنفيذ Browser visual regression على لقطات مرجعية مستقرة، لكن لا تجعل تغيرات صور عشوائية سبباً لخفض assertions.
+9. اختبار جميع الأزرار والوظائف على أجهزة فعلية لاحقاً؛ Chromium viewport emulation لا يثبت hit-testing الحقيقي باللمس.
+
+**شرط قبول:** كل شاشة قابلة للوصول والخروج دون dead-end، ولا Console/page errors، ولا فقد بيانات/حالة، وتجربة قابلة للاستخدام على الهاتف والكيبورد وRTL.
+
+---
+
+# E. الموارد المحلية والسحابية — جرد معماري قبل النقل أو التنزيل
+
+**الحالة: قرار معماري مطلوب؛ لا تنقل صوراً أو أصولاً ضخمة قبل جرد المصدر والترخيص والحجم.**
+
+## E1. ما يجب أن يكون محلياً لتعمل المبارزة
+- App shell وJavaScript/CSS والـfonts الأساسية المرخصة.
+- OCGCore WASM وملفات البيانات اللازمة لتشغيله: CDB/Lua/bundle/catalog.
+- قواعد اللعبة والـbanlists والـdeck validation وبيانات البطاقات الضرورية.
+- نصوص الواجهة والبطاقات والترجمات الأساسية.
+- موارد الواجهة الأساسية، backs/frames/icons والصوت الأساسي إذا تقرر اعتماده.
+- CPU والسياسات اللازمة للمبارزة المحلية، وإعدادات اللاعب ومجموعاته المحلية.
+- أي مورد لا غنى عنه للدخول في مبارزة Offline يجب ألا يكون URL خارجياً شرطاً لتشغيله.
+
+## E2. موارد يمكن أن تكون اختيارية أو قابلة للتحديث
+- صور البطاقات الكاملة وحزم الصور العالية/Anime variants بعد مراجعة الحقوق والترخيص.
+- صور الشخصيات الإضافية، أصوات/موسيقى إضافية، خلفيات وDeck packs.
+- تحديثات CDB/Lua/catalog/banlists كحزم بيانات موقعة ومحددة الإصدار.
+- الموارد الإضافية يمكن تنزيلها عند الاتصال وتخزينها محلياً، لكن يجب أن تبقى الواجهة مفهومة إذا لم تُنزّل.
+
+## E3. خدمات سحابية اختيارية لا تعتمد عليها المبارزة المحلية
+- حسابات/مصادقة، حفظ/مزامنة اختيارية بين الأجهزة.
+- Lobby discovery/signaling وrelay وWebRTC/TURN للعب متعدد اللاعبين.
+- إحصاءات ولوحات ترتيب أو خدمات اجتماعية.
+- تحديثات الموارد وحزم الصور من CDN.
+- أي خدمة AI بعيدة، إن أضيفت لاحقاً، تبقى اختيارية ولا تمنع CPU المحلي.
+
+## E4. قواعد التوزيع والتخزين
+- أنشئ manifest لكل resource pack: version، SHA-256، الحجم، اللغة/الفورمات، source/license، dependencies، minimum app version.
+- تحقق من سلامة/توقيع الحزمة قبل تفعيلها؛ نزّل إلى staging ثم استبدل ذرياً، مع rollback عند الفشل.
+- تنزيل قابل للاستئناف مع حدود مساحة وتكلفة بيانات واضحة.
+- CacheStorage/IndexedDB أو مخزن مناسب للـPWA/WebView؛ استخدم LRU للموارد القابلة للإخلاء، ولا تزل texture مستخدمة من Phaser.
+- فصل essential/core packs عن optional art/audio packs؛ أظهر للمستخدم مساحة كل حزمة وحالة تنزيلها وتحديثها.
+- لا تعتبر وجود 775 legacy image references أو external image resolver إعداداً كافياً لإثبات صور حقيقية تعمل.
+- لا تعِد استضافة أي صورة قبل تحديد المصدر والإذن/الترخيص ومتطلبات مزود الصورة.
+
+**شرط قبول:** جرد يحدد لكل مورد: local bundled، local cached، optional download، cloud-only، أو unavailable، مع سبب وحجم وترخيص واعتمادية.
+
+---
+
+# F. Offline-first / مبارزة كاملة دون إنترنت
+
+**الحالة: NOT_IMPLEMENTED/NOT_VERIFIED كقبول شامل؛ لا تساوِ بين localStorage أو Cache للصور وبين Offline كامل.**
+
+1. تحديد معنى Offline المستهدف: بعد تثبيت التطبيق وحزم الموارد الأساسية، أم Offline منذ أول فتح بعد تثبيت التطبيق؟ لا يمكن ضمان أول تشغيل بلا شبكة إذا لم تُضمّن الحزم الأساسية مسبقاً.
+2. توفير PWA Service Worker/استراتيجية تخزين ثابتة للـapp shell، مع versioning وcache migration وrollback.
+3. حزم OCGCore/WASM وCDB/Lua/catalog/banlist والترجمات والموارد الأساسية محلياً ومثبتة بالـhash.
+4. جعل DeckEditor والبطاقات الأساسية وCPU duel وإعدادات اللاعب تعمل دون طلبات شبكة.
+5. تقييد الصور: الأساسيات محلية، والإضافية cached أو optional packs؛ لا توقف المبارزة بسبب صورة غير متاحة.
+6. فصل ميزات Online في الواجهة بوضوح: lobby/relay/TURN/auth/sync/cloud stats لا تعمل دون اتصال، مع رسالة حالة بدلاً من spinner لا ينتهي.
+7. اختبار تشغيل بارد بعد إغلاق المتصفح/التطبيق، ثم Airplane mode، ثم فتح القوائم والمحرر وبدء عدة مبارزات CPU، وحفظ/إعادة تحميل البيانات.
+8. اختبار تحديث حزمة ناقص/تالف، انقطاع تنزيل، مساحة تخزين غير كافية، cache eviction، رجوع إصدار التطبيق، وتغيير schema.
+9. توثيق السلوك عند نفاد مساحة التخزين أو إزالة المستخدم للبيانات، دون إفساد المجموعات المحلية.
+
+**شرط القبول:** من تثبيت/حزم الموارد المعتمدة يستطيع اللاعب فتح اللعبة بعد cold start دون شبكة، إنشاء/تعديل Deck، تشغيل مبارزة CPU حقيقية، استخدام النصوص والموارد الأساسية، وحفظ التقدم المحلي؛ وتظهر الخدمات Online كميزات غير متاحة بوضوح لا كأعطال. اختبر ذلك على Chrome Android وWebView إذا تم اعتماد Wrapper.
+
+---
+
+# G. الأداء والذاكرة والاستقرار والسلاسة على الهاتف
+
+**الحالة: تحسينات تحميل صور منخفضة الذاكرة موجودة في المصدر؛ لا توجد بعد قياسات قبول شاملة على جهاز Android فعلي.**
+
+1. تنفيذ خط أساس على أجهزة فعلية منخفضة/متوسطة/مرتفعة المواصفات، مع تسجيل الطراز وSoC وRAM ونظام Android وإصدارات Chrome/WebView والدقة ومعدل التحديث.
+2. قياس cold/warm start، زمن تهيئة WASM والـbundle، زمن أول مبارزة، زمن Prompt/CPU، frame-time/FPS، Long Tasks، JS heap وPSS/RSS وحرارة الجهاز واستهلاك البطارية حيث تتوفر الأدوات.
+3. اختبار أجهزة 2–3 GB RAM، بما فيها السيناريو المستهدف الذي قد لا يبقى له إلا 100–300 MB متاحة. هذا هدف اختبار وليس ضماناً قبل القياس.
+4. قياس decoded image memory وGPU textures لا حجم الملفات المضغوطة فقط؛ ضبط parallel decode وcache limits وpinned textures وLRU.
+5. مراجعة تسرب الذاكرة: Phaser scenes، textures، event listeners، WebWorkers، WASM instances، timers، WebRTC/relay sessions، replays وDeckEditor.
+6. إثبات تحرير الموارد عند Quit/Back/Reload وإعادة فتح المبارزة؛ لا double listeners أو callback متأخر أو texture تُحرر وهي مستخدمة.
+7. تقليل frame spikes: lazy loading، تقسيم المهام الثقيلة، منع parsing/decoding/CPU search الطويل من حجب UI، ومراجعة RAF/background lifecycle.
+8. اختبار 10 مبارزات متتالية، جلسة 30 دقيقة أو 100 دور، فتح/إغلاق محرر المجموعة عدة مرات، تدوير الهاتف، background/foreground، فقد الشبكة واستعادتها.
+9. وضع budgets رقمية بعد خط الأساس الفعلي فقط؛ لا تختَر حدود RAM/FPS/CPU اعتباطاً أو من GitHub runner.
+10. بناء APK/WebView تجريبي بعد اختيار استراتيجية التغليف واختبار Offline/اللمس؛ لا تعلن APK release قبل اجتياز جميع البوابات.
+
+**شرط القبول:** لا انهيار أو reload أو نمو ذاكرة مستمر في السيناريوهات المحددة؛ واجهة لا تتجمد أثناء قرار CPU أو تحميل الموارد؛ وقياسات p95/p99 ضمن budgets مستمدة من أجهزة فعلية.
+
+---
+
+# H. موثوقية Multiplayer / خدمات السحابة / التوافق
+
+1. احتفظ بدليل محلي موجود: Worker/workerd + Durable Object + Trystero/WebRTC + PrivateRoom/Lockstep + OCGCore على طرفين مستقلين.
+2. أكمل اختبارات bad signature، invalid/missing fields، replay/duplicate/conflicting sequence، gap recovery، timeout، peer departure، relay restart، ICE failure، room recreation وseed/session isolation.
+3. نفّذ اختبار شبكتين وجهازين فعليين لقياس direct/STUN/TURN selected candidate pair؛ يحتاج حساب/مفاتيح اختبار وموافقة واضحة، ولا يستخدم Production secrets.
+4. اختبر Cloudflare Preview/D1 migrations، Worker routes، TURN credential issuance، Nostr signed publish/receive وOAuth test app في بيئة منفصلة.
+5. وثق حدود النظام الحالي: P2P casual وليس authoritative anti-cheat؛ انقطاع الاتصال ينهي الجلسة ولا يثبت same-session resume/reconnect.
+6. أي تغيير في Core/data/protocol يجب أن يتحقق من engine/data/protocol revision والتوافق بين الطرفين.
+
+**شرط قبول:** اتصالات موثوقة في بيئات الاختبار المستهدفة، fail-closed عند فقد الاتصال، لا اختلاف قرارات/حالة بين الطرفين، ولا كشف لمعلومات مخفية.
+
+---
+
+# I. تغطية البطاقات والفورمات والقواعد
+
+1. المحافظة على MODE_GOAT وحدوده الحالية؛ لا تعلن دعم Modern أو جميع الميكانيكيات قبل اكتمال الإثبات.
+2. إنشاء حالة لكل بطاقة: passcode، catalog ID، CDB، Lua script source/revision، alias، text/locale، art source/license، format legality، mechanism support، Runtime test وlast tested SHA.
+3. حل بيانات التسعة CDB unavailable والـ16 name-only عبر مصادر موثوقة، أو إبقاؤها غير قابلة للعب/غير مؤكدة بوضوح.
+4. مراجعة البطاقات وتأثيراتها بحسب API/Script family، مع Tests حقيقية للحالات متعددة البطاقات والسلاسل/الأهداف/التكاليف.
+5. فصل Classic 2004 وGOAT وModern في Profiles مستقلة إذا تقرر دعمها: banlist، draw rules، zones، deck validation، summoning procedures، card pool والـUI.
+6. فصل النص الرسمي عن pre-errata وAnime/Video Game card text، وعدم دمج نسخ متعارضة في سجل واحد.
+7. لا تضف بطاقة إلى كتالوج لعب لمجرد وجود Script لها في مصدر خارجي؛ يجب أن تتوفر بياناتها واختبار قبولها في المشروع.
+
+**شرط قبول:** كل بطاقة/فورمات معلن له مصدر وبيانات وقواعد وواجهة واختبارات وحدود معروفة، ولا يوجد ادعاء تغطية أوسع من الاختبارات.
+
+---
+
+# J. المقارنة المرجعية والتفوق في الكفاءة — مرحلة لاحقة
+
+**تبدأ بعد ثبات صحة المحرك والـOffline والأداء على الأجهزة، لا قبلها.**
+
+المشاريع المرجعية الأولية التي حددتها الخارطة الحالية:
+- Project Ignis / EDOPro / ygopro-core: عقود Core، Scripts، CDB، rulings، وتوافق البيانات/الإصدارات.
+- WindBot / WindBot Ignite: Deck-specific CPU executors وأسلوب الاستراتيجيات؛ لا يُعامل كمرجع AI حديث وحيد.
+- تجارب Yu-Gi-Oh AI مثل `tsoj/yugioh_AI`: منهجية self-play وإعادة بناء المعلومات المخفية والبحث وElo/SPRT، بعد مراجعة نضجها وتكلفتها وترخيصها.
+- EDOPro UX: مقارنة عرض السلاسل والاختيارات وتجربة المحرر، لا نسخ واجهة دون مراعاة سلوك Core.
+
+بروتوكول المقارنة العادلة:
+1. نفس Ruleset/format/card pool/banlist/Core scripts، أو اذكر الفرق صراحة.
+2. نفس Decks والبذور وأولوية اللاعب وعدد المباريات، مع تبديل البداية ومباريات mirrored.
+3. CPU: win/loss/draw، Elo/SPRT، legal response failure، missed triggers، زمن القرار p50/p95/p99، واستهلاك CPU/RAM.
+4. Runtime: الإقلاع البارد، حجم تنزيل/حزمة الموارد، زمن تحميل Core/data، frame-time/FPS، الذاكرة بعد فك الصور، استقرار جلسة طويلة.
+5. UX: عدد الخطوات للوصول للوظائف، سهولة محرر المجموعات، اللمس، RTL، accessibility، رسائل الخطأ، Offline behavior.
+6. Networking: جودة الاتصال/الانقطاع/الاستعادة والتوافق؛ لا تقارن Local loopback عندنا مع public network عند الطرف الآخر.
+7. توثيق إصدار البرامج والأجهزة وإعدادات الاختبار والمصادر/التراخيص. لا تستخدم نتائج تسويقية أو أرقاماً بلا reproducible protocol.
+8. حدد لكل محور هدفاً قابلاً للقياس، ثم اعمل على تجاوزه دون التضحية بصحة القواعد أو الخصوصية أو استهلاك الهاتف.
+
+**قاعدة الادعاء:** لا نقول إننا أفضل أو أكثر كفاءة من مشروع آخر قبل مقارنة متكافئة متكررة ونشر الأرقام وحدودها.
+
+---
+
+# K. بوابة الإصدار النهائية
+
+لا تُعتبر اللعبة جاهزة للدمج/الإصدار حتى:
+- إغلاق أو قبول كل P1 بقرار موثق، ووجود regression وCI على نفس SHA.
+- اكتمال مراجعة الـPR diff والـancestry divergence (1,178 ahead / 2 behind في baseline #951) ومراجعة مستقلة لكل الملفات والتبعيات.
+- اكتمال Offline acceptance وresource provenance/licensing.
+- قبول Android/WebView والأداء والذاكرة واللمس على الأجهزة المستهدفة.
+- قبول Multiplayer/Cloud integrations حسب ما سيعلن للمستخدم، أو وسم حدودها بوضوح.
+- تحديث الأدلة: source → test → exact commit → CI run/job → artifact/hash → scope/limitations.
+- موافقة صريحة قبل merge إلى `main` أو نشر Production.
+
+## 1. قائمة التنفيذ التالية المختصرة
+
+1. مزامنة وثائق الحالة الحالية وPR description مع #951.
+2. تنفيذ SELECT_SUM pinned-Core differential.
+3. متابعة MUST_ATTACK الطبيعية والفجوات غير المغلقة دون تكرار PASS.
+4. إكمال ANNOUNCE_CARD/Terra Firma/15 message flags.
+5. حل Fuzz 651/648 وCDB/Arabic/art/security provenance.
+6. استكمال اختبارات الثقة والشبكات الخارجية في بيئات اختبار مصرح بها.
+7. تنفيذ دورة اكتشاف وإصلاح المشاكل المستمرة على كامل المنتج.
+8. بعد استقرار المحرك: تطوير CPU الاستراتيجي والمستويات وشخصيات Deck.
+9. تحسين الواجهة والقوائم واللمس وRTL/accessibility.
+10. تحديد local/cloud architecture ثم بناء resource packs محلية آمنة.
+11. إغلاق Offline-first واختبار cold start بلا شبكة.
+12. قياس الأداء والذاكرة والسلاسة والاستقرار على أجهزة فعلية ثم تحسينها.
+13. توسيع Ruleset/card coverage وفق نطاق معلن ومختبر.
+14. المقارنة العادلة مع المشاريع المرجعية ثم أهداف التفوق القابلة للقياس.
+15. Final frozen regression + independent review + موافقة إصدار.
+
+## 2. حدود هذه الخطة
+
+هذه الخطة تجمع الأعمال المفتوحة والأهداف التطويرية المستقبلية. ليست كل البنود Bugs مثبتة، وليست كل البنود بدأت أو حصلت على موافقة تنفيذ. أي ميزة Cloud أو APK أو تنزيل موارد أو تعديل قواعد يحتاج تحديد النطاق والبيئة والحقوق والاختبارات قبل التنفيذ. لا يمكن إثبات انعدام جميع المشاكل؛ المطلوب هو إبقاء اكتشافها وإعادة إنتاجها وإصلاحها وقياسها عملية مستمرة.
+
+---
+
+## السجل التاريخي
+
+الأقسام التالية محفوظة كما كانت لتتبع تاريخ قرارات الخطة والمحاولات والنتائج. لا تستخدم عناوينها القديمة (مثل حالة ما بعد CI #905 أو Phase 100 بتاريخ 28 نوفمبر) لترتيب العمل الحالي. عند أي تعارض، يتقدم القسم المرجعي الحالي أعلاه، مع الاحتفاظ بالتاريخ كأثر تدقيقي.
+
+
+
+---
+
 # خطة العمل الحالية — بعد CI #905 (8 ديسمبر 2026)
 
 **P0 الخاص بمسار DeckEditor وتخطيط الهاتف في Chromium مغلق بالاختبار**: CI #905 على `fb961d0a0cb6f453081c503bed67411688a23b18`؛ DeckEditor 25/25. التقرير: `AUDIT/RECONCILIATION_2026-12-08_CI905.md`.
