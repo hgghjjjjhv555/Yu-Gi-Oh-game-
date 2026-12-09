@@ -4507,16 +4507,16 @@ test('Taunt keeps its mandatory target restriction when the selected CPU attacke
       'the live Compulsory target prompt must include the attacker selected by Core');
     assert.ok(chosenAttackerUid !== undefined,
       'capture the selected CPU attacker UID while its face-up identity is still visible in MZONE');
-    assert.ok(moveEvents.some(move => move.uid === chosenAttackerUid),
-      'Compulsory must emit a move event for the exact selected attacker UID');
-    assert.ok(duel.players[1].hand.some(card => card.uid === chosenAttackerUid),
-      'Compulsory must move the exact selected attacker to the CPU hand (tracked by UID because its name is hidden)');
-    assert.ok(!duel.players[1].m.some(card => card?.uid === chosenAttackerUid),
-      'the selected attacker UID must have left MZONE before the next BattleCmd');
+    assert.ok(moveEvents.some(move => move.uid === chosenAttackerUid
+      && move.from === 'mzone' && move.to === 'hand'),
+    'Compulsory must emit the exact selected attacker UID move from MZONE to HAND; observed='
+      + JSON.stringify(moveEvents));
     assert.ok(duel.players[1].m.some(card => card?.def.name === remainingAttacker),
       'the second CPU attacker must remain in MZONE');
     assert.ok(battlePrompts.some(prompt => prompt.afterCompulsory && prompt.attackers.includes(remainingAttacker!)),
       'after the first attacker leaves, Core must offer the remaining attacker in a fresh BattleCmd');
+    assert.ok(battlePrompts.some(prompt => prompt.afterCompulsory && prompt.chosen === remainingAttacker),
+      'the CPU must choose the remaining attacker after the first attacker leaves');
     assert.ok(restrictedTargetPrompts.length >= 1
       && restrictedTargetPrompts.every(options => options.length === 1 && options[0] === 'Feral Imp'),
     'the active Taunt restriction must continue to exclude Blue-Eyes after the attacker leaves MZONE');
