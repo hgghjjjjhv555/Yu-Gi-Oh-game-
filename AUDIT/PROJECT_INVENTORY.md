@@ -2102,3 +2102,16 @@ This is the newest Actions inventory entry and supersedes the older current-stat
 - Detailed report: `AUDIT/RECONCILIATION_2026-12-09_CI926_MUST_ATTACK_GROUPS.md`. Workflow numbers #919–#926 are not conversational audit points; no #1014 created.
 - Main unchanged; PR #2 Open/Draft/Not merged; no Production deployment.
 
+
+
+## 2026-12-09 — CI #943 PASS / natural cancellation + real REMOVE_CARDS cleanup
+
+- Exact tested HEAD 70fb616ecb6a2a4380c65da0a04e5f520483b88e; test-only commit modifies tests/integration/ocgcore.test.ts only.
+- CI #943 / run 48298168418 / job 148282984683 SUCCESS. Unit 867/867, integration 171/171, self-check PASS, all 19 substantive gates PASS.
+- Test emits a real pinned-Core REMOVE_CARDS message after a natural Hint 549 CPU cancellation. It observes raw message at duel.update before adapter application and verifies marker/card present before and absent after. Payload identifies controller 1, MZONE, exact sequence, face-up Attack. Same turn; no rejected response.
+- The carrier uses a purpose-built in-memory Lua replacement calling Duel.RemoveCards; not the official Compulsory Evacuation Device effect and not committed to production assets.
+- CI #942 retained: 170/171 integration; test observer saw zero REMOVE_CARDS at the prompt callback. CI #943 corrects observation to duel.update. Fixture/observer failure, not product defect.
+- Artifact 16281776907 / 1,309,556 bytes / SHA-256 f1e67139f9e42682e652c0aa66b67db06a2d748a9906af8f7e6bcd93f3754227.
+- Full report: AUDIT/RECONCILIATION_2026-12-09_CI943_REMOVE_CARDS.md.
+- Remaining engine queue: natural Core-driven restricted-target RETRY distinct from injected #933, remaining MUST_ATTACK_MONSTER source/attacker/replay combinations, then SELECT_SUM permutation, ANNOUNCE_CARD parity, Terra Firma prompt origin, 15 message flags, 651/648 provenance, data/assets, full routes/DeckEditor/Settings/mobile/RTL, external networking/providers/device/offline/profiling/release.
+- PR #2 Open/Draft/Not merged; main unchanged; no Production deployment. CI #943 is not an audit-point number; no #1014 created.

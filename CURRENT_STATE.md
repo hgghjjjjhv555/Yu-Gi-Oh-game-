@@ -760,3 +760,18 @@ P1-01/P1-02 الأوسع ما زالا جزئيين؛ Matrix 94/17 تصنيف م
 - Next: mixed effect families, target disappearance, source/attacker departure, restricted RETRY; then natural cancelledCpuAttacks lifecycle and isolated REMOVE_CARDS; SELECT_SUM permutation; ANNOUNCE_CARD parity; Terra Firma prompts; data/message/network/device/release.
 - CI #926 is a GitHub workflow number, not conversational audit point #1014. No new conversational point number was created.
 
+
+
+---
+
+## Latest verified state — CI #943 (2026-12-09)
+
+- Repository: hgghjjjjhv555/Yu-Gi-Oh-game-; branch: audit/engine-quality-roadmap-20261123.
+- Latest tested source/test HEAD: 70fb616ecb6a2a4380c65da0a04e5f520483b88e; commit changes tests/integration/ocgcore.test.ts only.
+- CI [#943](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48298168418), Run ID 48298168418 / Job 148282984683: SUCCESS.
+- Unit: 867/867 PASS. Pinned OCGCore integration: 171/171 PASS. Project self-check PASS. All 19 substantive workflow gates succeeded, including seeded Fuzz, CPU benchmark, production build, browser regressions, local Worker/Relay/WebRTC/Lockstep, manifest, message matrix and artifact upload.
+- New runtime proof: real pinned-Core REMOVE_CARDS after a natural Hint 549 cancellation clears cancelledCpuAttacks and removes the same physical attacker from projected MZONE. The raw message is observed at duel.update before adapter application. The removal carrier Lua is a disclosed in-memory test-only replacement, not the official Compulsory effect.
+- Artifact 16281776907; 1,309,556 bytes; SHA-256 f1e67139f9e42682e652c0aa66b67db06a2d748a9906af8f7e6bcd93f3754227.
+- CI #942 is retained as a failed fixture-observer attempt (170/171); CI #943 corrected the observation point and passed. No production defect was established by #942.
+- Main remains dea523b07dc69c222358606f8c5887d98094d956. PR #2 remains Open/Draft/Not merged. Compare: diverged, 1,170 ahead / 2 behind. No merge, main edit or Production deployment.
+- Detailed result: AUDIT/RECONCILIATION_2026-12-09_CI943_REMOVE_CARDS.md. This CI number is not a conversational audit point; no #1014 is inferred.

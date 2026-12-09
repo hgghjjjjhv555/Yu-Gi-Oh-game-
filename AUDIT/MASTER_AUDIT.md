@@ -5348,3 +5348,21 @@ Detailed evidence: AUDIT/RECONCILIATION_2026-12-09_CI934_CI939_NATURAL_CANCELLED
 6. Keep natural restricted-target RETRY distinct from the adapter-injected #933 PASS; natural legal-player-triggered retry remains NOT_PROVEN.
 
 PR #2 remains Open/Draft/Not merged; main dea523b07dc69c222358606f8c5887d98094d956 unchanged. No production change, main modification or Production deployment. Workflow concurrency remains cancel-in-progress; freeze branch during each CI.
+
+
+## M.36 — CI #943: real REMOVE_CARDS clears a naturally created cancellation marker (2026-12-09)
+
+- [CI #943](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48298168418), Run ID 48298168418, Job 148282984683, completed SUCCESS on exact test HEAD 70fb616ecb6a2a4380c65da0a04e5f520483b88e.
+- New test: real Core REMOVE_CARDS message clears a naturally cancelled CPU attacker marker. Runtime 83.211016 ms. It uses original pinned Taunt and a natural CPU Hint 549 null-index cancellation; it verifies the marker exists before M2 and before removal.
+- The test opens a real M2 chain with Pot of Greed, then activates a test-only in-memory Lua carrier which calls Duel.RemoveCards on the cancelled Battle Ox. This is not the official Compulsory Evacuation Device effect and is not written to production assets.
+- Raw Core messages are observed at duel.update before the original adapter handler runs. Exactly one real REMOVE_CARDS is observed; payload identifies controller 1 / MZONE / exact sequence / face-up Attack position. Marker and physical attacker are present before application and both are absent after application. Same turn; rejected responses = 0.
+- CI #943 Unit 867/867 and OCGCore Integration 171/171 PASS; self-check PASS; all 19 substantive quality gates PASS, including Fuzz, CPU benchmark, production build, browser, local networking, manifest, message matrix and artifact upload.
+- Artifact 16281776907, 1,309,556 bytes, SHA-256 f1e67139f9e42682e652c0aa66b67db06a2d748a9906af8f7e6bcd93f3754227.
+- CI #942 is retained as a fixture/observer failure: integration 170/171; the test saw zero REMOVE_CARDS because it observed the prompt exchange callback rather than duel.update. CI #943 fixes the observer boundary; this does not establish a production defect.
+- Classification: **PASS — isolated REMOVE_CARDS cleanup after a naturally created Hint 549 cancellation**. Does not prove return/re-entry after REMOVE_CARDS, another attack offer, all payload variants, or all cancelledCpuAttacks/MUST_ATTACK_MONSTER cases.
+- Detailed evidence: AUDIT/RECONCILIATION_2026-12-09_CI943_REMOVE_CARDS.md.
+- No production source, official Lua, CDB, workflow, main or deployed asset changed. PR #2 remains Open/Draft/Not merged; main unchanged. CI #943 is not a conversational audit-point number and does not create #1014.
+
+### Rebased overall baseline and next sequence
+
+The post-#1013 work is now evidenced through CI #943, but the historical audit-point range remains only partially reconstructable. #964's historical Fuzz #837 result remains 81 duels/incomplete; #968 diagnostics are already implemented; #955/#963 Ritual SELECT_SUM cases are partly runtime-proven; ANNOUNCE_CARD parity remains partial; #978 remains UNRECONSTRUCTED; #1013 is documentation-only. Keep these distinct from CI/commit/Phase numbering. The next sequence is remaining natural MUST_ATTACK_MONSTER/Core RETRY boundaries → SELECT_SUM pointer/order differential → ANNOUNCE_CARD opcode parity → Terra Firma prompt origin → message/data provenance → app/browser and external/device/release gates. See the CI #943 report and updated NEXT_STEPS.md.

@@ -273,3 +273,14 @@
 - التقرير التفصيلي: `AUDIT/RECONCILIATION_2026-12-09_CI926_MUST_ATTACK_GROUPS.md`.
 - لا ينشأ #1014 من CI #926 أو commit التوثيق. #964 ليس سقف التدقيق؛ الملف الحالي يربط تاريخياً نطاق #800–#1013 فقط ولا يدعي أن كل نقطة منفردة أعيد بناؤها. استمر في الترقيم الحواري من آخر نقطة موثقة مستقلة عند الحاجة، ولا تخلطها بأرقام GitHub Actions.
 
+
+
+## Post-range evidence update — CI #943 (not a new conversational audit point)
+
+This update records work after the reconstructed range #800–#1013. It does not create #1014 and does not repair missing historical transcripts by inference.
+
+- CI #943 on 70fb616ecb6a2a4380c65da0a04e5f520483b88e passes the real pinned-Core REMOVE_CARDS cleanup test after a naturally accepted Hint 549 cancellation. The raw message is observed at duel.update before adapter application; the cancellation marker and exact physical attacker are present before the message and absent after. Same turn, 0 rejected responses.
+- CI #943 Unit 867/867, integration 171/171, self-check and all 19 substantive quality gates PASS. Detailed report: AUDIT/RECONCILIATION_2026-12-09_CI943_REMOVE_CARDS.md.
+- CI #942 remains a failed test-observer attempt (170/171); the REMOVE_CARDS message was not visible at the prompt exchange callback. CI #943 moves observation to the actual update boundary. Preserve both.
+- #964 historical Fuzz #837 remains incomplete at 81 duels. #968 Fuzz diagnostics are already implemented. #955/#963 SELECT_SUM cases are partly runtime-proven but pointer/order permutation remains open. ANNOUNCE_CARD full opcode parity remains open. #978 remains UNRECONSTRUCTED. #1013 remains documentation-only. #800–#904 remain non-reconstructable point-by-point from current central records.
+- Do not conflate audit points, Phase 0–100, commits or CI numbers. CI #943 does not generate a conversational audit-point number.

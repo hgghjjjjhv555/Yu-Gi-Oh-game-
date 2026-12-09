@@ -578,3 +578,15 @@ Do not mark all points #800–#904 reconstructed: the central audit ledger expli
 - Test-development chronology #919–#925 is retained in the detailed report. Those failures/cancellation came from fixture-window or observer-side mistakes; #926 is the first complete PASS of the corrected two-Taunt multiple-effect fixture. Mixed Taunt+Staunch remains NOT_PROVEN.
 - Full report: `AUDIT/RECONCILIATION_2026-12-09_CI926_MUST_ATTACK_GROUPS.md`.
 
+
+
+## Latest complete quality gate — CI #943 (2026-12-09)
+
+- [CI #943](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48298168418) completed SUCCESS on exact test HEAD 70fb616ecb6a2a4380c65da0a04e5f520483b88e; Run ID 48298168418; Job 148282984683.
+- Unit 867/867 PASS; project self-check PASS; pinned OCGCore integration 171/171 PASS; 0 integration failures/cancelled/skipped. All 19 substantive workflow steps passed: locked dependencies, pinned Project Ignis data, unit, self-check, integration, seeded Fuzz, CPU benchmark, production build, Playwright/Chromium, Deck-top, DeckEditor desktop/mobile, Phaser image loader, local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep, manifest, message matrix and artifact upload.
+- New test real Core REMOVE_CARDS message clears a naturally cancelled CPU attacker marker passed in 83.211016 ms. It reaches a real Hint 549 cancellation using original Taunt; verifies marker creation; then a test-only in-memory Lua carrier invokes Duel.RemoveCards. Raw Core REMOVE_CARDS is observed at duel.update before the adapter handler. Exact cancelled attacker marker and projected MZONE card exist before application and are both absent after. Same turn; 0 rejected responses.
+- The test-only script is not the official Compulsory Evacuation Device effect and is not written to production assets. The Core message itself is real; no synthetic message is injected.
+- CI #942 immediately before it failed 170/171 because the test observed the prompt exchange callback and saw zero REMOVE_CARDS messages. CI #943 corrects the observer boundary. This is a test-observation failure, not a proven product defect.
+- Artifact ID 16281776907, 1,309,556 bytes, SHA-256 f1e67139f9e42682e652c0aa66b67db06a2d748a9906af8f7e6bcd93f3754227.
+- Detailed report: AUDIT/RECONCILIATION_2026-12-09_CI943_REMOVE_CARDS.md. Do not treat CI #943 as conversational audit point #1014.
+- Bounded result only: this closes the isolated REMOVE_CARDS cleanup assertion for a naturally created cancellation marker. It does not prove re-entry/another attack after removal or every cancelledCpuAttacks lifecycle.

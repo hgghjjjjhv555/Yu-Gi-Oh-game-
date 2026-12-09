@@ -2579,3 +2579,29 @@ All commits below changed tests/integration/ocgcore.test.ts only; none changed p
 - After that: SELECT_SUM pointer/order permutation, ANNOUNCE_CARD opcode parity, Terra Firma prompt source, message/data provenance and external/device/release gates.
 
 **Freeze branch during quality runs.** The workflow uses cancel-in-progress=true. This entire #934–#939 sequence changed test code and test-only in-memory fixtures only; production source and original card data were not modified.
+
+
+## 66. CI #943 PASS — real Core REMOVE_CARDS cleanup after natural Hint 549 cancellation (2026-12-09)
+
+- [CI #943](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48298168418), Run ID 48298168418, Job 148282984683, SUCCESS on exact test HEAD 70fb616ecb6a2a4380c65da0a04e5f520483b88e.
+- Test: real Core REMOVE_CARDS message clears a naturally cancelled CPU attacker marker; 83.211016 ms.
+- Original Taunt creates the actual Hint 549 target restriction. CPU Battle Ox naturally returns the cancelable null-index selection; after Core accepts it, the marker and physical UID are captured before M2. Pot of Greed opens the real M2 chain.
+- A test-only in-memory Lua replacement on the Compulsory Evacuation Device card identity calls Duel.RemoveCards on Battle Ox. This is not the official card script/effect and is not written to production assets.
+- The test wraps duel.update because raw Core messages are applied there, not delivered as active-player prompts to exchange(). It observes exactly one real REMOVE_CARDS before the original handler, verifies marker/card present before, calls original update, then verifies marker/card absent after. Payload is controller 1, MZONE, exact observed sequence, face-up Attack position. Same turn; 0 rejected responses.
+- CI #943: Unit 867/867; integration 171/171; self-check PASS; all 19 substantive gates PASS. Fuzz, CPU benchmark, build, Deck-top, DeckEditor desktop/mobile, Phaser image loader, local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep, manifest, message matrix and artifact upload all succeeded.
+- Artifact 16281776907 / 1,309,556 bytes / SHA-256 f1e67139f9e42682e652c0aa66b67db06a2d748a9906af8f7e6bcd93f3754227.
+- CI #942 (Run 48297411359) failed at this new integration test: 170/171 passed; REMOVE_CARDS count was 0 because the test observed through the prompt callback. This is a test observer/fixture failure, not a demonstrated production defect. CI #943 moved observation to duel.update and passed. Preserve both runs.
+- Bounded conclusion: REMOVE_CARDS cleanup is now runtime-tested after a natural Hint 549 cancellation. No claim that the removed attacker returns, receives another attack, or that all cancellation/replay cases are closed.
+- Full report: AUDIT/RECONCILIATION_2026-12-09_CI943_REMOVE_CARDS.md.
+
+### Current ordered continuation
+
+1. Remaining natural Core-driven MUST_ATTACK_MONSTER / restricted-target RETRY and source/attacker/replay combinations; do not repeat CI #911/#928/#932/#933/#939/#943 bounded passes.
+2. SELECT_SUM raw Core pointer/order permutation, reusing authentic Ritual fixtures.
+3. ANNOUNCE_CARD exhaustive opcode parity against pinned official scripts.
+4. Terra Firma's 14 SELECT_CARD / player 0 / hint 501 prompt source.
+5. Reconcile 15 message review flags and raw Fuzz 651 vs manifest 648 by identity.
+6. Data/CDB/Arabic/artwork provenance, all app routes and DeckEditor delete/import/export/settings, responsive/RTL/accessibility.
+7. Public networking/providers, Android/WebView/physical device, offline cold-start, sustained profiling and final release gate.
+
+PR #2 remains Open/Draft/Not merged; main unchanged at dea523b07dc69c222358606f8c5887d98094d956. CI #943 is a workflow run number, not a conversational audit point; no #1014 is created. Freeze the branch during each CI run.

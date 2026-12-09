@@ -554,3 +554,61 @@ Matrix CI #288: 94 نوعاً إجمالاً، و17 `review_required` (فحص س
 
 التقرير المرجعي: `AUDIT/RECONCILIATION_2026-12-09_CI926_MUST_ATTACK_GROUPS.md`.
 
+
+
+## Authoritative ordered plan after CI #943 — baseline before further implementation
+
+This section supersedes the older CI #917/#926 next-step lists above. It is a sequence for evidence and revalidation, not a promise that every historical audit point can be reconstructed individually.
+
+### Stage 0 — freeze and reconcile the baseline
+1. Pin the tested code/test baseline at 70fb616ecb6a2a4380c65da0a04e5f520483b88e and retain CI #943 / run 48298168418. Any later documentation-only commit must be identified separately from the tested source/test HEAD.
+2. Keep counters separate: conversational audit points #, Phase 0–100, Git commits/ahead count, and GitHub Actions run numbers.
+3. Use AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md as the index. #800–#904 are not individually reconstructable from current central records; #905–#963 have varying evidence; #964–#1013 are linked by workstream, not one-to-one; #978 remains UNRECONSTRUCTED; #1013 is documentation-only.
+4. Preserve historical outcomes. In particular #964's Fuzz #837 remains 81 duels/incomplete; later 100/100 runs do not rewrite it. #968 diagnostics are already implemented and must not be recreated.
+
+### Stage 1 — close remaining engine differential gaps without repeating bounded PASS cases
+1. Existing bounded evidence to reuse: CI #911 seeded-marker same-turn re-entry; #916 Staunch Defender; #917 Volcanic Doomfire source removal; #926 two Taunt groups; #928 mixed Taunt + Staunch and target-disappearance fixtures; #932 attacker departure; #933 adapter-injected RETRY; #939 natural Hint 549 cancellation plus same-turn MZONE leave/return; #943 natural cancellation plus real REMOVE_CARDS cleanup.
+2. Next engine tests are only uncovered cases: natural Core-driven restricted-target RETRY (distinct from injected #933), effect-source/attacker departure combinations, replay rollback and any uncovered multiple-attacker ordering. Use original pinned scripts and raw Core prompts/responses. Do not alter production before a real mismatch is demonstrated.
+3. Keep each result bounded to its exact script, state, prompt, raw Core candidate list, accepted response, phase-exit flags, board result and rejected-response count.
+
+### Stage 2 — SELECT_SUM differential
+1. Reuse authentic Ritual fixtures: Puppet Magic, Ritual Raven + Contract with the Abyss packed dual value, and Black Luster Ritual select_max.
+2. Compare Core raw pointer/order and amount semantics with adapter/UI/CPU/Lockstep responses under permutations.
+3. Search pinned official scripts for selects_must and genuine zero-contribution cases. If no authentic source exists, keep them STATIC_ONLY/NOT_APPLICABLE; never invent a card effect to force coverage.
+
+### Stage 3 — ANNOUNCE_CARD / ANNOUNCE_RACE parity
+1. Enumerate every announcement opcode emitted by bundled official Lua scripts.
+2. Compare each opcode against pinned Core enums and legal candidate generation.
+3. Test human and CPU parity, accepted/rejected responses, retries, and hidden opponent-information boundaries.
+4. Keep existing D.D. Designator and ANNOUNCE_RACE passes; do not call them exhaustive parity.
+
+### Stage 4 — prompt-origin and message matrix
+1. Trace Terra Firma Gravity's 14 SELECT_CARD / player 0 / hint 501 prompts to the exact source effect and call chain.
+2. Review all 15 OCGCore message-matrix review flags one by one using raw runtime messages and handler effects. A review flag is not a confirmed defect.
+3. Reconcile 651 raw Fuzz unique codes against 648 manifest fuzz-observed records by exact identity and aggregation provenance.
+
+### Stage 5 — data, security and assets
+1. Resolve or explicitly classify the 9 unavailable CDB entries, 16 name-only unverified records, Arabic gaps (11 passcode gaps + 7 without passcode), source/runtime artwork references and licensing/provenance.
+2. Recheck import bounds, Nostr signaling trust, leaderboard trust boundaries, and card/catalogue identity with source and runtime evidence.
+
+### Stage 6 — complete app/browser acceptance
+1. Exercise every app route and screen, not just Deck-top and the two tested DeckEditor entry routes.
+2. Add DeckEditor delete, Import/Export, all Settings mutations and persistence, reopen/reload, empty/error states and navigation/back behavior.
+3. Test responsive mobile, RTL, keyboard/accessibility, touch and browser console/network errors. Keep Android/WebView/physical-device status separate from Chromium emulation.
+4. Preserve the user's previously reported route/editor reachability issue as unresolved until the complete route matrix passes.
+
+### Stage 7 — external and release acceptance
+1. Public STUN/TURN/NAT across independent networks and devices; production Worker/Relay/D1; OAuth/Nostr with authorized test credentials.
+2. Android/WebView/APK, physical devices, offline cold-start, sustained CPU/memory profiling, RTL/accessibility and reconnect/disconnect behavior.
+3. Verify asset/data source licenses, production configuration, security boundaries and deployment rollback before release approval.
+
+### Stage 8 — final frozen regression and evidence package
+1. Freeze branch and exact SHA; run every applicable quality gate without concurrent branch updates.
+2. Inspect every job/step, test totals, raw artifacts, manifest, matrix and browser/network reports.
+3. Publish a requirement-to-evidence matrix: requirement → source location → test name → exact tested SHA → CI/run/job → artifact/hash → PASS/FAIL/PARTIAL/STATIC_ONLY/NOT_RUN → scope boundary.
+4. Update Master Audit, Handoff, Current State, Next Steps, Project Inventory, Project Test Results, Feature Matrix and the audit-point reconciliation index.
+5. No merge, main edit or Production deployment is implied by a green CI.
+
+### Immediate next action
+
+Begin Stage 1 only after preserving CI #943 as the baseline. Do not rerun REMOVE_CARDS or other already passing fixtures without a specific regression reason. The next test design must target the natural Core-driven restricted-target RETRY boundary, because CI #933 covers adapter-injected retry only.

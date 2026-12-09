@@ -178,3 +178,20 @@ The feature rows above contain historical statements dated 2026-11-21 and must b
 The current audit-point history is consolidated in `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`. Its numbering is separate from Phase 0–100, Git commits and CI workflow run numbers. The last 250 Actions run count in CI886 reporting is supplemental and is not the range of conversational audit points requested.
 
 Current boundary: DeckEditor tested entry paths and six-column mobile layout are verified by CI #903; the rest of full-app navigation, settings behavior, delete/import/export and Android behavior remain outside the test.
+
+
+## Current evidence addendum — CI #943 (2026-12-09)
+
+| Feature / system | Latest verified status | Exact evidence | Remaining boundary |
+|---|---|---|---|
+| Unit suite | PASS 867/867 | CI #943, tested HEAD 70fb616ecb6a2a4380c65da0a04e5f520483b88e | Not exhaustive behavioral coverage |
+| OCGCore integration | PASS 171/171 | Real pinned OCGCore/WASM; CI #943 | Does not cover every card or rules edge |
+| cancelledCpuAttacks natural cancellation + MZONE leave/return | BOUNDED PASS | CI #939: natural Hint 549 creates marker; same-turn MZONE leave/return clears it | Does not itself assert second attack offer after return |
+| cancelledCpuAttacks + REMOVE_CARDS | BOUNDED PASS | CI #943: natural Hint 549 cancellation, real raw REMOVE_CARDS at duel.update, marker/card removed after adapter application | Test-only in-memory effect carrier; does not prove re-entry after removal or official Compulsory effect |
+| Seeded OCGCore Fuzz / CPU benchmark / build | PASS gates in CI #943 | All corresponding workflow steps completed successfully | Do not infer exhaustive card correctness or optimal CPU play |
+| Browser / local networking / manifest / message matrix | PASS gates in CI #943 | Deck-top, DeckEditor desktop/mobile, Phaser loader, local Worker/WebRTC/Lockstep, manifest and 94-type matrix generated | Public STUN/TURN/NAT, Production, Android/WebView, full routes/settings, offline/accessibility remain open |
+| OCGCore message matrix | REVIEW REQUIRED | 94 types / 15 handler-review flags | Flags are not confirmed defects |
+| Card/Fuzz provenance | PARTIAL | Manifest 3,208 IDs; manifest Fuzz-observed 648 | Raw Fuzz 651 vs manifest 648 requires identity reconciliation |
+| Audit point range #964–#1013 | PARTIALLY RECONSTRUCTED | Master Appendix M, Handoff §§25–66, audit-point reconciliation | #978 UNRECONSTRUCTED; #1013 docs-only; not one-to-one per number |
+
+PR #2 remains Draft/Open/Not merged; main unchanged. See AUDIT/RECONCILIATION_2026-12-09_CI943_REMOVE_CARDS.md and the authoritative NEXT_STEPS.md order.
