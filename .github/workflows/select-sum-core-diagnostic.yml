@@ -64,6 +64,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          cp /tmp/ocgcore-wasm/lib/ocgcore.sync.mjs node_modules/ocgcore-wasm/lib/
+          cp /tmp/ocgcore-wasm/lib/ocgcore.sync.wasm node_modules/ocgcore-wasm/lib/
           ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/ocgcore-wasm/node_modules
           npm --prefix /tmp/ocgcore-wasm run build:lib
           rm -rf node_modules/ocgcore-wasm/dist
