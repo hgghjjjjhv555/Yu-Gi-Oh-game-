@@ -1,0 +1,109 @@
+# SELECT_SUM pinned-Core live order trace — 10 December 2026
+
+## Disposition
+
+**Result: PARTIAL / NOT_PROVEN. No SELECT_SUM production defect was demonstrated. Do not change filter(Boolean) or production code.**
+
+This report records the first successful diagnostic that instrumented the exact pinned Core build, reached two original-script live SELECT_SUM prompts, captured precheck and final prompt ordering, and compared Adapter, CPU and Lockstep behavior.
+
+- Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
+- Branch: audit/engine-quality-roadmap-20261123
+- Tested HEAD: 083ca10bad1260222d72c775a2a2ccc10f821e4f
+- Production source baseline remains: 0b239393d34b50bada86b48c74e57d5337d02312
+- Pinned package: ocgcore-wasm@0.1.6
+- WASM source: 21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1
+- Core submodule: baa3881d0bae48e9994f915f5c931be53c1ba8ef
+- CardScripts: 9a5738639924bbbf3b86c4599f3f7e70ea8711a6
+- CDB: 172462f1e7405c7544cc256471d3310df6e6b7c3
+
+## Instrumentation
+
+A dedicated workflow cloned the pinned WASM/Core sources, applied compile-time-only trace hooks to the temporary Core checkout, built diagnostic WASM variants, and rebound the npm wrapper in the runner to the diagnostic synchronous WASM.
+
+The trace records Group.SelectWithSumEqual precheck candidates; Processors::SelectSum candidates before card_operation_sort; candidate order after Core sorting; resolved response indices/cards; and Core ACCEPT/RETRY.
+
+The diagnostic patch is applied only to the temporary external Core checkout in GitHub Actions. Repository changes are limited to the diagnostic test, its patch script, its dedicated workflow and documentation. No src/ production file, game rule, official Lua script, CDB entry, lockfile or production WASM artifact was changed.
+
+## Two real permutations
+
+The test uses the original Puppet Magic of Dark Ruler Lua effect and real pinned OCGCore. Both duels reach one live SELECT_SUM prompt with the same semantic candidate multiset:
+
+| Card passcode | Card | Amount | Copies |
+|---|---|---:|---:|
+| 5053103 | Battle Ox | 4 | 1 |
+| 60694662 | Skelengel | 2 | 1 |
+| 13039848 | Giant Soldier of Stone | 3 | 2 |
+
+Target exact sum=6; min=1; selects_must=[].
+
+### Natural field order
+
+Prompt order: Battle Ox 4, Skelengel 2, Giant Soldier of Stone 3, Giant Soldier of Stone 3.
+
+- Precheck order: cardids 43–46; codes 5053103, 60694662, 13039848, 13039848.
+- Processor pre-sort order: same cardids/codes.
+- Final prompt order: same cardids/codes.
+- CPU chose Battle Ox + Skelengel (4+2). Adapter accepted the CPU indices; Lockstep accepted the same prompt/response; Core returned ACCEPT. RETRY=0.
+- Final state: Summoned Skull (70781052) summoned; both Giant Soldiers remained; Battle Ox and Skelengel were banished; Puppet Magic (40703393) reached Graveyard.
+
+### Permuted field order
+
+Prompt order: Giant Soldier of Stone 3, Giant Soldier of Stone 3, Skelengel 2, Battle Ox 4.
+
+- Precheck order: cardids 43–46; codes 13039848, 13039848, 60694662, 5053103.
+- Processor pre-sort order: same cardids/codes.
+- Final prompt order: same cardids/codes.
+- CPU chose both Giant Soldiers (3+3). Adapter accepted the CPU indices; Lockstep accepted the same prompt/response; Core returned ACCEPT.
+- One deliberately invalid control response (Battle Ox alone, sum 4) was injected first. Adapter and Lockstep rejected it; Core returned RETRY. The subsequent CPU response was accepted. RETRY=1, caused by the intentionally invalid control, not by the CPU response or permutation.
+- Final state: Summoned Skull summoned; Skelengel and Battle Ox remained; both Giant Soldiers were banished; Puppet Magic reached Graveyard.
+
+## Interpretation
+
+1. The two real prompts have different candidate orders while preserving the same card-code/amount multiset and duplicate count.
+2. In both tested duels, precheck order, processor pre-sort order and final prompt order were identical within that duel. No internal precheck-versus-final-order inversion was exposed in this fixture.
+3. CPU selected a different valid exact-sum combination after candidate order changed. Both combinations sum to 6 and were accepted by Adapter, Lockstep and Core. This is an observed order-dependent choice/tie-break, not a legality mismatch.
+4. The single RETRY is a negative control proving Core rejects an intentionally invalid response; it is not a spontaneous retry or product defect.
+5. Final field/grave/removed snapshots match the selected candidate counts in both runs.
+
+Therefore this diagnostic does not confirm the suspected pointer/cardid order bug. It closes the earlier evidence gap where tests failed before a genuine SELECT_SUM prompt: pinned Core was instrumented, both real permutations reached the prompt, and full trace/snapshot evidence was captured.
+
+## Test and CI evidence
+
+### Dedicated diagnostic workflow
+
+- Run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282991
+- Workflow run ID 48531282991; workflow run number 25; job 149100300234.
+- SUCCESS; one diagnostic test passed, zero failed, zero skipped; 39 trace lines.
+- Artifact ID 16400095262, ZIP size 1,200 bytes.
+- Artifact ZIP SHA-256: f48f5dd1c4d936729f9ae34803b9f888549e704b8b9fc230b5bdb76776b2f0b5.
+- JSON contains pinned revisions, both prompt orders, semantic candidates, selected cards, Adapter/CPU/Lockstep booleans, retry counts, full Core traces and before/after field/grave/removed snapshots.
+
+### Full quality gate on the same HEAD
+
+- Run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282931
+- CI run number #990; run ID 48531282931; job 149099086206.
+- Exact tested SHA 083ca10bad1260222d72c775a2a2ccc10f821e4f, equal to branch HEAD; SUCCESS.
+- Unit 869/869 PASS.
+- Integration 172 PASS, 0 FAIL, 1 intentionally skipped diagnostic test (the dedicated diagnostic workflow runs it with trace enabled).
+- Seeded Fuzz 100/100 duels; 71,639 prompts/responses; 0 rejected; 0 unanswered; 71,739 field snapshots; 7,247 UID checks with 0 mismatches; 2,948,806 projected-card checks with 0 field-state mismatches.
+- CPU benchmark 100/100 duels; 50/50 valid mirrored pairs; Hard 79 wins / 21 losses; Normal 21 wins / 79 losses; 0 draws and 0 rejected; heuristic depth 1.
+- Production build PASS.
+- Browser gates: Deck-top 12/12; Routes/Settings/Duel 24/24; DeckEditor IO 17/17; image loader 9/9; DeckEditor desktop/mobile PASS.
+- Local Worker Relay / Trystero / WebRTC / PrivateRoom / Lockstep PASS in local environment; this is not public NAT/TURN or production deployment proof.
+- Quality artifact ID 16399376361, 1,897,720 bytes; ZIP SHA-256 26706b5344f9aba8be03ad7cbdcc808c06015ad8782b4197e611217f69b3a19f.
+
+### Harness setup attempts
+
+Earlier diagnostic runs 48529543326, 48530174380, 48530686034 and 48531228871 failed while the Node/Emscripten diagnostic loader and bundler setup was being corrected. They did not establish a Core behavior failure. Final run 48531282991 built the pinned diagnostic WASM, executed both real duels and uploaded the report. Intermediate full-quality runs canceled during rapid harness commits are not counted as failed product gates.
+
+## Current status and next steps
+
+**SELECT_SUM remains PARTIAL / NOT_PROVEN.** No production fix is justified by this evidence.
+
+1. Keep the successful Puppet Magic two-permutation test as a bounded regression/diagnostic.
+2. Add an authentic official-script fixture whose selectable group spans different controllers or locations, or includes a genuine mandatory group, so pointer/container order can be compared against Core's controller/location/sequence sort. Require an actual within-duel order inversion before treating it as a mismatch candidate.
+3. Reuse existing Ritual Raven packed-value and Black Luster Ritual select_max fixtures; extend only where a real official path exposes a missing edge. Do not fabricate zero packed halves or non-empty selects_must.
+4. Record legal and illegal responses for each new live prompt; compare Adapter validation, CPU-produced indices, Lockstep validation, Core ACCEPT/RETRY and final zone snapshots.
+5. If authentic official paths show no inversion or behavior mismatch, retain NOT_PROVEN and document the bounded search boundary. Do not delete filter(Boolean), change src/ocgcore/choices.ts, alter Core or modify production code without a reproduced mismatch and a failing-before/passing-after regression.
+
+Other roadmap families remain: MUST_ATTACK remaining natural RETRY/source/replay cases; ANNOUNCE_CARD and Terra Firma prompt parity; 15 message-handler review flags; fuzz/CDB/Arabic/art provenance; relay trust/security and external NAT/TURN; then CPU strategy, Android/WebView, offline/local assets, privacy and performance. CI #990 is a GitHub workflow run number, not an audit point such as #964 or a Phase number.

@@ -1,5 +1,7 @@
 # SELECT_SUM pinned-Core order and fixture investigation — 10 December 2026
 
+> Follow-up: The live Core order diagnostic subsequently ran successfully on HEAD 083ca10bad1260222d72c775a2a2ccc10f821e4f. It reached two original Puppet Magic SELECT_SUM prompts with different candidate orders, found no within-duel inversion or Core/Adapter/CPU/Lockstep mismatch, and leaves the status PARTIAL / NOT_PROVEN. See AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md for full traces, snapshots, CI/artifact evidence and the next mixed-location fixture plan.
+
 ## Scope and disposition
 
 This is a source-level and test-fixture reconciliation for the still-open SELECT_SUM investigation. It does **not** close the pointer/order differential and does **not** establish a production defect.

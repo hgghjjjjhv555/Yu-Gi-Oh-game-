@@ -1,23 +1,19 @@
 # YGO Duel Origins — Master Audit Handoff (Current)
 
-Last verified: 2026-12-10 after CI #960
+Last verified: 2026-12-10 after CI #990 and the pinned-Core SELECT_SUM diagnostic.
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Branch HEAD: `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`.
-Production source baseline: `0b239393d34b50bada86b48c74e57d5337d02312`; no production source changes in this round.
-Latest full quality gate: CI #960 / Run `48507533985` / Job `149017124173`, SUCCESS.
-Unit 869/869; Integration 172/172; Fuzz 100/100 (71,639 prompt/response, 0 rejected/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected-card checks); CPU 100/100 (Hard 79–21 vs Normal 21–79, depth-1 heuristic); Build PASS; Deck-top 12/12; DeckEditor desktop/mobile PASS; routes 24/24; DeckEditor IO 17/17; image loader 9/9; local Worker/WebRTC/PrivateRoom/Lockstep gates PASS.
-Artifact `16385307438` / 1,899,741 bytes / SHA-256 `223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf`.
-Main: `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Open/Draft/Not merged; 1,187 commits, 163 changed files; no merge or Production deployment.
+Branch HEAD: 083ca10bad1260222d72c775a2a2ccc10f821e4f.
+Production source baseline: 0b239393d34b50bada86b48c74e57d5337d02312; no production source changes in this round.
+Latest full quality gate: [CI #990](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282931) / Run 48531282931 / Job 149099086206, SUCCESS.
+Unit 869/869; Integration 172 PASS + 1 intentionally skipped diagnostic test (executed separately); Fuzz 100/100 (71,639 prompts/responses, 0 rejected/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected-card checks with zero mismatches); CPU 100/100 (Hard 79–21 vs Normal 21–79, depth-1 heuristic); Build PASS; Deck-top 12/12; Routes 24/24; DeckEditor IO 17/17; image loader 9/9; DeckEditor desktop/mobile PASS; local Worker/WebRTC/PrivateRoom/Lockstep gates PASS.
+Quality artifact 16399376361 / 1,897,720 bytes / SHA-256 26706b5344f9aba8be03ad7cbdcc808c06015ad8782b4197e611217f69b3a19f.
+Dedicated SELECT_SUM trace: [workflow run 48531282991](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282991), SUCCESS; two original Puppet Magic live-Core permutations; artifact 16400095262. Precheck, processor pre-sort and final prompt order matched within both tested duels; no internal inversion or Core/Adapter/CPU/Lockstep mismatch was demonstrated. The intentional invalid control produced the only RETRY; both CPU legal responses were accepted.
+Main: dea523b07dc69c222358606f8c5887d98094d956; PR #2 Open/Draft/Not merged; no merge or Production deployment.
 
-MUST_ATTACK: New pinned-Core Staunch Defender target-disappearance test is **BOUNDED_PASS**. When the sole restricted target is destroyed, Core's next BattleCmd has no attackers and exposes M2/EP; the unrelated Blue-Eyes decoy remains unchosen; zero rejected responses. Other source/group/replay/attacker/Hint-549/natural-RETRY cases remain open.
-SELECT_SUM: existing Puppet Magic, Ritual Raven and Black Luster Ritual real-Core fixtures remain bounded PASS. Pinned source analysis clarified the invalid max=0/min>0 fixture assumption; pointer-order differential remains PARTIAL / NOT_PROVEN. No production fix.
-Current ordered continuation: follow `NEXT_STEPS.md`: finish remaining MUST_ATTACK gaps only where authentic pinned-Core scenarios exist; preserve the SELECT_SUM differential as NOT_PROVEN until genuine order divergence is produced; then ANNOUNCE_CARD/Terra Firma/15 message flags/Fuzz provenance. Later: CPU strategy, UI/touch/mobile, local/cloud resources, offline-first, privacy, performance and comparative benchmarking.
-
----
-
-
----
+MUST_ATTACK: Staunch Defender target-disappearance remains BOUNDED_PASS for its exact scenario; other source/group/replay/attacker/natural-RETRY cases remain open.
+SELECT_SUM: PARTIAL / NOT_PROVEN. The live order diagnostic is now executed and archived; it did not prove a pointer/order bug. Keep filter(Boolean) and production code unchanged. Next evidence: authentic mixed-location/controller or mandatory-group scenario that shows an actual within-duel inversion between Core precheck/container order and final Core sort.
+Current ordered continuation: follow NEXT_STEPS.md; then ANNOUNCE_CARD/Terra Firma/15 message flags/Fuzz provenance. Later: CPU strategy, UI/touch/mobile, local/cloud resources, offline-first, privacy, performance and comparative benchmarking.
 
 ## Historical handoff snapshot — CI #939 and earlier (preserved below)
 ## 1. Operating Rules

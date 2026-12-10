@@ -1,19 +1,26 @@
-# YGO Duel Origins — Test Results
+## أحدث نتيجة كاملة — CI #990 وSELECT_SUM diagnostic (10 ديسمبر 2026)
 
-**تاريخ آخر تحديث:** 2026-12-10 (آخر بوابة جودة كاملة CI #960).
-هذا السجل يميز بين اختبار اجتاز بالفعل وفحص لم يتمكن من التشغيل لأسباب بيئية، ويفصل فشل Fixture/Runner عن فشل المنتج.
-
-## أحدث نتيجة كاملة — CI #960 (10 ديسمبر 2026)
-
-- CI [#960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985) / Run `48507533985` / Job `149017124173` — **SUCCESS** على HEAD `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`.
-- Unit **869/869 PASS**؛ OCGCore/Duel Integration **172/172 PASS**.
-- Seeded Fuzz **100/100**؛ 71,639 Prompt/Response؛ 0 unanswered و0 rejected؛ 71,739 snapshots؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected-card checks بلا field-state mismatch؛ 651 raw unique observed card codes.
+- CI [#990](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282931) / Run 48531282931 / Job 149099086206 — SUCCESS على HEAD 083ca10bad1260222d72c775a2a2ccc10f821e4f.
+- Unit 869/869 PASS؛ Integration 172 PASS / 0 FAIL / 1 SKIP. الاختبار المتخطى هو ملف تشخيص SELECT_SUM الذي يعمل فقط مع متغير trace؛ شُغّل منفصلاً ونجح 1/1 في workflow التشخيص.
+- Seeded Fuzz 100/100؛ 71,639 Prompt/Response؛ 0 unanswered و0 rejected؛ 71,739 snapshots؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected-card checks بلا field-state mismatch؛ 651 raw unique observed card codes.
 - CPU benchmark: 50 mirrored pairs / 100 duels؛ Hard 79–21 وNormal 21–79؛ 0 draws/rejected؛ متوسط 16.6 دور؛ depth-1 heuristic فقط.
-- Production build PASS؛ Deck-top **12/12**؛ DeckEditor desktop/mobile PASS؛ route/Settings/Duel **24/24**؛ DeckEditor IO **17/17**؛ Phaser image loader **9/9**؛ local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS.
-- Manifest 3,208 IDs؛ 3,343 CDB rows؛ 2,683 Lua؛ 3,183 exact CDB؛ 16 name-only؛ 9 unavailable؛ Arabic gaps 11 + 7؛ 775 source image refs؛ 0 runtime art refs؛ 3 local matches؛ 648 Manifest Fuzz-observed. Matrix 94 types / 15 review flags.
-- Artifact `16385307438` / 1,899,741 bytes / SHA-256 `223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf`.
-- **Staunch Defender target-disappearance:** 1 new pinned-Core Runtime test PASS (172/172 total). Trace 35 entries; no rejected responses; after Saggi leaves MZONE, Core produces BattleCmd with no attackers but allows M2 and EP; Blue-Eyes decoy stays and is not offered as replacement. This is BOUNDED_PASS for this case only.
-- Boundaries: Worker/WebRTC local, not public NAT/STUN/TURN/Production; Chromium mobile is not a physical Android device; offline cold-start and physical device profiling remain NOT_RUN.
+- Production build PASS؛ Deck-top 12/12؛ DeckEditor desktop/mobile PASS؛ route/Settings/Duel 24/24؛ DeckEditor IO 17/17؛ Phaser image loader 9/9؛ local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS.
+- Artifact الجودة 16399376361 / 1,897,720 bytes / SHA-256 26706b5344f9aba8be03ad7cbdcc808c06015ad8782b4197e611217f69b3a19f.
+
+### SELECT_SUM pinned-Core live order diagnostic
+
+- [Dedicated workflow run 48531282991](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282991) — SUCCESS؛ test 1/1 PASS؛ trace 39 lines؛ artifact 16400095262 (1,200-byte ZIP; SHA-256 f48f5dd1c4d936729f9ae34803b9f888549e704b8b9fc230b5).
+- Two original Puppet Magic duels reached live SELECT_SUM with identical semantic candidate multiset (Battle Ox 4, Skelengel 2, Giant Soldier of Stone 3×2) but different prompt orders.
+- Core precheck order, processor pre-sort order and final prompt order matched within each duel. No internal order inversion was observed.
+- CPU chose 4+2 in natural order and 3+3 in permuted order. Adapter and Lockstep accepted both; Core accepted both. One deliberately invalid Battle Ox-only response was rejected and caused the expected single Core RETRY; it was a negative control, not an unexpected defect.
+- Final field/grave/removed snapshots matched selected candidates in both duels. No production code, official Lua, CDB or game rule was changed.
+- Classification: PARTIAL / NOT_PROVEN. This closes the earlier gap where a test failed before reaching a live SELECT_SUM prompt, but it does not prove or disprove every pointer/order scenario. Keep filter(Boolean) unchanged.
+- Detailed evidence and next fixture design: AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md.
+
+### CI observations not promoted to product defects
+
+- The browser-test dependency install emitted a message reporting 3 high-severity npm audit findings after the no-save Playwright/Wrangler install. The workflow did not identify the packages in this log excerpt and no separate npm audit triage was performed here; record as DEPENDENCY_AUDIT_REQUIRED / NOT_ASSESSED, not as a confirmed production vulnerability.
+- Vite emitted config-loader and large-chunk advisories; GitHub Actions emitted Node 20 deprecation notices for actions forced to run under Node 24. They did not fail CI and remain separate maintenance follow-ups.
 
 ## محاولات إعداد اختبار Staunch — CI #958 و#959
 

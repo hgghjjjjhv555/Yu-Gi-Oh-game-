@@ -1,4 +1,4 @@
-# الخطة التنفيذية المرجعية الحالية — آخر تحقق كامل CI #960 — 10 ديسمبر 2026
+# الخطة التنفيذية المرجعية الحالية — آخر تحقق كامل CI #990 — 10 ديسمبر 2026
 
 > **هذا القسم هو المرجع التنفيذي الحالي والوحيد لترتيب العمل.** الأقسام التاريخية المحفوظة بعده تسجل سياقاً ومحاولات سابقة، ولا تتقدم على هذه الخطة عند تعارض الأولويات. لا تحذف نتائج تاريخية، ولا تعِد فتح عمل أغلقه اختبار أحدث، ولا تعتبر وجود ميزة في المصدر دليلاً على قبولها.
 
@@ -6,13 +6,14 @@
 
 - Repository: `hgghjjjjhv555/Yu-Gi-Oh-game-`
 - Branch: `audit/engine-quality-roadmap-20261123`
-- Current branch HEAD: `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`.
+- Current branch HEAD: `083ca10bad1260222d72c775a2a2ccc10f821e4f`.
 - Production source baseline: `0b239393d34b50bada86b48c74e57d5337d02312`؛ لم يتغير كود الإنتاج بعد هذا الخط. تغييرات الجولة الحالية اختبارية وتوثيقية فقط.
 - Current integration-test head: `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`؛ يتضمن اختبار Runtime جديداً لحالة Staunch Defender المستهدفة.
 - Main SHA: `dea523b07dc69c222358606f8c5887d98094d956` — لم يتغير.
 - PR #2: Open / Draft / Not merged؛ 1,187 commits؛ 163 changed files؛ 44,743 additions / 551 deletions. لا دمج ولا نشر Production.
-- آخر تشغيل كامل: [CI #960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985)، Run `48507533985`، Job `149017124173`، على HEAD `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`، **SUCCESS**.
-- Artifact: [16385307438](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985/artifacts/16385307438)، 1,899,741 bytes، SHA-256 `223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf`.
+- آخر تشغيل كامل: [CI #990](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282931)، Run `48531282931`، Job `149099086206`، على HEAD `083ca10bad1260222d72c775a2a2ccc10f821e4f`، **SUCCESS**.
+- Artifact: [16399376361](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282931/artifacts/16399376361)، 1,897,720 bytes، SHA-256 `26706b5344f9aba8be03ad7cbdcc808c06015ad8782b4197e611217f69b3a19f`.
+- تشخيص SELECT_SUM المستقل: [workflow run 48531282991](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282991)، run number 25، **SUCCESS**؛ التقرير المفصل في AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md.
 
 ### ما أُعيد التحقق منه في CI #960
 
@@ -116,31 +117,24 @@
 
 **شرط الإغلاق:** تحقق — ملفات الحالة العليا والفهرس ومصفوفة الميزات ووصف PR تشير إلى نفس خط الأساس وحدود الإثبات؛ الأقسام التاريخية باقية ومحفوظة، والخطة الحالية لها ترتيب واحد. سجل الأدلة: `AUDIT/RECONCILIATION_2026-12-09_CI952_ROADMAP.md`.
 
-## A2. SELECT_SUM — اختبار Core differential حقيقي
+## A2. SELECT_SUM — pinned-Core live order diagnostic
 
-**الأولوية التقنية الأولى بعد توثيق baseline. الحالة: PARTIAL / NOT_PROVEN للـpointer-order mismatch.**
+**الحالة الحالية: PARTIAL / NOT_PROVEN. لا يوجد عيب إنتاجي مثبت، ولا تغيير لـfilter(Boolean).**
 
-**مراجعة مصدر Core المثبّتة بعد CI #955 (لا تثبت Bug):**
-- `ocgcore-wasm@0.1.6` في lockfile؛ WASM source commit `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`؛ submodule Core commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef`.
-- `Group.SelectWithSumEqual` يطبع `max` إلى `min` قبل إنشاء `Processors::SelectSum`. أما `Group.SelectWithSumGreater` فينشئ المعالج بـ`min=0,max=0`. لذلك حالة `select_max=1` مع `min>0` التي حاول fixture #955 توليدها لا تنتجها هاتان الواجهتان كما افترض الاختبار.
-- Core يكوّن مجموعة precheck، ثم يفرز المرشحين المعروضين بواسطة `card::card_operation_sort` بحسب controller/location/sequence، ويحول استجابة المؤشرات إلى بطاقات داخلية لاحقاً. هذا اختلاف ترتيب في التنفيذ، لكنه لا يثبت وحده اختلاف النتيجة.
-- عند القيم الموجبة المعتادة، اختبار مجموع جزئي exact-sum رياضياً غير حساس لترتيب المرشحين. راجعنا مصادر `EFFECT_RITUAL_LEVEL` و`EFFECT_SYNCHRO_LEVEL` الرسمية المحددة في CardScripts pin `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`؛ لم نحدد ضمن الملفات التي تمت مراجعتها قيمة رسمية صالحة ذات low half = 0 وhigh half موجب. هذه مراجعة محددة وليست إعلاناً بتغطية كل Script.
-- النتيجة: لم يثبت حتى الآن permutation mismatch حيّ، ولم يثبت مسار رسمي `selects_must` غير فارغ أو zero-half يؤثر في الاختيار. لا تحذف `filter(Boolean)` ولا تعدّل الإنتاج بناءً على هذه الفرضيات.
-- مراجع Core المثبتة: [libgroup.cpp](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libgroup.cpp)، [playerop.cpp](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp)، [card.cpp](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/card.cpp)، [field.cpp](https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp).
-- التسلسل ونتائج CI #955/#956 موثقة في `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_ORDER.md`.
+- Core المثبّت: ocgcore-wasm@0.1.6؛ WASM 21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1؛ Core submodule baa3881d0bae48e9994f915f5c931be53c1ba8ef؛ CardScripts 9a5738639924bbbf3b86c4599f3f7e70ea8711a6؛ CDB 172462f1e7405c7544cc256471d3310df6e6b7c3.
+- أُنشئت أداة trace compile-time-only على checkout مؤقت من Core، تسجل precheck order، ومرشحي processor قبل sort وبعد card_operation_sort، وبطاقات الاستجابة وقرار ACCEPT/RETRY.
+- اختبار Puppet Magic الأصلي وصل إلى SELECT_SUM حي في مبارزتين؛ مجموعة المرشحين الدلالية نفسها (Battle Ox 4، Skelengel 2، Giant Soldier of Stone 3×2)، مع ترتيب Prompt مختلف فعلياً.
+- داخل كل مبارزة، تطابق ترتيب precheck وprocessor قبل sort والترتيب النهائي للـPrompt. لذلك لم يظهر inversion داخلي بين الفحص الأولي والترتيب النهائي في هذا المسار.
+- Natural order: CPU اختار 4+2؛ Adapter وLockstep قبلا الرد؛ Core ACCEPT؛ لا RETRY.
+- Permuted order: CPU اختار 3+3؛ Adapter وLockstep قبلا الرد؛ Core ACCEPT. استجابة التحكم غير القانونية 4 وحدها رُفضت من Adapter/Lockstep وأنتجت Core RETRY واحداً قبل إرسال رد CPU القانوني. هذا RETRY متعمد وليس خللاً.
+- فحص الحالة النهائية أثبت أن البطاقات المختارة وحدها انتقلت إلى Removed، والبطاقات غير المختارة بقيت، وتم استدعاء Summoned Skull في الحالتين.
+- Dedicated workflow run 48531282991 SUCCESS؛ 1/1 diagnostic test؛ 39 trace lines؛ artifact 16400095262.
+- Full quality gate CI #990 SUCCESS على نفس HEAD: Unit 869/869؛ Integration 172 PASS و1 diagnostic test intentionally skipped في المسار العام؛ Fuzz 100/100 و71,639 Prompt/Response و0 rejected/unanswered؛ 71,739 snapshots؛ 7,247 UID checks و2,948,806 projected-card checks دون mismatch؛ CPU 100/100 و50 mirrored pairs، Hard 79–21؛ build/browser/local-network gates PASS.
+- لا تعديل في src/ أو كود الإنتاج أو Lua/CDB أو قواعد اللعبة. التفاصيل الكاملة، التتبعات، snapshots وحدود الإثبات في AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md.
 
+**الخطوة التالية:** توسيع الاختبار إلى مسار رسمي حقيقي يجمع مرشحين من locations/controllers مختلفة أو mandatory group، لإنتاج مقارنة قد تكشف فرقاً داخل المبارزة بين pointer/container order وCore sort. يجب أن يظهر inversion في trace قبل تقييم وجود mismatch. إعادة استخدام Ritual Raven packed-value وBlack Luster Ritual select_max fixtures، وعدم اختراع zero-half أو selects_must غير موجودة في مسار رسمي.
 
-
-- تثبيت OCGCore والـWASM والـLua/CDB المستخدمة في الاختبار ببصماتها.
-- بناء fixture يحقق فرقاً حقيقياً بين ترتيب `cardid` الذي يراه precheck وترتيب raw pointers الذي يراه final check.
-- إثبات أن Core يسمح أولاً بظهور Prompt `SELECT_SUM`؛ لا يكفي اختبار يفشل قبل عرض Prompt.
-- تسجيل المرشحين والمجاميع والاختيارات والـRETRY/النتيجة النهائية وSnapshots قبل/بعد الرد.
-- إضافة controls: ترتيب طبيعي، ترتيب معكوس فعلياً، استجابة قانونية، استجابة غير قانونية، وحدود min/max/select_max.
-- التحقق منفصلاً من المساهمة الصفرية في packed value، ومن mandatory/optional إذا ظهر مسار رسمي حي؛ لا تخترع `selects_must` رسمياً إذا لم ينتجه Script حقيقي.
-- مقارنة Core مع UI validator وCPU وLockstep على نفس الـPrompt.
-- لا تحذف `filter(Boolean)` ولا تغير الإنتاج حتى يثبت mismatch فعلي ويُعرض Diff الإصلاح.
-
-**شرط الإغلاق:** Regression حقيقي يفشل قبل الإصلاح ويمر بعده، مع إثبات Core يقبل/يرفض الاختيارات المتوقعة دون اختلاف بين UI/CPU/Lockstep.
+**شرط الإغلاق:** Regression حيّ يثبت mismatch في Core/Adapter/CPU/Lockstep، يفشل قبل إصلاح مبرر ويمر بعده مع snapshots صحيحة. إذا لم يظهر مسار رسمي منتج للاختلاف، تبقى الحالة NOT_PROVEN. لا تحذف filter(Boolean) ولا تغير الإنتاج دون دليل حيّ وDiff واضح.
 
 ## A3. MUST_ATTACK_MONSTER / cancelledCpuAttacks
 
