@@ -246,6 +246,6 @@ This addendum updates only the evidence layer. The original 2026-11-21 feature r
 
 **CI provenance:** [CI #992](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708806), Job `149145656324`, tested HEAD `9f4507f5870de254291651bda470bd79f19558c9`; Artifact `16404818802`, SHA-256 `e7475c5c47330674da408afb8b537d931e87d1325e174ff409451c2271872b08`.
 
-**SELECT_SUM provenance:** [Diagnostic Run 27](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708815`); detailed report `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`.
+**SELECT_SUM provenance:** [Diagnostic Run 27](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708815); detailed report `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`.
 
 The next engine test is SELECT_SUM mixed-zone / mixed-controller / mandatory-group using a real supported card/script scenario. Do not repeat the completed Puppet Magic ordering diagnostic or modify production code without a reproducible Core mismatch.
