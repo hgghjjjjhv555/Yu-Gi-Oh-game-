@@ -151,3 +151,12 @@ The mixed-zone scope described above was rerun on branch HEAD `13fc05fc928c2bf20
 - These runs repeat the bounded test family; they do not add mixed-controller or genuine non-empty mandatory-group coverage. The two Tokusano cases remain same-controller Hand/MZONE cases, each with zero Core RETRY; the separate Puppet Magic invalid negative-control response remains intentional. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
 - No production source, OCGCore binary, official Lua, CDB, or game rule was changed by these verification runs. PR #2 remains Open / Draft / Not merged; no deployment occurred.
 - The complete run/job/artifact provenance and full quality-gate scope are recorded in `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`.
+
+
+## Pinned official CardScripts source-scan result — 2026-12-10
+
+See the corresponding source-scan section in `RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md` for the exact pinned CardScripts SHA, reviewed call-site families, and limits.
+
+The bounded scan did not find an official Core `SELECT_SUM` prompt whose candidate group simultaneously contains cards controlled by both players. It did find a genuine adjacent forced-material mechanism: the shared Ritual helper forces an opponent-controlled `EFFECT_EXTRA_RELEASE` card into the Ritual material selection, and official Soul Exchange grants that effect to its targeted opponent monster. The helper switches to `aux.SelectUnselectGroup` when this forced predicate is active, rather than emitting the ordinary Core `SELECT_SUM` prompt. This is not evidence of a non-empty `SELECT_SUM.selects_must` array.
+
+Disposition remains **PARTIAL / NOT_PROVEN** for the overall SELECT_SUM family. No production change was made. The source-proven Ritual forced-material path is a separate candidate for a dedicated integration trace, not a replacement for the missing mixed-controller SELECT_SUM evidence.
