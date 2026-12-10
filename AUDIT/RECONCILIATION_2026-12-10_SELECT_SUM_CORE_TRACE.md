@@ -632,3 +632,55 @@ The previous section requested a source trace of how a non-empty mandatory list 
 - CI #1051: **SUCCESS** across all configured gates.
 - `SELECT_SUM`: **PARTIAL / NOT_PROVEN**; mandatory-list API source is traced, but non-empty end-to-end contract remains untested.
 - No production/Lua/CDB/WASM changes; no merge/deploy. PR #2 remains Open / Draft / Not merged.
+
+
+## Latest verified — SELECT_SUM synthetic mandatory-list contract #88–#89 (11 December 2026)
+
+### Diagnostic #88
+
+- [Diagnostic #88](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48646102512), run `48646102512`, job `149508560596`, completed **SUCCESS** on test HEAD `bc6235be8c239fe1a5159822353f611a15a995a6`.
+- The authentic Puppet Magic and Tokusano cases still cover natural/permuted candidate order, incomplete exact-sum RETRY and bounded Mixed Zone behavior.
+- A separate explicitly synthetic in-memory fixture clones the Puppet Magic script and inserts `Duel.SetSelectedCard(must)` immediately before the original `SelectWithSumEqual` call. It marks Battle Ox (Level 4) mandatory; Core emits it separately in `selects_must`, with only Skelengel (Level 2) and two Giant Soldiers (Level 3 each) selectable.
+- Selecting one optional Level 3 with the mandatory Level 4 produces a real Core `RETRY`; selecting the optional Level 2 produces Core `ACCEPT` for total 6. Adapter, CPU and Lockstep accept the valid response. The test also asserts chain resolution and the physical field/banished/graveyard outcomes for the selected and unselected candidates.
+- Core trace: `PRECHECK_EQUAL ... must=1`; `PROMPT_PRE_SORT ... must=1`; `RESULT RETRY ... mandatory=1`; then `RESULT ACCEPT ... mandatory=1`.
+- Artifact `16456108652`, 2,109 bytes; ZIP SHA-256 `5f5e6a56384c02c73c88af45fd333ac288232250c910033fd4c48637024d65f5`.
+
+### Diagnostic #89 — independent repeat
+
+- [Diagnostic #89](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48652461255), run `48652461255`, job `149531237380`, completed **SUCCESS** on exact HEAD `3c258e65d0fb6ff7554e7c554e0e9a15197bf2d8`.
+- Repeated the same real pinned-Core synthetic mandatory-list contract and authentic Puppet/Mixed-Zone controls. The synthetic trace again showed `must=1`, one deliberately invalid RETRY, then valid ACCEPT with mandatory material included. Adapter/CPU/Lockstep assertions passed.
+- Artifact `16456853757`, 2,109 bytes; ZIP SHA-256 `307ba74ea83ea218a8f68793ede1362f11f2fabd66a30a668614f6aafb681ad1`.
+- This proves the bounded non-empty mandatory-list API contract through the tested Core → WASM/parser → Adapter/CPU/Lockstep path. It is **not** an official card-script scenario and does not prove every SELECT_SUM combination or mixed-controller case. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
+
+## Browser-discovered YouTube callback guard — CI #1053 failure and #1054 recovery
+
+### CI #1053 — isolated browser failure
+
+- [CI #1053](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48646102516), run `48646102516`, job `149508560371`, completed **FAILURE** on `bc6235be8c239fe1a5159822353f611a15a995a6`.
+- Unit tests passed 869/869; integration passed 173 with 0 failures and 1 separately run diagnostic skip; fuzz, CPU benchmark and production build passed. Phaser Deck-top and DeckEditor desktop/mobile browser gates passed. The app-routes browser gate caught an uncaught YouTube IFrame callback error:
+  `TypeError: Cannot read properties of undefined (reading 'video_id')`, at `src/app/music.ts` in `onError`.
+- Root cause: `event.target?.getVideoData().video_id` only guarded a missing `target`, not a temporarily unavailable `getVideoData()` result. The analogous `onStateChange` callback had the same unsafe access.
+- The run stopped at the app-routes gate, so subsequent DeckEditor I/O, image-loader, local relay/network and coverage-matrix steps were skipped. Artifact `16456678053` (921 bytes) is the always-run card-coverage manifest only; it is not evidence for skipped gates.
+
+### Test-backed correction
+
+- Commit `3c258e65d0fb6ff7554e7c554e0e9a15197bf2d8` (parent `bc6235be8c239fe1a5159822353f611a15a995a6`) makes both music callbacks use optional chaining for the returned video data: `event.target?.getVideoData()?.video_id`.
+- The app-routes browser test now stubs the YouTube IFrame API (this route test does not claim to test streaming playback) and deliberately invokes both callbacks with a target whose `getVideoData()` returns `undefined`. It asserts both callbacks execute without an uncaught page error.
+- This is a narrow production-source fix justified by the captured runtime exception; the only production file changed is `src/app/music.ts`. The second changed file is the browser regression test `scripts/test-app-routes-browser.mjs`.
+
+### Full CI #1054 — SUCCESS
+
+- [CI #1054](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48652461245), run `48652461245`, job `149531238713`, completed **SUCCESS** on exact code/test HEAD `3c258e65d0fb6ff7554e7c554e0e9a15197bf2d8`; all 24 workflow steps passed.
+- Unit tests: 869 PASS / 0 FAIL / 0 SKIP. OCGCore/Duel integration: 173 PASS / 0 FAIL / 1 diagnostic SKIP out of 174.
+- Seeded OCGCore fuzz: 100/100 duels completed; 0 rejected responses, 0 unanswered prompts and 0 guard surrenders. CPU benchmark: 100/100 completed with 0 failed and 0 rejected responses. Production bundle build passed.
+- Browser gates all passed: DeckEditor route/CRUD/persistence/banlist/mobile; app routes/Settings/Duel **25/25** including the new YouTube callback regression and `pageErrors: []`; DeckEditor import/export/delete **17 PASS / 0 FAIL**; real Phaser card-image loader **9 scenarios**; local Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep **39 scenarios**. The app-route report explicitly records that YouTube is stubbed and actual streaming playback is not tested. Chromium mobile emulation is still not physical Android/WebView acceptance.
+- Coverage artifact `16459292812`, 2,615,471 bytes; ZIP SHA-256 `26c634bd0e7a157131011f4036d076183f90b23d1f5494858a2878e11e74c257`.
+- The local relay evidence remains local-environment evidence only; it does not establish public NAT traversal, TURN-provider availability or Production relay deployment.
+
+### State after #89 / #1054
+
+- Synthetic non-empty `SELECT_SUM.selects_must` contract: **BOUNDED PASS**, independently repeated in #88 and #89.
+- Official-card coverage of non-empty `SELECT_SUM.selects_must`: **NOT ESTABLISHED**. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**, including wider mixed-controller and untested combinations.
+- YouTube callback null-metadata regression: fixed narrowly and verified by the deterministic browser callback test and full CI #1054.
+- Production delta in this round: only `src/app/music.ts`; no official Lua, CDB, WASM or engine-core source changes. The synthetic diagnostic script exists only in the test's in-memory bundle.
+- PR #2 remains Open / Draft / Not merged. No main-branch change or Production deployment.
