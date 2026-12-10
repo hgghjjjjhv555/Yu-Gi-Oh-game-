@@ -48,7 +48,7 @@ edit('cpp/ygo/playerop.cpp', source => {
   const end = source.indexOf('bool field::process(Processors::SortCard& arg) {', start);
   if (start < 0 || end < 0) throw new Error('Could not isolate pinned SelectSum processor');
   let section = source.slice(start, end);
-  const sortAnchor = '        std::sort(core.select_cards.begin(), core.select_cards.end(), card::card_operation_sort);';
+  const sortAnchor = '\t\tstd::sort(core.select_cards.begin(), core.select_cards.end(), card::card_operation_sort);';
   const sortTrace = `#ifdef OCGCORE_SELECT_SUM_TRACE
         fprintf(stderr, "[SELECT_SUM_TRACE] PROMPT_PRE_SORT count=%zu acc=%u min=%d max=%d must=%zu\\n",
           core.select_cards.size(), acc, min, max, core.must_select_cards.size());
@@ -63,13 +63,13 @@ ${sortAnchor}
             (void*)pcard, pcard->cardid, pcard->data.code, pcard->current.controler, pcard->current.location, pcard->current.sequence, pcard->sum_param);
 #endif`;
   section = once(section, sortAnchor, sortTrace, 'SelectSum prompt sort');
-  const parseAnchor = '        if(!parse_response_cards(false)) {';
+  const parseAnchor = '\t\tif(!parse_response_cards(false)) {';
   const parseTrace = `        if(!parse_response_cards(false)) {
 #ifdef OCGCORE_SELECT_SUM_TRACE
             fprintf(stderr, "[SELECT_SUM_TRACE] RESPONSE_PARSE_RETRY raw_type=%d\\n", returns.at<int32_t>(0));
 #endif`;
   section = once(section, parseAnchor, parseTrace, 'SelectSum response parse');
-  const totAnchor = '        int32_t tot = static_cast<int32_t>(return_cards.list.size());';
+  const totAnchor = '\t\tint32_t tot = static_cast<int32_t>(return_cards.list.size());';
   const responseTrace = `#ifdef OCGCORE_SELECT_SUM_TRACE
         fprintf(stderr, "[SELECT_SUM_TRACE] RESPONSE_SELECTED count=%zu raw_type=%d raw_count=%u\\n",
           return_cards.list.size(), returns.at<int32_t>(0), returns.at<uint32_t>(1));
@@ -79,32 +79,32 @@ ${sortAnchor}
 #endif
 ${totAnchor}`;
   section = once(section, totAnchor, responseTrace, 'SelectSum resolved response');
-  const exactAnchor = '            if(!select_sum_check1(oparam, tot + mcount, 0, acc)) {';
+  const exactAnchor = '\t\t\tif(!select_sum_check1(oparam, tot + mcount, 0, acc)) {';
   const exactTrace = `            if(!select_sum_check1(oparam, tot + mcount, 0, acc)) {
 #ifdef OCGCORE_SELECT_SUM_TRACE
                 fprintf(stderr, "[SELECT_SUM_TRACE] RESULT RETRY reason=exact_sum selected=%d mandatory=%d amount=%u\\n", tot, mcount, acc);
 #endif`;
   section = once(section, exactAnchor, exactTrace, 'SelectSum exact retry');
-  const exactAccept = '            return TRUE;\n        } else {';
+  const exactAccept = '\t\t\treturn TRUE;\n\t\t} else {';
   const exactAcceptTrace = `#ifdef OCGCORE_SELECT_SUM_TRACE
             fprintf(stderr, "[SELECT_SUM_TRACE] RESULT ACCEPT mode=exact_sum selected=%d mandatory=%d amount=%u\\n", tot, mcount, acc);
 #endif
             return TRUE;
         } else {`;
   section = once(section, exactAccept, exactAcceptTrace, 'SelectSum exact accept');
-  const maxBounds = '            if(tot < min || tot > max) {';
+  const maxBounds = '\t\t\tif(tot < min || tot > max) {';
   const maxBoundsTrace = `            if(tot < min || tot > max) {
 #ifdef OCGCORE_SELECT_SUM_TRACE
                 fprintf(stderr, "[SELECT_SUM_TRACE] RESULT RETRY reason=count_bounds selected=%d min=%d max=%d\\n", tot, min, max);
 #endif`;
   section = once(section, maxBounds, maxBoundsTrace, 'SelectSum count bounds');
-  const greaterFail = '            if(mx < acc || sum - mn >= acc) {';
+  const greaterFail = '\t\t\tif(mx < acc || sum - mn >= acc) {';
   const greaterFailTrace = `            if(mx < acc || sum - mn >= acc) {
 #ifdef OCGCORE_SELECT_SUM_TRACE
                 fprintf(stderr, "[SELECT_SUM_TRACE] RESULT RETRY reason=select_max_bounds selected=%d amount=%u min_sum=%d max_sum=%d\\n", tot, acc, sum, mx);
 #endif`;
   section = once(section, greaterFail, greaterFailTrace, 'SelectSum greater retry');
-  const greaterAccept = '            return TRUE;\n        }\n    }\n    return TRUE;';
+  const greaterAccept = '\t\t\treturn TRUE;\n\t\t}\n\t}\n\treturn TRUE;';
   const greaterAcceptTrace = `#ifdef OCGCORE_SELECT_SUM_TRACE
             fprintf(stderr, "[SELECT_SUM_TRACE] RESULT ACCEPT mode=select_max selected=%d amount=%u min_sum=%d max_sum=%d\\n", tot, acc, sum, mx);
 #endif
