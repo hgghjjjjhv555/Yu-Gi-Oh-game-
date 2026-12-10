@@ -194,3 +194,20 @@ The candidate review was extended to the remaining returned call-site families a
 - Non-official/unofficial and Rush candidates were inspected separately; their presence in code-search results is not counted as official-card proof. They did not establish a mixed-controller live prompt in the reviewed contexts.
 
 This expanded matrix strengthens the bounded negative finding: the inspected official call sites cover player-only and opponent-only selection contexts, but not a single candidate group containing both controllers. It still does not prove universal absence outside the pinned revision or outside the discovered search results.
+
+
+## Separate Soul Exchange + Ritual forced-material path — harness feasibility (10 December 2026)
+
+A distinct source path was checked after the expanded official SELECT_SUM call-site review:
+
+- Pinned official Soul Exchange (`official/c68005187.lua`, passcode `68005187`) grants `EFFECT_EXTRA_RELEASE` to its targeted opponent monster until End Phase.
+- Pinned official End of the World (`official/c8198712.lua`, passcode `8198712`) registers the shared ritual procedure with `Ritual.AddProcEqualCode(c,nil,nil,72426662,46427957)`, targeting Demise (`72426662`) or Ruin (`46427957`).
+- Pinned `proc_ritual.lua` collects opponent-controlled cards carrying `EFFECT_EXTRA_RELEASE`, merges a predicate requiring the selected material group to include those cards, and takes the `aux.SelectUnselectGroup` path when a forced predicate exists (operation lines 248–252 and 278–290).
+
+This is not a `SELECT_SUM` prompt and does not establish a non-empty `selects_must` list. It is a separate mandatory-material behavior that deserves its own real duel integration trace.
+
+The current project harness is suitable in principle: the OCGCore integration suites create a real synchronous Core and `OcgDuel`, consume the pinned full bundle (including original Lua), inspect prompts/responses and verify card locations. `npm run test:integration` runs these suites, and the standard quality-gates workflow invokes that command. The full-bundle diagnostic pattern is already present in `ocgcore-select-sum-order-diagnostic.test.ts`.
+
+**Execution status: NOT RUN YET.** This step verified the authentic scripts/helper route and the available test/CI entry point; it did not execute a Soul Exchange/Ritual duel. The next test must prove the exact opponent card is mandatory, preserve its identity/controller/location through the prompt, exercise valid and invalid responses through Adapter/CPU/Lockstep, and verify final material movement and Ritual Summon. Keep the classification separate from SELECT_SUM.
+
+No production code changed. SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
