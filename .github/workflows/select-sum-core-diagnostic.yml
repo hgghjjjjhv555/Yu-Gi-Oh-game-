@@ -1,0 +1,80 @@
+name: SELECT_SUM pinned-Core order diagnostic
+
+on:
+  pull_request:
+    branches:
+      - main
+      - audit/**
+    paths:
+      - 'scripts/patch-select-sum-core-diagnostic.mjs'
+      - 'tests/integration/ocgcore-select-sum-order-diagnostic.test.ts'
+      - '.github/workflows/select-sum-core-diagnostic.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: select-sum-core-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pinned-core-differential:
+    name: Build pinned diagnostic WASM and compare real duel permutations
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out audit branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Prepare pinned Project Ignis cards, scripts and database
+        run: npm run prepare:ocgcore
+
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+
+      - name: Check out exact OCGCore WASM and Core revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/n1xx1/ocgcore-wasm.git /tmp/ocgcore-wasm
+          git -C /tmp/ocgcore-wasm checkout --detach 21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1
+          git -C /tmp/ocgcore-wasm submodule update --init --recursive
+          actual="$(git -C /tmp/ocgcore-wasm/cpp/ygo rev-parse HEAD)"
+          test "$actual" = "baa3881d0bae48e9994f915f5c931be53c1ba8ef"
+          echo "WASM source: $(git -C /tmp/ocgcore-wasm rev-parse HEAD)"
+          echo "Core submodule: $actual"
+
+      - name: Apply compile-time-only Core trace
+        run: node scripts/patch-select-sum-core-diagnostic.mjs /tmp/ocgcore-wasm
+
+      - name: Build both diagnostic WebAssembly variants
+        run: npm --prefix /tmp/ocgcore-wasm run build:emscripten
+
+      - name: Replace only the job-local npm package WASM
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp /tmp/ocgcore-wasm/lib/ocgcore.sync.mjs node_modules/ocgcore-wasm/lib/
+          cp /tmp/ocgcore-wasm/lib/ocgcore.sync.wasm node_modules/ocgcore-wasm/lib/
+
+      - name: Run two real Puppet Magic field-order permutations
+        run: node --import tsx --test --test-name-pattern="SELECT_SUM real-Core permutation diagnostic" tests/integration/ocgcore-select-sum-order-diagnostic.test.ts
+
+      - name: Upload full Core traces and before/after field snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: select-sum-pinned-core-order-diagnostic
+          path: reports/select-sum-order-diagnostic.json
+          if-no-files-found: warn
+          retention-days: 30
