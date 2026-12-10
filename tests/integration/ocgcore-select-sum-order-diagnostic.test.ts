@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { resolve } from 'node:path';
 import { test } from 'node:test';
 import createCore, {
   OcgLocation, OcgMessageType, OcgPosition, OcgResponseType, SelectIdleCMDAction,
@@ -59,10 +60,15 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
     if (line.includes('[SELECT_SUM_TRACE]')) coreTrace.push(line);
     else originalConsoleLog(...args);
   };
-  const diagnosticWasmBinary = readFileSync('node_modules/ocgcore-wasm/lib/ocgcore.sync.wasm') as unknown as ArrayBuffer;
+  const diagnosticWasmPath = resolve('node_modules/ocgcore-wasm/lib/ocgcore.sync.wasm');
+  const diagnosticWasmBinary = readFileSync(diagnosticWasmPath) as unknown as ArrayBuffer;
   assert.ok((diagnosticWasmBinary as unknown as Uint8Array).byteLength > 0,
     'the pinned diagnostic WASM file must be read as non-empty bytes');
-  const core = await createCore({ sync: true, wasmBinary: diagnosticWasmBinary });
+  const core = await createCore({
+    sync: true,
+    wasmBinary: diagnosticWasmBinary,
+    locateFile: (url, scriptDirectory) => url.endsWith('.wasm') ? diagnosticWasmPath : scriptDirectory + url,
+  });
   let session: ReturnType<typeof openDuel>;
   try {
     session = openDuel(core, bundle,
