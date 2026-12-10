@@ -2661,3 +2661,17 @@ CI #952 SUCCESS, Run 48399400627, Job 148644615240, doc HEAD `c06e9478e7b4f1ea71
 - CI #1002's one-off browser page error `video_id` remains in history. Test-only pageerror stack capture now records name/message/stack/URL; CI #1004 routes pass 24/24 with pageErrors empty. The two `getVideoData().video_id` accesses in `src/app/music.ts` remain a plausible but unconfirmed candidate. No production music fix was applied.
 - Remaining: authentic mixed-controller / mandatory-group SELECT_SUM script; further pointer/order differential; MUST_ATTACK natural lifecycle; ANNOUNCE_CARD / Terra Firma; 15 message review flags; 651/648 and Fuzz chain-lifecycle reconciliation; CDB/Arabic/art; public relay trust/NAT/TURN; physical Android/WebView; Offline cold start; privacy/performance/release.
 - Historical boundaries preserved: #964 / CI #837 remains 81/100 incomplete; #978 UNRECONSTRUCTED; #1013 docs-only; no inferred #1014. PR #2 remains Open/Draft/Not merged; main unchanged.
+
+
+## 71. Documentation-head verification — CI #1007 + Diagnostic Run #42
+
+## Final documentation-head verification — CI #1007 and Diagnostic Run #42 (2026-12-10)
+
+The documentation-bearing HEAD `ce82987b76b01996d3413598eac461323bdbf6c3` was independently re-tested; this is a follow-up verification, not a new production-code change.
+
+- Full [CI #1007](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48574866995), Run `48574866995`, Job `149252570473`: **SUCCESS**, all 24 workflow steps passed, no failed steps. This includes Unit, self-check, OCGCore/Duel integration, seeded Fuzz, CPU benchmark, production build, Deck-top, DeckEditor desktop/mobile, app Routes/Settings/Duel, DeckEditor IO, image loader, local Worker/Relay/WebRTC/PrivateRoom/Lockstep, manifest and message-matrix generation.
+- CI #1007 coverage artifact: `16420630326`, 2,586,007 bytes, SHA-256 `bc2122cb901b4c2cbbeef999012b5909aa4ddf297476c985765003339352cb9d`. The log again reports 94 OCGCore message types and 15 handler-review flags; its manifest records `ocgcore_fuzz_observed: 648`. This does not by itself reconcile the earlier raw 651 observation; retain the count-provenance investigation.
+- [SELECT_SUM Diagnostic Run #42](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48574867156), Run `48574867156`, Job `149253039249`: **SUCCESS**, all 14 steps passed. Artifact `16419532445`, ZIP 1,703 bytes, ZIP SHA-256 `c0de74b6081eba499441295eeb2b5685c56ee1c114f2e80d590f1073b1b5745a`.
+- Run #42 JSON `select-sum-order-diagnostic.json`: 14,151 bytes, SHA-256 `3c69d847098192cba1bb6242ae7788ee39fec584c0c5a11be69e09c4bc800208`; parsed directly from the downloaded ZIP with strict JSON parsing. It independently contains `classification: MIXED_ZONE_BOUNDED_PASS`, both authentic Tokusano Mixed Zone cases, the exact pinned dependency revisions, Core trace arrays, prompt/selection identities, Hand/field/Grave snapshots, zero retry counts, chain-ended flags and Adapter/CPU/Lockstep acceptance. Its JSON hash matches Run #39's JSON; Run #42 is an independent successful rerun of the same diagnostic at the documentation HEAD.
+- The two Mixed Zone scenarios remain bounded to same-controller Hand/MZONE selection. No mixed-controller or non-empty mandatory-group behavior was proven; overall SELECT_SUM stays **PARTIAL / NOT_PROVEN**.
+- Branch HEAD after this verification: `ce82987b76b01996d3413598eac461323bdbf6c3`; `main` remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open / Draft / Not merged. No production source change, merge or deployment.
