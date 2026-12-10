@@ -53,16 +53,22 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
   const debugCodes = new Set(required);
   const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
   const coreTrace: string[] = [];
+  const coreLogEvents: { type: number; message: string }[] = [];
   const core = await createCore({ sync: true });
   const mutableCore = core as unknown as { createDuel: typeof core.createDuel };
   const originalCreateDuel = mutableCore.createDuel;
-  mutableCore.createDuel = options => originalCreateDuel({
-    ...options,
-    errorHandler: (type, message) => {
-      if (type === OcgLogType.FOR_DEBUG && message.includes('[SELECT_SUM_TRACE]')) coreTrace.push(message);
-      else options.errorHandler?.(type, message);
-    },
-  });
+  let createDuelIntercepted = false;
+  mutableCore.createDuel = options => {
+    createDuelIntercepted = true;
+    return originalCreateDuel({
+      ...options,
+      errorHandler: (type, message) => {
+        coreLogEvents.push({ type, message });
+        if (message.includes('[SELECT_SUM_TRACE]')) coreTrace.push(message);
+        else options.errorHandler?.(type, message);
+      },
+    });
+  };
   let session: ReturnType<typeof openDuel>;
   try {
     session = openDuel(core, bundle,
@@ -76,6 +82,7 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
   } finally {
     mutableCore.createDuel = originalCreateDuel;
   }
+  assert.equal(createDuelIntercepted, true, 'test must intercept the exact Core duel creation to capture its log callback');
 
   let activated = false;
   let sumPromptCount = 0;
