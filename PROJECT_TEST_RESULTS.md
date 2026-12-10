@@ -1,3 +1,11 @@
+## تحقق التوثيق — CI #991 (10 ديسمبر 2026)
+
+- [CI #991](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48543280816) / Run 48543280816 / Job 149140673372 — SUCCESS على docs HEAD 85fc0892610a9e354914c89bda8d2334b2c7af5f.
+- هذه إعادة تشغيل كاملة بعد Commit التوثيق، لا تتضمن تغييراً في كود اللعبة أو الاختبارات عن HEAD 083ca10bad1260222d72c775a2a2ccc10f821e4f الذي اجتاز CI #990 والتشخيص المستقل.
+- Unit 869/869؛ Integration 172 PASS و1 diagnostic test skipped (التشخيص المنفصل 1/1 PASS)؛ Fuzz 100/100؛ CPU 100/100؛ Production build وBrowser وLocal Worker/Relay/WebRTC/Lockstep gates كلها PASS.
+- Artifact 16405790136 / 2,602,340 bytes / SHA-256 5b59376bdac5f8a379147827c0afe4af9eff60dea283bbbd7619547c089927c8.
+- لا يُعاد تصنيف نتيجة SELECT_SUM: PARTIAL / NOT_PROVEN، ولا تغيير لـfilter(Boolean).
+
 ## أحدث نتيجة كاملة — CI #990 وSELECT_SUM diagnostic (10 ديسمبر 2026)
 
 - CI [#990](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282931) / Run 48531282931 / Job 149099086206 — SUCCESS على HEAD 083ca10bad1260222d72c775a2a2ccc10f821e4f.

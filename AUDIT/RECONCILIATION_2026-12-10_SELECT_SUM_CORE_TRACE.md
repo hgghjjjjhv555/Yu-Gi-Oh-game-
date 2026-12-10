@@ -61,7 +61,7 @@ Prompt order: Giant Soldier of Stone 3, Giant Soldier of Stone 3, Skelengel 2, B
 
 1. The two real prompts have different candidate orders while preserving the same card-code/amount multiset and duplicate count.
 2. In both tested duels, precheck order, processor pre-sort order and final prompt order were identical within that duel. No internal precheck-versus-final-order inversion was exposed in this fixture.
-3. CPU selected a different valid exact-sum combination after candidate order changed. Both combinations sum to 6 and were accepted by Adapter, Lockstep and Core. This is an observed order-dependent choice/tie-break, not a legality mismatch.
+3. CPU selected a different valid exact-sum combination after candidate order changed. Both combinations sum to 6 and were accepted by Adapter, Lockstep and Core. This is an observed order-dependent choice/tie-break, not a legality mismatch. In the test helper, the cpuAccepted report flag is assigned from adapterAccepted; CPU is the response producer here, not an independent validator. Adapter validation, Lockstep validation and Core acceptance are the distinct acceptance checks.
 4. The single RETRY is a negative control proving Core rejects an intentionally invalid response; it is not a spontaneous retry or product defect.
 5. Final field/grave/removed snapshots match the selected candidate counts in both runs.
 

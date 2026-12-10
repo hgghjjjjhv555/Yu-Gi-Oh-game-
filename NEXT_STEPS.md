@@ -1,4 +1,4 @@
-# الخطة التنفيذية المرجعية الحالية — آخر تحقق كامل CI #990 — 10 ديسمبر 2026
+# الخطة التنفيذية المرجعية الحالية — آخر تحقق كامل CI #991 — 10 ديسمبر 2026
 
 > **هذا القسم هو المرجع التنفيذي الحالي والوحيد لترتيب العمل.** الأقسام التاريخية المحفوظة بعده تسجل سياقاً ومحاولات سابقة، ولا تتقدم على هذه الخطة عند تعارض الأولويات. لا تحذف نتائج تاريخية، ولا تعِد فتح عمل أغلقه اختبار أحدث، ولا تعتبر وجود ميزة في المصدر دليلاً على قبولها.
 
@@ -6,13 +6,14 @@
 
 - Repository: `hgghjjjjhv555/Yu-Gi-Oh-game-`
 - Branch: `audit/engine-quality-roadmap-20261123`
-- Current branch HEAD: `083ca10bad1260222d72c775a2a2ccc10f821e4f`.
+- Current branch HEAD: `85fc0892610a9e354914c89bda8d2334b2c7af5f`.
 - Production source baseline: `0b239393d34b50bada86b48c74e57d5337d02312`؛ لم يتغير كود الإنتاج بعد هذا الخط. تغييرات الجولة الحالية اختبارية وتوثيقية فقط.
 - Current integration-test head: `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`؛ يتضمن اختبار Runtime جديداً لحالة Staunch Defender المستهدفة.
 - Main SHA: `dea523b07dc69c222358606f8c5887d98094d956` — لم يتغير.
 - PR #2: Open / Draft / Not merged؛ 1,187 commits؛ 163 changed files؛ 44,743 additions / 551 deletions. لا دمج ولا نشر Production.
-- آخر تشغيل كامل: [CI #990](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282931)، Run `48531282931`، Job `149099086206`، على HEAD `083ca10bad1260222d72c775a2a2ccc10f821e4f`، **SUCCESS**.
-- Artifact: [16399376361](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282931/artifacts/16399376361)، 1,897,720 bytes، SHA-256 `26706b5344f9aba8be03ad7cbdcc808c06015ad8782b4197e611217f69b3a19f`.
+- آخر تشغيل كامل: [CI #991](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48543280816)، Run `48543280816`، Job `149140673372`، على HEAD `85fc0892610a9e354914c89bda8d2334b2c7af5f`، **SUCCESS**. هذا تحقق كامل بعد Commit التوثيق؛ لم يتغير كود أو اختبار عن HEAD الذي اختبره CI #990.
+- Artifact: [16405790136](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48543280816/artifacts/16405790136)، 2,602,340 bytes، SHA-256 `5b59376bdac5f8a379147827c0afe4af9eff60dea283bbbd7619547c089927c8`.
+- CI #990 على HEAD البرمجي/الاختباري `083ca10bad1260222d72c775a2a2ccc10f821e4f` وDedicated SELECT_SUM run 25 كلاهما SUCCESS؛ تقرير التشخيص التفصيلي في AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md.
 - تشخيص SELECT_SUM المستقل: [workflow run 48531282991](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282991)، run number 25، **SUCCESS**؛ التقرير المفصل في AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md.
 
 ### ما أُعيد التحقق منه في CI #960
@@ -130,6 +131,7 @@
 - فحص الحالة النهائية أثبت أن البطاقات المختارة وحدها انتقلت إلى Removed، والبطاقات غير المختارة بقيت، وتم استدعاء Summoned Skull في الحالتين.
 - Dedicated workflow run 48531282991 SUCCESS؛ 1/1 diagnostic test؛ 39 trace lines؛ artifact 16400095262.
 - Full quality gate CI #990 SUCCESS على نفس HEAD: Unit 869/869؛ Integration 172 PASS و1 diagnostic test intentionally skipped في المسار العام؛ Fuzz 100/100 و71,639 Prompt/Response و0 rejected/unanswered؛ 71,739 snapshots؛ 7,247 UID checks و2,948,806 projected-card checks دون mismatch؛ CPU 100/100 و50 mirrored pairs، Hard 79–21؛ build/browser/local-network gates PASS.
+- أُعيد تشغيل البوابة الكاملة بعد توثيق النتيجة: CI #991 على docs HEAD 85fc0892610a9e354914c89bda8d2334b2c7af5f نجح؛ لم تتغير ملفات المصدر أو الاختبارات عن #990. Artifact 16405790136.
 - لا تعديل في src/ أو كود الإنتاج أو Lua/CDB أو قواعد اللعبة. التفاصيل الكاملة، التتبعات، snapshots وحدود الإثبات في AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md.
 
 **الخطوة التالية:** توسيع الاختبار إلى مسار رسمي حقيقي يجمع مرشحين من locations/controllers مختلفة أو mandatory group، لإنتاج مقارنة قد تكشف فرقاً داخل المبارزة بين pointer/container order وCore sort. يجب أن يظهر inversion في trace قبل تقييم وجود mismatch. إعادة استخدام Ritual Raven packed-value وBlack Luster Ritual select_max fixtures، وعدم اختراع zero-half أو selects_must غير موجودة في مسار رسمي.
