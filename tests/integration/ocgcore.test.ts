@@ -5250,7 +5250,7 @@ test('two Taunts plus Staunch Defender preserve three independent MUST_ATTACK_MO
     && staunchScript.includes('GetRealFieldID()'),
   'Staunch Defender must exercise both original mandatory-attack effects and its field-ID target');
 
-  const targetOneId = id('Obelisk the Tormentor');
+  const targetOneId = id('Goblin Attack Force');
   const targetTwoId = id('Blue-Eyes White Dragon');
   const targetThreeId = id('Dark Magician');
   const decoyId = id('Saggi the Dark Clown');
@@ -5261,7 +5261,7 @@ test('two Taunts plus Staunch Defender preserve three independent MUST_ATTACK_MO
     codeFor(targetThreeId),
   ];
   const names = [
-    'Taunt', 'Staunch Defender', 'Obelisk the Tormentor',
+    'Taunt', 'Staunch Defender', 'Goblin Attack Force',
     'Blue-Eyes White Dragon', 'Dark Magician', 'Saggi the Dark Clown',
     'Battle Ox', 'Dark Elf',
   ];
@@ -5312,7 +5312,7 @@ test('two Taunts plus Staunch Defender preserve three independent MUST_ATTACK_MO
       const cards = prompt.cards.map(card => card.def.name);
       let target;
       if (!firstTauntTargetSelected) {
-        target = prompt.cards.find(card => card.def.name === 'Obelisk the Tormentor');
+        target = prompt.cards.find(card => card.def.name === 'Goblin Attack Force');
         if (target) firstTauntTargetSelected = true;
       }
       if (!target && !secondTauntTargetSelected) {
@@ -5327,7 +5327,7 @@ test('two Taunts plus Staunch Defender preserve three independent MUST_ATTACK_MO
       // independent MUST_ATTACK_MONSTER effect, after all three card effects resolve.
       if (!target && cards.length === 3
         && targetCodes.every(code => prompt.cards.some(card => codeFor(card.def.id) === code))) {
-        target = prompt.cards.find(card => card.def.name === 'Obelisk the Tormentor');
+        target = prompt.cards.find(card => card.def.name === 'Goblin Attack Force');
       }
       target ??= prompt.cards[0];
       humanSelections.push({ cards, chosen: target?.def.name ?? null });
@@ -5398,7 +5398,7 @@ test('two Taunts plus Staunch Defender preserve three independent MUST_ATTACK_MO
         + JSON.stringify(threeEffectOptions) + '; selections=' + JSON.stringify(humanSelections)
         + '; battle=' + JSON.stringify(battlePrompts) + '; attacks=' + JSON.stringify(attacks));
     assert.ok(threeEffectOptions.every(options => options.length === 3
-      && options.includes('Obelisk the Tormentor')
+      && options.includes('Goblin Attack Force')
       && options.includes('Blue-Eyes White Dragon')
       && options.includes('Dark Magician')
       && !options.includes('Saggi the Dark Clown')),
@@ -5414,12 +5414,12 @@ test('two Taunts plus Staunch Defender preserve three independent MUST_ATTACK_MO
     assert.ok(attacks.length >= 2,
       'both CPU attackers must attack in the same Battle Phase under Staunch MUST_ATTACK; attacks='
         + JSON.stringify(attacks));
-    assert.ok(attacks.every(attack => attack.endsWith(' -> Obelisk the Tormentor')
+    assert.ok(attacks.every(attack => attack.endsWith(' -> Goblin Attack Force')
       || attack.endsWith(' -> Blue-Eyes White Dragon')
       || attack.endsWith(' -> Dark Magician')),
     'every CPU attack must target one of the three original effect targets, never the unrelated Saggi; attacks='
       + JSON.stringify(attacks));
-    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Obelisk the Tormentor')
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Goblin Attack Force')
       && duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon')
       && duel.players[0].m.some(card => card?.def.name === 'Dark Magician')
       && duel.players[0].m.some(card => card?.def.name === 'Saggi the Dark Clown'),
