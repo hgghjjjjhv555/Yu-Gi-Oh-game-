@@ -75,6 +75,8 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
   // Keep every Ritual material prompt separately: the duel can continue for many turns after a failed procedure,
   // so a rolling promptHistory tail would otherwise discard the exact choices needed to diagnose the first failure.
   const materialPromptHistory: Array<Record<string, unknown>> = [];
+  let ritualFollowupCapture = 0;
+  const ritualFollowupHistory: Array<Record<string, unknown>> = [];
   const tracedLocations = [OcgLocation.DECK, OcgLocation.HAND, OcgLocation.MZONE, OcgLocation.SZONE, OcgLocation.GRAVE, OcgLocation.REMOVED, OcgLocation.EXTRA] as const;
   const fullZoneSnapshot = () => ([0, 1] as const).map(controller => ({
     controller,
@@ -95,6 +97,18 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
   try {
     for (let guard = 0; guard < 220; guard++) {
       const next = session.advance();
+      if (ritualFollowupCapture > 0) {
+        ritualFollowupHistory.push({
+          step: 13 - ritualFollowupCapture,
+          ended: next.ended,
+          retry: next.retry,
+          promptType: next.prompt ? OcgMessageType[next.prompt.type] : null,
+          promptPlayer: next.prompt?.player ?? null,
+          messages: next.messages.map(message => JSON.parse(JSON.stringify(message, (_key, value) => typeof value === 'bigint' ? value.toString() : value))),
+          zones: fullZoneSnapshot(),
+        });
+        ritualFollowupCapture--;
+      }
       if (next.retry) invalidRetryCount++;
       if (next.messages.some(message => message.type === OcgMessageType.CHAIN_END)) {
         chainEnds++;
@@ -109,6 +123,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
           zones: fullZoneSnapshot(),
           promptHistory: promptHistory.slice(-40),
           materialPromptHistory,
+          ritualFollowupHistory,
         }));
       const prompt = next.prompt;
       assert.ok(prompt, 'the live Core must provide its next player prompt');
@@ -287,6 +302,9 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
         zones: fullZoneSnapshot(),
       });
       session.respond(response);
+      if (prompt.type === OcgMessageType.SELECT_UNSELECT_CARD && materialBranch === 'select-forced-opponent-material') {
+        ritualFollowupCapture = 12;
+      }
     }
 
     assert.ok(soulActivated, 'the original Soul Exchange must be activated');
