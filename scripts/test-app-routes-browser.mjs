@@ -119,7 +119,12 @@ async function run() {
     });
     page = await context.newPage();
     page.setDefaultTimeout(30000);
-    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('pageerror', error => pageErrors.push({
+      name: error.name,
+      message: error.message,
+      stack: error.stack ?? null,
+      url: page.url(),
+    }));
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await waitScreen('Title');
     check('Application boots to Title without the startup error panel',
