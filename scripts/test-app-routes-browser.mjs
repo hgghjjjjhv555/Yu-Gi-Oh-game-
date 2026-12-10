@@ -49,6 +49,7 @@ async function run() {
       'Multiplayer is opened only to its entry screen and then exited; the test never creates or joins a public room.',
       'Phaser menu callbacks are driven through pointerdown/pointerup on the actual interactive Phaser button containers. This validates their registered handlers but does not replace physical mouse/touch hit-testing on a device.',
       'Chromium desktop/mobile emulation is not Android WebView or physical-device acceptance.',
+      'The YouTube IFrame API is stubbed in this route test; callback guards are tested with unavailable video metadata, not real streaming playback.',
     ],
   };
   const check = (name, condition, details = undefined) => {
@@ -116,6 +117,30 @@ async function run() {
         localStorage.setItem('arcana-duel.muted', '0');
         sessionStorage.setItem('__appRoutesE2EInitialized', '1');
       }
+      // The route gate does not validate YouTube streaming. Supply a deterministic IFrame
+      // API stub and exercise callbacks whose getVideoData() metadata is temporarily absent.
+      window.__musicE2E = { onError: false, onStateChange: false };
+      window.YT = {
+        Player: class {
+          constructor(_element, options) {
+            const events = options.events;
+            setTimeout(() => {
+              events.onReady();
+              window.__musicE2E.onError = true;
+              events.onError({ target: { getVideoData: () => undefined } });
+              window.__musicE2E.onStateChange = true;
+              events.onStateChange({ data: 0, target: { getVideoData: () => undefined } });
+            }, 0);
+          }
+          loadVideoById() {}
+          cueVideoById() {}
+          playVideo() {}
+          pauseVideo() {}
+          mute() {}
+          unMute() {}
+          setVolume() {}
+        },
+      };
     });
     page = await context.newPage();
     page.setDefaultTimeout(30000);
@@ -137,6 +162,9 @@ async function run() {
     await page.locator('[data-back]').click();
     await waitScreen('Title');
     check('Setup Back returns to Title', true);
+    await page.waitForFunction(() => window.__musicE2E?.onError && window.__musicE2E?.onStateChange);
+    check('YouTube callbacks tolerate temporarily unavailable video metadata',
+      pageErrors.length === 0);
 
     // Browser Back/Forward must restore the route whose state is already in history.
     await page.locator('button[data-go="Setup"]').click();

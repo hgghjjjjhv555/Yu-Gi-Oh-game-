@@ -80,11 +80,11 @@ function ready() {
               },
               // 0: ended → next song
               onStateChange: (event: { data: number; target?: YTPlayer }) => {
-                if (event.data === 0 && state.playing && event.target?.getVideoData().video_id === SONGS[state.track][0]) play(state.track + 1);
+                if (event.data === 0 && state.playing && event.target?.getVideoData()?.video_id === SONGS[state.track][0]) play(state.track + 1);
               },
               // Ignore a delayed error if the player is already showing a different track.
               onError: (event: { target?: YTPlayer }) => {
-                if (!state.playing || event.target?.getVideoData().video_id !== SONGS[state.track][0]) return;
+                if (!state.playing || event.target?.getVideoData()?.video_id !== SONGS[state.track][0]) return;
                 const failedIntent = playbackIntent.issue();
                 window.setTimeout(() => {
                   if (playbackIntent.isCurrent(failedIntent) && state.playing) play(state.track + 1);
