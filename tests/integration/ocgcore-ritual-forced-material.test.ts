@@ -130,11 +130,13 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
         const ownAlreadySelected = prompt.unselect_cards.some(card => card.code === vorseRaider);
 
         if (!ownMaterialSelected && !ownAlreadySelected && ownIndex >= 0) {
-          const invalidCandidate = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: ownIndex } as const;
-          assert.equal(validResponseFor(prompt, invalidCandidate), true,
+          const adapterChoice = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_UNSELECT_CARD
+            && choice.response.index === ownIndex);
+          assert.ok(adapterChoice, 'Adapter must expose the own material as a selectable choice');
+          assert.equal(validResponseFor(prompt, adapterChoice.response), true,
             'Lockstep must accept selecting an otherwise legal own material');
           ownMaterialSelected = true;
-          response = invalidCandidate;
+          response = adapterChoice.response;
         } else if (!injectedInvalidFinish && !alreadySelected) {
           assert.equal(prompt.can_finish, false,
             'the Ritual group must not be finishable while the mandatory opponent material is omitted');
@@ -144,18 +146,22 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
           injectedInvalidFinish = true;
           response = invalidFinish;
         } else if (!alreadySelected && forcedIndex >= 0) {
-          const forcedChoice = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: forcedIndex } as const;
-          assert.equal(validResponseFor(prompt, forcedChoice), true,
+          const adapterChoice = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_UNSELECT_CARD
+            && choice.response.index === forcedIndex);
+          assert.ok(adapterChoice, 'Adapter must expose the mandatory opponent material as a selectable choice');
+          assert.equal(validResponseFor(prompt, adapterChoice.response), true,
             'Lockstep must accept selecting the forced opponent material');
           forcedOpponentMaterialSelected = true;
-          response = forcedChoice;
+          response = adapterChoice.response;
         } else if (alreadySelected && (ownAlreadySelected || ownMaterialSelected) && prompt.can_finish) {
           forcedOpponentMaterialSelected = true;
           ritualFinished = true;
-          const finish = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: null } as const;
-          assert.equal(validResponseFor(prompt, finish), true,
+          const finish = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_UNSELECT_CARD
+            && choice.response.index === null);
+          assert.ok(finish, 'Adapter must expose finish only after the forced material condition is satisfied');
+          assert.equal(validResponseFor(prompt, finish.response), true,
             'Lockstep must accept finishing only after the forced opponent material is included');
-          response = finish;
+          response = finish.response;
         } else {
           const selectable = prompt.select_cards.findIndex(card => card.code !== battleOx && card.code !== vorseRaider);
           assert.ok(selectable >= 0, 'the Ritual must expose a legal next material or finish state');
