@@ -1,16 +1,18 @@
-# تحديث الجرد المركزي — 11 ديسمبر 2026 / CI #1056 + Diagnostic #91
+# تحديث الجرد المركزي — 11 ديسمبر 2026 / CI #1060 + Diagnostic #95
 
 - **Repository:** `hgghjjjjhv555/Yu-Gi-Oh-game-`
 - **Branch:** `audit/engine-quality-roadmap-20261123`
-- **Latest tested HEAD:** `3c0282a028d8f5e181d551e210a2be61adaa5291` — #1056 and #91 both SUCCESS on this exact SHA.
-- **CI #1056:** 24/24 steps; Unit 869/869; Integration 173 PASS / 1 diagnostic SKIP; Fuzz 100/100, 71,639 prompts/responses, zero rejects/unanswered; CPU 100/100, 50 mirrored pairs, Hard 79–21 / Normal 21–79; build/browser/local-network and manifest/message-matrix gates PASS.
-- **Diagnostic #91:** 1/1 SUCCESS; natural/permuted Puppet Magic, Mixed Zone controls and synthetic non-empty mandatory-list test. Core RETRY → ACCEPT; Adapter/CPU/Lockstep accepted. Artifact `16461032176`, SHA-256 `5182dea04d4ea27c1d7ad5c28ccf5700bc8251cbd94d4b3225ec6418fe39f704`.
-- **CI artifact:** `16460138164`, 2,389,519 bytes, SHA-256 `b9ded436d98bb1e7eba19252f22088356db3f8a4b60cfe5dd3a05553c10dd304`.
-- **Fuzz provenance:** 651 distinct observed passcodes = 645 distinct manifest matches + 6 outside; 648 manifest rows includes 3 duplicate passcodes. Do not conflate row count and unique codes.
-- **Message matrix:** 94 message kinds; 15 `review_required` flags; flags are review items, not confirmed runtime defects.
-- **MUST_ATTACK bounded passes:** #926, #928, #932, #933, #939, #943 and #960. Remaining overlapping multi-effect/replay/source-departure/natural-Core-RETRY gaps are explicitly in `NEXT_STEPS.md`.
-- **SELECT_SUM:** Synthetic non-empty mandatory list BOUNDED PASS (#88/#89/#90/#91); not an official-card scenario. Overall PARTIAL / NOT_PROVEN.
-- **Production delta:** previous narrow YouTube callback guard in `src/app/music.ts`; no production/Lua/CDB/WASM/Core source changes in #1055/#1056 or these documentation updates.
+- **Latest tested HEAD:** `7c8dc9caa8a76fb4fed289871be7d3c4b93e7e20`, CI #1060 and Diagnostic #95 both SUCCESS on this exact SHA.
+- **CI #1060:** 24/24 steps; Unit 869/869; Integration 174 PASS / 1 diagnostic SKIP; Fuzz 100/100, 71,639 prompts/responses, zero rejects/unanswered; CPU 100/100, 50 mirrored pairs, Hard 79–21 / Normal 21–79; build/browser/local-network and manifest/message-matrix gates PASS.
+- **MUST_ATTACK triple group:** two original Taunt effects + original Staunch Defender, each selects a distinct allowed monster; defender Core prompt has three targets only, no Saggi decoy; Battle Phase stays live and both CPU attackers attack a permitted target; no rejected responses. BOUNDED PASS for this exact setup.
+- **Diagnostic #95:** 15/15 workflow steps and test 1/1 SUCCESS. Artifact `16465990703`, 2,109 bytes, SHA-256 `fdeb81adfb687badc6e0675c55a84fa2351dc6d94811addd0f6a69e0c234ce75`.
+- **CI artifact:** `16466565473`, 1,897,628 bytes, SHA-256 `3c640bfcb4ad07d9b18c8c630fd282213bd4fc51c2d068a2468d974a4de5e263`.
+- **Fuzz provenance:** 651 distinct observed passcodes = 645 distinct manifest matches + 6 outside; 648 manifest rows include 3 duplicate passcodes. Do not conflate row count and unique IDs.
+- **Message matrix:** 94 message kinds; 15 `review_required` flags are static review tasks, not confirmed runtime defects.
+- **MUST_ATTACK bounded passes:** #926/#928/#932/#933/#939/#943/#960 plus #1060 three-group fixture. Remaining source/target departure during replay/chain and natural Core-generated restricted-target RETRY are open.
+- **SELECT_SUM:** synthetic mandatory-list contract bounded pass (#88–#95); not official-card call-site proof. Overall PARTIAL / NOT_PROVEN.
+- **Attempt history:** #1058 wrong CardDef property in fixture; #1059 Obelisk untargetable; test-only fixes passed #1060. Neither established an engine defect.
+- **Production delta:** no production/Lua/CDB/WASM/Core source changes in #1058–#1060 or diagnostic updates.
 - **Main:** `dea523b07dc69c222358606f8c5887d98094d956` unchanged. **PR #2:** Open/Draft/Not merged; no merge/deploy.
 
 # تحديث الجرد المركزي — 28 نوفمبر 2026
