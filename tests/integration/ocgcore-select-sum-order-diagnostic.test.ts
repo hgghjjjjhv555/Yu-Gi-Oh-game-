@@ -59,7 +59,9 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
     if (line.includes('[SELECT_SUM_TRACE]')) coreTrace.push(line);
     else originalConsoleLog(...args);
   };
-  const core = await createCore({ sync: true });
+  const diagnosticWasmBytes = readFileSync('node_modules/ocgcore-wasm/lib/ocgcore.sync.wasm');
+  const diagnosticWasmBinary = Uint8Array.from(diagnosticWasmBytes).buffer;
+  const core = await createCore({ sync: true, wasmBinary: diagnosticWasmBinary });
   let session: ReturnType<typeof openDuel>;
   try {
     session = openDuel(core, bundle,
