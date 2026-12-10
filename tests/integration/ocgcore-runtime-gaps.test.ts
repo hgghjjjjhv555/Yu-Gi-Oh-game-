@@ -7999,7 +7999,7 @@ test('Staunch Defender releases mandatory Battle Phase when its only target is d
       .flatMap(card => card ? [namesByCode.get(card.code) ?? String(card.code)] : []);
     const targetStillInGrave = session.cards(0, OcgLocation.GRAVE).some(card => card?.code === targetCode);
     const decoyStillOnField = session.cards(0, OcgLocation.MZONE).some(card => card?.code === codeFor(decoyId));
-    text({ traceLength: trace.length, rejected, targetStillInGrave, remainingCpuMonsters, decoyStillOnField });
+    console.info('[Staunch Defender target-disappearance trace]', { traceLength: trace.length, rejected, targetStillInGrave, remainingCpuMonsters, decoyStillOnField, trace });
 
     assert.ok(cpuEnteredBattle, 'the opponent CPU must enter a real Battle Phase');
     assert.ok(staunchSelected && staunchAccepted, 'Core must offer and accept the original Staunch Defender trap');
