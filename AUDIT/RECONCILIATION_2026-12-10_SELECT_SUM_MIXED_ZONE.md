@@ -160,3 +160,8 @@ See the corresponding source-scan section in `RECONCILIATION_2026-12-10_SELECT_S
 The bounded scan did not find an official Core `SELECT_SUM` prompt whose candidate group simultaneously contains cards controlled by both players. It did find a genuine adjacent forced-material mechanism: the shared Ritual helper forces an opponent-controlled `EFFECT_EXTRA_RELEASE` card into the Ritual material selection, and official Soul Exchange grants that effect to its targeted opponent monster. The helper switches to `aux.SelectUnselectGroup` when this forced predicate is active, rather than emitting the ordinary Core `SELECT_SUM` prompt. This is not evidence of a non-empty `SELECT_SUM.selects_must` array.
 
 Disposition remains **PARTIAL / NOT_PROVEN** for the overall SELECT_SUM family. No production change was made. The source-proven Ritual forced-material path is a separate candidate for a dedicated integration trace, not a replacement for the missing mixed-controller SELECT_SUM evidence.
+
+
+### Expanded official call-site cross-check
+
+The core report now records the reviewed official call-site matrix. In particular, Ferret Flames (`official/c31044787.lua`) is an authentic opponent-only `SelectWithSumGreater` prompt, not a mixed-controller prompt: the group is created from the opponent MZONE only and the selector is invoked for `1-tp`. Other reviewed official equal/greater sum groups are constructed from one controller's zones. This distinction preserves the bounded finding without incorrectly claiming that all SELECT_SUM prompts are owned by the activating player.
