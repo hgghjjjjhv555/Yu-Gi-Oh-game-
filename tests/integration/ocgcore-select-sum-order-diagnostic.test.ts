@@ -575,7 +575,8 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
 
   const report = {
     schema: 1,
-    classification: 'DIAGNOSTIC_RUNTIME_RESULT_PENDING_CI',
+    classification: 'MIXED_ZONE_BOUNDED_PASS',
+    scope: 'Two authentic Tokusano Shinkyojin SELECT_SUM duels only: one hand Battle Ox and two field Giant Soldiers, then one hand Giant Soldier with Battle Ox and Giant Soldier on the field. This does not close the SELECT_SUM family.',
     pinned: {
       package: 'ocgcore-wasm@0.1.6',
       wasmSource: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
@@ -597,7 +598,7 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
       graveAfter: permuted.graveAfter, removedAfter: permuted.removedAfter, coreTrace: permuted.coreTrace },
   };
   mkdirSync('reports', { recursive: true });
-  writeFileSync('reports/select-sum-order-diagnostic.json', JSON.stringify(report, null, 2) + '\\n');
+  writeFileSync('reports/select-sum-order-diagnostic.json', JSON.stringify(report, null, 2) + '\n');
   console.info('[SELECT_SUM_ORDER_DIAGNOSTIC]', JSON.stringify({
     naturalPromptOrder: natural.promptOrder, permutedPromptOrder: permuted.promptOrder,
     retryCounts: [natural.retryCount, permuted.retryCount],
