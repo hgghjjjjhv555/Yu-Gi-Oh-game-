@@ -436,3 +436,11 @@ Important unresolved inconsistency: the recorded third-prompt state appears to e
 - Keep the Ritual test assertion intact; do not convert the failure to a pass.
 - Next, instrument the test's exact branch and response handoff for prompt 3, and isolate the retry flow to explain the mismatch between the captured response and terminal flags. Then rerun the focused Ritual integration test before the full CI matrix.
 - Diagnostic #75/#76 are successful diagnostic runs only; CI #1041 is a real integration failure, not a green build.
+
+
+## Next diagnostic instrumentation — explicit Ritual branch trace
+
+- Test-only commit `66aea47b2e400aab5f725b014a2cc3ece9b4b098` adds an explicit branch label to each `SELECT_UNSELECT_CARD` history record: own-material selection, deliberate invalid finish, forced-opponent-material selection, valid finish, or fallback.
+- Each record also stores the relevant decision flags immediately after the branch has run. This directly tests the mismatch observed in CI #1041 between the third prompt's recorded response and the terminal flags.
+- Selection logic, response values, assertions and production behavior are unchanged. This is diagnostic instrumentation only.
+- This commit has not yet been validated by CI. Await the focused integration result before drawing a conclusion or making another test-flow change.
