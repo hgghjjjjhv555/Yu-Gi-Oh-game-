@@ -1,69 +1,75 @@
-# الخطة التنفيذية المرجعية الحالية — CI #1056 / Diagnostic #91 — 11 ديسمبر 2026
+# الخطة التنفيذية المرجعية الحالية — CI #1060 / Diagnostic #95 — 11 ديسمبر 2026
 
-> هذا هو الملخص التنفيذي الحالي. كل ما بعد الأرشيف أدناه محفوظ كسجل تاريخي؛ لا يعارض نتائج #1055/#1056، ولا نعيد فتح مهمة أغلقت بدليل أحدث.
+> هذه هي الحالة والخطة النشطة. يحفظ القسم التاريخي أدناه التسلسل السابق كما هو. لا تعاد فتح اختبارات أغلقت بنطاق واضح، ولا تُحسب إعادة تشغيلها توسعة للتغطية.
 
-## 0. خط الأساس
+## 0. أحدث خط أساس مثبت
 
-- المستودع: `hgghjjjjhv555/Yu-Gi-Oh-game-`؛ الفرع: `audit/engine-quality-roadmap-20261123`.
-- آخر HEAD اجتاز تشغيلين مستقلين: `3c0282a028d8f5e181d551e210a2be61adaa5291`؛ Diagnostic #91 وCI #1056 على SHA نفسه.
-- CI #1056: SUCCESS، 24/24 خطوة؛ Unit 869/869؛ Integration 173 PASS / 1 diagnostic SKIP؛ Fuzz 100/100؛ CPU 100/100 و50 mirrored pairs؛ Build/browser/local-network/coverage gates PASS.
-- Diagnostic #91: SUCCESS، 1/1؛ اختبارات SELECT_SUM الطبيعية/المعكوسة، Mixed Zone، والعقد الاصطناعي للقائمة الإلزامية.
-- Main `dea523b07dc69c222358606f8c5887d98094d956` دون تغيير. PR #2 مفتوح ومسودة وغير مدمج؛ لا نشر.
-- آخر تغيير إنتاجي هو الحراسة المحدودة لـYouTube callbacks في `src/app/music.ts` في commit `3c258e65d0fb6ff7554e7c554e0e9a15197bf2d8`. لا تعديل إنتاجي في #1055/#1056 أو تحديثات التوثيق.
-- Android/WebView الفعلي، public NAT/TURN، وYouTube streaming الحقيقي لم تثبت باختبارات CI المحلية.
+- Repository: `hgghjjjjhv555/Yu-Gi-Oh-game-`
+- Branch: `audit/engine-quality-roadmap-20261123`
+- Latest tested HEAD: `7c8dc9caa8a76fb4fed289871be7d3c4b93e7e20`، واجتاز CI #1060 وDiagnostic #95.
+- CI #1060: SUCCESS، 24/24 خطوة؛ Unit 869/869؛ Integration 174 PASS / 0 FAIL / 1 diagnostic SKIP من 175؛ Fuzz 100/100؛ CPU 100/100 و50 mirrored pairs؛ build/browser/local-network/coverage gates PASS.
+- Diagnostic #95: SUCCESS؛ 15/15 workflow steps و1/1 diagnostic test؛ Artifact `16465990703`.
+- CI artifact `16466565473`, SHA-256 `3c640bfcb4ad07d9b18c8c630fd282213bd4fc51c2d068a2468d974a4de5e263`.
+- Main `dea523b07dc69c222358606f8c5887d98094d956` دون تغيير. PR #2 Open / Draft / Not merged؛ لا deployment.
+- لا تغييرات إنتاجية أو رسمية Lua/CDB/WASM/OCGCore في هذه الجولة؛ الإضافة اختبارية حصراً في `tests/integration/ocgcore.test.ts`.
 
-## 1. حالة عائلات المحرك
+## 1. الحالة المثبتة لعائلة MUST_ATTACK_MONSTER / cancelledCpuAttacks
 
-### SELECT_SUM — PARTIAL / NOT_PROVEN
-المثبت: Puppet Magic natural/permuted order؛ RETRY للرد الناقص ثم ACCEPT للرد الصحيح؛ Tokusano Mixed Zone في الحالات المحددة؛ synthetic non-empty `selects_must` API في #88/#89/#90/#91. الاختبار الاصطناعي يثبت mandatory Level 4 منفصل عن candidates، RETRY عند اختيار اختياري غير صحيح، ثم ACCEPT للـmandatory مع Level 2، وقبول Adapter/CPU/Lockstep. هذا ليس سيناريو بطاقة رسمية.
-غير المثبت: official-card non-empty must-list، كل mixed-controller/zone، جميع حدود min/max والترتيبات والأوزان. فحص CardScripts pinned `9a5738639924bbbf3b86c4599f3f7e70ea8711a6` لم يثبت caller رسمي من مجلدات الحزمة النشطة يمرر non-empty must-list؛ مثال `unofficial/` خارج bundle. لا يوجد defect إنتاجي مثبت.
+### BOUNDED PASS — لا تكرر من دون سبب regression
+- #926: نسختا Taunt أصليتان مستقلتان تحفظان الهدفين.
+- #928: Taunt + Staunch Defender، وأهدافهما الأصلية المستقلة.
+- #932: مغادرة مهاجم CPU من MZONE مع بقاء قيد Taunt في الحالة المحددة.
+- #933: Adapter-injected invalid Taunt response أنتج Core RETRY ثم legal recovery؛ ليس natural player-triggered Core RETRY.
+- #939: Hint 549 cancellation marker طبيعي، مهاجم يغادر MZONE ويعود في الدور نفسه، وإزالة العلامة في المسار المحدد.
+- #943: Core REMOVE_CARDS حقيقي يزيل مهاجم CPU الملغى من الإسقاط ويزيل العلامة.
+- #960: اختفاء هدف Staunch Defender الأصلي، ثم SELECT_BATTLECMD بلا مهاجم صالح مع to_m2/to_ep.
+- **#1060 (الجديد):** نسختا Taunt + Staunch Defender معاً كـ3 مجموعات تأثير أصلية مستقلة. كل تأثير اختار هدفاً مختلفاً؛ Core عرض للمدافع بالضبط الأهداف الثلاثة، ولم يعرض Saggi كهدف؛ استمر Battle Phase وهاجم CPU الوحشان نحو هدف مسموح؛ لا rejected responses. هذا يغلق مجموعة الثلاث تأثيرات المحددة في الاختبار.
 
-### MUST_ATTACK_MONSTER / cancelledCpuAttacks — BOUNDED_PASS
-الحالات المغلقة ضمن نطاقها فقط:
-- #926: مجموعتا Taunt أصليتان مستقلتان.
-- #928: مجموعتا Taunt + Staunch Defender الأصليتان.
-- #932: مغادرة مهاجم CPU MZONE مع بقاء قيد Taunt في الحالة المختبرة.
-- #933: Adapter-injected invalid Taunt response ولّد Core RETRY ثم legal recovery؛ ليس natural Core-generated RETRY.
-- #939: Hint 549 الطبيعي، مغادرة مهاجم MZONE وعودته في الدور نفسه، وإزالة العلامة في المسار المحدد.
-- #943: Core REMOVE_CARDS حقيقي يزيل مهاجم CPU الملغى من الإسقاط والعلامة.
-- #960: اختفاء هدف Staunch Defender ثم SELECT_BATTLECMD بلا مهاجم صالح مع to_m2/to_ep.
-- #1056 أعاد تشغيل مجموعة التكامل بنجاح؛ هذا revalidation لا يوسّع نطاق الحالات.
+### ما بقي مفتوحاً
+- اختفاء مصدر التأثير قبل/خلال attack replay أو chain resolution؛ اختفاء الهدف أثناء انتظار SELECT_BATTLECMD أو قبل تأكيد الهجوم؛ تداخل source departure وattacker departure.
+- natural Core-generated restricted-target RETRY لم يثبت حتى الآن. لا تصف RETRY محقوناً من Adapter بأنه اختيار لاعب طبيعي.
+- الاختبار القادم: تتبع دورة حياة effect source وtarget بالـfield IDs خلال chain resolution ثم battle replay؛ حالتان منفصلتان: (أ) المصدر يغادر ويبقى الهدف، (ب) الهدف يغادر ويبقى المصدر، مع decoy؛ افحص الرسالة التي أدت لإعادة الحساب وBattleCmd ونتائج attack target. لا تغيّر Core أو Lua قبل mismatch حقيقي.
 
-المتبقي: أكثر من مجموعتي تأثير متداخلتين؛ target/source disappearance أثناء replay/chain؛ تفاعل source departure مع attacker departure؛ إثبات natural Core-generated restricted-target RETRY. لا نصف حقن Adapter غير قانوني بأنه RETRY طبيعي من لاعب.
-الاختبار التالي المقترح: pinned-Core test-only باستخدام نسختين من Taunt الأصلي مع Staunch Defender لتكوين ثلاث مجموعات تأثير منفصلة على المهاجم نفسه؛ تحقق من جميع خيارات المدافع وهوية الهدف وعدم ظهور decoy. لا production patch ما لم يكشف الاختبار عن defect فعلي.
+## 2. SELECT_SUM — PARTIAL / NOT_PROVEN
+- Puppet Magic natural/permuted candidate order وCore RETRY للرد الناقص ثم ACCEPT للرد الصحيح ضمن الحالات المحددة.
+- Tokusano Shinkyojin Mixed Zone ضمن الحالات المختبرة، لا كل التركيبات.
+- Synthetic non-empty `selects_must` API contract #88–#95: mandatory Level 4 منفصل عن optional candidates؛ الرد غير المكتمل يولد Core RETRY؛ mandatory + Level 2 يولد ACCEPT؛ Adapter/CPU/Lockstep تقبل.
+- لم يثبت caller رسمي نشط في CardScripts pinned `9a5738639924bbbf3b86c4599f3f7e70ea8711a6` يمرر non-empty must-list. لا ترفع الحالة إلى PASS عام.
 
-### ANNOUNCE_CARD / Terra Firma / Message Matrix — PARTIAL
-- `announce.ts` لديه RPN opcode evaluator؛ اختبارات D.D. Designator وProhibition وTerra Firma تثبت حالات معينة، لا exhaustive parity.
-- Terra Firma Gravity: trace لـ14 SELECT_CARD/player0/hint501 مطلوب لتفسير origin؛ لا تعديل للتوقعات قبل trace.
-- Core message matrix: 94 نوعاً؛ 15 `review_required` flags هي مهام مراجعة ساكنة وليست 15 عيباً مؤكداً.
-- التالي: opcode boundaries/aliases/tokens/special codes، human/CPU/Lockstep parity، Terra Firma origin، مراجعة كل flag مع writer→parser→Adapter/UI→CPU→Lockstep/replay وسبب intentional ignore.
+## 3. ANNOUNCE_CARD / Terra Firma / Core messages — PARTIAL
+- RPN opcode evaluator ونتائج D.D. Designator / Prohibition / Terra Firma تثبت نطاقات محددة لا exhaustive parity.
+- Terra Firma Gravity: trace لـ14 SELECT_CARD / player 0 / hint 501 مطلوب لتحديد origin.
+- Matrix: 94 OCGCore message types و15 `review_required` flags؛ هي مهام تدقيق ساكنة لا 15 bugs مؤكدة.
+- التالي: opcode boundaries/aliases/tokens/special codes؛ parity للإنسان وCPU وLockstep؛ تصنيف كل message flag مع writer/parser/Adapter/UI/CPU/replay.
 
-## 2. فجوات البيانات والتشغيل
-- Fuzz: 651 unique observed؛ 645 unique manifest matches؛ 6 خارج manifest: `29843092`, `29843093`, `29843094`, `73915053`, `73915054`, `73915055` غير مصنفة. 648 manifest rows تشمل 3 duplicate passcodes: `29762407`, `76792184`, `89194033`.
-- المخزون السابق: 3,201 catalogue passcodes؛ 3,183 exact CDB؛ 16 name-only unverified؛ 9 دون exact CDB؛ 11 Arabic passcode-linked name/text gaps؛ 7 Arabic rows دون passcodes؛ 775 source art refs؛ 0 runtime art refs؛ 3 local filename matches. إعداد resolver لا يثبت fetch أو licensing.
-- Relay المحلي لا يثبت public NAT/STUN/TURN أو production credentials. Browser mobile emulation ليست physical Android/WebView. YouTube test API stub؛ لا real streaming. Offline/local assets، privacy، performance، release تبقى بوابات مستقلة.
-- التحذيرات غير المانعة: Node20-targeted GH Actions forced to Node24؛ punycode/url.parse deprecation؛ esbuild install-script notice؛ Vite config/JSON/chunk-size warning.
+## 4. البيانات والشبكة والمنصة
+- Fuzz provenance: 651 unique observed، 645 unique manifest matches، 6 outside-manifest (`29843092`, `29843093`, `29843094`, `73915053`, `73915054`, `73915055`). عدد 648 هو manifest rows مع 3 تكرارات (`29762407`, `76792184`, `89194033`).
+- جرد CDB/Arabic/art السابق: 3,201 catalogue passcodes؛ 3,183 exact CDB matches؛ 16 name-only unverified؛ 9 no exact CDB؛ 11 Arabic name/text gaps؛ 7 Arabic rows دون passcodes؛ 775 source art refs؛ 0 runtime art refs؛ 3 local filename matches. Resolver configured لا يثبت fetch أو licensing.
+- Local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep ناجح في CI فقط؛ public NAT/STUN/TURN/Production غير مثبت. Browser mobile emulation ليس physical Android/WebView. موارد Offline/local، privacy، performance/release بوابات منفصلة.
+- تحذيرات الصيانة: GitHub Actions versions targeting Node20 forced to Node24؛ `punycode`/`url.parse()`؛ Vite JSON import وchunk-size.
 
-## 3. ترتيب التنفيذ
+## 5. ترتيب العمل التالي
+1. إعادة تحقق docs-only على رأس التوثيق الجديد.
+2. اختبار MUST_ATTACK source/target lifecycle أثناء chain/replay كما في القسم 1، test-only وpinned Core، مع before/after field IDs وCore messages. شغّل المصدر المغادر والهدف المغادر كحالتين منفصلتين؛ لا تحقن اختياراً غير قانوني.
+3. البحث عن natural Core RETRY فقط عبر caller حقيقي وسيناريو طبيعي؛ وإلا يسجل NOT REPRODUCED ضمن النطاق.
+4. إكمال ANNOUNCE_CARD opcode parity وTerra Firma prompt-origin.
+5. مراجعة كل 15 message flag وربطها بطبقات التطبيق.
+6. تصنيف 6 passcodes خارج Manifest، وإكمال CDB/Arabic/art provenance والترخيص.
+7. Relay trust/security ثم public TURN/NAT منفصلة عن اختبارات local.
+8. Physical Android/WebView، Offline/local assets، privacy/performance/release.
+9. تحسين CPU بعد تثبيت rule correctness مع قياسات أوسع؛ 79/21 الحالي depth-1 heuristic فقط.
 
-1. Revalidate التوثيق الجديد بعد حفظ #91/#1056.
-2. اختبار MUST_ATTACK الثلاثي (2×Taunt + Staunch) بـpinned Core وtest-only trace.
-3. replay/chain target/source departure؛ والبحث عن natural Core RETRY.
-4. ANNOUNCE_CARD opcode parity وTerra Firma trace.
-5. فرز 15 message flags.
-6. تصنيف passcodes الستة واستكمال CDB/Arabic/art provenance والترخيص.
-7. relay trust/security ثم public TURN/NAT منفصلين عن local gate.
-8. Physical Android/WebView؛ Offline/local resources؛ privacy/performance/release.
-9. تحسين CPU بعد تثبيت قانونية القرار، مع قياسات متعددة؛ 79/21 الحالي depth-1 فقط.
-
-## 4. ضوابط
+## 6. ضوابط
 - العمل على فرع التدقيق فقط؛ لا main/merge/deploy دون إذن.
 - تجميد الفرع أثناء CI بسبب cancel-in-progress.
-- لا نجاح دون HEAD مطابق؛ لا تخفيف assertions.
+- لا PASS دون HEAD مطابق، ولا تمحُ فشل المحاولات السابقة.
+- لا تخفض assertions لإنجاح الاختبارات.
 - أي production patch يحتاج failing regression، root cause، diff محدود ومراجعة.
-- كل نتيجة توثق run/job/HEAD/artifact/hash/scope/limits. لا تخلط Audit IDs بأرقام CI.
+- كل نتيجة تسجل run/job/HEAD/artifact/hash/scope/limits. لا تخلط Audit IDs بأرقام CI.
 
 ---
+
+## الأرشيف التاريخي — يحتفظ بكل الخطة والتسلسل السابقين
 
 ## الأرشيف التاريخي — يحتفظ بكل الخطة والتسلسل السابقين
 
