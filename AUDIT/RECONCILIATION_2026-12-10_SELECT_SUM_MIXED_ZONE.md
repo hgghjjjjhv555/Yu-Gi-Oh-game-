@@ -1,0 +1,115 @@
+# SELECT_SUM Mixed Zone — pinned-Core real-script reconciliation (10 December 2026)
+
+## Disposition
+
+**MIXED_ZONE_BOUNDED_PASS** for the two authentic Tokusano Shinkyojin cases described below. The broader SELECT_SUM family remains **PARTIAL / NOT_PROVEN**. This result does not cover mixed controllers, an authentic non-empty mandatory-group (`selects_must`) path, every official script, or every pointer/order permutation. No production defect was demonstrated and no production source, OCGCore binary, official Lua, CDB row, or game rule was changed.
+
+## Exact test and pinned dependencies
+
+The diagnostic uses the original Project Ignis card script for Tokusano Shinkyojin (passcode `50357013`) from CardScripts commit `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`. Its real cost filter admits level-bearing cards that can be sent to the Graveyard as cost and are either face-up or in the activating player's Hand; it then asks Core for an exact Level sum of 10.
+
+Fixture cards:
+- Battle Ox — `5053103`, Level 4.
+- Giant Soldier of Stone — `13039848`, Level 3 (two physical copies).
+- Blue-Eyes White Dragon — `89631139`, Level 8; a real first-turn draw and an additional legal candidate, not a fixture card injected by the test.
+
+The pinned runtime recorded in the passing artifact:
+- `ocgcore-wasm@0.1.6`
+- WASM source commit: `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`
+- OCGCore submodule: `baa3881d0bae48e9994f915f5c931be53c1ba8ef`
+- CardScripts: `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`
+- CDB commit: `172462f1e7405c7544cc256471d3310df6e6b7c3`
+
+Tokusano is intentionally outside the app's trimmed runtime card catalog. The test therefore loads the full pinned Project Ignis data bundle for this diagnostic-only original-script scenario. It does not add Tokusano to the production catalog or claim that this card is shipped in the trimmed runtime bundle.
+
+## Two genuine Mixed Zone duels
+
+Both configurations reach a live Core `SELECT_SUM`, require exactly 10 Levels, and require the three designated monsters. The real opening draw means Blue-Eyes is also present in Hand and is legitimately exposed by the official script's selection filter.
+
+### Case A — Battle Ox in Hand; two Giant Soldiers on the field
+
+- Core prompt candidates: Battle Ox 4, Blue-Eyes 8, Giant Soldier 3, Giant Soldier 3.
+- CPU's actual production entry point (`cpuChoice`, including its legal-combination fallback) selected only Battle Ox + both Giant Soldiers: 4 + 3 + 3 = 10.
+- Core trace: `RESPONSE_SELECTED count=3`; `RESULT ACCEPT mode=exact_sum selected=3 mandatory=0 amount=10`; no `RESULT RETRY`.
+- Adapter, CPU, and Lockstep all accepted the response.
+- Hand before cost: Battle Ox + Blue-Eyes. Hand after the cost and two-card draw: three Blue-Eyes copies; the original Blue-Eyes remained in Hand and was not sent to the Graveyard.
+- Both field Giant Soldiers left the field; Battle Ox, both Giant Soldiers and Tokusano ended in the Graveyard; the Chain ended.
+- Retry count: **0**.
+
+### Case B — Giant Soldier in Hand; Battle Ox and one Giant Soldier on the field
+
+- Core prompt candidates: Giant Soldier 3, Blue-Eyes 8, Battle Ox 4, Giant Soldier 3.
+- CPU selected only both Giant Soldiers + Battle Ox: 3 + 4 + 3 = 10.
+- Core trace: `RESPONSE_SELECTED count=3`; `RESULT ACCEPT mode=exact_sum selected=3 mandatory=0 amount=10`; no `RESULT RETRY`.
+- Adapter, CPU, and Lockstep all accepted the response.
+- The non-selected Blue-Eyes remained in Hand through the cost; the two-card draw resolved.
+- Both field monsters left the field; Giant Soldier, Battle Ox, the second Giant Soldier and Tokusano ended in the Graveyard; the Chain ended.
+- Retry count: **0**.
+
+The test asserts card identities and levels, not merely a count of selected cards. It asserts the extra Level-8 candidate remains in Hand and is not sent to the Graveyard.
+
+## Diagnostic chronology retained
+
+The earlier failing attempts are preserved as test-harness/fixture discoveries, not hidden or reclassified as product regressions:
+
+1. Diagnostic Run #33 failed before a real prompt because the test read the trimmed `duel.json.gz`, which intentionally excludes the off-catalog diagnostic card. The test was changed to use the full pinned bundle for this scenario only.
+2. Run #34 reached setup/build but assumed three prompt candidates. Run #35 added candidate-state diagnostics and identified the fourth candidate as the legitimate Level-8 Blue-Eyes drawn into Hand.
+3. Run #36 called the lower-level `chooseCpuSelection` helper directly and got no selection for this ordering. Inspection showed the live Duel path calls `cpuChoice`, which wraps that helper and performs the bounded legal-combination fallback. The test was corrected to invoke `cpuChoice`; no CPU production policy was changed.
+4. Run #37 passed behaviorally, but the report writer appended the literal characters `\\n`, so its JSON artifact needed a format correction.
+5. Run #38 verified the corrected classifier and strict JSON output. Run #39 repeated the diagnostic with the browser page-error stack instrumentation added independently to the full route test. The strict JSON artifact from Run #39 was downloaded and parsed without cleanup or character stripping.
+
+The separate Puppet Magic two-permutation subtest also continues to pass. Its deliberately invalid negative-control response remains the only intentional RETRY in that subtest; this must not be confused with the two Mixed Zone cases, each of which has zero RETRY.
+
+## Exact CI and artifact provenance
+
+- Diagnostic Run #38: [workflow](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48570873771) — SUCCESS.
+- Diagnostic Run #39: [workflow](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48571988804) — SUCCESS; tested HEAD `ae97204636293a391faee5ae5ead3f62373ad6df`.
+- Run #39 artifact: `16417921233`, ZIP size 1,703 bytes, archive SHA-256 `e2484725b70014699c63df855f0149471a090d67b80b51872b81c1c667f563ba`.
+- Extracted `select-sum-order-diagnostic.json`: 14,151 bytes, SHA-256 `3c69d847098192cba1bb6242ae7788ee39fec584c0c5a11be69e09c4bc800208`; strict JSON parse succeeded. The report itself records `classification: MIXED_ZONE_BOUNDED_PASS` and the bounded scope.
+
+## Full quality gate and independent browser observation
+
+The same tested HEAD `ae97204636293a391faee5ae5ead3f62373ad6df` passed the complete [CI #1004](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48571988627), Run `48571988627`, Job `149242299555`:
+
+- Unit: **869/869 PASS**.
+- OCGCore/Duel integration: **172 PASS, 0 FAIL, 1 SKIP** (173 tests enumerated; the one skip remains the separately executed trace-only diagnostic).
+- Seeded Core Fuzz: **100/100 duels completed**; 71,639 prompts/responses; 0 unanswered; 0 rejected; 71,739 field snapshots; 7,247 UID identity checks; 2,948,806 projected-card checks; 0 field-state mismatches; 0 chain-snapshot mismatches. The run observed 651 card codes; the 651 versus 648 manifest provenance difference remains unresolved.
+- Fuzz trace caveats retained: 28 raw chain-snapshot count differences were recorded without a chain-snapshot mismatch; 7 chain sessions lacked a separate `CHAIN_END` before duel completion, all after a terminal `WIN` (none after another termination). Keep these visible for lifecycle review; they did not fail the current gate.
+- CPU benchmark: 100/100 duels completed; 50/50 mirrored pairs valid; Hard 79 wins / 21 losses; Normal 21 / 79; zero draws or rejected responses; one-ply heuristic only, no tree search.
+- Phaser Deck-top: **12/12 PASS**.
+- DeckEditor desktop/mobile: **25 scenarios PASS**.
+- App routes / Settings / Duel: **24/24 PASS**.
+- DeckEditor IO: **17/17 PASS**.
+- Phaser card-image loader: **9/9 PASS**.
+- Local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep: **39/39 PASS**.
+- Manifest: 3,208 unique IDs; 3,343 CDB rows; 2,683 Lua scripts; 3,183 exact CDB matches; 16 name-only candidates; 9 unavailable; 11 Arabic missing records plus 7 Arabic records without passcodes; 775 source image references; 0 runtime art references; 3 local image matches.
+- OCGCore message matrix: 94 message types; 21 prompt cases; 57 duel update cases; 13 answer branches; 2 session-result handlers; 2 other runtime references; 67 types with test references; 15 `review_required` flags. These flags are unresolved review items, not 15 confirmed defects.
+
+CI #1004 artifact `16419070419`: 2,611,346 bytes; ZIP SHA-256 `e3189cdaba700e7759a2d1d3cc92435ccdd77fe9fa85f84c9d4f0f2a46dc70d2`. Extracted browser reports:
+- Routes: 24/24 PASS; `pageErrors: []`.
+- DeckEditor IO: 17/17 PASS.
+- DeckEditor desktop/mobile: 25 scenarios PASS; no uncaught page errors.
+- Deck-top: 12/12 PASS.
+- Card-image loader: 9/9 PASS.
+- Local Worker/Relay report: 39/39 PASS.
+
+### The non-reproduced `video_id` page error
+
+CI #1002 on predecessor HEAD `4106050b061a7e804083f7908f41808d836788bb` failed its final browser assertion with `Cannot read properties of undefined (reading 'video_id')`; all preceding route scenarios had passed. That earlier run stored only the message, not the stack. A test-only change then made `scripts/test-app-routes-browser.mjs` capture error name/message/stack/URL. On CI #1004 the same full route suite passed 24/24 with `pageErrors: []` and no production music change.
+
+Two candidate reads exist in `src/app/music.ts` in YouTube `onStateChange` and `onError` callbacks: `event.target?.getVideoData().video_id`. They do not guard an undefined `getVideoData()` result. This is a plausible source for the earlier message, but the absent #1002 stack and the clean #1004 rerun mean it is **not conclusively attributed or fixed**. Leave production code unchanged; retain the instrumented route test and reopen only on a reproducible trace.
+
+## Repository and remaining scope
+
+- Branch: `audit/engine-quality-roadmap-20261123`.
+- Current tested branch HEAD for Run #39 and CI #1004: `ae97204636293a391faee5ae5ead3f62373ad6df`.
+- PR #2 remains Open / Draft / Not merged. `main` remains `dea523b07dc69c222358606f8c5887d98094d956`. No deployment or production patch.
+- No change to `filter(Boolean)`, Core C++, official Lua, CDB, card rules, CPU strategy or UI/music production code.
+
+Next sequence:
+1. Find an authentic official-card/script path combining `SELECT_SUM` with mixed controllers, or a genuine non-empty mandatory selection group. Do not invent a `selects_must` prompt.
+2. Continue SELECT_SUM order/pointer differential only where an official real-Core case can produce a measurable within-prompt mismatch; broader family status remains PARTIAL / NOT_PROVEN.
+3. Continue ANNOUNCE_CARD opcode parity, Terra Firma prompt-origin review, and the 15 OCGCore message review flags.
+4. Reconcile 651 Fuzz-observed versus 648 manifest-observed codes and the 28 raw chain-snapshot count differences / 7 terminal-win chain endings.
+5. Continue remaining MUST_ATTACK natural lifecycle cases, data/CDB/Arabic/art, public NAT/STUN/TURN and relay trust, Android/WebView physical testing, offline cold start, privacy, performance and release readiness.
+6. Keep the `video_id` candidate under observation; no production fix is justified until a stack or reproduction points to the precise callback.
