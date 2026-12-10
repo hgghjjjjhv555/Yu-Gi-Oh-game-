@@ -1,27 +1,34 @@
-## أحدث تحقق جودة كامل — CI #1056 وSELECT_SUM Diagnostic #91 (11 ديسمبر 2026)
+## Latest complete quality gate — CI #1060 / Diagnostic #95 (11 December 2026)
 
-- [CI #1056](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853346) / Run `48657853346` / Job `149550414563` — SUCCESS على exact HEAD `3c0282a028d8f5e181d551e210a2be61adaa5291`، 24/24 workflow steps.
-- Unit **869/869 PASS**؛ OCGCore/Duel integration **173 PASS / 0 FAIL / 1 diagnostic SKIP** من 174.
-- Seeded Fuzz **100/100**؛ 71,639 prompt/response؛ 0 unanswered/rejected/guard surrender؛ 71,739 snapshots؛ 7,247 UID checks؛ 2,948,806 projected-card checks؛ 0 recorded chain-snapshot/UID/field-state mismatch. هناك 28 raw chain-history count differences و7 sessions بلا CHAIN_END منفصل بعد terminal WIN، و0 بعد termination آخر؛ observations محفوظة.
-- CPU **100/100**؛ 50/50 mirrored pairs؛ Hard 79–21، Normal 21–79؛ zero draws/rejected؛ average 16.6 turns؛ depth-1 heuristic only.
-- Production build PASS؛ Deck-top PASS؛ DeckEditor desktop/mobile PASS؛ app routes/Settings/Duel PASS مع `pageErrors: []`؛ DeckEditor I/O **17/17**؛ Phaser image-loader lifecycle PASS؛ local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS.
-- YouTube callback regression PASS، لكن IFrame API stubbed ولا يختبر streaming playback فعلياً. Image-loader يستخدم fixture bytes؛ لا يثبت external availability/licensing. Local WebRTC ليس public NAT/STUN/TURN، وChromium emulation ليست physical Android/WebView.
-- CI artifact `16460138164`, 2,389,519 bytes، SHA-256 `b9ded436d98bb1e7eba19252f22088356db3f8a4b60cfe5dd3a05553c10dd304`.
-- Manifest: 651 distinct fuzz-observed passcodes؛ 645 distinct manifest matches؛ 6 outside؛ 648 row-count with 3 duplicate passcodes. Matrix: 94 message types / 15 `review_required` flags (not confirmed bugs).
+- [CI #1060](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48666938091) / Run `48666938091` / Job `149582467279` — SUCCESS, **24/24 steps** on exact HEAD `7c8dc9caa8a76fb4fed289871be7d3c4b93e7e20`.
+- Unit **869/869 PASS**؛ OCGCore/Duel integration **175 total: 174 PASS / 0 FAIL / 1 SKIP**؛ the skip is the separately run diagnostic.
+- New MUST_ATTACK triple-group regression **PASS**: two original Taunt copies + original Staunch Defender; distinct three targets; defender's Core SELECT_CARD prompt contained exactly the three legal restricted targets and excluded Saggi decoy; same Battle Phase continued and both CPU attackers selected only permitted targets; zero rejected responses.
+- Seeded Fuzz **100/100 duels complete**؛ 71,639 prompt/response؛ 0 unanswered/rejected/guard surrender؛ 71,739 field/chain snapshots؛ 7,012 Core/projected chain links؛ 7,247 UID identity checks؛ 2,948,806 projected-card checks؛ 0 recorded chain-snapshot/UID/field-state mismatch. 28 raw chain-history count differences؛ 7 sessions lacked a separate CHAIN_END only after terminal WIN؛ 0 after other termination.
+- CPU **100/100 duels**؛ 50/50 mirrored pairs؛ Hard 79 wins / 21 losses؛ Normal 21 / 79؛ 0 draws/rejected؛ average 16.6 turns؛ depth-1 heuristic only.
+- Production build PASS؛ Deck-top PASS؛ DeckEditor desktop/mobile PASS؛ app routes/Settings/Duel PASS with `pageErrors: []`؛ DeckEditor I/O 17/17 scenarios؛ real Phaser image-loader lifecycle PASS؛ local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS؛ manifest and message matrix gates PASS.
+- CI artifact `16466565473`, 1,897,628 bytes, SHA-256 `3c640bfcb4ad07d9b18c8c630fd282213bd4fc51c2d068a2468d974a4de5e263`.
 
-## أحدث SELECT_SUM diagnostic — #91
+## Diagnostic #95 — SELECT_SUM
 
-- [Run 48657853350](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853350), Job `149550414074`, SUCCESS، 1/1 on same HEAD.
-- Natural Puppet Magic 4+2 accepted؛ permuted incomplete 4-only yields Core RETRY then 3+3 accepted.
-- Synthetic mandatory-list: `must=1`؛ mandatory Level-4 separate from optional candidates؛ invalid optional Level-3 yields Core RETRY؛ mandatory Level-4 + optional Level-2 yields ACCEPT؛ Adapter/CPU/Lockstep accepted.
-- Artifact `16461032176`, 2,109 bytes، SHA-256 `5182dea04d4ea27c1d7ad5c28ccf5700bc8251cbd94d4b3225ec6418fe39f704`.
-- This proves bounded synthetic API contract only. Official-card non-empty must-list coverage and full SELECT_SUM family remain unproven; status **PARTIAL / NOT_PROVEN**.
+- [Run 48666938008](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48666938008) / Job `149582466515` — SUCCESS، 15/15 workflow steps؛ real-Core diagnostic test 1/1.
+- Natural Puppet Magic exact sum accepted؛ deliberately incomplete permuted order caused Core RETRY then correct 3+3 ACCEPT. Synthetic mandatory-list emitted `must=1`؛ invalid optional selection caused Core RETRY؛ valid mandatory Level 4 + optional Level 2 ACCEPT؛ Adapter/CPU/Lockstep accepted.
+- Artifact `16465990703`, 2,109 bytes, SHA-256 `fdeb81adfb687badc6e0675c55a84fa2351dc6d94811addd0f6a69e0c234ce75`.
+- Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**; synthetic mandatory-list is bounded contract proof, not official-card call-site coverage.
 
-## Engine audit status after #1056
+## Test-fixture debugging history — retained, not engine defects
 
-- MUST_ATTACK bounded cases #926/#928/#932/#933/#939/#943/#960 pass؛ do not repeat without a regression. Remaining: more than two overlapping effect groups, replay/chain source-target departure and natural Core-generated restricted-target RETRY.
+- CI #1058 (run `48666117880`) failed in the new fixture with `Unknown card undefined` at `codeFor(card.id)`; projected view cards carry the definition identifier at `card.def.id`. No engine source failure.
+- CI #1059 (run `48666522265`) then reached assertions but failed because Obelisk cannot be targeted by card effects, so it was an invalid Taunt target.
+- Changed only the test fixture: `card.def.id`, and targetable normal monster Goblin Attack Force instead of Obelisk. CI #1060 passed.
+- No production, official Lua, CDB, WASM or OCGCore source change.
+
+## Remaining engine audit queue
+
+- MUST_ATTACK BOUNDED PASS for #926/#928/#932/#933/#939/#943/#960 and three-group #1060. Remaining source/target departure during replay/chain and natural Core-generated restricted-target RETRY unproven.
 - ANNOUNCE_CARD/Terra Firma/15 message flags remain partial.
-- No new production change in #1055/#1056. PR #2 Open/Draft/Not merged; main unchanged.
+- Six fuzz-observed passcodes outside Manifest; CDB/Arabic/art/licensing provenance remains.
+- Local networking is not public NAT/STUN/TURN; Chromium emulation is not physical Android/WebView; offline/local assets and release gates remain open.
+- PR #2 Open/Draft/Not merged; main unchanged.
 
 
 ## البيئة التاريخية عند بداية التدقيق — 21 نوفمبر 2026
