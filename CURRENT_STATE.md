@@ -1,16 +1,15 @@
-# الحالة المركزية الحالية — 11 ديسمبر 2026 (CI #1056 + SELECT_SUM Diagnostic #91)
+# الحالة المركزية الحالية — 11 ديسمبر 2026 (CI #1060 + Diagnostic #95)
 
-**Latest tested documentation/test HEAD:** `3c0282a028d8f5e181d551e210a2be61adaa5291` على `audit/engine-quality-roadmap-20261123`; CI #1056 وDiagnostic #91 نجحا على SHA نفسه.
-**CI #1056:** [Run 48657853346](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853346) — SUCCESS، 24/24 steps. **Diagnostic #91:** [Run 48657853350](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853350) — SUCCESS، 1/1.
-**Unit:** 869/869. **Integration:** 173 PASS / 0 FAIL / 1 diagnostic SKIP. **Fuzz:** 100/100؛ 71,639 prompts/responses؛ 0 rejected/unanswered؛ 71,739 snapshots؛ 7,247 UID checks؛ 2,948,806 projected checks؛ no recorded chain/field/UID mismatch. Seven chain sessions lacked separate CHAIN_END only after terminal WIN؛ retained as observations.
-**CPU:** 100/100؛ 50 mirrored pairs؛ Hard 79 wins vs Normal 21؛ avg 16.6 turns؛ depth-1 heuristic only.
-**Build/browser/network:** PASS؛ DeckEditor I/O 17/17؛ app routes pageErrors=[]؛ Phaser image-loader lifecycle PASS؛ local Worker/Relay/WebRTC/PrivateRoom/Lockstep PASS. Local networking does not prove public NAT/TURN. Chromium emulation does not prove physical Android/WebView. YouTube IFrame API stubbed؛ no real streaming test.
-**Artifacts:** CI #1056 `16460138164`, 2,389,519 bytes, SHA256 `b9ded436d98bb1e7eba19252f22088356db3f8a4b60cfe5dd3a05553c10dd304`. Diagnostic #91 `16461032176`, 2,109 bytes, SHA256 `5182dea04d4ea27c1d7ad5c28ccf5700bc8251cbd94d4b3225ec6418fe39f704`.
-**SELECT_SUM:** synthetic non-empty `selects_must` API BOUNDED PASS #88/#89/#90/#91؛ official-card non-empty mandatory coverage and broader edge matrix unestablished؛ overall PARTIAL / NOT_PROVEN.
-**MUST_ATTACK:** #926/#928/#932/#933/#939/#943/#960 bounded pass only؛ remaining multi-effect/replay/source-departure/natural Core RETRY gaps open.
-**Manifest:** 651 unique observed / 645 unique matches / 6 outside؛ 648 is row count with 3 duplicates. Message matrix 94 types / 15 review flags, not confirmed defects.
-**Production delta:** prior YouTube guard in `src/app/music.ts`; no production changes in #1055/#1056 or documentation commits. No official Lua/CDB/WASM/Core changes.
-**Main:** `dea523b07dc69c222358606f8c5887d98094d956` unchanged. **PR #2:** Open / Draft / Not merged. No deployment.
+**Latest tested HEAD:** `7c8dc9caa8a76fb4fed289871be7d3c4b93e7e20` على `audit/engine-quality-roadmap-20261123`؛ CI #1060 وDiagnostic #95 نجحا على SHA نفسه.
+**CI #1060:** [Run 48666938091](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48666938091) — SUCCESS، 24/24. Unit 869/869؛ Integration 174 PASS / 0 FAIL / 1 SKIP من 175؛ Fuzz 100/100؛ CPU 100/100 / 50 mirrored pairs؛ build/browser/local-network/manifest gates PASS.
+**MUST_ATTACK triple-effect:** test two Taunts + Staunch Defender PASS. Core exposed three independent permitted target monsters, excluded Saggi decoy, maintained Staunch Battle Phase mandatory attack, both CPU attackers attacked only allowed targets; no rejected responses. Test-only change, no engine/Lua/CDB/WASM/Core production change.
+**Diagnostic #95:** [Run 48666938008](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48666938008) — SUCCESS، 15/15 steps and diagnostic test 1/1. SELECT_SUM remains PARTIAL / NOT_PROVEN overall.
+**Fuzz:** 71,639 prompts/responses؛ 0 rejected/unanswered؛ 71,739 snapshots؛ 7,012 Core/projected links؛ 7,247 UID checks؛ 2,948,806 projected checks؛ 0 recorded chain/UID/field mismatch. 28 raw history count differences and 7 sessions without separate CHAIN_END only after terminal WIN remain observations.
+**CPU:** 100/100؛ Hard 79–21 vs Normal 21–79؛ average 16.6 turns؛ 50 valid mirrored pairs؛ depth-1 heuristic only.
+**Artifacts:** CI #1060 `16466565473`, 1,897,628 bytes, SHA256 `3c640bfcb4ad07d9b18c8c630fd282213bd4fc51c2d068a2468d974a4de5e263`. Diagnostic #95 `16465990703`, 2,109 bytes, SHA256 `fdeb81adfb687badc6e0675c55a84fa2351dc6d94811addd0f6a69e0c234ce75`.
+**Prior attempts:** #1058 failed from wrong adapter CardDef lookup `card.id`; #1059 then exposed untargetable Obelisk in test fixture. Neither demonstrated Core bug. Replaced with `card.def.id` and targetable Goblin Attack Force; #1060 passed.
+**Open tasks:** MUST_ATTACK source/target departure through chain/replay and natural Core-generated RETRY; ANNOUNCE_CARD/Terra Firma; 15 message flags; six outside-manifest codes; CDB/Arabic/art; public NAT/TURN; physical Android/WebView; offline/local resources; privacy/performance/release.
+**Production delta:** no production/Lua/CDB/WASM/Core change in this round. **Main:** `dea523b07dc69c222358606f8c5887d98094d956` unchanged. **PR #2:** Open / Draft / Not merged. No deployment.
 
 
 ---
