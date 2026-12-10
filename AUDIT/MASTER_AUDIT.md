@@ -1,17 +1,16 @@
-## Current audit verification — 11 December 2026 / CI #1056 + SELECT_SUM Diagnostic #91
+## Current audit verification — 11 December 2026 / CI #1060 + SELECT_SUM Diagnostic #95
 
-- Latest tested documentation/test HEAD: `3c0282a028d8f5e181d551e210a2be61adaa5291` on `audit/engine-quality-roadmap-20261123`; CI #1056 and Diagnostic #91 both SUCCESS on this exact SHA.
-- [CI #1056](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853346), Run 48657853346, Job 149550414563: 24/24 steps. Unit 869/869; integration 173 PASS + 1 diagnostic SKIP; Fuzz 100/100; CPU 100/100 / 50 mirrored pairs; build, browser, local-network and coverage gates PASS.
-- [Diagnostic #91](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853350), Run 48657853350, Job 149550414074: SUCCESS 1/1. Synthetic non-empty SELECT_SUM mandatory-list fixture: Core mandatory=1; invalid optional response RETRY; valid mandatory+optional exact sum ACCEPT; Adapter/CPU/Lockstep accepted. Official-card must-list coverage remains unestablished; overall SELECT_SUM PARTIAL / NOT_PROVEN.
-- Fuzz: 71,639 prompt/responses; zero rejected/unanswered; 71,739 snapshots; 7,247 UID checks; 2,948,806 projected-card checks; zero recorded chain/UID/field-state mismatches. Seven no-CHAIN_END observations occurred only after terminal WIN.
-- CPU: Hard 79 wins / Normal 21 over 50 mirrored pairs, depth-1 heuristic; not a global intelligence claim.
-- Artifacts: CI `16460138164` / 2,389,519 bytes / SHA256 `b9ded436d98bb1e7eba19252f22088356db3f8a4b60cfe5dd3a05553c10dd304`; diagnostic `16461032176` / 2,109 bytes / SHA256 `5182dea04d4ea27c1d7ad5c28ccf5700bc8251cbd94d4b3225ec6418fe39f704`.
-- MUST_ATTACK bounded cases #926/#928/#932/#933/#939/#943/#960 passed. Remaining gaps: more-than-two overlapping effects, replay/chain source-target departure and natural Core-generated restricted-target RETRY.
-- ANNOUNCE_CARD/Terra Firma and 15 message review flags remain partial. 15 are static review flags, not confirmed bugs.
-- Provenance: 651 unique fuzz-observed codes, 645 unique catalogue matches, six outside manifest; 648 is row count including three duplicates. CDB/Arabic/art and licensing follow-ups remain.
-- Main `dea523b07dc69c222358606f8c5887d98094d956` unchanged. PR #2 Open/Draft/Not merged; no merge or Production deployment.
-- Only previously verified production change remains the narrow YouTube callback guard in `src/app/music.ts`; no production/Lua/CDB/WASM/Core change in #1055/#1056 or this docs update.
-- This summary refers to tested HEAD above. This documentation update requires its own CI revalidation after commit.
+- Latest tested documentation/test HEAD: `7c8dc9caa8a76fb4fed289871be7d3c4b93e7e20` on `audit/engine-quality-roadmap-20261123`; CI #1060 and Diagnostic #95 both SUCCESS on exact SHA.
+- [CI #1060](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48666938091), Run 48666938091, Job 149582467279: 24/24. Unit 869/869; integration 174 PASS + 1 diagnostic SKIP; Fuzz 100/100; CPU 100/100 / 50 mirrored pairs; build, browser, local network, coverage gates PASS.
+- New pinned-Core test two Taunts + Staunch Defender: PASS. Three independent effect-selected monsters exposed in defender-side target prompt; unrelated Saggi decoy absent; Battle Phase remains open under generic MUST_ATTACK; two CPU attackers each target a permitted monster; no rejected responses. Scope is bounded to this authentic-script fixture and pinned revisions.
+- Diagnostic #95: [Run 48666938008](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48666938008), Job 149582466515: 15/15 workflow steps; real-Core diagnostic 1/1. SELECT_SUM remains PARTIAL / NOT_PROVEN.
+- Fuzz: 71,639 prompt/responses; zero rejected/unanswered; 71,739 snapshots; 7,247 UID checks; 2,948,806 projected-card checks; zero recorded chain/UID/field-state mismatches. 28 raw history differences and seven no-CHAIN_END observations only after terminal WIN retained.
+- CPU Hard 79 wins / Normal 21 across 50 mirrored pairs; depth-1 heuristic only.
+- Artifacts: CI 16466565473 / 1,897,628 bytes / SHA-256 3c640bfcb4ad07d9b18c8c630fd282213bd4fc51c2d068a2468d974a4de5e263; Diagnostic 16465990703 / 2,109 bytes / SHA-256 fdeb81adfb687badc6e0675c55a84fa2351dc6d94811addd0f6a69e0c234ce75.
+- #1058/#1059 failures were fixture errors (CardDef ID lookup then Obelisk immunity), not established Core defects; test-only correction passed in #1060.
+- Remaining MUST_ATTACK: source/target departure through replay/chain and natural Core-generated restricted-target RETRY. ANNOUNCE_CARD/Terra Firma, 15 message flags, six outside-manifest codes, CDB/Arabic/art, public relay NAT/TURN, physical Android/WebView, offline/local resources and release gates remain.
+- PR #2 Open/Draft/Not merged; main `dea523b07dc69c222358606f8c5887d98094d956` unchanged; no deployment. No production/Lua/CDB/WASM/Core source change in this round.
+- This state refers to tested HEAD `7c8dc9caa8a76fb4fed289871be7d3c4b93e7e20`; the documentation commit itself requires revalidation.
 
 
 ---
