@@ -17,10 +17,7 @@ const edit = (path, transform) => {
 
 edit('cpp/ygo/libgroup.cpp', source => {
   source = once(source, '#include <algorithm> //std::find, std::remove, std::includes, std::set_intersection',
-    '#include <algorithm> //std::find, std::remove, std::includes, std::set_intersection\n#include <cstdio>
-#ifdef OCGCORE_SELECT_SUM_TRACE
-#define OCGCORE_SELECT_SUM_TRACE_LOG(...) do { char trace_buffer[512]; std::snOCGCORE_SELECT_SUM_TRACE_LOG(trace_buffer, sizeof(trace_buffer), __VA_ARGS__); pduel->handle_message(trace_buffer, OCG_LOG_TYPE_FOR_DEBUG); } while(0)
-#endif',
+    '#include <algorithm> //std::find, std::remove, std::includes, std::set_intersection\\n#include <cstdio>\\n#ifdef OCGCORE_SELECT_SUM_TRACE\\n#define OCGCORE_SELECT_SUM_TRACE_LOG(...) do { char trace_buffer[512]; std::snprintf(trace_buffer, sizeof(trace_buffer), __VA_ARGS__); pduel->handle_message(trace_buffer, OCG_LOG_TYPE_FOR_DEBUG); } while(0)\\n#endif',
     'libgroup include');
   const equalAnchor = 'if(!field::check_with_sum_limit_m(cv, acc, 0, min, max, mcount, nullptr)) {';
   const equalTrace = `#ifdef OCGCORE_SELECT_SUM_TRACE
@@ -45,10 +42,7 @@ edit('cpp/ygo/libgroup.cpp', source => {
 
 edit('cpp/ygo/playerop.cpp', source => {
   source = once(source, '#include <algorithm> //std::sort, std::unique',
-    '#include <algorithm> //std::sort, std::unique\n#include <cstdio>
-#ifdef OCGCORE_SELECT_SUM_TRACE
-#define OCGCORE_SELECT_SUM_TRACE_LOG(...) do { char trace_buffer[512]; std::snOCGCORE_SELECT_SUM_TRACE_LOG(trace_buffer, sizeof(trace_buffer), __VA_ARGS__); pduel->handle_message(trace_buffer, OCG_LOG_TYPE_FOR_DEBUG); } while(0)
-#endif',
+    '#include <algorithm> //std::sort, std::unique\\n#include <cstdio>\\n#ifdef OCGCORE_SELECT_SUM_TRACE\\n#define OCGCORE_SELECT_SUM_TRACE_LOG(...) do { char trace_buffer[512]; std::snprintf(trace_buffer, sizeof(trace_buffer), __VA_ARGS__); pduel->handle_message(trace_buffer, OCG_LOG_TYPE_FOR_DEBUG); } while(0)\\n#endif',
     'playerop include');
   const start = source.indexOf('bool field::process(Processors::SelectSum& arg) {');
   const end = source.indexOf('bool field::process(Processors::SortCard& arg) {', start);
