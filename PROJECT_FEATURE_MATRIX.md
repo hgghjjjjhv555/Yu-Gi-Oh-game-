@@ -249,3 +249,34 @@ This addendum updates only the evidence layer. The original 2026-11-21 feature r
 **SELECT_SUM provenance:** [Diagnostic Run 27](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708815); detailed report `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`.
 
 The next engine test is SELECT_SUM mixed-zone / mixed-controller / mandatory-group using a real supported card/script scenario. Do not repeat the completed Puppet Magic ordering diagnostic or modify production code without a reproducible Core mismatch.
+
+
+## Latest evidence reconciliation — CI #1004 + SELECT_SUM Diagnostic Run #39 (2026-12-10; supersedes the CI #992 overlay above)
+
+| Feature / system | Latest result | Evidence | Remaining boundary |
+|---|---|---|---|
+| Unit suite | PASS 869/869 | CI #1004 | Not exhaustive behavioral coverage |
+| OCGCore / Duel integration | 172 PASS, 0 FAIL, 1 diagnostic-only SKIP | CI #1004 | One separate trace-only case; not every card/ruling/interaction |
+| Seeded Core Fuzz | PASS 100/100; 71,639 prompts/responses; 0 rejected/unanswered; 71,739 snapshots; 7,247 UID; 2,948,806 projected checks; 0 field/chain mismatches | CI #1004 | 651 observed vs 648 manifest; 28 raw chain count differences; 7 terminal-WIN sessions lacked separate CHAIN_END |
+| CPU benchmark | PASS 100/100, 50/50 valid mirrored pairs; Hard 79–21 vs Normal 21–79 | CI #1004 | One-ply heuristic only, no tree search or external-bot comparison |
+| Production build | PASS | CI #1004 | Does not establish mobile release readiness |
+| Browser routes / Settings / Duel | PASS 24/24; pageErrors empty | CI #1004 | CI #1002 recorded one transient `video_id` error; not reproduced in #1004. Not physical Android/WebView |
+| DeckEditor desktop/mobile | PASS, 25 scenarios | CI #1004 | Chromium emulation, not physical device |
+| DeckEditor IO | PASS 17/17 | CI #1004 | File-system and clipboard platform variations remain |
+| Deck-top | PASS 12/12 | CI #1004 | Does not cover all Duel UI flows |
+| Phaser image loader | PASS 9/9 | CI #1004 | Controlled sources; not full remote art/offline/licensing proof |
+| Local multiplayer | PASS 39/39 Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep | CI #1004 | Local relay/empty ICE list only; no public NAT/STUN/TURN |
+| MUST_ATTACK / Staunch Defender | BOUNDED_PASS for its exact prior test | Real pinned-Core case | Other effect groups/source/attacker departure/replay/natural RETRY open |
+| SELECT_SUM overall | PARTIAL / NOT_PROVEN | Run #27 Puppet Magic ordering + Run #39 authentic Tokusano Mixed Zone | Two Mixed Zone cases are BOUNDED_PASS only; mixed-controller, mandatory-group, full pointer/order matrix remain open |
+| Card/data manifest | PARTIAL | 3,208 IDs; 3,343 CDB rows; 2,683 Lua scripts; 3,183 exact CDB; 16 name-only; 9 unavailable; Arabic 11 missing + 7 without passcodes; 775 source refs / 0 runtime refs / 3 local matches | 651 vs 648 Fuzz provenance remains unresolved |
+| OCGCore message matrix | 94 message types; 21 prompt cases; 57 update cases; 13 answer branches; 15 review_required | CI #1004 | Review flags are not 15 confirmed bugs |
+| Background music / YouTube | No recurring route error in #1004; pageErrors empty | CI #1004 after test-only stack-capture addition; previous CI #1002 one-off pageerror | Candidate reads in `src/app/music.ts` unguarded; not attributed or fixed; real playback/offline/autoplay unverified |
+| Android / Offline / physical devices | NOT VERIFIED complete | No physical device or cold-start acceptance in CI #1004 | Android/WebView, Airplane mode, resource packs, low-memory/touch/thermal |
+| Public networking / production services | NOT PROVEN | CI #1004 local tests only | Public NAT/STUN/TURN, production namespaces, OAuth/Nostr and trust/signature checks |
+| Privacy / performance / release | NOT COMPLETE | No full release gate | Security/privacy audit, profiling, memory/thermal/soak, release criteria |
+
+**CI #1004 provenance:** [workflow](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48571988627), Job `149242299555`, HEAD `ae97204636293a391faee5ae5ead3f62373ad6df`; artifact `16419070419`, SHA-256 `e3189cdaba700e7759a2d1d3cc92435ccdd77fe9fa85f84c9d4f0f2a46dc70d2`.
+
+**SELECT_SUM Mixed Zone provenance:** [Diagnostic Run #39](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48571988804), artifact `16417921233`; extracted strict JSON SHA-256 `3c69d847098192cba1bb6242ae7788ee39fec584c0c5a11be69e09c4bc800208`. See `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`.
+
+Next engine fixture: authenticate SELECT_SUM mixed-controller or non-empty mandatory-group behavior from a real official card script. Do not close SELECT_SUM or change production on the strength of these two cases.
