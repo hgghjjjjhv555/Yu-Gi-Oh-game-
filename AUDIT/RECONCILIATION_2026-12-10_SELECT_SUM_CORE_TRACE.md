@@ -329,3 +329,34 @@ Test-only commit 7d043c029405c694d76b6c87035568552dd9e14e (test blob 81cc266f5ce
 - This is test-only routing correction. No production source, original Lua, CDB, WASM, game rule or assertion was weakened. The existing explicit assertions for forced material inclusion, invalid finish/RETRY, Adapter/Lockstep, summon and final material zones remain.
 - The corrected source was fetched back from the exact commit and verified. **The correction is not yet CI-validated** at the time of this documentation update; do not describe the Ritual test as passing until a new general CI run completes.
 - Branch remains `audit/engine-quality-roadmap-20261123`; PR #2 remains Open / Draft / Not merged. No merge or deployment. The next gate is to verify that a new CI run actually starts on commit `51a0c88036328a7b6f50d9967539cbee4dcdefc1`, then inspect all integration assertions and downstream gates.
+
+## Latest verified — CI #1036 / SELECT_SUM Diagnostics #70–#71 / Ritual terminal-state instrumentation
+
+### CI #1036 — corrected prompt routing did not yet pass
+
+- General quality run [#1036](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48618480274), run ID `48618480274`, job `149410118598`, tested documentation HEAD `53a8041242345cf3386fa0b72dedcee20f696822`: **FAILURE**.
+- OCGCore preparation, unit tests and project self-check passed. Integration remained 174 tests: 172 PASS, 1 SKIP, 1 FAIL.
+- The prior wrong repeated-Demise expectation is no longer the failing assertion. The test now fails at its early-duel guard (line 100): `next.ended` is true while the test expects both original Spells to still be resolving. This is a different failure stage; it does not establish a production defect or invalidate the previously captured #1034 trace.
+- The failed run skipped fuzz, CPU benchmark, production build, Playwright/browser, app routes, DeckEditor I/O, card-image loader, relay/WebRTC/PrivateRoom/Lockstep and coverage-matrix generation. Its always-run card-coverage artifact `16439249678` (921 bytes; ZIP SHA-256 `b0cfff0dd6b36943405ec97d98ac383c99529b8928bce867216eac19ac8850cc`) is not evidence that those skipped gates ran.
+- The exact test source at the tested HEAD was re-fetched. The guard runs immediately after `session.advance()`, before processing the current prompt; the test had no terminal-state diagnostic attached to this assertion. It is therefore not yet possible to attribute the early end to a particular Core message, card effect, phase, LP change or fixture condition.
+
+### SELECT_SUM Diagnostic #70 — bounded permutation and Mixed Zone PASS
+
+- [Diagnostic #70](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48618378292), run ID `48618378292`, job `149409550862`, tested test-correction commit `51a0c88036328a7b6f50d9967539cbee4dcdefc1`: **SUCCESS**.
+- The real pinned-Core test passed 1/1. It exercised natural and permuted Puppet Magic SELECT_SUM candidate orders, including an intentionally incomplete response rejected by Core RETRY followed by an accepted exact-sum response. It also ran two genuine Tokusano Mixed Zone cases, selecting from Hand and Monster Zone together; both passed without RETRY.
+- Natural/permuted retry counts were `[0,1]`; Mixed Zone retry counts were `[0,0]`. Adapter, hard CPU and Lockstep accepted the valid responses in the tested cases.
+- Artifact `16437709170`, 1,703 bytes; ZIP SHA-256 `e47bc744d2286386976dcda1b55efea1433d0cdb19dfddf912a3519fcaf4554c`.
+
+### SELECT_SUM Diagnostic #71 — same bounded suite PASS on documentation HEAD
+
+- [Diagnostic #71](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48618480823), run ID `48618480823`, job `149411004290), tested HEAD `53a8041242345cf3386fa0b72dedcee20f696822`: **SUCCESS**.
+- The same real-Core permutation plus two Mixed Zone cases passed 1/1. Trace totals: 77 Core trace lines and 38 Mixed Zone trace lines. Retry counts were natural/permuted `[0,1]` and Mixed Zone `[0,0]`.
+- Artifact `16440220373`, 1,703 bytes; ZIP SHA-256 `c122b51ebc63cb598150f03a3b308b652f280ab3d58efcb27b5f85c3c78e7e3d`.
+- These runs prove only the specified real-duel scenarios. Mandatory non-empty SELECT_SUM and broader controller/mandatory-group cases remain open. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
+
+### Test-only instrumentation for the new Ritual early-end failure
+
+- Commit `8b419bc75d2e8e3d9fc7cc7ac718fed6f352ccbb`, file `tests/integration/ocgcore-ritual-forced-material.test.ts`, blob `7c8e0b9a22f1666298d5c68563ff7ee082831d4f`.
+- The failing `next.ended` assertion now includes the loop guard, serialized Core messages from the terminal advance, current test flags/counters, both players' full zone snapshots (including move reasons), and the last 40 prompt/response/message/zone history entries.
+- Diagnostic-only test change. It does not relax assertions or alter production code, official Lua, CDB, WASM, game rules or duel behavior. The next CI run must capture this snapshot before any further hypothesis or correction is accepted.
+- No merge or deployment. PR #2 remains Open / Draft / Not merged. Next: inspect the new terminal snapshot, determine why the duel ends, then make only an evidence-backed test-fixture/router correction or investigate production only if the trace demonstrates a real defect.
