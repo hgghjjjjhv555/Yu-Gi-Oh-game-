@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import createCore, {
@@ -228,11 +228,30 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
   assert.ok(permuted.coreTrace.some(line => line.includes('RESULT RETRY')),
     'Core diagnostic trace must record its rejection of the intentionally invalid control');
 
+  const report = {
+    schema: 1,
+    classification: 'DIAGNOSTIC_RUNTIME_RESULT_PENDING_CI',
+    pinned: {
+      package: 'ocgcore-wasm@0.1.6',
+      wasmSource: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
+      coreSubmodule: 'baa3881d0bae48e9994f915f5c931be53c1ba8ef',
+      cardScripts: '9a5738639924bbbf3b86c4599f3f7e70ea8711a6',
+      cdb: '172462f1e7405c7544cc256471d3310df6e6b7c3',
+    },
+    natural: { promptOrder: natural.promptOrder, semanticCandidates: natural.semanticCandidates, selected: natural.selected,
+      adapterAccepted: natural.adapterAccepted, cpuAccepted: natural.cpuAccepted, lockstepAccepted: natural.lockstepAccepted,
+      retryCount: natural.retryCount, fieldBefore: natural.fieldBefore, fieldAfter: natural.fieldAfter,
+      graveAfter: natural.graveAfter, removedAfter: natural.removedAfter, coreTrace: natural.coreTrace },
+    permuted: { promptOrder: permuted.promptOrder, semanticCandidates: permuted.semanticCandidates, selected: permuted.selected,
+      adapterAccepted: permuted.adapterAccepted, cpuAccepted: permuted.cpuAccepted, lockstepAccepted: permuted.lockstepAccepted,
+      retryCount: permuted.retryCount, fieldBefore: permuted.fieldBefore, fieldAfter: permuted.fieldAfter,
+      graveAfter: permuted.graveAfter, removedAfter: permuted.removedAfter, coreTrace: permuted.coreTrace },
+  };
+  mkdirSync('reports', { recursive: true });
+  writeFileSync('reports/select-sum-order-diagnostic.json', JSON.stringify(report, null, 2) + '\\n');
   console.info('[SELECT_SUM_ORDER_DIAGNOSTIC]', JSON.stringify({
-    natural: { promptOrder: natural.promptOrder, selected: natural.selected, retryCount: natural.retryCount,
-      fieldBefore: natural.fieldBefore, fieldAfter: natural.fieldAfter, graveAfter: natural.graveAfter, removedAfter: natural.removedAfter },
-    permuted: { promptOrder: permuted.promptOrder, selected: permuted.selected, retryCount: permuted.retryCount,
-      fieldBefore: permuted.fieldBefore, fieldAfter: permuted.fieldAfter, graveAfter: permuted.graveAfter, removedAfter: permuted.removedAfter },
+    naturalPromptOrder: natural.promptOrder, permutedPromptOrder: permuted.promptOrder,
+    retryCounts: [natural.retryCount, permuted.retryCount],
     coreTraceLines: natural.coreTrace.length + permuted.coreTrace.length,
   }));
 });
