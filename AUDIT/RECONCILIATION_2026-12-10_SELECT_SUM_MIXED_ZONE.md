@@ -165,3 +165,33 @@ Disposition remains **PARTIAL / NOT_PROVEN** for the overall SELECT_SUM family. 
 ### Expanded official call-site cross-check
 
 The core report now records the reviewed official call-site matrix. In particular, Ferret Flames (`official/c31044787.lua`) is an authentic opponent-only `SelectWithSumGreater` prompt, not a mixed-controller prompt: the group is created from the opponent MZONE only and the selector is invoked for `1-tp`. Other reviewed official equal/greater sum groups are constructed from one controller's zones. This distinction preserves the bounded finding without incorrectly claiming that all SELECT_SUM prompts are owned by the activating player.
+
+
+## Separate Ritual forced-material integration harness assessment — 10 December 2026
+
+### Source-verified scenario
+
+The next test is deliberately **not** a SELECT_SUM closure test. The pinned original scripts provide a concrete, reproducible pair:
+
+- Soul Exchange: official script `official/c68005187.lua`, passcode `68005187`; its operation registers `EFFECT_EXTRA_RELEASE` on the targeted opponent monster until the End Phase.
+- End of the World: official script `official/c8198712.lua`, passcode `8198712`; its `initial_effect` calls `Ritual.AddProcEqualCode(c,nil,nil,72426662,46427957)`.
+- Ritual targets: Demise, King of Armageddon (`72426662`) and Ruin, Queen of Oblivion (`46427957`).
+- Shared helper: `proc_ritual.lua` at the same pinned CardScripts revision.
+
+The helper's operation explicitly collects opponent-controlled `EFFECT_EXTRA_RELEASE` cards from the ritual material group (lines 248–252) and merges a forced-selection predicate requiring the material group to include them. When this predicate exists, the helper routes selection through `aux.SelectUnselectGroup` (lines 278–290), not `SelectWithSumEqual/Greater`. Thus the correct expected behavior is a forced ritual material selection, not a non-empty `SELECT_SUM.selects_must` field.
+
+### Harness feasibility
+
+The repository has a real OCGCore integration harness suitable in principle for this scenario:
+
+- `tests/integration/ocgcore.test.ts` and `tests/integration/ocgcore-runtime-gaps.test.ts` create a real synchronous Core, load the pinned compressed Project Ignis bundle, start `OcgDuel` sessions and inspect live prompts, responses and resulting card locations.
+- `scripts/prepare-ocgcore.mjs` pins CardScripts to `9a5738639924bbbf3b86c4599f3f7e70ea8711a6` and builds the full `assets/ocgcore/data.json.gz` bundle as well as the trimmed duel bundle. The full bundle contains original Lua scripts; the diagnostic SELECT_SUM test already demonstrates using the full bundle for authentic off-catalog fixtures.
+- `package.json` exposes `test:integration`, and `.github/workflows/quality-gates.yml` runs it under Node 24. A new test in `tests/integration` would therefore be exercised by the normal quality gate.
+
+### What is and is not proven now
+
+This is a **harness/source feasibility pass only**. No Ritual duel was executed in this step; no prompt, forced card selection, controller/location preservation, adapter/CPU/Lockstep response, invalid-response rejection or final material movement has yet been observed. The actual integration test remains the next task.
+
+The test must capture at least: Soul Exchange target selection; the opponent monster's controller/location before and during the Ritual prompt; the mandatory inclusion of that exact card identity; one legal completion; one invalid response that omits the forced card and its rejection/retry behavior; and final material/graveyard/summon state. It must classify this as `RITUAL_EXTRA_RELEASE_FORCED_SELECTION`, never as SELECT_SUM.
+
+No production source, game rule, official Lua, CDB row, lockfile or production WASM was changed. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
