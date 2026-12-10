@@ -186,8 +186,10 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
         const forcedIndex = prompt.select_cards.findIndex(card => card.code === battleOx);
         const alreadySelected = prompt.unselect_cards.some(card => card.code === battleOx);
         const ownAlreadySelected = prompt.unselect_cards.some(card => card.code === vorseRaider);
+        let materialBranch = 'unclassified';
 
         if (!ownMaterialSelected && !ownAlreadySelected && ownIndex >= 0) {
+          materialBranch = 'select-own-material';
           const adapterChoice = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_UNSELECT_CARD
             && choice.response.index === ownIndex);
           assert.ok(adapterChoice, 'Adapter must expose the own material as a selectable choice');
@@ -196,6 +198,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
           ownMaterialSelected = true;
           response = adapterChoice.response;
         } else if (!injectedInvalidFinish && !alreadySelected) {
+          materialBranch = 'attempt-invalid-finish';
           assert.equal(prompt.can_finish, false,
             'the Ritual group must not be finishable while the mandatory opponent material is omitted');
           const invalidFinish = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: null } as const;
@@ -204,6 +207,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
           injectedInvalidFinish = true;
           response = invalidFinish;
         } else if (!alreadySelected && forcedIndex >= 0) {
+          materialBranch = 'select-forced-opponent-material';
           const adapterChoice = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_UNSELECT_CARD
             && choice.response.index === forcedIndex);
           assert.ok(adapterChoice, 'Adapter must expose the mandatory opponent material as a selectable choice');
@@ -212,6 +216,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
           forcedOpponentMaterialSelected = true;
           response = adapterChoice.response;
         } else if (alreadySelected && (ownAlreadySelected || ownMaterialSelected) && prompt.can_finish) {
+          materialBranch = 'finish-valid-material-group';
           forcedOpponentMaterialSelected = true;
           ritualFinished = true;
           const finish = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_UNSELECT_CARD
@@ -221,6 +226,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
             'Lockstep must accept finishing only after the forced opponent material is included');
           response = finish.response;
         } else {
+          materialBranch = 'fallback-select-other-material';
           const selectable = prompt.select_cards.findIndex(card => card.code !== battleOx && card.code !== vorseRaider);
           assert.ok(selectable >= 0, 'the Ritual must expose a legal next material or finish state');
           response = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: selectable };
@@ -250,6 +256,8 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
         materialPromptHistory.push({
           promptNumber: materialPromptCount,
           retry: next.retry,
+          branch: materialBranch,
+          flagsAfterDecision: { ownMaterialSelected, injectedInvalidFinish, forcedOpponentMaterialSelected, ritualFinished },
           player: prompt.player,
           canFinish: prompt.can_finish,
           canCancel: prompt.can_cancel,
