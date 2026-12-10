@@ -404,3 +404,35 @@ Test-only commit 7d043c029405c694d76b6c87035568552dd9e14e (test blob 81cc266f5ce
 - Test-only diagnostic update commit `364b85befa824f7c298abd0b3e43f550da5e8b75`, blob `4d6c020e0d30943a7cf67f87fdeb3673d37b862d`: preserves every `SELECT_UNSELECT_CARD` prompt separately, including retry status, `can_finish`, `can_cancel`, min/max, selectable and already-selected card identities/locations, response, Core messages and zone snapshots. This avoids losing the decisive early material prompts when the duel later advances. No production, Lua, CDB or WASM changes; no assertions weakened.
 - The test instrumentation is pending CI validation. Next: inspect its captured per-prompt trace on the next CI run; only then determine whether the test is selecting the wrong card/index, whether Core reports a finishable group, or whether the official forced-material procedure remains unsatisfied. Do not change production code without a reproduced cause and a regression test.
 - Overall status remains: Soul Exchange → End of the World → Demise **NOT YET PROVEN**; SELECT_SUM **PARTIAL / NOT_PROVEN**; PR #2 remains Open / Draft / Not merged; no deployment.
+
+
+## Follow-up verification — CI #1041 / Diagnostic #75 / Diagnostic #76
+
+Verified 2026-12-10 after the retained per-prompt instrumentation was committed.
+
+### CI #1041
+- Run ID: `48629484085`; job: `149449296146`.
+- Tested PR merge ref `04c8b1ccee26ba12fc82f08f73458719d771d74c`, which merges head `cd45950d5640bc2b0346122c59e636308bf5444c` into base `dea523b07dc69c222358606f8c5887d98094d956`.
+- Preparation, unit suite, and preceding integration cases passed; the Ritual forced-material integration test failed at the active-duel assertion (test line 103). Later CI gates did not run after the test failure.
+- Failure snapshot: guard 209; Core emitted WIN `type=5, player=1, reason=2`; flags include `materialPromptCount=3`, `invalidRetryCount=1`, `forcedOpponentMaterialSelected=false`, `ownMaterialSelected=true`, and `ritualFinished=false`. Final zones still show Demise in player 0 Graveyard and Battle Ox in player 1 MZONE.
+
+### Retained Ritual material prompt evidence
+The new `materialPromptHistory` captured all three material prompts, including the first prompts previously lost from the rolling 40-message tail:
+1. Prompt 1: selectable candidates were own Vorse Raider (controller 0) and opponent Battle Ox (controller 1); response `index: 0` selected Vorse Raider.
+2. Prompt 2: Battle Ox remained in `selectCards`, Vorse Raider appeared in `unselectCards`; the test deliberately sent `index: null` to attempt an invalid finish.
+3. Prompt 3: Core marked the prompt as a retry; Battle Ox remained selectable and Vorse Raider remained selected; recorded response was `index: 0`, with no new Core messages in that prompt record.
+
+Important unresolved inconsistency: the recorded third-prompt state appears to enter the test's forced-material selection branch, which should set `forcedOpponentMaterialSelected=true`, yet the terminal failure flags report it as false. Do not infer a Core defect or alter production code from this evidence alone. The next diagnostic must correlate the exact branch decision, response serialization, `session.respond`, subsequent `session.advance()`, and terminal flag state; add an explicit branch/response trace or a focused isolated reproduction before changing assertions or engine code.
+
+### Diagnostic #75 and #76
+- Diagnostic #75: run `48629426336`, job `149448974471`, success on test instrumentation commit `364b85befa824f7c298abd0b3e43f550da5e8b75`.
+- Diagnostic #76: run `48629484656`, job `149450398793`, success on latest head `cd45950d5640bc2b0346122c59e636308bf5444c`.
+- Latest artifact: ID `16449170041`, 1,703 bytes; ZIP SHA256 `06dc1f45b3bc35fa89c0675beafe42074d747d2a5747eb6761b55fd12b8dd39a`.
+- Real-Core SELECT_SUM diagnostic passed: natural order accepted a two-card exact sum of 6; permuted order rejected an incomplete one-card response and accepted the subsequent two-card exact sum. Trace recorded 77 Core lines and 38 mixed-zone trace lines; mixed-zone retry counts were `[0,0]`.
+- Scope remains narrow: this does not prove mandatory non-empty-group behavior or all mixed-controller cases. `SELECT_SUM` remains `PARTIAL / NOT_PROVEN`.
+
+### Current decision and next step
+- Keep production engine, original Lua, CDB, and WASM unchanged.
+- Keep the Ritual test assertion intact; do not convert the failure to a pass.
+- Next, instrument the test's exact branch and response handoff for prompt 3, and isolate the retry flow to explain the mismatch between the captured response and terminal flags. Then rerun the focused Ritual integration test before the full CI matrix.
+- Diagnostic #75/#76 are successful diagnostic runs only; CI #1041 is a real integration failure, not a green build.
