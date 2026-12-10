@@ -1,38 +1,74 @@
-# الخطة التنفيذية المرجعية الحالية — آخر تحقق كامل CI #956 — 10 ديسمبر 2026
+# الخطة التنفيذية المرجعية الحالية — آخر تحقق كامل CI #960 — 10 ديسمبر 2026
 
 > **هذا القسم هو المرجع التنفيذي الحالي والوحيد لترتيب العمل.** الأقسام التاريخية المحفوظة بعده تسجل سياقاً ومحاولات سابقة، ولا تتقدم على هذه الخطة عند تعارض الأولويات. لا تحذف نتائج تاريخية، ولا تعِد فتح عمل أغلقه اختبار أحدث، ولا تعتبر وجود ميزة في المصدر دليلاً على قبولها.
 
 ## 0. خط الأساس المعتمد وحدود هذه الخطة
 
-- Repository: `hgghjjjjhv555/Yu-Gi-Oh-game-`
-- Branch: `audit/engine-quality-roadmap-20261123`
-- Source/test baseline HEAD: `0b239393d34b50bada86b48c74e57d5337d02312` (شجرة الإنتاج والاختبارات الحالية عادت مطابقة لهذا الخط؛ محاولات #955 كانت اختباراً مؤقتاً ثم أزيلت).
-- Current branch HEAD at this reconciliation: `67a389c737308d4a2a81936777240eb16169e204` (commit تنظيف الاختبار التشخيصي؛ لا يغيّر شجرة الإنتاج/الاختبارات مقارنةً بخط الأساس).
-- Main SHA: `dea523b07dc69c222358606f8c5887d98094d956` — لم يتغير.
-- PR #2: Open / Draft / Not merged؛ 1,183 commits ahead / 2 behind؛ 162 changed files؛ 44,380 additions / 550 deletions.
-- آخر تشغيل كامل: [CI #956](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48410356545)، Run `48410356545`، Job `148683926603`، على HEAD `67a389c737308d4a2a81936777240eb16169e204`، SUCCESS.
-- Artifact: [16336628436](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48410356545/artifacts/16336628436)، 2,612,676 bytes، SHA-256 `e551f9080a3d22537ea761281870a6b6e4a0443070249b370720c0e394f5f7d1`.
+- Repository: \`hgghjjjjhv555/Yu-Gi-Oh-game-\`
+- Branch: \`audit/engine-quality-roadmap-20261123\`
+- Current branch HEAD: \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`.
+- Production source baseline: \`0b239393d34b50bada86b48c74e57d5337d02312\`؛ لم يتغير كود الإنتاج بعد هذا الخط. تغييرات الجولة الحالية اختبارية وتوثيقية فقط.
+- Current integration-test head: \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`؛ يتضمن اختبار Runtime جديداً لحالة Staunch Defender المستهدفة.
+- Main SHA: \`dea523b07dc69c222358606f8c5887d98094d956\` — لم يتغير.
+- PR #2: Open / Draft / Not merged؛ 1,187 commits؛ 163 changed files؛ 44,743 additions / 551 deletions. لا دمج ولا نشر Production.
+- آخر تشغيل كامل: [CI #960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985)، Run \`48507533985\`، Job \`149017124173\`، على HEAD \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`، **SUCCESS**.
+- Artifact: [16385307438](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985/artifacts/16385307438)، 1,899,741 bytes، SHA-256 \`223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf\`.
 
-### ما أُعيد التحقق منه في CI #956
+### ما أُعيد التحقق منه في CI #960
 
 - Unit: **869/869 PASS**.
-- OCGCore / Duel integration: **171/171 PASS**.
-- Seeded Fuzz: **100/100 مبارزة مكتملة**؛ 71,639 Prompt/Response؛ صفر ردود مرفوضة أو غير مجابة؛ 71,739 فحص حالة؛ 7,247 UID checks دون mismatch؛ 2,948,806 projected-card checks دون field-state mismatch.
-- CPU benchmark: 100/100 مبارزة؛ 50 زوجاً mirrored؛ Hard 79 فوزاً / 21 خسارة، Normal 21 فوزاً / 79 خسارة، بلا تعادل أو ردود مرفوضة. هذا benchmark heuristic بعمق 1، وليس دليلاً على قوة استراتيجية عامة.
+- OCGCore / Duel integration: **172/172 PASS**؛ أضيف اختبار Staunch Defender الحقيقي، موضح أدناه.
+- Seeded Fuzz: **100/100 مبارزة مكتملة**؛ 71,639 Prompt/Response؛ صفر ردود مرفوضة أو غير مجابة؛ 71,739 فحص حالة؛ 7,247 UID checks دون mismatch؛ 2,948,806 projected-card checks دون field-state mismatch؛ 651 raw unique observed card codes.
+- CPU benchmark: **100/100 مبارزة**؛ 50 mirrored pairs صالحة؛ Hard 79 فوزاً / 21 خسارة، Normal 21 فوزاً / 79 خسارة؛ بلا تعادل أو ردود مرفوضة؛ متوسط 16.6 دور. هذا benchmark heuristic بعمق 1، وليس دليلاً على قوة استراتيجية عامة.
 - Production build: PASS.
-- Browser: مسارات التطبيق/Settings/Duel **24/24**؛ DeckEditor import/export/delete **17/17**؛ Deck-top **12/12**؛ Phaser image-loader **9/9**؛ DeckEditor desktop/mobile اجتاز بوابته.
+- Browser: Deck-top **12/12**؛ DeckEditor desktop/mobile PASS؛ Routes/Settings/Duel **24/24**؛ DeckEditor import/export/delete **17/17**؛ Phaser image-loader **9/9**.
 - Local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep: PASS في البيئة المحلية. لا يثبت Internet NAT/STUN/TURN أو Production.
 - Manifest: 3,208 IDs؛ 3,343 CDB rows؛ 2,683 Lua scripts؛ 3,183 exact CDB matches؛ 16 name-only unverified؛ 9 missing/unavailable؛ Arabic gaps 11 + 7؛ 775 source image references؛ 0 runtime art references؛ 3 local matches؛ 648 Manifest Fuzz-observed.
-- OCGCore message matrix: 94 message types و15 `review_required` flags؛ هذه إشارات مراجعة وليست 15 عيباً مؤكداً.
-- بقي raw Fuzz observed codes = 651 مقابل Manifest observed = 648 دون مطابقة هوية نهائية.
+- OCGCore message matrix: 94 message types و15 \`review_required\` flags؛ هذه إشارات مراجعة وليست 15 عيباً مؤكداً.
+- ما زال الفرق بين 651 raw Fuzz observed codes و648 Manifest observed codes غير مطابق بهوية نهائية.
 
-### نتيجة المحاولة التشخيصية CI #955 وتصحيحها
+### MUST_ATTACK — نتيجة Runtime الجديدة في CI #960
 
-- CI [#955](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48409898504) شغّل Unit **869/869 PASS** وIntegration **171/172 PASS**. الاختبار الإضافي الوحيد تعثر في fixture عند اختيار هدف Summoned Skull قبل ظهور SELECT_SUM؛ لم يثبت اختلافاً في Core ولم ينتج دليلاً على خلل إنتاج.
-- كان التعديل اختبارياً فقط، وغيّر نسخة Lua داخل الذاكرة أثناء الاختبار؛ لم يُغيّر السكربت الرسمي أو كود الإنتاج.
-- أُزيل الاختبار التشخيصي غير الصالح في commit `67a389c737308d4a2a81936777240eb16169e204`. مقارنة شجرة الكود/الاختبارات بعد التنظيف أعادت الملفات إلى نفس شجرة خط الأساس `0b239393...`.
-- CI #956 أعاد تشغيل مجموعة الاختبارات الكاملة على رأس التنظيف ونجح **869/869 Unit و171/171 Integration** وجميع البوابات اللاحقة.
-- التصنيف: #955 = **FAIL / TEST_FIXTURE_INVALID**، وليس دليلاً على Bug بالمنتج؛ #956 = **PASS** لإعادة التحقق بعد إزالة التجربة.
+- الاختبار: \`Staunch Defender releases mandatory Battle Phase when its only target is destroyed\`، في \`tests/integration/ocgcore-runtime-gaps.test.ts\`، مع سكربت Staunch Defender الأصلي وOCGCore WASM المثبت.
+- السيناريو يثبت تفعيل Staunch Defender واختيار Saggi the Dark Clown كهدف مقيد، ثم تدمير هذا الهدف بالمعركة مع بقاء Blue-Eyes غير المسموح كهدف بديل على الملعب.
+- Core أخرج بعد زوال الهدف \`SELECT_BATTLECMD\` للاعب المهاجم بقائمة \`attackers=[]\` و\`to_m2=true\` و\`to_ep=true\`، مع \`targetDestroyed=true\`. ثم سجل الاختبار \`PHASE_EXIT_AVAILABLE_AFTER_TARGET_DESTROYED\`.
+- Trace summary: 35 حدث trace؛ \`rejected=[]\`؛ الهدف في Graveyard؛ بقي Battle Ox وBlue-Eyes في MZONE؛ بقي decoy على الملعب؛ ولا يسمح Core بتحويل الهجوم إلى decoy.
+- التصنيف: **BOUNDED_PASS** لهذه الحالة المحددة فقط. هذا لا يغلق عائلة MUST_ATTACK كاملة ولا يثبت كل مصادر التأثير أو replay أو RETRY أو leave/return.
+
+### محاولات Fixture قبل CI #960 — يجب عدم نسبها إلى Bugs في المنتج
+
+- CI [#958](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414193566): 869/869 Unit؛ 171/172 Integration. فشل الاختبار الجديد عند \`openDuel\` لأن Fixture لم يرسل مصفوفة \`debug.hand\` المطلوبة؛ **TEST_FIXTURE_INVALID**.
+- CI [#959](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414718079): 869/869 Unit؛ 171/172 Integration. بعد إصلاح إعداد Fixture، فشل Logger عند استدعاء \`text()\` غير المتاحة داخل Node test runner؛ **TEST_HARNESS_LOGGER_ERROR** قبل Assertions النهائية.
+- Commit \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\` استبدل logger بـ\`console.info\` فقط، دون تخفيف Assertions أو تغيير كود الإنتاج؛ CI #960 أعاد جميع البوابات بنجاح و172/172 Integration.
+
+### SELECT_SUM
+
+- اختبارات Puppet Magic وRitual Raven وBlack Luster Ritual السابقة ما زالت PASS لحالاتها المحددة.
+- مراجعة مصدر Core المثبتة وتفاصيل محاولة #955 موثقة في \`AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_ORDER.md\`.
+- فرضية pointer/order differential ما زالت **PARTIAL / NOT_PROVEN**؛ لا إصلاح إنتاجي ولا حذف \`filter(Boolean)\`.
+
+### ما أُغلق وما لا يجوز إعادة تسميته كمفتوح
+
+- P0 قبول مسارات التطبيق والإعدادات والمبارزة وإجراءات DeckEditor الأساسية مغلق **ضمن سيناريوهات Chromium الموثقة فقط**.
+- YDK/YDKE/share-link import، رفض المدخلات غير الصالحة/الأكبر من 200KB، نسخ الكود والرابط، تنزيل YDK، حذف المجموعة والاستمرارية بعد Reload: PASS في 17/17.
+- Deck-top 12/12، DeckEditor القائم 25 assertion، image loader 9/9، واختبارات الشبكات المحلية لها نتائجها المحدودة المسجلة.
+- MUST_ATTACK: Staunch Defender target-disappearance/phase-exit أصبح BOUNDED_PASS في CI #960؛ نتائج Taunt وVolcanic Doomfire وattacker leave/HINT 549 وREMOVE_CARDS بقيت محدودة لنطاق سيناريوهاتها. لا تعِد تشغيل نفس الحالة الناجحة لمجرد زيادة العدد، ولا تعتبرها إغلاقاً لكل العائلة.
+- SELECT_SUM: اختبارات Core الثلاثة موجودة؛ اختلاف pointer/cardid داخل Core لم يثبت حتى الآن.
+- #964 التاريخي / CI #837 يبقى 81/100 وغير مكتمل؛ Fuzz الحالي تجربة مختلفة ولا يعيد كتابة التاريخ. #968 diagnostics موجودة؛ #978 UNRECONSTRUCTED؛ #1013 توثيق/تسليم وليس Runtime test. لا تنشئ #1014 من أرقام CI.
+
+### قواعد التنفيذ والإثبات
+
+1. لا تعديل في كود الإنتاج لمجرد الاشتباه أو نتيجة Static فقط. نثبت أولاً مساراً حقيقياً أو نصنفه STATIC_ONLY / NOT_PROVEN.
+2. لكل خلل: وصف قابل لإعادة الإنتاج، مصدر/رسالة/Trace، اختبار يفشل قبل الإصلاح، أصغر إصلاح، ثم اختبارات الطبقات المتأثرة.
+3. صنّف كل نتيجة: PASS، BOUNDED_PASS، PARTIAL، FAIL، STATIC_ONLY، NOT_RUN، BLOCKED، أو NOT_FOUND. اذكر ما لا تثبته النتيجة.
+4. لا تخلط Unit مع Runtime، ولا Test harness مع Core حقيقي، ولا Core integration مع Browser E2E، ولا Local WebRTC مع NAT خارجي، ولا Build مع APK.
+5. لا تخفض assertions لإمرار CI. احتفظ بالفشل التشخيصي والتصحيح والنجاح النهائي متجاورة.
+6. افحص exact tested SHA لكل CI، وراقب \`cancel-in-progress: true\`: جمّد الفرع أثناء التشغيل، ولا تعتمد CI على HEAD آخر.
+7. قبل أي تعديل كود إنتاج: اعرض Diff كاملاً وانتظر موافقة صريحة. لا تدمج PR #2 ولا تعدل \`main\` ولا تنشر Production دون موافقة صريحة ومراجعة مستقلة.
+
+---
+
+# A. الأعمال العاجلة — معالجة الفجوات الحالية
 
 ### سجل CI #953 التاريخي (9 ديسمبر 2026؛ ليس أحدث تشغيل)
 
@@ -108,19 +144,28 @@
 
 ## A3. MUST_ATTACK_MONSTER / cancelledCpuAttacks
 
-**الحالة: BOUNDED_PASS مع حالات مفتوحة.**
+**الحالة: BOUNDED_PASS — CI #960 يضيف إثباتاً حياً لاختفاء هدف Staunch Defender، مع بقاء بقية العائلة مفتوحة.**
 
-لا تعِد سيناريوهات PASS الموثقة في CI #916/#926/#917/#932/#933/#939/#943 إلا لإعادة التحقق عند تعديل مؤثر. تابع فقط الفجوات التالية:
+### ما ثبت في CI #960
 
-- Staunch Defender مع مصادر تأثير مختلفة ومجموعات متداخلة.
-- زوال الهدف قبل إعلان الهجوم وأثناء replay/حل السلسلة، مع منع retarget غير قانوني.
-- زوال مصدر التأثير، ومغادرة المهاجم، وتعدد مجموعات التأثير، وترتيب الأحداث المتداخل.
-- Natural Core-generated restricted-target RETRY: لا يوجد إثبات بعد أن اختياراً قانونياً طبيعياً يسبب هذا RETRY. لا تستخدم index غير قانوني وتصفه بأنه اختيار لاعب طبيعي.
-- حد no-target مع وجود قيد MUST_ATTACK، ومتى يتيح Core الخروج إلى M2/EP.
-- دورة Hint 549 الطبيعية ثم MZONE leave/return، وما إذا كان Core يعرض الهجوم ثانية بعد العودة؛ افصلها عن اختبار seeded-marker وعن REMOVE_CARDS.
-- controls تبقي مهاجماً آخر وهدفاً قانونياً موجودين، وتفرق بين انتهاء الدور وتغير هوية البطاقة.
+- استخدم الاختبار سكربت Staunch Defender الأصلي المثبت وOCGCore WASM الحقيقي، لا mock ولا قواعد بديلة.
+- اختار Staunch Defender هدف Saggi the Dark Clown، ثم واجه CPU بوحش Battle Ox وBlue-Eyes آخر؛ وبقي Blue-Eyes غير المسموح كهدف بديل على ملعب اللاعب المدافع.
+- بعد تدمير Saggi بالمعركة ووصوله إلى Graveyard، أصدر Core رسالة \`SELECT_BATTLECMD\` للاعب 1 مع \`attackers=[]\` و\`to_m2=true\` و\`to_ep=true\`.
+- Trace summary: 35 حدثاً؛ \`rejected=[]\`؛ الهدف في Graveyard؛ الوحوش المهاجمة بقيت في MZONE؛ decoy بقي على الملعب؛ وسجل الاختبار \`PHASE_EXIT_AVAILABLE_AFTER_TARGET_DESTROYED\`.
+- Integration **172/172 PASS** في CI #960. التقرير الكامل: \`AUDIT/RECONCILIATION_2026-12-10_STAUNCH_TARGET_DISAPPEARANCE.md\`.
 
-**شرط الإغلاق:** مصفوفة حالات مرتبة ومثبتة بـCore الحقيقي؛ كل سيناريو يملك trace ونتيجة واضحة. لا تعديل إنتاجي لمجرد أن Set أو UID قد تبقى نظرياً.
+### ما بقي مفتوحاً
+
+لا تعِد سيناريوهات PASS الموثقة في CI #916/#926/#917/#932/#933/#939/#943/#960 إلا لإعادة التحقق عند تعديل مؤثر. تابع فقط الفجوات التالية:
+
+- Staunch Defender مع مصادر تأثير مختلفة ومجموعات متداخلة / multiple MUST_ATTACK_MONSTER sources.
+- زوال الهدف قبل إعلان الهجوم وأثناء attack replay أو حل السلسلة، مع منع retarget غير قانوني.
+- زوال مصدر التأثير، ومغادرة المهاجم، ومجموعات تأثير متداخلة وترتيب الأحداث.
+- Natural Core-generated restricted-target RETRY: لم يثبت بعد أن اختياراً قانونياً طبيعياً يسبب هذا RETRY. لا تستخدم index غير قانوني وتصفه بأنه اختيار لاعب طبيعي.
+- دورة Hint 549 الطبيعية ثم MZONE leave/return، وما إذا كان Core يعرض الهجوم ثانية بعد العودة؛ افصلها عن seeded-marker وعن REMOVE_CARDS.
+- Controls تبقي مهاجماً آخر وهدفاً قانونياً موجودين، وتفرق بين انتهاء الدور وتغير هوية البطاقة.
+
+**شرط الإغلاق:** مصفوفة حالات مرتبة ومثبتة بـCore الحقيقي؛ كل سيناريو يملك trace ونتيجة واضحة. نجاح حالة Staunch واحدة لا يغلق كل عائلة MUST_ATTACK. لا تعديل إنتاجي ما لم يظهر mismatch فعلي.
 
 ## A4. ANNOUNCE_CARD / Prompt parity / Terra Firma
 

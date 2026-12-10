@@ -1,17 +1,21 @@
 # YGO Duel Origins — Master Audit Handoff (Current)
 
-Last verified: 2026-12-10 after CI #956
+Last verified: 2026-12-10 after CI #960
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Branch HEAD: `67a389c737308d4a2a81936777240eb16169e204` (test-fixture cleanup; current source/test tree restored to baseline).
-Latest source/test baseline: `0b239393d34b50bada86b48c74e57d5337d02312`.
-Latest full quality gate: CI #956 / Run `48410356545` / Job `148683926603`, SUCCESS.
-Unit 869/869; Integration 171/171; Fuzz 100/100 (71,639 prompt/response, 0 rejected/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected-card checks); CPU 100/100 (Hard 79–21 vs Normal 21–79, depth-1 heuristic); Build PASS; routes 24/24; DeckEditor IO 17/17; Deck-top 12/12; image loader 9/9; local Worker/WebRTC/PrivateRoom/Lockstep gates PASS.
-Artifact `16336628436` / 2,612,676 bytes / SHA-256 `e551f9080a3d22537ea761281870a6b6e4a0443070249b370720c0e394f5f7d1`.
-Main: `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Open/Draft/Not merged; 1,183 commits ahead / 2 behind, 162 changed files; no merge or Production deployment.
+Branch HEAD: \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`.
+Production source baseline: \`0b239393d34b50bada86b48c74e57d5337d02312\`; no production source changes in this round.
+Latest full quality gate: CI #960 / Run \`48507533985\` / Job \`149017124173\`, SUCCESS.
+Unit 869/869; Integration 172/172; Fuzz 100/100 (71,639 prompt/response, 0 rejected/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected-card checks); CPU 100/100 (Hard 79–21 vs Normal 21–79, depth-1 heuristic); Build PASS; Deck-top 12/12; DeckEditor desktop/mobile PASS; routes 24/24; DeckEditor IO 17/17; image loader 9/9; local Worker/WebRTC/PrivateRoom/Lockstep gates PASS.
+Artifact \`16385307438\` / 1,899,741 bytes / SHA-256 \`223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf\`.
+Main: \`dea523b07dc69c222358606f8c5887d98094d956\`; PR #2 Open/Draft/Not merged; 1,187 commits, 163 changed files; no merge or Production deployment.
 
-SELECT_SUM: existing Puppet Magic, Ritual Raven and Black Luster Ritual real-Core fixtures remain bounded PASS. Pinned source analysis clarified that Equal procedure normalizes max before creating SelectSum, while Greater passes min=max=0; the attempted max=0/min>0 wire case was not reachable as fixture assumed. CI #955 failed before SELECT_SUM at a bad target fixture; diagnostic block removed; CI #956 passed on the cleaned tree. Pointer-order mismatch remains PARTIAL / NOT_PROVEN, with no production fix.
-Current ordered continuation: follow `NEXT_STEPS.md`: first build a valid real-Core SELECT_SUM permutation fixture if a real candidate inversion is obtainable; if not, document the exact blocker and proceed to remaining natural MUST_ATTACK gaps; then ANNOUNCE_CARD/Terra Firma/message/data provenance. Later: CPU strategy, UI/touch/mobile, resources/offline, privacy, performance and fair comparative benchmarking. Preserve every evidence boundary.
+MUST_ATTACK: New pinned-Core Staunch Defender target-disappearance test is **BOUNDED_PASS**. When the sole restricted target is destroyed, Core's next BattleCmd has no attackers and exposes M2/EP; the unrelated Blue-Eyes decoy remains unchosen; zero rejected responses. Other source/group/replay/attacker/Hint-549/natural-RETRY cases remain open.
+SELECT_SUM: existing Puppet Magic, Ritual Raven and Black Luster Ritual real-Core fixtures remain bounded PASS. Pinned source analysis clarified the invalid max=0/min>0 fixture assumption; pointer-order differential remains PARTIAL / NOT_PROVEN. No production fix.
+Current ordered continuation: follow \`NEXT_STEPS.md\`: finish remaining MUST_ATTACK gaps only where authentic pinned-Core scenarios exist; preserve the SELECT_SUM differential as NOT_PROVEN until genuine order divergence is produced; then ANNOUNCE_CARD/Terra Firma/15 message flags/Fuzz provenance. Later: CPU strategy, UI/touch/mobile, local/cloud resources, offline-first, privacy, performance and comparative benchmarking.
+
+---
+
 
 ---
 

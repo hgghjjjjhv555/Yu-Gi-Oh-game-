@@ -1,3 +1,13 @@
+## Current audit verification — 10 December 2026 / CI #960
+
+- Branch HEAD: \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`; production source baseline \`0b239393d34b50bada86b48c74e57d5337d02312\` unchanged.
+- [CI #960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985), Run \`48507533985\`, Job \`149017124173\`: **SUCCESS**. Unit 869/869; Integration 172/172; Fuzz 100/100; CPU 100/100 (depth-1 heuristic); build PASS; browser and local-network gates PASS.
+- Artifact \`16385307438\`, 1,899,741 bytes, SHA-256 \`223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf\`.
+- New bounded result: Staunch Defender's only restricted target disappears, after which real pinned Core offers no new attack targets and exposes M2/EP; unrelated Blue-Eyes decoy remains unselected; zero rejected responses. See \`AUDIT/RECONCILIATION_2026-12-10_STAUNCH_TARGET_DISAPPEARANCE.md\`.
+- The metadata dated 8 December immediately below is a preserved historical snapshot, not the current branch status. No production code, \`main\`, merge or Production deployment changed.
+
+---
+
 # YGO Duel Origins — الملف المرجعي الشامل للتدقيق وسجل المراحل والإصلاحات والمتبقي
 
 **تاريخ إعداد هذه النسخة:** 8 ديسمبر 2026  

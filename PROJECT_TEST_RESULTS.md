@@ -1,25 +1,33 @@
 # YGO Duel Origins — Test Results
 
-**تاريخ آخر تحديث:** 2026-12-10 (آخر بوابة جودة كاملة CI #956).
-هذا السجل يميز بين اختبار اجتاز بالفعل وفحص لم يتمكن من التشغيل لأسباب بيئية، ويفصل فشل fixture عن فشل المنتج.
+**تاريخ آخر تحديث:** 2026-12-10 (آخر بوابة جودة كاملة CI #960).
+هذا السجل يميز بين اختبار اجتاز بالفعل وفحص لم يتمكن من التشغيل لأسباب بيئية، ويفصل فشل Fixture/Runner عن فشل المنتج.
 
-## أحدث نتيجة كاملة — CI #956 (10 ديسمبر 2026)
+## أحدث نتيجة كاملة — CI #960 (10 ديسمبر 2026)
 
-- CI [#956](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48410356545) / Run `48410356545` / Job `148683926603` — **SUCCESS** على HEAD `67a389c737308d4a2a81936777240eb16169e204`.
-- Unit **869/869 PASS**؛ OCGCore/Duel Integration **171/171 PASS**.
-- Seeded Fuzz **100/100**؛ 71,639 Prompt/Response؛ 0 unanswered و0 rejected؛ 71,739 snapshots؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected-card checks بلا field-state mismatch.
-- CPU benchmark: 50 mirrored pairs / 100 duels؛ Hard 79–21 وNormal 21–79؛ 0 draws/rejected؛ depth-1 heuristic فقط.
-- Production build PASS؛ route/Settings/Duel **24/24**؛ DeckEditor IO **17/17**؛ Deck-top **12/12**؛ image loader **9/9**؛ DeckEditor desktop/mobile PASS؛ local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS.
-- Manifest 3,208 IDs؛ 3,343 CDB rows؛ 2,683 Lua؛ 3,183 exact CDB; 16 name-only; 9 unavailable; Arabic gaps 11 + 7; 775 source image refs; 0 runtime art refs; 3 local matches; 648 Manifest Fuzz-observed. Matrix 94 types / 15 review flags.
-- Artifact `16336628436` / 2,612,676 bytes / SHA-256 `e551f9080a3d22537ea761281870a6b6e4a0443070249b370720c0e394f5f7d1`.
-- حدود الإثبات: Worker/WebRTC محلي ولا يثبت public NAT/STUN/TURN/Production؛ Chromium mobile ليس جهاز Android فعلياً؛ Offline cold-start وdevice profiling ما زالا غير منفذين.
+- CI [#960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985) / Run \`48507533985\` / Job \`149017124173\` — **SUCCESS** على HEAD \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`.
+- Unit **869/869 PASS**؛ OCGCore/Duel Integration **172/172 PASS**.
+- Seeded Fuzz **100/100**؛ 71,639 Prompt/Response؛ 0 unanswered و0 rejected؛ 71,739 snapshots؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected-card checks بلا field-state mismatch؛ 651 raw unique observed card codes.
+- CPU benchmark: 50 mirrored pairs / 100 duels؛ Hard 79–21 وNormal 21–79؛ 0 draws/rejected؛ متوسط 16.6 دور؛ depth-1 heuristic فقط.
+- Production build PASS؛ Deck-top **12/12**؛ DeckEditor desktop/mobile PASS؛ route/Settings/Duel **24/24**؛ DeckEditor IO **17/17**؛ Phaser image loader **9/9**؛ local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS.
+- Manifest 3,208 IDs؛ 3,343 CDB rows؛ 2,683 Lua؛ 3,183 exact CDB؛ 16 name-only؛ 9 unavailable؛ Arabic gaps 11 + 7؛ 775 source image refs؛ 0 runtime art refs؛ 3 local matches؛ 648 Manifest Fuzz-observed. Matrix 94 types / 15 review flags.
+- Artifact \`16385307438\` / 1,899,741 bytes / SHA-256 \`223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf\`.
+- **Staunch Defender target-disappearance:** 1 new pinned-Core Runtime test PASS (172/172 total). Trace 35 entries; no rejected responses; after Saggi leaves MZONE, Core produces BattleCmd with no attackers but allows M2 and EP; Blue-Eyes decoy stays and is not offered as replacement. This is BOUNDED_PASS for this case only.
+- Boundaries: Worker/WebRTC local, not public NAT/STUN/TURN/Production; Chromium mobile is not a physical Android device; offline cold-start and physical device profiling remain NOT_RUN.
 
-## المحاولة التشخيصية — CI #955 (10 ديسمبر 2026)
+## محاولات إعداد اختبار Staunch — CI #958 و#959
 
-- [CI #955](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48409898504) على commit `706708b5580d91519207ca1444ebcee8a0ea072b`: Unit **869/869 PASS**؛ Integration **171/172 PASS**.
-- الاختبار التشخيصي الجديد فشل عند assertion العثور على هدف Summoned Skull قبل بلوغ SELECT_SUM؛ لذلك لم يصل إلى قياس ترتيب المرشحين ولم ينتج دليلاً على اختلاف Core.
-- التصنيف: **FAIL — invalid test fixture / setup**, لا Bug مثبت في المنتج. أزيل الاختبار في cleanup commit `67a389c737308d4a2a81936777240eb16169e204`، ثم أعاد CI #956 تشغيل الشجرة النظيفة كاملة ونجح.
-- لم تتغير ملفات الإنتاج أو Lua الرسمية أو بيانات CDB. لم يُخفّض أي assertion في الاختبارات القائمة.
+- CI [#958](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414193566): Unit **869/869 PASS**؛ Integration **171/172 PASS**. Test fixture missed the required \`debug.hand\` array and failed in \`openDuel\`; classification: **FAIL / TEST_FIXTURE_INVALID**, not product behavior.
+- CI [#959](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414718079): Unit **869/869 PASS**؛ Integration **171/172 PASS**. The repaired fixture reached the final diagnostic logger but called an unavailable helper \`text()\`; classification: **FAIL / TEST_HARNESS_LOGGER_ERROR**, before the final behavioral assertions.
+- Commit \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\` replaced the logger with Node's \`console.info\` only; all behavioral assertions were retained. CI #960 then passed the whole workflow and the new Staunch test.
+- No production file, official Lua script, CDB entry or gameplay assertion was modified or weakened.
+
+## SELECT_SUM pinned-Core differential — remains open
+
+- CI #955 was a separate invalid SELECT_SUM diagnostic fixture that failed before the SELECT_SUM prompt; see [CI #955](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48409898504) and \`AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_ORDER.md\`.
+- Existing Puppet Magic, Ritual Raven and Black Luster Ritual real-Core cases remain bounded PASS. The pointer/order mismatch is still **PARTIAL / NOT_PROVEN**; no production change was made.
+
+## البيئة التاريخية عند بداية التدقيق — 21 نوفمبر 2026
 
 ## البيئة التاريخية عند بداية التدقيق — 21 نوفمبر 2026
 

@@ -1,14 +1,16 @@
-# الحالة المركزية الحالية — 10 ديسمبر 2026 (آخر بوابة كاملة CI #956)
+# الحالة المركزية الحالية — 10 ديسمبر 2026 (آخر بوابة كاملة CI #960)
 
-**آخر بوابة جودة كاملة:** [CI #956](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48410356545) — SUCCESS على HEAD `67a389c737308d4a2a81936777240eb16169e204`; Job `148683926603`.
-**آخر source/test baseline:** `0b239393d34b50bada86b48c74e57d5337d02312`؛ محاولة #955 أضافت fixture تشخيصياً اختبارياً ثم أزيلت، وشجرة الاختبارات الحالية بعد التنظيف عادت مطابقة للخط الأساس.
-**Main:** `dea523b07dc69c222358606f8c5887d98094d956` دون تغيير.
-**PR #2:** Open / Draft / Not merged؛ 1,183 commits؛ 162 files؛ 44,380 additions و550 deletions؛ comparison: 1,183 ahead / 2 behind (diverged).
-**CI #956:** Unit 869/869؛ Integration 171/171؛ Fuzz 100/100 و71,639 Prompt/Response و0 rejected/unanswered؛ 71,739 snapshots؛ 7,247 UID checks و2,948,806 projected-card checks دون mismatch؛ CPU 100/100 (Hard 79–21 / Normal 21–79، depth 1)؛ build PASS؛ routes 24/24؛ DeckEditor IO 17/17؛ Deck-top 12/12؛ image loader 9/9؛ local Worker/Relay/WebRTC PASS.
-**Artifact:** `16336628436`، 2,612,676 bytes، SHA-256 `e551f9080a3d22537ea761281870a6b6e4a0443070249b370720c0e394f5f7d1`.
-**Current roadmap:** `NEXT_STEPS.md` أعلى الملف هو المرجع التنفيذي الحالي؛ الأقسام الأقدم أدناه تاريخية.
-**SELECT_SUM:** 3 اختبارات Core حقيقية سابقة ما زالت PASS لحالاتها؛ تحليل pinned Core لم يثبت فرضية `select_max=1,min>0` ولم يظهر permutation mismatch؛ الحالة تبقى PARTIAL / NOT_PROVEN، ولا تعديل إنتاجي.
-**حدود مفتوحة:** SELECT_SUM order differential؛ حالات MUST_ATTACK الطبيعية المتبقية؛ ANNOUNCE_CARD/Terra Firma؛ 15 message flags؛ Fuzz 651/648؛ CDB/Arabic/art provenance؛ security/public NAT/TURN؛ Android/WebView؛ Offline وRTL/performance.
+**آخر بوابة جودة كاملة:** [CI #960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985) — **SUCCESS** على HEAD \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`; Job \`149017124173\`.
+**Production source baseline:** \`0b239393d34b50bada86b48c74e57d5337d02312\`؛ لا تغييرات إنتاجية في هذه الجولة. اختبارات Integration الحالية تتضمن Staunch target-disappearance fixture الجديد.
+**Main:** \`dea523b07dc69c222358606f8c5887d98094d956\` دون تغيير.
+**PR #2:** Open / Draft / Not merged؛ 1,187 commits؛ 163 files؛ 44,743 additions و551 deletions؛ لا دمج ولا نشر.
+**CI #960:** Unit 869/869؛ Integration 172/172؛ Fuzz 100/100 و71,639 Prompt/Response و0 rejected/unanswered؛ 71,739 snapshots؛ 7,247 UID checks و2,948,806 projected-card checks دون mismatch؛ CPU 100/100 (Hard 79–21 / Normal 21–79، depth 1)؛ build PASS؛ Deck-top 12/12؛ DeckEditor desktop/mobile؛ routes/Settings/Duel 24/24؛ DeckEditor IO 17/17؛ image loader 9/9؛ local Worker/Relay/WebRTC/PrivateRoom/Lockstep PASS.
+**Artifact:** \`16385307438\`، 1,899,741 bytes، SHA-256 \`223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf\`.
+**Staunch Defender:** الاختبار الحقيقي في CI #960 يثبت أن اختفاء هدف Staunch الوحيد يترك Core يعرض \`attackers=[]\` و\`to_m2=true\` و\`to_ep=true\)، دون RETRY أو retarget إلى decoy. **BOUNDED_PASS** لهذه الحالة، وليس إغلاقاً لكل MUST_ATTACK.
+**SELECT_SUM:** حالات Puppet Magic وRitual Raven وBlack Luster Ritual ما زالت bounded PASS؛ pointer/order differential لا يزال PARTIAL / NOT_PROVEN.
+**حدود مفتوحة:** MUST_ATTACK natural RETRY وsource/attacker/replay combinations؛ SELECT_SUM order differential؛ ANNOUNCE_CARD/Terra Firma؛ 15 message flags؛ Fuzz 651/648؛ CDB/Arabic/art provenance؛ security/public NAT/TURN؛ Android/WebView؛ Offline وRTL/performance.
+
+## سجل تاريخي — ما أثبته CI #905
 
 ## سجل تاريخي — ما أثبته CI #905
 
