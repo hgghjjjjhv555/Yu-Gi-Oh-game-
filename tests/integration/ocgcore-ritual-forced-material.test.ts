@@ -72,6 +72,9 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
   let ritualFinished = false;
   let chainEnds = 0;
   const promptHistory: Array<Record<string, unknown>> = [];
+  // Keep every Ritual material prompt separately: the duel can continue for many turns after a failed procedure,
+  // so a rolling promptHistory tail would otherwise discard the exact choices needed to diagnose the first failure.
+  const materialPromptHistory: Array<Record<string, unknown>> = [];
   const tracedLocations = [OcgLocation.DECK, OcgLocation.HAND, OcgLocation.MZONE, OcgLocation.SZONE, OcgLocation.GRAVE, OcgLocation.REMOVED, OcgLocation.EXTRA] as const;
   const fullZoneSnapshot = () => ([0, 1] as const).map(controller => ({
     controller,
@@ -105,6 +108,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
             injectedInvalidFinish, invalidRetryCount, forcedOpponentMaterialSelected, ownMaterialSelected, ritualFinished, chainEnds },
           zones: fullZoneSnapshot(),
           promptHistory: promptHistory.slice(-40),
+          materialPromptHistory,
         }));
       const prompt = next.prompt;
       assert.ok(prompt, 'the live Core must provide its next player prompt');
@@ -242,6 +246,22 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
 
       assert.ok(response, 'every live prompt must receive a response');
       const serializedMessages = next.messages.map(message => JSON.parse(JSON.stringify(message, (_key, value) => typeof value === 'bigint' ? value.toString() : value)));
+      if (prompt.type === OcgMessageType.SELECT_UNSELECT_CARD) {
+        materialPromptHistory.push({
+          promptNumber: materialPromptCount,
+          retry: next.retry,
+          player: prompt.player,
+          canFinish: prompt.can_finish,
+          canCancel: prompt.can_cancel,
+          min: prompt.min,
+          max: prompt.max,
+          selectCards: prompt.select_cards.map(card => ({ code: card.code, name: nameForCode(card.code), controller: card.controller, location: card.location, sequence: card.sequence })),
+          unselectCards: prompt.unselect_cards.map(card => ({ code: card.code, name: nameForCode(card.code), controller: card.controller, location: card.location, sequence: card.sequence })),
+          response,
+          messages: serializedMessages,
+          zones: fullZoneSnapshot(),
+        });
+      }
       promptHistory.push({
         promptType: OcgMessageType[prompt.type],
         player: prompt.player,
