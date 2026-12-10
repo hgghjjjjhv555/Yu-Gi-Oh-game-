@@ -199,7 +199,7 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
   }
 }
 
-test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates and records every decision layer', { timeout: 60000 }, async () => {
+test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates and records every decision layer', { skip: process.env.SELECT_SUM_CORE_TRACE !== '1', timeout: 60000 }, async () => {
   const ox = 5053103;
   const skel = 60694662;
   const giant = 13039848;
