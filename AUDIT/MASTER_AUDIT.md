@@ -1,10 +1,17 @@
-## Current audit verification — 10 December 2026 / CI #960
+## Current audit verification — 10 December 2026 / CI #992 + SELECT_SUM Diagnostic Run 27
 
-- Branch HEAD: `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`; production source baseline `0b239393d34b50bada86b48c74e57d5337d02312` unchanged.
-- [CI #960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985), Run `48507533985`, Job `149017124173`: **SUCCESS**. Unit 869/869; Integration 172/172; Fuzz 100/100; CPU 100/100 (depth-1 heuristic); build PASS; browser and local-network gates PASS.
-- Artifact `16385307438`, 1,899,741 bytes, SHA-256 `223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf`.
-- New bounded result: Staunch Defender's only restricted target disappears, after which real pinned Core offers no new attack targets and exposes M2/EP; unrelated Blue-Eyes decoy remains unselected; zero rejected responses. See `AUDIT/RECONCILIATION_2026-12-10_STAUNCH_TARGET_DISAPPEARANCE.md`.
-- The metadata dated 8 December immediately below is a preserved historical snapshot, not the current branch status. No production code, `main`, merge or Production deployment changed.
+- Current branch HEAD before this documentation update: `87ff2c8a304de1520a754396b0d5e6edd29522e2`; documentation-only, parented by tested code/test HEAD `9f4507f5870de254291651bda470bd79f19558c9`.
+- Production source baseline `0b239393d34b50bada86b48c74e57d5337d02312` remains unchanged.
+- [CI #992](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708806), Run `48544708806`, Job `149145656324`: **SUCCESS** on exact code/test HEAD `9f4507f5870de254291651bda470bd79f19558c9`.
+- Unit 869/869; OCGCore integration 172 PASS plus one diagnostic test intentionally skipped in the general gate and run separately; Fuzz 100/100; CPU 100/100; Production build PASS; Deck-top 12/12; Routes/Settings/Duel 24/24; DeckEditor IO 17/17; image loader 9/9; DeckEditor desktop/mobile PASS; local Worker/Relay/WebRTC/PrivateRoom/Lockstep PASS.
+- Fuzz: 71,639 Prompt/Response; zero rejected/unanswered; 71,739 snapshots; 7,247 UID checks; 2,948,806 projected-card checks without recorded mismatch; 651 raw observed codes. CPU: 50 mirrored pairs, Hard 79–21, Normal 21–79, depth-1 heuristic only.
+- Artifact `16404818802`, 2,612,953 bytes, SHA-256 `e7475c5c47330674da408afb8b537d931e87d1325e174ff409451c2271872b08`.
+- [SELECT_SUM Diagnostic Run 27](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708815): **SUCCESS** on the same tested HEAD. Two real Puppet Magic duels with different candidate orderings; precheck, processor pre-sort and final prompt order matched within both duels. No pointer/order inversion or Core/Adapter/CPU/Lockstep mismatch was demonstrated. Legal CPU choices 4+2 and 3+3 were accepted; the only RETRY was the deliberately invalid negative control. Classification remains **PARTIAL / NOT_PROVEN**.
+- MUST_ATTACK Staunch Defender target-disappearance/phase-exit remains **BOUNDED_PASS** for its exact scenario only. Do not infer closure of other effect sources, mixed groups, Replay, attacker departure or natural restricted-target RETRY.
+- Preserve the remaining queue: SELECT_SUM mixed-zone/controller/mandatory-group; ANNOUNCE_CARD parity; Terra Firma prompt origin; 15 message review flags; 651/648 Fuzz/manifest provenance; CDB/Arabic/art; relay trust/security; public NAT/TURN; Android/WebView; Offline/local resources; privacy/performance/release.
+- Historical audit points remain separate from CI runs and commits. #964 / CI #837 remains 81/100 incomplete; #978 remains UNRECONSTRUCTED; #1013 is documentation-only. No #1014 is inferred.
+- PR #2 remains Open/Draft/Not merged; `main` unchanged; no merge or Production deployment.
+- The detailed historical master audit follows unchanged; this current header supersedes only the stale CI #960 status above it.
 
 ---
 
