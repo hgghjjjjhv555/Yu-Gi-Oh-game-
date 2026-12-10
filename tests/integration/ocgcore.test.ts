@@ -5326,7 +5326,7 @@ test('two Taunts plus Staunch Defender preserve three independent MUST_ATTACK_MO
       // This is the defender-side Core prompt containing one target from each
       // independent MUST_ATTACK_MONSTER effect, after all three card effects resolve.
       if (!target && cards.length === 3
-        && targetCodes.every(code => prompt.cards.some(card => codeFor(card.id) === code))) {
+        && targetCodes.every(code => prompt.cards.some(card => codeFor(card.def.id) === code))) {
         target = prompt.cards.find(card => card.def.name === 'Obelisk the Tormentor');
       }
       target ??= prompt.cards[0];
