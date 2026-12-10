@@ -371,7 +371,18 @@ async function runTokusanoMixedZone(
         assert.equal(prompt.amount, 10);
         assert.equal(prompt.min, 1);
         assert.equal(prompt.selects_must.length, 0);
-        assert.equal(prompt.selects.length, 3);
+        const promptCandidates = prompt.selects.map(card => ({
+          code: card.code,
+          name: nameForCode(card.code),
+          level: card.amount,
+        }));
+        assert.equal(prompt.selects.length, 3,
+          'Core SELECT_SUM must expose only the three designated physical candidates; '
+            + JSON.stringify({
+              candidates: promptCandidates,
+              hand: snapshot(OcgLocation.HAND),
+              monsters: snapshot(OcgLocation.MZONE),
+            }));
 
         promptOrder = prompt.selects.map(card => ({
           code: card.code,
