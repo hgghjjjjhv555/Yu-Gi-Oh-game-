@@ -444,3 +444,13 @@ Important unresolved inconsistency: the recorded third-prompt state appears to e
 - Each record also stores the relevant decision flags immediately after the branch has run. This directly tests the mismatch observed in CI #1041 between the third prompt's recorded response and the terminal flags.
 - Selection logic, response values, assertions and production behavior are unchanged. This is diagnostic instrumentation only.
 - This commit has not yet been validated by CI. Await the focused integration result before drawing a conclusion or making another test-flow change.
+
+
+## SELECT_SUM Diagnostic #77 — completed successfully
+
+- Run ID `48630789064`, job `149453861510`, tested HEAD `dc8fe3710a69fd2cbd52b9c4757649a15959c42e`.
+- Real pinned-Core permutation test passed (1/1). Natural order accepted the valid exact-sum selection of 4+2=6. Permuted order rejected the deliberately incomplete 4-only response, then accepted 3+3=6.
+- Retry counts: Puppet/natural-permuted diagnostic `[0,1]`; Mixed Zone cases `[0,0]`. Core trace: 77 lines; Mixed Zone trace: 38 lines.
+- Artifact `16448891226`, 1,703 bytes; ZIP SHA-256 `30fab8994e602e81ce1e20e1d09efe864589c2d279f60395556616af25d48607`.
+- This is bounded candidate-order and retry evidence only. It does not prove mandatory non-empty-group behavior or all mixed-controller cases. Overall `SELECT_SUM` remains `PARTIAL / NOT_PROVEN`.
+- Diagnostic #77 ran on the previous documentation HEAD and did not include the subsequent branch-trace test instrumentation. The current latest-head CI #1044 is still the required validation for that instrumentation.
