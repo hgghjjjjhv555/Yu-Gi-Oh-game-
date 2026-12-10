@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import createCore, {
-  OcgLocation, OcgMessageType, OcgPosition, OcgResponseType, SelectIdleCMDAction,
+  OcgLocation, OcgLogType, OcgMessageType, OcgPosition, OcgResponseType, SelectIdleCMDAction,
   type OcgMessage, type OcgResponse,
 } from 'ocgcore-wasm';
 import { cardCatalog, type Bundle } from '../../src/ocgcore/data';
@@ -53,20 +53,29 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
   const debugCodes = new Set(required);
   const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
   const coreTrace: string[] = [];
-  const captureCoreTrace = (line: string) => { if (line.includes('[SELECT_SUM_TRACE]')) coreTrace.push(line); };
-  const core = await createCore({
-    sync: true,
-    print: captureCoreTrace,
-    printErr: captureCoreTrace,
+  const core = await createCore({ sync: true });
+  const mutableCore = core as unknown as { createDuel: typeof core.createDuel };
+  const originalCreateDuel = mutableCore.createDuel;
+  mutableCore.createDuel = options => originalCreateDuel({
+    ...options,
+    errorHandler: (type, message) => {
+      if (type === OcgLogType.FOR_DEBUG && message.includes('[SELECT_SUM_TRACE]')) coreTrace.push(message);
+      else options.errorHandler?.(type, message);
+    },
   });
-  const session = openDuel(core, bundle,
-    [Array(20).fill(blueEyes), Array(20).fill(blueEyes)], [[], []], 8000,
-    [BigInt('20261210'), 113n, 127n, 131n], {
-      hand: [String(puppetCode)],
-      grave: [String(summonedSkullCode)],
-      monsters: monsters.map(String),
-      traps: [], opponentMonsters: [], extra: [], codeFor: debugCodeFor,
-    });
+  let session: ReturnType<typeof openDuel>;
+  try {
+    session = openDuel(core, bundle,
+      [Array(20).fill(blueEyes), Array(20).fill(blueEyes)], [[], []], 8000,
+      [BigInt('20261210'), 113n, 127n, 131n], {
+        hand: [String(puppetCode)],
+        grave: [String(summonedSkullCode)],
+        monsters: monsters.map(String),
+        traps: [], opponentMonsters: [], extra: [], codeFor: debugCodeFor,
+      });
+  } finally {
+    mutableCore.createDuel = originalCreateDuel;
+  }
 
   let activated = false;
   let sumPromptCount = 0;
