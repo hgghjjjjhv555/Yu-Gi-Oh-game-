@@ -71,7 +71,7 @@ jobs:
           rm -rf node_modules/ocgcore-wasm/dist
           cp -a /tmp/ocgcore-wasm/dist node_modules/ocgcore-wasm/dist
 
-      - name: Run two real Puppet Magic field-order permutations
+      - name: Run real Puppet Magic and Tokusano Mixed Zone permutations
         run: node --import tsx --test --test-name-pattern="SELECT_SUM real-Core permutation diagnostic" tests/integration/ocgcore-select-sum-order-diagnostic.test.ts
         env:
           SELECT_SUM_CORE_TRACE: '1'
