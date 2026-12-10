@@ -107,3 +107,8 @@ Earlier diagnostic runs 48529543326, 48530174380, 48530686034 and 48531228871 fa
 5. If authentic official paths show no inversion or behavior mismatch, retain NOT_PROVEN and document the bounded search boundary. Do not delete filter(Boolean), change src/ocgcore/choices.ts, alter Core or modify production code without a reproduced mismatch and a failing-before/passing-after regression.
 
 Other roadmap families remain: MUST_ATTACK remaining natural RETRY/source/replay cases; ANNOUNCE_CARD and Terra Firma prompt parity; 15 message-handler review flags; fuzz/CDB/Arabic/art provenance; relay trust/security and external NAT/TURN; then CPU strategy, Android/WebView, offline/local assets, privacy and performance. CI #990 is a GitHub workflow run number, not an audit point such as #964 or a Phase number.
+
+
+## Addendum — authentic Mixed Zone coverage (2026-12-10)
+
+The broader family remains **PARTIAL / NOT_PROVEN**, but two separate real-script Mixed Zone configurations now have a bounded result: **MIXED_ZONE_BOUNDED_PASS**. See `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md` for the pinned Tokusano Shinkyojin script/Core revisions, candidate snapshots, the real `cpuChoice` path, both Core `RESULT ACCEPT mode=exact_sum amount=10` traces, zone snapshots, zero Mixed Zone RETRY, and strict-JSON artifact checks (Diagnostic Run #39). These cases cover same-controller Hand/MZONE selection only; they do not prove mixed controllers, mandatory groups, or complete pointer/order parity. No production change was made.
