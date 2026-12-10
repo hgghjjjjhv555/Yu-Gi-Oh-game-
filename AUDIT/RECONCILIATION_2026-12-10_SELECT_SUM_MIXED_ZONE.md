@@ -225,3 +225,12 @@ The duel fixture is designed to:
 The branch contains `.github/workflows/quality-gates.yml`, but that path was not found on base `main`; therefore this PR update did not trigger that general workflow. Do not infer a quality-gate pass from diagnostic run #54. Do not merge merely to force execution. The next task is to make the new test executable in a trusted CI path without changing production code, then fix any test-only failures and record the exact run/commit.
 
 Classification remains `RITUAL_EXTRA_RELEASE_FORCED_SELECTION`, separate from SELECT_SUM. This test's existence is not a pass. SELECT_SUM remains **PARTIAL / NOT_PROVEN**. No production code, official Lua, CDB or WASM changed; no merge/deployment.
+
+## CI #1021 / Diagnostic #56 and Ritual test correction — 10 December 2026
+
+General quality workflow #1021 (run `48609831461`, job `149378867895`, head `3ef6b794f3c5e739f0e9080a199aac757b9eba6b`) failed in the unit tier: 868/869 passed. The sole failure was the routing guard in `tests/engine/testRouting.test.ts`, which requires each integration test source to declare the generated `duel.json.gz` dependency. The Ritual test reads full `data.json.gz` and had omitted that declaration, so the Ritual test was never reached. A test-only source correction was committed as `b2d74791c3095329796e9978741efe472d0a6af2`, adding an explicit comment that the preparation step generates both bundles and this scenario reads the full bundle. The corrected test remains **NOT RUN** pending a new quality run.
+
+Separate SELECT_SUM diagnostic #56 succeeded on the earlier head `3ef6b794f3c5e739f0e9080a199aac757b9eba6b`: run `48609830932`, job `149379532571`, artifact `16435871817`, SHA-256 `f54f8047f7a1c02e5932701f0afce71b286d593595f5612175cef521fae8de22`. CI #54 also succeeded on older head `59c451111b1a5ad2113930df2fd92f8158ec5182`, artifact `16434518173`, SHA-256 `88354eb16a0541076fba03a92f6eb309eacbdf08ec029ec7a5b90a48d01b1528`. Both are diagnostic-only and do not count as Ritual integration execution or mixed-controller/mandatory SELECT_SUM proof. SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
+
+Next: rerun the general quality workflow on the corrected head and inspect the integration test result. No production code, Lua, CDB, WASM, game rules, merge or deployment.
+
