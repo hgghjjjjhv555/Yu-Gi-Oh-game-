@@ -211,3 +211,14 @@ The current project harness is suitable in principle: the OCGCore integration su
 **Execution status: NOT RUN YET.** This step verified the authentic scripts/helper route and the available test/CI entry point; it did not execute a Soul Exchange/Ritual duel. The next test must prove the exact opponent card is mandatory, preserve its identity/controller/location through the prompt, exercise valid and invalid responses through Adapter/CPU/Lockstep, and verify final material movement and Ritual Summon. Keep the classification separate from SELECT_SUM.
 
 No production code changed. SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
+
+
+## Soul Exchange + End of the World forced Ritual material test — implementation status (10 December 2026)
+
+Added a new real-Core integration test at `tests/integration/ocgcore-ritual-forced-material.test.ts`. It uses the pinned full data bundle and authentic Soul Exchange (`68005187`), End of the World (`8198712`), Demise (`72426662`), own Vorse Raider (`14898066`) and opponent Battle Ox (`5053103`).
+
+The test covers the intended chain: Soul Exchange targets the opponent monster; the Ritual spell selects Demise; the live `SELECT_UNSELECT_CARD` flow must retain the opponent Battle Ox as a forced material; an attempted finish omitting it is expected to RETRY; the Adapter maps the legal own/forced material choices; Lockstep validates legal choices and rejects the invalid finish; accepted materials are expected to reach a Graveyard and Demise to be summoned.
+
+**Status: IMPLEMENTED, NOT RUN.** No test result is claimed. PR-triggered Diagnostic run #54 is a separate pinned-WASM SELECT_SUM diagnostic and does not execute this new test. Run #54 was started on `59c451111b1a5ad2113930df2fd92f8158ec5182`; a subsequent test-only Adapter assertion update is commit `b429074aa79a079341651128ef4254c288b3b695`. The general `.github/workflows/quality-gates.yml` exists on the audit branch but was not found on PR base `main`, so no general integration workflow was triggered by this PR update. The next task is to arrange an authorized CI execution path and then report actual outcome, not to infer success.
+
+This path remains classified separately as `RITUAL_EXTRA_RELEASE_FORCED_SELECTION`; it does not prove or close `SELECT_SUM`. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**. No production code changes, merge or deployment.
