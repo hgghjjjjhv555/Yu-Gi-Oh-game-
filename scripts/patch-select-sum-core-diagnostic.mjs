@@ -116,6 +116,11 @@ ${totAnchor}`;
   return source.slice(0, start) + section + source.slice(end);
 });
 
+edit('scripts/build-lib.js', source => {
+  const anchor = '  bundle: true,';
+  return once(source, anchor, '  bundle: true,\\n  platform: "node",', 'diagnostic Node bundler platform');
+});
+
 edit('scripts/build.sh', source => {
   const needle = '  -Os -g0 --closure 1 -sASSERTIONS=0';
   const replacement = '  -Os -g0 --closure 1 -sASSERTIONS=0 -DOCGCORE_SELECT_SUM_TRACE=1';
