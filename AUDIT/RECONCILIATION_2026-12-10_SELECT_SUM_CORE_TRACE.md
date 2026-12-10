@@ -600,3 +600,35 @@ The previous section requested a source trace of how a non-empty mandatory list 
 - SELECT_SUM Diagnostic #85: **SUCCESS**, limited to natural/permuted exact sums and empty-must-list cases.
 - Mandatory-list API source path is now understood and pinned; the end-to-end non-empty test is still outstanding.
 - No production source, original Lua, CDB, WASM or deployed asset changed. PR #2 remains Open / Draft / Not merged. No deployment.
+
+
+## Latest verification — Diagnostic #86 and full CI #1051 (10 December 2026)
+
+### SELECT_SUM Diagnostic #86 — bounded PASS
+
+- [Diagnostic #86](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48642884040), run `48642884040`, job `149496959247`, completed **SUCCESS** on exact HEAD `50c72a4f0bfe34b288cb1c8ec39bdae7aa2a9703`.
+- Natural order accepted 4+2=6 without retry. Permuted order rejected the deliberately incomplete 4-only response, then accepted 3+3=6. Retry counts `[0,1]`; mixed-zone retry counts `[0,0]`; Core trace 77 lines and mixed-zone trace 38 lines. The Core acceptance/retry trace continued to identify `mandatory=0`; this is not non-empty mandatory-list evidence.
+- Artifact `16453973781`, 1,739 bytes; ZIP SHA-256 `e0ceebfa3b8c0c24babbdf10384fd7cfafabf0e20dd998bb7ed0fd054e8873e9`.
+
+### Full quality CI #1051 — SUCCESS
+
+- [CI #1051](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48642884076), run `48642884076`, job `149496958955`, completed **SUCCESS** on exact HEAD `50c72a4f0bfe34b288cb1c8ec39bdae7aa2a9703`.
+- Unit tests **869 PASS / 0 FAIL / 0 SKIP**. OCGCore integration **173 PASS / 0 FAIL / 1 SKIP** of 174; the skipped test is the separately run pinned-Core `SELECT_SUM` order diagnostic. Production build and project self-check passed.
+- Seeded OCGCore fuzz reproduced the #1050 metrics on the new HEAD: 100/100 duels complete; 71,639 prompts/responses; 0 rejected, unanswered or guard-surrendered responses; 71,739 field snapshots/chain checks; 7,012 Core/projected chain links; 28 raw chain-history differences but 0 chain snapshot mismatches; 7,247 UID move identity checks with 0 mismatches; 2,948,806 projected cards with 0 field-state mismatches. Signed negative-Core-LP snapshots: 74, normalized to the UI's zero display value. Seven chain sessions had no separate `CHAIN_END` before terminal `WIN`, zero after other termination.
+- CPU benchmark reproduced 100/100 complete, 50 valid mirrored pairs, 29 Hard sweeps / 21 split pairs / 0 Normal sweeps, Hard 79 wins / Normal 21, average 16.6 turns, 0 rejected responses. Same caveat: both policies are one-ply heuristic; Hard removes Normal's ±120 judgement noise. This does not demonstrate deeper search or broad AI superiority.
+- All browser/network gates completed successfully on the same commit: Phaser Deck-top regression; DeckEditor desktop/mobile; app routes/history/Settings/Duel; DeckEditor import/export/delete; real Phaser image loader; and local Worker Relay/WebRTC/PrivateRoom/Lockstep. Browser evidence remains Chromium emulation; the local relay test does not establish public NAT traversal, TURN or production relay deployment. The network run used real OCGCore WASM on both peers and checked mirrored decision packets, field identity, terminal WIN state, disconnection abort and fail-closed error handling.
+- The full DeckEditor and app-route JSON outputs reported **25/25** and **24/24** checks; DeckEditor IO **17/17**; image loader **9/9**; local relay **39/39**. Mobile grid verified six columns at 390×844 and vertical/incremental scrolling.
+- CI #1051 card-coverage artifact `16453639766`, 2,598,301 bytes; ZIP SHA-256 `04208bdb1c82cda314050e254d9b0d2e7e346d1a0fc5909c96c6b4777e37e691`. The downloaded ZIP was hashed independently and its generated manifest JSON inspected.
+- #1051 confirms exact fuzz provenance again: 651 distinct observed passcodes, 645 distinct in the catalogue manifest, six outside it (`29843092`, `29843093`, `29843094`, `73915053`, `73915054`, `73915055`), and three duplicated manifest passcodes (`29762407`, `76792184`, `89194033`). Other reconciliations remain unchanged: 3,183 exact CDB matches, 16 name-only candidates unverified, 9 exact CDB gaps, 11 Arabic missing-passcode cards, 7 Arabic rows without passcodes, zero runtime art refs and three local filename matches.
+- The generated matrix still lists 94 message types and 15 static-reference flags. Review each as wrapper-handled, intentionally ignored or missing; do not call them confirmed defects.
+
+### CI maintenance warning (not a failing gate)
+
+- GitHub runner emitted a Node.js 20 deprecation warning for workflow actions `actions/checkout@v4`, `actions/setup-node@v4`, and `actions/upload-artifact@v4` (and in the diagnostic workflow `mymindstorm/setup-emsdk@v14`); the run forced Node.js 24 for these actions. Track supported action upgrades before the runner removes the compatibility path. CI itself passed.
+
+### State after Diagnostic #86 / CI #1051
+
+- Diagnostic #86: **SUCCESS**, still empty-mandatory-list permutation evidence only.
+- CI #1051: **SUCCESS** across all configured gates.
+- `SELECT_SUM`: **PARTIAL / NOT_PROVEN**; mandatory-list API source is traced, but non-empty end-to-end contract remains untested.
+- No production/Lua/CDB/WASM changes; no merge/deploy. PR #2 remains Open / Draft / Not merged.
