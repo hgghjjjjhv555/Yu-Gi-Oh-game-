@@ -303,3 +303,29 @@ Diagnostic #67 (run 48616078303, job 149401578372) completed SUCCESS. Pinned Pro
 ## Expanded test-only Ritual trace — pending CI
 
 Test-only commit 7d043c029405c694d76b6c87035568552dd9e14e (test blob 81cc266f5ced98ba8e682ee4f02c8c0f90ac8e06) renames ritualMonsterCount to demisePromptSelectionCount to make its verified meaning explicit. It also records the full duel's bounded prompt history (up to the 220-loop guard), serialized Core messages for each advance, symbolic SELECT_IDLECMD response action names, and both players' Deck/Hand/Monster Zone/Spell-Trap/Graveyard/Removed/Extra zones. Each observed card includes its queried move reason where available. Failure snapshots now include the full zone map and trace. This is diagnostic-only test code; no production source, official Lua, CDB or WASM changed, and no assertion was relaxed. The next general CI run must validate compilation and use the expanded trace if the later prompt still fails.
+
+## Latest verified — CI #1034 / SELECT_SUM Diagnostic #69 / Ritual prompt classification fix
+
+### CI #1034 — Ritual trace result
+
+- Workflow run [#1034](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48616871716), run ID `48616871716`, job `149404157971`, tested HEAD `29d87828c43be71313a3d862741c845684736c69`: **FAILURE**. OCGCore preparation, unit tests and project self-check passed; integration was 172 PASS, 1 SKIP, 1 FAIL. Later fuzz/CPU/build/browser/network/coverage gates did not run after the integration failure.
+- The expanded chronological trace establishes the actual sequence: Soul Exchange selected Battle Ox as its target; End of the World then selected Demise; the Ritual procedure opened three `SELECT_UNSELECT_CARD` states; Vorse Raider was selected; an early finish omitting Battle Ox was rejected; Battle Ox was then selected as the forced opponent material; Core proceeded to select the Ritual summon location and Demise's position.
+- The final failed assertion was not in material selection. It was the generic `SELECT_CARD` branch at test line 147, which unconditionally expected Demise after the first Demise selection had already completed. The later live prompt contained seven Blue-Eyes White Dragon candidates in player 0 HAND. The test had misclassified a subsequent effect's `SELECT_CARD` prompt as a second Ritual Monster target prompt.
+- The trace also identifies idle action `7` as symbolic `TO_EP`; the captured message confirms phase transitions through Battle/End Phase. It is not an unknown action.
+- The final zone snapshots show Demise in player 0 MZONE and Battle Ox in player 1 Graveyard after the forced material path. This is evidence that the live Core advanced through material selection and summon resolution, but the test still failed before its final assertions; do not count the complete test as passing or infer every final assertion from the snapshot.
+- CI #1034 always-run coverage artifact: `16439682556`, 921 bytes, SHA-256 `1340865e3ecb3548dd155d70b3fa9ce47db20c6bbe2449ad57b17d203a4969b2`. This is only the coverage manifest, not evidence that later gates ran.
+
+### SELECT_SUM Diagnostic #69
+
+- [Diagnostic Run #69](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48616869655), run ID `48616869655`, job `149405711237`, same tested HEAD `29d87828c43be71313a3d862741c845684736c69`: **SUCCESS**; the real-Core permutation diagnostic test passed (1/1).
+- Natural and permuted live SELECT_SUM prompt orders preserved the corresponding candidate identities/order. Natural exact-sum response was accepted. The permuted deliberately incomplete response was rejected with Core RETRY, followed by acceptance of the valid exact-sum response.
+- Diagnostic artifact `16437563529`, 1,711 bytes; uploaded ZIP SHA-256 `65f3f6388108c2c5369f635b661ded1d7be93b549ade8186dae8be2a12d76685`.
+- Trace reported retryCounts [0,1] and mixedZoneRetryCounts [0,0]. This remains bounded evidence for these exact permutations; it does not prove mixed-controller or non-empty mandatory SELECT_SUM behavior. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
+
+### Test-only correction after reading the full #1034 failure
+
+- Commit `51a0c88036328a7b6f50d9967539cbee4dcdefc1`, file `tests/integration/ocgcore-ritual-forced-material.test.ts`, blob `47bcc85c3e5c1262a5f526a9e53d2b7c8833a25c`.
+- Corrected the prompt router to expect Battle Ox only for the first Soul Exchange target prompt and Demise only for the first Ritual Monster selection. Subsequent `SELECT_CARD` prompts now use the live Adapter selection bounds instead of incorrectly requiring Demise again.
+- This is test-only routing correction. No production source, original Lua, CDB, WASM, game rule or assertion was weakened. The existing explicit assertions for forced material inclusion, invalid finish/RETRY, Adapter/Lockstep, summon and final material zones remain.
+- The corrected source was fetched back from the exact commit and verified. **The correction is not yet CI-validated** at the time of this documentation update; do not describe the Ritual test as passing until a new general CI run completes.
+- Branch remains `audit/engine-quality-roadmap-20261123`; PR #2 remains Open / Draft / Not merged. No merge or deployment. The next gate is to verify that a new CI run actually starts on commit `51a0c88036328a7b6f50d9967539cbee4dcdefc1`, then inspect all integration assertions and downstream gates.
