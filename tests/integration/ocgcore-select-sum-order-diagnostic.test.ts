@@ -27,6 +27,7 @@ type RunResult = {
   promptOrder: { code: number; amount: number }[];
   semanticCandidates: { code: number; amount: number }[];
   selected: { code: number; amount: number }[];
+  mandatorySelected: { code: number; amount: number }[];
   adapterAccepted: boolean;
   cpuAccepted: boolean;
   lockstepAccepted: boolean;
@@ -38,7 +39,11 @@ type RunResult = {
   removedAfter: number[];
 };
 
-async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Promise<RunResult> {
+async function runPuppetMagicOrder(
+  monsters: number[],
+  rejectFirst: boolean,
+  mandatoryCode?: number,
+): Promise<RunResult> {
   const bundle = readBundle();
   const puppetCode = 40703393;
   const summonedSkullCode = 70781052;
@@ -51,6 +56,20 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
   const puppetLua = bundle.scripts['c' + puppetCode + '.lua'] ?? '';
   assert.match(puppetLua, /rg:SelectWithSumEqual\(tp,Card\.GetLevel,lv,ft,99\)/,
     'the original Puppet Magic script must invoke Group.SelectWithSumEqual');
+  if (mandatoryCode !== undefined) {
+    assert.equal(mandatoryCode, battleOxCode,
+      'the synthetic fixture uses Battle Ox as its explicitly designated mandatory card');
+    const originalCall = '\t\tlocal rm=rg:SelectWithSumEqual(tp,Card.GetLevel,lv,ft,99)';
+    const callCount = puppetLua.split(originalCall).length - 1;
+    assert.equal(callCount, 1,
+      'synthetic instrumentation must target the single original Puppet Magic SelectWithSumEqual call');
+    bundle.scripts['c' + puppetCode + '.lua'] = puppetLua.replace(originalCall, [
+      '\t\tlocal must=rg:Filter(function(c) return c:IsCode(' + mandatoryCode + ') end,nil)',
+      '\t\tDuel.SetSelectedCard(must)',
+      originalCall,
+      '\t\trm:Merge(must)',
+    ].join('\n'));
+  }
   const { codeFor } = cardCatalog(bundle);
   const blueEyes = codeFor(CARDS.find(card => card.name === 'Blue-Eyes White Dragon')!.id);
   const debugCodes = new Set(required);
@@ -91,6 +110,7 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
   let retryCount = 0;
   let promptOrder: RunResult['promptOrder'] = [];
   let selected: RunResult['selected'] = [];
+  let mandatorySelected: RunResult['mandatorySelected'] = [];
   let adapterAccepted = false;
   let cpuAccepted = false;
   let lockstepAccepted = false;
@@ -139,19 +159,36 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
         assert.equal(prompt.player, 0);
         assert.equal(prompt.amount, 6);
         assert.equal(prompt.min, 1);
-        assert.equal(prompt.selects_must.length, 0);
-        assert.equal(prompt.selects.length, 4);
+        assert.equal(prompt.selects_must.length, mandatoryCode === undefined ? 0 : 1);
+        mandatorySelected = prompt.selects_must.map(card => ({ code: card.code, amount: card.amount }));
+        assert.equal(prompt.selects.length, mandatoryCode === undefined ? 4 : 3);
         promptOrder = prompt.selects.map(card => ({ code: card.code, amount: card.amount }));
         const ox = prompt.selects.findIndex(card => card.code === battleOxCode);
         const skel = prompt.selects.findIndex(card => card.code === skelengelCode);
         const giants = prompt.selects.map((card, index) => card.code === giantSoldierCode ? index : -1).filter(i => i >= 0);
-        assert.ok(ox >= 0 && skel >= 0 && giants.length === 2);
-        assert.equal(prompt.selects[ox].amount, 4);
+        assert.ok(skel >= 0 && giants.length === 2);
         assert.equal(prompt.selects[skel].amount, 2);
         assert.ok(giants.every(index => prompt.selects[index].amount === 3));
         assert.ok(mapped.selection, 'Adapter must map the live SELECT_SUM prompt');
-        assert.equal(mapped.selection.valid([ox, skel].sort((a, b) => a - b)), true);
-        assert.equal(mapped.selection.valid([ox, giants[0]].sort((a, b) => a - b)), false);
+        let invalidIndex: number;
+        if (mandatoryCode === undefined) {
+          assert.ok(ox >= 0);
+          assert.equal(prompt.selects[ox].amount, 4);
+          assert.deepEqual(mandatorySelected, []);
+          assert.equal(mapped.selection.valid([ox, skel].sort((a, b) => a - b)), true);
+          assert.equal(mapped.selection.valid([ox, giants[0]].sort((a, b) => a - b)), false);
+          invalidIndex = ox;
+        } else {
+          assert.deepEqual(mandatorySelected, [{ code: mandatoryCode, amount: 4 }],
+            'Core must serialize mandatory Battle Ox outside the user-selectable candidates');
+          assert.equal(ox, -1, 'mandatory Battle Ox must not appear among selectable candidates');
+          assert.equal(prompt.selects.some(card => card.code === mandatoryCode), false);
+          assert.equal(mapped.selection.valid([skel]), true,
+            'mandatory Level 4 plus optional Level 2 must satisfy the exact sum');
+          assert.equal(mapped.selection.valid([giants[0]]), false,
+            'mandatory Level 4 plus optional Level 3 must be rejected');
+          invalidIndex = giants[0];
+        }
 
         const cpuResponse = cpuChoice(mapped, 'hard', () => 0.5);
         assert.ok(cpuResponse, 'Hard CPU must produce a legal response for the same prompt');
@@ -162,12 +199,16 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
         lockstepAccepted = validResponseFor(prompt, cpuResponse);
         assert.equal(adapterAccepted, true, 'Adapter validator must accept CPU response indices');
         assert.equal(lockstepAccepted, true, 'Lockstep must accept the same prompt/response pair');
-        selected = indicies.map(index => ({ code: prompt.selects[index].code, amount: prompt.selects[index].amount }));
+        selected = [
+          ...mandatorySelected,
+          ...indicies.map(index => ({ code: prompt.selects[index].code, amount: prompt.selects[index].amount })),
+        ];
         fieldBefore = snapshot();
 
         if (rejectFirst) {
-          assert.equal(mapped.selection.valid([ox]), false, 'single Level 4 card is an intentionally invalid exact sum');
-          const invalid = mapped.selection.response([ox]);
+          assert.equal(mapped.selection.valid([invalidIndex]), false,
+            'the first optional selection is intentionally invalid when combined with mandatory cards');
+          const invalid = mapped.selection.response([invalidIndex]);
           assert.equal(validResponseFor(prompt, invalid), false, 'Lockstep must reject the intentionally invalid response');
           session.respond(invalid);
           const retry = session.advance();
@@ -222,6 +263,7 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
       promptOrder,
       semanticCandidates: [...promptOrder].sort((a, b) => a.code - b.code || a.amount - b.amount),
       selected,
+      mandatorySelected,
       adapterAccepted, cpuAccepted, lockstepAccepted, retryCount,
       coreTrace, fieldBefore, fieldAfter, graveAfter, removedAfter,
     };
@@ -525,6 +567,7 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
   const giant = 13039848;
   const natural = await runPuppetMagicOrder([ox, skel, giant, giant], false);
   const permuted = await runPuppetMagicOrder([giant, giant, skel, ox], true);
+  const syntheticMandatory = await runPuppetMagicOrder([ox, skel, giant, giant], true, ox);
   const mixedZoneHandOx = await runTokusanoMixedZone(
     ox, [giant, giant], [BigInt('20261210'), 211n, 223n, 227n],
   );
@@ -536,6 +579,26 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
     'both real duels must expose the same physical cards with the same semantic sum values');
   assert.notDeepEqual(natural.promptOrder, permuted.promptOrder,
     'rearranging the same real field cards must produce a different Core candidate order');
+
+  assert.deepEqual(syntheticMandatory.mandatorySelected, [{ code: ox, amount: 4 }]);
+  assert.equal(syntheticMandatory.promptOrder.length, 3);
+  assert.equal(syntheticMandatory.promptOrder.some(card => card.code === ox), false);
+  assert.equal(syntheticMandatory.retryCount, 1);
+  assert.equal(syntheticMandatory.adapterAccepted, true);
+  assert.equal(syntheticMandatory.cpuAccepted, true);
+  assert.equal(syntheticMandatory.lockstepAccepted, true);
+  assert.equal(syntheticMandatory.selected.reduce((sum, card) => sum + card.amount, 0), 6);
+  assert.deepEqual(
+    syntheticMandatory.selected.map(card => card.code).sort((a, b) => a - b),
+    [ox, skel].sort((a, b) => a - b),
+    'mandatory Battle Ox plus optional Skelengel must be the accepted exact-sum material set',
+  );
+  assert.ok(syntheticMandatory.coreTrace.some(line =>
+    line.includes('PROMPT_PRE_SORT') && line.includes('must=1')));
+  assert.ok(syntheticMandatory.coreTrace.some(line =>
+    line.includes('RESULT RETRY') && line.includes('mandatory=1')));
+  assert.ok(syntheticMandatory.coreTrace.some(line =>
+    line.includes('RESULT ACCEPT') && line.includes('mandatory=1')));
 
   for (const run of [mixedZoneHandOx, mixedZoneHandGiant]) {
     assert.equal(run.retryCount, 0);
@@ -555,6 +618,7 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
   console.info('[SELECT_SUM_CORE_TRACE_CAPTURE]', JSON.stringify({
     natural: natural.coreTrace,
     permuted: permuted.coreTrace,
+    syntheticMandatory: syntheticMandatory.coreTrace,
   }));
   for (const run of [natural, permuted]) {
     assert.equal(run.adapterAccepted, true);
@@ -575,8 +639,8 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
 
   const report = {
     schema: 1,
-    classification: 'MIXED_ZONE_BOUNDED_PASS',
-    scope: 'Two authentic Tokusano Shinkyojin SELECT_SUM duels only: one hand Battle Ox and two field Giant Soldiers, then one hand Giant Soldier with Battle Ox and Giant Soldier on the field. This does not close the SELECT_SUM family.',
+    classification: 'PARTIAL_BOUNDED_PASS_WITH_SYNTHETIC_MANDATORY_CONTRACT',
+    scope: 'Authentic Puppet Magic natural/permuted exact-sum cases and two authentic Tokusano Shinkyojin mixed-zone cases, plus one separately labelled synthetic in-memory Puppet Magic must-list API contract fixture. The synthetic fixture is not an official-card behavior claim and does not close the SELECT_SUM family.',
     pinned: {
       package: 'ocgcore-wasm@0.1.6',
       wasmSource: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
@@ -587,6 +651,22 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
     mixedZone: {
       handBattleOx: mixedZoneHandOx,
       handGiantSoldier: mixedZoneHandGiant,
+    },
+    syntheticMandatoryContract: {
+      classification: 'TEST_ONLY_IN_MEMORY_LUA_INJECTION',
+      explanation: 'A cloned in-memory Puppet Magic script sets Battle Ox as mandatory immediately before the original SelectWithSumEqual call and merges it into the diagnostic effect-resolution group. No checked-in Lua or production asset is modified.',
+      mandatorySelected: syntheticMandatory.mandatorySelected,
+      selectablePromptOrder: syntheticMandatory.promptOrder,
+      combinedSelected: syntheticMandatory.selected,
+      adapterAccepted: syntheticMandatory.adapterAccepted,
+      cpuAccepted: syntheticMandatory.cpuAccepted,
+      lockstepAccepted: syntheticMandatory.lockstepAccepted,
+      retryCount: syntheticMandatory.retryCount,
+      fieldBefore: syntheticMandatory.fieldBefore,
+      fieldAfter: syntheticMandatory.fieldAfter,
+      graveAfter: syntheticMandatory.graveAfter,
+      removedAfter: syntheticMandatory.removedAfter,
+      coreTrace: syntheticMandatory.coreTrace,
     },
     natural: { promptOrder: natural.promptOrder, semanticCandidates: natural.semanticCandidates, selected: natural.selected,
       adapterAccepted: natural.adapterAccepted, cpuAccepted: natural.cpuAccepted, lockstepAccepted: natural.lockstepAccepted,
@@ -603,8 +683,20 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
     naturalPromptOrder: natural.promptOrder, permutedPromptOrder: permuted.promptOrder,
     retryCounts: [natural.retryCount, permuted.retryCount],
     mixedZoneRetryCounts: [mixedZoneHandOx.retryCount, mixedZoneHandGiant.retryCount],
+    syntheticMandatory: {
+      mandatorySelected: syntheticMandatory.mandatorySelected,
+      selectablePromptOrder: syntheticMandatory.promptOrder,
+      combinedSelected: syntheticMandatory.selected,
+      retryCount: syntheticMandatory.retryCount,
+      adapterAccepted: syntheticMandatory.adapterAccepted,
+      cpuAccepted: syntheticMandatory.cpuAccepted,
+      lockstepAccepted: syntheticMandatory.lockstepAccepted,
+      mandatoryTrace: syntheticMandatory.coreTrace.filter(line =>
+        line.includes('must=1') || line.includes('mandatory=1')),
+    },
     mixedZoneTraceLines: mixedZoneHandOx.coreTrace.length + mixedZoneHandGiant.coreTrace.length,
     coreTraceLines: natural.coreTrace.length + permuted.coreTrace.length
+      + syntheticMandatory.coreTrace.length
       + mixedZoneHandOx.coreTrace.length + mixedZoneHandGiant.coreTrace.length,
   }));
 });
