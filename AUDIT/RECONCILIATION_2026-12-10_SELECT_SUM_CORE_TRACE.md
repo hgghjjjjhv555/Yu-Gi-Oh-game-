@@ -182,3 +182,15 @@ The pinned shared helper `proc_ritual.lua` contains explicit handling for oppone
 - Genuine forced opponent Ritual material: **SOURCE-PROVEN ADJACENT PATH**, not yet runtime-tested in this project diagnostic and not a SELECT_SUM prompt.
 - No synthetic `selects_must`, fabricated mixed-controller prompt, production change, or code fix was introduced.
 - Next evidence step: if useful, build a separate pinned-Core integration trace for Soul Exchange + an official Ritual monster using `proc_ritual.lua`, explicitly classifying its forced-material UI/response path separately from SELECT_SUM. Continue searching for a real mixed-controller SELECT_SUM call site before claiming that gap closed.
+
+
+### Expanded call-site matrix and opponent-only negative distinction
+
+The candidate review was extended to the remaining returned call-site families at the same pinned CardScripts revision. The reviewed official paths include:
+
+- Equal-sum, single-controller candidate groups: `official/c39041729.lua`, `c12148078.lua`, `c40703393.lua`, `c50357013.lua`, `c73345237.lua`, `c89181369.lua`, `c65196094.lua`, `c58036229.lua`, `c31548814.lua`, `c50548657.lua`, `c55749927.lua`, `c82197831.lua`, `c56343672.lua`, plus the previously named `c30435145.lua` and `c94689206.lua`. Each inspected candidate constructs its group with a single-player filter (commonly `tp, ..., 0`) before invoking the sum selector.
+- Greater-sum, single-controller groups: `official/c46033517.lua`, `c5556499.lua`, `c56863746.lua`, and `c16719140.lua`. Their groups are likewise filtered to one controller before selection.
+- Important opponent-only counterexample: `official/c31044787.lua` (Ferret Flames) builds a group with `Duel.GetMatchingGroup(...,tp,0,LOCATION_MZONE,...,1-tp)` and then calls `SelectWithSumGreater(1-tp,...)`. This is a real opponent-controlled SELECT_SUM operation, but its candidate group contains the opponent's monsters only. It does not mix both controllers in one prompt.
+- Non-official/unofficial and Rush candidates were inspected separately; their presence in code-search results is not counted as official-card proof. They did not establish a mixed-controller live prompt in the reviewed contexts.
+
+This expanded matrix strengthens the bounded negative finding: the inspected official call sites cover player-only and opponent-only selection contexts, but not a single candidate group containing both controllers. It still does not prove universal absence outside the pinned revision or outside the discovered search results.
