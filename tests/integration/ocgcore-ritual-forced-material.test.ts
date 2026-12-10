@@ -45,7 +45,9 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
   const debugCodes = new Set(required);
   const debugCodeFor = (value: string) => debugCodes.has(Number(value) ? Number(value) : 0)
     ? Number(value) : codeFor(value);
-  const blueEyes = codeFor('89631139');
+  const blueEyesRow = bundle.cards.find(row => row.name === 'Blue-Eyes White Dragon');
+  assert.ok(blueEyesRow, 'the pinned full OCGCore CDB must contain Blue-Eyes White Dragon for the duel Deck');
+  const blueEyes = Number(blueEyesRow.id);
   const core = await createCore({ sync: true });
   const session = openDuel(core, bundle,
     [Array(20).fill(blueEyes), Array(20).fill(blueEyes)], [[], []], 8000,
