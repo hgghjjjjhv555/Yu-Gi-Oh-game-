@@ -156,3 +156,29 @@ This addendum records the successful workflow runs attached to the documentation
 ## Earlier-run documentation boundary
 
 The preceding chronology already records CI #1007 / Diagnostic #42 and CI #1010 / Diagnostic #45. This addendum closes the previously missing successful #1013 / #48 record. Do not infer a successful #1011 or #1012 from the sequential numbering; cancelled or superseded attempts are not successful quality-gate evidence and must remain separately classified if referenced.
+
+
+## Pinned official CardScripts source scan — mixed-controller / mandatory-path investigation (2026-12-10)
+
+A bounded source scan was performed against the exact CardScripts revision already pinned by the runtime: `ProjectIgnis/CardScripts@9a5738639924bbbf3b86c4599f3f7e70ea8711a6` (not the current default branch).
+
+- GitHub code-search discovery returned 30 files for `SelectWithSumEqual` and 14 for `SelectWithSumGreater`; candidate source files were fetched at the pinned commit and inspected around each call site. The scan included official, Rush, unofficial and shared helper paths; category was retained per path rather than treating all scripts as official-card evidence.
+- Reviewed official examples include Puppet Magic of Dark Ruler (`official/c40703393.lua`), Ancient Gear Factory (`official/c30435145.lua`), Stardust Shimmer (`official/c89181369.lua`), Spacetime Transcendence (`official/c39041729.lua`), Soul Exchange (`official/c68005187.lua`), and related official scripts.
+- The reviewed ordinary SELECT_SUM groups are generally constructed with a single-controller filter (e.g. `tp, LOCATION_MZONE|LOCATION_GRAVE, 0`, or `tp, LOCATION_HAND|LOCATION_DECK, 0`). Ferret Flames (`official/c31044787.lua`) is a genuine opponent-controller `SelectWithSumGreater` path: it calls the selection for `1-tp` over `0, LOCATION_MZONE`. That is an opponent-owned selection, not a single prompt whose candidate group mixes both controllers.
+- No reviewed official call site was established as a live `SELECT_SUM` whose candidate group simultaneously contains cards controlled by both players. This is a bounded scan of search-discovered call sites at the pinned revision, not a proof that no such path exists anywhere in all formats or future scripts.
+
+### Important adjacent finding: a real forced opponent Ritual material exists, but it bypasses SELECT_SUM
+
+The pinned shared helper `proc_ritual.lua` contains explicit handling for opponent-controlled cards carrying `EFFECT_EXTRA_RELEASE`:
+
+- `ExtraReleaseFilter` requires `c:IsControler(1-tp)` and `EFFECT_EXTRA_RELEASE`.
+- The Ritual target/operation collects those cards into `extra_mat_g` and composes a forced-selection predicate that requires the selected group to include them.
+- Official `Soul Exchange` (`official/c68005187.lua`) targets an opponent's monster and registers `EFFECT_EXTRA_RELEASE` on it until the End Phase. This supplies an authentic route to the helper's opponent-forced-material branch when paired with a Ritual procedure.
+- Crucially, when that forced-selection predicate exists, `proc_ritual.lua` does **not** call `SelectWithSumEqual/Greater` in its ordinary `ft>0` path. It routes through `aux.SelectUnselectGroup` instead (the branch around helper lines 282–290). Therefore this proves a genuine mandatory opponent-material path in the Ritual helper, but it does **not** prove a non-empty Core `SELECT_SUM.selects_must` prompt and must not be mislabeled as one.
+
+### Disposition
+
+- Mixed-controller Core SELECT_SUM: **NOT FOUND IN THIS BOUNDED PINNED-SOURCE SCAN**; keep the family **PARTIAL / NOT_PROVEN**.
+- Genuine forced opponent Ritual material: **SOURCE-PROVEN ADJACENT PATH**, not yet runtime-tested in this project diagnostic and not a SELECT_SUM prompt.
+- No synthetic `selects_must`, fabricated mixed-controller prompt, production change, or code fix was introduced.
+- Next evidence step: if useful, build a separate pinned-Core integration trace for Soul Exchange + an official Ritual monster using `proc_ritual.lua`, explicitly classifying its forced-material UI/response path separately from SELECT_SUM. Continue searching for a real mixed-controller SELECT_SUM call site before claiming that gap closed.
