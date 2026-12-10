@@ -1,12 +1,12 @@
 # الحالة المركزية الحالية — 10 ديسمبر 2026 (آخر بوابة كاملة CI #960)
 
-**آخر بوابة جودة كاملة:** [CI #960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985) — **SUCCESS** على HEAD \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`; Job \`149017124173\`.
-**Production source baseline:** \`0b239393d34b50bada86b48c74e57d5337d02312\`؛ لا تغييرات إنتاجية في هذه الجولة. اختبارات Integration الحالية تتضمن Staunch target-disappearance fixture الجديد.
-**Main:** \`dea523b07dc69c222358606f8c5887d98094d956\` دون تغيير.
+**آخر بوابة جودة كاملة:** [CI #960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985) — **SUCCESS** على HEAD `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`; Job `149017124173`.
+**Production source baseline:** `0b239393d34b50bada86b48c74e57d5337d02312`؛ لا تغييرات إنتاجية في هذه الجولة. اختبارات Integration الحالية تتضمن Staunch target-disappearance fixture الجديد.
+**Main:** `dea523b07dc69c222358606f8c5887d98094d956` دون تغيير.
 **PR #2:** Open / Draft / Not merged؛ 1,187 commits؛ 163 files؛ 44,743 additions و551 deletions؛ لا دمج ولا نشر.
 **CI #960:** Unit 869/869؛ Integration 172/172؛ Fuzz 100/100 و71,639 Prompt/Response و0 rejected/unanswered؛ 71,739 snapshots؛ 7,247 UID checks و2,948,806 projected-card checks دون mismatch؛ CPU 100/100 (Hard 79–21 / Normal 21–79، depth 1)؛ build PASS؛ Deck-top 12/12؛ DeckEditor desktop/mobile؛ routes/Settings/Duel 24/24؛ DeckEditor IO 17/17؛ image loader 9/9؛ local Worker/Relay/WebRTC/PrivateRoom/Lockstep PASS.
-**Artifact:** \`16385307438\`، 1,899,741 bytes، SHA-256 \`223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf\`.
-**Staunch Defender:** الاختبار الحقيقي في CI #960 يثبت أن اختفاء هدف Staunch الوحيد يترك Core يعرض \`attackers=[]\` و\`to_m2=true\` و\`to_ep=true\)، دون RETRY أو retarget إلى decoy. **BOUNDED_PASS** لهذه الحالة، وليس إغلاقاً لكل MUST_ATTACK.
+**Artifact:** `16385307438`، 1,899,741 bytes، SHA-256 `223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf`.
+**Staunch Defender:** الاختبار الحقيقي في CI #960 يثبت أن اختفاء هدف Staunch الوحيد يترك Core يعرض `attackers=[]` و`to_m2=true` و`to_ep=true\)، دون RETRY أو retarget إلى decoy. **BOUNDED_PASS** لهذه الحالة، وليس إغلاقاً لكل MUST_ATTACK.
 **SELECT_SUM:** حالات Puppet Magic وRitual Raven وBlack Luster Ritual ما زالت bounded PASS؛ pointer/order differential لا يزال PARTIAL / NOT_PROVEN.
 **حدود مفتوحة:** MUST_ATTACK natural RETRY وsource/attacker/replay combinations؛ SELECT_SUM order differential؛ ANNOUNCE_CARD/Terra Firma؛ 15 message flags؛ Fuzz 651/648؛ CDB/Arabic/art provenance؛ security/public NAT/TURN؛ Android/WebView؛ Offline وRTL/performance.
 

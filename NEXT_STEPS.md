@@ -4,15 +4,15 @@
 
 ## 0. خط الأساس المعتمد وحدود هذه الخطة
 
-- Repository: \`hgghjjjjhv555/Yu-Gi-Oh-game-\`
-- Branch: \`audit/engine-quality-roadmap-20261123\`
-- Current branch HEAD: \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`.
-- Production source baseline: \`0b239393d34b50bada86b48c74e57d5337d02312\`؛ لم يتغير كود الإنتاج بعد هذا الخط. تغييرات الجولة الحالية اختبارية وتوثيقية فقط.
-- Current integration-test head: \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`؛ يتضمن اختبار Runtime جديداً لحالة Staunch Defender المستهدفة.
-- Main SHA: \`dea523b07dc69c222358606f8c5887d98094d956\` — لم يتغير.
+- Repository: `hgghjjjjhv555/Yu-Gi-Oh-game-`
+- Branch: `audit/engine-quality-roadmap-20261123`
+- Current branch HEAD: `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`.
+- Production source baseline: `0b239393d34b50bada86b48c74e57d5337d02312`؛ لم يتغير كود الإنتاج بعد هذا الخط. تغييرات الجولة الحالية اختبارية وتوثيقية فقط.
+- Current integration-test head: `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`؛ يتضمن اختبار Runtime جديداً لحالة Staunch Defender المستهدفة.
+- Main SHA: `dea523b07dc69c222358606f8c5887d98094d956` — لم يتغير.
 - PR #2: Open / Draft / Not merged؛ 1,187 commits؛ 163 changed files؛ 44,743 additions / 551 deletions. لا دمج ولا نشر Production.
-- آخر تشغيل كامل: [CI #960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985)، Run \`48507533985\`، Job \`149017124173\`، على HEAD \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`، **SUCCESS**.
-- Artifact: [16385307438](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985/artifacts/16385307438)، 1,899,741 bytes، SHA-256 \`223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf\`.
+- آخر تشغيل كامل: [CI #960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985)، Run `48507533985`، Job `149017124173`، على HEAD `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`، **SUCCESS**.
+- Artifact: [16385307438](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985/artifacts/16385307438)، 1,899,741 bytes، SHA-256 `223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf`.
 
 ### ما أُعيد التحقق منه في CI #960
 
@@ -24,28 +24,28 @@
 - Browser: Deck-top **12/12**؛ DeckEditor desktop/mobile PASS؛ Routes/Settings/Duel **24/24**؛ DeckEditor import/export/delete **17/17**؛ Phaser image-loader **9/9**.
 - Local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep: PASS في البيئة المحلية. لا يثبت Internet NAT/STUN/TURN أو Production.
 - Manifest: 3,208 IDs؛ 3,343 CDB rows؛ 2,683 Lua scripts؛ 3,183 exact CDB matches؛ 16 name-only unverified؛ 9 missing/unavailable؛ Arabic gaps 11 + 7؛ 775 source image references؛ 0 runtime art references؛ 3 local matches؛ 648 Manifest Fuzz-observed.
-- OCGCore message matrix: 94 message types و15 \`review_required\` flags؛ هذه إشارات مراجعة وليست 15 عيباً مؤكداً.
+- OCGCore message matrix: 94 message types و15 `review_required` flags؛ هذه إشارات مراجعة وليست 15 عيباً مؤكداً.
 - ما زال الفرق بين 651 raw Fuzz observed codes و648 Manifest observed codes غير مطابق بهوية نهائية.
 
 ### MUST_ATTACK — نتيجة Runtime الجديدة في CI #960
 
-- الاختبار: \`Staunch Defender releases mandatory Battle Phase when its only target is destroyed\`، في \`tests/integration/ocgcore-runtime-gaps.test.ts\`، مع سكربت Staunch Defender الأصلي وOCGCore WASM المثبت.
+- الاختبار: `Staunch Defender releases mandatory Battle Phase when its only target is destroyed`، في `tests/integration/ocgcore-runtime-gaps.test.ts`، مع سكربت Staunch Defender الأصلي وOCGCore WASM المثبت.
 - السيناريو يثبت تفعيل Staunch Defender واختيار Saggi the Dark Clown كهدف مقيد، ثم تدمير هذا الهدف بالمعركة مع بقاء Blue-Eyes غير المسموح كهدف بديل على الملعب.
-- Core أخرج بعد زوال الهدف \`SELECT_BATTLECMD\` للاعب المهاجم بقائمة \`attackers=[]\` و\`to_m2=true\` و\`to_ep=true\`، مع \`targetDestroyed=true\`. ثم سجل الاختبار \`PHASE_EXIT_AVAILABLE_AFTER_TARGET_DESTROYED\`.
-- Trace summary: 35 حدث trace؛ \`rejected=[]\`؛ الهدف في Graveyard؛ بقي Battle Ox وBlue-Eyes في MZONE؛ بقي decoy على الملعب؛ ولا يسمح Core بتحويل الهجوم إلى decoy.
+- Core أخرج بعد زوال الهدف `SELECT_BATTLECMD` للاعب المهاجم بقائمة `attackers=[]` و`to_m2=true` و`to_ep=true`، مع `targetDestroyed=true`. ثم سجل الاختبار `PHASE_EXIT_AVAILABLE_AFTER_TARGET_DESTROYED`.
+- Trace summary: 35 حدث trace؛ `rejected=[]`؛ الهدف في Graveyard؛ بقي Battle Ox وBlue-Eyes في MZONE؛ بقي decoy على الملعب؛ ولا يسمح Core بتحويل الهجوم إلى decoy.
 - التصنيف: **BOUNDED_PASS** لهذه الحالة المحددة فقط. هذا لا يغلق عائلة MUST_ATTACK كاملة ولا يثبت كل مصادر التأثير أو replay أو RETRY أو leave/return.
 
 ### محاولات Fixture قبل CI #960 — يجب عدم نسبها إلى Bugs في المنتج
 
-- CI [#958](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414193566): 869/869 Unit؛ 171/172 Integration. فشل الاختبار الجديد عند \`openDuel\` لأن Fixture لم يرسل مصفوفة \`debug.hand\` المطلوبة؛ **TEST_FIXTURE_INVALID**.
-- CI [#959](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414718079): 869/869 Unit؛ 171/172 Integration. بعد إصلاح إعداد Fixture، فشل Logger عند استدعاء \`text()\` غير المتاحة داخل Node test runner؛ **TEST_HARNESS_LOGGER_ERROR** قبل Assertions النهائية.
-- Commit \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\` استبدل logger بـ\`console.info\` فقط، دون تخفيف Assertions أو تغيير كود الإنتاج؛ CI #960 أعاد جميع البوابات بنجاح و172/172 Integration.
+- CI [#958](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414193566): 869/869 Unit؛ 171/172 Integration. فشل الاختبار الجديد عند `openDuel` لأن Fixture لم يرسل مصفوفة `debug.hand` المطلوبة؛ **TEST_FIXTURE_INVALID**.
+- CI [#959](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414718079): 869/869 Unit؛ 171/172 Integration. بعد إصلاح إعداد Fixture، فشل Logger عند استدعاء `text()` غير المتاحة داخل Node test runner؛ **TEST_HARNESS_LOGGER_ERROR** قبل Assertions النهائية.
+- Commit `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa` استبدل logger بـ`console.info` فقط، دون تخفيف Assertions أو تغيير كود الإنتاج؛ CI #960 أعاد جميع البوابات بنجاح و172/172 Integration.
 
 ### SELECT_SUM
 
 - اختبارات Puppet Magic وRitual Raven وBlack Luster Ritual السابقة ما زالت PASS لحالاتها المحددة.
-- مراجعة مصدر Core المثبتة وتفاصيل محاولة #955 موثقة في \`AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_ORDER.md\`.
-- فرضية pointer/order differential ما زالت **PARTIAL / NOT_PROVEN**؛ لا إصلاح إنتاجي ولا حذف \`filter(Boolean)\`.
+- مراجعة مصدر Core المثبتة وتفاصيل محاولة #955 موثقة في `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_ORDER.md`.
+- فرضية pointer/order differential ما زالت **PARTIAL / NOT_PROVEN**؛ لا إصلاح إنتاجي ولا حذف `filter(Boolean)`.
 
 ### ما أُغلق وما لا يجوز إعادة تسميته كمفتوح
 
@@ -63,8 +63,8 @@
 3. صنّف كل نتيجة: PASS، BOUNDED_PASS، PARTIAL، FAIL، STATIC_ONLY، NOT_RUN، BLOCKED، أو NOT_FOUND. اذكر ما لا تثبته النتيجة.
 4. لا تخلط Unit مع Runtime، ولا Test harness مع Core حقيقي، ولا Core integration مع Browser E2E، ولا Local WebRTC مع NAT خارجي، ولا Build مع APK.
 5. لا تخفض assertions لإمرار CI. احتفظ بالفشل التشخيصي والتصحيح والنجاح النهائي متجاورة.
-6. افحص exact tested SHA لكل CI، وراقب \`cancel-in-progress: true\`: جمّد الفرع أثناء التشغيل، ولا تعتمد CI على HEAD آخر.
-7. قبل أي تعديل كود إنتاج: اعرض Diff كاملاً وانتظر موافقة صريحة. لا تدمج PR #2 ولا تعدل \`main\` ولا تنشر Production دون موافقة صريحة ومراجعة مستقلة.
+6. افحص exact tested SHA لكل CI، وراقب `cancel-in-progress: true`: جمّد الفرع أثناء التشغيل، ولا تعتمد CI على HEAD آخر.
+7. قبل أي تعديل كود إنتاج: اعرض Diff كاملاً وانتظر موافقة صريحة. لا تدمج PR #2 ولا تعدل `main` ولا تنشر Production دون موافقة صريحة ومراجعة مستقلة.
 
 ---
 
@@ -150,9 +150,9 @@
 
 - استخدم الاختبار سكربت Staunch Defender الأصلي المثبت وOCGCore WASM الحقيقي، لا mock ولا قواعد بديلة.
 - اختار Staunch Defender هدف Saggi the Dark Clown، ثم واجه CPU بوحش Battle Ox وBlue-Eyes آخر؛ وبقي Blue-Eyes غير المسموح كهدف بديل على ملعب اللاعب المدافع.
-- بعد تدمير Saggi بالمعركة ووصوله إلى Graveyard، أصدر Core رسالة \`SELECT_BATTLECMD\` للاعب 1 مع \`attackers=[]\` و\`to_m2=true\` و\`to_ep=true\`.
-- Trace summary: 35 حدثاً؛ \`rejected=[]\`؛ الهدف في Graveyard؛ الوحوش المهاجمة بقيت في MZONE؛ decoy بقي على الملعب؛ وسجل الاختبار \`PHASE_EXIT_AVAILABLE_AFTER_TARGET_DESTROYED\`.
-- Integration **172/172 PASS** في CI #960. التقرير الكامل: \`AUDIT/RECONCILIATION_2026-12-10_STAUNCH_TARGET_DISAPPEARANCE.md\`.
+- بعد تدمير Saggi بالمعركة ووصوله إلى Graveyard، أصدر Core رسالة `SELECT_BATTLECMD` للاعب 1 مع `attackers=[]` و`to_m2=true` و`to_ep=true`.
+- Trace summary: 35 حدثاً؛ `rejected=[]`؛ الهدف في Graveyard؛ الوحوش المهاجمة بقيت في MZONE؛ decoy بقي على الملعب؛ وسجل الاختبار `PHASE_EXIT_AVAILABLE_AFTER_TARGET_DESTROYED`.
+- Integration **172/172 PASS** في CI #960. التقرير الكامل: `AUDIT/RECONCILIATION_2026-12-10_STAUNCH_TARGET_DISAPPEARANCE.md`.
 
 ### ما بقي مفتوحاً
 

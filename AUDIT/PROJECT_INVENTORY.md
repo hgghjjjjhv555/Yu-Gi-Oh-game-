@@ -1,8 +1,8 @@
 # تحديث الجرد المركزي — 10 ديسمبر 2026 / CI #960
 
-- **Current branch HEAD:** \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`; production source baseline \`0b239393d34b50bada86b48c74e57d5337d02312\` unchanged.
-- **CI #960:** run \`48507533985\`, job \`149017124173\`, SUCCESS. Unit 869/869؛ Integration 172/172؛ Fuzz 100/100؛ CPU 100/100 (depth-1 heuristic)؛ Production build PASS؛ browser routes/Settings/Duel 24/24؛ DeckEditor IO 17/17؛ Deck-top 12/12؛ image loader 9/9؛ local Worker/Relay/WebRTC/PrivateRoom/Lockstep PASS.
-- **Artifact:** \`16385307438\` / 1,899,741 bytes / SHA-256 \`223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf\`.
+- **Current branch HEAD:** `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`; production source baseline `0b239393d34b50bada86b48c74e57d5337d02312` unchanged.
+- **CI #960:** run `48507533985`, job `149017124173`, SUCCESS. Unit 869/869؛ Integration 172/172؛ Fuzz 100/100؛ CPU 100/100 (depth-1 heuristic)؛ Production build PASS؛ browser routes/Settings/Duel 24/24؛ DeckEditor IO 17/17؛ Deck-top 12/12؛ image loader 9/9؛ local Worker/Relay/WebRTC/PrivateRoom/Lockstep PASS.
+- **Artifact:** `16385307438` / 1,899,741 bytes / SHA-256 `223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf`.
 - **MUST_ATTACK:** اختبار Runtime جديد مثبت بالـCore والسكربت الرسمي Staunch Defender: بعد تدمير الهدف الوحيد، Core يصدر BattleCmd بلا مهاجمين مع إتاحة M2/EP؛ decoy غير المسموح لا يصبح هدفاً بديلاً؛ لا RETRY. الحالة BOUNDED_PASS لهذا السيناريو فقط.
 - **SELECT_SUM:** يبقى PARTIAL / NOT_PROVEN؛ لا pointer/order mismatch حقيقي مثبت ولا تعديل إنتاجي.
 - **PR #2:** Open/Draft/Not merged؛ main دون تغيير. لا دمج أو نشر Production.

@@ -3,16 +3,16 @@
 Last verified: 2026-12-10 after CI #960
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Branch HEAD: \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`.
-Production source baseline: \`0b239393d34b50bada86b48c74e57d5337d02312\`; no production source changes in this round.
-Latest full quality gate: CI #960 / Run \`48507533985\` / Job \`149017124173\`, SUCCESS.
+Branch HEAD: `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`.
+Production source baseline: `0b239393d34b50bada86b48c74e57d5337d02312`; no production source changes in this round.
+Latest full quality gate: CI #960 / Run `48507533985` / Job `149017124173`, SUCCESS.
 Unit 869/869; Integration 172/172; Fuzz 100/100 (71,639 prompt/response, 0 rejected/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected-card checks); CPU 100/100 (Hard 79–21 vs Normal 21–79, depth-1 heuristic); Build PASS; Deck-top 12/12; DeckEditor desktop/mobile PASS; routes 24/24; DeckEditor IO 17/17; image loader 9/9; local Worker/WebRTC/PrivateRoom/Lockstep gates PASS.
-Artifact \`16385307438\` / 1,899,741 bytes / SHA-256 \`223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf\`.
-Main: \`dea523b07dc69c222358606f8c5887d98094d956\`; PR #2 Open/Draft/Not merged; 1,187 commits, 163 changed files; no merge or Production deployment.
+Artifact `16385307438` / 1,899,741 bytes / SHA-256 `223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf`.
+Main: `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Open/Draft/Not merged; 1,187 commits, 163 changed files; no merge or Production deployment.
 
 MUST_ATTACK: New pinned-Core Staunch Defender target-disappearance test is **BOUNDED_PASS**. When the sole restricted target is destroyed, Core's next BattleCmd has no attackers and exposes M2/EP; the unrelated Blue-Eyes decoy remains unchosen; zero rejected responses. Other source/group/replay/attacker/Hint-549/natural-RETRY cases remain open.
 SELECT_SUM: existing Puppet Magic, Ritual Raven and Black Luster Ritual real-Core fixtures remain bounded PASS. Pinned source analysis clarified the invalid max=0/min>0 fixture assumption; pointer-order differential remains PARTIAL / NOT_PROVEN. No production fix.
-Current ordered continuation: follow \`NEXT_STEPS.md\`: finish remaining MUST_ATTACK gaps only where authentic pinned-Core scenarios exist; preserve the SELECT_SUM differential as NOT_PROVEN until genuine order divergence is produced; then ANNOUNCE_CARD/Terra Firma/15 message flags/Fuzz provenance. Later: CPU strategy, UI/touch/mobile, local/cloud resources, offline-first, privacy, performance and comparative benchmarking.
+Current ordered continuation: follow `NEXT_STEPS.md`: finish remaining MUST_ATTACK gaps only where authentic pinned-Core scenarios exist; preserve the SELECT_SUM differential as NOT_PROVEN until genuine order divergence is produced; then ANNOUNCE_CARD/Terra Firma/15 message flags/Fuzz provenance. Later: CPU strategy, UI/touch/mobile, local/cloud resources, offline-first, privacy, performance and comparative benchmarking.
 
 ---
 

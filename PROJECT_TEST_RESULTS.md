@@ -5,26 +5,26 @@
 
 ## أحدث نتيجة كاملة — CI #960 (10 ديسمبر 2026)
 
-- CI [#960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985) / Run \`48507533985\` / Job \`149017124173\` — **SUCCESS** على HEAD \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\`.
+- CI [#960](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48507533985) / Run `48507533985` / Job `149017124173` — **SUCCESS** على HEAD `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa`.
 - Unit **869/869 PASS**؛ OCGCore/Duel Integration **172/172 PASS**.
 - Seeded Fuzz **100/100**؛ 71,639 Prompt/Response؛ 0 unanswered و0 rejected؛ 71,739 snapshots؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected-card checks بلا field-state mismatch؛ 651 raw unique observed card codes.
 - CPU benchmark: 50 mirrored pairs / 100 duels؛ Hard 79–21 وNormal 21–79؛ 0 draws/rejected؛ متوسط 16.6 دور؛ depth-1 heuristic فقط.
 - Production build PASS؛ Deck-top **12/12**؛ DeckEditor desktop/mobile PASS؛ route/Settings/Duel **24/24**؛ DeckEditor IO **17/17**؛ Phaser image loader **9/9**؛ local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS.
 - Manifest 3,208 IDs؛ 3,343 CDB rows؛ 2,683 Lua؛ 3,183 exact CDB؛ 16 name-only؛ 9 unavailable؛ Arabic gaps 11 + 7؛ 775 source image refs؛ 0 runtime art refs؛ 3 local matches؛ 648 Manifest Fuzz-observed. Matrix 94 types / 15 review flags.
-- Artifact \`16385307438\` / 1,899,741 bytes / SHA-256 \`223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf\`.
+- Artifact `16385307438` / 1,899,741 bytes / SHA-256 `223656a77571962d95b35004eb8573238c24f4298c1e98885d886714b4567ccf`.
 - **Staunch Defender target-disappearance:** 1 new pinned-Core Runtime test PASS (172/172 total). Trace 35 entries; no rejected responses; after Saggi leaves MZONE, Core produces BattleCmd with no attackers but allows M2 and EP; Blue-Eyes decoy stays and is not offered as replacement. This is BOUNDED_PASS for this case only.
 - Boundaries: Worker/WebRTC local, not public NAT/STUN/TURN/Production; Chromium mobile is not a physical Android device; offline cold-start and physical device profiling remain NOT_RUN.
 
 ## محاولات إعداد اختبار Staunch — CI #958 و#959
 
-- CI [#958](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414193566): Unit **869/869 PASS**؛ Integration **171/172 PASS**. Test fixture missed the required \`debug.hand\` array and failed in \`openDuel\`; classification: **FAIL / TEST_FIXTURE_INVALID**, not product behavior.
-- CI [#959](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414718079): Unit **869/869 PASS**؛ Integration **171/172 PASS**. The repaired fixture reached the final diagnostic logger but called an unavailable helper \`text()\`; classification: **FAIL / TEST_HARNESS_LOGGER_ERROR**, before the final behavioral assertions.
-- Commit \`779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa\` replaced the logger with Node's \`console.info\` only; all behavioral assertions were retained. CI #960 then passed the whole workflow and the new Staunch test.
+- CI [#958](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414193566): Unit **869/869 PASS**؛ Integration **171/172 PASS**. Test fixture missed the required `debug.hand` array and failed in `openDuel`; classification: **FAIL / TEST_FIXTURE_INVALID**, not product behavior.
+- CI [#959](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414718079): Unit **869/869 PASS**؛ Integration **171/172 PASS**. The repaired fixture reached the final diagnostic logger but called an unavailable helper `text()`; classification: **FAIL / TEST_HARNESS_LOGGER_ERROR**, before the final behavioral assertions.
+- Commit `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa` replaced the logger with Node's `console.info` only; all behavioral assertions were retained. CI #960 then passed the whole workflow and the new Staunch test.
 - No production file, official Lua script, CDB entry or gameplay assertion was modified or weakened.
 
 ## SELECT_SUM pinned-Core differential — remains open
 
-- CI #955 was a separate invalid SELECT_SUM diagnostic fixture that failed before the SELECT_SUM prompt; see [CI #955](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48409898504) and \`AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_ORDER.md\`.
+- CI #955 was a separate invalid SELECT_SUM diagnostic fixture that failed before the SELECT_SUM prompt; see [CI #955](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48409898504) and `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_ORDER.md`.
 - Existing Puppet Magic, Ritual Raven and Black Luster Ritual real-Core cases remain bounded PASS. The pointer/order mismatch is still **PARTIAL / NOT_PROVEN**; no production change was made.
 
 ## البيئة التاريخية عند بداية التدقيق — 21 نوفمبر 2026
