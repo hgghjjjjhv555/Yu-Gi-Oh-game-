@@ -47,7 +47,7 @@ async function run() {
     limitations: [
       'The test exercises the actual Vite app and DOM screens; no screen or storage module is mocked.',
       'Card selection fixtures are discovered from the bundled runtime catalogue and current banlist.',
-      'The mobile assertions encode the requested six-card grid and vertical card-list scrolling; they intentionally fail until both behaviors are implemented.',
+      'The mobile assertions verify the six-card grid and vertical/incremental card-list scrolling in a Chromium mobile viewport; this is not a physical Android device/WebView or low-memory performance test.',
       'This is a browser-flow test, not a real Android device/WebView or low-memory performance test.',
     ],
   };

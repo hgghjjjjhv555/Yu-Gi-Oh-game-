@@ -495,3 +495,54 @@ Therefore CI #1047's guard-209 terminal WIN was **not** evidence that the Ritual
 - No production code, original Lua, CDB, or WASM was changed for this correction. No merge or deployment.
 - PR #2 remains Open / Draft / Not merged.
 - Next engine-quality priority remains separate from this completed Ritual scenario: extend SELECT_SUM evidence for mandatory non-empty groups and broader mixed-controller behavior; keep the overall SELECT_SUM classification PARTIAL / NOT_PROVEN until those cases are proven.
+
+
+## Latest verification — CI #1049 / SELECT_SUM Diagnostic #84 (10 December 2026)
+
+### Full CI #1049 — SUCCESS
+
+- [CI #1049](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48637923697), run ID `48637923697`, job `149479240196`, completed **SUCCESS** on documentation HEAD `7278ff45efadfb5123fec042ebbdfd22b16b784f`.
+- Unit tests: **869 PASS / 0 FAIL / 0 SKIP**. Integration: **173 PASS / 0 FAIL / 1 SKIP** of 174. Project self-check and production build passed.
+- Seeded OCGCore fuzz: **100/100** duels completed; 71,639 prompts, responses and decision packets; zero rejected responses, unanswered prompts, guard surrenders, field-state mismatches, UID-move identity mismatches, or chain-snapshot mismatches. The run checked 7,012 chain links and 2,948,806 projected cards. Raw chain-history count differences (28) are retained separately from the zero actual link-mismatch count.
+- CPU fixture: 100/100 duels completed, zero failures/rejected responses; 50 mirrored pairs, 29 Hard-policy sweeps and 21 split pairs. Observed result was 79 Hard wins to 21 Normal wins under the fixed seed and depth-1 heuristic comparison. This is a bounded benchmark result, not a general strength claim about AI.
+- Browser and local-network gates passed: Deck-top Chromium regression; DeckEditor route/CRUD/persistence/banlist/mobile flow; application routes/settings/history; DeckEditor import/export/delete; Phaser card-image loader; Worker relay + Trystero WebRTC + PrivateRoom/Lockstep integration.
+- DeckEditor mobile browser assertions passed: six columns at 390×844 viewport, vertical scrolling (`scrollHeight=688`, `clientHeight=508`, `overflowY=auto`), and incremental loading from 48 to 96 cards; no uncaught page errors. Scope limitation: Chromium mobile viewport only, not a physical Android/WebView or low-memory-device test.
+- CI #1049 artifact `16453176012`, 1,899,733 bytes; ZIP SHA-256 `bfb99e004e204b824695fc5e3d8b751935da35d32c0c34e804b9273ec24fb8b3`.
+
+### SELECT_SUM Diagnostic #84 — bounded PASS
+
+- [Diagnostic #84](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48637923651), run ID `48637923651`, job `149479239883`, completed **SUCCESS** on the same HEAD; 1/1 real pinned-Core diagnostic test passed.
+- Natural candidate order accepted the exact sum 4+2=6 without retry. Permuted order rejected the intentionally incomplete 4-only response with Core RETRY, then accepted 3+3=6. Retry counts were `[0,1]`; the mixed-zone cases were `[0,0]`. Captured Core trace: 77 lines; mixed-zone trace: 38 lines.
+- Artifact `16452506386`, 1,703 bytes; ZIP SHA-256 `b13a604c257b3aed0db4e88282ad554c3816ea40f242740f8c1d302aa7d3a650`.
+- These are bounded candidate-order/retry cases only; they do not establish mandatory non-empty `SELECT_SUM` groups or every mixed-controller combination. Overall classification remains **PARTIAL / NOT_PROVEN**.
+
+### Coverage manifest findings requiring follow-up
+
+- The generated catalogue manifest contains 3,208 unique IDs. Of those: 3,183 exact CDB passcode matches; 16 name-only CDB candidates remain unverified; 9 have no exact CDB match. Lua status: 2,537 exact scripts, 610 normal monsters not requiring an effect script, 36 tokens not requiring one, 16 name-only script candidates unverified, and 9 CDB-missing entries. No exact CDB/script-missing review entry was counted in this report.
+- Arabic translation mapping: 3,190 cards have both name and text; 11 passcode-linked records are missing Arabic; 7 Arabic translation records lack a passcode link. These are data reconciliation tasks, not CI failures.
+- Image coverage remains weak: 775 source image references, zero runtime art references, only 3 local filename matches; the external resolver is configured for 3,201 passcodes but remote fetch and licensing were not verified.
+- Premade character-deck references list 653 cards; this is partial historical/character-library coverage, not complete anime/manga/game appearance data.
+
+### Corrected OCGCore fuzz-observation provenance
+
+- The raw seeded fuzz output contains **651 distinct observed passcodes**. The previous manifest summary's `ocgcore_fuzz_observed=648` counted manifest rows, not unique passcodes; three passcodes were represented twice: `29762407`, `76792184`, and `89194033`.
+- Those rows correspond to **645 distinct passcodes represented in the manifest**. Six observed passcodes have no corresponding passcode in the current card manifest: `29843092`, `29843093`, `29843094`, `73915053`, `73915054`, and `73915055`. Their origin/classification is still open; do not assume they are missing playable cards until checked against tokens, generated/temporary engine identities, and source catalogs.
+- This is a provenance/reporting-scope issue, not a fuzz execution failure: all 100 duels completed with zero rejected/unanswered responses and zero recorded field/chain/UID mismatch gates. The manifest generator is being corrected to report observed rows, unique matched passcodes, and outside-manifest codes separately.
+
+### OCGCore message matrix — static review queue
+
+- The matrix counted **94 message types**, of which **15** were flagged because the static source-reference scan found no explicit runtime handler reference: `AI_NAME`, `CHAINED`, `CREATE_RELATION`, `CUSTOM_MSG`, `DAMAGE_STEP_START`, `HAND_RES`, `MATCH_KILL`, `PLAYER_HINT`, `REFRESH_DECK`, `RELEASE_RELATION`, `REQUEST_DECK`, `SHOW_HINT`, `START`, `TAG_SWAP`, and `WAITING`.
+- These are review flags, not 15 confirmed defects. The matrix itself states it is a static source-reference scan and cannot establish runtime emission/projection correctness; classify each as wrapper-handled, intentionally ignored, or missing before modifying handlers.
+
+### SELECT_SUM source audit boundary
+
+- Re-read the live diagnostic test at blob `c1539ef2a0ff33680f3301e0d15309d5a40f128b`: both the Puppet Magic and Tokusano fixtures explicitly assert `prompt.selects_must.length === 0`. Therefore neither fixture proves the non-empty mandatory-list branch.
+- The pinned CardScripts revision used by the project is `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`. Its original `proc_ritual.lua` detects opponent-controlled `EFFECT_EXTRA_RELEASE` materials as mandatory for the Ritual procedure, but that branch uses `aux.SelectUnselectGroup` rather than proving the non-empty `SELECT_SUM` payload. Do not conflate the proven forced Ritual-material integration with mandatory `SELECT_SUM`.
+- Next investigation: trace the pinned OCGCore `SELECT_SUM` message construction and Lua binding/API contract for `selects_must`, then identify an authentic pinned script invocation that populates a non-empty must-list. If no such official caller exists in the pinned source set, record that as an absence and keep the contract test explicitly synthetic; do not invent an official scenario.
+- The 15 message review flags, fuzz passcode provenance, Arabic/CDB/image gaps and physical-device limitations remain on the action list.
+
+### State after CI #1049 / Diagnostic #84
+
+- Ritual scenario Soul Exchange → End of the World → Demise remains a bounded verified **PASS** from CI #1048; CI #1049 revalidated the current documentation HEAD and full gates.
+- `SELECT_SUM` remains **PARTIAL / NOT_PROVEN**.
+- No production source, original Lua, CDB or WASM changes; no merge or deployment. PR #2 remains Open / Draft / Not merged.
