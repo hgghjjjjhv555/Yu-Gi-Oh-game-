@@ -60,12 +60,14 @@ jobs:
       - name: Build both diagnostic WebAssembly variants
         run: npm --prefix /tmp/ocgcore-wasm run build:emscripten
 
-      - name: Replace only the job-local npm package WASM
+      - name: Rebundle npm wrapper against diagnostic WASM
         shell: bash
         run: |
           set -euo pipefail
-          cp /tmp/ocgcore-wasm/lib/ocgcore.sync.mjs node_modules/ocgcore-wasm/lib/
-          cp /tmp/ocgcore-wasm/lib/ocgcore.sync.wasm node_modules/ocgcore-wasm/lib/
+          ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/ocgcore-wasm/node_modules
+          npm --prefix /tmp/ocgcore-wasm run build:lib
+          rm -rf node_modules/ocgcore-wasm/dist
+          cp -a /tmp/ocgcore-wasm/dist node_modules/ocgcore-wasm/dist
 
       - name: Run two real Puppet Magic field-order permutations
         run: node --import tsx --test --test-name-pattern="SELECT_SUM real-Core permutation diagnostic" tests/integration/ocgcore-select-sum-order-diagnostic.test.ts
