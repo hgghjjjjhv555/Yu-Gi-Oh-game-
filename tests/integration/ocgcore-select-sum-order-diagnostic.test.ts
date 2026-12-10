@@ -15,6 +15,9 @@ import { validResponseFor } from '../../src/multiplayer/lockstep';
 import { CARDS } from '../../src/ocgcore/catalog';
 
 const readBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
+// Diagnostic-only cards may be intentionally absent from the game's trimmed runtime catalog.
+// Use the exact pinned full Project Ignis CDB/Lua bundle for those original-script scenarios.
+const readFullBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/data.json.gz')).toString('utf8'));
 const blueEyesCode = () => {
   const card = CARDS.find(candidate => candidate.name === 'Blue-Eyes White Dragon');
   assert.ok(card, 'Blue-Eyes White Dragon must exist in the runtime catalog');
@@ -250,7 +253,7 @@ async function runTokusanoMixedZone(
   fieldMonsters: number[],
   seed: [bigint, bigint, bigint, bigint],
 ): Promise<MixedZoneResult> {
-  const bundle = readBundle();
+  const bundle = readFullBundle();
   const spellCode = 50357013;
   const battleOxCode = 5053103;
   const giantSoldierCode = 13039848;
