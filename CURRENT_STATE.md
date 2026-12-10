@@ -1,4 +1,24 @@
-# الحالة المركزية الحالية — 10 ديسمبر 2026 (آخر بوابة كاملة CI #992)
+# الحالة المركزية الحالية — 10 ديسمبر 2026 (CI #1004 + SELECT_SUM Mixed Zone Run #39)
+
+**أحدث HEAD جرى اختباره:** `ae97204636293a391faee5ae5ead3f62373ad6df` على `audit/engine-quality-roadmap-20261123`.
+**آخر بوابة جودة كاملة:** [CI #1004](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48571988627) — SUCCESS، Run `48571988627`، Job `149242299555`، 24/24 steps.
+**آخر اختبار Mixed Zone:** [Diagnostic Run #39](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48571988804) — SUCCESS، Artifact `16417921233`، strict JSON PASS.
+**Production source baseline:** `0b239393d34b50bada86b48c74e57d5337d02312`؛ لم يتغير كود الإنتاج في هذه الجولة. التغييرات محصورة في الاختبار وworkflow وسجل تشخيص المتصفح.
+**Main:** `dea523b07dc69c222358606f8c5887d98094d956` دون تغيير.
+**PR #2:** Open / Draft / Not merged؛ لا دمج ولا نشر Production.
+
+**CI #1004:** Unit 869/869؛ OCGCore/Duel integration 172 PASS و1 SKIP؛ Fuzz 100/100، 71,639 prompt/response، صفر rejected/unanswered، 71,739 snapshots، 7,247 UID checks، 2,948,806 projected-card checks، zero field/chain snapshot mismatches؛ CPU 100/100، Hard 79–21 مقابل Normal 21–79 وعمق بحث 1؛ Build PASS؛ Deck-top 12/12؛ Routes/Settings/Duel 24/24؛ DeckEditor IO 17/17؛ DeckEditor desktop/mobile 25 scenario؛ Phaser image loader 9/9؛ local Worker/Relay/WebRTC/PrivateRoom/Lockstep 39/39.
+**Artifact CI #1004:** `16419070419`, 2,611,346 bytes، ZIP SHA-256 `e3189cdaba700e7759a2d1d3cc92435ccdd77fe9fa85f84c9d4f0f2a46dc70d2`.
+
+**SELECT_SUM:** `MIXED_ZONE_BOUNDED_PASS` لحالتي Tokusano Shinkyojin الأصليتين فقط: Battle Ox 4 + Giant Soldier 3 + Giant Soldier 3 من Hand/MZONE بترتيبين مختلفين. Core رأى كذلك Blue-Eyes Level 8 المسحوب فعلياً، لكن CPU اختار الثلاثة التي تحقق 10 فقط؛ Adapter/CPU/Lockstep/Core قبلوا، Core سجل `RESULT ACCEPT)، صفر RETRY، انتقلت التكلفة والبطاقة إلى المقبرة وانتهت السلسلة. التقرير: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`. **عائلة SELECT_SUM تظل PARTIAL / NOT_PROVEN**؛ لم يثبت mixed controllers أو mandatory group أو كل حالات الترتيب.
+**Browser exception:** CI #1002 سجل مرة واحدة `Cannot read properties of undefined (reading 'video_id')`. بعد إضافة stack capture إلى اختبار المتصفح فقط، CI #1004 اجتاز 24/24 مع `pageErrors: []`. لم يتكرر الخطأ ولا يوجد stack من #1002 لتحديد مصدره؛ موضعا YouTube `getVideoData().video_id` في `src/app/music.ts` مرشحان فقط، لا إصلاح مؤكد ولا تغيير إنتاجي.
+**ملاحظات Fuzz الإضافية:** 651 code observed مقابل 648 في manifest لا تزال بحاجة reconciliation؛ 28 raw chain snapshot count differences بلا chain mismatch؛ 7 chain sessions انتهت مع terminal WIN دون CHAIN_END مستقل قبل نهاية المبارزة. لا تخفِ هذه الملاحظات.
+**الفجوات الباقية:** SELECT_SUM mixed-controller/mandatory-group، MUST_ATTACK بقية الحالات الطبيعية، ANNOUNCE_CARD/Terra Firma، 15 message review flags، بيانات CDB/Arabic/art، relay trust/public NAT/TURN، Android/WebView الفعلي، Offline cold start، privacy/performance/release.
+**تنبيه العدادات:** CI #1004 رقم Workflow، لا يحوّل أرقام audit التاريخية #964 أو #978 أو #1013 إلى نتائج مختلفة؛ #964/CI #837 يبقى 81/100، #978 UNRECONSTRUCTED، و#1013 documentation-only. لا يُستنتج #1014 من رقم CI أو M.42.
+
+---
+
+## Baseline سابق محفوظ — CI #992 (تاريخي، تجاوزه CI #1004)
 
 **آخر code/test HEAD تم التحقق منه:** 9f4507f5870de254291651bda470bd79f19558c9 على audit/engine-quality-roadmap-20261123؛ تغييرات التوثيق التالية لا تمس الاختبارات أو الإنتاج.
 **آخر بوابة جودة كاملة:** [CI #992](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708806) — SUCCESS، Job 149145656324، على نفس code/test HEAD.
