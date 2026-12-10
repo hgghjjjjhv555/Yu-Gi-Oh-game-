@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import createCore, {
-  OcgLocation, OcgLogType, OcgMessageType, OcgPosition, OcgResponseType, SelectIdleCMDAction,
+  OcgLocation, OcgMessageType, OcgPosition, OcgResponseType, SelectIdleCMDAction,
   type OcgMessage, type OcgResponse,
 } from 'ocgcore-wasm';
 import { cardCatalog, type Bundle } from '../../src/ocgcore/data';
@@ -29,6 +29,7 @@ type RunResult = {
   lockstepAccepted: boolean;
   retryCount: number;
   coreTrace: string[];
+  coreLogEvents: { type: number; message: string }[];
   fieldBefore: number[];
   fieldAfter: number[];
   graveAfter: number[];
@@ -221,7 +222,7 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
       semanticCandidates: [...promptOrder].sort((a, b) => a.code - b.code || a.amount - b.amount),
       selected,
       adapterAccepted, cpuAccepted, lockstepAccepted, retryCount,
-      coreTrace, fieldBefore, fieldAfter, graveAfter, removedAfter,
+      coreTrace, coreLogEvents, fieldBefore, fieldAfter, graveAfter, removedAfter,
     };
   } finally {
     session.close();
@@ -242,8 +243,8 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
   assert.equal(natural.retryCount, 0, 'the valid response in the natural-order duel must not RETRY');
   assert.equal(permuted.retryCount, 1, 'the invalid control must RETRY exactly once before the valid response');
   console.info('[SELECT_SUM_CORE_TRACE_CAPTURE]', JSON.stringify({
-    natural: natural.coreTrace,
-    permuted: permuted.coreTrace,
+    natural: { trace: natural.coreTrace, logEvents: natural.coreLogEvents.slice(0, 12) },
+    permuted: { trace: permuted.coreTrace, logEvents: permuted.coreLogEvents.slice(0, 12) },
   }));
   for (const run of [natural, permuted]) {
     assert.equal(run.adapterAccepted, true);
@@ -274,11 +275,11 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
     },
     natural: { promptOrder: natural.promptOrder, semanticCandidates: natural.semanticCandidates, selected: natural.selected,
       adapterAccepted: natural.adapterAccepted, cpuAccepted: natural.cpuAccepted, lockstepAccepted: natural.lockstepAccepted,
-      retryCount: natural.retryCount, fieldBefore: natural.fieldBefore, fieldAfter: natural.fieldAfter,
+      retryCount: natural.retryCount, coreLogEvents: natural.coreLogEvents, fieldBefore: natural.fieldBefore, fieldAfter: natural.fieldAfter,
       graveAfter: natural.graveAfter, removedAfter: natural.removedAfter, coreTrace: natural.coreTrace },
     permuted: { promptOrder: permuted.promptOrder, semanticCandidates: permuted.semanticCandidates, selected: permuted.selected,
       adapterAccepted: permuted.adapterAccepted, cpuAccepted: permuted.cpuAccepted, lockstepAccepted: permuted.lockstepAccepted,
-      retryCount: permuted.retryCount, fieldBefore: permuted.fieldBefore, fieldAfter: permuted.fieldAfter,
+      retryCount: permuted.retryCount, coreLogEvents: permuted.coreLogEvents, fieldBefore: permuted.fieldBefore, fieldAfter: permuted.fieldAfter,
       graveAfter: permuted.graveAfter, removedAfter: permuted.removedAfter, coreTrace: permuted.coreTrace },
   };
   mkdirSync('reports', { recursive: true });
