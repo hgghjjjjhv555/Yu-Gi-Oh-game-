@@ -1,24 +1,24 @@
 # YGO Duel Origins — Master Audit Handoff (Current)
 
-Last verified: 11 December 2026 after CI #1056 and SELECT_SUM Diagnostic #91.
+Last verified: 11 December 2026 after CI #1060 and SELECT_SUM Diagnostic #95.
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Latest tested documentation/test HEAD: 3c0282a028d8f5e181d551e210a2be61adaa5291.
-CI #1056: [Run 48657853346](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853346), Job 149550414563, SUCCESS, 24/24.
-Diagnostic #91: [Run 48657853350](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853350), Job 149550414074, SUCCESS, 1/1.
-Unit 869/869; integration 173 PASS + 1 diagnostic SKIP; Fuzz 100/100 (71,639 responses, 0 rejected/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected checks, zero recorded mismatch); CPU 100/100 (Hard 79–21 vs Normal 21–79, depth-1 heuristic); build/browser/local networking PASS.
-Artifacts: CI 16460138164 / 2,389,519 bytes / SHA-256 b9ded436d98bb1e7eba19252f22088356db3f8a4b60cfe5dd3a05553c10dd304. Diagnostic 16461032176 / 2,109 bytes / SHA-256 5182dea04d4ea27c1d7ad5c28ccf5700bc8251cbd94d4b3225ec6418fe39f704.
-SELECT_SUM: synthetic non-empty mandatory-list API BOUNDED_PASS (#88/#89/#90/#91); official non-empty must-list and wider combinations still not established; overall PARTIAL / NOT_PROVEN.
-MUST_ATTACK: #926/#928/#932/#933/#939/#943/#960 bounded scenarios pass; remaining more-than-two overlapping effects, source/target departure through replay/chain, and natural Core RETRY stay open.
-Production: no new production changes in #1055/#1056/docs. Previous YouTube guard remains isolated to src/app/music.ts. No official Lua/CDB/WASM/Core change.
-Main: dea523b07dc69c222358606f8c5887d98094d956 unchanged. PR #2 Open / Draft / Not merged. No Production deployment.
+Latest tested HEAD: 7c8dc9caa8a76fb4fed289871be7d3c4b93e7e20.
+CI #1060: [Run 48666938091](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48666938091), Job 149582467279, SUCCESS, 24/24.
+Diagnostic #95: [Run 48666938008](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48666938008), Job 149582466515, SUCCESS, 15/15 workflow steps; diagnostic test 1/1.
+Unit 869/869; integration 174 PASS + 1 diagnostic SKIP; triple MUST_ATTACK test two Taunt + Staunch PASS with three allowed targets and decoy excluded; Fuzz 100/100 (71,639 prompts/responses, zero rejects/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected checks, zero recorded mismatch); CPU 100/100 (Hard 79–21 vs Normal 21–79; 50 pairs; depth-1 heuristic); build/browser/local networking PASS.
+Artifacts: CI 16466565473 / 1,897,628 bytes / SHA-256 3c640bfcb4ad07d9b18c8c630fd282213bd4fc51c2d068a2468d974a4de5e263. Diagnostic 16465990703 / 2,109 bytes / SHA-256 fdeb81adfb687badc6e0675c55a84fa2351dc6d94811addd0f6a69e0c234ce75.
+SELECT_SUM remains PARTIAL / NOT_PROVEN; synthetic mandatory-list contract bounded only.
+MUST_ATTACK triple-group coverage is BOUNDED PASS; source/target departure through replay/chain and natural Core RETRY remain open.
+Attempts #1058/#1059 were test-fixture issues (wrong CardDef ID then untargetable Obelisk), corrected in #1060. No production/Core/Lua/CDB/WASM change.
+Main dea523b07dc69c222358606f8c5887d98094d956 unchanged. PR #2 Open / Draft / Not merged. No deployment.
 
 ## Next
 1. Revalidate the documentation HEAD after this reconciliation.
-2. Add a test-only pinned-Core MUST_ATTACK scenario with three separate effect groups (two original Taunt instances + original Staunch Defender); trace target options and Core response identity.
-3. Continue replay/chain source/target disappearance and seek a naturally generated restricted-target RETRY.
-4. Complete ANNOUNCE_CARD opcode parity/Terra Firma origin, 15 message reviews, data provenance, relay trust, Android/WebView, Offline/local assets and release gates.
-5. No production fix without an evidenced failing regression and reviewed minimal diff. No main/merge/deployment without explicit approval.
+2. Add separate test-only pinned-Core MUST_ATTACK scenarios: effect source leaves before/during chain resolution while target remains; then target leaves while source remains. Record Core message sequence and before/after physical field IDs, BattleCmd and attack-target outcome.
+3. Investigate natural Core-generated restricted-target RETRY only through a real/legal effect scenario; otherwise document NOT REPRODUCED.
+4. Complete ANNOUNCE_CARD opcode parity/Terra Firma origin, 15 message reviews, data provenance, relay trust/public NAT/TURN, Android/WebView, offline/local assets and release gates.
+5. No production patch without a reproduced regression and reviewed minimal diff. No main/merge/deployment without explicit approval.
 
 ## Historical handoff snapshot — CI #939 and earlier (preserved below)
 ## 1. Operating Rules
