@@ -139,3 +139,15 @@ Tested HEAD: `2044bab9110ef95fea8ba507a1161c4cdc8c5449`.
 - Diagnostic artifact `16431390362`: 1,703 bytes; ZIP SHA-256 `e2f7d1ff6020b7cf8c902c0d9c18caa48247f489ec2fef20b908bee345aee3a6`. Its contained JSON is 14,151 bytes; SHA-256 `3c69d847098192cba1bb6242ae7788ee39fec584c0c5a11be69e09c4bc800208`; strict JSON parsing succeeded. Both Mixed Zone cases again select 4+3+3=10, preserve the unselected Level-8 card in Hand, leave both field monsters off the field and in the Graveyard, put Tokusano in the Graveyard, end the Chain, have zero RETRY, and report Adapter/CPU/Lockstep acceptance. Classification remains `MIXED_ZONE_BOUNDED_PASS`.
 - This is an independent repeat of the same two authentic official-script cases; it does not extend coverage to mixed controllers, non-empty mandatory groups, all SELECT_SUM orderings, or every card script. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
 - Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open / Draft / Not merged. No production code, merge, or deployment.
+
+
+## Latest independent rerun — Diagnostic #48 and CI #1013 (2026-12-10)
+
+The mixed-zone scope described above was rerun on branch HEAD `13fc05fc928c2bf20de8aa2bec749d6a85034a04`:
+
+- [SELECT_SUM Diagnostic Run #48](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48599657675), run ID `48599657675`, job `149343154471`: **SUCCESS**; all 15 named workflow steps completed, including the real Puppet Magic and Tokusano Mixed Zone permutations and upload of Core traces and before/after snapshots.
+- Diagnostic artifact ID `16430627016`, name `select-sum-pinned-core-order-diagnostic`, size 1,703 bytes, GitHub SHA-256 digest `8c6c1a86bdf76008bce252cebc367e20001b27d035457b1b4bae7af20ecad45b`.
+- The same exact HEAD passed [full CI #1013](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48599658667), run ID `48599658667`, job `149342176431`: **SUCCESS**, all 24 named quality-gate steps completed. Its `card-coverage-manifest` artifact is ID `16431567174`, 2,614,586 bytes, SHA-256 `7c8f61476f7b4530d8ec2771d9a95398b385c856165433096f9b3b3fedcf61aa`.
+- These runs repeat the bounded test family; they do not add mixed-controller or genuine non-empty mandatory-group coverage. The two Tokusano cases remain same-controller Hand/MZONE cases, each with zero Core RETRY; the separate Puppet Magic invalid negative-control response remains intentional. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
+- No production source, OCGCore binary, official Lua, CDB, or game rule was changed by these verification runs. PR #2 remains Open / Draft / Not merged; no deployment occurred.
+- The complete run/job/artifact provenance and full quality-gate scope are recorded in `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`.
