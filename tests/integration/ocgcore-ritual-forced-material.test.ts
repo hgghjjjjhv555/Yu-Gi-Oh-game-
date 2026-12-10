@@ -114,6 +114,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
       assert.ok(prompt, 'the live Core must provide its next player prompt');
       const mapped = decision(prompt, nameForCode, session.describe);
       let response: OcgResponse | undefined;
+      let materialBranch = 'not-material-prompt';
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
         if (prompt.player === 0 && !soulActivated) {
@@ -186,8 +187,6 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
         const forcedIndex = prompt.select_cards.findIndex(card => card.code === battleOx);
         const alreadySelected = prompt.unselect_cards.some(card => card.code === battleOx);
         const ownAlreadySelected = prompt.unselect_cards.some(card => card.code === vorseRaider);
-        let materialBranch = 'unclassified';
-
         if (!ownMaterialSelected && !ownAlreadySelected && ownIndex >= 0) {
           materialBranch = 'select-own-material';
           const adapterChoice = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_UNSELECT_CARD
