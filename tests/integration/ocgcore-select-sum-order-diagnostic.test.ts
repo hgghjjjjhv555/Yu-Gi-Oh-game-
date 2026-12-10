@@ -1,0 +1,238 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { test } from 'node:test';
+import createCore, {
+  OcgLocation, OcgMessageType, OcgPosition, OcgResponseType, SelectIdleCMDAction,
+  type OcgMessage, type OcgResponse,
+} from 'ocgcore-wasm';
+import { cardCatalog, type Bundle } from '../../src/ocgcore/data';
+import { decision } from '../../src/ocgcore/choices';
+import { chooseCpuSelection } from '../../src/ocgcore/cpuPolicy';
+import { openDuel } from '../../src/ocgcore/session';
+import { validResponseFor } from '../../src/multiplayer/lockstep';
+import { CARDS } from '../../src/ocgcore/catalog';
+
+const readBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
+const blueEyesCode = () => {
+  const card = CARDS.find(candidate => candidate.name === 'Blue-Eyes White Dragon');
+  assert.ok(card, 'Blue-Eyes White Dragon must exist in the runtime catalog');
+  return cardCatalog(readBundle()).codeFor(card.id);
+};
+
+type RunResult = {
+  promptOrder: { code: number; amount: number }[];
+  semanticCandidates: { code: number; amount: number }[];
+  selected: { code: number; amount: number }[];
+  adapterAccepted: boolean;
+  cpuAccepted: boolean;
+  lockstepAccepted: boolean;
+  retryCount: number;
+  coreTrace: string[];
+  fieldBefore: number[];
+  fieldAfter: number[];
+  graveAfter: number[];
+  removedAfter: number[];
+};
+
+async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Promise<RunResult> {
+  const bundle = readBundle();
+  const puppetCode = 40703393;
+  const summonedSkullCode = 70781052;
+  const battleOxCode = 5053103;
+  const skelengelCode = 60694662;
+  const giantSoldierCode = 13039848;
+  const required = [puppetCode, summonedSkullCode, battleOxCode, skelengelCode, giantSoldierCode];
+  for (const code of required) assert.ok(bundle.cards.some(row => Number(row.id) === code), 'pinned CDB card missing: ' + code);
+
+  const puppetLua = bundle.scripts['c' + puppetCode + '.lua'] ?? '';
+  assert.match(puppetLua, /rg:SelectWithSumEqual\(tp,Card\.GetLevel,lv,ft,99\)/,
+    'the original Puppet Magic script must invoke Group.SelectWithSumEqual');
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyes = codeFor(CARDS.find(card => card.name === 'Blue-Eyes White Dragon')!.id);
+  const debugCodes = new Set(required);
+  const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
+  const coreTrace: string[] = [];
+  const core = await createCore({
+    sync: true,
+    printErr: line => { if (line.includes('[SELECT_SUM_TRACE]')) coreTrace.push(line); },
+  });
+  const session = openDuel(core, bundle,
+    [Array(20).fill(blueEyes), Array(20).fill(blueEyes)], [[], []], 8000,
+    [BigInt('20261210'), 113n, 127n, 131n], {
+      hand: [String(puppetCode)],
+      grave: [String(summonedSkullCode)],
+      monsters: monsters.map(String),
+      traps: [], opponentMonsters: [], extra: [], codeFor: debugCodeFor,
+    });
+
+  let activated = false;
+  let sumPromptCount = 0;
+  let retryCount = 0;
+  let promptOrder: RunResult['promptOrder'] = [];
+  let selected: RunResult['selected'] = [];
+  let adapterAccepted = false;
+  let cpuAccepted = false;
+  let lockstepAccepted = false;
+  let fieldBefore: number[] = [];
+  let chainEnded = false;
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+
+  const snapshot = () => session.cards(0, OcgLocation.MZONE)
+    .flatMap(card => card ? [card.code] : []);
+
+  try {
+    for (let guard = 0; guard < 160; guard++) {
+      const next = session.advance();
+      if (next.retry) retryCount++;
+      if (sumPromptCount && next.messages.some(message => message.type === OcgMessageType.CHAIN_END)) {
+        chainEnded = true;
+        break;
+      }
+      assert.equal(next.ended, false, 'Puppet Magic duel must remain active until its chain resolves');
+      const prompt = next.prompt;
+      assert.ok(prompt, 'live Core must provide the next prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: OcgResponse | undefined;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 0 && !activated) {
+          const activate = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[choice.response.index]?.code === puppetCode);
+          assert.ok(activate, 'original Puppet Magic must be activatable from the live hand');
+          activated = true;
+          response = activate.response;
+        } else {
+          const end = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.TO_EP);
+          assert.ok(end, 'opponent/player must have a legal End Phase action');
+          response = end.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        const target = prompt.selects.findIndex(card => card.code === summonedSkullCode);
+        assert.ok(target >= 0, 'live target prompt must contain Summoned Skull in the Graveyard');
+        assert.ok(mapped.selection?.valid([target]), 'Adapter must accept the original legal target');
+        response = mapped.selection!.response([target]);
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        sumPromptCount++;
+        assert.equal(prompt.player, 0);
+        assert.equal(prompt.amount, 6);
+        assert.equal(prompt.min, 1);
+        assert.equal(prompt.selects_must.length, 0);
+        assert.equal(prompt.selects.length, 4);
+        promptOrder = prompt.selects.map(card => ({ code: card.code, amount: card.amount }));
+        const ox = prompt.selects.findIndex(card => card.code === battleOxCode);
+        const skel = prompt.selects.findIndex(card => card.code === skelengelCode);
+        const giants = prompt.selects.map((card, index) => card.code === giantSoldierCode ? index : -1).filter(i => i >= 0);
+        assert.ok(ox >= 0 && skel >= 0 && giants.length === 2);
+        assert.equal(prompt.selects[ox].amount, 4);
+        assert.equal(prompt.selects[skel].amount, 2);
+        assert.ok(giants.every(index => prompt.selects[index].amount === 3));
+        assert.ok(mapped.selection, 'Adapter must map the live SELECT_SUM prompt');
+        assert.equal(mapped.selection.valid([ox, skel].sort((a, b) => a - b)), true);
+        assert.equal(mapped.selection.valid([ox, giants[0]].sort((a, b) => a - b)), false);
+
+        const cpuResponse = chooseCpuSelection(mapped.selection, 'hard', () => 0.5);
+        assert.ok(cpuResponse, 'Hard CPU must produce a legal response for the same prompt');
+        const indicies = (cpuResponse as Extract<OcgResponse, { type: OcgResponseType.SELECT_SUM }>).indicies;
+        assert.ok(Array.isArray(indicies));
+        adapterAccepted = mapped.selection.valid(indicies);
+        cpuAccepted = adapterAccepted;
+        lockstepAccepted = validResponseFor(prompt, cpuResponse);
+        assert.equal(adapterAccepted, true, 'Adapter validator must accept CPU response indices');
+        assert.equal(lockstepAccepted, true, 'Lockstep must accept the same prompt/response pair');
+        selected = indicies.map(index => ({ code: prompt.selects[index].code, amount: prompt.selects[index].amount }));
+        fieldBefore = snapshot();
+
+        if (rejectFirst) {
+          assert.equal(mapped.selection.valid([ox]), false, 'single Level 4 card is an intentionally invalid exact sum');
+          const invalid = mapped.selection.response([ox]);
+          assert.equal(validResponseFor(prompt, invalid), false, 'Lockstep must reject the intentionally invalid response');
+          session.respond(invalid);
+          const retry = session.advance();
+          assert.equal(retry.retry, true, 'pinned Core must issue RETRY for the invalid live response');
+          retryCount++;
+        }
+        response = cpuResponse;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        assert.equal(prompt.forced, false);
+        response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
+        const attack = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_POSITION
+          && choice.response.position === OcgPosition.FACEUP_ATTACK);
+        assert.ok(attack);
+        response = attack.response;
+      } else if (mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices));
+        response = mapped.selection.response(indices);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices.find(choice => choice.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(fallback, 'prompt must have a supported response: ' + OcgMessageType[prompt.type]);
+        response = fallback.response;
+      }
+      if (response) session.respond(response);
+    }
+
+    assert.equal(activated, true);
+    assert.equal(sumPromptCount, 1, 'each permutation must reach exactly one genuine SELECT_SUM prompt');
+    assert.equal(chainEnded, true, 'the original Puppet Magic chain must resolve');
+    const fieldAfter = snapshot();
+    const graveAfter = session.cards(0, OcgLocation.GRAVE).flatMap(card => card ? [card.code] : []);
+    const removedAfter = session.cards(0, OcgLocation.REMOVED).flatMap(card => card ? [card.code] : []);
+    assert.ok(fieldAfter.includes(summonedSkullCode));
+    assert.equal(fieldAfter.filter(code => code === giantSoldierCode).length, 2);
+    assert.ok(removedAfter.includes(battleOxCode) && removedAfter.includes(skelengelCode));
+    assert.ok(graveAfter.includes(puppetCode));
+
+    return {
+      promptOrder,
+      semanticCandidates: [...promptOrder].sort((a, b) => a.code - b.code || a.amount - b.amount),
+      selected,
+      adapterAccepted, cpuAccepted, lockstepAccepted, retryCount,
+      coreTrace, fieldBefore, fieldAfter, graveAfter, removedAfter,
+    };
+  } finally {
+    session.close();
+  }
+}
+
+test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates and records every decision layer', { timeout: 60000 }, async () => {
+  const ox = 5053103;
+  const skel = 60694662;
+  const giant = 13039848;
+  const natural = await runPuppetMagicOrder([ox, skel, giant, giant], false);
+  const permuted = await runPuppetMagicOrder([giant, giant, skel, ox], true);
+
+  assert.deepEqual(natural.semanticCandidates, permuted.semanticCandidates,
+    'both real duels must expose the same physical cards with the same semantic sum values');
+  assert.notDeepEqual(natural.promptOrder, permuted.promptOrder,
+    'rearranging the same real field cards must produce a different Core candidate order');
+  assert.equal(natural.retryCount, 0, 'the valid response in the natural-order duel must not RETRY');
+  assert.equal(permuted.retryCount, 1, 'the invalid control must RETRY exactly once before the valid response');
+  for (const run of [natural, permuted]) {
+    assert.equal(run.adapterAccepted, true);
+    assert.equal(run.cpuAccepted, true);
+    assert.equal(run.lockstepAccepted, true);
+    assert.ok(run.coreTrace.some(line => line.includes('PRECHECK_EQUAL')), 'Core trace must record the precheck candidate order');
+    assert.ok(run.coreTrace.some(line => line.includes('PROMPT_PRE_SORT')), 'Core trace must record candidate order before prompt sorting');
+    assert.ok(run.coreTrace.some(line => line.includes('CANDIDATE_PROMPT_ORDER')), 'Core trace must record final prompt order');
+    assert.ok(run.coreTrace.some(line => line.includes('RESPONSE_SELECTED')), 'Core trace must record cards resolved from response indices');
+    assert.ok(run.coreTrace.some(line => line.includes('RESULT ACCEPT')), 'Core trace must record Core acceptance');
+    assert.ok(run.fieldBefore.length >= 4);
+    assert.ok(run.fieldAfter.includes(70781052));
+    assert.ok(run.removedAfter.includes(5053103) && run.removedAfter.includes(60694662));
+  }
+  assert.ok(permuted.coreTrace.some(line => line.includes('RESULT RETRY')),
+    'Core diagnostic trace must record its rejection of the intentionally invalid control');
+
+  console.info('[SELECT_SUM_ORDER_DIAGNOSTIC]', JSON.stringify({
+    natural: { promptOrder: natural.promptOrder, selected: natural.selected, retryCount: natural.retryCount,
+      fieldBefore: natural.fieldBefore, fieldAfter: natural.fieldAfter, graveAfter: natural.graveAfter, removedAfter: natural.removedAfter },
+    permuted: { promptOrder: permuted.promptOrder, selected: permuted.selected, retryCount: permuted.retryCount,
+      fieldBefore: permuted.fieldBefore, fieldAfter: permuted.fieldAfter, graveAfter: permuted.graveAfter, removedAfter: permuted.removedAfter },
+    coreTraceLines: natural.coreTrace.length + permuted.coreTrace.length,
+  }));
+});
