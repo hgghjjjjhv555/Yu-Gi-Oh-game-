@@ -360,3 +360,35 @@ Test-only commit 7d043c029405c694d76b6c87035568552dd9e14e (test blob 81cc266f5ce
 - The failing `next.ended` assertion now includes the loop guard, serialized Core messages from the terminal advance, current test flags/counters, both players' full zone snapshots (including move reasons), and the last 40 prompt/response/message/zone history entries.
 - Diagnostic-only test change. It does not relax assertions or alter production code, official Lua, CDB, WASM, game rules or duel behavior. The next CI run must capture this snapshot before any further hypothesis or correction is accepted.
 - No merge or deployment. PR #2 remains Open / Draft / Not merged. Next: inspect the new terminal snapshot, determine why the duel ends, then make only an evidence-backed test-fixture/router correction or investigate production only if the trace demonstrates a real defect.
+
+
+## Latest verified — CI #1038 / SELECT_SUM Diagnostics #72–#73 / Ritual terminal snapshot
+
+### CI #1037 and Diagnostic #72
+
+- CI #1037 run ID `48625497273`, tested test-instrumentation commit `8b419bc75d2e8e3d9fc7cc7ac718fed6f352ccbb`, was **cancelled** after the documentation commit triggered a newer general CI. It is not a pass or failure.
+- Diagnostic #72 run ID `48625497249`, same test-instrumentation commit, **SUCCESS**. It rebuilt the pinned diagnostic WASM and passed the 1/1 real-Core permutation/Mixed Zone test. Its run was superseded by the same diagnostic on the documentation HEAD (#73), so #73 is the latest evidence for that source state.
+
+### CI #1038 — terminal snapshot captured; Ritual integration still fails
+
+- [CI #1038](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48625570328), run ID `48625570328`, job `149435341093`, tested documentation HEAD `d2c6dbaa8a6248cf2196f0ed4d5a40d00af34e80`: **FAILURE**.
+- OCGCore data preparation, unit tests and project self-check passed. Integration remained 174 tests: 172 PASS, 1 SKIP, 1 FAIL. Fuzz, CPU, production build, Playwright/browser, app routes, DeckEditor I/O, image loader, relay/WebRTC/PrivateRoom/Lockstep and coverage matrix were skipped after integration failed.
+- The diagnostic assertion captured guard `209` and terminal message `{type:5, player:1, reason:2}`. The checked-in session implementation maps `OcgMessageType.WIN` to `type:5`; thus this is a terminal WIN message for player 1. The numeric win reason `2` is recorded verbatim and is not assigned a meaning here.
+- At terminal state, flags were: Soul Exchange activated; End of the World activated; one Soul Exchange target selection; one Demise selection; three material prompts; the intentionally invalid early-finish response was rejected once; the forced opponent material and own material were both selected; `ritualFinished=false`; `chainEnds=2`.
+- The zone snapshot still showed Demise, King of Armageddon in player 0 Graveyard and Battle Ox in player 1 Monster Zone. Therefore the intended Ritual Summon had **not** completed when the duel ended. The test loop continued after two chain-end markers because its break condition requires `ritualFinished`; it eventually encountered the terminal WIN at guard 209. This describes the observed test path, not yet the underlying reason the Ritual procedure failed to finish.
+- The test-only instrumentation did its job: this is now a reproducible, concrete stopping point rather than an unclassified `next.ended` assertion. No production/Core/Lua/CDB/WASM cause has been demonstrated. Do not alter the production engine or weaken the test based on this snapshot alone.
+- Always-run coverage artifact `16444283094`, 921 bytes; ZIP SHA-256 `57470aed221191089ced34271f5a3ca8b41ae96aad2d922417eaf8eda08a0e15`. It is only the coverage manifest and does not imply skipped gates ran.
+
+### SELECT_SUM Diagnostic #72 and #73 — bounded PASS
+
+- Diagnostic #72 run ID `48625497249`, on test-instrumentation commit `8b419bc75d2e8e3d9fc7cc7ac718fed6f352ccbb`: **SUCCESS**.
+- [Diagnostic #73](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48625570411), run ID `48625570411`, on documentation HEAD `d2c6dbaa8a6248cf2196f0ed4d5a40d00af34e80`: **SUCCESS**. Job `149436557110`.
+- #73 again passed 1/1 real-Core diagnostic test. It confirms natural/permuted Puppet Magic candidate identities and exact-sum semantics, one deliberate incomplete response rejected by Core RETRY followed by a valid accepted response, and two Tokusano Mixed Zone Hand+MZONE cases with no RETRY. Retry counts: Puppet Magic `[0,1]`; Mixed Zone `[0,0]`. Adapter, hard CPU and Lockstep accepted the valid responses in the tested scenarios.
+- Artifact `16445134803`, 1,703 bytes; ZIP SHA-256 `c5a717bdd5b48e2caf34e73ec2966a36c4fa90160985152367ca729c6424cc06`.
+- These are bounded scenario proofs only. Mandatory non-empty SELECT_SUM and broader mandatory/controller cases remain unproven; overall status stays **PARTIAL / NOT_PROVEN**.
+
+### Next exact investigation
+
+- Inspect the three Ritual material prompts and their response snapshots, then the exact original `proc_ritual.lua` procedure state/constraints at each step. Establish why the procedure exits without summoning Demise even though the test records both selected materials and two chain ends.
+- Determine the exact meaning of WIN reason `2` from the pinned wrapper/Core enum before assigning a cause to the terminal message.
+- Keep changes test-only unless a trace directly demonstrates a production defect. No merge or deployment.
