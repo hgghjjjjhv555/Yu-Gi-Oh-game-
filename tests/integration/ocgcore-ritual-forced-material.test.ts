@@ -11,6 +11,8 @@ import { decision } from '../../src/ocgcore/choices';
 import { openDuel } from '../../src/ocgcore/session';
 import { validResponseFor } from '../../src/multiplayer/lockstep';
 
+// Integration-tier fixture: `npm run prepare:ocgcore` generates both duel.json.gz and data.json.gz.
+// This authentic off-catalog Ritual scenario intentionally reads the full data.json.gz bundle.
 const readFullBundle = (): Bundle =>
   JSON.parse(gunzipSync(readFileSync('assets/ocgcore/data.json.gz')).toString('utf8'));
 
