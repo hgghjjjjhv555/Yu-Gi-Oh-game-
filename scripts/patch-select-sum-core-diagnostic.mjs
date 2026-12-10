@@ -118,7 +118,7 @@ ${totAnchor}`;
 
 edit('scripts/build-lib.js', source => {
   const anchor = '  bundle: true,';
-  return once(source, anchor, '  bundle: true,\\n  platform: "node",', 'diagnostic Node bundler platform');
+  return once(source, anchor, '  bundle: true,\n  platform: "node",', 'diagnostic Node bundler platform');
 });
 
 edit('scripts/build.sh', source => {
