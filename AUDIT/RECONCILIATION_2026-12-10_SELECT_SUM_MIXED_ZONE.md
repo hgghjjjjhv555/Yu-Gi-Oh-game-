@@ -241,3 +241,14 @@ Diagnostic #57 succeeded on earlier head `b2d74791c3095329796e9978741efe472d0a6a
 
 Next: rerun general quality on corrected head `09857880e6c690b035bed094fa50022911077149`; confirm the Ritual test reaches actual prompt and response assertions. No production, Lua, CDB, WASM, merge or deployment.
 
+
+
+## SELECT_SUM Diagnostic #60 — 10 December 2026
+
+Diagnostic #60 completed SUCCESS: run 48612665766, job 149389825299, head 350911f0cc56234ba724efc8ede08d569419f7ab. All 12 substantive steps passed, including pinned Project Ignis data preparation, exact OCGCore/WASM revision checkout, compile-time-only Core trace, both diagnostic WASM builds, wrapper rebundle, authentic Puppet Magic and Tokusano Mixed Zone permutations, and artifact upload. Artifact select-sum-pinned-core-order-diagnostic, ID 16436323452, 1,703 bytes, SHA-256 82f21c8fab00a83d1cd4d1d5dd8b425015706e929aee48bff8b764c5a3342c80. This is a bounded pass for the tested cases, not proof of broader mixed-controller/mandatory SELECT_SUM behavior. Overall SELECT_SUM remains PARTIAL / NOT_PROVEN.
+
+## CI #1025 — Ritual test reached live Core prompt but did not reach material selection (10 December 2026)
+
+General quality run #1025: run 48612666044, job 149389122497, PR merge ref a53bbf5ef7ea8930cc50f400d61b78703c4a3498, PR head 350911f0cc56234ba724efc8ede08d569419f7ab. OCGCore preparation PASS, unit tests 869/869 PASS, project self-check PASS. Integration suite: 174 tests, 172 PASS, 1 SKIP, 1 FAIL. The failure is in tests/integration/ocgcore-ritual-forced-material.test.ts:118: the live SELECT_CARD prompt did not contain expected Demise passcode 72426662. This happened before the Ritual material prompt; no forced Battle Ox selection, invalid finish/RETRY, Adapter/Lockstep material response or final summon/material movement is proven. The test now gets past the prior routing guard and fixture card-ID issue, but its assumed prompt sequence or fixture state remains unresolved. This is not proof of a production rules defect. All later gates were skipped. Artifact card-coverage-manifest ID 16436288370, 921 bytes, SHA-256 30ccd602ca22765693df2dd23070bb96c667fc7b0de3f62dd09bd9ad7d573f54; no later-gate results should be inferred from it.
+
+Next: add test-only diagnostics around the failing prompt to print prompt type/player, candidate codes and controller/location, and current hand/field state; compare those observations with the exact official Soul Exchange and End of the World scripts. Correct the test flow only after the prompt is identified, then rerun. No production code, official Lua, CDB, WASM, merge or deployment.
