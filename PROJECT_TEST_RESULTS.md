@@ -1,4 +1,29 @@
-## أحدث تحقق جودة كامل — CI #992 (10 ديسمبر 2026)
+## أحدث تحقق جودة كامل — CI #1004 (10 ديسمبر 2026)
+
+- [CI #1004](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48571988627) / Run `48571988627` / Job `149242299555` — SUCCESS على HEAD `ae97204636293a391faee5ae5ead3f62373ad6df`، 24/24 steps.
+- Unit **869/869 PASS**؛ OCGCore/Duel integration **172 PASS / 0 FAIL / 1 SKIP** (173 test records؛ skip واحد لملف trace التشخيصي المنفصل).
+- Seeded Fuzz **100/100** مبارزة مكتملة؛ 71,639 prompt/response؛ 0 unanswered / 0 rejected؛ 71,739 snapshots؛ 7,247 UID identity checks؛ 2,948,806 projected-card checks؛ 0 field-state mismatch؛ 0 chain-snapshot mismatch.
+- تفاصيل Fuzz يجب الاحتفاظ بها: 651 raw observed card codes مقابل 648 manifest-observed؛ 28 raw chain-snapshot count differences دون mismatch؛ و7 chain sessions انتهت بعد terminal `WIN` دون `CHAIN_END` مستقل. تبقى ملاحظات reconciliation وليست تجاهلاً أو إغلاقاً.
+- CPU: 100/100 مبارزة؛ 50/50 mirrored pairs valid؛ Hard 79–21 وNormal 21–79؛ صفر رفض/تعادل؛ heuristic بعمق 1 فقط دون tree search.
+- Production build PASS؛ Deck-top **12/12**؛ routes/Settings/Duel **24/24**؛ DeckEditor IO **17/17**؛ DeckEditor desktop/mobile **25 scenario PASS**؛ image loader **9/9**؛ local Worker/Relay/WebRTC/PrivateRoom/Lockstep **39/39**.
+- Manifest: 3,208 unique IDs؛ 3,343 CDB rows؛ 2,683 Lua scripts؛ 3,183 exact CDB matches؛ 16 name-only؛ 9 unavailable؛ Arabic missing 11 plus 7 records without passcodes؛ 775 source image refs؛ 0 runtime art refs؛ 3 local matches.
+- OCGCore message matrix: 94 message types؛ 21 prompt cases؛ 57 duel update cases؛ 13 answer branches؛ 2 session-result handlers؛ 2 other runtime references؛ 67 with test refs؛ 15 `review_required` (مراجعة غير منتهية وليست 15 Bug مؤكدة).
+- Artifact `16419070419`, 2,611,346 bytes، SHA-256 `e3189cdaba700e7759a2d1d3cc92435ccdd77fe9fa85f84c9d4f0f2a46dc70d2`.
+
+### SELECT_SUM Mixed Zone
+
+- [Diagnostic Run #39](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48571988804) — SUCCESS على نفس HEAD؛ Artifact `16417921233`; JSON 14,151 bytes، SHA-256 `3c69d847098192cba1bb6242ae7788ee39fec584c0c5a11be69e09c4bc800208` وتم تحليله كـJSON صالح.
+- اختباران حقيقيان لسكربت Tokusano الأصلي، مع مرشحي Level `4,8,3,3`. CPU عبر `cpuChoice` الفعلي اختار الثلاثة المطلوبة فقط `4+3+3=10` وترك Blue-Eyes 8 في اليد؛ Core `RESULT ACCEPT`، no RETRY؛ Adapter/CPU/Lockstep accepted؛ chain ended.
+- التصنيف `MIXED_ZONE_BOUNDED_PASS` لهذين الترتيبين فقط؛ SELECT_SUM family remains **PARTIAL / NOT_PROVEN**. لا يثبت mixed controllers أو mandatory group أو جميع المؤثرات.
+- تفاصيل الشيفرة والـCore trace والتاريخ الكامل للمحاولات في `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`.
+
+### Browser route error — preserved, not silently erased
+
+- CI #1002 سبق أن فشل في آخر assertion بسبب `Cannot read properties of undefined (reading 'video_id')`؛ الاختبارات الـ23 السابقة كانت ناجحة.
+- أضيف التقاط `name/message/stack/url` في browser-test harness فقط. CI #1004 أعاد المسارات **24/24 PASS** مع `pageErrors: []`، وبلا أي تغيير في كود الموسيقى أو الإنتاج.
+- يوجد موضعان محتملان في `src/app/music.ts` يستخدمان `event.target?.getVideoData().video_id`؛ بسبب غياب stack من #1002 وعدم إعادة إنتاج الخطأ في #1004 لا ينسب إليهما السبب قطعاً ولا يعلن الإصلاح. لا تغيّر production music دون trace قابل للتكرار.
+
+## Previous full quality gate — CI #992 (historical baseline; superseded by CI #1004)
 
 - [CI #992](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708806) / Run 48544708806 / Job 149145656324 — SUCCESS على code/test HEAD 9f4507f5870de254291651bda470bd79f19558c9.
 - Unit 869/869 PASS؛ Integration 172 PASS / 0 FAIL / 1 SKIP (التشخيص المنفصل نجح 1/1 في diagnostic run 27).
