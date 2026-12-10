@@ -195,3 +195,33 @@ This is a **harness/source feasibility pass only**. No Ritual duel was executed 
 The test must capture at least: Soul Exchange target selection; the opponent monster's controller/location before and during the Ritual prompt; the mandatory inclusion of that exact card identity; one legal completion; one invalid response that omits the forced card and its rejection/retry behavior; and final material/graveyard/summon state. It must classify this as `RITUAL_EXTRA_RELEASE_FORCED_SELECTION`, never as SELECT_SUM.
 
 No production source, game rule, official Lua, CDB row, lockfile or production WASM was changed. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
+
+
+## Soul Exchange + Ritual forced-material integration test added — 10 December 2026
+
+### Test implementation
+
+Added `tests/integration/ocgcore-ritual-forced-material.test.ts` as a separate authentic-script OCGCore duel test. It uses the pinned full Project Ignis bundle and the exact official scripts/passcodes:
+
+- Soul Exchange `68005187`
+- End of the World `8198712`
+- Demise `72426662`
+- Vorse Raider `14898066` (player 0 material)
+- Battle Ox `5053103` (opponent-controlled forced material)
+
+The test asserts the original Soul Exchange script grants `EFFECT_EXTRA_RELEASE`; End of the World registers the original Demise/Ruin Ritual procedure; and `proc_ritual.lua` collects the opponent-controlled extra-release material and selects through `aux.SelectUnselectGroup`.
+
+The duel fixture is designed to:
+1. Activate original Soul Exchange and target the opponent's exact Battle Ox.
+2. Keep Battle Ox in opponent MZONE and Vorse Raider in player 0 MZONE at the Ritual material prompt.
+3. Select the own Level-4 material, deliberately attempt to finish while omitting the mandatory opponent card, and require Core RETRY.
+4. Select Battle Ox through the Adapter-mapped choice, then finish the valid group; check Lockstep acceptance for valid choices and rejection of the omitted-forced-card finish.
+5. Verify Demise is summoned and both materials reach a Graveyard.
+
+### Execution and limitations
+
+**Added but NOT EXECUTED yet.** The file has been committed to the audit branch, but no CI run has executed this new test. The observed PR-triggered run #54 is the separate SELECT_SUM diagnostic workflow, not the general integration suite and not evidence for this test. Its run HEAD was `59c451111b1a5ad2113930df2fd92f8158ec5182`; the test's latest adapter-assertion refinement is later at `b429074aa79a079341651128ef4254c288b3b695`.
+
+The branch contains `.github/workflows/quality-gates.yml`, but that path was not found on base `main`; therefore this PR update did not trigger that general workflow. Do not infer a quality-gate pass from diagnostic run #54. Do not merge merely to force execution. The next task is to make the new test executable in a trusted CI path without changing production code, then fix any test-only failures and record the exact run/commit.
+
+Classification remains `RITUAL_EXTRA_RELEASE_FORCED_SELECTION`, separate from SELECT_SUM. This test's existence is not a pass. SELECT_SUM remains **PARTIAL / NOT_PROVEN**. No production code, official Lua, CDB or WASM changed; no merge/deployment.
