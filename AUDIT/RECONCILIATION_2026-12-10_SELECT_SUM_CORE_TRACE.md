@@ -454,3 +454,44 @@ Important unresolved inconsistency: the recorded third-prompt state appears to e
 - Artifact `16448891226`, 1,703 bytes; ZIP SHA-256 `30fab8994e602e81ce1e20e1d09efe864589c2d279f60395556616af25d48607`.
 - This is bounded candidate-order and retry evidence only. It does not prove mandatory non-empty-group behavior or all mixed-controller cases. Overall `SELECT_SUM` remains `PARTIAL / NOT_PROVEN`.
 - Diagnostic #77 ran on the previous documentation HEAD and did not include the subsequent branch-trace test instrumentation. The current latest-head CI #1044 is still the required validation for that instrumentation.
+
+## Ritual forced-material trace — corrected interpretation and verified completion (10 December 2026)
+
+### Correction to earlier terminal-snapshot conclusions
+
+The earlier interpretations in the CI #1038–#1047 entries that described Demise as remaining in the Graveyard and Battle Ox remaining in the opponent's Monster Zone are superseded. The raw snapshot's zone arrays follow the exact order declared by the test's `tracedLocations`: **DECK, HAND, MZONE, SZONE, GRAVE, REMOVED, EXTRA**. Reading the raw #1047 snapshot with that order shows the opposite of the earlier summary:
+
+- Demise (72426662) is in player 0 **MZONE**.
+- Vorse Raider (14898066) and Soul Exchange / End of the World are in player 0 **GRAVE**.
+- Battle Ox (5053103) is in player 1 **GRAVE**, not MZONE.
+- The material prompt trace shows prompt 3 was a Core retry, with Battle Ox still selectable and Vorse Raider already selected. The test then submitted index 0 in the forced-opponent-material branch.
+- The follow-up trace after that response captured actual Core MOVE messages: both Vorse Raider and Battle Ox moved from MZONE to GRAVE; Demise moved from HAND to MZONE. Core then proceeded through SELECT_PLACE and SELECT_POSITION and subsequent chain/turn prompts.
+
+Therefore CI #1047's guard-209 terminal WIN was **not** evidence that the Ritual procedure failed. It occurred much later because the test's local `ritualFinished` flag was never set, so the test loop continued after the Ritual Summon had already succeeded. The previous statement that the Ritual Summon had not completed is withdrawn.
+
+### CI #1045–#1048 — diagnosis and final test correction
+
+- CI #1045, run `48631272292`, job `149455641112`, on HEAD `7f895b5603e57685988d679dad0d8c41d8a5f8de`: FAILURE caused by a test-instrumentation `ReferenceError: materialBranch is not defined`. This was an instrumentation scope bug, not Core evidence.
+- CI #1046, run `48632260525`, job `149459048482`, on HEAD `a9bae6feeade3e11fdb665d999ed6d585202f3b0`: FAILURE at the active-duel assertion after the scope error was fixed. This was an incomplete test completion detector; it did not establish a production defect.
+- CI #1047, run `48633377995`, job `149463019530`, on HEAD `47eb0ea6976e675ca787c06831a40409f6edcd1c`: FAILURE at guard 209. Its new 12-step follow-up capture is the decisive trace described above. It proves the selected materials were accepted and moved to GRAVE and Demise was summoned to MZONE. The assertion fired only because the test did not recognize those Core MOVE messages as ritual completion.
+- Test-only correction commit `3340d5741581cb35560a13926c99a34c9ef05f4d` (parent `47eb0ea6976e675ca787c06831a40409f6edcd1c`) now derives completion from the three observed Core moves: own material MZONE→GRAVE, forced opponent material MZONE→GRAVE, and Demise HAND→MZONE. It then permits the chain-end exit and keeps the final assertions for both materials and the summoned Ritual Monster. This changes only the integration test's completion detection; no production source, original Lua, CDB, WASM, selection response, or assertion was weakened.
+- CI #1048, run `48634115866`, job `149465684084`, tested exact HEAD `3340d5741581cb35560a13926c99a34c9ef05f4d`: **SUCCESS**. Unit tests: 869 PASS / 0 FAIL. Integration tests: 173 PASS / 0 FAIL / 1 SKIP of 174; the Soul Exchange → End of the World → Demise test itself passed. Seeded OCGCore fuzz: 100/100 duels completed, 0 rejected responses, 0 unanswered prompts, 0 guard surrenders. CPU benchmark: 100/100 completed, 0 failed, 0 rejected responses. The workflow completed successfully, including its production build and later browser/network/coverage checks. This is a verified test-harness correction and a bounded successful integration proof for this exact original-card scenario, not a claim that all Ritual variants are covered.
+- CI #1048 coverage artifact `16450383995`, 1,896,494 bytes; ZIP SHA-256 `4f5a69db730c54e713032c905b346065b0c85987b1189861ceeb538afa011ff7`.
+
+### SELECT_SUM diagnostics #79–#83 — bounded successes
+
+- #79 run `48630959119`, job `149455028739`: SUCCESS.
+- #80 run `48631272303`, job `149456485174`: SUCCESS.
+- #81 run `48632260509`, job `149459048027`: SUCCESS.
+- #82 run `48633378026`, job `149463019677`: SUCCESS.
+- #83 run `48634115922`, job `149465684287`, on HEAD `3340d5741581cb35560a13926c99a34c9ef05f4d`: SUCCESS. Natural exact-sum selection accepted; the deliberately incomplete permuted selection retried; the valid permuted exact-sum selection was accepted. The mixed-zone trace also completed without retry in its bounded cases.
+- Diagnostic #83 artifact `16451046983`, 1,703 bytes; ZIP SHA-256 `fe52fc735cc9bbf86eeb91d8cec13781a03aa9fbefb0098beccb2c08c1af1a90`.
+- These diagnostics demonstrate bounded candidate-order/retry behavior only. They do **not** prove mandatory non-empty SELECT_SUM groups or every mixed-controller combination. Overall `SELECT_SUM` remains **PARTIAL / NOT_PROVEN**.
+
+### Current status after CI #1048
+
+- The exact Soul Exchange → End of the World → Demise forced-material integration scenario is now **PASS** on CI #1048, with the three Core card moves and final material/summon assertions verified.
+- The earlier CI #1045–#1047 failures are classified as test instrumentation/completion-detection defects, not evidence of a production Core failure.
+- No production code, original Lua, CDB, or WASM was changed for this correction. No merge or deployment.
+- PR #2 remains Open / Draft / Not merged.
+- Next engine-quality priority remains separate from this completed Ritual scenario: extend SELECT_SUM evidence for mandatory non-empty groups and broader mixed-controller behavior; keep the overall SELECT_SUM classification PARTIAL / NOT_PROVEN until those cases are proven.
