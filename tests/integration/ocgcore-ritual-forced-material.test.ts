@@ -115,7 +115,24 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
       } else if (prompt.type === OcgMessageType.SELECT_CARD) {
         const targetCode = soulActivated && soulTargetCount === 0 ? battleOx : demise;
         const index = prompt.selects.findIndex(card => card.code === targetCode);
-        assert.ok(index >= 0, 'the live target prompt must contain expected card ' + targetCode);
+        if (index < 0) {
+          const promptSnapshot = {
+            expectedCode: targetCode,
+            promptType: OcgMessageType[prompt.type],
+            player: prompt.player,
+            candidates: prompt.selects.map(card => ({
+              code: card.code, name: nameForCode(card.code), controller: card.controller,
+              location: card.location, sequence: card.sequence,
+            })),
+            player0Hand: cards(0, OcgLocation.HAND),
+            player0MonsterZone: cards(0, OcgLocation.MZONE),
+            player1Hand: cards(1, OcgLocation.HAND),
+            player1MonsterZone: cards(1, OcgLocation.MZONE),
+            soulActivated, soulTargetCount, ritualActivated, ritualMonsterCount,
+          };
+          assert.ok(index >= 0,
+            'the live target prompt must contain expected card ' + targetCode + '; observed=' + JSON.stringify(promptSnapshot));
+        }
         assert.ok(mapped.selection?.valid([index]), 'Adapter selection bounds must accept target ' + targetCode);
         response = mapped.selection!.response([index]);
         if (targetCode === battleOx) soulTargetCount++;
