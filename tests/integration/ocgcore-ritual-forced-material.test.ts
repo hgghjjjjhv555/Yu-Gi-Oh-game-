@@ -97,7 +97,15 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
         chainEnds++;
         if (ritualFinished) break;
       }
-      assert.equal(next.ended, false, 'the test duel must remain active while both original Spells resolve');
+      assert.equal(next.ended, false,
+        'the test duel must remain active while both original Spells resolve; ended snapshot=' + JSON.stringify({
+          guard,
+          messages: next.messages.map(message => JSON.parse(JSON.stringify(message, (_key, value) => typeof value === 'bigint' ? value.toString() : value))),
+          flags: { soulActivated, ritualActivated, soulTargetCount, demisePromptSelectionCount, materialPromptCount,
+            injectedInvalidFinish, invalidRetryCount, forcedOpponentMaterialSelected, ownMaterialSelected, ritualFinished, chainEnds },
+          zones: fullZoneSnapshot(),
+          promptHistory: promptHistory.slice(-40),
+        }));
       const prompt = next.prompt;
       assert.ok(prompt, 'the live Core must provide its next player prompt');
       const mapped = decision(prompt, nameForCode, session.describe);
