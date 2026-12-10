@@ -63,7 +63,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
   let soulActivated = false;
   let ritualActivated = false;
   let soulTargetCount = 0;
-  let ritualMonsterCount = 0;
+  let demisePromptSelectionCount = 0;
   let materialPromptCount = 0;
   let injectedInvalidFinish = false;
   let invalidRetryCount = 0;
@@ -72,6 +72,17 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
   let ritualFinished = false;
   let chainEnds = 0;
   const promptHistory: Array<Record<string, unknown>> = [];
+  const tracedLocations = [OcgLocation.DECK, OcgLocation.HAND, OcgLocation.MZONE, OcgLocation.SZONE, OcgLocation.GRAVE, OcgLocation.REMOVED, OcgLocation.EXTRA] as const;
+  const fullZoneSnapshot = () => ([0, 1] as const).map(controller => ({
+    controller,
+    zones: tracedLocations.map(location => ({
+      location: OcgLocation[location],
+      cards: session.cards(controller, location).flatMap((card, sequence) => card ? [{
+        code: card.code, name: nameForCode(card.code), sequence,
+        reason: session.moveReason({ controller, location, sequence }, card.code),
+      }] : []),
+    })),
+  }));
 
   const cards = (controller: 0 | 1, location: OcgLocation) =>
     session.cards(controller, location).flatMap(card => card ? [card.code] : []);
@@ -129,8 +140,9 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
             player0MonsterZone: cards(0, OcgLocation.MZONE),
             player1Hand: cards(1, OcgLocation.HAND),
             player1MonsterZone: cards(1, OcgLocation.MZONE),
-            soulActivated, soulTargetCount, ritualActivated, ritualMonsterCount,
-            promptHistory: promptHistory.slice(-30),
+            soulActivated, soulTargetCount, ritualActivated, demisePromptSelectionCount,
+            fullZones: fullZoneSnapshot(),
+            promptHistory: promptHistory.slice(-220),
           };
           assert.ok(index >= 0,
             'the live target prompt must contain expected card ' + targetCode + '; observed=' + JSON.stringify(promptSnapshot));
@@ -138,7 +150,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
         assert.ok(mapped.selection?.valid([index]), 'Adapter selection bounds must accept target ' + targetCode);
         response = mapped.selection!.response([index]);
         if (targetCode === battleOx) soulTargetCount++;
-        else ritualMonsterCount++;
+        else demisePromptSelectionCount++;
       } else if (prompt.type === OcgMessageType.SELECT_UNSELECT_CARD) {
         materialPromptCount++;
         assert.equal(prompt.player, 0, 'the Ritual controller must choose materials');
@@ -210,6 +222,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
       }
 
       assert.ok(response, 'every live prompt must receive a response');
+      const serializedMessages = next.messages.map(message => JSON.parse(JSON.stringify(message, (_key, value) => typeof value === 'bigint' ? value.toString() : value)));
       promptHistory.push({
         promptType: OcgMessageType[prompt.type],
         player: prompt.player,
@@ -223,19 +236,17 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
           code: card.code, controller: card.controller, location: card.location, sequence: card.sequence,
         })) : undefined,
         response,
-        zones: {
-          player0Hand: cards(0, OcgLocation.HAND), player0MonsterZone: cards(0, OcgLocation.MZONE),
-          player1Hand: cards(1, OcgLocation.HAND), player1MonsterZone: cards(1, OcgLocation.MZONE),
-        },
+        responseActionName: response.type === OcgResponseType.SELECT_IDLECMD ? SelectIdleCMDAction[response.action] : undefined,
+        messages: serializedMessages,
+        zones: fullZoneSnapshot(),
       });
-      if (promptHistory.length > 30) promptHistory.shift();
       session.respond(response);
     }
 
     assert.ok(soulActivated, 'the original Soul Exchange must be activated');
     assert.equal(soulTargetCount, 1, 'Soul Exchange must target exactly one opponent monster');
     assert.ok(ritualActivated, 'the original End of the World must be activated');
-    assert.equal(ritualMonsterCount, 1, 'the original Ritual procedure must select one Ritual Monster');
+    assert.equal(demisePromptSelectionCount, 1, 'the original Ritual procedure must select one Ritual Monster');
     assert.ok(materialPromptCount >= 2, 'the forced Ritual material flow must expose multiple selection states');
     assert.ok(injectedInvalidFinish, 'the test must attempt to finish while omitting the forced opponent material');
     assert.ok(invalidRetryCount >= 1, 'Core must reject the invalid forced-material completion and retry');
