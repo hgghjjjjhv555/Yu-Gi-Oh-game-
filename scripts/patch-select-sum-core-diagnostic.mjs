@@ -121,7 +121,11 @@ edit('scripts/build.sh', source => {
   const replacement = '  -Os -g0 --closure 1 -sASSERTIONS=0 -DOCGCORE_SELECT_SUM_TRACE=1';
   const count = source.split(needle).length - 1;
   if (count !== 2) throw new Error('build.sh: expected two em++ invocations, found ' + count);
-  return source.split(needle).join(replacement);
+  source = source.split(needle).join(replacement);
+  const environmentNeedle = '-sENVIRONMENT=web';
+  const environmentCount = source.split(environmentNeedle).length - 1;
+  if (environmentCount !== 2) throw new Error('build.sh: expected two web-only environment flags, found ' + environmentCount);
+  return source.split(environmentNeedle).join('-sENVIRONMENT=web,node');
 });
 
 console.log('Applied compile-time-only SELECT_SUM trace to pinned Core and both WASM builds.');
