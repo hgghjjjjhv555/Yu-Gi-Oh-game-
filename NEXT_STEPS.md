@@ -1113,3 +1113,16 @@ Limits: CI #949 browser coverage is Chromium desktop/mobile viewport emulation, 
 - Run `48402046708`, Job `148661923450`, SUCCESS on documentation reconciliation HEAD `a101bb34c6d84ab4519f6cbc5567d05ca835408e`; underlying source/test baseline `0b239393d34b50bada86b48c74e57d5337d02312` unchanged.
 - Unit 869/869; OCGCore integration 171/171; Fuzz 100/100; CPU benchmark 100/100 (Hard 79–21 vs Normal 21–79, depth 1); build PASS; route/Settings/Duel 24/24; DeckEditor IO 17/17; Deck-top 12/12; image loader 9/9; local Worker/WebRTC 39/39; Manifest and message matrix generated; Artifact `16335345234`, SHA-256 `ff8439c5675d039ca5b7a4bf1b817cf56246f22630d3052da1626fde419311f8`.
 - No product code or test files changed by the documentation reconciliation. No audit point #1014.
+
+
+## Next verified sequence — after SELECT_SUM Mixed Zone Run #39 and CI #1004 (2026-12-10)
+
+1. **SELECT_SUM mixed-controller / mandatory-group discovery:** find an authentic Project Ignis official script and pinned-Core duel where eligible cards genuinely span different controllers or Core supplies a non-empty mandatory selection group. Do not synthesize `selects_must` or infer support from same-controller Hand/MZONE.
+2. **SELECT_SUM family differential:** reuse the successful Puppet Magic and Tokusano diagnostics as bounded regressions; continue only with real prompts that can prove a pointer/order divergence or a distinct untested selection contract. Overall status remains PARTIAL / NOT_PROVEN.
+3. **MUST_ATTACK natural lifecycle:** continue genuine Core-generated source/target departure, multiple groups, Replay and restricted-target RETRY cases; keep Staunch Defender as one bounded case.
+4. **ANNOUNCE_CARD / Terra Firma:** complete opcode parity, information-policy review and prompt-origin tracing; clear the 15 OCGCore message review flags with case-specific evidence.
+5. **Data and trace reconciliation:** map raw Fuzz 651 codes to manifest 648; inspect 28 raw chain snapshot count differences; inspect seven terminal-WIN sessions without separate CHAIN_END before completion; reconcile CDB/script/Arabic/art gaps.
+6. **Transient UI error:** keep browser pageerror stack capture. CI #1002 observed `video_id` once; CI #1004 reran all 24 routes with no page errors and no production music change. Do not patch `src/app/music.ts` unless a new stack/reproduction identifies the exact callback.
+7. **Release-quality work:** external NAT/STUN/TURN and relay trust/signatures; physical Android/WebView; Offline cold start and local resources; privacy/security, memory/performance/thermal/soak and release acceptance.
+
+CI #1004 proves only its recorded suites and local test environment. It does not certify public networking, physical Android, Offline cold-start, CPU search-depth improvement, or release readiness. Historical #964/CI #837 remains 81/100 incomplete; #978 remains UNRECONSTRUCTED; #1013 remains documentation-only; do not create #1014 from a CI number.
