@@ -1,6 +1,7 @@
 # YGO Duel Origins — Feature Matrix
 
-**تاريخ آخر تحديث:** 2026-11-21. الحالات هنا تصف ما أمكن إثباته من المصدر والاختبارات المتاحة، لا مجرد وجود اسم الميزة أو واجهتها.
+**تاريخ آخر تحديث للمصفوفة الأساسية:** 2026-11-21.  
+**أحدث طبقة أدلة:** 2026-12-10 / CI #992 وSELECT_SUM Diagnostic Run 27. الحالات هنا تصف ما أمكن إثباته من المصدر والاختبارات المتاحة، لا مجرد وجود اسم الميزة أو واجهتها.
 
 | النظام/الوظيفة | موجودة بالمصدر | وصول/تدفق الاستخدام | مستوى الدليل في هذه المراجعة | الحالة/النقص |
 |---|---|---|---|---|
@@ -216,3 +217,35 @@ PR #2 remains Draft/Open/Not merged; main unchanged. See AUDIT/RECONCILIATION_20
 | Offline and physical mobile | NOT VERIFIED as complete | Service Worker/resource packs/cold start/Airplane mode, Android/WebView physical device, PSS/RSS/FPS/thermal/soak tests remain open |
 
 P0 browser acceptance is closed only for the scenarios listed in CI #952; see `AUDIT/RECONCILIATION_2026-12-09_CI952_ROADMAP.md`. The authoritative future order and acceptance criteria are in `NEXT_STEPS.md`. PR #2 remains Draft/Open/Not merged; main unchanged.
+
+
+## Latest evidence reconciliation — CI #992 (2026-12-10; supersedes the CI #952 overlay above)
+
+This addendum updates only the evidence layer. The original 2026-11-21 feature review and the CI #886/#903/#943/#952 historical reconciliations remain preserved. A passing gate updates only the scenarios it actually exercised; it does not convert untested device, offline, external-service or card-rule coverage into PASS.
+
+| Feature / system | Latest verified result | Exact evidence | Remaining boundary |
+|---|---|---|---|
+| Unit suite | PASS 869/869 | CI #992, tested code/test HEAD `9f4507f5870de254291651bda470bd79f19558c9` | Not exhaustive behavioral coverage |
+| OCGCore / duel integration | 172 PASS; one diagnostic case intentionally skipped in the general gate and executed separately | CI #992; dedicated diagnostic Run 27 | Not every card, prompt, ruling or interaction |
+| Seeded Core fuzz | PASS 100/100; 71,639 Prompt/Response; 0 rejected/unanswered; 71,739 snapshots; 7,247 UID checks; 2,948,806 projected-card checks without mismatch | CI #992 | Sampling is not exhaustive; raw 651 vs manifest 648 identity delta remains unresolved |
+| CPU benchmark | PASS 100/100; 50 mirrored pairs; Hard 79–21; Normal 21–79 | CI #992 | Depth-1 heuristic only; no proof of strategic completeness or optimal play |
+| Production build | PASS | CI #992 | Does not establish Android/APK release readiness |
+| Browser routes / Settings / Duel | PASS 24/24 | CI #992 | Chromium coverage only; not physical-device certification |
+| DeckEditor IO | PASS 17/17 | CI #992 | Not every import/export edge or physical file-picker behavior |
+| Deck-top | PASS 12/12 | CI #992 | Not all scenes or complete duel journeys |
+| Phaser image loader | PASS 9/9 | CI #992 | Controlled local responses; not complete remote art, licensing or offline resource proof |
+| DeckEditor desktop/mobile | PASS in the recorded browser gate | CI #992 | Mobile viewport/emulation is not physical Android/WebView |
+| Local multiplayer | PASS in local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep gates | CI #992 | No public STUN/TURN/NAT, separate physical networks or Production proof |
+| MUST_ATTACK / Staunch Defender target disappearance | BOUNDED_PASS | Real pinned-Core test; target destroyed, no illegal decoy target, phase exit available | Does not close other effect sources, Replay, attacker departure or natural RETRY |
+| SELECT_SUM | PARTIAL / NOT_PROVEN | Diagnostic Run 27: two real Puppet Magic duels; Core candidate-order trace aligned; legal choices accepted | Mixed-zone/controller/mandatory-group scenario remains next; no production bug demonstrated |
+| OCGCore message matrix | 94 types / 15 review_required flags | Current generated matrix and CI #992 evidence | Review flags are not 15 confirmed bugs |
+| Card/data provenance | PARTIAL | Manifest 3,208 IDs; 3,343 CDB rows; 2,683 Lua scripts; 3,183 exact matches; 16 name-only; 9 unavailable; Arabic gaps 11 + 7; 775 source image refs / 0 runtime refs / 3 local matches | 651 raw Fuzz-observed vs 648 manifest-observed still requires identity reconciliation |
+| Android / Offline / physical devices | NOT VERIFIED as complete | No physical Android/WebView or offline cold-start acceptance in CI #992 | Service Worker/resource packs/Airplane mode/physical touch/low-memory remain open |
+| Public networking / Production services | NOT PROVEN | CI #992 local gates only | Public NAT/STUN/TURN, Cloudflare Production/D1, live OAuth/Nostr and relay trust remain open |
+| Privacy / performance / release | NOT COMPLETE | No comprehensive current release gate | Profiling, memory/thermal/soak, privacy/security and release acceptance remain open |
+
+**CI provenance:** [CI #992](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708806), Job `149145656324`, tested HEAD `9f4507f5870de254291651bda470bd79f19558c9`; Artifact `16404818802`, SHA-256 `e7475c5c47330674da408afb8b537d931e87d1325e174ff409451c2271872b08`.
+
+**SELECT_SUM provenance:** [Diagnostic Run 27](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708815`); detailed report `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`.
+
+The next engine test is SELECT_SUM mixed-zone / mixed-controller / mandatory-group using a real supported card/script scenario. Do not repeat the completed Puppet Magic ordering diagnostic or modify production code without a reproducible Core mismatch.
