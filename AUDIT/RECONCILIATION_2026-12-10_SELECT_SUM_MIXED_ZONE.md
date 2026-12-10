@@ -233,4 +233,11 @@ General quality workflow #1021 (run `48609831461`, job `149378867895`, head `3ef
 Separate SELECT_SUM diagnostic #56 succeeded on the earlier head `3ef6b794f3c5e739f0e9080a199aac757b9eba6b`: run `48609830932`, job `149379532571`, artifact `16435871817`, SHA-256 `f54f8047f7a1c02e5932701f0afce71b286d593595f5612175cef521fae8de22`. CI #54 also succeeded on older head `59c451111b1a5ad2113930df2fd92f8158ec5182`, artifact `16434518173`, SHA-256 `88354eb16a0541076fba03a92f6eb309eacbdf08ec029ec7a5b90a48d01b1528`. Both are diagnostic-only and do not count as Ritual integration execution or mixed-controller/mandatory SELECT_SUM proof. SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
 
 Next: rerun the general quality workflow on the corrected head and inspect the integration test result. No production code, Lua, CDB, WASM, game rules, merge or deployment.
+## CI #1022 / Diagnostic #57 / fixture correction — 10 December 2026
+
+CI #1022 (run `48611959965`, job `149387058743`, head `b2d74791c3095329796e9978741efe472d0a6af2`) passed pinned data preparation, all unit tests, and project self-check, then reached integration. The suite reported 174 tests: 172 pass, 1 fail, 1 skipped. The sole failure was the Ritual test fixture calling `codeFor('89631139')`; `codeFor` expects a project catalog ID, not a raw passcode. The test failed before the duel scenario began. The test was corrected in commit `09857880e6c690b035bed094fa50022911077149`, blob `361b9d14b044dc02de999960c300881a2550881f`, by resolving Blue-Eyes White Dragon directly from the pinned full CDB and asserting its row exists. This is test-only; the corrected test remains pending rerun.
+
+Diagnostic #57 succeeded on earlier head `b2d74791c3095329796e9978741efe472d0a6af2`: run `48611959371`, job `149386411493`, artifact `16436882352`, digest `sha256:782da299ead7d172b797189eb2b0c7cfcba2458df001f8e1f66868059da1357b`. It is a separate SELECT_SUM diagnostic, not Ritual evidence and not full proof of mixed-controller/mandatory SELECT_SUM. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
+
+Next: rerun general quality on corrected head `09857880e6c690b035bed094fa50022911077149`; confirm the Ritual test reaches actual prompt and response assertions. No production, Lua, CDB, WASM, merge or deployment.
 
