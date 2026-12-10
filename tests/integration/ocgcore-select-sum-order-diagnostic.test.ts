@@ -53,9 +53,11 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
   const debugCodes = new Set(required);
   const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
   const coreTrace: string[] = [];
+  const captureCoreTrace = (line: string) => { if (line.includes('[SELECT_SUM_TRACE]')) coreTrace.push(line); };
   const core = await createCore({
     sync: true,
-    printErr: line => { if (line.includes('[SELECT_SUM_TRACE]')) coreTrace.push(line); },
+    print: captureCoreTrace,
+    printErr: captureCoreTrace,
   });
   const session = openDuel(core, bundle,
     [Array(20).fill(blueEyes), Array(20).fill(blueEyes)], [[], []], 8000,
@@ -223,6 +225,10 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
     'rearranging the same real field cards must produce a different Core candidate order');
   assert.equal(natural.retryCount, 0, 'the valid response in the natural-order duel must not RETRY');
   assert.equal(permuted.retryCount, 1, 'the invalid control must RETRY exactly once before the valid response');
+  console.info('[SELECT_SUM_CORE_TRACE_CAPTURE]', JSON.stringify({
+    natural: natural.coreTrace,
+    permuted: permuted.coreTrace,
+  }));
   for (const run of [natural, permuted]) {
     assert.equal(run.adapterAccepted, true);
     assert.equal(run.cpuAccepted, true);
