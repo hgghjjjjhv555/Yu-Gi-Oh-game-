@@ -69,6 +69,8 @@ jobs:
 
       - name: Run two real Puppet Magic field-order permutations
         run: node --import tsx --test --test-name-pattern="SELECT_SUM real-Core permutation diagnostic" tests/integration/ocgcore-select-sum-order-diagnostic.test.ts
+        env:
+          SELECT_SUM_CORE_TRACE: '1'
 
       - name: Upload full Core traces and before/after field snapshots
         if: always()
