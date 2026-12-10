@@ -183,8 +183,19 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
     const graveAfter = session.cards(0, OcgLocation.GRAVE).flatMap(card => card ? [card.code] : []);
     const removedAfter = session.cards(0, OcgLocation.REMOVED).flatMap(card => card ? [card.code] : []);
     assert.ok(fieldAfter.includes(summonedSkullCode));
-    assert.equal(fieldAfter.filter(code => code === giantSoldierCode).length, 2);
-    assert.ok(removedAfter.includes(battleOxCode) && removedAfter.includes(skelengelCode));
+    const beforeCounts = new Map<number, number>();
+    for (const code of [battleOxCode, skelengelCode, giantSoldierCode]) {
+      beforeCounts.set(code, fieldBefore.filter(value => value === code).length);
+    }
+    const selectedCounts = new Map<number, number>();
+    for (const card of selected) selectedCounts.set(card.code, (selectedCounts.get(card.code) ?? 0) + 1);
+    for (const code of [battleOxCode, skelengelCode, giantSoldierCode]) {
+      const selectedCount = selectedCounts.get(code) ?? 0;
+      assert.equal(removedAfter.filter(value => value === code).length, selectedCount,
+        'Core must banish exactly the selected physical candidate count for code ' + code);
+      assert.equal(fieldAfter.filter(value => value === code).length, (beforeCounts.get(code) ?? 0) - selectedCount,
+        'unselected physical candidates must remain on the field for code ' + code);
+    }
     assert.ok(graveAfter.includes(puppetCode));
 
     return {
@@ -223,7 +234,8 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
     assert.ok(run.coreTrace.some(line => line.includes('RESULT ACCEPT')), 'Core trace must record Core acceptance');
     assert.ok(run.fieldBefore.length >= 4);
     assert.ok(run.fieldAfter.includes(70781052));
-    assert.ok(run.removedAfter.includes(5053103) && run.removedAfter.includes(60694662));
+    assert.equal(run.selected.reduce((sum, card) => sum + card.amount, 0), 6,
+      'the CPU response must select the requested exact Level sum');
   }
   assert.ok(permuted.coreTrace.some(line => line.includes('RESULT RETRY')),
     'Core diagnostic trace must record its rejection of the intentionally invalid control');
