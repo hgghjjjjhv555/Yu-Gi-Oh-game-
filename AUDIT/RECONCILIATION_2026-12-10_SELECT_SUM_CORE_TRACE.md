@@ -546,3 +546,57 @@ Therefore CI #1047's guard-209 terminal WIN was **not** evidence that the Ritual
 - Ritual scenario Soul Exchange → End of the World → Demise remains a bounded verified **PASS** from CI #1048; CI #1049 revalidated the current documentation HEAD and full gates.
 - `SELECT_SUM` remains **PARTIAL / NOT_PROVEN**.
 - No production source, original Lua, CDB or WASM changes; no merge or deployment. PR #2 remains Open / Draft / Not merged.
+
+
+## Latest verified — CI #1050 / SELECT_SUM Diagnostic #85 / mandatory-list source audit (10 December 2026)
+
+### Full quality CI #1050 — SUCCESS
+
+- [CI #1050](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48640439742), run `48640439742`, job `149488229916`, completed **SUCCESS** on exact HEAD `1e2cf533132d6c63bda9c635b6160b8de7830142`.
+- Unit tests: **869 PASS / 0 FAIL / 0 SKIP**. Integration tests: **173 PASS / 0 FAIL / 1 SKIP** of 174. The skipped test is the separately executed pinned-Core `SELECT_SUM` permutation diagnostic, not a failed test.
+- Seeded OCGCore fuzz (seed `20261123`): **100/100 duels completed**, 71,639 prompts, 71,639 submitted/accepted responses, 0 rejected responses, 0 unanswered prompts, 0 fuzz guard surrenders. Field snapshots and chain snapshot checks: 71,739 each; 7,012 Core/projected chain links checked; 7,040 projected chain-history links; 28 raw chain-history count differences retained for explanation but **0 chain snapshot mismatches**; 7,247 UID-move identity checks with **0 mismatches**; 2,948,806 projected cards checked with **0 field-state mismatches**.
+- Fuzz also observed 74 signed negative-Core-LP snapshots. The harness explicitly converts signed lethal negative LP to the UI's zero display value, as the production projection does; all corresponding LP comparisons passed. Seven chain sessions had no separate `CHAIN_END` before a terminal `WIN`; zero were open after a non-WIN termination. Preserve these as diagnostic observations, not as hidden failures or a claim that every chain lifecycle case is closed.
+- CPU benchmark: 100/100 completed, 0 failures, 0 draws/rejected responses; 50 mirrored pairs, 29 Hard sweeps / 21 split pairs / 0 Normal sweeps. Hard won 79 and Normal 21, average duel length 16.6 turns. **Interpretation boundary:** both policies use the same one-ply heuristic; Hard removes the `Normal` policy's ±120 judgement noise. This is a controlled in-project policy comparison, not evidence of deeper search or general AI intelligence.
+- Browser gates all passed: DeckEditor desktop/mobile **25/25**; import/export/delete/persistence **17/17**; app routes/history/Settings/Phaser Duel **24/24**; Phaser image loader **9/9**; Worker Relay + Trystero + PrivateRoom/Lockstep local integration **39/39**. Mobile viewport assertions explicitly verify a six-column card grid and vertical/incremental scrolling at 390×844, including growth from 48 to 96 cards. These remain Chromium emulation, not physical Android/WebView.
+- The 9 image-loader checks prove Phaser loader behavior under controlled local CORS/404/timeout/reassignment/destroyed-object cases only. They do not prove external image provider availability, content accuracy or licensing.
+- The 39 networking checks use local Wrangler workerd, a real local Durable Object, Chromium WebRTC, and an empty ICE-server list. They prove local relay/signaling/peer-data/Lockstep and fail-closed behavior, not public NAT traversal, public STUN/TURN or production Cloudflare operation.
+- CI #1050 coverage artifact `16453238630`, 2,623,334 bytes; ZIP SHA-256 `6993832f640df83250496b4d1bfda50c58b1c320c913ba7e744d6c125f40ea15`. The generated manifest was downloaded and independently inspected after upload.
+
+### Corrected fuzz-observation provenance — independently rechecked in #1050 artifact
+
+- Raw seeded fuzz output: **651 distinct observed passcodes**.
+- Unique observed passcodes represented in the catalogue manifest: **645**.
+- Six observed passcodes outside the manifest: `29843092`, `29843093`, `29843094`, `73915053`, `73915054`, `73915055`. Their origin remains unclassified; check token/generated/temporary engine identities and source catalogues before calling them missing playable cards.
+- The manifest has 648 matching rows, but three passcodes are duplicated twice: `29762407`, `76792184`, `89194033`. Thus 648 is a row count, not a distinct-passcode count; 648 rows reduce to 645 distinct passcodes. The corrected manifest generator emits both row and unique-passcode metrics. The #1050 generated artifact confirmed the corrected values.
+- Other #1050 inventory findings remained stable: 3,201 catalogue passcodes; 3,183 exact CDB matches; 16 name-only CDB candidates unverified; 9 without exact CDB; 11 passcode-linked cards missing Arabic name/text; 7 Arabic records without a passcode; 775 source image references but 0 runtime-art refs and 3 local filename matches. The external resolver is configured for 3,201 codes, but that is not a successful network fetch or license clearance.
+- OCGCore static message matrix: 94 message kinds, 15 source-scan flags still awaiting classification; they are not 15 proven runtime defects.
+
+### SELECT_SUM Diagnostic #85 — bounded PASS
+
+- [Diagnostic #85](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48640439760), run `48640439760`, job `149488229342`, completed **SUCCESS** on exact HEAD `1e2cf533132d6c63bda9c635b6160b8de7830142`.
+- Real pinned-Core Puppet Magic order diagnostic: natural 4+2=6 accepted; deliberately incomplete permuted response 4-only caused Core `RETRY`; following 3+3=6 accepted. Retry counts `[0,1]`; Mixed Zone retry counts `[0,0]`; Core trace 77 lines and mixed-zone trace 38 lines.
+- Artifact `16452902563`, 1,703 bytes; ZIP SHA-256 `5f4fce9ec3739029f31f5dec56cb7a9b627b9d1e297a9f2c1b2eb685986e2476`.
+- This is another bounded empty-mandatory-list ordering/retry run. The actual trace continues to show `mandatory=0`; it does not satisfy the missing must-list coverage.
+
+### Mandatory SELECT_SUM list — pinned API contract traced to its actual source
+
+The previous section requested a source trace of how a non-empty mandatory list is built. That source trace is now completed for the exact revisions used by the workflow:
+
+- Pinned Core submodule: `edo9300/ygopro-core` commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef`.
+- Pinned WASM source: `n1xx1/ocgcore-wasm` commit `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`.
+- Pinned CardScripts revision: `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`.
+- Core `libduel.cpp` blob `27c0e7b6735170f33e02865b853f6af3273144f9`: `Duel.SetSelectedCard(cardOrGroup)` assigns the card(s) to `core.must_select_cards`; `Duel.GrabSelectedCard()` returns and clears the list.
+- Core `libgroup.cpp` blob `1053240765dd27d63f8e358210b063e07e3b5b59`: `Group.SelectWithSumEqual` removes already-mandatory cards from the selectable candidates, then builds its feasibility vector from mandatory + optional cards. The extra Lua arguments after the standard function/target/sum/min/max arguments are passed to the custom value callback; they are **not** the mandatory list.
+- Core `playerop.cpp` blob `c1596eb7d22d2e83ab18477f87fac786e838178b`: `MSG_SELECT_SUM` serializes `core.must_select_cards` in a separate leading list before selectable candidates. Response validation combines the mandatory cards with returned optional cards when checking the sum. Mandatory cards are not indices in the user-selectable list.
+- WASM parser blob `bdc987fbd6fe384bda5ecc5f0601c2e05f48e6b9` and message type blob `6c5292317c95a72355990557e5b18e8b71fdc899` both keep `selects_must` separate from `selects`. The project Adapter (`src/ocgcore/choices.ts`, blob `a2186ca7bdfbf97e79aab50873caad7e9a5578f0`) and Lockstep validator (`src/multiplayer/lockstep.ts`, blob `a31370a53a67d300f813d399baf50107e99964d2`) already include `selects_must` in their sum validation.
+- CardScripts search found an `unofficial/c511600133.lua` API example that sets a selected card and later calls `SelectWithSumEqual`. The project's pinned runtime-bundle preparer reads the root, `official/`, and `pre-errata/` script folders, not `unofficial/`; this unofficial script is not an authentic caller in the project's current bundled gameplay script set. Other identified `SetSelectedCard` official usages call the `CheckWithSumGreater` family rather than supplying evidence for non-empty `SELECT_SUM`.
+- The existing real Puppet Magic and Tokusano diagnostics assert `prompt.selects_must.length === 0`. The Ritual test's trailing `tc` argument is an extra sum-value function argument, not a must-list. Its mandatory extra-release group uses `aux.SelectUnselectGroup`, not this `SELECT_SUM` path.
+
+**Next implementation step:** add a clearly labelled, test-only synthetic contract fixture that instruments a cloned in-memory Puppet Magic script to call `Duel.SetSelectedCard` before its genuine `SelectWithSumEqual` invocation, then merges the mandatory group into that diagnostic effect's resolution group. It must verify the pinned Core's non-empty `selects_must` serialization, response exclusion of mandatory cards, Core retry/acceptance, Adapter validation, CPU decision, Lockstep validation and final card movements. This must be reported as a **synthetic API-contract test**, not an official-card scenario, and it must not change any checked-in Lua, production code, CDB, or WASM. Until that fixture runs and passes, `SELECT_SUM` remains **PARTIAL / NOT_PROVEN**.
+
+### State after #1050 / #85
+
+- CI #1050: **SUCCESS** on `1e2cf533132d6c63bda9c635b6160b8de7830142`.
+- SELECT_SUM Diagnostic #85: **SUCCESS**, limited to natural/permuted exact sums and empty-must-list cases.
+- Mandatory-list API source path is now understood and pinned; the end-to-end non-empty test is still outstanding.
+- No production source, original Lua, CDB, WASM or deployed asset changed. PR #2 remains Open / Draft / Not merged. No deployment.
