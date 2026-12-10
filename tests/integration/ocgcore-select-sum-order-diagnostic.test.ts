@@ -8,8 +8,7 @@ import createCore, {
   type OcgMessage, type OcgResponse,
 } from 'ocgcore-wasm';
 import { cardCatalog, type Bundle } from '../../src/ocgcore/data';
-import { decision } from '../../src/ocgcore/choices';
-import { chooseCpuSelection } from '../../src/ocgcore/cpuPolicy';
+import { cpuChoice, decision } from '../../src/ocgcore/choices';
 import { openDuel } from '../../src/ocgcore/session';
 import { validResponseFor } from '../../src/multiplayer/lockstep';
 import { CARDS } from '../../src/ocgcore/catalog';
@@ -154,7 +153,7 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
         assert.equal(mapped.selection.valid([ox, skel].sort((a, b) => a - b)), true);
         assert.equal(mapped.selection.valid([ox, giants[0]].sort((a, b) => a - b)), false);
 
-        const cpuResponse = chooseCpuSelection(mapped.selection, 'hard', () => 0.5);
+        const cpuResponse = cpuChoice(mapped, 'hard', () => 0.5);
         assert.ok(cpuResponse, 'Hard CPU must produce a legal response for the same prompt');
         const indicies = (cpuResponse as Extract<OcgResponse, { type: OcgResponseType.SELECT_SUM }>).indicies;
         assert.ok(Array.isArray(indicies));
@@ -400,7 +399,7 @@ async function runTokusanoMixedZone(
         );
 
         assert.ok(mapped.selection, 'Adapter must map the genuine Mixed Zone SELECT_SUM prompt');
-        const cpuResponse = chooseCpuSelection(mapped.selection, 'hard', () => 0.5);
+        const cpuResponse = cpuChoice(mapped, 'hard', () => 0.5);
         assert.ok(cpuResponse, 'Hard CPU must produce a legal exact-sum response');
         assert.equal(cpuResponse.type, OcgResponseType.SELECT_SUM);
         const indices = (cpuResponse as Extract<OcgResponse, {
