@@ -29,7 +29,6 @@ type RunResult = {
   lockstepAccepted: boolean;
   retryCount: number;
   coreTrace: string[];
-  coreLogEvents: { type: number; message: string }[];
   fieldBefore: number[];
   fieldAfter: number[];
   graveAfter: number[];
@@ -54,22 +53,13 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
   const debugCodes = new Set(required);
   const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
   const coreTrace: string[] = [];
-  const coreLogEvents: { type: number; message: string }[] = [];
-  const core = await createCore({ sync: true });
-  const mutableCore = core as unknown as { createDuel: typeof core.createDuel };
-  const originalCreateDuel = mutableCore.createDuel;
-  let createDuelIntercepted = false;
-  mutableCore.createDuel = options => {
-    createDuelIntercepted = true;
-    return originalCreateDuel({
-      ...options,
-      errorHandler: (type, message) => {
-        coreLogEvents.push({ type, message });
-        if (message.includes('[SELECT_SUM_TRACE]')) coreTrace.push(message);
-        else options.errorHandler?.(type, message);
-      },
-    });
+  const originalConsoleLog = console.log;
+  console.log = (...args: unknown[]) => {
+    const line = args.map(value => typeof value === 'string' ? value : JSON.stringify(value)).join(' ');
+    if (line.includes('[SELECT_SUM_TRACE]')) coreTrace.push(line);
+    else originalConsoleLog(...args);
   };
+  const core = await createCore({ sync: true });
   let session: ReturnType<typeof openDuel>;
   try {
     session = openDuel(core, bundle,
@@ -80,10 +70,10 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
         monsters: monsters.map(String),
         traps: [], opponentMonsters: [], extra: [], codeFor: debugCodeFor,
       });
-  } finally {
-    mutableCore.createDuel = originalCreateDuel;
+  } catch (error) {
+    console.log = originalConsoleLog;
+    throw error;
   }
-  assert.equal(createDuelIntercepted, true, 'test must intercept the exact Core duel creation to capture its log callback');
 
   let activated = false;
   let sumPromptCount = 0;
@@ -222,10 +212,11 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
       semanticCandidates: [...promptOrder].sort((a, b) => a.code - b.code || a.amount - b.amount),
       selected,
       adapterAccepted, cpuAccepted, lockstepAccepted, retryCount,
-      coreTrace, coreLogEvents, fieldBefore, fieldAfter, graveAfter, removedAfter,
+      coreTrace, fieldBefore, fieldAfter, graveAfter, removedAfter,
     };
   } finally {
     session.close();
+    console.log = originalConsoleLog;
   }
 }
 
@@ -243,8 +234,8 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
   assert.equal(natural.retryCount, 0, 'the valid response in the natural-order duel must not RETRY');
   assert.equal(permuted.retryCount, 1, 'the invalid control must RETRY exactly once before the valid response');
   console.info('[SELECT_SUM_CORE_TRACE_CAPTURE]', JSON.stringify({
-    natural: { trace: natural.coreTrace, logEvents: natural.coreLogEvents.slice(0, 12) },
-    permuted: { trace: permuted.coreTrace, logEvents: permuted.coreLogEvents.slice(0, 12) },
+    natural: natural.coreTrace,
+    permuted: permuted.coreTrace,
   }));
   for (const run of [natural, permuted]) {
     assert.equal(run.adapterAccepted, true);
@@ -275,11 +266,11 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
     },
     natural: { promptOrder: natural.promptOrder, semanticCandidates: natural.semanticCandidates, selected: natural.selected,
       adapterAccepted: natural.adapterAccepted, cpuAccepted: natural.cpuAccepted, lockstepAccepted: natural.lockstepAccepted,
-      retryCount: natural.retryCount, coreLogEvents: natural.coreLogEvents, fieldBefore: natural.fieldBefore, fieldAfter: natural.fieldAfter,
+      retryCount: natural.retryCount, fieldBefore: natural.fieldBefore, fieldAfter: natural.fieldAfter,
       graveAfter: natural.graveAfter, removedAfter: natural.removedAfter, coreTrace: natural.coreTrace },
     permuted: { promptOrder: permuted.promptOrder, semanticCandidates: permuted.semanticCandidates, selected: permuted.selected,
       adapterAccepted: permuted.adapterAccepted, cpuAccepted: permuted.cpuAccepted, lockstepAccepted: permuted.lockstepAccepted,
-      retryCount: permuted.retryCount, coreLogEvents: permuted.coreLogEvents, fieldBefore: permuted.fieldBefore, fieldAfter: permuted.fieldAfter,
+      retryCount: permuted.retryCount, fieldBefore: permuted.fieldBefore, fieldAfter: permuted.fieldAfter,
       graveAfter: permuted.graveAfter, removedAfter: permuted.removedAfter, coreTrace: permuted.coreTrace },
   };
   mkdirSync('reports', { recursive: true });
