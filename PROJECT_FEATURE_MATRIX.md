@@ -1,3 +1,18 @@
+# Current evidence overlay — 11 December 2026 / CI #1060 + Diagnostic #95
+
+**This overlay supersedes conflicting status in the historical baseline matrix below.** The dated base table remains preserved.
+
+- CI #1060 on `7c8dc9caa8a76fb4fed289871be7d3c4b93e7e20`: unit 869/869; integration 174 PASS / 1 diagnostic SKIP; Fuzz 100/100; CPU 100/100 / 50 mirrored pairs; build/browser/Phaser image-loader/local relay/Lockstep/coverage gates PASS.
+- New authentic-script MUST_ATTACK test: two Taunt copies + Staunch Defender; Core exposes three distinct allowed targets to defender, excludes Saggi decoy; two CPU attackers remain able to attack in same Battle Phase and choose only permitted targets; no rejected response. BOUNDED PASS for this fixture.
+- MUST_ATTACK still does not prove source/target departure during all chain/replay timings or natural Core-generated restricted-target RETRY.
+- SELECT_SUM synthetic non-empty mandatory-list remains BOUNDED PASS (#88–#95); official-card non-empty mandatory call-site and full family remain PARTIAL / NOT_PROVEN.
+- #1058/#1059 were test-fixture errors (wrong CardDef accessor and untargetable Obelisk), fixed test-only; #1060 passes. No production engine change.
+- Browser acceptance is Chromium; mobile emulation is not real Android/WebView. Local relay is not public STUN/TURN/NAT or production acceptance. YouTube streaming is not tested, only stubbed callback behavior.
+- Fuzz provenance: 651 distinct observed, 645 unique catalogue matches, six outside; 648 manifest rows include duplicates. Message matrix 94 types / 15 review flags, not confirmed bugs.
+- CI artifact `16466565473`; Diagnostic artifact `16465990703`. Detailed results and plan in `NEXT_STEPS.md`.
+
+---
+
 # Current evidence overlay — 11 December 2026 / CI #1056 + Diagnostic #91
 
 **This overlay supersedes conflicting status in the historical baseline matrix below.** The dated base table remains preserved for traceability; it is not the latest acceptance result.
