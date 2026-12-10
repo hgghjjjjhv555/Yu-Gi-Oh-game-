@@ -71,6 +71,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
   let ownMaterialSelected = false;
   let ritualFinished = false;
   let chainEnds = 0;
+  const promptHistory: Array<Record<string, unknown>> = [];
 
   const cards = (controller: 0 | 1, location: OcgLocation) =>
     session.cards(controller, location).flatMap(card => card ? [card.code] : []);
@@ -129,6 +130,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
             player1Hand: cards(1, OcgLocation.HAND),
             player1MonsterZone: cards(1, OcgLocation.MZONE),
             soulActivated, soulTargetCount, ritualActivated, ritualMonsterCount,
+            promptHistory: promptHistory.slice(-30),
           };
           assert.ok(index >= 0,
             'the live target prompt must contain expected card ' + targetCode + '; observed=' + JSON.stringify(promptSnapshot));
@@ -208,6 +210,25 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
       }
 
       assert.ok(response, 'every live prompt must receive a response');
+      promptHistory.push({
+        promptType: OcgMessageType[prompt.type],
+        player: prompt.player,
+        selects: 'selects' in prompt ? prompt.selects.map(card => ({
+          code: card.code, controller: card.controller, location: card.location, sequence: card.sequence,
+        })) : undefined,
+        selectCards: 'select_cards' in prompt ? prompt.select_cards.map(card => ({
+          code: card.code, controller: card.controller, location: card.location, sequence: card.sequence,
+        })) : undefined,
+        unselectCards: 'unselect_cards' in prompt ? prompt.unselect_cards.map(card => ({
+          code: card.code, controller: card.controller, location: card.location, sequence: card.sequence,
+        })) : undefined,
+        response,
+        zones: {
+          player0Hand: cards(0, OcgLocation.HAND), player0MonsterZone: cards(0, OcgLocation.MZONE),
+          player1Hand: cards(1, OcgLocation.HAND), player1MonsterZone: cards(1, OcgLocation.MZONE),
+        },
+      });
+      if (promptHistory.length > 30) promptHistory.shift();
       session.respond(response);
     }
 
