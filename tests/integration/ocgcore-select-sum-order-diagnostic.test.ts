@@ -61,12 +61,12 @@ async function runPuppetMagicOrder(monsters: number[], rejectFirst: boolean): Pr
     else originalConsoleLog(...args);
   };
   const diagnosticWasmPath = resolve('node_modules/ocgcore-wasm/lib/ocgcore.sync.wasm');
-  const diagnosticWasmBinary = readFileSync(diagnosticWasmPath) as unknown as ArrayBuffer;
-  assert.ok((diagnosticWasmBinary as unknown as Uint8Array).byteLength > 0,
+  const diagnosticWasmBinary = Uint8Array.from(readFileSync(diagnosticWasmPath));
+  assert.ok(diagnosticWasmBinary.byteLength > 0,
     'the pinned diagnostic WASM file must be read as non-empty bytes');
   const core = await createCore({
     sync: true,
-    wasmBinary: diagnosticWasmBinary,
+    wasmBinary: diagnosticWasmBinary as unknown as ArrayBuffer,
     locateFile: (url, scriptDirectory) => url.endsWith('.wasm') ? diagnosticWasmPath : scriptDirectory + url,
   });
   let session: ReturnType<typeof openDuel>;
