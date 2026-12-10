@@ -1,21 +1,17 @@
-# تحديث الجرد المركزي — 10 ديسمبر 2026 / CI #992 وSELECT_SUM Diagnostic Run 27
+# تحديث الجرد المركزي — 11 ديسمبر 2026 / CI #1056 + Diagnostic #91
 
-- **Branch:** `audit/engine-quality-roadmap-20261123`.
-- **Current branch HEAD قبل هذا التحديث:** `87ff2c8a304de1520a754396b0d5e6edd29522e2`؛ هذا commit توثيقي، وأبوه هو code/test HEAD المختبر `9f4507f5870de254291651bda470bd79f19558c9`.
-- **Production source baseline:** `0b239393d34b50bada86b48c74e57d5337d02312`، دون تغيير في هذه الجولة.
-- **CI #992:** [Run 48544708806](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708806)، Job `149145656324`، **SUCCESS** على code/test HEAD `9f4507f5870de254291651bda470bd79f19558c9`.
-- **Results:** Unit 869/869؛ OCGCore integration 172 PASS، مع diagnostic test واحد متروك عمداً في البوابة العامة ويُنفذ منفصلاً؛ Seeded Fuzz 100/100؛ CPU benchmark 100/100؛ Production build PASS؛ Deck-top 12/12؛ Routes/Settings/Duel 24/24؛ DeckEditor IO 17/17؛ image loader 9/9؛ DeckEditor desktop/mobile PASS؛ Local Worker/Relay/WebRTC/PrivateRoom/Lockstep PASS ضمن البيئة المحلية.
-- **Fuzz invariants:** 71,639 Prompt/Response؛ صفر rejected/unanswered؛ 71,739 snapshots؛ 7,247 UID checks؛ 2,948,806 projected-card checks بلا mismatch في الفحوص المسجلة؛ 651 raw observed codes.
-- **CPU:** 50 mirrored pairs؛ Hard 79–21 مقابل Normal 21–79؛ depth-1 heuristic فقط، وليس دليلاً على اكتمال الذكاء الاستراتيجي.
-- **Artifact:** `16404818802` / 2,612,953 bytes / SHA-256 `e7475c5c47330674da408afb8b537d931e87d1325e174ff409451c2271872b08`.
-- **SELECT_SUM Diagnostic Run 27:** [Run 48544708815](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708815)، **SUCCESS** على code/test HEAD نفسه. مبارزتان حقيقيتان بـPuppet Magic وترتيبان مختلفان؛ تطابق precheck وprocessor pre-sort وfinal prompt order في الحالتين؛ لا inversion أو Core/Adapter/CPU/Lockstep mismatch مثبت. الاختياران القانونيان 4+2 و3+3 قُبلا. RETRY الوحيد كان control غير قانوني متعمداً. النتيجة **PARTIAL / NOT_PROVEN**، ولا إصلاح إنتاجي.
-- **MUST_ATTACK:** Staunch Defender target-disappearance/phase-exit هو **BOUNDED_PASS** للحالة المحددة فقط؛ بقية حالات المصادر المتعددة وReplay وattacker departure وnatural RETRY تبقى مفتوحة.
-- **الفجوات الباقية:** SELECT_SUM mixed-zone/controller/mandatory-group؛ ANNOUNCE_CARD parity؛ Terra Firma؛ 15 message review flags؛ فرق 651/648 في provenance؛ CDB/Arabic/art؛ public NAT/TURN؛ Android/WebView؛ Offline/local assets؛ privacy/performance.
-- **PR #2:** Open/Draft/Not merged؛ `main` دون تغيير؛ لا دمج ولا نشر Production.
-- **تنبيه العدادات:** CI numbers ليست audit-point numbers. #964 التاريخية / CI #837 ما زالت 81/100؛ #978 UNRECONSTRUCTED؛ #1013 توثيق/تسليم. لا إنشاء #1014 من CI.
-- السجلات أدناه تاريخية ومحفوظة؛ هذه هي أحدث لقطة جرد، ولا تحل محل التقارير التفصيلية المرتبطة بكل نتيجة.
-
----
+- **Repository:** `hgghjjjjhv555/Yu-Gi-Oh-game-`
+- **Branch:** `audit/engine-quality-roadmap-20261123`
+- **Latest tested HEAD:** `3c0282a028d8f5e181d551e210a2be61adaa5291` — #1056 and #91 both SUCCESS on this exact SHA.
+- **CI #1056:** 24/24 steps; Unit 869/869; Integration 173 PASS / 1 diagnostic SKIP; Fuzz 100/100, 71,639 prompts/responses, zero rejects/unanswered; CPU 100/100, 50 mirrored pairs, Hard 79–21 / Normal 21–79; build/browser/local-network and manifest/message-matrix gates PASS.
+- **Diagnostic #91:** 1/1 SUCCESS; natural/permuted Puppet Magic, Mixed Zone controls and synthetic non-empty mandatory-list test. Core RETRY → ACCEPT; Adapter/CPU/Lockstep accepted. Artifact `16461032176`, SHA-256 `5182dea04d4ea27c1d7ad5c28ccf5700bc8251cbd94d4b3225ec6418fe39f704`.
+- **CI artifact:** `16460138164`, 2,389,519 bytes, SHA-256 `b9ded436d98bb1e7eba19252f22088356db3f8a4b60cfe5dd3a05553c10dd304`.
+- **Fuzz provenance:** 651 distinct observed passcodes = 645 distinct manifest matches + 6 outside; 648 manifest rows includes 3 duplicate passcodes. Do not conflate row count and unique codes.
+- **Message matrix:** 94 message kinds; 15 `review_required` flags; flags are review items, not confirmed runtime defects.
+- **MUST_ATTACK bounded passes:** #926, #928, #932, #933, #939, #943 and #960. Remaining overlapping multi-effect/replay/source-departure/natural-Core-RETRY gaps are explicitly in `NEXT_STEPS.md`.
+- **SELECT_SUM:** Synthetic non-empty mandatory list BOUNDED PASS (#88/#89/#90/#91); not an official-card scenario. Overall PARTIAL / NOT_PROVEN.
+- **Production delta:** previous narrow YouTube callback guard in `src/app/music.ts`; no production/Lua/CDB/WASM/Core source changes in #1055/#1056 or these documentation updates.
+- **Main:** `dea523b07dc69c222358606f8c5887d98094d956` unchanged. **PR #2:** Open/Draft/Not merged; no merge/deploy.
 
 # تحديث الجرد المركزي — 28 نوفمبر 2026
 

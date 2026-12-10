@@ -1,86 +1,28 @@
-## أحدث تحقق جودة كامل — CI #1004 (10 ديسمبر 2026)
+## أحدث تحقق جودة كامل — CI #1056 وSELECT_SUM Diagnostic #91 (11 ديسمبر 2026)
 
-- [CI #1004](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48571988627) / Run `48571988627` / Job `149242299555` — SUCCESS على HEAD `ae97204636293a391faee5ae5ead3f62373ad6df`، 24/24 steps.
-- Unit **869/869 PASS**؛ OCGCore/Duel integration **172 PASS / 0 FAIL / 1 SKIP** (173 test records؛ skip واحد لملف trace التشخيصي المنفصل).
-- Seeded Fuzz **100/100** مبارزة مكتملة؛ 71,639 prompt/response؛ 0 unanswered / 0 rejected؛ 71,739 snapshots؛ 7,247 UID identity checks؛ 2,948,806 projected-card checks؛ 0 field-state mismatch؛ 0 chain-snapshot mismatch.
-- تفاصيل Fuzz يجب الاحتفاظ بها: 651 raw observed card codes مقابل 648 manifest-observed؛ 28 raw chain-snapshot count differences دون mismatch؛ و7 chain sessions انتهت بعد terminal `WIN` دون `CHAIN_END` مستقل. تبقى ملاحظات reconciliation وليست تجاهلاً أو إغلاقاً.
-- CPU: 100/100 مبارزة؛ 50/50 mirrored pairs valid؛ Hard 79–21 وNormal 21–79؛ صفر رفض/تعادل؛ heuristic بعمق 1 فقط دون tree search.
-- Production build PASS؛ Deck-top **12/12**؛ routes/Settings/Duel **24/24**؛ DeckEditor IO **17/17**؛ DeckEditor desktop/mobile **25 scenario PASS**؛ image loader **9/9**؛ local Worker/Relay/WebRTC/PrivateRoom/Lockstep **39/39**.
-- Manifest: 3,208 unique IDs؛ 3,343 CDB rows؛ 2,683 Lua scripts؛ 3,183 exact CDB matches؛ 16 name-only؛ 9 unavailable؛ Arabic missing 11 plus 7 records without passcodes؛ 775 source image refs؛ 0 runtime art refs؛ 3 local matches.
-- OCGCore message matrix: 94 message types؛ 21 prompt cases؛ 57 duel update cases؛ 13 answer branches؛ 2 session-result handlers؛ 2 other runtime references؛ 67 with test refs؛ 15 `review_required` (مراجعة غير منتهية وليست 15 Bug مؤكدة).
-- Artifact `16419070419`, 2,611,346 bytes، SHA-256 `e3189cdaba700e7759a2d1d3cc92435ccdd77fe9fa85f84c9d4f0f2a46dc70d2`.
+- [CI #1056](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853346) / Run `48657853346` / Job `149550414563` — SUCCESS على exact HEAD `3c0282a028d8f5e181d551e210a2be61adaa5291`، 24/24 workflow steps.
+- Unit **869/869 PASS**؛ OCGCore/Duel integration **173 PASS / 0 FAIL / 1 diagnostic SKIP** من 174.
+- Seeded Fuzz **100/100**؛ 71,639 prompt/response؛ 0 unanswered/rejected/guard surrender؛ 71,739 snapshots؛ 7,247 UID checks؛ 2,948,806 projected-card checks؛ 0 recorded chain-snapshot/UID/field-state mismatch. هناك 28 raw chain-history count differences و7 sessions بلا CHAIN_END منفصل بعد terminal WIN، و0 بعد termination آخر؛ observations محفوظة.
+- CPU **100/100**؛ 50/50 mirrored pairs؛ Hard 79–21، Normal 21–79؛ zero draws/rejected؛ average 16.6 turns؛ depth-1 heuristic only.
+- Production build PASS؛ Deck-top PASS؛ DeckEditor desktop/mobile PASS؛ app routes/Settings/Duel PASS مع `pageErrors: []`؛ DeckEditor I/O **17/17**؛ Phaser image-loader lifecycle PASS؛ local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS.
+- YouTube callback regression PASS، لكن IFrame API stubbed ولا يختبر streaming playback فعلياً. Image-loader يستخدم fixture bytes؛ لا يثبت external availability/licensing. Local WebRTC ليس public NAT/STUN/TURN، وChromium emulation ليست physical Android/WebView.
+- CI artifact `16460138164`, 2,389,519 bytes، SHA-256 `b9ded436d98bb1e7eba19252f22088356db3f8a4b60cfe5dd3a05553c10dd304`.
+- Manifest: 651 distinct fuzz-observed passcodes؛ 645 distinct manifest matches؛ 6 outside؛ 648 row-count with 3 duplicate passcodes. Matrix: 94 message types / 15 `review_required` flags (not confirmed bugs).
 
-### SELECT_SUM Mixed Zone
+## أحدث SELECT_SUM diagnostic — #91
 
-- [Diagnostic Run #39](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48571988804) — SUCCESS على نفس HEAD؛ Artifact `16417921233`; JSON 14,151 bytes، SHA-256 `3c69d847098192cba1bb6242ae7788ee39fec584c0c5a11be69e09c4bc800208` وتم تحليله كـJSON صالح.
-- اختباران حقيقيان لسكربت Tokusano الأصلي، مع مرشحي Level `4,8,3,3`. CPU عبر `cpuChoice` الفعلي اختار الثلاثة المطلوبة فقط `4+3+3=10` وترك Blue-Eyes 8 في اليد؛ Core `RESULT ACCEPT`، no RETRY؛ Adapter/CPU/Lockstep accepted؛ chain ended.
-- التصنيف `MIXED_ZONE_BOUNDED_PASS` لهذين الترتيبين فقط؛ SELECT_SUM family remains **PARTIAL / NOT_PROVEN**. لا يثبت mixed controllers أو mandatory group أو جميع المؤثرات.
-- تفاصيل الشيفرة والـCore trace والتاريخ الكامل للمحاولات في `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`.
+- [Run 48657853350](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853350), Job `149550414074`, SUCCESS، 1/1 on same HEAD.
+- Natural Puppet Magic 4+2 accepted؛ permuted incomplete 4-only yields Core RETRY then 3+3 accepted.
+- Synthetic mandatory-list: `must=1`؛ mandatory Level-4 separate from optional candidates؛ invalid optional Level-3 yields Core RETRY؛ mandatory Level-4 + optional Level-2 yields ACCEPT؛ Adapter/CPU/Lockstep accepted.
+- Artifact `16461032176`, 2,109 bytes، SHA-256 `5182dea04d4ea27c1d7ad5c28ccf5700bc8251cbd94d4b3225ec6418fe39f704`.
+- This proves bounded synthetic API contract only. Official-card non-empty must-list coverage and full SELECT_SUM family remain unproven; status **PARTIAL / NOT_PROVEN**.
 
-### Browser route error — preserved, not silently erased
+## Engine audit status after #1056
 
-- CI #1002 سبق أن فشل في آخر assertion بسبب `Cannot read properties of undefined (reading 'video_id')`؛ الاختبارات الـ23 السابقة كانت ناجحة.
-- أضيف التقاط `name/message/stack/url` في browser-test harness فقط. CI #1004 أعاد المسارات **24/24 PASS** مع `pageErrors: []`، وبلا أي تغيير في كود الموسيقى أو الإنتاج.
-- يوجد موضعان محتملان في `src/app/music.ts` يستخدمان `event.target?.getVideoData().video_id`؛ بسبب غياب stack من #1002 وعدم إعادة إنتاج الخطأ في #1004 لا ينسب إليهما السبب قطعاً ولا يعلن الإصلاح. لا تغيّر production music دون trace قابل للتكرار.
+- MUST_ATTACK bounded cases #926/#928/#932/#933/#939/#943/#960 pass؛ do not repeat without a regression. Remaining: more than two overlapping effect groups, replay/chain source-target departure and natural Core-generated restricted-target RETRY.
+- ANNOUNCE_CARD/Terra Firma/15 message flags remain partial.
+- No new production change in #1055/#1056. PR #2 Open/Draft/Not merged; main unchanged.
 
-## Previous full quality gate — CI #992 (historical baseline; superseded by CI #1004)
-
-- [CI #992](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708806) / Run 48544708806 / Job 149145656324 — SUCCESS على code/test HEAD 9f4507f5870de254291651bda470bd79f19558c9.
-- Unit 869/869 PASS؛ Integration 172 PASS / 0 FAIL / 1 SKIP (التشخيص المنفصل نجح 1/1 في diagnostic run 27).
-- Seeded Fuzz 100/100؛ 71,639 Prompt/Response؛ 0 unanswered و0 rejected؛ 71,739 snapshots؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected-card checks بلا field-state mismatch؛ 651 raw unique observed card codes.
-- CPU benchmark: 50 mirrored pairs / 100 duels؛ Hard 79–21 وNormal 21–79؛ 0 draws/rejected؛ متوسط 16.6 دور؛ depth-1 heuristic فقط.
-- Production build PASS؛ Deck-top 12/12؛ DeckEditor desktop/mobile PASS؛ route/Settings/Duel 24/24؛ DeckEditor IO 17/17؛ Phaser image loader 9/9؛ local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS.
-- Artifact 16404818802 / 2,612,953 bytes / SHA-256 e7475c5c47330674da408afb8b537d931e87d1325e174ff409451c2271872b08.
-
-### SELECT_SUM إعادة التحقق
-
-- [Diagnostic run 27](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708815) — SUCCESS؛ أعاد بناء Core التشخيصي وتشغيل المبارزتين الحقيقيتين على نفس code/test HEAD.
-- النتيجة لم تتغير: ترتيب precheck وprocessor pre-sort وfinal prompt order متطابق داخل كل حالة؛ لا mismatch؛ CPU اختار مجموعتين قانونيتين؛ Adapter وLockstep وCore قبلوا؛ RETRY الوحيد للـnegative control المتعمد.
-- التصنيف PARTIAL / NOT_PROVEN؛ لا تعديل إنتاجي ولا حذف filter(Boolean).
-
-## تحقق التوثيق — CI #991 (10 ديسمبر 2026)
-
-- [CI #991](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48543280816) / Run 48543280816 / Job 149140673372 — SUCCESS على docs HEAD 85fc0892610a9e354914c89bda8d2334b2c7af5f.
-- هذه إعادة تشغيل كاملة بعد Commit التوثيق، لا تتضمن تغييراً في كود اللعبة أو الاختبارات عن HEAD 083ca10bad1260222d72c775a2a2ccc10f821e4f الذي اجتاز CI #990 والتشخيص المستقل.
-- Unit 869/869؛ Integration 172 PASS و1 diagnostic test skipped (التشخيص المنفصل 1/1 PASS)؛ Fuzz 100/100؛ CPU 100/100؛ Production build وBrowser وLocal Worker/Relay/WebRTC/Lockstep gates كلها PASS.
-- Artifact 16405790136 / 2,602,340 bytes / SHA-256 5b59376bdac5f8a379147827c0afe4af9eff60dea283bbbd7619547c089927c8.
-- لا يُعاد تصنيف نتيجة SELECT_SUM: PARTIAL / NOT_PROVEN، ولا تغيير لـfilter(Boolean).
-
-## أحدث نتيجة كاملة — CI #990 وSELECT_SUM diagnostic (10 ديسمبر 2026)
-
-- CI [#990](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282931) / Run 48531282931 / Job 149099086206 — SUCCESS على HEAD 083ca10bad1260222d72c775a2a2ccc10f821e4f.
-- Unit 869/869 PASS؛ Integration 172 PASS / 0 FAIL / 1 SKIP. الاختبار المتخطى هو ملف تشخيص SELECT_SUM الذي يعمل فقط مع متغير trace؛ شُغّل منفصلاً ونجح 1/1 في workflow التشخيص.
-- Seeded Fuzz 100/100؛ 71,639 Prompt/Response؛ 0 unanswered و0 rejected؛ 71,739 snapshots؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected-card checks بلا field-state mismatch؛ 651 raw unique observed card codes.
-- CPU benchmark: 50 mirrored pairs / 100 duels؛ Hard 79–21 وNormal 21–79؛ 0 draws/rejected؛ متوسط 16.6 دور؛ depth-1 heuristic فقط.
-- Production build PASS؛ Deck-top 12/12؛ DeckEditor desktop/mobile PASS؛ route/Settings/Duel 24/24؛ DeckEditor IO 17/17؛ Phaser image loader 9/9؛ local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS.
-- Artifact الجودة 16399376361 / 1,897,720 bytes / SHA-256 26706b5344f9aba8be03ad7cbdcc808c06015ad8782b4197e611217f69b3a19f.
-
-### SELECT_SUM pinned-Core live order diagnostic
-
-- [Dedicated workflow run 48531282991](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282991) — SUCCESS؛ test 1/1 PASS؛ trace 39 lines؛ artifact 16400095262 (1,200-byte ZIP; SHA-256 f48f5dd1c4d936729f9ae34803b9f888549e704b8b9fc230b5).
-- Two original Puppet Magic duels reached live SELECT_SUM with identical semantic candidate multiset (Battle Ox 4, Skelengel 2, Giant Soldier of Stone 3×2) but different prompt orders.
-- Core precheck order, processor pre-sort order and final prompt order matched within each duel. No internal order inversion was observed.
-- CPU chose 4+2 in natural order and 3+3 in permuted order. Adapter and Lockstep accepted both; Core accepted both. One deliberately invalid Battle Ox-only response was rejected and caused the expected single Core RETRY; it was a negative control, not an unexpected defect.
-- Final field/grave/removed snapshots matched selected candidates in both duels. No production code, official Lua, CDB or game rule was changed.
-- Classification: PARTIAL / NOT_PROVEN. This closes the earlier gap where a test failed before reaching a live SELECT_SUM prompt, but it does not prove or disprove every pointer/order scenario. Keep filter(Boolean) unchanged.
-- Detailed evidence and next fixture design: AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md.
-
-### CI observations not promoted to product defects
-
-- The browser-test dependency install emitted a message reporting 3 high-severity npm audit findings after the no-save Playwright/Wrangler install. The workflow did not identify the packages in this log excerpt and no separate npm audit triage was performed here; record as DEPENDENCY_AUDIT_REQUIRED / NOT_ASSESSED, not as a confirmed production vulnerability.
-- Vite emitted config-loader and large-chunk advisories; GitHub Actions emitted Node 20 deprecation notices for actions forced to run under Node 24. They did not fail CI and remain separate maintenance follow-ups.
-
-## محاولات إعداد اختبار Staunch — CI #958 و#959
-
-- CI [#958](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414193566): Unit **869/869 PASS**؛ Integration **171/172 PASS**. Test fixture missed the required `debug.hand` array and failed in `openDuel`; classification: **FAIL / TEST_FIXTURE_INVALID**, not product behavior.
-- CI [#959](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48414718079): Unit **869/869 PASS**؛ Integration **171/172 PASS**. The repaired fixture reached the final diagnostic logger but called an unavailable helper `text()`; classification: **FAIL / TEST_HARNESS_LOGGER_ERROR**, before the final behavioral assertions.
-- Commit `779d1f818abcaa51ea1f0f77f12c5cb6dcdef0fa` replaced the logger with Node's `console.info` only; all behavioral assertions were retained. CI #960 then passed the whole workflow and the new Staunch test.
-- No production file, official Lua script, CDB entry or gameplay assertion was modified or weakened.
-
-## SELECT_SUM pinned-Core differential — remains open
-
-- CI #955 was a separate invalid SELECT_SUM diagnostic fixture that failed before the SELECT_SUM prompt; see [CI #955](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48409898504) and `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_ORDER.md`.
-- Existing Puppet Magic, Ritual Raven and Black Luster Ritual real-Core cases remain bounded PASS. The pointer/order mismatch is still **PARTIAL / NOT_PROVEN**; no production change was made.
 
 ## البيئة التاريخية عند بداية التدقيق — 21 نوفمبر 2026
 

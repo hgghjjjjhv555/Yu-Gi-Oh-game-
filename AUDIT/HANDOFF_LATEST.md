@@ -1,19 +1,24 @@
 # YGO Duel Origins — Master Audit Handoff (Current)
 
-Last verified: 2026-12-10 after CI #992 and diagnostic run 27.
+Last verified: 11 December 2026 after CI #1056 and SELECT_SUM Diagnostic #91.
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Last verified code/test HEAD: 9f4507f5870de254291651bda470bd79f19558c9; subsequent handoff edits are documentation-only.
-Production source baseline: 0b239393d34b50bada86b48c74e57d5337d02312; no production source changes in this round.
-Latest full quality gate: [CI #992](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708806) / Run 48544708806 / Job 149145656324, SUCCESS.
-Unit 869/869; Integration 172 PASS + 1 intentionally skipped diagnostic test (executed separately); Fuzz 100/100 (71,639 prompts/responses, 0 rejected/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected-card checks with zero mismatches); CPU 100/100 (Hard 79–21 vs Normal 21–79, depth-1 heuristic); Build PASS; Deck-top 12/12; Routes 24/24; DeckEditor IO 17/17; image loader 9/9; DeckEditor desktop/mobile PASS; local Worker/WebRTC/PrivateRoom/Lockstep gates PASS.
-Quality artifact 16404818802 / 2,612,953 bytes / SHA-256 e7475c5c47330674da408afb8b537d931e87d1325e174ff409451c2271872b08.
-SELECT_SUM trace: [diagnostic run 27](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708815), SUCCESS on the same code/test HEAD; two original Puppet Magic live-Core permutations rerun; earlier artifact 16400095262 retains the original full trace JSON. Precheck, processor pre-sort and final prompt order matched within both tested duels; no internal inversion or Core/Adapter/CPU/Lockstep mismatch was demonstrated. The intentional invalid control produced the only RETRY; both CPU legal responses were accepted.
-Main: dea523b07dc69c222358606f8c5887d98094d956; PR #2 Open/Draft/Not merged; no merge or Production deployment.
+Latest tested documentation/test HEAD: 3c0282a028d8f5e181d551e210a2be61adaa5291.
+CI #1056: [Run 48657853346](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853346), Job 149550414563, SUCCESS, 24/24.
+Diagnostic #91: [Run 48657853350](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853350), Job 149550414074, SUCCESS, 1/1.
+Unit 869/869; integration 173 PASS + 1 diagnostic SKIP; Fuzz 100/100 (71,639 responses, 0 rejected/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected checks, zero recorded mismatch); CPU 100/100 (Hard 79–21 vs Normal 21–79, depth-1 heuristic); build/browser/local networking PASS.
+Artifacts: CI 16460138164 / 2,389,519 bytes / SHA-256 b9ded436d98bb1e7eba19252f22088356db3f8a4b60cfe5dd3a05553c10dd304. Diagnostic 16461032176 / 2,109 bytes / SHA-256 5182dea04d4ea27c1d7ad5c28ccf5700bc8251cbd94d4b3225ec6418fe39f704.
+SELECT_SUM: synthetic non-empty mandatory-list API BOUNDED_PASS (#88/#89/#90/#91); official non-empty must-list and wider combinations still not established; overall PARTIAL / NOT_PROVEN.
+MUST_ATTACK: #926/#928/#932/#933/#939/#943/#960 bounded scenarios pass; remaining more-than-two overlapping effects, source/target departure through replay/chain, and natural Core RETRY stay open.
+Production: no new production changes in #1055/#1056/docs. Previous YouTube guard remains isolated to src/app/music.ts. No official Lua/CDB/WASM/Core change.
+Main: dea523b07dc69c222358606f8c5887d98094d956 unchanged. PR #2 Open / Draft / Not merged. No Production deployment.
 
-MUST_ATTACK: Staunch Defender target-disappearance remains BOUNDED_PASS for its exact scenario; other source/group/replay/attacker/natural-RETRY cases remain open.
-SELECT_SUM: PARTIAL / NOT_PROVEN. Keep filter(Boolean) and production code unchanged. Next evidence: authentic mixed-location/controller or mandatory-group scenario that shows an actual within-duel inversion between Core precheck/container order and final Core sort.
-Current ordered continuation: follow NEXT_STEPS.md; then ANNOUNCE_CARD/Terra Firma/15 message flags/Fuzz provenance. Later: CPU strategy, UI/touch/mobile, local/cloud resources, offline-first, privacy, performance and comparative benchmarking.
+## Next
+1. Revalidate the documentation HEAD after this reconciliation.
+2. Add a test-only pinned-Core MUST_ATTACK scenario with three separate effect groups (two original Taunt instances + original Staunch Defender); trace target options and Core response identity.
+3. Continue replay/chain source/target disappearance and seek a naturally generated restricted-target RETRY.
+4. Complete ANNOUNCE_CARD opcode parity/Terra Firma origin, 15 message reviews, data provenance, relay trust, Android/WebView, Offline/local assets and release gates.
+5. No production fix without an evidenced failing regression and reviewed minimal diff. No main/merge/deployment without explicit approval.
 
 ## Historical handoff snapshot — CI #939 and earlier (preserved below)
 ## 1. Operating Rules

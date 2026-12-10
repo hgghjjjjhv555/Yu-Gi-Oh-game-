@@ -1,17 +1,18 @@
-## Current audit verification — 10 December 2026 / CI #992 + SELECT_SUM Diagnostic Run 27
+## Current audit verification — 11 December 2026 / CI #1056 + SELECT_SUM Diagnostic #91
 
-- Current branch HEAD before this documentation update: `87ff2c8a304de1520a754396b0d5e6edd29522e2`; documentation-only, parented by tested code/test HEAD `9f4507f5870de254291651bda470bd79f19558c9`.
-- Production source baseline `0b239393d34b50bada86b48c74e57d5337d02312` remains unchanged.
-- [CI #992](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708806), Run `48544708806`, Job `149145656324`: **SUCCESS** on exact code/test HEAD `9f4507f5870de254291651bda470bd79f19558c9`.
-- Unit 869/869; OCGCore integration 172 PASS plus one diagnostic test intentionally skipped in the general gate and run separately; Fuzz 100/100; CPU 100/100; Production build PASS; Deck-top 12/12; Routes/Settings/Duel 24/24; DeckEditor IO 17/17; image loader 9/9; DeckEditor desktop/mobile PASS; local Worker/Relay/WebRTC/PrivateRoom/Lockstep PASS.
-- Fuzz: 71,639 Prompt/Response; zero rejected/unanswered; 71,739 snapshots; 7,247 UID checks; 2,948,806 projected-card checks without recorded mismatch; 651 raw observed codes. CPU: 50 mirrored pairs, Hard 79–21, Normal 21–79, depth-1 heuristic only.
-- Artifact `16404818802`, 2,612,953 bytes, SHA-256 `e7475c5c47330674da408afb8b537d931e87d1325e174ff409451c2271872b08`.
-- [SELECT_SUM Diagnostic Run 27](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708815): **SUCCESS** on the same tested HEAD. Two real Puppet Magic duels with different candidate orderings; precheck, processor pre-sort and final prompt order matched within both duels. No pointer/order inversion or Core/Adapter/CPU/Lockstep mismatch was demonstrated. Legal CPU choices 4+2 and 3+3 were accepted; the only RETRY was the deliberately invalid negative control. Classification remains **PARTIAL / NOT_PROVEN**.
-- MUST_ATTACK Staunch Defender target-disappearance/phase-exit remains **BOUNDED_PASS** for its exact scenario only. Do not infer closure of other effect sources, mixed groups, Replay, attacker departure or natural restricted-target RETRY.
-- Preserve the remaining queue: SELECT_SUM mixed-zone/controller/mandatory-group; ANNOUNCE_CARD parity; Terra Firma prompt origin; 15 message review flags; 651/648 Fuzz/manifest provenance; CDB/Arabic/art; relay trust/security; public NAT/TURN; Android/WebView; Offline/local resources; privacy/performance/release.
-- Historical audit points remain separate from CI runs and commits. #964 / CI #837 remains 81/100 incomplete; #978 remains UNRECONSTRUCTED; #1013 is documentation-only. No #1014 is inferred.
-- PR #2 remains Open/Draft/Not merged; `main` unchanged; no merge or Production deployment.
-- The detailed historical master audit follows unchanged; this current header supersedes only the stale CI #960 status above it.
+- Latest tested documentation/test HEAD: `3c0282a028d8f5e181d551e210a2be61adaa5291` on `audit/engine-quality-roadmap-20261123`; CI #1056 and Diagnostic #91 both SUCCESS on this exact SHA.
+- [CI #1056](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853346), Run 48657853346, Job 149550414563: 24/24 steps. Unit 869/869; integration 173 PASS + 1 diagnostic SKIP; Fuzz 100/100; CPU 100/100 / 50 mirrored pairs; build, browser, local-network and coverage gates PASS.
+- [Diagnostic #91](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48657853350), Run 48657853350, Job 149550414074: SUCCESS 1/1. Synthetic non-empty SELECT_SUM mandatory-list fixture: Core mandatory=1; invalid optional response RETRY; valid mandatory+optional exact sum ACCEPT; Adapter/CPU/Lockstep accepted. Official-card must-list coverage remains unestablished; overall SELECT_SUM PARTIAL / NOT_PROVEN.
+- Fuzz: 71,639 prompt/responses; zero rejected/unanswered; 71,739 snapshots; 7,247 UID checks; 2,948,806 projected-card checks; zero recorded chain/UID/field-state mismatches. Seven no-CHAIN_END observations occurred only after terminal WIN.
+- CPU: Hard 79 wins / Normal 21 over 50 mirrored pairs, depth-1 heuristic; not a global intelligence claim.
+- Artifacts: CI `16460138164` / 2,389,519 bytes / SHA256 `b9ded436d98bb1e7eba19252f22088356db3f8a4b60cfe5dd3a05553c10dd304`; diagnostic `16461032176` / 2,109 bytes / SHA256 `5182dea04d4ea27c1d7ad5c28ccf5700bc8251cbd94d4b3225ec6418fe39f704`.
+- MUST_ATTACK bounded cases #926/#928/#932/#933/#939/#943/#960 passed. Remaining gaps: more-than-two overlapping effects, replay/chain source-target departure and natural Core-generated restricted-target RETRY.
+- ANNOUNCE_CARD/Terra Firma and 15 message review flags remain partial. 15 are static review flags, not confirmed bugs.
+- Provenance: 651 unique fuzz-observed codes, 645 unique catalogue matches, six outside manifest; 648 is row count including three duplicates. CDB/Arabic/art and licensing follow-ups remain.
+- Main `dea523b07dc69c222358606f8c5887d98094d956` unchanged. PR #2 Open/Draft/Not merged; no merge or Production deployment.
+- Only previously verified production change remains the narrow YouTube callback guard in `src/app/music.ts`; no production/Lua/CDB/WASM/Core change in #1055/#1056 or this docs update.
+- This summary refers to tested HEAD above. This documentation update requires its own CI revalidation after commit.
+
 
 ---
 

@@ -1,3 +1,19 @@
+# Current evidence overlay — 11 December 2026 / CI #1056 + Diagnostic #91
+
+**This overlay supersedes conflicting status in the historical baseline matrix below.** The dated base table remains preserved for traceability; it is not the latest acceptance result.
+
+- Real pinned OCGCore/WASM is exercised through integration tests and a complete two-peer PrivateRoom/Lockstep browser test; this is stronger than source-only/enum-only evidence. It does not mean every game rule, card script or prompt is completely covered.
+- CI #1056 on `3c0282a028d8f5e181d551e210a2be61adaa5291`: unit 869/869; integration 173 PASS / 1 diagnostic SKIP; Fuzz 100/100; CPU 100/100; build, browser, Phaser image loader and local networking/coverage gates PASS.
+- DeckEditor desktop/mobile flows, app routes/Settings/Duel, DeckEditor import/export/delete and image-loader lifecycle have automated Chromium evidence. Chromium emulation does not equal physical Android/WebView acceptance.
+- YouTube callback guard has a deterministic test with a stubbed IFrame API; real YouTube streaming is not tested.
+- SELECT_SUM non-empty mandatory-list API is BOUNDED PASS in synthetic pinned-Core tests #88–#91; official-card non-empty mandatory-list use remains unestablished; family remains PARTIAL / NOT_PROVEN.
+- MUST_ATTACK has bounded real-script passes (#926/#928/#932/#933/#939/#943/#960); multi-effect groups beyond two, some replay/chain departures and natural Core-generated RETRY remain open.
+- Local relay/Trystero/WebRTC/PrivateRoom/Lockstep is CI-local evidence, not public NAT/STUN/TURN or production Cloudflare acceptance.
+- Manifest provenance: 651 distinct observed, 645 unique catalogue matches, six outside; 648 denotes rows including three duplicate IDs. Message matrix 94 types, 15 review flags (not confirmed defects).
+- Full current queue and limitations: `NEXT_STEPS.md`. CI artifact `16460138164`; Diagnostic artifact `16461032176`.
+
+---
+
 # YGO Duel Origins — Feature Matrix
 
 **تاريخ آخر تحديث للمصفوفة الأساسية:** 2026-11-21.  
