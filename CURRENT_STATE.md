@@ -1,19 +1,19 @@
-# الحالة المركزية الحالية — 10 ديسمبر 2026 (آخر بوابة كاملة CI #991)
+# الحالة المركزية الحالية — 10 ديسمبر 2026 (آخر بوابة كاملة CI #992)
 
-**رأس الفرع:** 85fc0892610a9e354914c89bda8d2334b2c7af5f على audit/engine-quality-roadmap-20261123.
-**آخر بوابة جودة كاملة:** [CI #991](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48543280816) — SUCCESS، Job 149140673372، على نفس SHA. هذا تشغيل كامل بعد Commit التوثيق، مع عدم تغير كود أو اختبارات عن CI #990.
-**اختبار التشخيص الفعلي:** [CI #990](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282931) + [SELECT_SUM diagnostic run 25](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282991) — كلاهما SUCCESS على HEAD البرمجي/الاختباري 083ca10bad1260222d72c775a2a2ccc10f821e4f؛ مبارزتا Puppet Magic حقيقيتان وartifact 16400095262.
-**Production source baseline:** 0b239393d34b50bada86b48c74e57d5337d02312؛ لا تغييرات في كود الإنتاج بهذه الجولة. تغييرات الجولة هي test/diagnostic script/workflow/docs.
+**آخر code/test HEAD تم التحقق منه:** 9f4507f5870de254291651bda470bd79f19558c9 على audit/engine-quality-roadmap-20261123؛ تغييرات التوثيق التالية لا تمس الاختبارات أو الإنتاج.
+**آخر بوابة جودة كاملة:** [CI #992](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708806) — SUCCESS، Job 149145656324، على نفس code/test HEAD.
+**إعادة تشخيص SELECT_SUM:** [diagnostic run 27](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708815) — SUCCESS على نفس HEAD؛ أعاد بناء Core التشخيصي وشغّل المبارزتين الأصليتين.
+**Production source baseline:** 0b239393d34b50bada86b48c74e57d5337d02312؛ لا تغييرات في كود الإنتاج بهذه الجولة.
 **Main:** dea523b07dc69c222358606f8c5887d98094d956 دون تغيير.
 **PR #2:** Open / Draft / Not merged؛ لا دمج ولا نشر Production.
 
-**CI #991:** Unit 869/869؛ Integration 172 PASS و1 diagnostic test intentionally skipped في البوابة العامة (يُنفذ منفصلاً بنجاح في workflow التشخيص)؛ Fuzz 100/100، 71,639 Prompt/Response، 0 rejected/unanswered، 71,739 snapshots، 7,247 UID checks و2,948,806 projected-card checks بلا mismatch؛ CPU 100/100، Hard 79–21 مقابل Normal 21–79، depth 1؛ build PASS؛ Deck-top 12/12؛ routes 24/24؛ DeckEditor IO 17/17؛ image loader 9/9؛ DeckEditor desktop/mobile PASS؛ local Worker/Relay/WebRTC/PrivateRoom/Lockstep PASS.
-**Artifact CI #991:** 16405790136، 2,602,340 bytes، SHA-256 5b59376bdac5f8a379147827c0afe4af9eff60dea283bbbd7619547c089927c8.
+**CI #992:** Unit 869/869؛ Integration 172 PASS و1 diagnostic test intentionally skipped في البوابة العامة (يُنفذ منفصلاً بنجاح في workflow التشخيص)؛ Fuzz 100/100، 71,639 Prompt/Response، 0 rejected/unanswered، 71,739 snapshots، 7,247 UID checks و2,948,806 projected-card checks بلا mismatch؛ CPU 100/100، Hard 79–21 مقابل Normal 21–79، depth 1؛ build PASS؛ Deck-top 12/12؛ routes 24/24؛ DeckEditor IO 17/17؛ image loader 9/9؛ DeckEditor desktop/mobile PASS؛ local Worker/Relay/WebRTC/PrivateRoom/Lockstep PASS.
+**Artifact CI #992:** 16404818802، 2,612,953 bytes، SHA-256 e7475c5c47330674da408afb8b537d931e87d1325e174ff409451c2271872b08.
 
-**SELECT_SUM:** حالتان حقيقيتان Puppet Magic وصلتا إلى Prompt بترتيبين مختلفين لنفس مجموعة الأكواد والقيم. سجل Core precheck وprocessor pre-sort وfinal prompt order متطابق داخل كل حالة؛ لم يظهر inversion داخلي أو mismatch. CPU اختار 4+2 في الطبيعية و3+3 في المعكوسة؛ كلاهما قبله Adapter وLockstep وCore. RETRY الوحيد كان control غير قانوني متعمداً. النتيجة PARTIAL / NOT_PROVEN، لا Bug مثبت ولا إصلاح إنتاجي. التقرير: AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md.
+**SELECT_SUM:** حالتان حقيقيتان Puppet Magic وصلتا إلى Prompt بترتيبين مختلفين لنفس مجموعة الأكواد والقيم. سجل Core precheck وprocessor pre-sort وfinal prompt order متطابق داخل كل حالة؛ لم يظهر inversion داخلي أو mismatch. CPU اختار 4+2 في الطبيعية و3+3 في المعكوسة؛ Adapter تحقق من صحة رد CPU، وLockstep تحقق مستقلاً من الرد، وCore قبله. RETRY الوحيد كان control غير قانوني متعمداً. النتيجة PARTIAL / NOT_PROVEN، لا Bug مثبت ولا إصلاح إنتاجي. أُعيد التشخيص ونجح في run 27. التقرير: AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md.
 **MUST_ATTACK:** Staunch Defender target-disappearance يبقى BOUNDED_PASS للحالة المحددة فقط؛ بقية المصادر/replay/natural RETRY مفتوحة.
 **الفجوات التالية:** SELECT_SUM mixed-zone/controller/mandatory-group trace؛ ANNOUNCE_CARD/Terra Firma؛ 15 message-handler review flags؛ Fuzz 651/648 provenance؛ CDB/Arabic/art؛ relay trust/security وpublic NAT/TURN؛ Android/WebView؛ offline/local assets؛ privacy/performance.
-**تنبيه العدادات:** CI #991 رقم تشغيل GitHub Actions، وليس نقطة تدقيق حوارية مثل #964 أو رقم Phase.
+**تنبيه العدادات:** CI #992 رقم تشغيل GitHub Actions، وليس نقطة تدقيق حوارية مثل #964 أو رقم Phase.
 
 ## سجل تاريخي — ما أثبته CI #905
 

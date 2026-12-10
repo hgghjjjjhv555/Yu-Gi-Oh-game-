@@ -1,14 +1,14 @@
 # YGO Duel Origins — Master Audit Handoff (Current)
 
-Last verified: 2026-12-10 after CI #991.
+Last verified: 2026-12-10 after CI #992 and diagnostic run 27.
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
 Active branch: audit/engine-quality-roadmap-20261123
-Branch HEAD: 85fc0892610a9e354914c89bda8d2334b2c7af5f.
+Last verified code/test HEAD: 9f4507f5870de254291651bda470bd79f19558c9; subsequent handoff edits are documentation-only.
 Production source baseline: 0b239393d34b50bada86b48c74e57d5337d02312; no production source changes in this round.
-Latest full quality gate: [CI #991](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48543280816) / Run 48543280816 / Job 149140673372, SUCCESS. This is a docs-only revalidation after CI #990; code and tests are unchanged.
+Latest full quality gate: [CI #992](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708806) / Run 48544708806 / Job 149145656324, SUCCESS.
 Unit 869/869; Integration 172 PASS + 1 intentionally skipped diagnostic test (executed separately); Fuzz 100/100 (71,639 prompts/responses, 0 rejected/unanswered, 71,739 snapshots, 7,247 UID checks, 2,948,806 projected-card checks with zero mismatches); CPU 100/100 (Hard 79–21 vs Normal 21–79, depth-1 heuristic); Build PASS; Deck-top 12/12; Routes 24/24; DeckEditor IO 17/17; image loader 9/9; DeckEditor desktop/mobile PASS; local Worker/WebRTC/PrivateRoom/Lockstep gates PASS.
-Quality artifact 16405790136 / 2,602,340 bytes / SHA-256 5b59376bdac5f8a379147827c0afe4af9eff60dea283bbbd7619547c089927c8.
-SELECT_SUM trace remains evidenced by [CI #990](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282931) and [diagnostic workflow run 25](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48531282991), SUCCESS on test HEAD 083ca10bad1260222d72c775a2a2ccc10f821e4f; two original Puppet Magic live-Core permutations; artifact 16400095262. Precheck, processor pre-sort and final prompt order matched within both tested duels; no internal inversion or Core/Adapter/CPU/Lockstep mismatch was demonstrated. The intentional invalid control produced the only RETRY; both CPU legal responses were accepted.
+Quality artifact 16404818802 / 2,612,953 bytes / SHA-256 e7475c5c47330674da408afb8b537d931e87d1325e174ff409451c2271872b08.
+SELECT_SUM trace: [diagnostic run 27](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708815), SUCCESS on the same code/test HEAD; two original Puppet Magic live-Core permutations rerun; earlier artifact 16400095262 retains the original full trace JSON. Precheck, processor pre-sort and final prompt order matched within both tested duels; no internal inversion or Core/Adapter/CPU/Lockstep mismatch was demonstrated. The intentional invalid control produced the only RETRY; both CPU legal responses were accepted.
 Main: dea523b07dc69c222358606f8c5887d98094d956; PR #2 Open/Draft/Not merged; no merge or Production deployment.
 
 MUST_ATTACK: Staunch Defender target-disappearance remains BOUNDED_PASS for its exact scenario; other source/group/replay/attacker/natural-RETRY cases remain open.

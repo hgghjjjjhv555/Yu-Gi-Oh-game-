@@ -1,3 +1,18 @@
+## أحدث تحقق جودة كامل — CI #992 (10 ديسمبر 2026)
+
+- [CI #992](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708806) / Run 48544708806 / Job 149145656324 — SUCCESS على code/test HEAD 9f4507f5870de254291651bda470bd79f19558c9.
+- Unit 869/869 PASS؛ Integration 172 PASS / 0 FAIL / 1 SKIP (التشخيص المنفصل نجح 1/1 في diagnostic run 27).
+- Seeded Fuzz 100/100؛ 71,639 Prompt/Response؛ 0 unanswered و0 rejected؛ 71,739 snapshots؛ 7,247 UID checks بلا mismatch؛ 2,948,806 projected-card checks بلا field-state mismatch؛ 651 raw unique observed card codes.
+- CPU benchmark: 50 mirrored pairs / 100 duels؛ Hard 79–21 وNormal 21–79؛ 0 draws/rejected؛ متوسط 16.6 دور؛ depth-1 heuristic فقط.
+- Production build PASS؛ Deck-top 12/12؛ DeckEditor desktop/mobile PASS؛ route/Settings/Duel 24/24؛ DeckEditor IO 17/17؛ Phaser image loader 9/9؛ local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep PASS.
+- Artifact 16404818802 / 2,612,953 bytes / SHA-256 e7475c5c47330674da408afb8b537d931e87d1325e174ff409451c2271872b08.
+
+### SELECT_SUM إعادة التحقق
+
+- [Diagnostic run 27](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48544708815) — SUCCESS؛ أعاد بناء Core التشخيصي وتشغيل المبارزتين الحقيقيتين على نفس code/test HEAD.
+- النتيجة لم تتغير: ترتيب precheck وprocessor pre-sort وfinal prompt order متطابق داخل كل حالة؛ لا mismatch؛ CPU اختار مجموعتين قانونيتين؛ Adapter وLockstep وCore قبلوا؛ RETRY الوحيد للـnegative control المتعمد.
+- التصنيف PARTIAL / NOT_PROVEN؛ لا تعديل إنتاجي ولا حذف filter(Boolean).
+
 ## تحقق التوثيق — CI #991 (10 ديسمبر 2026)
 
 - [CI #991](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48543280816) / Run 48543280816 / Job 149140673372 — SUCCESS على docs HEAD 85fc0892610a9e354914c89bda8d2334b2c7af5f.
