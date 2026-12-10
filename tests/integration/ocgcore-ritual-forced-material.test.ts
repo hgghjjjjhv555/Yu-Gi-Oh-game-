@@ -70,6 +70,9 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
   let forcedOpponentMaterialSelected = false;
   let ownMaterialSelected = false;
   let ritualFinished = false;
+  let ownMaterialMovedToGrave = false;
+  let forcedMaterialMovedToGrave = false;
+  let demiseSummoned = false;
   let chainEnds = 0;
   const promptHistory: Array<Record<string, unknown>> = [];
   // Keep every Ritual material prompt separately: the duel can continue for many turns after a failed procedure,
@@ -97,6 +100,22 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
   try {
     for (let guard = 0; guard < 220; guard++) {
       const next = session.advance();
+      // Core completes this SelectUnselectGroup automatically once its forced material is selected;
+      // it does not necessarily issue a separate SELECT_UNSELECT_CARD finish response.
+      // Confirm completion from the actual card moves, not from the test's local decision flags.
+      for (const message of next.messages) {
+        if (message.type !== OcgMessageType.MOVE) continue;
+        if (message.card === vorseRaider
+          && message.from?.location === OcgLocation.MZONE
+          && message.to?.location === OcgLocation.GRAVE) ownMaterialMovedToGrave = true;
+        if (message.card === battleOx
+          && message.from?.location === OcgLocation.MZONE
+          && message.to?.location === OcgLocation.GRAVE) forcedMaterialMovedToGrave = true;
+        if (message.card === demise
+          && message.from?.location === OcgLocation.HAND
+          && message.to?.location === OcgLocation.MZONE) demiseSummoned = true;
+      }
+      ritualFinished = ownMaterialMovedToGrave && forcedMaterialMovedToGrave && demiseSummoned;
       if (ritualFollowupCapture > 0) {
         ritualFollowupHistory.push({
           step: 13 - ritualFollowupCapture,
@@ -114,8 +133,8 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
         chainEnds++;
         if (ritualFinished) break;
       }
-      assert.equal(next.ended, false,
-        'the test duel must remain active while both original Spells resolve; ended snapshot=' + JSON.stringify({
+      if (!ritualFinished) assert.equal(next.ended, false,
+        'the test duel must remain active until the original Ritual materials are sent and Demise is summoned; ended snapshot=' + JSON.stringify({
           guard,
           messages: next.messages.map(message => JSON.parse(JSON.stringify(message, (_key, value) => typeof value === 'bigint' ? value.toString() : value))),
           flags: { soulActivated, ritualActivated, soulTargetCount, demisePromptSelectionCount, materialPromptCount,
@@ -232,7 +251,6 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
         } else if (alreadySelected && (ownAlreadySelected || ownMaterialSelected) && prompt.can_finish) {
           materialBranch = 'finish-valid-material-group';
           forcedOpponentMaterialSelected = true;
-          ritualFinished = true;
           const finish = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_UNSELECT_CARD
             && choice.response.index === null);
           assert.ok(finish, 'Adapter must expose finish only after the forced material condition is satisfied');
