@@ -5222,3 +5222,211 @@ test('real Core REMOVE_CARDS message clears a naturally cancelled CPU attacker m
     duel.stop();
   }
 });
+
+
+test('two Taunts plus Staunch Defender preserve three independent MUST_ATTACK_MONSTER targets in pinned OCGCore', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const tauntId = id('Taunt');
+  const staunchId = id('Staunch Defender');
+  const tauntCode = codeFor(tauntId);
+  const staunchCode = codeFor(staunchId);
+  const tauntScript = bundle.scripts['c' + tauntCode + '.lua'];
+  const staunchScript = bundle.scripts['c' + staunchCode + '.lua'];
+  assert.equal(tauntCode, 90740329);
+  assert.equal(staunchCode, 92854392);
+  assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && tauntScript.includes('GetRealFieldID()'),
+  'both Taunt copies must exercise the original pinned field-ID-based restriction');
+  assert.ok(staunchScript?.includes('EVENT_ATTACK_ANNOUNCE')
+    && staunchScript.includes('EFFECT_MUST_ATTACK')
+    && staunchScript.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && staunchScript.includes('GetRealFieldID()'),
+  'Staunch Defender must exercise both original mandatory-attack effects and its field-ID target');
+
+  const targetOneId = id('Obelisk the Tormentor');
+  const targetTwoId = id('Blue-Eyes White Dragon');
+  const targetThreeId = id('Dark Magician');
+  const decoyId = id('Saggi the Dark Clown');
+  const cpuAttackerIds = [id('Battle Ox'), id('Dark Elf')];
+  const targetCodes = [
+    codeFor(targetOneId),
+    codeFor(targetTwoId),
+    codeFor(targetThreeId),
+  ];
+  const names = [
+    'Taunt', 'Staunch Defender', 'Obelisk the Tormentor',
+    'Blue-Eyes White Dragon', 'Dark Magician', 'Saggi the Dark Clown',
+    'Battle Ox', 'Dark Elf',
+  ];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const attacks: string[] = [];
+  const battlePrompts: {
+    afterBothTaunts: boolean;
+    afterStaunch: boolean;
+    to_m2: boolean;
+    to_ep: boolean;
+    attackers: string[];
+  }[] = [];
+  const threeEffectOptions: string[][] = [];
+  const threeEffectResponses: { type: number; indicies?: number[] | null }[] = [];
+  const humanSelections: { cards: string[]; chosen: string | null }[] = [];
+  const rejected: string[] = [];
+  let tauntOffers = 0;
+  let tauntAccepts = 0;
+  let staunchOffered = false;
+  let staunchAccepted = false;
+  let firstTauntTargetSelected = false;
+  let secondTauntTargetSelected = false;
+  let staunchTargetSelected = false;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (attacks.length >= 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const taunt = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Taunt');
+      if (taunt && tauntOffers < 2) {
+        tauntOffers++;
+        return taunt;
+      }
+      const staunch = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Staunch Defender');
+      if (staunch && !staunchOffered) {
+        staunchOffered = true;
+        return staunch;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const cards = prompt.cards.map(card => card.def.name);
+      let target;
+      if (!firstTauntTargetSelected) {
+        target = prompt.cards.find(card => card.def.name === 'Obelisk the Tormentor');
+        if (target) firstTauntTargetSelected = true;
+      }
+      if (!target && !secondTauntTargetSelected) {
+        target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
+        if (target) secondTauntTargetSelected = true;
+      }
+      if (!target && staunchAccepted && !staunchTargetSelected) {
+        target = prompt.cards.find(card => card.def.name === 'Dark Magician');
+        if (target) staunchTargetSelected = true;
+      }
+      // This is the defender-side Core prompt containing one target from each
+      // independent MUST_ATTACK_MONSTER effect, after all three card effects resolve.
+      if (!target && cards.length === 3
+        && targetCodes.every(code => prompt.cards.some(card => codeFor(card.id) === code))) {
+        target = prompt.cards.find(card => card.def.name === 'Obelisk the Tormentor');
+      }
+      target ??= prompt.cards[0];
+      humanSelections.push({ cards, chosen: target?.def.name ?? null });
+      return target ? [target] : prompt.cards.slice(0, prompt.min);
+    }
+    throw new Error('Unexpected prompt in triple MUST_ATTACK_MONSTER fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') {
+      attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+    }
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [targetOneId, targetTwoId, targetThreeId],
+      defenseMonsters: [decoyId],
+      traps: [tauntId, tauntId, staunchId],
+      opponentMonsters: cpuAttackerIds,
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261211', '251', '257', '263'],
+      exchange: async (message, _local, answer) => {
+        const isThreeEffectChoice = message.type === OcgMessageType.SELECT_CARD
+          && message.player === 0
+          && message.min === 1 && message.max === 1
+          && message.selects.length === 3
+          && targetCodes.every(code => message.selects.some(loc => loc.code === code))
+          && message.selects.every(loc => loc.location === OcgLocation.MZONE && loc.controller === 0);
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          battlePrompts.push({
+            afterBothTaunts: tauntAccepts === 2,
+            afterStaunch: staunchAccepted,
+            to_m2: message.to_m2,
+            to_ep: message.to_ep,
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code),
+          });
+        }
+        if (isThreeEffectChoice && tauntAccepts === 2 && staunchAccepted) {
+          threeEffectOptions.push(message.selects.map(loc => namesByCode.get(loc.code) ?? 'code:' + loc.code));
+        }
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 0
+          && response?.type === OcgResponseType.SELECT_CHAIN && response.index !== null) {
+          const selectedCode = message.selects[response.index]?.code;
+          if (selectedCode === tauntCode) tauntAccepts++;
+          if (selectedCode === staunchCode) staunchAccepted = true;
+        }
+        if (isThreeEffectChoice && tauntAccepts === 2 && staunchAccepted) {
+          threeEffectResponses.push(response as { type: number; indicies?: number[] | null });
+        }
+        return response;
+      },
+    });
+
+    assert.equal(tauntOffers, 2, 'both original Taunt copies must be offered in opponent Main Phase 1');
+    assert.equal(tauntAccepts, 2, 'Core must accept both original Taunt activations');
+    assert.ok(staunchOffered && staunchAccepted,
+      'the original Staunch Defender must activate and resolve at attack announcement');
+    assert.ok(firstTauntTargetSelected && secondTauntTargetSelected && staunchTargetSelected,
+      'the three original effects must select three distinct face-up monsters; selections='
+        + JSON.stringify(humanSelections));
+    assert.ok(threeEffectOptions.length >= 1,
+      'Core must expose the three separate mandatory targets to the defender; prompts='
+        + JSON.stringify(threeEffectOptions) + '; selections=' + JSON.stringify(humanSelections)
+        + '; battle=' + JSON.stringify(battlePrompts) + '; attacks=' + JSON.stringify(attacks));
+    assert.ok(threeEffectOptions.every(options => options.length === 3
+      && options.includes('Obelisk the Tormentor')
+      && options.includes('Blue-Eyes White Dragon')
+      && options.includes('Dark Magician')
+      && !options.includes('Saggi the Dark Clown')),
+    'each defender-side Core prompt must contain exactly the three original effect targets and exclude the decoy; prompts='
+      + JSON.stringify(threeEffectOptions));
+    assert.ok(threeEffectResponses.every(response => response.type === OcgResponseType.SELECT_CARD
+      && response.indicies?.length === 1),
+    'the Adapter must answer each three-effect prompt with exactly one legal target');
+    assert.ok(battlePrompts.some(prompt => prompt.afterStaunch && prompt.attackers.length > 0
+      && !prompt.to_m2 && !prompt.to_ep),
+    'Staunch generic MUST_ATTACK must keep the Battle Phase open while a CPU attacker remains; prompts='
+      + JSON.stringify(battlePrompts));
+    assert.ok(attacks.length >= 2,
+      'both CPU attackers must attack in the same Battle Phase under Staunch MUST_ATTACK; attacks='
+        + JSON.stringify(attacks));
+    assert.ok(attacks.every(attack => attack.endsWith(' -> Obelisk the Tormentor')
+      || attack.endsWith(' -> Blue-Eyes White Dragon')
+      || attack.endsWith(' -> Dark Magician')),
+    'every CPU attack must target one of the three original effect targets, never the unrelated Saggi; attacks='
+      + JSON.stringify(attacks));
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Obelisk the Tormentor')
+      && duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon')
+      && duel.players[0].m.some(card => card?.def.name === 'Dark Magician')
+      && duel.players[0].m.some(card => card?.def.name === 'Saggi the Dark Clown'),
+    'all three restricted targets and the unrelated decoy must remain on the field');
+    assert.deepEqual(rejected, [],
+      'pinned OCGCore must accept all three original effect groups and all legal responses without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
