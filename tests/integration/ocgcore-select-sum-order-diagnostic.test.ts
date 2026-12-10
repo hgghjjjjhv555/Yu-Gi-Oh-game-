@@ -376,8 +376,8 @@ async function runTokusanoMixedZone(
           name: nameForCode(card.code),
           level: card.amount,
         }));
-        assert.equal(prompt.selects.length, 3,
-          'Core SELECT_SUM must expose only the three designated physical candidates; '
+        assert.equal(prompt.selects.length, 4,
+          'Core SELECT_SUM must include the three designated candidates plus the real first-turn Level-8 draw; '
             + JSON.stringify({
               candidates: promptCandidates,
               hand: snapshot(OcgLocation.HAND),
@@ -390,13 +390,13 @@ async function runTokusanoMixedZone(
         }));
         assert.deepEqual(
           [...promptOrder].map(card => card.code).sort((a, b) => a - b),
-          [...expectedMonsters].sort((a, b) => a - b),
-          'Core prompt must contain exactly the three original physical candidates',
+          [battleOxCode, blueEyes, giantSoldierCode, giantSoldierCode].sort((a, b) => a - b),
+          'Core prompt must contain the three designated physical candidates and the drawn Blue-Eyes candidate',
         );
         assert.deepEqual(
           promptOrder.map(card => card.amount).sort((a, b) => a - b),
-          [3, 3, 4],
-          'the live candidates must retain their original Level values',
+          [3, 3, 4, 8],
+          'the live candidates must retain their original Level values, including the Level-8 draw',
         );
 
         assert.ok(mapped.selection, 'Adapter must map the genuine Mixed Zone SELECT_SUM prompt');
@@ -418,12 +418,19 @@ async function runTokusanoMixedZone(
         }));
         assert.equal(selected.reduce((sum, card) => sum + card.amount, 0), 10);
         assert.equal(selected.length, 3,
-          'all three candidates are required to make the exact Level 10 sum');
+          'the three designated monsters are required to make the exact Level 10 sum');
+        assert.deepEqual(
+          selected.map(card => card.code).sort((a, b) => a - b),
+          [...expectedMonsters].sort((a, b) => a - b),
+          'CPU must select Battle Ox + both Giant Soldiers, not the drawn Level-8 Blue-Eyes',
+        );
 
         handBefore = snapshot(OcgLocation.HAND);
         fieldBefore = snapshot(OcgLocation.MZONE);
         assert.ok(handBefore.includes(handMonster),
           'the designated hand monster must still be in Hand before the cost is paid');
+        assert.ok(handBefore.includes(blueEyes),
+          'the real first-turn draw must be present as the extra Level-8 Hand candidate');
         for (const code of fieldMonsters) {
           assert.ok(fieldBefore.includes(code),
             'each designated field monster must still be in Monster Zone before the cost');
@@ -474,8 +481,12 @@ async function runTokusanoMixedZone(
       'the original Tokusano activation card must finish in the Graveyard');
     assert.ok(!fieldAfter.includes(battleOxCode));
     assert.equal(fieldAfter.filter(code => code === giantSoldierCode).length, 0);
-    assert.equal(handAfter.length, 2,
-      'the two-card draw must resolve after the spell and hand cost leave the hand');
+    assert.equal(handAfter.length, handBefore.length + 1,
+      'one Hand monster pays the cost and the spell then draws two cards');
+    assert.ok(handAfter.includes(blueEyes),
+      'the unselected Level-8 Blue-Eyes candidate must remain in the Hand');
+    assert.ok(!graveAfter.includes(blueEyes),
+      'the CPU must not send the unselected Level-8 Blue-Eyes to the Graveyard');
 
     const handLocation = 'location=' + OcgLocation.HAND;
     const monsterLocation = 'location=' + OcgLocation.MZONE;
@@ -533,8 +544,8 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
     assert.equal(run.adapterAccepted, true);
     assert.equal(run.cpuAccepted, true);
     assert.equal(run.lockstepAccepted, true);
-    assert.equal(run.handBefore.length, 1);
-    assert.equal(run.handAfter.length, 2);
+    assert.equal(run.handBefore.length, 2);
+    assert.equal(run.handAfter.length, 3);
     assert.equal(run.fieldBefore.length, 2);
     assert.equal(run.fieldAfter.length, 0);
     assert.equal(run.graveAfter.filter(code => code === ox).length, 1);
