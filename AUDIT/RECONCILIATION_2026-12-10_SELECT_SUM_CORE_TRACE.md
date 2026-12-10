@@ -684,3 +684,33 @@ The previous section requested a source trace of how a non-empty mandatory list 
 - YouTube callback null-metadata regression: fixed narrowly and verified by the deterministic browser callback test and full CI #1054.
 - Production delta in this round: only `src/app/music.ts`; no official Lua, CDB, WASM or engine-core source changes. The synthetic diagnostic script exists only in the test's in-memory bundle.
 - PR #2 remains Open / Draft / Not merged. No main-branch change or Production deployment.
+
+
+## Latest verified — Diagnostic #90 / full CI #1055 (11 December 2026, Baghdad time; 10 December UTC)
+
+### SELECT_SUM pinned-Core Diagnostic #90 — SUCCESS
+
+- Workflow run [#90](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48653557404), run ID `48653557404`, job `149535148056`, completed **SUCCESS** on exact HEAD `61fa97dd68c08c32786f0093c9bdbfccb474f003`. The diagnostic job completed all configured steps; its test summary is `pass 1 / fail 0`.
+- Authentic Puppet Magic control: natural candidate order accepted 4+2=6. In the permuted case, the deliberately incomplete 4-only response produced a Core `RETRY`, followed by acceptance of 3+3=6. Retry counts were `[0,1]`; the two bounded Tokusano Mixed Zone controls had retry counts `[0,0]`.
+- The separate **synthetic-only** mandatory-list fixture emitted `selects_must` with one mandatory Level-4 Battle Ox (passcode `5053103)); it was absent from the selectable list. The selectable candidates were Level 2 (`60694662`) and two Level 3 cards (`13039848`). Choosing one optional Level 3 with the mandatory Level 4 produced Core `RETRY`; choosing the optional Level 2 then produced Core `ACCEPT` for total 6.
+- The diagnostic recorded `mandatory=1` in Core precheck/prompt/result traces, one retry, and `adapterAccepted=true`, `cpuAccepted=true`, `lockstepAccepted=true`. This is a bounded pinned-Core API-contract proof, not an official-card script scenario. It does not prove all SELECT_SUM combinations or official-card use of non-empty mandatory lists.
+- Artifact `16459766387`, 2,117 bytes; uploaded ZIP SHA-256 `dbe489544d31b2c1c4600f3fa2a24f39bf2ad36203f0e9aeff9530e5656785c6`.
+
+### Full quality CI #1055 — SUCCESS
+
+- [CI #1055](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48653557410), run ID `48653557410`, job `149535148720`, completed **SUCCESS** on the exact documentation HEAD `61fa97dd68c08c32786f0093c9bdbfccb474f003`. All 24 workflow steps completed successfully.
+- Unit tests: **869 PASS / 0 FAIL / 0 SKIP**. OCGCore/Duel integration: **173 PASS / 0 FAIL / 1 SKIP** of 174; the single skipped test is the separately executed diagnostic path, not an unreported failure.
+- Seeded OCGCore fuzz: **100/100 duels completed**; 71,639 prompts and 71,639 responses; zero rejected responses, unanswered prompts or guard surrenders. It checked 71,739 field/chain snapshots, 7,247 UID move identities and 2,948,806 projected cards, with zero reported chain-snapshot, UID or projected field-state mismatches. The 28 raw chain-history count differences and seven sessions without a separate `CHAIN_END` all occurred before terminal `WIN`; they are retained observations, not silently relabelled as failures or proof that every chain lifecycle case is closed.
+- CPU benchmark: **100/100 duels completed**, zero failures/draws/rejected responses; 50/50 mirrored pairs valid. Hard recorded 79 wins and Normal 21 (average 16.6 turns). This remains a controlled comparison of the existing one-ply heuristic policies; it is not evidence of deeper search or general strategic intelligence.
+- Production build passed. Browser and local-network workflow gates all completed successfully. App routes reported `pageErrors: []`, including the deterministic YouTube callback test; DeckEditor import/export/delete reported 17/17; Phaser card-image loader completed nine scenarios; local Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep completed its configured 39-scenario gate. The local networking run is not public NAT/STUN/TURN or production relay proof. Chromium mobile emulation is not physical Android/WebView acceptance; the YouTube IFrame API is stubbed and this is not a real-streaming playback test.
+- Coverage artifact `16460150028`, 2,622,842 bytes; uploaded ZIP SHA-256 `6cd2924ed8d5555ea32351b9670f5ecd332312c0bb46262849480843fac4b575`. The generated manifest again reports 651 distinct fuzz-observed passcodes, 645 distinct matches in the catalogue manifest, and six observed codes outside it; their origins remain unclassified. Three duplicated manifest rows remain distinct from the unique-passcode count.
+- Non-failing maintenance warnings retained from this run: GitHub Actions `checkout@v4`, `setup-node@v4` and `upload-artifact@v4` still target Node.js 20 while the runner forces Node.js 24; Node `punycode` and `url.parse()` deprecation warnings appeared; Vite warned about the native config loader and JSON import attributes; the production build warned about chunks exceeding 500 kB. These did not fail CI, but remain maintenance/performance follow-ups.
+
+### State after Diagnostic #90 / CI #1055
+
+- Synthetic non-empty `SELECT_SUM.selects_must` contract: **BOUNDED PASS**, now repeated in #88, #89 and #90 on pinned Core; Core RETRY/ACCEPT and Adapter/CPU/Lockstep acceptance are evidenced.
+- Official-card coverage of non-empty `selects_must`, comprehensive mixed-controller coverage, and broader SELECT_SUM edge combinations remain **NOT ESTABLISHED**. Overall SELECT_SUM therefore remains **PARTIAL / NOT_PROVEN**.
+- CI #1055 is a full quality-gate SUCCESS on the current documentation HEAD. It verifies the current branch state; it does not promote the bounded diagnostics into a claim of complete engine coverage.
+- The #1055 documentation-only HEAD introduces no new production, official Lua, CDB, WASM or engine-core change. The previously verified YouTube production guard remains limited to `src/app/music.ts`.
+- PR #2 remains Open / Draft / Not merged; `main` is not changed and there is no Production deployment.
+- Next: preserve this evidence, then continue with the remaining official SELECT_SUM source/edge-case matrix and the next engine-protocol audit (MUST_ATTACK lifecycle, then ANNOUNCE_CARD/Terra Firma), without reopening already-passing gates absent a changed dependency or regression trigger.
