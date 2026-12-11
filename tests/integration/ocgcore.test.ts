@@ -5470,6 +5470,13 @@ test("Taunt's registered MUST_ATTACK_MONSTER restriction survives D.D. Crow bani
   const targetOptions: string[][] = [];
   const targetResponses: { type: number; indicies?: number[] | null }[] = [];
   const crowTargetOptions: string[][] = [];
+  const targetPromptTrace: Array<{
+    turn: number; phase: string; hint: string | null; sourceInGraveyard: boolean;
+    sourceBanished: boolean; crowForced: boolean; crowTargetSelected: boolean;
+    battlePhaseForced: boolean; activeAttack: string | null;
+    prompt: { player: number; min: number; max: number; can_cancel: boolean; selects: Array<{ name: string; code: number; controller: number; location: number; sequence: number }> };
+  }> = [];
+  const rawCoreTrace: Array<Record<string, unknown>> = [];
   const rejected: string[] = [];
   let tauntOffered = false;
   let tauntActivated = false;
@@ -5503,6 +5510,29 @@ test("Taunt's registered MUST_ATTACK_MONSTER restriction survives D.D. Crow bani
     if (event.t === 'attack') attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
   }, 8000, 0, 0, undefined, ['normal', 'hard']);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  const internals = duel as unknown as { update: (message: any) => Promise<void> };
+  const applyUpdate = internals.update.bind(duel);
+  internals.update = async (message: any) => {
+    const type = OcgMessageType[message.type] ?? String(message.type);
+    if (['HINT', 'SELECT_CARD', 'MOVE', 'ATTACK', 'CHAINING', 'CHAIN_SOLVED', 'CHAIN_END'].includes(type)) {
+      rawCoreTrace.push({
+        type,
+        player: message.player,
+        hint_type: message.hint_type,
+        hint: message.hint === undefined ? undefined : String(message.hint),
+        code: message.code,
+        controller: message.controller,
+        location: message.location,
+        from: message.from,
+        to: message.to,
+        selects: Array.isArray(message.selects) ? message.selects.map((loc: any) => ({
+          code: loc.code, controller: loc.controller, location: loc.location, sequence: loc.sequence,
+        })) : undefined,
+      });
+    }
+    await applyUpdate(message);
+  };
 
   try {
     await duel.run(core, bundle, {
@@ -5565,7 +5595,33 @@ test("Taunt's registered MUST_ATTACK_MONSTER restriction survives D.D. Crow bani
           });
         }
         if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && hint === 549n) {
-          targetOptions.push(message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`));
+          const sourceInGraveyard = duel.players[0].gy.some(card => card?.uid === tauntSourceUid);
+          const sourceBanished = duel.players[0].banished.some(card => card?.uid === tauntSourceUid);
+          const options = message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`);
+          targetOptions.push(options);
+          targetPromptTrace.push({
+            turn: duel.turn,
+            phase: duel.phase,
+            hint: String(hint),
+            sourceInGraveyard,
+            sourceBanished,
+            crowForced,
+            crowTargetSelected,
+            battlePhaseForced,
+            activeAttack: duel.activeAttack
+              ? `${duel.activeAttack.attacker.def.name}->${duel.activeAttack.target?.def.name ?? 'direct'}`
+              : null,
+            prompt: {
+              player: message.player,
+              min: message.min,
+              max: message.max,
+              can_cancel: message.can_cancel,
+              selects: message.selects.map(loc => ({
+                name: namesByCode.get(loc.code) ?? `code:${loc.code}`,
+                code: loc.code, controller: loc.controller, location: loc.location, sequence: loc.sequence,
+              })),
+            },
+          });
           targetResponses.push(response as { type: number; indicies?: number[] | null });
         }
         return response;
@@ -5591,7 +5647,7 @@ test("Taunt's registered MUST_ATTACK_MONSTER restriction survives D.D. Crow bani
       'Core must still request the real hint-549 target prompt after the Taunt source has been banished');
     assert.ok(targetOptions.every(options => options.length === 1 && options[0] === 'Marshmallon'),
       'the registered Taunt effect must remain active and exclude the Blue-Eyes decoy after its source leaves; '
-        + JSON.stringify(targetOptions));
+        + JSON.stringify({ targetOptions, targetPromptTrace, rawCoreTrace }));
     assert.ok(targetResponses.every(response => response.type === OcgResponseType.SELECT_CARD
       && response.indicies?.length === 1 && response.indicies[0] === 0),
     'the Adapter must choose the single Core-provided legal target for every remaining attack');
