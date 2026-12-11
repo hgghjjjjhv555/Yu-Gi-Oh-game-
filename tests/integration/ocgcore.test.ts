@@ -5118,13 +5118,18 @@ test('direct pinned-Core Taunt target cancellation probe records whether Core em
       return { type: OcgResponseType.SELECT_BATTLECMD, action: SelectBattleCMDAction.SELECT_BATTLE,
         index: prompt.attacks.indexOf(attacker) };
     }
-    if (prompt.type === OcgMessageType.SELECT_CHAIN && prompt.player === 1) {
-      const index = prompt.selects.findIndex((loc: any) => loc.code === tauntCode);
-      if (index >= 0 && !tauntActivated) {
-        tauntActivated = true;
-        return { type: OcgResponseType.SELECT_CHAIN, index };
+    if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+      if (prompt.player === 1) {
+        const index = prompt.selects.findIndex((loc: any) => loc.code === tauntCode);
+        if (index >= 0 && !tauntActivated) {
+          tauntActivated = true;
+          return { type: OcgResponseType.SELECT_CHAIN, index };
+        }
       }
-      return { type: OcgResponseType.SELECT_CHAIN, index: null };
+      // The attacking player also receives a legal optional chain window after declaring the attack.
+      // Pass it so the opponent's original Taunt can be selected from its own Core-provided window.
+      const index = prompt.forced && prompt.selects.length ? 0 : null;
+      return { type: OcgResponseType.SELECT_CHAIN, index };
     }
     if (prompt.type === OcgMessageType.SELECT_CARD && prompt.player === 1 && tauntActivated && !tauntTargetSelected) {
       const index = prompt.selects.findIndex((loc: any) => loc.code === codeFor(targetId));
