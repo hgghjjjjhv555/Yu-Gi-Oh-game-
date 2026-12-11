@@ -12,7 +12,11 @@ This directory contains the canonical, machine-readable registry for **current p
 - `inbox.json`: low-friction capture buffer; no automatic roadmap promotion.
 - `releases.json`: explicit release acceptance gates and current state.
 - `runs.jsonl`: append-only CI/diagnostic evidence. One JSON object per line; never edit prior records to change history. Add a correction/superseding record instead.
-- `generated/`: reproducible Snapshot-adjacent open-item index, complete run ledger, latest handoff, and Mermaid/SVG mindmap projections.
+- `generated/OPEN_ITEMS.md`: generated active-task index.
+- `generated/RUN_LEDGER.md`: generated complete index of append-only CI/diagnostic records.
+- `generated/PROJECT_MINDMAP.mmd` and `generated/PROJECT_MINDMAP.svg`: generated task-map projections.
+- Root `PROJECT_SNAPSHOT.md` and `PROJECT_INBOX.md`: generated live status and intake views.
+- `AUDIT/HANDOFF_LATEST.md`: detailed handoff/evidence history; maintained as an audit report, not a generated project-control view.
 
 ## Status semantics
 
@@ -34,4 +38,4 @@ Inbox statuses: `CAPTURED`, `TRIAGE_REQUIRED`, `PROMOTED`, `DEFERRED`, `DUPLICAT
 ## Commands
 
 - `node scripts/project-control.mjs` — validate sources and regenerate all generated views.
-- `node scripts/project-control.mjs --check` — validate sources and fail if any of the seven generated views are missing or stale.
+- `node scripts/project-control.mjs --check` — validate sources and fail if any of the six generated views are missing or stale.
