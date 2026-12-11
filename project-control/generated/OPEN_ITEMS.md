@@ -1,22 +1,14 @@
 # Open Items Index
 
 > Generated. Detailed evidence remains in the linked source reports.
-> Source SHA-256: `6ffa8561a3f17b5820e56632bb6fdbe4fc00ce20e55b07330054b4faacf1bf86`
-
-## TASK-001 — Test MUST_ATTACK source and target departure through chain/replay
-
-- Priority/state: P1 / READY
-- Area: Engine
-- Next action: Add separate pinned-Core, test-only cases: (A) the effect source leaves before or during chain resolution while its target remains; (B) the target leaves while the source remains and the attack selection/replay is pending. Capture Core message order, physical field IDs, BattleCmd, target resolution and end state.
-- Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md`, `AUDIT/HANDOFF_LATEST.md`
-- Findings: FND-001
+> Source SHA-256: `6a54db2745596cd13d35ba1023ebf68195f4d9ab03bd74ca2d08b619de9f1e57`
 
 ## TASK-002 — Search for a natural Core-generated restricted-target RETRY
 
-- Priority/state: P1 / OPEN
+- Priority/state: P1 / IN_PROGRESS
 - Area: Engine
-- Next action: Use a real legal effect and authentic prompt path; distinguish a natural player response rejected by Core from an Adapter-injected negative-control response. If no valid reproducer is found within a documented bounded search, record NOT_REPRODUCED rather than claiming coverage.
-- Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md`
+- Next action: Continue a bounded source-backed search for an authentic legal effect sequence that makes pinned OCGCore reject a response with a restricted-target RETRY. Record Core's actual prompt/response order and reject reason; keep any adapter-injected invalid response as a separate negative control. If no legal natural reproducer is found in the bounded scope, document NOT_REPRODUCED with searched cards/effects and exact HEAD.
+- Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md`, `AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029`
 - Findings: FND-001
 
 ## TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes

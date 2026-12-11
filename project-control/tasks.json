@@ -7,17 +7,20 @@
       "title": "Test MUST_ATTACK source and target departure through chain/replay",
       "area": "Engine",
       "priority": "P1",
-      "status": "READY",
+      "status": "DONE",
       "finding_ids": [
         "FND-001"
       ],
       "depends_on": [],
-      "next_action": "Add separate pinned-Core, test-only cases: (A) the effect source leaves before or during chain resolution while its target remains; (B) the target leaves while the source remains and the attack selection/replay is pending. Capture Core message order, physical field IDs, BattleCmd, target resolution and end state.",
+      "next_action": "Completed on the current bounded scope: added a real pinned-Core same-chain Taunt source-departure fixture (target selected on activation; MST destroys the exact source; Taunt resolves; both CPU attacks remain restricted to the selected target). Existing real-Core fixtures cover target departure before the next BattleCmd and during attack replay. Combined source+attacker departure and natural Core-generated RETRY remain outside this task and stay tracked under FND-001/TASK-002.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md",
-        "AUDIT/HANDOFF_LATEST.md"
+        "AUDIT/HANDOFF_LATEST.md",
+        "AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md",
+        "tests/integration/ocgcore.test.ts",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029"
       ],
-      "acceptance": "Each scenario is an isolated real pinned-Core regression fixture; expected rule behavior is established from original scripts; no production patch is made unless an official-rules mismatch is reproduced."
+      "acceptance": "Met for the separately isolated real pinned-Core source-departure-during-chain case and the existing target-departure-before-next-BattleCmd / during-replay cases. No production engine, Lua, CDB or WASM patch was made."
     },
     {
       "id": "TASK-002",
@@ -25,16 +28,18 @@
       "title": "Search for a natural Core-generated restricted-target RETRY",
       "area": "Engine",
       "priority": "P1",
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "finding_ids": [
         "FND-001"
       ],
       "depends_on": [
         "TASK-001"
       ],
-      "next_action": "Use a real legal effect and authentic prompt path; distinguish a natural player response rejected by Core from an Adapter-injected negative-control response. If no valid reproducer is found within a documented bounded search, record NOT_REPRODUCED rather than claiming coverage.",
+      "next_action": "Continue a bounded source-backed search for an authentic legal effect sequence that makes pinned OCGCore reject a response with a restricted-target RETRY. Record Core's actual prompt/response order and reject reason; keep any adapter-injected invalid response as a separate negative control. If no legal natural reproducer is found in the bounded scope, document NOT_REPRODUCED with searched cards/effects and exact HEAD.",
       "evidence": [
-        "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md"
+        "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md",
+        "AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029"
       ],
       "acceptance": "A reproducible natural Core RETRY trace, or a bounded NOT_REPRODUCED report with search scope and exact HEAD."
     },

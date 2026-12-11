@@ -7,11 +7,14 @@
       "area": "Engine",
       "state": "PARTIAL",
       "confidence": "SOURCE_AND_BOUNDED_RUNTIME_EVIDENCE",
-      "summary": "Several genuine pinned-Core MUST_ATTACK_MONSTER/Taunt/Staunch Defender cases pass, including bounded same-turn Taunt source departure. Source departure during chain/replay, pending target departure, combined source+attacker departure and a natural Core-generated restricted-target RETRY remain open.",
+      "summary": "Pinned-Core coverage now includes: Taunt's target selected on activation followed by Mystical Space Typhoon destroying the exact physical Taunt source as Chain Link 2, Taunt resolving as Chain Link 1, and both CPU attacks remaining restricted to the selected target; target departure before the next BattleCmd; and target departure during attack replay. Still open are source departure later during replay, simultaneous source+attacker departure, and a natural Core-generated restricted-target RETRY.",
       "evidence": [
-        "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md"
+        "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md",
+        "AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029",
+        "tests/integration/ocgcore.test.ts"
       ],
-      "limits": "Do not generalize the tested Taunt activation-turn scenario to the complete MUST_ATTACK lifecycle."
+      "limits": "Coverage is bounded to the named original scripts, pinned Core revision, fixtures and tested message sequences. Do not infer every MUST_ATTACK_MONSTER lifecycle branch, combined source/attacker departure, or natural Core RETRY behavior from these passes."
     },
     {
       "id": "FND-002",
@@ -50,7 +53,9 @@
       "summary": "The message matrix contains 15 review_required flags. These are code-review tasks, not 15 confirmed runtime bugs.",
       "evidence": [
         "PROJECT_TEST_RESULTS.md",
-        "PROJECT_FEATURE_MATRIX.md"
+        "PROJECT_FEATURE_MATRIX.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029",
+        "reports/ocg-message-matrix.json"
       ],
       "limits": "Each flag needs writer/parser/UI/CPU/Lockstep/replay disposition before classification as a defect."
     },
@@ -59,11 +64,12 @@
       "title": "Fuzz-observed passcode provenance has unmatched entries to reconcile",
       "area": "Data",
       "state": "COUNTS_RECONFIRMED_CLASSIFICATION_OPEN",
-      "confidence": "LATEST_CI_1072_COVERAGE_ARTIFACT",
-      "summary": "CI #1072 re-confirmed 651 unique fuzz-observed passcodes, 645 matching manifest entries and six outside-manifest values: 29843092, 29843093, 29843094, 73915053, 73915054 and 73915055. The report also lists three duplicated manifest passcode rows: 29762407, 76792184 and 89194033. Identity/source classification remains open.",
+      "confidence": "LATEST_CI_1080_COVERAGE_ARTIFACT",
+      "summary": "CI #1080 re-confirmed 651 unique OCGCore fuzz-observed passcodes, 645 unique passcodes represented in the 3,208-ID manifest and six outside-manifest values: 29843092, 29843093, 29843094, 73915053, 73915054 and 73915055. The artifact also lists three duplicate manifest rows: 29762407, 76792184 and 89194033. Identity/source classification remains open.",
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
-        "AUDIT/PROJECT_INVENTORY.md"
+        "AUDIT/PROJECT_INVENTORY.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029"
       ],
       "limits": "Keep unique observed codes, manifest rows and duplicate rows as separate denominators."
     },
@@ -72,11 +78,12 @@
       "title": "CDB, Arabic text and artwork inventory needs refreshed provenance",
       "area": "Data",
       "state": "LATEST_INVENTORY_REFRESHED_RECONCILIATION_OPEN",
-      "confidence": "LATEST_CI_1072_COVERAGE_ARTIFACT",
-      "summary": "CI #1072 regenerated the 3,208-card coverage manifest. It reports 3,201 catalogue rows with passcodes, 3,183 exact CDB passcode matches, 11 Arabic records missing for passcodes and 7 Arabic records without passcodes. Local artwork availability, remote fetchability, visual correctness and licensing remain separate unresolved questions.",
+      "confidence": "LATEST_CI_1080_COVERAGE_ARTIFACT",
+      "summary": "CI #1080 regenerated the 3,208-unique-ID manifest from a bundle with 3,343 CDB rows and 2,683 Lua scripts. It reports 3,201 passcode-bearing cards, 3,183 exact CDB passcode matches, 16 name-only matches, 9 CDB missing/unavailable, 11 Arabic records missing for passcodes, 7 Arabic records without passcodes, 775 source image references and only 3 local filename matches. Remote resolver configuration is not proof of fetchability. Artwork correctness/licensing and Arabic/CDB identity reconciliation remain open.",
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
-        "AUDIT/PROJECT_INVENTORY.md"
+        "AUDIT/PROJECT_INVENTORY.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029"
       ],
       "limits": "A resolver configured, source filename, or catalog row does not prove remote fetchability, local bundling, image correctness or licensing."
     },
@@ -89,7 +96,9 @@
       "summary": "Local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep paths pass automated integration, but direct bad-signature coverage across every public receive path and public STUN/TURN/NAT behavior are not established.",
       "evidence": [
         "AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md",
-        "AUDIT/HANDOFF_LATEST.md"
+        "AUDIT/HANDOFF_LATEST.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029",
+        "reports/worker-relay-integration.json"
       ],
       "limits": "A local host-candidate test is not production network acceptance."
     },

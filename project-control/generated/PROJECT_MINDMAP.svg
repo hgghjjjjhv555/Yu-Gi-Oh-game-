@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1408" viewBox="0 0 1500 1408" role="img" aria-labelledby="title desc">
 <title id="title">Yu-Gi-Oh project mindmap</title>
-<desc id="desc">Generated project map. The current task is TASK-001 Test MUST_ATTACK source and target departure through chain/replay. Branch head c220e1a9b97362cb094b8996e0ae48114062d51e. Full quality gate CI #1072 passed on 4a86fc19c08aa2370720b5b3e12c0135130dd94d; diagnostic #110 passed on c220e1a9b97362cb094b8996e0ae48114062d51e.</desc>
+<desc id="desc">Generated project map. The current task is TASK-002 Search for a natural Core-generated restricted-target RETRY. Branch head d53ee6809796e3dd20a0fe2982cbfff8696ba906. Full quality gate CI #1080 passed on d53ee6809796e3dd20a0fe2982cbfff8696ba906; diagnostic #115 passed on d53ee6809796e3dd20a0fe2982cbfff8696ba906.</desc>
 <rect width="100%" height="100%" fill="#f8fafc"/>
 <text x="38" y="34" font-size="22" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Project mindmap · generated 2026-12-11</text>
-<text x="38" y="60" font-size="12" font-family="Arial,sans-serif" fill="#475569">Source SHA-256 6ffa8561a3f17b5820e5… · branch audit/engine-quality-roadmap-20261123</text>
+<text x="38" y="60" font-size="12" font-family="Arial,sans-serif" fill="#475569">Source SHA-256 6a54db2745596cd13d35… · branch audit/engine-quality-roadmap-20261123</text>
 <path d="M 254 451 C 315 451, 315 328, 390 328" fill="none" stroke="#94a3b8" stroke-width="3"/>
 <path d="M 600 328 C 690 328, 700 328, 820 328" fill="none" stroke="#cbd5e1" stroke-width="2"/>
 <rect x="390" y="297" width="210" height="62" rx="14" fill="#e2e8f0" stroke="#64748b"/>
@@ -26,17 +26,17 @@
 <text x="495" y="1302" text-anchor="middle" font-size="16" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Release &amp; Quality</text>
 <rect x="34" y="395" width="220" height="112" rx="18" fill="#0f172a"/>
 <text x="144" y="437" text-anchor="middle" font-size="19" font-family="Arial,sans-serif" font-weight="700" fill="#fff">Yu-Gi-Oh Project</text>
-<text x="144" y="464" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#cbd5e1">CI #1072 · PASS</text>
+<text x="144" y="464" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#cbd5e1">CI #1080 · PASS</text>
 <text x="144" y="483" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#cbd5e1">PR #2 · Draft</text>
 <path d="M 600 328 C 690 328, 720 83, 820 83" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
-<rect x="820" y="42" width="640" height="82" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="3"/>
+<rect x="820" y="42" width="640" height="82" rx="12" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
 <text x="838" y="64" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-001 · Test MUST_ATTACK source and target departure through</text>
 <text x="838" y="81" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">chain/replay</text>
-<text x="838" y="109" font-size="11" font-family="Arial,sans-serif" fill="#475569">P1 / READY · NEXT</text>
+<text x="838" y="109" font-size="11" font-family="Arial,sans-serif" fill="#475569">P1 / DONE</text>
 <path d="M 600 328 C 690 328, 720 181, 820 181" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
-<rect x="820" y="140" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+<rect x="820" y="140" width="640" height="82" rx="12" fill="#fffbeb" stroke="#2563eb" stroke-width="3"/>
 <text x="838" y="162" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-002 · Search for a natural Core-generated restricted-target RETRY</text>
-<text x="838" y="207" font-size="11" font-family="Arial,sans-serif" fill="#475569">P1 / OPEN</text>
+<text x="838" y="207" font-size="11" font-family="Arial,sans-serif" fill="#475569">P1 / IN_PROGRESS · NEXT</text>
 <path d="M 600 328 C 690 328, 720 279, 820 279" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
 <rect x="820" y="238" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
 <text x="838" y="260" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-003 · Extend SELECT_SUM real-Core edge coverage without</text>

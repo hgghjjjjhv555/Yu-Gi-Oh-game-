@@ -1,5 +1,21 @@
-> **Live status and active execution queue:** use [PROJECT_HUB.md](../PROJECT_HUB.md) and [PROJECT_SNAPSHOT.md](../PROJECT_SNAPSHOT.md). These are the current navigational/status views generated from the structured project-control records.
+> **Live status and active execution queue:** use [PROJECT_SNAPSHOT.md](../PROJECT_SNAPSHOT.md) and [PROJECT_INBOX.md](../PROJECT_INBOX.md). These are the current navigational/status views generated from the structured project-control records.
 > This document preserves detailed and historical evidence. Sections labelled “current/latest” below refer to their own dated evidence baseline and are not automatically refreshed; consult the Snapshot before acting.
+
+---
+
+## Latest verified checkpoint — CI #1080 / SELECT_SUM Diagnostic #115 (11 December 2026)
+
+- Exact tested HEAD: `d53ee6809796e3dd20a0fe2982cbfff8696ba906` on `audit/engine-quality-roadmap-20261123`.
+- [CI #1080](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029): **SUCCESS, 24/24 Node 24 quality steps**; source detection and Project Control validation also passed 5/5 each.
+- [SELECT_SUM Diagnostic #115](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764457930): **SUCCESS, 15/15 steps**. Bounded only; SELECT_SUM remains PARTIAL / NOT PROVEN.
+- New reconciliation: [CI #1080 Taunt chain and DeckEditor scroll](./RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md).
+- TASK-001 is DONE for the tested real-Core source-departure-during-chain case and the separately existing target-departure-before-BattleCmd / during-replay cases. FND-001 remains PARTIAL because source departure later during replay, combined source+attacker departure and a natural Core-generated restricted-target RETRY remain open.
+- TASK-002 is now IN_PROGRESS: a bounded search for a natural Core-generated restricted-target RETRY. An adapter-injected negative-control response must remain distinct from a natural Core rejection.
+- DeckEditor browser scrolling now uses a native Playwright wheel gesture; CI #1080 passed 25/25 scenarios and measured 48 to 96 rendered cards (`scrollTop=180`). The DeckEditor application implementation was unchanged.
+- CI #1080 also passed 869/869 unit tests; 176 integration tests with one diagnostic skip; 100/100 seeded Core fuzz duels; the depth-1 CPU benchmark; production build; 25/25 app-route scenarios; 17/17 DeckEditor IO scenarios; 9/9 Phaser image-loader scenarios; and 39/39 local relay/WebRTC/PrivateRoom/Lockstep checks.
+- Boundaries remain: no public Internet STUN/TURN/NAT or production relay proof; no physical Android/WebView or APK acceptance; no blanket offline, image licensing, or exhaustive rule-parity claim. The CPU benchmark is depth-1 heuristic only.
+- CI #1076 was validation-only with the full Node job skipped. #1077 and #1078 failed due incorrect test-fixture sequence assumptions; #1079 failed due synthetic browser-scroll input. Those runs remain recorded as failures; CI #1080 is the subsequent complete passing gate.
+- PR #2 remains OPEN / DRAFT / NOT MERGED; `main` is unchanged. No production code or deployment changed in this checkpoint.
 
 ---
 
