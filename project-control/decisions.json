@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "id": "DEC-001",
+      "date": "2026-12-11",
+      "title": "Use JSON and JSONL as the canonical project-control data format",
+      "decision": "Use dependency-free JSON for current state and registries, and append-only JSONL for CI/test run history.",
+      "reason": "The repository uses Node.js 24 and has no YAML parser dependency. Native JSON parsing keeps validation deterministic and avoids adding a dependency only for project tracking.",
+      "alternatives": [
+        "YAML with a new parser dependency",
+        "Markdown-only manual status files"
+      ],
+      "consequences": [
+        "Canonical current data is machine-validated",
+        "Generated Markdown and diagrams are projections",
+        "Legacy evidence reports remain unchanged"
+      ]
+    },
+    {
+      "id": "DEC-002",
+      "date": "2026-12-11",
+      "title": "Preserve historical audit reports as the evidence archive",
+      "decision": "Do not bulk rewrite, delete or silently normalize historical ledgers. The new registry indexes active work and current verified state, with a clearly marked initial migration boundary.",
+      "reason": "The historical corpus is large, overlapping and contains deliberate distinctions between bounded tests, failed attempts, CI run IDs, audit-point IDs and project phases. Bulk migration without one-to-one source verification risks evidence loss and false closure.",
+      "alternatives": [
+        "Replace old files with one consolidated document",
+        "Import all historical items immediately without source-level validation"
+      ],
+      "consequences": [
+        "Current state is easier to navigate",
+        "Historical evidence remains intact",
+        "The initial registry is explicitly partial until reconciliation is completed"
+      ]
+    },
+    {
+      "id": "DEC-003",
+      "date": "2026-12-11",
+      "title": "Keep the INBOX separate from the active roadmap",
+      "decision": "Capture emerging items with stable INBOX IDs, then triage and explicitly promote them into tasks/findings/decisions. Inbox entries do not auto-preempt active work.",
+      "reason": "This preserves new ideas and discoveries without disrupting the ordered engine-correctness and quality sequence.",
+      "alternatives": [
+        "Insert all new ideas directly into NEXT_STEPS",
+        "Automatically reprioritize whenever an inbox item is created"
+      ],
+      "consequences": [
+        "Low-friction capture",
+        "Explicit triage and promotion",
+        "Only justified critical blockers may interrupt the active sequence"
+      ]
+    },
+    {
+      "id": "DEC-004",
+      "date": "2026-12-11",
+      "title": "Generate snapshot and mindmap from canonical records",
+      "decision": "Generate PROJECT_SNAPSHOT.md, PROJECT_INBOX.md, OPEN_ITEMS.md, Mermaid mindmap and SVG mindmap from JSON/JSONL; validate generated output in CI.",
+      "reason": "Manually maintained duplicated status views drifted from current GitHub evidence; generated views can carry a source digest and be checked for staleness.",
+      "alternatives": [
+        "Manually edit each visual and summary document",
+        "Use a diagram not linked to task state"
+      ],
+      "consequences": [
+        "One active source of truth",
+        "Reproducible overview",
+        "Text and visual views stay synchronized"
+      ]
+    }
+  ]
+}

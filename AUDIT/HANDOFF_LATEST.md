@@ -1,4 +1,9 @@
-## Latest verified update — CI #1067 / SELECT_SUM Diagnostic #102 (11 December 2026)
+> **Live status and active execution queue:** use [PROJECT_HUB.md](../PROJECT_HUB.md) and [PROJECT_SNAPSHOT.md](../PROJECT_SNAPSHOT.md). These are the current navigational/status views generated from the structured project-control records.
+> This document preserves detailed and historical evidence. Sections labelled “current/latest” below refer to their own dated evidence baseline and are not automatically refreshed; consult the Snapshot before acting.
+
+---
+
+## Historical verification snapshot — CI #1067 / SELECT_SUM Diagnostic #102 (11 December 2026; superseded by the live Project Snapshot)
 
 - Latest tested HEAD: `a8bbf17d19e3d6dc3a5d65ff329f0b05944e935b` on `audit/engine-quality-roadmap-20261123`.
 - [CI #1067](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48680394195), Run `48680394195`, Job `149629403053`: **SUCCESS, 24/24 steps**. Unit 869/869; OCGCore/Duel integration 175 PASS / 0 FAIL / 1 separately executed diagnostic SKIP (176 total); seeded Core fuzz 100/100, 71,639 prompts/responses, 0 rejected/unanswered; 71,739 field snapshots, 7,247 UID checks and 2,948,806 projected-card checks with zero recorded mismatch; CPU 100/100 / 50 mirrored pairs (Hard 79–21, Normal 21–79); production build, browser, image-loader, local networking and coverage gates passed.
@@ -12,7 +17,7 @@
 
 ---
 
-# YGO Duel Origins — Master Audit Handoff (Current)
+# YGO Duel Origins — Master Audit Handoff (Historical Snapshot; use Project Hub for current status)
 
 Last verified: 11 December 2026 after CI #1060 and SELECT_SUM Diagnostic #95.
 Repository: hgghjjjjhv555/Yu-Gi-Oh-game-
@@ -27,7 +32,7 @@ MUST_ATTACK triple-group coverage is BOUNDED PASS; source/target departure throu
 Attempts #1058/#1059 were test-fixture issues (wrong CardDef ID then untargetable Obelisk), corrected in #1060. No production/Core/Lua/CDB/WASM change.
 Main dea523b07dc69c222358606f8c5887d98094d956 unchanged. PR #2 Open / Draft / Not merged. No deployment.
 
-## Next
+## Next (historical handoff list; use the active TASK registry)
 1. Revalidate the documentation HEAD after this reconciliation.
 2. Add separate test-only pinned-Core MUST_ATTACK scenarios: effect source leaves before/during chain resolution while target remains; then target leaves while source remains. Record Core message sequence and before/after physical field IDs, BattleCmd and attack-target outcome.
 3. Investigate natural Core-generated restricted-target RETRY only through a real/legal effect scenario; otherwise document NOT REPRODUCED.

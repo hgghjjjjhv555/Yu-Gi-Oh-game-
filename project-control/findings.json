@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "id": "FND-001",
+      "title": "MUST_ATTACK effect-source/target lifecycle is not exhaustively covered",
+      "area": "Engine",
+      "state": "PARTIAL",
+      "confidence": "SOURCE_AND_BOUNDED_RUNTIME_EVIDENCE",
+      "summary": "Several genuine pinned-Core MUST_ATTACK_MONSTER/Taunt/Staunch Defender cases pass, including bounded same-turn Taunt source departure. Source departure during chain/replay, pending target departure, combined source+attacker departure and a natural Core-generated restricted-target RETRY remain open.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md"
+      ],
+      "limits": "Do not generalize the tested Taunt activation-turn scenario to the complete MUST_ATTACK lifecycle."
+    },
+    {
+      "id": "FND-002",
+      "title": "SELECT_SUM overall parity remains PARTIAL / NOT_PROVEN",
+      "area": "OCGCore",
+      "state": "PARTIAL_NOT_PROVEN",
+      "confidence": "PINNED_CORE_BOUNDED_DIAGNOSTICS",
+      "summary": "CI #1071 and Diagnostic #106 both pass, and the diagnostic reproduces natural/permuted Puppet Magic order behavior plus a synthetic mandatory-list contract. Mixed Zone cases and synthetic mandatory contract remain bounded. The official caller path for non-empty mandatory groups, broad controller mixes, zero-contribution boundaries and exhaustive Core pointer/order parity are not closed.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
+        "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
+        "NEXT_STEPS.md"
+      ],
+      "limits": "A successful diagnostic is not proof of universal SELECT_SUM correctness or official script reachability for every tested API contract."
+    },
+    {
+      "id": "FND-003",
+      "title": "ANNOUNCE_CARD opcode parity and Terra Firma prompt origin remain open",
+      "area": "OCGCore",
+      "state": "PARTIAL",
+      "confidence": "SOURCE_REVIEW_AND_BOUNDED_TESTS",
+      "summary": "Local opcode filtering and selected real-script cases are covered, but exhaustive parity across all opcodes/aliases, human/CPU/Lockstep, and the origin of the 14 Terra Firma-related SELECT_CARD prompts is not proven.",
+      "evidence": [
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/HANDOFF_LATEST.md"
+      ],
+      "limits": "Do not infer full opcode coverage from the D.D. Designator/Prohibition/Terra Firma bounded cases."
+    },
+    {
+      "id": "FND-004",
+      "title": "15 OCGCore message matrix flags require review",
+      "area": "OCGCore",
+      "state": "REVIEW_QUEUE",
+      "confidence": "GENERATED_STATIC_MATRIX",
+      "summary": "The message matrix contains 15 review_required flags. These are code-review tasks, not 15 confirmed runtime bugs.",
+      "evidence": [
+        "PROJECT_TEST_RESULTS.md",
+        "PROJECT_FEATURE_MATRIX.md"
+      ],
+      "limits": "Each flag needs writer/parser/UI/CPU/Lockstep/replay disposition before classification as a defect."
+    },
+    {
+      "id": "FND-005",
+      "title": "Fuzz-observed passcode provenance has unmatched entries to reconcile",
+      "area": "Data",
+      "state": "NEEDS_REVALIDATION",
+      "confidence": "PREVIOUS_CI_MANIFEST_RECONCILIATION",
+      "summary": "The previous reconciliation recorded 651 unique observed passcodes and 645 unique manifest matches, with six outside-manifest codes: 29843092, 29843093, 29843094, 73915053, 73915054 and 73915055. Reconfirm against the latest CI #1071 artifact before treating those counts as current.",
+      "evidence": [
+        "NEXT_STEPS.md",
+        "AUDIT/PROJECT_INVENTORY.md"
+      ],
+      "limits": "Keep unique observed codes, manifest rows and duplicate rows as separate denominators."
+    },
+    {
+      "id": "FND-006",
+      "title": "CDB, Arabic text and artwork inventory needs refreshed provenance",
+      "area": "Data",
+      "state": "NEEDS_REVALIDATION",
+      "confidence": "PREVIOUS_MANIFEST_INVENTORY",
+      "summary": "Prior inventories identified exact CDB matches, name-only/unmatched records, Arabic text gaps, source artwork references and very few local artwork matches. Counts need a fresh extraction from the latest CI artifact before being promoted as current.",
+      "evidence": [
+        "AUDIT/PROJECT_INVENTORY.md",
+        "PROJECT_FEATURE_MATRIX.md"
+      ],
+      "limits": "A resolver configured, source filename, or catalog row does not prove remote fetchability, local bundling, image correctness or licensing."
+    },
+    {
+      "id": "FND-007",
+      "title": "Local multiplayer tests do not establish external relay trust or Internet NAT/TURN",
+      "area": "Network",
+      "state": "PARTIAL",
+      "confidence": "LOCAL_RUNTIME_PASS_EXTERNAL_NOT_PROVEN",
+      "summary": "Local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep paths pass automated integration, but direct bad-signature coverage across every public receive path and public STUN/TURN/NAT behavior are not established.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md",
+        "AUDIT/HANDOFF_LATEST.md"
+      ],
+      "limits": "A local host-candidate test is not production network acceptance."
+    },
+    {
+      "id": "FND-008",
+      "title": "Physical Android/WebView acceptance remains unverified",
+      "area": "Platform",
+      "state": "NOT_RUN",
+      "confidence": "KNOWN_TEST_BOUNDARY",
+      "summary": "Desktop Chromium and mobile emulation do not prove touch, lifecycle, memory pressure, WebView compatibility or real APK installation on a physical device.",
+      "evidence": [
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/HANDOFF_LATEST.md"
+      ],
+      "limits": "No physical device acceptance claim is made in this registry."
+    },
+    {
+      "id": "FND-009",
+      "title": "Offline/local-resource completeness, privacy and release criteria remain open",
+      "area": "Offline",
+      "state": "OPEN",
+      "confidence": "ROADMAP_GAP",
+      "summary": "A complete inventory of cloud dependencies, runtime resources, offline cold-start behavior, privacy controls, performance budgets and release acceptance gates remains to be established.",
+      "evidence": [
+        "NEXT_STEPS.md",
+        "PROJECT_FEATURE_MATRIX.md",
+        "REMAINING_RISKS.md"
+      ],
+      "limits": "Do not claim full offline or release readiness from the current browser build or automated unit/integration gates."
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "id": "TASK-001",
+      "sequence": 1,
+      "title": "Test MUST_ATTACK source and target departure through chain/replay",
+      "area": "Engine",
+      "priority": "P1",
+      "status": "READY",
+      "finding_ids": [
+        "FND-001"
+      ],
+      "depends_on": [],
+      "next_action": "Add separate pinned-Core, test-only cases: (A) the effect source leaves before or during chain resolution while its target remains; (B) the target leaves while the source remains and the attack selection/replay is pending. Capture Core message order, physical field IDs, BattleCmd, target resolution and end state.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md",
+        "AUDIT/HANDOFF_LATEST.md"
+      ],
+      "acceptance": "Each scenario is an isolated real pinned-Core regression fixture; expected rule behavior is established from original scripts; no production patch is made unless an official-rules mismatch is reproduced."
+    },
+    {
+      "id": "TASK-002",
+      "sequence": 2,
+      "title": "Search for a natural Core-generated restricted-target RETRY",
+      "area": "Engine",
+      "priority": "P1",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-001"
+      ],
+      "depends_on": [
+        "TASK-001"
+      ],
+      "next_action": "Use a real legal effect and authentic prompt path; distinguish a natural player response rejected by Core from an Adapter-injected negative-control response. If no valid reproducer is found within a documented bounded search, record NOT_REPRODUCED rather than claiming coverage.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md"
+      ],
+      "acceptance": "A reproducible natural Core RETRY trace, or a bounded NOT_REPRODUCED report with search scope and exact HEAD."
+    },
+    {
+      "id": "TASK-003",
+      "sequence": 3,
+      "title": "Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes",
+      "area": "OCGCore",
+      "priority": "P1",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-002"
+      ],
+      "depends_on": [],
+      "next_action": "Continue real pinned-Core investigation of mixed controllers, non-empty official mandatory groups, candidate/card-pointer ordering, zero-contribution boundaries and caller reachability. Keep synthetic API-contract tests distinct from official live script evidence.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
+        "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
+        "AUDIT/HANDOFF_LATEST.md"
+      ],
+      "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
+    },
+    {
+      "id": "TASK-004",
+      "sequence": 4,
+      "title": "Complete ANNOUNCE_CARD opcode parity and identify Terra Firma prompt origin",
+      "area": "OCGCore",
+      "priority": "P1",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-003"
+      ],
+      "depends_on": [],
+      "next_action": "Build the opcode/candidate matrix across original scripts, local evaluator, human prompt, CPU and Lockstep; trace the 14 Terra Firma-related SELECT_CARD prompts to their actual writer/caller and classify each candidate.",
+      "evidence": [
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/HANDOFF_LATEST.md"
+      ],
+      "acceptance": "Every supported opcode/alias is traced through source and appropriate pinned-Core tests; Terra Firma origin is established or remains explicitly NOT_PROVEN."
+    },
+    {
+      "id": "TASK-005",
+      "sequence": 5,
+      "title": "Review all 15 OCGCore message-handler review_required flags",
+      "area": "OCGCore",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-004"
+      ],
+      "depends_on": [],
+      "next_action": "For each flagged message, trace Core writer to parser, state projection, UI, CPU, Lockstep and replay; classify it as covered, missing, or not applicable. A review flag is not automatically a confirmed defect.",
+      "evidence": [
+        "PROJECT_TEST_RESULTS.md",
+        "PROJECT_FEATURE_MATRIX.md"
+      ],
+      "acceptance": "A per-message disposition table with source references and an explicit test requirement for each real gap."
+    },
+    {
+      "id": "TASK-006",
+      "sequence": 6,
+      "title": "Reconcile OCGCore fuzz passcode provenance and manifest exceptions",
+      "area": "Data",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-005"
+      ],
+      "depends_on": [],
+      "next_action": "Re-read the latest CI #1071 coverage artifact and classify the six previously reported observed-but-unmatched passcodes against the exact manifest revision; keep raw observed-code counts separate from manifest row counts and duplicate rows.",
+      "evidence": [
+        "PROJECT_TEST_RESULTS.md",
+        "AUDIT/PROJECT_INVENTORY.md"
+      ],
+      "acceptance": "Every discrepancy has an identity/source classification; counts and hashes cite the exact artifact and tested HEAD."
+    },
+    {
+      "id": "TASK-007",
+      "sequence": 7,
+      "title": "Reconcile card CDB, Arabic text and artwork provenance",
+      "area": "Data",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-006"
+      ],
+      "depends_on": [
+        "TASK-006"
+      ],
+      "next_action": "Recompute the catalogue/CDB/Arabic/art inventory from the latest manifest; classify name-only matches, missing rows, Arabic gaps, source-only art references, local file matches, remote fetchability and licensing as separate evidence categories.",
+      "evidence": [
+        "AUDIT/PROJECT_INVENTORY.md",
+        "PROJECT_FEATURE_MATRIX.md"
+      ],
+      "acceptance": "A reproducible provenance table with no assumption that a configured resolver proves image fetchability, local bundling, content correctness or licensing."
+    },
+    {
+      "id": "TASK-008",
+      "sequence": 8,
+      "title": "Audit relay trust boundaries and external NAT/STUN/TURN behavior",
+      "area": "Network",
+      "priority": "P1",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-007"
+      ],
+      "depends_on": [],
+      "next_action": "Inspect bad-signature handling across Worker, Trystero and public-relay receive paths, then design external-network validation for STUN/TURN/NAT; do not treat local host-candidate success as public connectivity proof.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md",
+        "AUDIT/HANDOFF_LATEST.md"
+      ],
+      "acceptance": "Threat boundary, signature checks and external connectivity evidence are recorded separately; no production trust claim without production-like evidence."
+    },
+    {
+      "id": "TASK-009",
+      "sequence": 9,
+      "title": "Validate real Android and WebView behavior on physical devices",
+      "area": "Platform",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-008"
+      ],
+      "depends_on": [],
+      "next_action": "Define device/browser matrix, touch flows, memory constraints, lifecycle/background-resume behavior, asset loading and network transition tests; run on physical Android hardware rather than relying on desktop mobile emulation.",
+      "evidence": [
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/HANDOFF_LATEST.md"
+      ],
+      "acceptance": "Physical-device results include model/OS/WebView version, build SHA, steps, logs and known limitations. APK/release claims require a real installable build."
+    },
+    {
+      "id": "TASK-010",
+      "sequence": 10,
+      "title": "Establish offline and local-resource completeness",
+      "area": "Offline",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-009"
+      ],
+      "depends_on": [
+        "TASK-007",
+        "TASK-009"
+      ],
+      "next_action": "Inventory every runtime resource and service call, classify local versus cloud dependency, then cold-start and play representative duels offline with missing-resource instrumentation and reproducible asset provenance.",
+      "evidence": [
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/PROJECT_INVENTORY.md"
+      ],
+      "acceptance": "A resource/dependency matrix and offline acceptance results establish what works without network; no blanket offline claim from a browser build alone."
+    },
+    {
+      "id": "TASK-011",
+      "sequence": 11,
+      "title": "Define privacy, performance and release-readiness gates",
+      "area": "Release",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-009"
+      ],
+      "depends_on": [
+        "TASK-008",
+        "TASK-009",
+        "TASK-010"
+      ],
+      "next_action": "Create explicit release checks for telemetry/data minimization, dependency/security review, cold-start and memory budgets, offline behavior, physical Android, network security, engine regression status and reproducible artifacts.",
+      "evidence": [
+        "REMAINING_RISKS.md",
+        "PROJECT_FEATURE_MATRIX.md"
+      ],
+      "acceptance": "Every release gate has a measurable criterion, evidence source, owner/status and a go/no-go condition."
+    },
+    {
+      "id": "TASK-012",
+      "sequence": 12,
+      "title": "Improve CPU/AI strategic quality after engine rule correctness is stable",
+      "area": "CPU",
+      "priority": "P3",
+      "status": "DEFERRED",
+      "finding_ids": [],
+      "depends_on": [
+        "TASK-001",
+        "TASK-003",
+        "TASK-004"
+      ],
+      "next_action": "After prompt/rule parity and correctness gaps are closed, establish deeper search or stronger evaluation benchmarks with paired seeds, control decks, win-rate confidence intervals and performance/memory budgets.",
+      "evidence": [
+        "NEXT_STEPS.md",
+        "PROJECT_TEST_RESULTS.md"
+      ],
+      "acceptance": "A reproducible strategic benchmark that is not limited to the current depth-1 heuristic measurement."
+    }
+  ]
+}

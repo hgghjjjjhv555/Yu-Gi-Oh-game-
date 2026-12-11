@@ -1,4 +1,9 @@
-## Latest verified update — CI #1067 / SELECT_SUM Diagnostic #102 (11 December 2026)
+> **Live status and active execution queue:** use [PROJECT_HUB.md](../PROJECT_HUB.md) and [PROJECT_SNAPSHOT.md](../PROJECT_SNAPSHOT.md). These are the current navigational/status views generated from the structured project-control records.
+> This document preserves detailed and historical evidence. Sections labelled “current/latest” below refer to their own dated evidence baseline and are not automatically refreshed; consult the Snapshot before acting.
+
+---
+
+## Historical verification snapshot — CI #1067 / SELECT_SUM Diagnostic #102 (11 December 2026; superseded by the live Project Snapshot)
 
 - Latest tested HEAD: `a8bbf17d19e3d6dc3a5d65ff329f0b05944e935b` on `audit/engine-quality-roadmap-20261123`.
 - [CI #1067](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48680394195), Run `48680394195`, Job `149629403053`: **SUCCESS, 24/24 steps**. Unit 869/869; OCGCore/Duel integration 175 PASS / 0 FAIL / 1 separately executed diagnostic SKIP (176 total); seeded Core fuzz 100/100, 71,639 prompts/responses, 0 rejected/unanswered; 71,739 field snapshots, 7,247 UID checks and 2,948,806 projected-card checks with zero recorded mismatch; CPU 100/100 / 50 mirrored pairs (Hard 79–21, Normal 21–79); production build, browser, image-loader, local networking and coverage gates passed.
@@ -12,7 +17,7 @@
 
 ---
 
-## Current audit verification — 11 December 2026 / CI #1060 + SELECT_SUM Diagnostic #95
+## Historical audit verification — 11 December 2026 / CI #1060 + SELECT_SUM Diagnostic #95
 
 - Latest tested documentation/test HEAD: `7c8dc9caa8a76fb4fed289871be7d3c4b93e7e20` on `audit/engine-quality-roadmap-20261123`; CI #1060 and Diagnostic #95 both SUCCESS on exact SHA.
 - [CI #1060](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48666938091), Run 48666938091, Job 149582467279: 24/24. Unit 869/869; integration 174 PASS + 1 diagnostic SKIP; Fuzz 100/100; CPU 100/100 / 50 mirrored pairs; build, browser, local network, coverage gates PASS.

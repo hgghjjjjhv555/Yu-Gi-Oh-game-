@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-11T01:20:00Z",
+  "repository": {
+    "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
+    "branch": "audit/engine-quality-roadmap-20261123",
+    "branch_head": "276f36c1dd4d62a698965adb7a8a5390c5abe9d2",
+    "main_head": "dea523b07dc69c222358606f8c5887d98094d956"
+  },
+  "pull_request": {
+    "number": 2,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "review_submissions": 0,
+    "review_threads": 0
+  },
+  "latest_validation": {
+    "quality_run_number": 1071,
+    "quality_run_id": 48687370740,
+    "quality_job_id": 149653537011,
+    "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48687370740",
+    "diagnostic_run_number": 106,
+    "diagnostic_run_id": 48687370854,
+    "diagnostic_job_id": 149654269943,
+    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48687370854",
+    "tested_head": "276f36c1dd4d62a698965adb7a8a5390c5abe9d2",
+    "quality_artifact_id": 16475762135,
+    "quality_artifact_sha256": "90d9f63cf0b41f242f5b067bcccebde68228fbd33702b62c4456e452416b2658",
+    "diagnostic_artifact_id": 16475001834,
+    "diagnostic_artifact_sha256": "edbf1548be71bfcc6f7a9b09d59268733f8b159c271ae8b1d56a2dbd0066c489"
+  },
+  "current_task_id": "TASK-001",
+  "active_workstream": "MUST_ATTACK effect-source and target departure lifecycle through chain resolution and battle replay",
+  "data_migration": {
+    "status": "INITIAL_INDEX_ONLY",
+    "note": "This registry indexes verified current state and active work. Historical findings and fixes have not been exhaustively migrated; the original audit/reconciliation documents remain intact and authoritative for detailed history.",
+    "authoritative_history": [
+      "AUDIT/MASTER_AUDIT.md",
+      "AUDIT/HANDOFF_LATEST.md",
+      "AUDIT/PROJECT_INVENTORY.md",
+      "AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md",
+      "PROJECT_REPAIR_LOG.md",
+      "REMAINING_RISKS.md",
+      "docs/PHASE_LEDGER_0_100_2026-11-28.md"
+    ]
+  },
+  "guardrails": {
+    "work_branch_only": true,
+    "merge_requires_explicit_approval": true,
+    "production_change_requires_reproduced_regression": true,
+    "inbox_does_not_auto_promote": true,
+    "test_scope_must_remain_bounded": true
+  }
+}

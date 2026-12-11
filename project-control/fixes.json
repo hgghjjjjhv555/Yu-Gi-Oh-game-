@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "items": [],
+  "note": "No historical repair records have been bulk-imported into this new registry yet. Existing repair history remains in PROJECT_REPAIR_LOG.md and the original audit/reconciliation documents. New FIX records must include finding_id, commit_sha, regression_test, before/after evidence and exact validation run."
+}

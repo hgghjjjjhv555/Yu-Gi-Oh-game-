@@ -14,6 +14,10 @@ Build your deck, pick a duelist, and play against the CPU with a rules engine mo
 
 </div>
 
+## Project engineering status
+
+For the live branch/CI baseline, ordered next tasks, findings, INBOX and generated mindmap, start at [PROJECT_HUB.md](PROJECT_HUB.md).
+
 ## Version 1.5.0 — Accounts and online stats
 
 Discord sign-in, online duel records, dorms and the lobby leaderboard are available through the optional Cloudflare Worker services. Casual peer-to-peer duels remain available without an account. See the [multiplayer deployment and service configuration](docs/MULTIPLAYER.md).

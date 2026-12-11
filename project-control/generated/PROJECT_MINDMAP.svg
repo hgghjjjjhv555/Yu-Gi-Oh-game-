@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1408" viewBox="0 0 1500 1408" role="img" aria-labelledby="title desc">
+<title id="title">Yu-Gi-Oh project mindmap</title>
+<desc id="desc">Generated project map. The current task is TASK-001 Test MUST_ATTACK source and target departure through chain/replay. Branch head 276f36c1dd4d62a698965adb7a8a5390c5abe9d2. Full quality gate CI #1071 and diagnostic #106 passed on this head.</desc>
+<rect width="100%" height="100%" fill="#f8fafc"/>
+<text x="38" y="34" font-size="22" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Project mindmap · generated 2026-12-11</text>
+<text x="38" y="60" font-size="12" font-family="Arial,sans-serif" fill="#475569">Source SHA-256 b9e5e60cc586802db5e3… · branch audit/engine-quality-roadmap-20261123</text>
+<path d="M 254 451 C 315 451, 315 328, 390 328" fill="none" stroke="#94a3b8" stroke-width="3"/>
+<path d="M 600 328 C 690 328, 700 328, 820 328" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="390" y="297" width="210" height="62" rx="14" fill="#e2e8f0" stroke="#64748b"/>
+<text x="495" y="333" text-anchor="middle" font-size="16" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Engine</text>
+<path d="M 254 451 C 315 451, 315 754, 390 754" fill="none" stroke="#94a3b8" stroke-width="3"/>
+<path d="M 600 754 C 690 754, 700 754, 820 754" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="390" y="723" width="210" height="62" rx="14" fill="#e2e8f0" stroke="#64748b"/>
+<text x="495" y="759" text-anchor="middle" font-size="16" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Data</text>
+<path d="M 254 451 C 315 451, 315 935, 390 935" fill="none" stroke="#94a3b8" stroke-width="3"/>
+<path d="M 600 935 C 690 935, 700 935, 820 935" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="390" y="904" width="210" height="62" rx="14" fill="#e2e8f0" stroke="#64748b"/>
+<text x="495" y="940" text-anchor="middle" font-size="16" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Network &amp; Security</text>
+<path d="M 254 451 C 315 451, 315 1116, 390 1116" fill="none" stroke="#94a3b8" stroke-width="3"/>
+<path d="M 600 1116 C 690 1116, 700 1116, 820 1116" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="390" y="1085" width="210" height="62" rx="14" fill="#e2e8f0" stroke="#64748b"/>
+<text x="495" y="1121" text-anchor="middle" font-size="16" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Platform &amp; Offline</text>
+<path d="M 254 451 C 315 451, 315 1297, 390 1297" fill="none" stroke="#94a3b8" stroke-width="3"/>
+<path d="M 600 1297 C 690 1297, 700 1297, 820 1297" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="390" y="1266" width="210" height="62" rx="14" fill="#e2e8f0" stroke="#64748b"/>
+<text x="495" y="1302" text-anchor="middle" font-size="16" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Release &amp; Quality</text>
+<rect x="34" y="395" width="220" height="112" rx="18" fill="#0f172a"/>
+<text x="144" y="437" text-anchor="middle" font-size="19" font-family="Arial,sans-serif" font-weight="700" fill="#fff">Yu-Gi-Oh Project</text>
+<text x="144" y="464" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#cbd5e1">CI #1071 · PASS</text>
+<text x="144" y="483" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#cbd5e1">PR #2 · Draft</text>
+<path d="M 600 328 C 690 328, 720 83, 820 83" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="820" y="42" width="640" height="82" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="3"/>
+<text x="838" y="64" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-001 · Test MUST_ATTACK source and target departure through</text>
+<text x="838" y="81" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">chain/replay</text>
+<text x="838" y="109" font-size="11" font-family="Arial,sans-serif" fill="#475569">P1 / READY · NEXT</text>
+<path d="M 600 328 C 690 328, 720 181, 820 181" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="820" y="140" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+<text x="838" y="162" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-002 · Search for a natural Core-generated restricted-target RETRY</text>
+<text x="838" y="207" font-size="11" font-family="Arial,sans-serif" fill="#475569">P1 / OPEN</text>
+<path d="M 600 328 C 690 328, 720 279, 820 279" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="820" y="238" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+<text x="838" y="260" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-003 · Extend SELECT_SUM real-Core edge coverage without</text>
+<text x="838" y="277" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">overgeneralizing bounded passes</text>
+<text x="838" y="305" font-size="11" font-family="Arial,sans-serif" fill="#475569">P1 / OPEN</text>
+<path d="M 600 328 C 690 328, 720 377, 820 377" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="820" y="336" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+<text x="838" y="358" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-004 · Complete ANNOUNCE_CARD opcode parity and identify Terra Firma</text>
+<text x="838" y="375" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">prompt origin</text>
+<text x="838" y="403" font-size="11" font-family="Arial,sans-serif" fill="#475569">P1 / OPEN</text>
+<path d="M 600 328 C 690 328, 720 475, 820 475" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="820" y="434" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+<text x="838" y="456" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-005 · Review all 15 OCGCore message-handler review_required flags</text>
+<text x="838" y="501" font-size="11" font-family="Arial,sans-serif" fill="#475569">P2 / OPEN</text>
+<path d="M 600 328 C 690 328, 720 573, 820 573" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="820" y="532" width="640" height="82" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="838" y="554" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-012 · Improve CPU/AI strategic quality after engine rule</text>
+<text x="838" y="571" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">correctness is stable</text>
+<text x="838" y="599" font-size="11" font-family="Arial,sans-serif" fill="#475569">P3 / DEFERRED</text>
+<path d="M 600 754 C 690 754, 720 705, 820 705" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="820" y="664" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+<text x="838" y="686" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-006 · Reconcile OCGCore fuzz passcode provenance and manifest</text>
+<text x="838" y="703" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">exceptions</text>
+<text x="838" y="731" font-size="11" font-family="Arial,sans-serif" fill="#475569">P2 / OPEN</text>
+<path d="M 600 754 C 690 754, 720 803, 820 803" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="820" y="762" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+<text x="838" y="784" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-007 · Reconcile card CDB, Arabic text and artwork provenance</text>
+<text x="838" y="829" font-size="11" font-family="Arial,sans-serif" fill="#475569">P2 / OPEN</text>
+<path d="M 600 935 C 690 935, 720 935, 820 935" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="820" y="894" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+<text x="838" y="916" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-008 · Audit relay trust boundaries and external NAT/STUN/TURN</text>
+<text x="838" y="933" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">behavior</text>
+<text x="838" y="961" font-size="11" font-family="Arial,sans-serif" fill="#475569">P1 / OPEN</text>
+<path d="M 600 1116 C 690 1116, 720 1067, 820 1067" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="820" y="1026" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+<text x="838" y="1048" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-009 · Validate real Android and WebView behavior on physical</text>
+<text x="838" y="1065" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">devices</text>
+<text x="838" y="1093" font-size="11" font-family="Arial,sans-serif" fill="#475569">P2 / OPEN</text>
+<path d="M 600 1116 C 690 1116, 720 1165, 820 1165" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="820" y="1124" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+<text x="838" y="1146" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-010 · Establish offline and local-resource completeness</text>
+<text x="838" y="1191" font-size="11" font-family="Arial,sans-serif" fill="#475569">P2 / OPEN</text>
+<path d="M 600 1297 C 690 1297, 720 1297, 820 1297" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="820" y="1256" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+<text x="838" y="1278" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-011 · Define privacy, performance and release-readiness gates</text>
+<text x="838" y="1323" font-size="11" font-family="Arial,sans-serif" fill="#475569">P2 / OPEN</text>
+<text x="38" y="1388" font-size="11" font-family="Arial,sans-serif" fill="#64748b">Generated from project-control JSON/JSONL · Detailed evidence stays in AUDIT reports · not a release-readiness certificate</text>
+</svg>
