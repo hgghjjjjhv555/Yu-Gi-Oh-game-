@@ -2747,3 +2747,21 @@ Full reconciliation: `AUDIT/RECONCILIATION_2026-12-11_CI1093_SELECT_SUM_DIAGNOST
 - PR #2 remains Open / Draft / Not merged; `main` remains `dea523b07dc69c222358606f8c5887d98094d956`. No production code, merge or deployment.
 
 **Important Project Control distinction:** CI #1093's generated-view check passed against the currently committed canonical sources, but `state.json` and `runs.jsonl` still lag at CI #1080 / Diagnostic #115 and old branch HEAD `d53ee680...`. The generated snapshot/mindmap therefore reflect stale source state even though `--check` passes. Do not claim synchronization. Next governance action is to reconcile all intervening run records (including failures and cancellations), update state to the exact verified HEAD/runs, then execute the actual generator and `--check`; generated files must not be manually edited.
+
+
+## 74. Latest verified — CI #1096 + SELECT_SUM Diagnostic #131 (2026-12-11)
+
+Full reconciliation: `AUDIT/RECONCILIATION_2026-12-11_CI1096_SELECT_SUM_DIAGNOSTIC131.md`.
+
+- Exact shared tested HEAD: `0d0bd71c0386a3eeceece5ca4d1d2601f0af5b3c`.
+- [CI #1096](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48778254898): SUCCESS; Project Control 5/5, source-scope detection 5/5, full Node 24 job 24/24.
+- Unit 869/869; OCGCore/Duel integration 177 pass, 0 fail, 1 intentional diagnostic skip; fuzz 100/100 duels, 71,639 prompts and accepted responses, zero rejected/unanswered. State projection checks recorded zero mismatches across 71,739 field snapshots, 7,247 UID move checks and 2,948,806 projected-card checks.
+- CPU paired benchmark 50 valid mirrored pairs: Hard 79 wins / 21 losses, Normal 21 wins / 79 losses, no draws. This remains the existing depth-1 heuristic benchmark, not strategic-quality proof.
+- Build 445 modules; Deck-top, DeckEditor desktop/mobile, routes/Settings/Duel, DeckEditor IO, Phaser image loader and local Worker/Relay/WebRTC/PrivateRoom/Lockstep passed. Local network evidence is not public NAT/STUN/TURN or production relay acceptance; desktop mobile emulation is not physical Android/APK acceptance.
+- Coverage artifact `16520515490`, 1,897,084 bytes, SHA-256 `431a4c4b09703dc1cd0897bc5301dbe13bc1cb7eaae884f602b37afb0fd80f70`.
+- [Diagnostic #131](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48778254899): SUCCESS; all 15 steps, real-Core test 1/1. Natural Puppet Magic 4+2 accepted; permuted order's incomplete 4-only response produced Core RETRY, then legal 3+3 accepted. Two mixed-zone traces: zero retries. Synthetic mandatory-list behavior remains contract evidence only. Artifact `16518778788`, SHA-256 `530ae3b11346ee7fdb370e2600f50e254ec7cef520b18eabc802ba5e01084350`.
+- CI #1094 and #1095 were cancelled (their Project Control and scope jobs succeeded; full jobs cancelled during dependency install). Diagnostic #129 succeeded on the intermediate HEAD; Diagnostic #130 was cancelled. These are recorded as such in the full reconciliation, not counted as passes/failures.
+- Direct natural Taunt cancellation probe: real hint-549 prompt allowed cancellation; `SELECT_CARD:null` was accepted, `naturalRetry=false`. This exact sequence is NOT_REPRODUCED, not universal proof. TASK-002 remains IN_PROGRESS; TASK-001 is DONE only in bounded tested scope; SELECT_SUM remains PARTIAL / NOT_PROVEN.
+- PR #2 remains Open / Draft / Not merged. No production change or merge.
+
+**Project Control warning persists:** CI #1096's generated-view check passed against committed canonical sources, but `state.json` / `runs.jsonl` still lag at CI #1080 / Diagnostic #115 and older HEAD. Do not call the registry synchronized. Append #1093–#1096 and #128–#131 accurately (including cancellations), update state, then run the actual generator and `--check`. Generated views must not be hand-edited. Historical FIX migration remains partial.
