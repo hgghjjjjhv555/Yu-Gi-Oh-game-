@@ -294,16 +294,22 @@ async function run() {
     check('Mobile Card List supports vertical scrolling through the card catalogue',
       mobileLayout.scrollHeight > mobileLayout.clientHeight && ['auto', 'scroll'].includes(mobileLayout.overflowY),
       mobileLayout);
-    await page.locator('[data-pool-box]').evaluate(box => {
-      box.scrollTop = box.scrollHeight;
-      box.dispatchEvent(new Event('scroll'));
-    });
+    const mobilePoolBox = page.locator('[data-pool-box]');
+    await mobilePoolBox.hover();
+    // Use a real browser wheel gesture so Chromium performs native overflow scrolling
+    // and emits its trusted scroll event; synthetic Event('scroll') bypassed this path.
+    await page.mouse.wheel(0, Math.max(800, mobileLayout.clientHeight * 2));
     await page.waitForFunction(before => (document.querySelector('[data-grid]')?.children.length ?? 0) > before,
-      mobileLayout.renderedCards);
-    const mobileLoadedAfterScroll = await page.locator('[data-grid]').evaluate(grid => grid.children.length);
+      mobileLayout.renderedCards, { timeout: 10000 });
+    const mobileScrollState = await mobilePoolBox.evaluate(box => ({
+      scrollTop: box.scrollTop,
+      scrollHeight: box.scrollHeight,
+      clientHeight: box.clientHeight,
+      renderedCards: box.querySelector('[data-grid]')?.children.length ?? 0,
+    }));
     check('Mobile vertical scrolling appends the next card batch',
-      mobileLoadedAfterScroll > mobileLayout.renderedCards,
-      { before: mobileLayout.renderedCards, after: mobileLoadedAfterScroll });
+      mobileScrollState.scrollTop > 0 && mobileScrollState.renderedCards > mobileLayout.renderedCards,
+      { before: mobileLayout.renderedCards, ...mobileScrollState });
     check('Mobile editor tabs keep the deck and Card List panels reachable',
       await page.locator('[data-pool]').isVisible() && !(await page.locator('[data-deck]').isVisible()));
 
