@@ -177,6 +177,7 @@ for (const row of rows) {
 svg += `<text x="38" y="${svgHeight-20}" font-size="11" font-family="Arial,sans-serif" fill="#64748b">Generated from project-control JSON/JSONL · Detailed evidence stays in AUDIT reports · not a release-readiness certificate</text>\n</svg>\n`;
 
 console.log(`DEBUG_SVG_BASE64=${Buffer.from(svg).toString("base64")}`);
+console.log(`DEBUG_SNAPSHOT_BASE64=${Buffer.from(snapshot).toString("base64")}`);
 const outputs = new Map([
   ['PROJECT_SNAPSHOT.md', snapshot],
   ['PROJECT_INBOX.md', inboxMarkdown],
