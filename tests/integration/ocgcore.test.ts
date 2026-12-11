@@ -1760,6 +1760,244 @@ test('Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinn
 });
 
 
+test('Taunt resolves its original target restriction after Mystical Space Typhoon destroys the source in the same chain', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const tauntId = id('Taunt');
+  const mstId = id('Mystical Space Typhoon');
+  const tauntCode = codeFor(tauntId);
+  const mstCode = codeFor(mstId);
+  const tauntScript = bundle.scripts['c' + tauntCode + '.lua'];
+  const mstScript = bundle.scripts['c' + mstCode + '.lua'];
+  assert.equal(tauntCode, 90740329, 'the catalogue must resolve the pinned original Taunt script');
+  assert.equal(mstCode, 5318639, 'the catalogue must resolve the pinned original Mystical Space Typhoon script');
+  assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && tauntScript.includes('GetRealFieldID()')
+    && tauntScript.includes('Effect.CreateEffect(e:GetHandler())')
+    && !tauntScript.includes('Effect.GlobalEffect()'),
+  'the fixture must use Taunt original handler-bound field-ID restriction without script rewriting');
+  assert.ok(mstScript?.includes('Duel.Destroy'),
+    'the fixture must use the original pinned Mystical Space Typhoon destruction script');
+
+  const targetId = id('Marshmallon');
+  const decoyId = id('Blue-Eyes White Dragon');
+  const attackerIds = [id('Battle Ox'), id('Dark Elf')];
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const names = [
+    'Taunt', 'Mystical Space Typhoon', 'Marshmallon',
+    'Blue-Eyes White Dragon', 'Battle Ox', 'Dark Elf',
+  ];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const chainTrace: Array<{ kind: 'activate' | 'resolve'; card: string; uid: number; link: number }> = [];
+  const timeline: Array<{ kind: string; card?: string; uid?: number; link?: number; from?: string; to?: string }> = [];
+  const sourceMoves: Array<{ uid: number; from: string; to: string }> = [];
+  const chainPrompts: Array<{ player: number; candidates: string[]; locations: Array<{ controller: number; location: number; sequence: number }> }> = [];
+  const mstTargetPrompt: { candidates: string[]; selected: string; controller: number; location: number; sequence: number }[] = [];
+  const targetPromptTrace: Array<{
+    candidates: string[];
+    locations: Array<{ controller: number; location: number; sequence: number }>;
+    sourceInGraveyard: boolean;
+  }> = [];
+  const battlePrompts: Array<{ attackers: string[]; selected: string | null }> = [];
+  const attacks: string[] = [];
+  const rejected: string[] = [];
+  let tauntActivated = false;
+  let mstChained = false;
+  let mstTargetSelected = false;
+  let tauntTargetSelected = false;
+  let sourceUid: number | undefined;
+  let sourceSlot: number | undefined;
+  let targetUid: number | undefined;
+  let targetSlot: number | undefined;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (attacks.length >= 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const taunt = prompt.actions.find(action => action.a === 'act'
+        && action.card.def.name === 'Taunt');
+      if (taunt && !tauntActivated) {
+        const source = duel.players[0].s.find(card => card?.def.name === 'Taunt');
+        assert.ok(source, 'capture the exact physical Taunt source before activation');
+        sourceUid = source.uid;
+        sourceSlot = source.slot;
+        tauntActivated = true;
+        return taunt;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Marshmallon');
+      assert.ok(target, 'the original Taunt operation must still offer Marshmallon after its source is destroyed');
+      assert.ok(sourceUid !== undefined
+        && duel.players[0].gy.some(card => card.uid === sourceUid)
+        && !duel.players[0].s.some(card => card?.uid === sourceUid),
+      'Taunt must already be in the Graveyard before its original operation asks for the restricted target');
+      targetUid = target.uid;
+      targetSlot = target.slot;
+      tauntTargetSelected = true;
+      timeline.push({ kind: 'taunt-target-prompt', card: target.def.name, uid: target.uid });
+      return [target];
+    }
+    throw new Error('Unexpected human prompt in Taunt same-chain source-departure fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'activate' || event.t === 'resolve') {
+      const entry = { kind: event.t, card: event.card.def.name, uid: event.card.uid, link: event.link } as const;
+      chainTrace.push(entry);
+      timeline.push(entry);
+    }
+    if (event.t === 'move' && sourceUid !== undefined && event.card.uid === sourceUid) {
+      const move = { uid: event.card.uid, from: event.from, to: event.to };
+      sourceMoves.push(move);
+      timeline.push({ kind: 'source-move', uid: event.card.uid, from: event.from, to: event.to });
+    }
+    if (event.t === 'attack') {
+      attacks.push(event.attacker.def.name + ' -> ' + (event.target?.def.name ?? 'direct'));
+    }
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [targetId, decoyId],
+      traps: [tauntId],
+      opponentMonsters: attackerIds,
+      opponentHand: [],
+      opponentTraps: [mstId],
+      extra: [],
+    }, 0, {
+      seed: ['20261211', '337', '347', '349'],
+      exchange: async (message, _local, answer) => {
+        const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+
+        if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 1) {
+          chainPrompts.push({
+            player: message.player,
+            candidates: message.selects.map(loc => namesByCode.get(loc.code) ?? ('code:' + loc.code)),
+            locations: message.selects.map(loc => ({
+              controller: loc.controller, location: loc.location, sequence: loc.sequence,
+            })),
+          });
+          const mstIndex = message.selects.findIndex(loc => loc.code === mstCode);
+          if (mstIndex >= 0 && !mstChained) {
+            assert.ok(tauntActivated, 'Mystical Space Typhoon must be chained in response to the activated Taunt');
+            mstChained = true;
+            return { type: OcgResponseType.SELECT_CHAIN, index: mstIndex };
+          }
+        }
+
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1
+          && mstChained && !mstTargetSelected) {
+          const sourceIndex = message.selects.findIndex(loc => loc.code === tauntCode);
+          if (sourceIndex >= 0) {
+            const loc = message.selects[sourceIndex]!;
+            mstTargetPrompt.push({
+              candidates: message.selects.map(item => namesByCode.get(item.code) ?? ('code:' + item.code)),
+              selected: 'Taunt',
+              controller: loc.controller,
+              location: loc.location,
+              sequence: loc.sequence,
+            });
+            assert.equal(loc.controller, 0, 'MST must target the human-controlled Taunt source');
+            assert.equal(loc.sequence, sourceSlot,
+              'the Core target sequence must identify the same physical Taunt source slot captured before activation');
+            mstTargetSelected = true;
+            return { type: OcgResponseType.SELECT_CARD, indicies: [sourceIndex] };
+          }
+        }
+
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          const selected = response?.type === OcgResponseType.SELECT_BATTLECMD
+            && response.action === SelectBattleCMDAction.SELECT_BATTLE
+            && response.index !== null
+            ? namesByCode.get(message.attacks[response.index]?.code ?? -1) ?? null
+            : null;
+          battlePrompts.push({
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? ('code:' + loc.code)),
+            selected,
+          });
+        }
+
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && selectionHint === 549n) {
+          const sourceInGraveyard = sourceUid !== undefined
+            && duel.players[0].gy.some(card => card.uid === sourceUid);
+          targetPromptTrace.push({
+            candidates: message.selects.map(loc => namesByCode.get(loc.code) ?? ('code:' + loc.code)),
+            locations: message.selects.map(loc => ({
+              controller: loc.controller, location: loc.location, sequence: loc.sequence,
+            })),
+            sourceInGraveyard,
+          });
+        }
+        return response;
+      },
+    });
+
+    assert.ok(tauntActivated && sourceUid !== undefined,
+      'the human must activate the original Taunt and its source UID must be captured');
+    assert.ok(mstChained && mstTargetSelected,
+      'the CPU must chain the original Mystical Space Typhoon and target the exact Taunt source; prompts='
+        + JSON.stringify({ chainPrompts, mstTargetPrompt }));
+    assert.ok(sourceMoves.some(move => move.uid === sourceUid && move.to === 'gy'),
+      'the exact Taunt source UID must move from its set Spell/Trap zone to the Graveyard before Taunt resolves; moves='
+        + JSON.stringify(sourceMoves));
+    assert.ok(!duel.players[0].s.some(card => card?.uid === sourceUid)
+      && duel.players[0].gy.some(card => card.uid === sourceUid),
+    'the same physical Taunt source must remain in the Graveyard after the chain resolves');
+    assert.deepEqual(chainTrace.filter(item => item.kind === 'activate').map(item => item.card),
+      ['Taunt', 'Mystical Space Typhoon'],
+    'the Core activation events must show Taunt as Chain Link 1 and Mystical Space Typhoon as Chain Link 2');
+    assert.deepEqual(chainTrace.filter(item => item.kind === 'resolve').map(item => item.card),
+      ['Mystical Space Typhoon', 'Taunt'],
+    'the Core resolution events must resolve Chain Link 2 before Chain Link 1');
+    const sourceMoveIndex = timeline.findIndex(item => item.kind === 'source-move' && item.uid === sourceUid);
+    const mstResolveIndex = timeline.findIndex(item => item.kind === 'resolve' && item.card === 'Mystical Space Typhoon');
+    const tauntPromptIndex = timeline.findIndex(item => item.kind === 'taunt-target-prompt');
+    const tauntResolveIndex = timeline.findIndex(item => item.kind === 'resolve' && item.card === 'Taunt');
+    assert.ok(sourceMoveIndex >= 0 && mstResolveIndex > sourceMoveIndex
+      && tauntPromptIndex > mstResolveIndex && tauntResolveIndex > tauntPromptIndex,
+    'the physical Taunt move, MST resolution, Taunt target prompt and Taunt resolution must occur in that exact order; timeline='
+      + JSON.stringify(timeline));
+    assert.ok(tauntTargetSelected && targetUid !== undefined && targetSlot !== undefined,
+      'capture the physical target UID and field slot selected while Taunt resolves');
+    assert.ok(duel.players[0].m.some(card => card?.uid === targetUid && card.slot === targetSlot),
+      'the same physical Marshmallon target must remain in its original field slot after the attacks');
+    assert.ok(battlePrompts.length > 0 && battlePrompts[0]!.attackers.includes('Battle Ox')
+      && battlePrompts[0]!.attackers.includes('Dark Elf'),
+    'Core must request BattleCmd with both CPU attackers after Taunt resolves');
+    assert.equal(targetPromptTrace.length, 2,
+      'both CPU attacks must receive real hint-549 prompts after Taunt source removal; trace='
+        + JSON.stringify(targetPromptTrace));
+    assert.ok(targetPromptTrace.every(prompt => prompt.sourceInGraveyard
+      && prompt.candidates.length === 1 && prompt.candidates[0] === 'Marshmallon'
+      && prompt.locations[0]!.controller === 0
+      && prompt.locations[0]!.sequence === targetSlot!),
+    'the Core candidate list must retain the exact Marshmallon field identity and exclude the Blue-Eyes decoy after source removal');
+    assert.deepEqual(attacks.sort(), [
+      'Battle Ox -> Marshmallon',
+      'Dark Elf -> Marshmallon',
+    ].sort(), 'both CPU attacks must resolve against the target selected by Taunt after its source is destroyed');
+    assert.deepEqual(rejected, [],
+      'Core must accept the original two-link chain, source departure, target registration and both attacks without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
+
+
+
+
 test('Taunt does not offer another monster after its selected target leaves before the next BattleCmd', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => {
