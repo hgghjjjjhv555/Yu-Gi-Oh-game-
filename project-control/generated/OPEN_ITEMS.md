@@ -1,7 +1,7 @@
 # Open Items Index
 
 > Generated. Detailed evidence remains in the linked source reports.
-> Source SHA-256: `524d645a8d071af1fcef9e39aac4e203d25f4218c202090c3235322368a9c193`
+> Source SHA-256: `6ffa8561a3f17b5820e56632bb6fdbe4fc00ce20e55b07330054b4faacf1bf86`
 
 ## TASK-001 — Test MUST_ATTACK source and target departure through chain/replay
 

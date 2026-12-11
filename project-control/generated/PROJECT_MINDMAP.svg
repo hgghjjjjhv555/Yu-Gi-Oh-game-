@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1408" viewBox="0 0 1500 1408" role="img" aria-labelledby="title desc">
 <title id="title">Yu-Gi-Oh project mindmap</title>
-<desc id="desc">Generated project map. The current task is TASK-001 Test MUST_ATTACK source and target departure through chain/replay. Branch head 4a86fc19c08aa2370720b5b3e12c0135130dd94d. Full quality gate CI #1072 and diagnostic #107 passed on this head.</desc>
+<desc id="desc">Generated project map. The current task is TASK-001 Test MUST_ATTACK source and target departure through chain/replay. Branch head c220e1a9b97362cb094b8996e0ae48114062d51e. Full quality gate CI #1072 passed on 4a86fc19c08aa2370720b5b3e12c0135130dd94d; diagnostic #110 passed on c220e1a9b97362cb094b8996e0ae48114062d51e.</desc>
 <rect width="100%" height="100%" fill="#f8fafc"/>
 <text x="38" y="34" font-size="22" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Project mindmap · generated 2026-12-11</text>
-<text x="38" y="60" font-size="12" font-family="Arial,sans-serif" fill="#475569">Source SHA-256 524d645a8d071af1fcef… · branch audit/engine-quality-roadmap-20261123</text>
+<text x="38" y="60" font-size="12" font-family="Arial,sans-serif" fill="#475569">Source SHA-256 6ffa8561a3f17b5820e5… · branch audit/engine-quality-roadmap-20261123</text>
 <path d="M 254 451 C 315 451, 315 328, 390 328" fill="none" stroke="#94a3b8" stroke-width="3"/>
 <path d="M 600 328 C 690 328, 700 328, 820 328" fill="none" stroke="#cbd5e1" stroke-width="2"/>
 <rect x="390" y="297" width="210" height="62" rx="14" fill="#e2e8f0" stroke="#64748b"/>
@@ -61,13 +61,14 @@
 <text x="838" y="686" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-006 · Reconcile OCGCore fuzz passcode provenance and manifest</text>
 <text x="838" y="703" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">exceptions</text>
 <text x="838" y="731" font-size="11" font-family="Arial,sans-serif" fill="#475569">P2 / OPEN</text>
-<path d="M 600 754  C 690 754, 720 803, 820 803" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M 600 754 C 690 754, 720 803, 820 803" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
 <rect x="820" y="762" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
 <text x="838" y="784" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-007 · Reconcile card CDB, Arabic text and artwork provenance</text>
 <text x="838" y="829" font-size="11" font-family="Arial,sans-serif" fill="#475569">P2 / OPEN</text>
 <path d="M 600 935 C 690 935, 720 935, 820 935" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
 <rect x="820" y="894" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-<text x="838" y="916" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-008 - Audit relay trust boundaries and external NAT/STUN/TURN behavior</text>
+<text x="838" y="916" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-008 · Audit relay trust boundaries and external NAT/STUN/TURN</text>
+<text x="838" y="933" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">behavior</text>
 <text x="838" y="961" font-size="11" font-family="Arial,sans-serif" fill="#475569">P1 / OPEN</text>
 <path d="M 600 1116 C 690 1116, 720 1067, 820 1067" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
 <rect x="820" y="1026" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>

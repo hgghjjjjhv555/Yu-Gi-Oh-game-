@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-11T02:33:21Z · Source SHA-256: `524d645a8d071af1fcef9e39aac4e203d25f4218c202090c3235322368a9c193`
+> Updated: 2026-12-11T00:00:00Z · Source SHA-256: `6ffa8561a3f17b5820e56632bb6fdbe4fc00ce20e55b07330054b4faacf1bf86`
 
 ## Current repository state
 
@@ -9,7 +9,7 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Latest fully validated branch HEAD | `4a86fc19c08aa2370720b5b3e12c0135130dd94d` |
+| Branch HEAD recorded at snapshot | `c220e1a9b97362cb094b8996e0ae48114062d51e` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
 | Active workstream | MUST_ATTACK effect-source and target departure lifecycle through chain resolution and battle replay |
@@ -19,7 +19,7 @@
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
 | Full quality gate | SUCCESS | `4a86fc19c08aa2370720b5b3e12c0135130dd94d` | [CI #1072](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `4a86fc19c08aa2370720b5b3e12c0135130dd94d` | [Diagnostic #107](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289349) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `c220e1a9b97362cb094b8996e0ae48114062d51e` | [Diagnostic #110](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48700897931) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -67,18 +67,13 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 
 ## Release gates
 
-| ID | Gate | Status | Acceptance criterion |
-|---|---|---|---|
-| REL-GATE-001 | Automated build and browser regression baseline | BOUNDED_PASS | Exact tested HEAD passes full quality workflow including production build, app route tests, DeckEditor IO, image loader and automated browser checks. |
-| REL-GATE-002 | Engine rule correctness and OCGCore parity | OPEN | All prioritized engine findings have reproduced regressions, source-backed behavior, real pinned-Core evidence and explicit bounded coverage; no unresolved critical rules mismatch remains. |
-| REL-GATE-003 | External multiplayer security and connectivity | NOT_VERIFIED | Bad-signature and trust-boundary checks pass on every public receive path, with controlled external STUN/TURN/NAT validation and documented production-like evidence. |
-| REL-GATE-004 | Physical Android/WebView and installable package | NOT_RUN | A reproducible installable build is tested on a documented physical Android device matrix, including touch, lifecycle, memory, assets and network transitions. |
-| REL-GATE-005 | Offline/local resources and cold-start | NOT_RUN | All required runtime assets and dependencies are classified; cold start and representative duels pass without a network connection under declared offline scope. |
-| REL-GATE-006 | Privacy, performance, dependency and release controls | OPEN | Privacy/data-minimization review, dependency/security review, cold-start/memory/frame-time budgets, artifact provenance and go/no-go rules are documented and measured. |
+| Gate | State | Acceptance criterion |
+|---|---|---|
+| REL-GATE-001 — Automated build and browser regression baseline | BOUNDED_PASS | Exact tested HEAD passes full quality workflow including production build, app route tests, DeckEditor IO, image loader and automated browser checks. |\n| REL-GATE-002 — Engine rule correctness and OCGCore parity | OPEN | All prioritized engine findings have reproduced regressions, source-backed behavior, real pinned-Core evidence and explicit bounded coverage; no unresolved critical rules mismatch remains. |\n| REL-GATE-003 — External multiplayer security and connectivity | NOT_VERIFIED | Bad-signature and trust-boundary checks pass on every public receive path, with controlled external STUN/TURN/NAT validation and documented production-like evidence. |\n| REL-GATE-004 — Physical Android/WebView and installable package | NOT_RUN | A reproducible installable build is tested on a documented physical Android device matrix, including touch, lifecycle, memory, assets and network transitions. |\n| REL-GATE-005 — Offline/local resources and cold-start | NOT_RUN | All required runtime assets and dependencies are classified; cold start and representative duels pass without a network connection under declared offline scope. |\n| REL-GATE-006 — Privacy, performance, dependency and release controls | OPEN | Privacy/data-minimization review, dependency/security review, cold-start/memory/frame-time budgets, artifact provenance and go/no-go rules are documented and measured. |
 
 ## Governance guardrails
 
-- Historical reconcilation reports remain authoritative for their detailed evidence; this snapshot is a navigational/status index.
+- Historical reconciliation reports remain authoritative for their detailed evidence; this snapshot is a navigational/status index.
 - Audit point IDs (#), GitHub Actions run numbers, Git commit counts, and project phases are separate counters.
 - A test result is never generalized beyond its tested scenario and exact HEAD.
 - INBOX capture does not automatically change the active roadmap.
@@ -87,8 +82,10 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 ## Recent run ledger
 
 | Record | Result | Run ID | Tested HEAD |
-|---|---|---:|--|
-| RUN-SELECT-SUM-107 | SUCCESS | 48698289349 | `4a86fc19c08a` |
-| RUN-CI-1072 | SUCCESS | 48698289345 | `4a86fc19c08a`h |
-| RUN-SELECT-SUM-106 | SUCCESS | 48687370854 | `276f36c1dd4d` |
-| RUN-CI-1071 | SUCCESS | 48687370740 | `276f36c1dd4d` }
+|---|---|---:|---|
+| RUN-SELECT-SUM-110 | SUCCESS | 48700897931 | `c220e1a9b973` |
+| RUN-CI-1075 | FAILURE | 48700897919 | `c220e1a9b973` |
+| RUN-CI-1074 | FAILURE | 48700350414 | `6e9d4bda39de` |
+| RUN-SELECT-SUM-109 | SUCCESS | 48700350412 | `6e9d4bda39de` |
+| RUN-CI-1073 | FAILURE | 48700211976 | `f1d064af6517` |
+| RUN-SELECT-SUM-108 | SUCCESS | 48700211963 | `f1d064af6517` |

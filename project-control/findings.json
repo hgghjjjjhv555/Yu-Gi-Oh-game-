@@ -19,11 +19,12 @@
       "area": "OCGCore",
       "state": "PARTIAL_NOT_PROVEN",
       "confidence": "PINNED_CORE_BOUNDED_DIAGNOSTICS",
-      "summary": "CI #1071 and Diagnostic #106 both pass, and the diagnostic reproduces natural/permuted Puppet Magic order behavior plus a synthetic mandatory-list contract. Mixed Zone cases and synthetic mandatory contract remain bounded. The official caller path for non-empty mandatory groups, broad controller mixes, zero-contribution boundaries and exhaustive Core pointer/order parity are not closed.",
+      "summary": "Pinned-Core diagnostics #106–#110 reproduce natural exact-sum acceptance/retry under candidate permutation. Synthetic mandatory-list behavior is contract evidence only and does not prove an active official CardScripts caller supplies a non-empty mandatory list. SELECT_SUM remains PARTIAL / NOT PROVEN.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
-        "NEXT_STEPS.md"
+        "NEXT_STEPS.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48700897931"
       ],
       "limits": "A successful diagnostic is not proof of universal SELECT_SUM correctness or official script reachability for every tested API contract."
     },
