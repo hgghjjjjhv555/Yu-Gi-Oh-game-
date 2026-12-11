@@ -5112,7 +5112,7 @@ test('direct pinned-Core Taunt target cancellation probe records whether Core em
     }
     if (prompt.type === OcgMessageType.SELECT_BATTLECMD && prompt.player === 0) {
       assert.ok(prompt.attacks.length > 0, 'the human must have a real BattleCmd attack available');
-      const attacker = prompt.attacks.find((loc: any) => loc.code === codeFor('Battle Ox'));
+      const attacker = prompt.attacks.find((loc: any) => loc.code === codeFor(attackerId));
       assert.ok(attacker, 'Battle Ox must be present in the raw Core BattleCmd list');
       attackDeclared = true;
       return { type: OcgResponseType.SELECT_BATTLECMD, action: SelectBattleCMDAction.SELECT_BATTLE,
@@ -5127,7 +5127,7 @@ test('direct pinned-Core Taunt target cancellation probe records whether Core em
       return { type: OcgResponseType.SELECT_CHAIN, index: null };
     }
     if (prompt.type === OcgMessageType.SELECT_CARD && prompt.player === 1 && tauntActivated && !tauntTargetSelected) {
-      const index = prompt.selects.findIndex((loc: any) => loc.code === codeFor('Feral Imp'));
+      const index = prompt.selects.findIndex((loc: any) => loc.code === codeFor(targetId));
       assert.ok(index >= 0, 'the original Taunt effect must offer its CPU-controlled Feral Imp target');
       tauntTargetSelected = true;
       return { type: OcgResponseType.SELECT_CARD, indicies: [index] };
@@ -5135,8 +5135,8 @@ test('direct pinned-Core Taunt target cancellation probe records whether Core em
     if (prompt.type === OcgMessageType.SELECT_CARD && prompt.player === 0 && currentHint === 549n
       && !targetCancelSubmitted) {
       const candidates = prompt.selects.map((loc: any) =>
-        loc.code === codeFor('Feral Imp') ? 'Feral Imp'
-          : loc.code === codeFor('Blue-Eyes White Dragon') ? 'Blue-Eyes White Dragon' : 'code:' + loc.code);
+        loc.code === codeFor(targetId) ? 'Feral Imp'
+          : loc.code === codeFor(decoyId) ? 'Blue-Eyes White Dragon' : 'code:' + loc.code);
       targetPrompt = {
         player: prompt.player,
         hint: currentHint.toString(),
@@ -5153,7 +5153,7 @@ test('direct pinned-Core Taunt target cancellation probe records whether Core em
     }
     if (prompt.type === OcgMessageType.SELECT_CARD && prompt.player === 0 && targetCancelSubmitted) {
       const candidates = prompt.selects.map((loc: any) =>
-        loc.code === codeFor('Feral Imp') ? 'Feral Imp' : 'code:' + loc.code);
+        loc.code === codeFor(targetId) ? 'Feral Imp' : 'code:' + loc.code);
       retryPrompt = { player: prompt.player, can_cancel: prompt.can_cancel, candidates };
       return { type: OcgResponseType.SELECT_CARD, indicies: [0] };
     }
@@ -5191,7 +5191,7 @@ test('direct pinned-Core Taunt target cancellation probe records whether Core em
       retryPrompt = {
         player: afterCancel.prompt.player,
         can_cancel: afterCancel.prompt.can_cancel,
-        candidates: afterCancel.prompt.selects.map((loc: any) => loc.code === codeFor('Feral Imp')
+        candidates: afterCancel.prompt.selects.map((loc: any) => loc.code === codeFor(targetId)
           ? 'Feral Imp' : 'code:' + loc.code),
       };
       session.respond({ type: OcgResponseType.SELECT_CARD, indicies: [0] });
