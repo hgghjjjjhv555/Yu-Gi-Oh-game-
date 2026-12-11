@@ -5205,8 +5205,9 @@ test('direct pinned-Core Taunt target cancellation probe records whether Core em
 
     assert.ok(attackDeclared && tauntActivated && tauntTargetSelected && targetPromptSeen,
       'the authentic Battle Ox → CPU Taunt → Feral Imp target sequence must be reached; trace=' + trace.join(','));
+    let afterCancel: any;
     if (targetCancelSubmitted) {
-      const afterCancel = session.advance();
+      afterCancel = session.advance();
       naturalRetry = afterCancel.retry === true;
     }
     if (naturalRetry) {
@@ -5223,8 +5224,6 @@ test('direct pinned-Core Taunt target cancellation probe records whether Core em
       legalRecoveryAccepted = recovered.retry !== true;
       assert.ok(legalRecoveryAccepted,
         'after Core RETRY, the ordinary legal index 0 response must be accepted');
-    } else {
-      legalRecoveryAccepted = true;
     } else {
       legalRecoveryAccepted = true;
     }
