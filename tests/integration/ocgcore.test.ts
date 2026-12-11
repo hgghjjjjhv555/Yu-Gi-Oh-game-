@@ -5451,9 +5451,9 @@ test("Taunt's registered MUST_ATTACK_MONSTER restriction survives D.D. Crow bani
   assert.equal(crowCode, 24508238);
   assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
     && tauntScript.includes('GetRealFieldID()')
-    && tauntScript.includes('Effect.GlobalEffect()')
-    && !tauntScript.includes('Effect.CreateEffect(e:GetHandler())'),
-  'the bundled Taunt script must register its lingering field rule independently of the resolved Trap source');
+    && tauntScript.includes('Effect.CreateEffect(e:GetHandler())')
+    && !tauntScript.includes('Effect.GlobalEffect()'),
+  'the test must use the unmodified official Taunt script, with no local source-lifetime rewrite');
   assert.ok(crowScript?.includes('Duel.IsExistingTarget(Card.IsAbleToRemove,tp,0,LOCATION_GRAVE,1,nil)')
     && crowScript.includes('Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)'),
   'the pinned original D.D. Crow script must banish a card from the opponent Graveyard');
@@ -5488,6 +5488,10 @@ test("Taunt's registered MUST_ATTACK_MONSTER restriction survives D.D. Crow bani
 
   const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
+      // Taunt's official text applies only "this turn" and its script resets at PHASE_END.
+      // Stop once both CPU attacks in the activation turn have resolved; do not carry the fixture
+      // into later turns, where allowing the decoy is the correct rules behavior.
+      if (attacks.length >= 2) return SURRENDER;
       return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
     }
     if (prompt.t === 'chain') {
@@ -5515,7 +5519,8 @@ test("Taunt's registered MUST_ATTACK_MONSTER restriction survives D.D. Crow bani
   const applyUpdate = internals.update.bind(duel);
   internals.update = async (message: any) => {
     const type = OcgMessageType[message.type] ?? String(message.type);
-    if (['HINT', 'SELECT_CARD', 'MOVE', 'ATTACK', 'CHAINING', 'CHAIN_SOLVED', 'CHAIN_END'].includes(type)) {
+    if ((type === 'HINT' && String(message.hint) === '549')
+      || ['SELECT_CARD', 'MOVE', 'ATTACK', 'CHAINING', 'CHAIN_SOLVED', 'CHAIN_END'].includes(type)) {
       rawCoreTrace.push({
         type,
         player: message.player,
@@ -5643,18 +5648,26 @@ test("Taunt's registered MUST_ATTACK_MONSTER restriction survives D.D. Crow bani
     assert.ok(battlePrompts[0]!.attackers.includes('Battle Ox')
       && battlePrompts[0]!.attackers.includes('Dark Elf'),
     'both CPU monsters must remain eligible while the original Taunt target is still present');
-    assert.ok(targetOptions.length >= 1,
-      'Core must still request the real hint-549 target prompt after the Taunt source has been banished');
-    assert.ok(targetOptions.every(options => options.length === 1 && options[0] === 'Marshmallon'),
-      'the registered Taunt effect must remain active and exclude the Blue-Eyes decoy after its source leaves; '
-        + JSON.stringify({ targetOptions, targetPromptTrace, rawCoreTrace }));
+    assert.equal(targetPromptTrace.length, 2,
+      'both CPU attackers must request a hint-549 target in the same activation turn; trace='
+        + JSON.stringify({ targetPromptTrace, rawCoreTrace }));
+    assert.ok(targetPromptTrace.every(prompt => prompt.turn === 2
+      && prompt.phase === 'BP'
+      && prompt.sourceBanished
+      && !prompt.sourceInGraveyard
+      && prompt.prompt.selects.length === 1
+      && prompt.prompt.selects[0]!.name === 'Marshmallon'),
+    'after D.D. Crow banishes the Taunt source, both attack target prompts in the same turn must still be restricted to Marshmallon; trace='
+      + JSON.stringify({ targetPromptTrace, rawCoreTrace }));
+    assert.deepEqual(targetOptions, [['Marshmallon'], ['Marshmallon']],
+      'the same-turn Taunt restriction must exclude the Blue-Eyes decoy for both remaining attacks');
     assert.ok(targetResponses.every(response => response.type === OcgResponseType.SELECT_CARD
       && response.indicies?.length === 1 && response.indicies[0] === 0),
     'the Adapter must choose the single Core-provided legal target for every remaining attack');
     assert.deepEqual(attacks.sort(), [
       'Battle Ox -> Marshmallon',
       'Dark Elf -> Marshmallon',
-    ].sort(), 'both CPU attackers must continue targeting Marshmallon after Taunt has been banished');
+    ].sort(), 'both CPU attackers in Taunt\'s activation turn must target Marshmallon after the source is banished');
     assert.ok(duel.players[0].m.some(card => card?.def.name === 'Marshmallon')
       && duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon'),
     'the legal target and unrelated decoy must remain present to prove the restriction, not field absence, controls the choice');
