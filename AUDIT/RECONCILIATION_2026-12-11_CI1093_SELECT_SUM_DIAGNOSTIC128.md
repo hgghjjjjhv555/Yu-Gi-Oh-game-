@@ -66,3 +66,15 @@ CI #1093 confirms the five generated Project Control views match the currently c
 ## Boundaries
 
 No production engine, CPU, UI, Lua, CDB, WASM or deployment change is asserted by this reconciliation. No merge or main-branch change. Preserve failed/cancelled run history and the exact scope boundaries above.
+
+
+## Direct natural Taunt cancellation probe — exact observed result
+
+The CI #1093 integration log emitted `DIRECT_NATURAL_TAUNT_CANCEL_PROBE` with:
+- Player 0's real Core hint-549 prompt had `can_cancel: true`.
+- Candidate list contained both Feral Imp (the selected Taunt target) and Blue-Eyes White Dragon (the unrelated decoy).
+- The probe submitted the ordinary `SELECT_CARD:null` cancellation response.
+- `naturalRetry: false`; `legalRecoveryAccepted: true` (no recovery prompt was needed).
+- The prompt/response trace reached the authentic Battle Ox attack → original Taunt activation/target selection → hint-549 target prompt. The raw trace ended at that prompt because Core accepted the cancellation without issuing RETRY.
+
+This is direct negative evidence for this exact natural Taunt cancellation sequence: **Core permits cancellation and does not emit RETRY in this fixture.** It is not evidence that no natural restricted-target RETRY exists in all card scripts or lifecycle combinations. TASK-002 therefore remains IN_PROGRESS, with this sequence recorded as searched / NOT_REPRODUCED. The next bounded search should vary only source-backed legal effect/lifecycle conditions that can plausibly change the restricted target set (for example, target/source/attacker departure order and simultaneous effects), and capture Core prompt, response and retry boundaries. Do not manufacture a RETRY by injecting an invalid response and label it natural.
