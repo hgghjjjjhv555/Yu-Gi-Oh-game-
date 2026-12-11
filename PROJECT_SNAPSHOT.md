@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-11T15:41:52.195Z · Source SHA-256: `ef7ac3d1bbadc2e55f7bc0359c0ac8d42448f4cb1da8d39093d1181c08d56eb4`
+> Updated: 2026-12-11T15:46:59Z · Source SHA-256: `ef7ac3d1bbadc2e55f7bc0359c0ac8d42448f4cb1da8d39093d1181c08d56eb4`
 
 ## Current repository state
 
@@ -9,7 +9,7 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `80509719eb01bdefdf87e475897aa9e116de58bd` |
+| Last fully validated code/test HEAD | `d1a6d46a4a8807cbcb5a618b8c82e58c032e112f` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
 | Active workstream | Bounded search for a natural pinned-Core restricted-target RETRY after closing TASK-001 |
@@ -18,7 +18,7 @@
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `80509719eb01bdefdf87e475897aa9e116de58bd` | [CI #1098](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48785734258) |
+| Full quality gate | SUCCESS | `d1a6d46a4a8807cbcb5a618b8c82e58c032e112f` | [CI #1098](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48785734258) |
 | SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `80509719eb01bdefdf87e475897aa9e116de58bd` | [Diagnostic #134](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
