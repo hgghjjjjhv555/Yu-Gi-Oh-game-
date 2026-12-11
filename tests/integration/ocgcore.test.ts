@@ -5430,3 +5430,179 @@ test('two Taunts plus Staunch Defender preserve three independent MUST_ATTACK_MO
     duel.stop();
   }
 });
+
+
+test("Taunt's registered MUST_ATTACK_MONSTER restriction survives D.D. Crow banishing its source from the Graveyard", { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const tauntId = id('Taunt');
+  const crowId = id('D.D. Crow');
+  const tauntCode = codeFor(tauntId);
+  const crowCode = codeFor(crowId);
+  const tauntScript = bundle.scripts['c' + tauntCode + '.lua'];
+  const crowScript = bundle.scripts['c' + crowCode + '.lua'];
+  assert.equal(tauntCode, 90740329);
+  assert.equal(crowCode, 24508238);
+  assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && tauntScript.includes('GetRealFieldID()'),
+  'the pinned original Taunt script must register its field-ID-based mandatory target');
+  assert.ok(crowScript?.includes('Duel.IsExistingTarget(Card.IsAbleToRemove,tp,0,LOCATION_GRAVE,1,nil)')
+    && crowScript.includes('Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)'),
+  'the pinned original D.D. Crow script must banish a card from the opponent Graveyard');
+
+  const targetId = id('Marshmallon');
+  const decoyId = id('Blue-Eyes White Dragon');
+  const attackerIds = [id('Battle Ox'), id('Dark Elf')];
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const names = ['Taunt', 'D.D. Crow', 'Marshmallon', 'Blue-Eyes White Dragon', 'Battle Ox', 'Dark Elf'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const core = await createCore({ sync: true });
+  const attacks: string[] = [];
+  const battlePrompts: { to_m2: boolean; to_ep: boolean; attackers: string[] }[] = [];
+  const targetOptions: string[][] = [];
+  const targetResponses: { type: number; indicies?: number[] | null }[] = [];
+  const crowTargetOptions: string[][] = [];
+  const rejected: string[] = [];
+  let tauntOffered = false;
+  let tauntActivated = false;
+  let tauntTargetSelected = false;
+  let tauntSourceUid: number | undefined;
+  let crowForced = false;
+  let crowTargetSelected = false;
+  let battlePhaseForced = false;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const taunt = prompt.actions.find(action => action.a === 'act' && action.card.def.name === 'Taunt');
+      if (taunt && !tauntOffered) {
+        tauntOffered = true;
+        tauntActivated = true;
+        return taunt;
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Marshmallon');
+      assert.ok(target, 'the original Taunt activation must select the face-up Marshmallon');
+      tauntTargetSelected = true;
+      return [target];
+    }
+    throw new Error('Unexpected human prompt in Taunt source-departure fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [targetId, decoyId],
+      traps: [tauntId],
+      opponentHand: [crowId],
+      opponentMonsters: attackerIds,
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261211', '311', '313', '317'],
+      exchange: async (message, _local, answer) => {
+        // Wait until the resolved Taunt has reached its owner's Graveyard. Force
+        // the CPU's authentic D.D. Crow activation to banish that source before BP.
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1
+          && !crowForced && duel.players[0].gy.some(card => card?.def.name === 'Taunt')) {
+          const index = message.activates.findIndex(card => card.code === crowCode);
+          assert.ok(index >= 0, 'the CPU must be offered original D.D. Crow after Taunt resolves');
+          tauntSourceUid = duel.players[0].gy.find(card => card?.def.name === 'Taunt')?.uid;
+          assert.ok(tauntSourceUid !== undefined, 'capture the physical Taunt source UID before banishment');
+          crowForced = true;
+          return {
+            type: OcgResponseType.SELECT_IDLECMD,
+            action: SelectIdleCMDAction.SELECT_ACTIVATE,
+            index,
+          };
+        }
+
+        // Use the real Core candidate list from the official D.D. Crow script,
+        // deterministically choosing the Taunt source in the opponent Graveyard.
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && crowForced && !crowTargetSelected) {
+          const options = message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`);
+          const index = message.selects.findIndex(loc => loc.code === tauntCode
+            && loc.controller === 0 && loc.location === OcgLocation.GRAVE);
+          assert.ok(index >= 0, 'D.D. Crow Core prompt must include Taunt in player 0 Graveyard; options='
+            + JSON.stringify(options));
+          crowTargetOptions.push(options);
+          crowTargetSelected = true;
+          return { type: OcgResponseType.SELECT_CARD, indicies: [index] };
+        }
+
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1
+          && crowTargetSelected && !battlePhaseForced && message.to_bp) {
+          battlePhaseForced = true;
+          return {
+            type: OcgResponseType.SELECT_IDLECMD,
+            action: SelectIdleCMDAction.TO_BP,
+            index: null,
+          };
+        }
+
+        const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          battlePrompts.push({
+            to_m2: message.to_m2,
+            to_ep: message.to_ep,
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`),
+          });
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && hint === 549n) {
+          targetOptions.push(message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`));
+          targetResponses.push(response as { type: number; indicies?: number[] | null });
+        }
+        return response;
+      },
+    });
+
+    assert.ok(tauntOffered && tauntActivated && tauntTargetSelected,
+      'the authentic Taunt trap must activate and resolve before the CPU source-removal effect');
+    assert.ok(crowForced && crowTargetSelected,
+      'the CPU must activate authentic D.D. Crow and select the Taunt source from the opponent Graveyard');
+    assert.equal(crowTargetOptions.length, 1, 'capture exactly one official D.D. Crow source-selection prompt');
+    assert.ok(duel.players[0].gy.some(card => card?.def.name === 'Taunt') === false,
+      'the Taunt source card must no longer remain in the Graveyard');
+    const banishedSource = duel.players[0].banished.find(card => card?.uid === tauntSourceUid);
+    assert.ok(banishedSource?.def.name === 'Taunt',
+      'the same physical Taunt source UID must be banished by D.D. Crow');
+    assert.ok(battlePhaseForced, 'the CPU must continue to Battle Phase after banishing Taunt');
+    assert.ok(battlePrompts.length > 0, 'Core must request BattleCmd after the source card leaves the Graveyard');
+    assert.ok(battlePrompts[0]!.attackers.includes('Battle Ox')
+      && battlePrompts[0]!.attackers.includes('Dark Elf'),
+    'both CPU monsters must remain eligible while the original Taunt target is still present');
+    assert.ok(targetOptions.length >= 1,
+      'Core must still request the real hint-549 target prompt after the Taunt source has been banished');
+    assert.ok(targetOptions.every(options => options.length === 1 && options[0] === 'Marshmallon'),
+      'the registered Taunt effect must remain active and exclude the Blue-Eyes decoy after its source leaves; '
+        + JSON.stringify(targetOptions));
+    assert.ok(targetResponses.every(response => response.type === OcgResponseType.SELECT_CARD
+      && response.indicies?.length === 1 && response.indicies[0] === 0),
+    'the Adapter must choose the single Core-provided legal target for every remaining attack');
+    assert.deepEqual(attacks.sort(), [
+      'Battle Ox -> Marshmallon',
+      'Dark Elf -> Marshmallon',
+    ].sort(), 'both CPU attackers must continue targeting Marshmallon after Taunt has been banished');
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Marshmallon')
+      && duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon'),
+    'the legal target and unrelated decoy must remain present to prove the restriction, not field absence, controls the choice');
+    assert.deepEqual(rejected, [],
+      'Core must accept source banishment, restricted target prompts and both attacks without RETRY');
+  } finally {
+    duel.stop();
+  }
+});
