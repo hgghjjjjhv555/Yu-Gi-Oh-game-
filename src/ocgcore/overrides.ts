@@ -4,21 +4,6 @@
 
 export interface Override { script: string; text: string }
 
-/**
- * Script-only compatibility fixes for lingering rules whose lifetime is defined by the resolved card text.
- * These patches affect only the generated local duel bundle; upstream Project Ignis source remains pinned and untouched.
- */
-const SCRIPT_PATCHES: Record<number, { from: string; to: string; rationale: string }> = {
-  // Taunt's text keeps the registered attack restriction active while the selected monster remains on the field.
-  // The activated Normal Trap is already in the Graveyard; banishing that source later must not cancel its
-  // successfully resolved, until-End-Phase rule. GlobalEffect makes the registered field effect source-independent.
-  90740329: {
-    from: 'local e1=Effect.CreateEffect(e:GetHandler())',
-    to: 'local e1=Effect.GlobalEffect()',
-    rationale: 'Taunt creates a lingering field rule tied to the selected monster, not to its resolved Trap source.',
-  },
-};
-
 export const OVERRIDES: Record<number, Override> = {
   // 2017 errata: only during the opponent's turn, only a monster whose ATK is at most the opponent's LP, once per turn.
   // 2004: any time a Normal Trap can be activated, any face-up monster, both players take its ATK.
@@ -237,24 +222,5 @@ export function applyOverrides(bundle: { cards: { id: string; desc: string }[]; 
     bundle.scripts[`c${code}.lua`] = script;
     const row = bundle.cards.find((card) => card.id === code);
     if (row) row.desc = text;
-  }
-
-  // Apply only exact, idempotent source transformations. A pinned-script change must fail loudly
-  // instead of silently omitting a rules compatibility fix.
-  for (const [code, patch] of Object.entries(SCRIPT_PATCHES)) {
-    const filename = `c${code}.lua`;
-    const source = bundle.scripts[filename];
-    if (!source) {
-      if (bundle.cards.some((card) => Number(card.id) === Number(code))) {
-        throw new Error(`Missing pinned card script for script patch ${filename}`);
-      }
-      continue;
-    }
-    const count = source.split(patch.from).length - 1;
-    if (count === 0 && source.includes(patch.to)) continue;
-    if (count !== 1) {
-      throw new Error(`Expected one source pattern for ${filename}; found ${count}. ${patch.rationale}`);
-    }
-    bundle.scripts[filename] = source.replace(patch.from, patch.to);
   }
 }
