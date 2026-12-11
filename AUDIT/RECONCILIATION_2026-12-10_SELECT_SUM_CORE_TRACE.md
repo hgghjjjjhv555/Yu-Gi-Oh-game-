@@ -745,3 +745,14 @@ The previous section requested a source trace of how a non-empty mandatory list 
 - `SELECT_SUM` remains PARTIAL / NOT_PROVEN overall; synthetic non-empty mandatory-list API contract remains bounded PASS, not official-card call-site proof. `MUST_ATTACK` triple-group coverage is now BOUNDED PASS; remaining follow-up is source/target disappearance during attack replay/chain resolution and whether an authentic natural restricted-target Core RETRY is reachable.
 - PR #2 remains Open / Draft / Not merged. Base `main` at `dea523b07dc69c222358606f8c5887d98094d956`; no merge or deployment.
 
+
+
+## Latest follow-up — Diagnostic #102 (11 December 2026)
+
+- [Run #102](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48680394113), Run `48680394113`, Job `149629402464`: **SUCCESS**, all 15 workflow steps and the single diagnostic test passed on exact HEAD `a8bbf17d19e3d6dc3a5d65ff329f0b05944e935b` (same HEAD as CI #1067).
+- Natural Puppet Magic candidate ordering: Core accepted the legal 4+2 exact sum.
+- Permuted ordering: the deliberately incomplete 4-only response caused a real Core `RETRY`; the subsequent legal 3+3 response was accepted.
+- Synthetic mandatory-list case: Core trace showed `must=1`; an optional-only selection caused `RETRY`; mandatory Level 4 plus optional Level 2 was then accepted. Adapter, CPU and Lockstep accepted the combined legal response.
+- Diagnostic artifact `16470443825`, 2,109 bytes.
+- This confirms the already bounded order/mandatory-list contract for these fixtures. It does not prove an official card caller with a non-empty mandatory list, all controller/zone combinations, or full SELECT_SUM correctness. Overall classification remains **PARTIAL / NOT_PROVEN**.
+- No production change was made for this diagnostic. The companion CI #1067 result and the separate MUST_ATTACK Taunt source-departure correction are recorded in `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md`.
