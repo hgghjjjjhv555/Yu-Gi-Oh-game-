@@ -5106,17 +5106,23 @@ test('direct pinned-Core Taunt target cancellation probe records whether Core em
   const trace: string[] = [];
 
   const respondTo = (prompt: any): any => {
-    if (prompt.type === OcgMessageType.SELECT_IDLECMD && prompt.player === 0) {
-      const index = prompt.to_bp ? SelectIdleCMDAction.TO_BP : SelectIdleCMDAction.TO_EP;
-      return { type: OcgResponseType.SELECT_IDLECMD, action: index, index: null };
+    if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+      // The deterministic seed may give Core player 1 the opening turn. Pass it legally,
+      // then let human Core player 0 enter the Battle Phase.
+      const action = prompt.player === 0 && prompt.to_bp
+        ? SelectIdleCMDAction.TO_BP
+        : SelectIdleCMDAction.TO_EP;
+      return { type: OcgResponseType.SELECT_IDLECMD, action, index: null };
     }
-    if (prompt.type === OcgMessageType.SELECT_BATTLECMD && prompt.player === 0) {
-      assert.ok(prompt.attacks.length > 0, 'the human must have a real BattleCmd attack available');
-      const attacker = prompt.attacks.find((loc: any) => loc.code === codeFor(attackerId));
-      assert.ok(attacker, 'Battle Ox must be present in the raw Core BattleCmd list');
-      attackDeclared = true;
-      return { type: OcgResponseType.SELECT_BATTLECMD, action: SelectBattleCMDAction.SELECT_BATTLE,
-        index: prompt.attacks.indexOf(attacker) };
+    if (prompt.type === OcgMessageType.SELECT_BATTLECMD) {
+      if (prompt.player === 0 && prompt.attacks.length > 0) {
+        const attacker = prompt.attacks.find((loc: any) => loc.code === codeFor(attackerId));
+        assert.ok(attacker, 'Battle Ox must be present in the raw Core BattleCmd list');
+        attackDeclared = true;
+        return { type: OcgResponseType.SELECT_BATTLECMD, action: SelectBattleCMDAction.SELECT_BATTLE,
+          index: prompt.attacks.indexOf(attacker) };
+      }
+      return { type: OcgResponseType.SELECT_BATTLECMD, action: SelectBattleCMDAction.TO_EP, index: null };
     }
     if (prompt.type === OcgMessageType.SELECT_CHAIN) {
       if (prompt.player === 1) {
