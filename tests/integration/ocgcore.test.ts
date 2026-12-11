@@ -6105,7 +6105,7 @@ test("Taunt's registered MUST_ATTACK_MONSTER restriction survives D.D. Crow bani
 });
 
 
-test('Terra Firma Gravity target departure before target selection records natural Core retry behavior', { timeout: 20000 }, async () => {
+test('Terra Firma Gravity target departure after target selection records natural Core retry behavior', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => {
     const card = CARDS.find(item => item.name === name);
@@ -6224,22 +6224,28 @@ test('Terra Firma Gravity target departure before target selection records natur
       },
     });
 
-    const returnedTarget = duel.players[0].hand.some(card => card.def.name === 'Elemental Hero Terra Firma');
+    const returnedToExtraDeck = duel.players[0].extra.some(card => card.def.name === 'Elemental Hero Terra Firma');
     const targetStillOnField = duel.players[0].m.some(card => card?.def.name === 'Elemental Hero Terra Firma');
     const decoyStillOnField = duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon');
     const diagnostic = JSON.stringify({
-      gravityActivated, attackChosen, compulsoryActivated, returnedTarget, targetStillOnField,
+      gravityActivated, attackChosen, compulsoryActivated, returnedToExtraDeck, targetStillOnField,
       decoyStillOnField, battlePrompts, targetPrompts, attacks, rejected, trace,
     });
 
     assert.ok(gravityActivated, 'Terra Firma Gravity must resolve during the CPU Battle Phase; ' + diagnostic);
     assert.ok(battlePrompts.some(prompt => prompt.chosen),
       'Core must first accept a real CPU attack declaration; ' + diagnostic);
-    assert.ok(compulsoryActivated, 'Compulsory must chain after the attack declaration and before target selection; ' + diagnostic);
-    assert.ok(returnedTarget && !targetStillOnField,
-      'Compulsory must move the exact Elemental Hero Terra Firma target to the human hand; ' + diagnostic);
+    assert.ok(compulsoryActivated, 'Compulsory must chain after Core has selected the initial attack target; ' + diagnostic);
+    assert.ok(returnedToExtraDeck && !targetStillOnField,
+      'Elemental Hero Terra Firma is a Fusion Monster and must return to the Extra Deck when Compulsory sends it to the hand; ' + diagnostic);
     assert.ok(decoyStillOnField,
       'Blue-Eyes must remain as a decoy after the restricted target leaves; ' + diagnostic);
+    assert.equal(targetPrompts.length, 1,
+      'Core must not re-open a hint-549 target prompt after the original target leaves; ' + diagnostic);
+    assert.ok(battlePrompts.length >= 2 && battlePrompts.slice(1).every(prompt => prompt.attackers.length === 0),
+      'after the only permitted target leaves, Core must not offer the remaining attackers against Blue-Eyes; ' + diagnostic);
+    assert.deepEqual(rejected, [],
+      'the pinned Core must accept the attack-target departure and follow-up BattleCmd without natural RETRY; ' + diagnostic);
     console.log('[TASK002_TERRA_FIRMA_TARGET_DEPARTURE] ' + diagnostic);
   } finally {
     duel.stop();
