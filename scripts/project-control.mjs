@@ -193,6 +193,7 @@ for (const [relative, content] of outputs) {
     fs.writeFileSync(full, content);
   }
 }
+console.log(`DEBUG_SOURCE_DIGEST=${sourceDigest}`);
 if (CHECK_ONLY && stale.length) {
   console.error(`Generated project-control files are stale or missing:\n- ${stale.join('\n- ')}\nRun: node scripts/project-control.mjs`);
   process.exit(1);
