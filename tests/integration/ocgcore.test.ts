@@ -6193,7 +6193,7 @@ test('Terra Firma Gravity target departure before target selection records natur
       opponentTraps: [],
       extra: [],
     }, 0, {
-      seed: ['20261211', 'TASK002', 'TERRA', 'GRAVITY'],
+      seed: ['20261211', '1013', '1019', '1021'],
       exchange: async (message, _local, answer) => {
         const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
         const candidates = message.type === OcgMessageType.SELECT_CARD
