@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-11T15:46:59Z · Source SHA-256: `ef7ac3d1bbadc2e55f7bc0359c0ac8d42448f4cb1da8d39093d1181c08d56eb4`
+> Updated: 2026-12-11T17:15:48Z · Source SHA-256: `3896d44a852007de87486ae5769902495c888111edb70aa5871a767c38f8bed4`
 
 ## Current repository state
 
@@ -9,7 +9,7 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `d1a6d46a4a8807cbcb5a618b8c82e58c032e112f` |
+| Last fully validated code/test HEAD | `58b336940dbf34cfc59c0e8e35f7a7c6232711d9` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
 | Active workstream | Bounded search for a natural pinned-Core restricted-target RETRY after closing TASK-001 |
@@ -18,8 +18,8 @@
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `d1a6d46a4a8807cbcb5a618b8c82e58c032e112f` | [CI #1098](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48785734258) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `80509719eb01bdefdf87e475897aa9e116de58bd` | [Diagnostic #134](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893) |
+| Full quality gate | SUCCESS | `58b336940dbf34cfc59c0e8e35f7a7c6232711d9` | [CI #1111](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411934) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `58b336940dbf34cfc59c0e8e35f7a7c6232711d9` | [Diagnostic #146](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -27,9 +27,9 @@
 
 **TASK-002 — Search for a natural Core-generated restricted-target RETRY** (P1, IN_PROGRESS)
 
-Continue a bounded source-backed search for an authentic legal effect sequence that makes pinned OCGCore reject a response with a restricted-target RETRY. Record Core's actual prompt/response order and reject reason; keep any adapter-injected invalid response as a separate negative control. If no legal natural reproducer is found in the bounded scope, document NOT_REPRODUCED with searched cards/effects and exact HEAD.
+Continue a bounded source-backed search for an authentic legal effect sequence that makes pinned OCGCore reject a response with a restricted-target RETRY. The CI #1111 Terra Firma Gravity + Compulsory Evacuation Device case is a bounded NOT_REPRODUCED result: Core had already selected the restricted target; the Fusion target returned to the Extra Deck; Core did not reopen the hint-549 target prompt, did not offer the remaining attackers against the decoy, and emitted no rejected response. Keep adapter-injected invalid responses as separate negative controls. Search further legal source-backed cases; if the bounded search ends without a natural reproducer, document NOT_REPRODUCED with searched effects/cards and exact HEAD.
 
-Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md`, `AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029`
+Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md`, `AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411934`, `58b336940dbf34cfc59c0e8e35f7a7c6232711d9`
 
 ## Open task queue
 
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
-| RUN-SELECT-SUM-134 | SUCCESS | 48817066893 | `80509719eb01` |
-| RUN-CI-1099 | SUCCESS | 48817066892 | `80509719eb01` |
-| RUN-SELECT-SUM-133 | SUCCESS | 48785734259 | `d1a6d46a4a88` |
-| RUN-CI-1098 | SUCCESS | 48785734258 | `d1a6d46a4a88` |
-| RUN-SELECT-SUM-132 | SUCCESS | 48785693263 | `ebb504147f25` |
-| RUN-CI-1097 | CANCELLED | 48785693235 | `ebb504147f25` |
+| RUN-CI-1111 | SUCCESS | 48833411934 | `58b336940dbf` |
+| RUN-SELECT-SUM-146 | SUCCESS | 48833411897 | `58b336940dbf` |
+| RUN-SELECT-SUM-145 | SUCCESS | 48832527247 | `fc1b13ebb525` |
+| RUN-CI-1110 | FAILURE | 48832527074 | `fc1b13ebb525` |
+| RUN-CI-1109 | FAILURE | 48831889155 | `8392cad05726` |
+| RUN-SELECT-SUM-144 | SUCCESS | 48831889105 | `8392cad05726` |
