@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-11T15:41:52.195Z · Source SHA-256: `f3d5770d3e3982f30381a6e90cc76bde97cde084529e13b81acd36910fabe86a`
+> Updated: 2026-12-11T15:41:52.195Z · Source SHA-256: `ef7ac3d1bbadc2e55f7bc0359c0ac8d42448f4cb1da8d39093d1181c08d56eb4`
 
 ## Current repository state
 

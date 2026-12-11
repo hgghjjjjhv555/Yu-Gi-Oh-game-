@@ -44,7 +44,7 @@ SELECT_SUM remains `PARTIAL / NOT_PROVEN`. Mixed controllers, all relevant zones
 
 ## 4. Generated views and governance
 
-Regenerated all five canonical projections from JSON/JSONL: `PROJECT_SNAPSHOT.md`, `PROJECT_INBOX.md`, `project-control/generated/OPEN_ITEMS.md`, `PROJECT_MINDMAP.mmd`, and `PROJECT_MINDMAP.svg`. Source digest: `f3d5770d3e3982f30381a6e90cc76bde97cde084529e13b81acd36910fabe86a`.
+Regenerated all five canonical projections from JSON/JSONL: `PROJECT_SNAPSHOT.md`, `PROJECT_INBOX.md`, `project-control/generated/OPEN_ITEMS.md`, `PROJECT_MINDMAP.mmd`, and `PROJECT_MINDMAP.svg`. Source digest: `ef7ac3d1bbadc2e55f7bc0359c0ac8d42448f4cb1da8d39093d1181c08d56eb4`.
 
 Historical reports and the intentionally partial initial migration boundary are preserved. No historical repairs were invented or bulk-imported. INBOX remains capture-only. `state.repository.branch_head` continues to mean the last fully validated code/test HEAD, not the current documentation branch tip.
 
