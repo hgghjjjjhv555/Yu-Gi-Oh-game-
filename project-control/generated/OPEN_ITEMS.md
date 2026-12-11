@@ -1,7 +1,7 @@
 # Open Items Index
 
 > Generated. Detailed evidence remains in the linked source reports.
-> Source SHA-256: `a69d783e839ba9051bdf0c3ed884b145f353483c00fb970690e435e5ef9fb74c`
+> Source SHA-256: `7e230d248d7ee0c6a550737227c67f438f5f91dc4c3aa94356ab78765d3c84e0`
 
 ## TASK-002 — Search for a natural Core-generated restricted-target RETRY
 
