@@ -6254,7 +6254,7 @@ test('Terra Firma Gravity target departure after target selection records natura
 
 
 
-test('Evil HERO Malicious Fiend source departure records natural Core retry behavior', { timeout: 20000 }, async () => {
+test('Evil Hero Malicious Fiend source departure records natural Core retry behavior', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => {
     const card = CARDS.find(item => item.name === name);
@@ -6263,11 +6263,11 @@ test('Evil HERO Malicious Fiend source departure records natural Core retry beha
   };
   const bundle = readBundle();
   const { codeFor } = cardCatalog(bundle);
-  const maliciousFiendId = id('Evil HERO Malicious Fiend');
+  const maliciousFiendId = id('Evil Hero Malicious Fiend');
   const blueEyesId = id('Blue-Eyes White Dragon');
   const compulsoryId = id('Compulsory Evacuation Device');
   const attackerIds = [id('Battle Ox'), id('Dark Elf')];
-  const names = ['Evil HERO Malicious Fiend', 'Blue-Eyes White Dragon',
+  const names = ['Evil Hero Malicious Fiend', 'Blue-Eyes White Dragon',
     'Compulsory Evacuation Device', 'Battle Ox', 'Dark Elf'];
   const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
   const maliciousFiendScript = bundle.scripts['c' + codeFor(maliciousFiendId) + '.lua'];
@@ -6308,7 +6308,7 @@ test('Evil HERO Malicious Fiend source departure records natural Core retry beha
     }
     if (prompt.t === 'select') {
       if (compulsoryActivated) {
-        const target = prompt.cards.find(card => card.def.name === 'Evil HERO Malicious Fiend');
+        const target = prompt.cards.find(card => card.def.name === 'Evil Hero Malicious Fiend');
         assert.ok(target, 'Compulsory must be offered the exact source monster that currently restricts attacks');
         return [target];
       }
@@ -6355,15 +6355,15 @@ test('Evil HERO Malicious Fiend source departure records natural Core retry beha
           if (chosen) attackChosen = true;
         }
         if (message.type === OcgMessageType.SELECT_CARD && message.player === 1
-          && (candidates.includes('Evil HERO Malicious Fiend') || candidates.includes('Blue-Eyes White Dragon'))) {
+          && (candidates.includes('Evil Hero Malicious Fiend') || candidates.includes('Blue-Eyes White Dragon'))) {
           targetPrompts.push({ candidates, response, hint: hint?.toString() ?? null });
         }
         return response;
       },
     });
 
-    const maliciousFiendInExtra = duel.players[0].extra.some(card => card.def.name === 'Evil HERO Malicious Fiend');
-    const maliciousFiendOnField = duel.players[0].m.some(card => card?.def.name === 'Evil HERO Malicious Fiend');
+    const maliciousFiendInExtra = duel.players[0].extra.some(card => card.def.name === 'Evil Hero Malicious Fiend');
+    const maliciousFiendOnField = duel.players[0].m.some(card => card?.def.name === 'Evil Hero Malicious Fiend');
     const blueEyesOnField = duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon');
     const diagnostic = JSON.stringify({
       attackChosen, compulsoryActivated, maliciousFiendInExtra, maliciousFiendOnField, blueEyesOnField,
@@ -6377,9 +6377,9 @@ test('Evil HERO Malicious Fiend source departure records natural Core retry beha
     assert.ok(blueEyesOnField,
       'the unrelated Blue-Eyes decoy must remain after the restriction source leaves; ' + diagnostic);
     assert.ok(targetPrompts.some(prompt => prompt.candidates.length === 1
-      && prompt.candidates[0] === 'Evil HERO Malicious Fiend'),
+      && prompt.candidates[0] === 'Evil Hero Malicious Fiend'),
     'the first restricted target prompt must contain only Malicious Fiend; ' + diagnostic);
-    assert.ok(attacks.some(attack => attack.endsWith('-> Evil HERO Malicious Fiend')),
+    assert.ok(attacks.some(attack => attack.endsWith('-> Evil Hero Malicious Fiend')),
       'the first CPU attack must follow the source-bound MUST_ATTACK_MONSTER restriction; ' + diagnostic);
     console.log('[TASK002_MALICIOUS_FIEND_SOURCE_DEPARTURE] ' + diagnostic);
   } finally {
