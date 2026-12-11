@@ -6103,3 +6103,145 @@ test("Taunt's registered MUST_ATTACK_MONSTER restriction survives D.D. Crow bani
     duel.stop();
   }
 });
+
+
+test('Terra Firma Gravity target departure before target selection records natural Core retry behavior', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const terraFirmaId = id('Elemental Hero Terra Firma');
+  const gravityId = id('Terra Firma Gravity');
+  const compulsoryId = id('Compulsory Evacuation Device');
+  const decoyId = id('Blue-Eyes White Dragon');
+  const attackerIds = [id('Battle Ox'), id('Dark Elf')];
+  const terraFirmaCode = codeFor(terraFirmaId);
+  const gravityCode = codeFor(gravityId);
+  const names = ['Elemental Hero Terra Firma', 'Terra Firma Gravity', 'Compulsory Evacuation Device',
+    'Blue-Eyes White Dragon', 'Battle Ox', 'Dark Elf'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const gravityScript = bundle.scripts['c' + gravityCode + '.lua'];
+  const compulsoryScript = bundle.scripts['c' + codeFor(compulsoryId) + '.lua'];
+  assert.ok(gravityScript?.includes('EFFECT_MUST_ATTACK')
+    && gravityScript.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && gravityScript.includes('IsLevelBelow(4)')
+    && gravityScript.includes('IsCode(74711057)'),
+  'the fixture must use the original pinned Terra Firma Gravity restriction');
+  assert.ok(compulsoryScript?.includes('Duel.ReturnToHand'),
+    'the fixture must use the original pinned Compulsory Evacuation Device script');
+
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const attacks: string[] = [];
+  const battlePrompts: { attackers: string[]; chosen?: string }[] = [];
+  const targetPrompts: { candidates: string[]; response: unknown }[] = [];
+  const trace: { type: string; player: number; hint: string | null; candidates: string[]; response: unknown }[] = [];
+  const rejected: { prompt: string; attempt: number }[] = [];
+  let gravityActivated = false;
+  let attackChosen = false;
+  let compulsoryActivated = false;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async (prompt, currentDuel) => {
+    if (prompt.t === 'main') {
+      if (compulsoryActivated || currentDuel.turn > 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      if (!gravityActivated) {
+        const gravity = prompt.actions.find(action => action.a === 'act'
+          && action.card.def.name === 'Terra Firma Gravity');
+        if (gravity) {
+          gravityActivated = true;
+          return gravity;
+        }
+      }
+      if (attackChosen && !compulsoryActivated) {
+        const compulsory = prompt.actions.find(action => action.a === 'act'
+          && action.card.def.name === 'Compulsory Evacuation Device');
+        if (compulsory) {
+          compulsoryActivated = true;
+          return compulsory;
+        }
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      if (compulsoryActivated) {
+        const target = prompt.cards.find(card => card.def.name === 'Elemental Hero Terra Firma');
+        assert.ok(target, 'Compulsory Evacuation Device must be offered the exact restricted target');
+        return [target];
+      }
+      return prompt.cards.slice(0, prompt.min);
+    }
+    throw new Error('Unexpected human prompt in Terra Firma target-departure fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push({ prompt: info.prompt, attempt: info.attempt });
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [terraFirmaId, decoyId],
+      traps: [gravityId, compulsoryId],
+      opponentMonsters: attackerIds,
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261211', 'TASK002', 'TERRA', 'GRAVITY'],
+      exchange: async (message, _local, answer) => {
+        const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const candidates = message.type === OcgMessageType.SELECT_CARD
+          ? message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`)
+          : [];
+        const response = await answer();
+        trace.push({
+          type: OcgMessageType[message.type] ?? String(message.type),
+          player: message.player,
+          hint: hint?.toString() ?? null,
+          candidates,
+          response,
+        });
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          const chosen = response?.type === OcgResponseType.SELECT_BATTLECMD
+            && response.action === SelectBattleCMDAction.SELECT_BATTLE
+            ? namesByCode.get(message.attacks[response.index ?? -1]?.code ?? -1) : undefined;
+          battlePrompts.push({
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`),
+            chosen,
+          });
+          if (chosen) attackChosen = true;
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && hint === 549n) {
+          targetPrompts.push({ candidates, response });
+        }
+        return response;
+      },
+    });
+
+    const returnedTarget = duel.players[0].hand.some(card => card.def.name === 'Elemental Hero Terra Firma');
+    const targetStillOnField = duel.players[0].m.some(card => card?.def.name === 'Elemental Hero Terra Firma');
+    const decoyStillOnField = duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon');
+    const diagnostic = JSON.stringify({
+      gravityActivated, attackChosen, compulsoryActivated, returnedTarget, targetStillOnField,
+      decoyStillOnField, battlePrompts, targetPrompts, attacks, rejected, trace,
+    });
+
+    assert.ok(gravityActivated, 'Terra Firma Gravity must resolve during the CPU Battle Phase; ' + diagnostic);
+    assert.ok(battlePrompts.some(prompt => prompt.chosen),
+      'Core must first accept a real CPU attack declaration; ' + diagnostic);
+    assert.ok(compulsoryActivated, 'Compulsory must chain after the attack declaration and before target selection; ' + diagnostic);
+    assert.ok(returnedTarget && !targetStillOnField,
+      'Compulsory must move the exact Elemental Hero Terra Firma target to the human hand; ' + diagnostic);
+    assert.ok(decoyStillOnField,
+      'Blue-Eyes must remain as a decoy after the restricted target leaves; ' + diagnostic);
+    console.log('[TASK002_TERRA_FIRMA_TARGET_DEPARTURE] ' + diagnostic);
+  } finally {
+    duel.stop();
+  }
+});
