@@ -26,7 +26,7 @@
 <text x="495" y="1302" text-anchor="middle" font-size="16" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Release &amp; Quality</text>
 <rect x="34" y="395" width="220" height="112" rx="18" fill="#0f172a"/>
 <text x="144" y="437" text-anchor="middle" font-size="19" font-family="Arial,sans-serif" font-weight="700" fill="#fff">Yu-Gi-Oh Project</text>
-<text x="144" y="464" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#cbd5e1">CI #1071 · PASS</text>
+<text x="144" y="464" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#cbd5e1">CI #1072 · PASS</text>
 <text x="144" y="483" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#cbd5e1">PR #2 · Draft</text>
 <path d="M 600 328 C 690 328, 720 83, 820 83" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
 <rect x="820" y="42" width="640" height="82" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="3"/>
@@ -61,14 +61,13 @@
 <text x="838" y="686" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-006 · Reconcile OCGCore fuzz passcode provenance and manifest</text>
 <text x="838" y="703" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">exceptions</text>
 <text x="838" y="731" font-size="11" font-family="Arial,sans-serif" fill="#475569">P2 / OPEN</text>
-<path d="M 600 754 C 690 754, 720 803, 820 803" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M 600 754  C 690 754, 720 803, 820 803" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
 <rect x="820" y="762" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
 <text x="838" y="784" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-007 · Reconcile card CDB, Arabic text and artwork provenance</text>
 <text x="838" y="829" font-size="11" font-family="Arial,sans-serif" fill="#475569">P2 / OPEN</text>
 <path d="M 600 935 C 690 935, 720 935, 820 935" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
 <rect x="820" y="894" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-<text x="838" y="916" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-008 · Audit relay trust boundaries and external NAT/STUN/TURN</text>
-<text x="838" y="933" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">behavior</text>
+<text x="838" y="916" font-size="13" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">TASK-008 - Audit relay trust boundaries and external NAT/STUN/TURN behavior</text>
 <text x="838" y="961" font-size="11" font-family="Arial,sans-serif" fill="#475569">P1 / OPEN</text>
 <path d="M 600 1116 C 690 1116, 720 1067, 820 1067" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
 <rect x="820" y="1026" width="640" height="82" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>

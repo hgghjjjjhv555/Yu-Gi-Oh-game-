@@ -9,7 +9,7 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Latest fully validated branch HEAD | `276f36c1dd4d62a698965adb7a8a5390c5abe9d2` |
+| Latest fully validated branch HEAD | `4a86fc19c08aa2370720b5b3e12c0135130dd94d` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
 | Active workstream | MUST_ATTACK effect-source and target departure lifecycle through chain resolution and battle replay |
@@ -18,8 +18,8 @@
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `276f36c1dd4d62a698965adb7a8a5390c5abe9d2` | [CI #1072](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `276f36c1dd4d62a698965adb7a8a5390c5abe9d2` | [Diagnostic #107](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289349) |
+| Full quality gate | SUCCESS | `4a86fc19c08aa2370720b5b3e12c0135130dd94d` | [CI #1072](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `4a86fc19c08aa2370720b5b3e12c0135130dd94d` | [Diagnostic #107](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289349) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -75,9 +75,10 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 | REL-GATE-004 | Physical Android/WebView and installable package | NOT_RUN | A reproducible installable build is tested on a documented physical Android device matrix, including touch, lifecycle, memory, assets and network transitions. |
 | REL-GATE-005 | Offline/local resources and cold-start | NOT_RUN | All required runtime assets and dependencies are classified; cold start and representative duels pass without a network connection under declared offline scope. |
 | REL-GATE-006 | Privacy, performance, dependency and release controls | OPEN | Privacy/data-minimization review, dependency/security review, cold-start/memory/frame-time budgets, artifact provenance and go/no-go rules are documented and measured. |
+
 ## Governance guardrails
 
-- Historical reconciliation reports remain authoritative for their detailed evidence; this snapshot is a navigational/status index.
+- Historical reconcilation reports remain authoritative for their detailed evidence; this snapshot is a navigational/status index.
 - Audit point IDs (#), GitHub Actions run numbers, Git commit counts, and project phases are separate counters.
 - A test result is never generalized beyond its tested scenario and exact HEAD.
 - INBOX capture does not automatically change the active roadmap.
@@ -86,8 +87,8 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 ## Recent run ledger
 
 | Record | Result | Run ID | Tested HEAD |
-|---|---|---:|---|
+|---|---|---:|--|
 | RUN-SELECT-SUM-107 | SUCCESS | 48698289349 | `4a86fc19c08a` |
-| RUN-CI-1072 | SUCCESS | 48698289345 | `4a86fc19c08a` |
+| RUN-CI-1072 | SUCCESS | 48698289345 | `4a86fc19c08a`h |
 | RUN-SELECT-SUM-106 | SUCCESS | 48687370854 | `276f36c1dd4d` |
-| RUN-CI-1071 | SUCCESS | 48687370740 | `276f36c1dd4d` |
+| RUN-CI-1071 | SUCCESS | 48687370740 | `276f36c1dd4d` }
