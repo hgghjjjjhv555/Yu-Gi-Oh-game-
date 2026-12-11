@@ -2729,3 +2729,21 @@ Tested HEAD: `2044bab9110ef95fea8ba507a1161c4cdc8c5449`.
 - Diagnostic artifact `16431390362`: 1,703 bytes; ZIP SHA-256 `e2f7d1ff6020b7cf8c902c0d9c18caa48247f489ec2fef20b908bee345aee3a6`. Its contained JSON is 14,151 bytes; SHA-256 `3c69d847098192cba1bb6242ae7788ee39fec584c0c5a11be69e09c4bc800208`; strict JSON parsing succeeded. Both Mixed Zone cases again select 4+3+3=10, preserve the unselected Level-8 card in Hand, leave both field monsters off the field and in the Graveyard, put Tokusano in the Graveyard, end the Chain, have zero RETRY, and report Adapter/CPU/Lockstep acceptance. Classification remains `MIXED_ZONE_BOUNDED_PASS`.
 - This is an independent repeat of the same two authentic official-script cases; it does not extend coverage to mixed controllers, non-empty mandatory groups, all SELECT_SUM orderings, or every card script. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
 - Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open / Draft / Not merged. No production code, merge, or deployment.
+
+
+## 73. Latest verified — CI #1093 + SELECT_SUM Diagnostic #128 (2026-12-11)
+
+Full reconciliation: `AUDIT/RECONCILIATION_2026-12-11_CI1093_SELECT_SUM_DIAGNOSTIC128.md`.
+
+- Exact shared tested HEAD: `3f5aceedf41e47ebbb60145908c3ddf06db08a70`.
+- [CI #1093](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48776271938), Run `48776271938`: **SUCCESS**. Project Control validation 5/5; source-scope detection 5/5; Node 24 full quality job 24/24 named steps.
+- Unit 869/869; self-check PASS; OCGCore/Duel integration 178 tests: 177 PASS, 0 FAIL, 1 intentionally skipped diagnostic-only test. The full integration suite re-ran the bounded Taunt/MUST_ATTACK scenarios, including natural Hint 549 cancellation, REMOVE_CARDS cleanup, target/source departure and the separate adapter-injected RETRY negative control.
+- Seeded Fuzz 100/100; 71,639 prompts/responses, zero rejects/unanswered. Coverage artifact records 651 raw observed passcodes, 645 unique represented in the manifest, six outside it and three duplicate manifest rows; provenance remains open.
+- CPU benchmark PASS (bounded depth-1); production build PASS (445 modules); Deck-top, DeckEditor desktop/mobile, routes/Settings/Duel, DeckEditor IO, Phaser image loader and local Worker/Relay/WebRTC/PrivateRoom/Lockstep all PASS. The latter is local integration only, not public NAT/STUN/TURN or production relay proof.
+- CI artifact `16518707301`, 1,896,950 bytes, SHA-256 `afd3edc152fed027ebbfc84b60669a6b0041c80d4324f5e7cc1be1be7002e24e`.
+- [SELECT_SUM Diagnostic #128](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48776271843), Run `48776271843`: **SUCCESS**, all 15 workflow steps and the real-Core diagnostic test passed. Natural Puppet Magic 4+2 exact-sum accepted; under permuted candidates, the incomplete 4-only response caused real Core RETRY and legal 3+3 was accepted. Two Mixed Zone traces had zero retries. Synthetic mandatory-list negative/positive cases behaved as expected, but do not prove official caller reachability.
+- Diagnostic artifact `16518397051`, 2,109 bytes, SHA-256 `639e71e8c382d6f6b7a57687499bbffa7ba50125e1a0db7792d3702669fcd906`. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
+- TASK-001 remains DONE only within its bounded scenarios. TASK-002 natural Core-generated restricted-target RETRY remains IN_PROGRESS; the adapter-injected invalid response is not a natural reproducer. FND-001 remains PARTIAL.
+- PR #2 remains Open / Draft / Not merged; `main` remains `dea523b07dc69c222358606f8c5887d98094d956`. No production code, merge or deployment.
+
+**Important Project Control distinction:** CI #1093's generated-view check passed against the currently committed canonical sources, but `state.json` and `runs.jsonl` still lag at CI #1080 / Diagnostic #115 and old branch HEAD `d53ee680...`. The generated snapshot/mindmap therefore reflect stale source state even though `--check` passes. Do not claim synchronization. Next governance action is to reconcile all intervening run records (including failures and cancellations), update state to the exact verified HEAD/runs, then execute the actual generator and `--check`; generated files must not be manually edited.
