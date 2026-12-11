@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-11T15:41:52.195Z · Source SHA-256: `a02362243b538537c8165638000cd43b5d764066c515fb11bdb6b68a9fa8d106`
+> Updated: 2026-12-11T15:41:52.195Z · Source SHA-256: `f3d5770d3e3982f30381a6e90cc76bde97cde084529e13b81acd36910fabe86a`
 
 ## Current repository state
 
@@ -9,7 +9,7 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `d1a6d46a4a8807cbcb5a618b8c82e58c032e112f` |
+| Last fully validated code/test HEAD | `80509719eb01bdefdf87e475897aa9e116de58bd` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
 | Active workstream | Bounded search for a natural pinned-Core restricted-target RETRY after closing TASK-001 |
@@ -18,8 +18,8 @@
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `d1a6d46a4a8807cbcb5a618b8c82e58c032e112f` | [CI #1098](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48785734258) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `d1a6d46a4a8807cbcb5a618b8c82e58c032e112f` | [Diagnostic #133](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48785734259) |
+| Full quality gate | SUCCESS | `80509719eb01bdefdf87e475897aa9e116de58bd` | [CI #1098](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48785734258) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `80509719eb01bdefdf87e475897aa9e116de58bd` | [Diagnostic #134](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -88,7 +88,8 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
-| RUN-SELECT-SUM-133 | SUCCESS | 48785734259 | `d1a6d46a4a88` |
+| RUN-SELECT-SUM-134 | SUCCESS | 48817066893 | `80509719eb01` |
+| RUN-CI-1099 | SUCCESS | 48817066892 | `80509719eb01` |
 | RUN-CI-1098 | SUCCESS | 48785734258 | `d1a6d46a4a88` |
 | RUN-SELECT-SUM-132 | SUCCESS | 48785693263 | `ebb504147f25` |
 | RUN-CI-1097 | CANCELLED | 48785693235 | `ebb504147f25` |

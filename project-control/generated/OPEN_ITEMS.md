@@ -1,7 +1,7 @@
 # Open Items Index
 
 > Generated. Detailed evidence remains in the linked source reports.
-> Source SHA-256: `a02362243b538537c8165638000cd43b5d764066c515fb11bdb6b68a9fa8d106`
+> Source SHA-256: `f3d5770d3e3982f30381a6e90cc76bde97cde084529e13b81acd36910fabe86a`
 
 ## TASK-002 — Search for a natural Core-generated restricted-target RETRY
 
@@ -16,7 +16,7 @@
 - Priority/state: P1 / OPEN
 - Area: OCGCore
 - Next action: Continue real pinned-Core investigation of mixed controllers, non-empty official mandatory groups, candidate/card-pointer ordering, zero-contribution boundaries and caller reachability. Keep synthetic API-contract tests distinct from official live script evidence.
-- Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`, `AUDIT/HANDOFF_LATEST.md`
+- Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`, `AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md`, `AUDIT/HANDOFF_LATEST.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893`
 - Findings: FND-002
 
 ## TASK-004 — Complete ANNOUNCE_CARD opcode parity and identify Terra Firma prompt origin

@@ -22,14 +22,16 @@
       "area": "OCGCore",
       "state": "PARTIAL_NOT_PROVEN",
       "confidence": "PINNED_CORE_BOUNDED_DIAGNOSTICS",
-      "summary": "Pinned-Core diagnostics #106–#110 reproduce natural exact-sum acceptance/retry under candidate permutation. Synthetic mandatory-list behavior is contract evidence only and does not prove an active official CardScripts caller supplies a non-empty mandatory list. SELECT_SUM remains PARTIAL / NOT PROVEN.",
+      "summary": "Pinned-Core diagnostics now include natural Puppet Magic exact-sum acceptance (4+2), candidate-permuted legal response, a Core-generated RETRY after an incomplete response followed by acceptance of the legal 3+3 response, and two authentic Tokusano Shinkyojin mixed-zone cases. A separately labelled synthetic in-memory mandatory-list fixture confirms the API contract only; it is not proof of an active official CardScripts caller supplying a non-empty mandatory list. SELECT_SUM remains PARTIAL / NOT_PROVEN.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
         "NEXT_STEPS.md",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48700897931"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48700897931",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893",
+        "AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md"
       ],
-      "limits": "A successful diagnostic is not proof of universal SELECT_SUM correctness or official script reachability for every tested API contract."
+      "limits": "The synthetic mandatory-list fixture is TEST_ONLY_IN_MEMORY_LUA_INJECTION, not official-card behavior evidence. Natural Puppet Magic and Tokusano cases do not exhaust mixed controllers, all zones, pointer/card ordering, zero-contribution boundaries, or caller reachability. Overall SELECT_SUM remains PARTIAL / NOT_PROVEN."
     },
     {
       "id": "FND-003",

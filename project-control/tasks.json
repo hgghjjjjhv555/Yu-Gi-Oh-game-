@@ -58,7 +58,9 @@
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
-        "AUDIT/HANDOFF_LATEST.md"
+        "AUDIT/HANDOFF_LATEST.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893",
+        "AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },

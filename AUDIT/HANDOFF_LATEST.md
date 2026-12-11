@@ -3,6 +3,19 @@
 
 ---
 
+## Latest reconciled checkpoint — CI #1099 / SELECT_SUM Diagnostic #134 (11 December 2026)
+
+- Project-control commit: `80509719eb01bdefdf87e475897aa9e116de58bd`.
+- [CI #1099](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066892): SUCCESS. Project-control validator and source-scope detector passed. Full Node 24 application gate was correctly skipped for documentation/project-control-only changes; latest full application gate remains CI #1098 (24/24) on its own exact tested HEAD.
+- [SELECT_SUM Diagnostic #134](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893): SUCCESS. Artifact classification `PARTIAL_BOUNDED_PASS_WITH_SYNTHETIC_MANDATORY_CONTRACT`.
+- Natural Puppet Magic exact-sum 4+2 case accepted; candidate-permuted incomplete response caused a real Core RETRY, followed by acceptance of the legal 3+3 response.
+- Two authentic Tokusano Shinkyojin mixed-zone cases completed and were accepted by Adapter/CPU/Lockstep.
+- A separate in-memory synthetic mandatory-list API fixture passed its contract. It is not official-card behavior evidence and does not prove live official caller reachability.
+- SELECT_SUM remains PARTIAL / NOT_PROVEN. No production Core/Lua/CDB/WASM change was made.
+- Canonical run ledger now contains 58 records (56 previous + CI #1099 and Diagnostic #134). FND-002 and TASK-003 evidence links were updated; TASK-002 remains the active task.
+- Project-control generated views were refreshed from the canonical records. The full reconciliation is [here](RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md).
+- PR #2 remains OPEN / DRAFT / NOT MERGED. Main and production remain unchanged.
+
 ## Previous checkpoint — CI #1080 / SELECT_SUM Diagnostic #115 (superseded by the reconciled CI #1098 checkpoint below; 11 December 2026)
 
 - Exact tested HEAD: `d53ee6809796e3dd20a0fe2982cbfff8696ba906` on `audit/engine-quality-roadmap-20261123`.
