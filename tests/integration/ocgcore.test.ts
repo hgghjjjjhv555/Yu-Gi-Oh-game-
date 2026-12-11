@@ -6131,7 +6131,7 @@ test('Terra Firma Gravity target departure before target selection records natur
     && gravityScript.includes('IsLevelBelow(4)')
     && gravityScript.includes('IsCode(74711057)'),
   'the fixture must use the original pinned Terra Firma Gravity restriction');
-  assert.ok(compulsoryScript?.includes('Duel.ReturnToHand'),
+  assert.ok(compulsoryScript?.includes('Duel.SendtoHand'),
     'the fixture must use the original pinned Compulsory Evacuation Device script');
 
   const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
