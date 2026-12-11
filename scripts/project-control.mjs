@@ -178,7 +178,7 @@ svg += `<text x="38" y="${svgHeight-20}" font-size="11" font-family="Arial,sans-
 
 const runLedger = `# Project Run Ledger
 
-> Generated from append-only `project-control/runs.jsonl`. Do not edit manually.
+> Generated from project-control/runs.jsonl (append-only). Do not edit manually.
 > Updated: ${state.updated_at} · Source SHA-256: \`${sourceDigest}\`
 
 | Record | Kind | Run # | Result | Tested HEAD | Run |
