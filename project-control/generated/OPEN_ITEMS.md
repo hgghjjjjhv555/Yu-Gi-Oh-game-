@@ -1,7 +1,7 @@
 # Open Items Index
 
 > Generated. Detailed evidence remains in the linked source reports.
-> Source SHA-256: `b9e5e60cc586802db5e382af0e7fd19e2392a0c6b14ae40ad485a204e397ae9f`
+> Source SHA-256: `524d645a8d071af1fcef9e39aac4e203d25f4218c202090c3235322368a9c193`
 
 ## TASK-001 — Test MUST_ATTACK source and target departure through chain/replay
 
@@ -55,8 +55,8 @@
 
 - Priority/state: P2 / OPEN
 - Area: Data
-- Next action: Re-read the latest CI #1071 coverage artifact and classify the six previously reported observed-but-unmatched passcodes against the exact manifest revision; keep raw observed-code counts separate from manifest row counts and duplicate rows.
-- Evidence: `PROJECT_TEST_RESULTS.md`, `AUDIT/PROJECT_INVENTORY.md`
+- Next action: Classify the six observed-but-unmatched passcodes (29843092, 29843093, 29843094, 73915053, 73915054, 73915055) against their authoritative catalogue/CDB/script source and explain the three duplicate manifest rows; do not silently merge duplicate or external identities.
+- Evidence: `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345`, `PROJECT_TEST_RESULTS.md`, `AUDIT/PROJECT_INVENTORY.md`
 - Findings: FND-005
 
 ## TASK-007 — Reconcile card CDB, Arabic text and artwork provenance

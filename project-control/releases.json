@@ -7,9 +7,10 @@
       "status": "BOUNDED_PASS",
       "acceptance_criterion": "Exact tested HEAD passes full quality workflow including production build, app route tests, DeckEditor IO, image loader and automated browser checks.",
       "evidence": [
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48687370740"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289349"
       ],
-      "limitations": "Automated Chromium scenarios are bounded and do not establish all device/browser behavior."
+      "limitations": "CI #1072 passed its 24/24 workflow steps on commit 4a86fc19c08aa2370720b5b3e12c0135130dd94d; this proves the enumerated automated gates only. Public relay/NAT, physical Android, full offline completeness and exhaustive rule parity remain outside this gate."
     },
     {
       "id": "REL-GATE-002",

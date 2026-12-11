@@ -50,8 +50,8 @@ requireValue(/^[0-9a-f]{40}$/.test(state.repository?.main_head || ''), 'state.js
 requireValue(validDate(state.updated_at), 'state.json: updated_at must be an ISO date');
 requireValue(state.pull_request?.number === 2, 'state.json: PR #2 reference missing');
 requireValue(state.pull_request?.state === 'open' && state.pull_request?.draft === true && state.pull_request?.merged === false, 'state.json: PR #2 state must remain open/draft/not merged');
-requireValue(state.latest_validation?.quality_run_id === 48687370740, 'state.json: CI #1071 run reference missing');
-requireValue(state.latest_validation?.diagnostic_run_id === 48687370854, 'state.json: Diagnostic #106 run reference missing');
+requireValue(Number.isInteger(state.latest_validation?.quality_run_id), 'state.json: latest full CI run_id is required');
+requireValue(Number.isInteger(state.latest_validation?.diagnostic_run_id), 'state.json: latest targeted diagnostic run_id is required');
 
 const taskIds = uniqueIds(tasks, 'tasks');
 const findingIds = uniqueIds(findings, 'findings');
@@ -81,8 +81,8 @@ for (const item of inbox) {
 for (const decision of decisions) requireValue(validDate(decision.date), `decisions.${decision.id}: invalid date`);
 for (const release of releases) requireValue(typeof release.acceptance_criterion === 'string' && release.acceptance_criterion.length > 10, `releases.${release.id}: acceptance criterion required`);
 requireValue(state.latest_validation?.tested_head === state.repository.branch_head, 'state.json: latest validation tested_head must match the recorded branch head');
-requireValue(runs.some((run) => run.id === 'RUN-CI-1071' && run.conclusion === 'success' && run.head_sha === state.latest_validation.tested_head), 'runs.jsonl: latest full CI must match latest_validation.tested_head');
-requireValue(runs.some((run) => run.id === 'RUN-SELECT-SUM-106' && run.conclusion === 'success' && run.head_sha === state.latest_validation.tested_head), 'runs.jsonl: Diagnostic #106 must match latest_validation.tested_head');
+requireValue(runs.some((run) => run.kind === 'QUALITY_GATE' && run.run_id === state.latest_validation.quality_run_id && run.run_number === state.latest_validation.quality_run_number && run.conclusion === 'success' && run.head_sha === state.latest_validation.tested_head), 'runs.jsonl: latest full CI record must match state run id, number, success and tested HEAD');
+requireValue(runs.some((run) => run.kind === 'TARGETED_DIAGNOSTIC' && run.run_id === state.latest_validation.diagnostic_run_id && run.run_number === state.latest_validation.diagnostic_run_number && run.conclusion === 'success' && run.head_sha === state.latest_validation.tested_head), 'runs.jsonl: latest targeted diagnostic record must match state run id, number, success and tested HEAD');
 requireValue(state.current_task_id && taskIds.has(state.current_task_id), 'state.json: current_task_id must reference a task');
 
 if (errors.length) {

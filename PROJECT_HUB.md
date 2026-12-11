@@ -8,6 +8,8 @@ This is the entry point for current project navigation. **The structured records
 - [Project Mindmap source](project-control/generated/PROJECT_MINDMAP.mmd) · [SVG mindmap](project-control/generated/PROJECT_MINDMAP.svg) — generated visual map from the same task registry.
 - [Project Inbox](PROJECT_INBOX.md) — generated capture buffer for new issues and ideas.
 - [Open Items](project-control/generated/OPEN_ITEMS.md) — generated actionable queue.
+- [Run Ledger](project-control/generated/RUN_LEDGER.md) — generated, searchable view of every registered CI and diagnostic run.
+- [Latest Handoff](project-control/generated/LATEST_HANDOFF.md) — generated concise continuation brief.
 
 ## Canonical records
 
@@ -25,6 +27,7 @@ This is the entry point for current project navigation. **The structured records
 
 | Purpose | Existing source of detailed evidence |
 |---|---|
+| Latest CI #1072 and SELECT_SUM Diagnostic #107 reconciliation | `AUDIT/RECONCILIATION_2026-12-11_CI1072_PROJECT_CONTROL_AND_DIAGNOSTIC_107.md` |
 | Current/historical engine findings | `AUDIT/MASTER_AUDIT.md` and `AUDIT/HANDOFF_LATEST.md` |
 | Inventory and subsystem review | `AUDIT/PROJECT_INVENTORY.md` |
 | Audit-point reconstruction and ID boundaries | `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md` |
@@ -32,6 +35,9 @@ This is the entry point for current project navigation. **The structured records
 | Feature coverage and limitations | `PROJECT_FEATURE_MATRIX.md` |
 | Repairs and remaining risks | `PROJECT_REPAIR_LOG.md` and `REMAINING_RISKS.md` |
 | Project phase history | `docs/PHASE_LEDGER_0_100_2026-11-28.md` |
+| Engine quality roadmap | `docs/ENGINE_QUALITY_ROADMAP_AR.md` |
+| Full project audit (Arabic) | `docs/COMPLETE_PROJECT_AUDIT_AR.md` |
+| Android performance plan | `docs/ANDROID_PERFORMANCE_PLAN_AR.md` |
 | Ordered execution plan | `NEXT_STEPS.md` (historical detail retained; use generated Snapshot/Tasks for current active queue) |
 
 ## Source-of-truth rules

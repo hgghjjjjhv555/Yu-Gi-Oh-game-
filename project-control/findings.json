@@ -57,11 +57,11 @@
       "id": "FND-005",
       "title": "Fuzz-observed passcode provenance has unmatched entries to reconcile",
       "area": "Data",
-      "state": "NEEDS_REVALIDATION",
-      "confidence": "PREVIOUS_CI_MANIFEST_RECONCILIATION",
-      "summary": "The previous reconciliation recorded 651 unique observed passcodes and 645 unique manifest matches, with six outside-manifest codes: 29843092, 29843093, 29843094, 73915053, 73915054 and 73915055. Reconfirm against the latest CI #1071 artifact before treating those counts as current.",
+      "state": "COUNTS_RECONFIRMED_CLASSIFICATION_OPEN",
+      "confidence": "LATEST_CI_1072_COVERAGE_ARTIFACT",
+      "summary": "CI #1072 re-confirmed 651 unique fuzz-observed passcodes, 645 matching manifest entries and six outside-manifest values: 29843092, 29843093, 29843094, 73915053, 73915054 and 73915055. The report also lists three duplicated manifest passcode rows: 29762407, 76792184 and 89194033. Identity/source classification remains open.",
       "evidence": [
-        "NEXT_STEPS.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
         "AUDIT/PROJECT_INVENTORY.md"
       ],
       "limits": "Keep unique observed codes, manifest rows and duplicate rows as separate denominators."
@@ -70,12 +70,12 @@
       "id": "FND-006",
       "title": "CDB, Arabic text and artwork inventory needs refreshed provenance",
       "area": "Data",
-      "state": "NEEDS_REVALIDATION",
-      "confidence": "PREVIOUS_MANIFEST_INVENTORY",
-      "summary": "Prior inventories identified exact CDB matches, name-only/unmatched records, Arabic text gaps, source artwork references and very few local artwork matches. Counts need a fresh extraction from the latest CI artifact before being promoted as current.",
+      "state": "LATEST_INVENTORY_REFRESHED_RECONCILIATION_OPEN",
+      "confidence": "LATEST_CI_1072_COVERAGE_ARTIFACT",
+      "summary": "CI #1072 regenerated the 3,208-card coverage manifest. It reports 3,201 catalogue rows with passcodes, 3,183 exact CDB passcode matches, 11 Arabic records missing for passcodes and 7 Arabic records without passcodes. Local artwork availability, remote fetchability, visual correctness and licensing remain separate unresolved questions.",
       "evidence": [
-        "AUDIT/PROJECT_INVENTORY.md",
-        "PROJECT_FEATURE_MATRIX.md"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
+        "AUDIT/PROJECT_INVENTORY.md"
       ],
       "limits": "A resolver configured, source filename, or catalog row does not prove remote fetchability, local bundling, image correctness or licensing."
     },

@@ -12,7 +12,7 @@ This directory contains the canonical, machine-readable registry for **current p
 - `inbox.json`: low-friction capture buffer; no automatic roadmap promotion.
 - `releases.json`: explicit release acceptance gates and current state.
 - `runs.jsonl`: append-only CI/diagnostic evidence. One JSON object per line; never edit prior records to change history. Add a correction/superseding record instead.
-- `generated/`: reproducible Markdown and mindmap source/SVG outputs.
+- `generated/`: reproducible Snapshot-adjacent open-item index, complete run ledger, latest handoff, and Mermaid/SVG mindmap projections.
 
 ## Status semantics
 
@@ -34,4 +34,4 @@ Inbox statuses: `CAPTURED`, `TRIAGE_REQUIRED`, `PROMOTED`, `DEFERRED`, `DUPLICAT
 ## Commands
 
 - `node scripts/project-control.mjs` — validate sources and regenerate all generated views.
-- `node scripts/project-control.mjs --check` — validate sources and fail if generated outputs are missing or stale.
+- `node scripts/project-control.mjs --check` — validate sources and fail if any of the seven generated views are missing or stale.

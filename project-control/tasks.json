@@ -104,8 +104,9 @@
         "FND-005"
       ],
       "depends_on": [],
-      "next_action": "Re-read the latest CI #1071 coverage artifact and classify the six previously reported observed-but-unmatched passcodes against the exact manifest revision; keep raw observed-code counts separate from manifest row counts and duplicate rows.",
+      "next_action": "Classify the six observed-but-unmatched passcodes (29843092, 29843093, 29843094, 73915053, 73915054, 73915055) against their authoritative catalogue/CDB/script source and explain the three duplicate manifest rows; do not silently merge duplicate or external identities.",
       "evidence": [
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
         "PROJECT_TEST_RESULTS.md",
         "AUDIT/PROJECT_INVENTORY.md"
       ],
