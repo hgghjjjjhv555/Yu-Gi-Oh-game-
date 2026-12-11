@@ -5450,8 +5450,10 @@ test("Taunt's registered MUST_ATTACK_MONSTER restriction survives D.D. Crow bani
   assert.equal(tauntCode, 90740329);
   assert.equal(crowCode, 24508238);
   assert.ok(tauntScript?.includes('EFFECT_MUST_ATTACK_MONSTER')
-    && tauntScript.includes('GetRealFieldID()'),
-  'the pinned original Taunt script must register its field-ID-based mandatory target');
+    && tauntScript.includes('GetRealFieldID()')
+    && tauntScript.includes('Effect.GlobalEffect()')
+    && !tauntScript.includes('Effect.CreateEffect(e:GetHandler())'),
+  'the bundled Taunt script must register its lingering field rule independently of the resolved Trap source');
   assert.ok(crowScript?.includes('Duel.IsExistingTarget(Card.IsAbleToRemove,tp,0,LOCATION_GRAVE,1,nil)')
     && crowScript.includes('Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)'),
   'the pinned original D.D. Crow script must banish a card from the opponent Graveyard');
