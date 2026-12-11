@@ -6251,3 +6251,141 @@ test('Terra Firma Gravity target departure after target selection records natura
     duel.stop();
   }
 });
+
+
+test('Cerynemesia highest-ATK target departure records natural Core retry behavior', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const cerynemesiaId = id('Cerynemesia, Mystical Beast of the Forest');
+  const blueEyesId = id('Blue-Eyes White Dragon');
+  const darkMagicianId = id('Dark Magician');
+  const compulsoryId = id('Compulsory Evacuation Device');
+  const attackerIds = [id('Battle Ox'), id('Dark Elf')];
+  const names = ['Cerynemesia, Mystical Beast of the Forest', 'Blue-Eyes White Dragon',
+    'Dark Magician', 'Compulsory Evacuation Device', 'Battle Ox', 'Dark Elf'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const cerynemesiaScript = bundle.scripts['c' + codeFor(cerynemesiaId) + '.lua'];
+  const compulsoryScript = bundle.scripts['c' + codeFor(compulsoryId) + '.lua'];
+  assert.ok(cerynemesiaScript?.includes('EFFECT_MUST_ATTACK')
+    && cerynemesiaScript.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && cerynemesiaScript.includes('GetMaxGroup(Card.GetAttack)'),
+  'the fixture must use the pinned official dynamic highest-ATK MUST_ATTACK script');
+  assert.ok(compulsoryScript?.includes('Duel.SendtoHand'),
+    'the fixture must use the pinned official Compulsory Evacuation Device script');
+
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const attacks: string[] = [];
+  const battlePrompts: { attackers: string[]; chosen?: string }[] = [];
+  const targetPrompts: { candidates: string[]; response: unknown }[] = [];
+  const trace: { type: string; player: number; hint: string | null; candidates: string[]; response: unknown }[] = [];
+  const rejected: { prompt: string; attempt: number }[] = [];
+  let attackChosen = false;
+  let compulsoryActivated = false;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async (prompt, currentDuel) => {
+    if (prompt.t === 'main') {
+      if (compulsoryActivated || currentDuel.turn > 2) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      if (attackChosen && !compulsoryActivated) {
+        const compulsory = prompt.actions.find(action => action.a === 'act'
+          && action.card.def.name === 'Compulsory Evacuation Device');
+        if (compulsory) {
+          compulsoryActivated = true;
+          return compulsory;
+        }
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      if (compulsoryActivated) {
+        const target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
+        assert.ok(target, 'Compulsory must be offered the exact initial highest-ATK target');
+        return [target];
+      }
+      return prompt.cards.slice(0, prompt.min);
+    }
+    throw new Error('Unexpected human prompt in Cerynemesia target-departure fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push({ prompt: info.prompt, attempt: info.attempt });
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [cerynemesiaId, blueEyesId, darkMagicianId],
+      traps: [compulsoryId],
+      opponentMonsters: attackerIds,
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261211', '1113', '148', '1033'],
+      exchange: async (message, _local, answer) => {
+        const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const candidates = message.type === OcgMessageType.SELECT_CARD
+          ? message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`)
+          : [];
+        const response = await answer();
+        trace.push({
+          type: OcgMessageType[message.type] ?? String(message.type),
+          player: message.player,
+          hint: hint?.toString() ?? null,
+          candidates,
+          response,
+        });
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          const chosen = response?.type === OcgResponseType.SELECT_BATTLECMD
+            && response.action === SelectBattleCMDAction.SELECT_BATTLE
+            ? namesByCode.get(message.attacks[response.index ?? -1]?.code ?? -1) : undefined;
+          battlePrompts.push({
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`),
+            chosen,
+          });
+          if (chosen) attackChosen = true;
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && hint === 549n) {
+          targetPrompts.push({ candidates, response });
+        }
+        return response;
+      },
+    });
+
+    const blueEyesInHand = duel.players[0].hand.some(card => card.def.name === 'Blue-Eyes White Dragon');
+    const blueEyesOnField = duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon');
+    const darkMagicianOnField = duel.players[0].m.some(card => card?.def.name === 'Dark Magician');
+    const cerynemesiaOnField = duel.players[0].m.some(card => card?.def.name === 'Cerynemesia, Mystical Beast of the Forest');
+    const diagnostic = JSON.stringify({
+      attackChosen, compulsoryActivated, blueEyesInHand, blueEyesOnField, darkMagicianOnField,
+      cerynemesiaOnField, battlePrompts, targetPrompts, attacks, rejected, trace,
+    });
+
+    assert.ok(attackChosen, 'Core must accept an initial CPU attack declaration; ' + diagnostic);
+    assert.ok(compulsoryActivated, 'Compulsory must resolve after the first attack target is chosen; ' + diagnostic);
+    assert.ok(blueEyesInHand && !blueEyesOnField,
+      'the initial highest-ATK Blue-Eyes target must leave the field for the hand; ' + diagnostic);
+    assert.ok(darkMagicianOnField && cerynemesiaOnField,
+      'the next-highest target and the continuous-effect source must remain on the field; ' + diagnostic);
+    assert.ok(targetPrompts.some(prompt => prompt.candidates.length === 1
+      && prompt.candidates[0] === 'Blue-Eyes White Dragon'),
+    'the first restricted-target prompt must contain only the initial highest-ATK monster; ' + diagnostic);
+    assert.ok(targetPrompts.some((prompt, index) => index > 0 && prompt.candidates.length === 1
+      && prompt.candidates[0] === 'Dark Magician'),
+    'after Blue-Eyes leaves, Core must recalculate the highest-ATK target as Dark Magician; ' + diagnostic);
+    assert.ok(attacks.some(attack => attack.endsWith('-> Blue-Eyes White Dragon'))
+      && attacks.some(attack => attack.endsWith('-> Dark Magician')),
+    'the CPU attackers must follow the changing legal target set; ' + diagnostic);
+    console.log('[TASK002_CERYNEMESIA_DYNAMIC_TARGET_DEPARTURE] ' + diagnostic);
+  } finally {
+    duel.stop();
+  }
+});
