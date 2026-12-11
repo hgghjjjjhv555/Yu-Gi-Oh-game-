@@ -1809,6 +1809,7 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
   const attacks: string[] = [];
   const rejected: string[] = [];
   let tauntActivated = false;
+  let earlyMstWindowsPassed = 0;
   let mstChained = false;
   let mstTargetSelected = false;
   let tauntTargetSelected = false;
@@ -1891,7 +1892,12 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
           });
           const mstIndex = message.selects.findIndex(loc => loc.code === mstCode);
           if (mstIndex >= 0 && !mstChained) {
-            assert.ok(tauntActivated, 'Mystical Space Typhoon must be chained in response to the activated Taunt');
+            // The turn player may receive an earlier optional chain window before the opponent can activate
+            // Taunt. Pass that window deliberately so the trace proves MST is chained to Taunt itself.
+            if (!tauntActivated) {
+              earlyMstWindowsPassed++;
+              return { type: OcgResponseType.SELECT_CHAIN, index: null };
+            }
             mstChained = true;
             return { type: OcgResponseType.SELECT_CHAIN, index: mstIndex };
           }
@@ -1947,8 +1953,8 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
     assert.ok(tauntActivated && sourceUid !== undefined,
       'the human must activate the original Taunt and its source UID must be captured');
     assert.ok(mstChained && mstTargetSelected,
-      'the CPU must chain the original Mystical Space Typhoon and target the exact Taunt source; prompts='
-        + JSON.stringify({ chainPrompts, mstTargetPrompt }));
+      'the CPU must chain the original Mystical Space Typhoon and target the exact Taunt source; trace='
+        + JSON.stringify({ earlyMstWindowsPassed, tauntActivated, chainPrompts, mstTargetPrompt }));
     assert.ok(sourceMoves.some(move => move.uid === sourceUid && move.to === 'gy'),
       'the exact Taunt source UID must move from its set Spell/Trap zone to the Graveyard before Taunt resolves; moves='
         + JSON.stringify(sourceMoves));
