@@ -1840,9 +1840,9 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
       const target = prompt.cards.find(card => card.def.name === 'Marshmallon');
       assert.ok(target, 'the original Taunt operation must still offer Marshmallon after its source is destroyed');
       assert.ok(sourceUid !== undefined
-        && duel.players[0].gy.some(card => card.uid === sourceUid)
-        && !duel.players[0].s.some(card => card?.uid === sourceUid),
-      'Taunt must already be in the Graveyard before its original operation asks for the restricted target');
+        && duel.players[0].s.some(card => card?.uid === sourceUid)
+        && !duel.players[0].gy.some(card => card.uid === sourceUid),
+      'Taunt selects its target at activation; its exact source must still occupy the Spell/Trap Zone before the higher MST chain link resolves');
       targetUid = target.uid;
       targetSlot = target.slot;
       tauntTargetSelected = true;
@@ -1971,9 +1971,9 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
     const mstResolveIndex = timeline.findIndex(item => item.kind === 'resolve' && item.card === 'Mystical Space Typhoon');
     const tauntPromptIndex = timeline.findIndex(item => item.kind === 'taunt-target-prompt');
     const tauntResolveIndex = timeline.findIndex(item => item.kind === 'resolve' && item.card === 'Taunt');
-    assert.ok(sourceMoveIndex >= 0 && mstResolveIndex > sourceMoveIndex
-      && tauntPromptIndex > mstResolveIndex && tauntResolveIndex > tauntPromptIndex,
-    'the physical Taunt move, MST resolution, Taunt target prompt and Taunt resolution must occur in that exact order; timeline='
+    assert.ok(tauntPromptIndex >= 0 && sourceMoveIndex > tauntPromptIndex
+      && mstResolveIndex > sourceMoveIndex && tauntResolveIndex > mstResolveIndex,
+    'Taunt must select its target on activation, then MST must destroy its source, then the two chain links must resolve in reverse order; timeline='
       + JSON.stringify(timeline));
     assert.ok(tauntTargetSelected && targetUid !== undefined && targetSlot !== undefined,
       'capture the physical target UID and field slot selected while Taunt resolves');
