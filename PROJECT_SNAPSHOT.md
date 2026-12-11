@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-11T10:38:11Z · Source SHA-256: `6a54db2745596cd13d35ba1023ebf68195f4d9ab03bd74ca2d08b619de9f1e57`
+> Updated: 2026-12-11T15:41:52.195Z · Source SHA-256: `a02362243b538537c8165638000cd43b5d764066c515fb11bdb6b68a9fa8d106`
 
 ## Current repository state
 
@@ -9,7 +9,7 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Branch HEAD recorded at snapshot | `d53ee6809796e3dd20a0fe2982cbfff8696ba906` |
+| Last fully validated code/test HEAD | `d1a6d46a4a8807cbcb5a618b8c82e58c032e112f` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
 | Active workstream | Bounded search for a natural pinned-Core restricted-target RETRY after closing TASK-001 |
@@ -18,8 +18,8 @@
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `d53ee6809796e3dd20a0fe2982cbfff8696ba906` | [CI #1080](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `d53ee6809796e3dd20a0fe2982cbfff8696ba906` | [Diagnostic #115](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764457930) |
+| Full quality gate | SUCCESS | `d1a6d46a4a8807cbcb5a618b8c82e58c032e112f` | [CI #1098](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48785734258) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `d1a6d46a4a8807cbcb5a618b8c82e58c032e112f` | [Diagnostic #133](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48785734259) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -69,7 +69,12 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 
 | Gate | State | Acceptance criterion |
 |---|---|---|
-| REL-GATE-001 — Automated build and browser regression baseline | BOUNDED_PASS | Exact tested HEAD passes full quality workflow including production build, app route tests, DeckEditor IO, image loader and automated browser checks. |\n| REL-GATE-002 — Engine rule correctness and OCGCore parity | OPEN | All prioritized engine findings have reproduced regressions, source-backed behavior, real pinned-Core evidence and explicit bounded coverage; no unresolved critical rules mismatch remains. |\n| REL-GATE-003 — External multiplayer security and connectivity | NOT_VERIFIED | Bad-signature and trust-boundary checks pass on every public receive path, with controlled external STUN/TURN/NAT validation and documented production-like evidence. |\n| REL-GATE-004 — Physical Android/WebView and installable package | NOT_RUN | A reproducible installable build is tested on a documented physical Android device matrix, including touch, lifecycle, memory, assets and network transitions. |\n| REL-GATE-005 — Offline/local resources and cold-start | NOT_RUN | All required runtime assets and dependencies are classified; cold start and representative duels pass without a network connection under declared offline scope. |\n| REL-GATE-006 — Privacy, performance, dependency and release controls | OPEN | Privacy/data-minimization review, dependency/security review, cold-start/memory/frame-time budgets, artifact provenance and go/no-go rules are documented and measured. |
+| REL-GATE-001 — Automated build and browser regression baseline | BOUNDED_PASS | Exact tested HEAD passes full quality workflow including production build, app route tests, DeckEditor IO, image loader and automated browser checks. |
+| REL-GATE-002 — Engine rule correctness and OCGCore parity | OPEN | All prioritized engine findings have reproduced regressions, source-backed behavior, real pinned-Core evidence and explicit bounded coverage; no unresolved critical rules mismatch remains. |
+| REL-GATE-003 — External multiplayer security and connectivity | NOT_VERIFIED | Bad-signature and trust-boundary checks pass on every public receive path, with controlled external STUN/TURN/NAT validation and documented production-like evidence. |
+| REL-GATE-004 — Physical Android/WebView and installable package | NOT_RUN | A reproducible installable build is tested on a documented physical Android device matrix, including touch, lifecycle, memory, assets and network transitions. |
+| REL-GATE-005 — Offline/local resources and cold-start | NOT_RUN | All required runtime assets and dependencies are classified; cold start and representative duels pass without a network connection under declared offline scope. |
+| REL-GATE-006 — Privacy, performance, dependency and release controls | OPEN | Privacy/data-minimization review, dependency/security review, cold-start/memory/frame-time budgets, artifact provenance and go/no-go rules are documented and measured. |
 
 ## Governance guardrails
 
@@ -83,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
-| RUN-CI-1080 | SUCCESS | 48764458029 | `d53ee6809796` |
-| RUN-SELECT-SUM-115 | SUCCESS | 48764457930 | `d53ee6809796` |
-| RUN-SELECT-SUM-114 | SUCCESS | 48763177960 | `87cf5915c8d4` |
-| RUN-CI-1079 | FAILURE | 48763177737 | `87cf5915c8d4` |
-| RUN-SELECT-SUM-113 | SUCCESS | 48762827170 | `7cfd773ce454` |
-| RUN-CI-1078 | FAILURE | 48762827115 | `7cfd773ce454` |
+| RUN-SELECT-SUM-133 | SUCCESS | 48785734259 | `d1a6d46a4a88` |
+| RUN-CI-1098 | SUCCESS | 48785734258 | `d1a6d46a4a88` |
+| RUN-SELECT-SUM-132 | SUCCESS | 48785693263 | `ebb504147f25` |
+| RUN-CI-1097 | CANCELLED | 48785693235 | `ebb504147f25` |
+| RUN-SELECT-SUM-131 | SUCCESS | 48778254899 | `0d0bd71c0386` |
+| RUN-CI-1096 | SUCCESS | 48778254898 | `0d0bd71c0386` |

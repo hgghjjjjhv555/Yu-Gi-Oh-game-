@@ -4,12 +4,12 @@ This is the entry point for current project navigation. **The structured records
 
 ## Current overview
 
-- [Project Snapshot](PROJECT_SNAPSHOT.md) — generated branch/PR/CI state, immediate next task, open queue and limits.
+- [Project Snapshot](PROJECT_SNAPSHOT.md) — generated current status. Its HEAD field is the last fully validated code/test HEAD; documentation-only commits may follow it.
 - [Project Mindmap source](project-control/generated/PROJECT_MINDMAP.mmd) · [SVG mindmap](project-control/generated/PROJECT_MINDMAP.svg) — generated visual map from the same task registry.
 - [Project Inbox](PROJECT_INBOX.md) — generated capture buffer for new issues and ideas.
 - [Open Items](project-control/generated/OPEN_ITEMS.md) — generated actionable queue.
-- [Run Ledger](project-control/generated/RUN_LEDGER.md) — generated, searchable view of every registered CI and diagnostic run.
-- [Latest Handoff](project-control/generated/LATEST_HANDOFF.md) — generated concise continuation brief.
+- [Legacy Run Ledger snapshot](project-control/generated/RUN_LEDGER.md) — retained historical view only; not generated or current. The authoritative append-only run history is `project-control/runs.jsonl`.
+- [Legacy handoff snapshot](project-control/generated/LATEST_HANDOFF.md) — retained historical snapshot only. Use `PROJECT_SNAPSHOT.md` and `project-control/tasks.json` for current status, and `AUDIT/HANDOFF_LATEST.md` for detailed chronology.
 
 ## Canonical records
 
@@ -27,7 +27,8 @@ This is the entry point for current project navigation. **The structured records
 
 | Purpose | Existing source of detailed evidence |
 |---|---|
-| Latest CI #1072 and SELECT_SUM Diagnostic #107 reconciliation | `AUDIT/RECONCILIATION_2026-12-11_CI1072_PROJECT_CONTROL_AND_DIAGNOSTIC_107.md` |
+| Latest Project Control reconciliation — CI #1098 / Diagnostic #133 | `AUDIT/RECONCILIATION_2026-12-11_CI1098_DIAGNOSTIC133_PROJECT_CONTROL_SYNC.md` |
+| Earlier CI #1072 and Diagnostic #107 baseline | `AUDIT/RECONCILIATION_2026-12-11_CI1072_PROJECT_CONTROL_AND_DIAGNOSTIC_107.md` |
 | Current/historical engine findings | `AUDIT/MASTER_AUDIT.md` and `AUDIT/HANDOFF_LATEST.md` |
 | Inventory and subsystem review | `AUDIT/PROJECT_INVENTORY.md` |
 | Audit-point reconstruction and ID boundaries | `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md` |
@@ -42,13 +43,14 @@ This is the entry point for current project navigation. **The structured records
 
 ## Source-of-truth rules
 
-1. `project-control/*.json` owns current branch/PR/active task/finding/decision/inbox/release state.
+1. `project-control/*.json` owns the structured project-control state. `state.repository.branch_head` records the latest fully validated code/test HEAD, not necessarily a later documentation-only branch tip.
 2. `project-control/runs.jsonl` is append-only and owns newly registered CI/diagnostic run records. Original GitHub run logs and historical reconciliation documents remain the evidence sources.
 3. The generated Markdown/mindmap outputs are views, not independent ledgers.
 4. Do not copy the same live task status manually into several documents. Link to its stable ID instead.
 5. Historical documents are preserved as evidence, even where their old snapshot overlays are superseded. Use the exact current state in the generated Snapshot.
 6. Distinguish project audit IDs (`#`), GitHub Actions run numbers, commit ancestry counts and project phase numbers. They are not interchangeable.
-7. No merge to `main`, production deployment or production code changes without the applicable review/approval gates recorded in the project.
+7. `node scripts/project-control.mjs --check` validates internal source/output consistency; it does not query GitHub. Before updating the current baseline, reconcile the actual branch, all new run outcomes (including cancellations/failures), and exact tested HEAD from GitHub.
+8. No merge to `main`, production deployment or production code changes without the applicable review/approval gates recorded in the project.
 
 ## Validation and regeneration
 

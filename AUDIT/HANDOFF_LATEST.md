@@ -3,7 +3,7 @@
 
 ---
 
-## Latest verified checkpoint — CI #1080 / SELECT_SUM Diagnostic #115 (11 December 2026)
+## Previous checkpoint — CI #1080 / SELECT_SUM Diagnostic #115 (superseded by the reconciled CI #1098 checkpoint below; 11 December 2026)
 
 - Exact tested HEAD: `d53ee6809796e3dd20a0fe2982cbfff8696ba906` on `audit/engine-quality-roadmap-20261123`.
 - [CI #1080](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029): **SUCCESS, 24/24 Node 24 quality steps**; source detection and Project Control validation also passed 5/5 each.
@@ -2765,3 +2765,18 @@ Full reconciliation: `AUDIT/RECONCILIATION_2026-12-11_CI1096_SELECT_SUM_DIAGNOST
 - PR #2 remains Open / Draft / Not merged. No production change or merge.
 
 **Project Control warning persists:** CI #1096's generated-view check passed against committed canonical sources, but `state.json` / `runs.jsonl` still lag at CI #1080 / Diagnostic #115 and older HEAD. Do not call the registry synchronized. Append #1093–#1096 and #128–#131 accurately (including cancellations), update state, then run the actual generator and `--check`. Generated views must not be hand-edited. Historical FIX migration remains partial.
+
+
+---
+
+## Latest reconciled checkpoint — CI #1098 / SELECT_SUM Diagnostic #133 / Project Control sync (11 December 2026)
+
+- Exact tested code/test HEAD: `d1a6d46a4a8807cbcb5a618b8c82e58c032e112f`; full CI #1098 SUCCESS (24/24); Project Control validation and source-scope detection each 5/5. SELECT_SUM Diagnostic #133 SUCCESS (15/15 steps; 1/1 test) on the same exact HEAD.
+- Full CI: 869/869 unit tests; OCGCore/Duel 177 PASS / 0 FAIL / 1 diagnostic SKIP; fuzz 100/100, 71,639 prompt/response pairs, zero rejected/unanswered; 71,739 field snapshots; 7,247 UID checks; 2,948,806 projected-card checks; zero recorded chain snapshot, UID or field-state mismatches. The 28 raw history-count differences and seven sessions without CHAIN_END only after terminal WIN remain explicit observations.
+- CPU: 50 valid mirrored pairs; Hard 79–21 and Normal 21–79; depth-1 heuristic only. Build, browser, DeckEditor, image-loader and local networking gates passed within their logged scope.
+- Diagnostic #133: natural 4+2 ACCEPT; permuted incomplete 4-only Core RETRY then 3+3 ACCEPT; two Mixed Zone cases with zero retries; synthetic `must=1` rejected an optional-only response and accepted mandatory Level 4 + optional Level 2. Overall SELECT_SUM remains PARTIAL / NOT_PROVEN.
+- All intervening workflow attempts are retained in `project-control/runs.jsonl`: CI #1081–#1098 and Diagnostic #116–#133, including test-probe failures, generator failures, cancellations and completed passes. No failed/cancelled attempt was overwritten.
+- Project Control now points to CI #1098 / Diagnostic #133 and exact HEAD. Five generator-owned outputs were regenerated. `RUN_LEDGER.md` and `LATEST_HANDOFF.md` under `project-control/generated/` are clearly labelled legacy snapshots, not live generated views.
+- A generator bug was fixed: Release Gate rows now use real newline separators rather than literal backslash-n text. The current `--check` remains an internal consistency check and does not query GitHub.
+- TASK-001 remains DONE within its bounded acceptance scope; TASK-002 remains IN_PROGRESS; SELECT_SUM remains PARTIAL / NOT_PROVEN. No production runtime, official Lua, CDB or WASM code changed in this interval. PR #2 remains OPEN / DRAFT / NOT MERGED; main unchanged; no deployment.
+- Full reconciliation and exact per-run provenance: `AUDIT/RECONCILIATION_2026-12-11_CI1098_DIAGNOSTIC133_PROJECT_CONTROL_SYNC.md`.
