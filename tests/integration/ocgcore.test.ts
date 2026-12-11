@@ -5062,6 +5062,141 @@ test('Taunt keeps its mandatory target restriction when the selected CPU attacke
 });
 
 
+test('natural Taunt target cancellation probe records whether pinned Core emits RETRY', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const tauntId = id('Taunt');
+  const tauntCode = codeFor(tauntId);
+  const attackerId = id('Battle Ox');
+  const targetId = id('Feral Imp');
+  const decoyId = id('Blue-Eyes White Dragon');
+  assert.equal(tauntCode, 90740329, 'use the pinned original Taunt script');
+  assert.ok(bundle.scripts['c' + tauntCode + '.lua']?.includes('EFFECT_MUST_ATTACK_MONSTER'),
+    'the original Taunt target restriction must be loaded');
+
+  const names = ['Taunt', 'Battle Ox', 'Feral Imp', 'Blue-Eyes White Dragon'];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const rejected: string[] = [];
+  const targetResponses: Array<{
+    hint: string | null;
+    can_cancel: boolean;
+    options: string[];
+    responseType: number | undefined;
+    indices: number[] | null | undefined;
+  }> = [];
+  const attacks: string[] = [];
+  let attackDeclared = false;
+  let tauntForced = false;
+  let firstTargetCancelRequested = false;
+  let secondTargetAnswerProvided = false;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (firstTargetCancelRequested) return SURRENDER;
+      const battlePhase = prompt.actions.find(action => action.a === 'phase' && action.to === 'BP');
+      if (battlePhase) return battlePhase;
+      const attack = prompt.actions.find(action => action.a === 'attack'
+        && action.card.def.name === 'Battle Ox');
+      if (attack) {
+        attackDeclared = true;
+        return attack;
+      }
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select' && prompt.selectionKind === 'target') {
+      if (!firstTargetCancelRequested && prompt.cancel) {
+        firstTargetCancelRequested = true;
+        return null;
+      }
+      secondTargetAnswerProvided = true;
+      return [prompt.cards[0]!];
+    }
+    throw new Error('Unexpected human prompt in natural Taunt cancellation probe: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') attacks.push(event.attacker.def.name + ' -> ' + (event.target?.def.name ?? 'direct'));
+  }, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [attackerId],
+      traps: [],
+      opponentMonsters: [targetId, decoyId],
+      opponentHand: [],
+      opponentTraps: [tauntId],
+      extra: [],
+    }, 0, {
+      seed: ['20261211', '401', '409', '419'],
+      exchange: async (message, _local, answer) => {
+        const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+
+        // This is a real, legal activation from the Core-provided chain list.
+        // Do not synthesize or corrupt any OCGCore response.
+        if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 1 && !tauntForced) {
+          const index = message.selects.findIndex(loc => loc.code === tauntCode);
+          if (index >= 0) {
+            tauntForced = true;
+            return { type: OcgResponseType.SELECT_CHAIN, index };
+          }
+        }
+
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 0) {
+          const options = message.selects.map(loc => namesByCode.get(loc.code) ?? ('code:' + loc.code));
+          targetResponses.push({
+            hint: hint === undefined ? null : String(hint),
+            can_cancel: message.can_cancel,
+            options,
+            responseType: response?.type,
+            indices: response?.type === OcgResponseType.SELECT_CARD ? response.indicies ?? null : undefined,
+          });
+        }
+        return response;
+      },
+    });
+
+    assert.ok(attackDeclared, 'the human must declare a real Battle Ox attack');
+    assert.ok(tauntForced, 'the CPU must legally chain the original Taunt to the human attack');
+    assert.ok(targetResponses.length >= 1, 'the human must receive a Core target-selection response');
+    assert.ok(targetResponses[0]!.hint === '549',
+      'the first human target prompt must be the authentic Core hint-549 attack-target prompt');
+    assert.equal(targetResponses[0]!.can_cancel, true,
+      'Core must explicitly expose cancellation as an allowed response for this probe');
+    assert.equal(targetResponses[0]!.responseType, OcgResponseType.SELECT_CARD);
+    assert.equal(targetResponses[0]!.indices, null,
+      'the first response must be the ordinary UI Cancel response, not an injected invalid index');
+    assert.ok(rejected.length === 0 || (rejected.length === 1 && rejected[0] === 'SELECT_CARD#1'),
+      'record at most one authentic Core rejection; trace=' + JSON.stringify({ rejected, targetResponses, attacks }));
+    if (rejected.length === 1) {
+      assert.ok(secondTargetAnswerProvided,
+        'after a natural Core RETRY, the same legal target prompt must be offered again and answered normally');
+      assert.ok(targetResponses.length >= 2,
+        'capture both the natural rejected cancel and the subsequent accepted target response');
+      assert.equal(targetResponses[1]!.responseType, OcgResponseType.SELECT_CARD);
+      assert.deepEqual(targetResponses[1]!.indices, [0]);
+    }
+    console.log('NATURAL_TAUNT_CANCEL_PROBE ' + JSON.stringify({
+      rejected,
+      targetResponses,
+      attacks,
+      secondTargetAnswerProvided,
+    }));
+  } finally {
+    duel.stop();
+  }
+});
+
+
 test('adapter-injected invalid Taunt target response exercises Core RETRY and legal recovery', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => {
