@@ -3,6 +3,19 @@
 
 ---
 
+## Latest verified checkpoint — CI #1111 / project-control CI #1112 / SELECT_SUM Diagnostic #147 (11 December 2026)
+
+- Latest fully validated code/test HEAD remains `58b336940dbf34cfc59c0e8e35f7a7c6232711d9`. [Full CI #1111](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411934) passed 24/24 steps: unit 869/869; OCGCore/Duel integration 178 PASS / 0 FAIL / 1 diagnostic SKIP (179 total); seeded OCGCore fuzz 100/100. [CI #1112](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48845578365) subsequently passed project-control validation and source-scope detection on documentation HEAD `0b5848929f998cc0f10fb6459a7647760b99fd64`; the full Node 24 application job was correctly skipped as documentation-only.
+- [SELECT_SUM Diagnostic #147](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48845578392) passed 15/15 workflow steps and 1/1 focused test on exact HEAD `0b5848929f998cc0f10fb6459a7647760b99fd64`. Artifact `16556995576`, 2,109 bytes, ZIP SHA-256 `90c43e2840ad349c6892de69e9624ba504e8749f56c57a97c2c54fa2656bb64c`. Diagnostic #147 repeats the bounded SELECT_SUM natural/permuted and synthetic mandatory-list trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN.
+- CI #1111 artifact `16552080040`, 2,623,334 bytes, ZIP SHA-256 `a53d97899c2d5dc44eb6805cbc375052e7fbb47e083aa806dcf899e1ca387f27`; Diagnostic #146 artifact `16550386116`, 2,117 bytes, ZIP SHA-256 `522e564106c4179176948959256f3d7988ebf3ead98df4d3a8ec4e69cc368083`.
+- CI #1111's test-only Terra Firma Gravity / Compulsory Evacuation Device case covers target departure after Core selected the restricted target: the Fusion Monster returned to the Extra Deck, the original hint-549 target prompt did not reopen, remaining attackers were not offered against the decoy, and no rejected response occurred. This is bounded NOT_REPRODUCED for that sequence only; TASK-002 remains IN_PROGRESS.
+- The ledger includes CI #1100–#1112 and Diagnostics #135–#147, including failures and cancellations: 84 records. Historical records remain intact. The detailed #1111/#146 reconciliation and follow-up validation are in `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`.
+- Historical migration remains `INITIAL_INDEX_ONLY`; no claim is made that every legacy audit/fix has been exhaustively migrated. The inbox remains intentionally empty.
+- No production engine, official Lua, CDB, WASM or OCGCore source change; `main` remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open / Draft / Not merged; no deployment.
+- Next: continue bounded source-backed TASK-002, then TASK-003 SELECT_SUM edge coverage. Follow `project-control/tasks.json` and `PROJECT_SNAPSHOT.md` as the live queue.
+
+---
+
 ## Latest reconciled checkpoint — CI #1099 / SELECT_SUM Diagnostic #134 (11 December 2026)
 
 - Project-control commit: `80509719eb01bdefdf87e475897aa9e116de58bd`.

@@ -27,7 +27,7 @@ This is the entry point for current project navigation. **The structured records
 
 | Purpose | Existing source of detailed evidence |
 |---|---|
-| Latest Project Control reconciliation — CI #1098 / Diagnostic #133 | `AUDIT/RECONCILIATION_2026-12-11_CI1098_DIAGNOSTIC133_PROJECT_CONTROL_SYNC.md` |
+| Latest Project Control reconciliation — CI #1111 / Diagnostic #147 | `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md` |
 | Earlier CI #1072 and Diagnostic #107 baseline | `AUDIT/RECONCILIATION_2026-12-11_CI1072_PROJECT_CONTROL_AND_DIAGNOSTIC_107.md` |
 | Current/historical engine findings | `AUDIT/MASTER_AUDIT.md` and `AUDIT/HANDOFF_LATEST.md` |
 | Inventory and subsystem review | `AUDIT/PROJECT_INVENTORY.md` |

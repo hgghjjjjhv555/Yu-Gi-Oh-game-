@@ -86,3 +86,12 @@ Diagnostic #146 preserves the same bounded distinctions: natural 4+2 exact-sum a
 ## Scope and non-actions
 
 This reconciliation changes project-control records and their generated documentation only. It does not change production behavior, official scripts, CDB, WASM, Core, dependencies or deployment configuration. No merge, main update or deployment was performed. PR #2 remains Open / Draft / Not merged.
+
+
+## Follow-up validation of this reconciliation — CI #1112 / Diagnostic #147
+
+- [CI #1112](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48845578365), job `150196915326`, completed SUCCESS on documentation HEAD `0b5848929f998cc0f10fb6459a7647760b99fd64`. The project-control validator and generated-view check passed; source-scope detection passed; the full Node 24 application quality job was skipped by the documentation-only classifier. This is a control/docs validation, not a second full app gate.
+- [SELECT_SUM Diagnostic #147](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48845578392), job `150196915766`, completed SUCCESS (15/15 workflow steps; 1/1 test) on the same exact HEAD. Artifact `16556995576`, 2,109 bytes; ZIP SHA-256 `90c43e2840ad349c6892de69e9624ba504e8749f56c57a97c2c54fa2656bb64c`.
+- Diagnostic #147 again records natural Puppet Magic 4+2 acceptance; a deliberately incomplete permuted 4-only response causes Core RETRY and legal 3+3 is accepted; the two authentic Mixed Zone cases report retry counts [0,0]. The synthetic `must=1` case separately retries an optional-only response then accepts mandatory Level 4 + optional Level 2; Adapter/CPU/Lockstep accept within that test contract. This remains synthetic contract evidence, not official-card caller reachability. Overall SELECT_SUM remains PARTIAL / NOT_PROVEN.
+- The structured ledger now contains 84 records, including CI #1112 and Diagnostic #147. Source digest after this append: `4349111f645256881208d315e9e9541a6e1d3de021917629105d24b244687b99`.
+- No production source, official Lua, CDB, WASM or OCGCore change; no merge or deployment.
