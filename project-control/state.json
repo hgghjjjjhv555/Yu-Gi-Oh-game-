@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T16:15:12.403Z",
+  "updated_at": "2026-12-12T16:17:24Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -21,12 +21,12 @@
     "quality_run_id": 48984984483,
     "quality_job_id": 150666333344,
     "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483",
-    "diagnostic_run_number": 169,
-    "diagnostic_run_id": 48984984517,
-    "diagnostic_job_id": 150666262761,
-    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517",
+    "diagnostic_run_number": 171,
+    "diagnostic_run_id": 48996389051,
+    "diagnostic_job_id": 150702485037,
+    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48996389051",
     "tested_head": "3275094111c9df83c76da0f65565ee3885d6972d",
-    "diagnostic_tested_head": "3275094111c9df83c76da0f65565ee3885d6972d",
+    "diagnostic_tested_head": "a620106098b37bc2470cc3b840a0de309e3480c1",
     "quality_artifact_id": 16621685998,
     "quality_artifact_sha256": "166ec2a2cd2743150d6e0b50d27283060e89aa49ffc1a0491ec249a944caea8b",
     "quality_artifact_size_bytes": 2623309,
@@ -63,25 +63,25 @@
     "test_scope_must_remain_bounded": true
   },
   "project_control_validation": {
-    "run_number": 1135,
-    "run_id": 48995964739,
-    "job_id": 150701102142,
-    "source_scope_job_id": 150701102501,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48995964739",
-    "tested_head": "430847aba685d692e69e9def3984c825de04b1f9",
+    "run_number": 1136,
+    "run_id": 48996388951,
+    "job_id": 150702484659,
+    "source_scope_job_id": 150702484983,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48996388951",
+    "tested_head": "a620106098b37bc2470cc3b840a0de309e3480c1",
     "conclusion": "success",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
-    "note": "Post-sync validation on commit 430847aba685d692e69e9def3984c825de04b1f9: Project Control validator passed with 108 run records; all five generated views were current; source-scope passed and correctly skipped the full Node 24 job for documentation-only changes."
+    "note": "Pre-follow-up-sync validation: 109 records, five generated views current, source-scope passed; full app job skipped correctly. Fresh check required for appended records."
   },
   "latest_project_control_attempt": {
-    "run_number": 1135,
-    "run_id": 48995964739,
-    "job_id": 150701102142,
-    "source_scope_job_id": 150701102501,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48995964739",
-    "tested_head": "430847aba685d692e69e9def3984c825de04b1f9",
+    "run_number": 1136,
+    "run_id": 48996388951,
+    "job_id": 150702484659,
+    "source_scope_job_id": 150702484983,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48996388951",
+    "tested_head": "a620106098b37bc2470cc3b840a0de309e3480c1",
     "conclusion": "success",
-    "note": "Latest completed post-sync Project Control/source-scope validation; full Node 24 app gate correctly skipped for documentation-only change set."
+    "note": "Latest pre-follow-up-sync Project Control/source-scope validation; three subsequent ledger records require a fresh check."
   }
 }

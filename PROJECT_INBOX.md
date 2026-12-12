@@ -1,7 +1,7 @@
 # Project Inbox
 
 > Generated view of `project-control/inbox.json`. Intake is intentionally lightweight.
-> Updated: 2026-12-12T16:15:12.403Z · Source SHA-256: `54bf07e184cf9ba68c54f3d1043b11f15bd5b0fe118e1b57120861601712fc37`
+> Updated: 2026-12-12T16:17:24Z · Source SHA-256: `1abe2bbaaad69d68acdb82c88f0960be080b0e1fa132769db1f41fa4bd481938`
 
 The inbox is a capture buffer for new bugs, regressions, AI/CPU ideas, UI requests, performance opportunities, local-resource/offline work, Android/APK concerns, security observations, and other emergent items. It is **not** the active roadmap.
 
