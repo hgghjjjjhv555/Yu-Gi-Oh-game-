@@ -111,3 +111,40 @@ The fixture adds Kuriboh as a second weak target while retaining Feral Imp and B
 - Artifact ID `16608464740`, 2,109 bytes, SHA-256 `03bd39fd8960b1b92684f835f69071f5caf8857d44b515603f3bca922315d429`, expires `2027-01-11T09:05:54Z`.
 
 These two post-sync runs are now added as records 95 and 96 in the append-only ledger. The generated views are being regenerated from the extended ledger; CI #1124 validated the previous 94-record snapshot, not this final 96-record refresh. A subsequent docs-only Project Control check is required for the extended source set.
+
+
+## 77. Follow-up validation and complete run reconciliation — CI #1125–#1126 / Diagnostics #160–#161 (12 December 2026)
+
+### CI #1125 — Project Control-only validation PASS
+
+- [CI #1125](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956135391), validator job `150574468316`, exact HEAD `3d41f85c303b620f4a77e2a3d2dfcb2a4d3b4f9c`.
+- Project Control validator 5/5; source-scope detection 5/5. Confirmed 12 tasks, 9 findings, 0 fixes, 4 decisions, 0 inbox items, 6 release gates, 96 run records and five generated views current; digest `c066a5d46ed38e7ea1cd089cc708053aa647dea6334360e01b13a52e0d7d0837`.
+- Full Node 24 engine/browser job was correctly skipped for documentation/control-only changes; this is not a full application quality gate.
+
+### Diagnostic #160 — bounded SELECT_SUM PASS
+
+- [Diagnostic #160](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956135364), job `150574468059`, exact HEAD `3d41f85c303b620f4a77e2a3d2dfcb2a4d3b4f9c`.
+- Passed 15/15 workflow steps and 1/1 focused diagnostic test. Both pinned diagnostic WASM variants built; real Puppet Magic and Tokusano Mixed Zone permutations ran and traces were uploaded.
+- Artifact `16608434018`, 2,109 bytes, ZIP SHA-256 `ebf8718613463fbfe1b6bbab7deaf1709737e3b521c3a73cfef6fd3249edca59`, expiry `2027-01-11T09:11:55Z`. SELECT_SUM remains PARTIAL / NOT_PROVEN.
+
+### CI #1126 — full quality PASS
+
+- [CI #1126](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583851), full quality job `150575966889`; Project Control job `150575908197`; source-scope job `150575908483`.
+- Exact code/test HEAD `4c95dead5de9e612e651a74c0f8e938db2082545`. Full workflow SUCCESS, 24/24; Project Control and source-scope jobs each passed 5/5.
+- Unit suite: 869 passed. OCGCore/Duel integration: 181 total, 180 passed, 0 failed, 1 diagnostic-only skip. Seeded fuzz: 100 duels, 71,639 prompts/responses accepted, 0 unanswered, 71,739 field snapshots. CPU benchmark, production build, browser gates, local networking, coverage manifest and OCGCore message matrix completed.
+- Original-script Malicious Fiend sequence: Dark Elf attacked Malicious Fiend; Compulsory Evacuation Device returned Malicious Fiend to the Extra Deck; Core exposed remaining legal targets; Battle Ox attacked Kuriboh. Trace `rejected=[]`; no natural Core-generated restricted-target RETRY was reproduced. This is bounded evidence, not exhaustive lifecycle proof.
+- Artifact `16610045044`, 2,625,072 bytes, SHA-256 `f02c29f9f41fb57a110ea0049400e66609f75be84c1834ef927d0d1e1bfc1eb5`, expiry `2026-12-26T09:20:01Z`.
+
+### Diagnostic #161 — bounded SELECT_SUM PASS
+
+- [Diagnostic #161](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583874), job `150575907890`, exact HEAD `4c95dead5de9e612e651a74c0f8e938db2082545`.
+- Passed 15/15 workflow steps and 1/1 focused test. Both diagnostic WASM variants built, wrappers were rebundled, real Puppet Magic and Tokusano Mixed Zone permutations ran, and Core traces/field snapshots were uploaded.
+- Artifact `16609690349`, 2,109 bytes, SHA-256 `59e123cea5a20e4d3102df8681b65360ac069dae272066f9dd717d048629e52a`, expiry `2027-01-11T09:16:36Z`. SELECT_SUM remains PARTIAL / NOT_PROVEN.
+
+### Canonical ledger and status reconciliation
+
+- Four run records are appended without rewriting prior history: CI #1125, Diagnostic #160, CI #1126 and Diagnostic #161. The ledger grows from 96 to 100 records. Earlier failures, including CI #1122, remain intact.
+- Last fully validated code/test HEAD remains `4c95dead5de9e612e651a74c0f8e938db2082545`; the documentation reconciliation commit must not replace this field. TASK-002 remains IN_PROGRESS; FND-001 remains PARTIAL; SELECT_SUM remains PARTIAL / NOT_PROVEN.
+- PR #2 remains Open / Draft / Not merged; main remains `dea523b07dc69c222358606f8c5887d98094d956`; no production runtime change or deployment.
+- CI #1126's Project Control job validated the pre-refresh 96-record set, not the four records added here. A fresh docs-only check must validate the 100-record ledger and all five regenerated views on the reconciliation commit.
+- Local relay does not prove public NAT/STUN/TURN; Chromium emulation is not physical Android/WebView acceptance; offline completeness, provenance and exhaustive rule parity remain open.

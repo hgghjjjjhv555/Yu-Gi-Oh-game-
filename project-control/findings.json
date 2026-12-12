@@ -7,7 +7,7 @@
       "area": "Engine",
       "state": "PARTIAL",
       "confidence": "SOURCE_AND_BOUNDED_RUNTIME_EVIDENCE",
-      "summary": "Pinned-Core coverage includes Taunt's source destroyed as Chain Link 2 before Taunt resolves, target departure before the next BattleCmd, target departure during attack replay, and the CI #1121 Terra Firma Gravity + Compulsory target-departure sequence (bounded NOT_REPRODUCED for natural RETRY). CI #1123 adds a successful original-script Evil Hero Malicious Fiend source-departure follow-up: Dark Elf first attacks the restricted Malicious Fiend; Compulsory returns that Fusion monster to the Extra Deck; the next Core target prompts expose the remaining legal monsters; the remaining Battle Ox is offered and attacks Kuriboh. The trace records rejected=[] and no natural Core RETRY. CI #1122's preceding failure was a test-fixture assumption: Dark Elf had already destroyed Feral Imp, so it could not remain as a target for Battle Ox. Open branches still include source departure later during replay, simultaneous source+attacker departure, and a natural Core-generated restricted-target RETRY. FND-001 remains PARTIAL.",
+      "summary": "Pinned-Core coverage includes Taunt's source destroyed as Chain Link 2 before Taunt resolves, target departure before the next BattleCmd, target departure during attack replay, and the CI #1121 Terra Firma Gravity + Compulsory target-departure sequence (bounded NOT_REPRODUCED for natural RETRY). CI #1123 adds a successful original-script Evil Hero Malicious Fiend source-departure follow-up: Dark Elf first attacks the restricted Malicious Fiend; Compulsory returns that Fusion monster to the Extra Deck; the next Core target prompts expose the remaining legal monsters; the remaining Battle Ox is offered and attacks Kuriboh. The trace records rejected=[] and no natural Core RETRY. CI #1122's preceding failure was a test-fixture assumption: Dark Elf had already destroyed Feral Imp, so it could not remain as a target for Battle Ox. Open branches still include source departure later during replay, simultaneous source+attacker departure, and a natural Core-generated restricted-target RETRY. FND-001 remains PARTIAL. CI #1126 repeats the bounded original-script Evil Hero Malicious Fiend source-departure follow-up on exact HEAD 4c95dead5de9e612e651a74c0f8e938db2082545: Compulsory returned Malicious Fiend to the Extra Deck, Core exposed remaining legal targets, Battle Ox attacked Kuriboh, and trace rejected=[]; no natural Core RETRY occurred. TASK-002 remains IN_PROGRESS and FND-001 remains PARTIAL.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md",
         "AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md",
@@ -19,7 +19,10 @@
         "AUDIT/RECONCILIATION_2026-12-12_CI1121_DIAGNOSTIC156_CI1122_DIAGNOSTIC157_CI1123_DIAGNOSTIC158_PROJECT_CONTROL_SYNC.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48953996987",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374",
-        "0c2d156b3d4377200c265317fc4c097171317645"
+        "0c2d156b3d4377200c265317fc4c097171317645",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583851",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583874",
+        "4c95dead5de9e612e651a74c0f8e938db2082545"
       ],
       "limits": "Coverage is bounded to the named original scripts, pinned Core revision, fixtures and tested message sequences. Do not infer every MUST_ATTACK_MONSTER lifecycle branch, combined source/attacker departure, or natural Core RETRY behavior from these passes."
     },

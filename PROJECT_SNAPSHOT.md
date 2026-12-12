@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-12T09:05:59Z · Source SHA-256: `c066a5d46ed38e7ea1cd089cc708053aa647dea6334360e01b13a52e0d7d0837`
+> Updated: 2026-12-12T09:20:04Z · Source SHA-256: `33189c8829f7459873c63ff27a6d408b867fa2e9ddaccb31b4d256e1c3d79711`
 
 ## Current repository state
 
@@ -9,7 +9,7 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `0c2d156b3d4377200c265317fc4c097171317645` |
+| Last fully validated code/test HEAD | `4c95dead5de9e612e651a74c0f8e938db2082545` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
 | Active workstream | Bounded search for a natural pinned-Core restricted-target RETRY after closing TASK-001 |
@@ -18,8 +18,8 @@
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `0c2d156b3d4377200c265317fc4c097171317645` | [CI #1123](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `68f0de7500208dcefcb17120ee34c6ad74d20d4a` | [Diagnostic #159](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48955589561) |
+| Full quality gate | SUCCESS | `4c95dead5de9e612e651a74c0f8e938db2082545` | [CI #1126](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583851) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `4c95dead5de9e612e651a74c0f8e938db2082545` | [Diagnostic #161](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583874) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -27,9 +27,9 @@
 
 **TASK-002 — Search for a natural Core-generated restricted-target RETRY** (P1, IN_PROGRESS)
 
-Continue the bounded search for a natural pinned-Core restricted-target RETRY after the new Malicious Fiend source-departure follow-up fixture passed CI #1123. The exact #1123 trace proves that after Compulsory Evacuation Device removes Malicious Fiend, Core offers the remaining Battle Ox and legal targets; Battle Ox attacks Kuriboh. No natural rejected response/RETRY occurred. Next probe source departure later during attack replay and simultaneous source+attacker departure using original pinned scripts; keep adapter-injected invalid-response controls separate. Do not close TASK-002 unless a natural Core RETRY is reproduced or the bounded search is formally concluded with a NOT_REPRODUCED report.
+Continue the bounded search for a natural pinned-Core restricted-target RETRY after the successful CI #1126 Malicious Fiend source-departure follow-up fixture. On exact HEAD 4c95dead5de9e612e651a74c0f8e938db2082545, Compulsory Evacuation Device returned Malicious Fiend to the Extra Deck; Core exposed remaining legal targets and Battle Ox attacked Kuriboh; trace rejected=[] and no natural Core RETRY occurred. Next probe source departure later during attack replay and simultaneous source+attacker departure using original pinned scripts; keep adapter-injected invalid-response controls separate. Do not close TASK-002 unless a natural Core RETRY is reproduced or the bounded search is formally concluded with a NOT_REPRODUCED report.
 
-Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md`, `AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411934`, `58b336940dbf34cfc59c0e8e35f7a7c6232711d9`, `AUDIT/RECONCILIATION_2026-12-12_CI1121_DIAGNOSTIC156_CI1122_DIAGNOSTIC157_CI1123_DIAGNOSTIC158_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48953996987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467387`, `0c2d156b3d4377200c265317fc4c097171317645`
+Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md`, `AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411934`, `58b336940dbf34cfc59c0e8e35f7a7c6232711d9`, `AUDIT/RECONCILIATION_2026-12-12_CI1121_DIAGNOSTIC156_CI1122_DIAGNOSTIC157_CI1123_DIAGNOSTIC158_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48953996987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467387`, `0c2d156b3d4377200c265317fc4c097171317645`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583851`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583874`, `4c95dead5de9e612e651a74c0f8e938db2082545`
 
 ## Open task queue
 
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
+| RUN-SELECT-SUM-161 | SUCCESS | 48956583874 | `4c95dead5de9` |
+| RUN-CI-1126 | SUCCESS | 48956583851 | `4c95dead5de9` |
+| RUN-CONTROL-1125 | SUCCESS | 48956135391 | `3d41f85c303b` |
+| RUN-SELECT-SUM-160 | SUCCESS | 48956135364 | `3d41f85c303b` |
 | RUN-SELECT-SUM-159 | SUCCESS | 48955589561 | `68f0de750020` |
 | RUN-CONTROL-1124 | SUCCESS | 48955589452 | `68f0de750020` |
-| RUN-SELECT-SUM-158 | SUCCESS | 48954467387 | `0c2d156b3d43` |
-| RUN-CI-1123 | SUCCESS | 48954467374 | `0c2d156b3d43` |
-| RUN-CI-1122 | FAILURE | 48953996987 | `e3d4ceabbf42` |
-| RUN-SELECT-SUM-157 | SUCCESS | 48953996979 | `e3d4ceabbf42` |

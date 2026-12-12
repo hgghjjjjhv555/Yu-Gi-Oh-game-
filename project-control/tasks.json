@@ -35,7 +35,7 @@
       "depends_on": [
         "TASK-001"
       ],
-      "next_action": "Continue the bounded search for a natural pinned-Core restricted-target RETRY after the new Malicious Fiend source-departure follow-up fixture passed CI #1123. The exact #1123 trace proves that after Compulsory Evacuation Device removes Malicious Fiend, Core offers the remaining Battle Ox and legal targets; Battle Ox attacks Kuriboh. No natural rejected response/RETRY occurred. Next probe source departure later during attack replay and simultaneous source+attacker departure using original pinned scripts; keep adapter-injected invalid-response controls separate. Do not close TASK-002 unless a natural Core RETRY is reproduced or the bounded search is formally concluded with a NOT_REPRODUCED report.",
+      "next_action": "Continue the bounded search for a natural pinned-Core restricted-target RETRY after the successful CI #1126 Malicious Fiend source-departure follow-up fixture. On exact HEAD 4c95dead5de9e612e651a74c0f8e938db2082545, Compulsory Evacuation Device returned Malicious Fiend to the Extra Deck; Core exposed remaining legal targets and Battle Ox attacked Kuriboh; trace rejected=[] and no natural Core RETRY occurred. Next probe source departure later during attack replay and simultaneous source+attacker departure using original pinned scripts; keep adapter-injected invalid-response controls separate. Do not close TASK-002 unless a natural Core RETRY is reproduced or the bounded search is formally concluded with a NOT_REPRODUCED report.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md",
         "AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md",
@@ -47,7 +47,10 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48953996987",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467387",
-        "0c2d156b3d4377200c265317fc4c097171317645"
+        "0c2d156b3d4377200c265317fc4c097171317645",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583851",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583874",
+        "4c95dead5de9e612e651a74c0f8e938db2082545"
       ],
       "acceptance": "A reproducible natural Core RETRY trace, or a bounded NOT_REPRODUCED report with search scope and exact HEAD."
     },
