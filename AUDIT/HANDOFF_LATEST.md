@@ -1,3 +1,20 @@
+## Latest verified checkpoint — Full CI #1132 / SELECT_SUM Diagnostic #165 (12 December 2026)
+
+- Exact tested branch HEAD: `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`.
+- [Full quality CI #1132](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987) passed all 24/24 full Node 24 workflow steps. Unit tests: 869/869 PASS. OCGCore/Duel integration: 181 PASS / 0 FAIL / 1 separately executed diagnostic SKIP (182 total). Project Control validation and source-scope detection also passed.
+- [SELECT_SUM Diagnostic #165](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998) passed 15/15 workflow steps and 1/1 focused test. Artifact `16615683252`, 2,139 bytes, ZIP SHA-256 `d216d6f30de897b9d0f94119f1773d6aa4cfbc461218e7ff3c497fb3f38eb96e`.
+- New real pinned-Core integration test: original Prediction Ritual → Tarotrei reached live SELECT_SUM with amount 9 and select_max=1. The prompt exposed two physical Blue-Eyes (8 each, hand/field) and Battle Ox (4, field), with an empty official mandatory list. Adapter and Lockstep accepted the mapped greater-sum response; Tarotrei was summoned; selected physical materials reached Graveyard; Core retries=0. The test also verified the official greater-sum script/helper signatures.
+- Soul Exchange → End of the World → Demise passed in the same run. Ritual Raven and Black Luster Ritual live SELECT_SUM tests passed too.
+- The separate diagnostic remains bounded and retains its synthetic mandatory-list fixture as test-only API-contract evidence. It does not prove an official caller with non-empty mandatory group. **FND-002 remains PARTIAL_NOT_PROVEN; TASK-003 remains OPEN; SELECT_SUM is not closed.**
+- The full integration job's one skipped permutation diagnostic was separately executed and passed in Diagnostic #165; keep the two workflow results distinct.
+- CI artifact `16615579250`, 2,623,620 bytes, ZIP SHA-256 `4d477fa8a0e05e3b80830ecdddaef24a09e214023842d3fd9b7cec078ae98e28`.
+- PR #2 remains OPEN / DRAFT / NOT MERGED; main remains `dea523b07dc69c222358606f8c5887d98094d956`; no production patch or deployment.
+- Detailed evidence: [CI #1132 / Diagnostic #165 reconciliation](RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md).
+- **Project Control registry follow-up:** the canonical JSON/JSONL records and generated snapshot still need this checkpoint appended and regenerated. Until that synchronization and its docs-only validation finish, do not treat the older `PROJECT_SNAPSHOT.md` as the latest run ledger. Existing active task order remains TASK-002 then TASK-003; this Ritual evidence does not close TASK-002.
+- Next: synchronize the canonical Project Control records and generated views, then validate that docs-only commit. Afterwards continue TASK-003's real-Core SELECT_SUM edge coverage without overclaiming official mandatory-list reachability.
+
+---
+
 > **Live status and active execution queue:** use [PROJECT_SNAPSHOT.md](../PROJECT_SNAPSHOT.md) and [PROJECT_INBOX.md](../PROJECT_INBOX.md). These are the current navigational/status views generated from the structured project-control records.
 > This document preserves detailed and historical evidence. Sections labelled “current/latest” below refer to their own dated evidence baseline and are not automatically refreshed; consult the Snapshot before acting.
 

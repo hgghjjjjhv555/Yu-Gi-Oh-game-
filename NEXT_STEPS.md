@@ -1,3 +1,19 @@
+## Latest verified checkpoint — Full CI #1132 / SELECT_SUM Diagnostic #165 (12 December 2026)
+
+- Exact tested HEAD: `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`; [CI #1132](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987) passed 24/24 full quality steps; 869/869 unit tests; integration 181 PASS / 0 FAIL / 1 diagnostic SKIP. Project Control and source-scope gates passed.
+- [Diagnostic #165](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998) passed 15/15 steps and 1/1 focused test; artifact `16615683252` (2,139 bytes; SHA-256 `d216d6f30de897b9d0f94119f1773d6aa4cfbc461218e7ff3c497fb3f38eb96e`).
+- The original Prediction Ritual → Tarotrei greater-sum route reached real pinned-Core SELECT_SUM (amount 9, select_max=1), Adapter and Lockstep accepted the response, Tarotrei was summoned, selected materials reached Graveyard, and Core retries=0. The official prompt had no mandatory cards. The separate synthetic mandatory-list fixture remains API-contract-only.
+- SELECT_SUM stays PARTIAL / NOT_PROVEN; TASK-003 remains OPEN. Full evidence: [reconciliation report](AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md).
+- PR #2 remains Open / Draft / Not merged; main unchanged; no production patch or deployment.
+
+## Immediate administrative step
+1. Synchronize `project-control/tasks.json`, `state.json`, `findings.json`, and `runs.jsonl` with CI #1132 and Diagnostic #165.
+2. Regenerate all five derived views using `node scripts/project-control.mjs`; do not hand-edit generated files.
+3. Run `node scripts/project-control.mjs --check` and a docs-only CI validation on the new exact HEAD.
+4. Keep TASK-003 / FND-002 open. Continue with official live caller reachability and remaining SELECT_SUM edge cases; keep synthetic mandatory evidence separate.
+5. Keep TASK-002 / FND-001 on its own workstream. Do not infer MUST_ATTACK findings from Ritual tests.
+6. After registry synchronization, proceed through the existing P1/P2 queue: ANNOUNCE_CARD/Terra Firma; message-handler review; card/CDB/Arabic/art provenance; relay trust and public NAT/TURN; physical Android/WebView; offline/local resources; privacy/performance/release gates. Do not skip or silently close these items.
+
 > **Live status and active execution queue:** use [PROJECT_HUB.md](PROJECT_HUB.md) and [PROJECT_SNAPSHOT.md](PROJECT_SNAPSHOT.md). These are the current navigational/status views generated from the structured project-control records.
 > This document preserves detailed and historical evidence. Sections labelled “current/latest” below refer to their own dated evidence baseline and are not automatically refreshed; consult the Snapshot before acting.
 
