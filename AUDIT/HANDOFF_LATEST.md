@@ -1,3 +1,17 @@
+## Post-sync Project Control validation — CI #1135
+
+- [CI #1135](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48995964739) passed after synchronizing the six missing workflow records and five generated views.
+- Project Control reported 12 tasks, 9 findings, 0 fixes, 4 decisions, 0 inbox items, 6 release gates and 108 run records; generated views 5/5 current; source-scope 5/5 PASS.
+- Full Node 24 application suite was skipped because changes were documentation/control-only. CI #1134 remains latest full application quality gate on tested code/test HEAD `3275094111c9df83c76da0f65565ee3885d6972d`.
+- Result now appears as `RUN-CONTROL-1135` in `runs.jsonl`, and `state.json` points to #1135 as latest Project Control validation. TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN; TASK-002 remains separate.
+- PR #2 Open / Draft / Not merged; main unchanged; no production change or deployment.
+
+## Immediate next action
+
+Inspect the separate Diagnostic #170 on its exact tested HEAD. It does not affect the already-passed Project Control synchronization. Then continue TASK-002's natural MUST_ATTACK lifecycle search; preserve TASK-003's SELECT_SUM scope separately.
+
+---
+
 ## Latest verified checkpoint — CI #1134 / Diagnostic #169; canonical registry synchronized (12 December 2026)
 
 - [CI #1134](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483) passed 24/24 workflow steps on exact HEAD `3275094111c9df83c76da0f65565ee3885d6972d`: 869 unit tests; integration 181 PASS / 0 FAIL / 1 diagnostic-only SKIP (182 total); self-check 60 duels; seeded real-Core fuzz 100/100 with zero rejected/unanswered; build, browser, DeckEditor, image loader, local networking, manifest and message matrix passed.

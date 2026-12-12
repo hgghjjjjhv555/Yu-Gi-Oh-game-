@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-12T16:11:07.612Z · Source SHA-256: `bd49200f8d6766b1b24db21773d36fd067c02840b5c68ebeb37eb38cd7051773`
+> Updated: 2026-12-12T16:15:12.403Z · Source SHA-256: `54bf07e184cf9ba68c54f3d1043b11f15bd5b0fe118e1b57120861601712fc37`
 
 ## Current repository state
 
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
+| RUN-CONTROL-1135 | SUCCESS | 48995964739 | `430847aba685` |
 | RUN-SELECT-SUM-169 | SUCCESS | 48984984517 | `3275094111c9` |
 | RUN-CI-1134 | SUCCESS | 48984984483 | `3275094111c9` |
 | RUN-CI-1133 | SUCCESS | 48983277070 | `ada78f92ccce` |
 | RUN-SELECT-SUM-168 | SUCCESS | 48983277068 | `ada78f92ccce` |
 | RUN-SELECT-SUM-165 | SUCCESS | 48972111998 | `d1d2c7c2b751` |
-| RUN-CI-1132 | SUCCESS | 48972111987 | `d1d2c7c2b751` |

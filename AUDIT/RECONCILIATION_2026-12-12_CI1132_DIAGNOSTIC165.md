@@ -104,3 +104,11 @@ CI #1133's Project Control validation and source-scope jobs passed on the pre-sy
 3. Continue TASK-003's official SELECT_SUM caller/edge investigation. The greater-sum official caller, bounded Puppet Magic/Tokusano traces and synthetic mandatory contract do not complete the family.
 
 The branch remains `audit/engine-quality-roadmap-20261123`; PR #2 remains OPEN / DRAFT / NOT MERGED; `main` remains `dea523b07dc69c222358606f8c5887d98094d956`. No merge, main edit, deployment or production patch occurred.
+
+
+## Post-sync validation — CI #1135
+
+- [CI #1135](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48995964739) passed after the six missing run records and five derived views were synchronized in commit `430847aba685d692e69e9def3984c825de04b1f9`.
+- Project Control job `150701102142` reported 12 tasks, 9 findings, 0 fixes, 4 decisions, 0 inbox items, 6 release gates and 108 run records; all five generated views were current with source digest `bd49200f8d6766b1b24db21773d36fd067c02840b5c68ebeb37eb38cd7051773`.
+- Source-scope job `150701102501` passed. Full Node 24 application quality job was correctly skipped because the change set was documentation/control-only; CI #1134 remains the latest full application gate.
+- Added `RUN-CONTROL-1135` to the append-only ledger and advanced the latest Project Control validation marker in `state.json`. The follow-up check validates this marker update and its regenerated projections.

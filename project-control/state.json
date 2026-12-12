@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T16:11:07.612Z",
+  "updated_at": "2026-12-12T16:15:12.403Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -63,25 +63,25 @@
     "test_scope_must_remain_bounded": true
   },
   "project_control_validation": {
-    "run_number": 1134,
-    "run_id": 48984984483,
-    "job_id": 150666262620,
-    "source_scope_job_id": 150666262932,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483",
-    "tested_head": "3275094111c9df83c76da0f65565ee3885d6972d",
+    "run_number": 1135,
+    "run_id": 48995964739,
+    "job_id": 150701102142,
+    "source_scope_job_id": 150701102501,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48995964739",
+    "tested_head": "430847aba685d692e69e9def3984c825de04b1f9",
     "conclusion": "success",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
-    "note": "CI #1134 Project Control and source-scope jobs passed on the pre-sync registry snapshot at this HEAD. They do not validate the refreshed 108-record ledger and regenerated five views in this synchronization commit; require a fresh docs-only CI validation on the resulting commit."
+    "note": "Post-sync validation on commit 430847aba685d692e69e9def3984c825de04b1f9: Project Control validator passed with 108 run records; all five generated views were current; source-scope passed and correctly skipped the full Node 24 job for documentation-only changes."
   },
   "latest_project_control_attempt": {
-    "run_number": 1134,
-    "run_id": 48984984483,
-    "job_id": 150666262620,
-    "source_scope_job_id": 150666262932,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483",
-    "tested_head": "3275094111c9df83c76da0f65565ee3885d6972d",
+    "run_number": 1135,
+    "run_id": 48995964739,
+    "job_id": 150701102142,
+    "source_scope_job_id": 150701102501,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48995964739",
+    "tested_head": "430847aba685d692e69e9def3984c825de04b1f9",
     "conclusion": "success",
-    "note": "Pre-sync successful validation only; the current source refresh (108 run records) and five generated views require a new validation after this commit."
+    "note": "Latest completed post-sync Project Control/source-scope validation; full Node 24 app gate correctly skipped for documentation-only change set."
   }
 }
