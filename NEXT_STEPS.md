@@ -8,7 +8,7 @@
 
 ## Current task sequence
 
-1. Revalidate the 131-record Project Control ledger and five generated views after adding #1144/#179 and the bounded TASK-002 disposition.
+1. Revalidate the 129-record Project Control ledger and five generated views after adding #1144/#179 and the bounded TASK-002 disposition.
 2. **TASK-003 is now active:** identify official Project Ignis CardScript callers that pass a non-empty mandatory SELECT_SUM group. Trace source path, exact Lua caller arguments and reachability first; build a real Core fixture only for an official reachable path. Then cover mixed controllers, candidate/card-pointer ordering, zones and zero-contribution boundaries. Prediction Ritual → Tarotrei greater-sum provides evidence for an empty mandatory list only; synthetic mandatory injection does not prove official caller reachability.
 3. Keep **FND-002 PARTIAL_NOT_PROVEN** until official mandatory-group reachability and remaining edges have source-backed Core traces.
 4. Continue: TASK-004 ANNOUNCE_CARD parity; TASK-008 relay trust and external NAT/STUN/TURN; TASK-005 OCGCore handler flags; TASK-006/007 card/CDB/Arabic/art provenance; TASK-009 physical Android/WebView; TASK-010 offline/local resources; TASK-011 privacy/performance/release gates. TASK-012 CPU strategy remains deferred until engine correctness/parity is stable.
