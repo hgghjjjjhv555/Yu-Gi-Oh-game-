@@ -6407,3 +6407,193 @@ test('Evil Hero Malicious Fiend source departure records natural Core retry beha
     duel.stop();
   }
 });
+
+
+test('pinned Core handles source and restricted attacker departure in the same authentic attack chain', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const maliciousFiendId = id('Evil Hero Malicious Fiend');
+  const compulsoryId = id('Compulsory Evacuation Device');
+  const sakuretsuId = id('Sakuretsu Armor');
+  const defenderIds = [id('Blue-Eyes White Dragon'), id('Feral Imp'), id('Kuriboh')];
+  const attackerIds = [id('Battle Ox'), id('Dark Elf')];
+  const maliciousFiendCode = codeFor(maliciousFiendId);
+  const compulsoryCode = codeFor(compulsoryId);
+  const sakuretsuCode = codeFor(sakuretsuId);
+  const names = [
+    'Evil Hero Malicious Fiend', 'Compulsory Evacuation Device', 'Sakuretsu Armor',
+    'Blue-Eyes White Dragon', 'Feral Imp', 'Kuriboh', 'Battle Ox', 'Dark Elf',
+  ];
+  const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
+  const maliciousFiendScript = bundle.scripts['c' + maliciousFiendCode + '.lua'];
+  const compulsoryScript = bundle.scripts['c' + compulsoryCode + '.lua'];
+  const sakuretsuScript = bundle.scripts['c' + sakuretsuCode + '.lua'];
+  assert.ok(maliciousFiendScript?.includes('EFFECT_MUST_ATTACK')
+    && maliciousFiendScript.includes('EFFECT_MUST_ATTACK_MONSTER')
+    && maliciousFiendScript.includes('SetRange(LOCATION_MZONE)')
+    && maliciousFiendScript.includes('Duel.IsBattlePhase()'),
+  'the fixture must use the original pinned source-bound Malicious Fiend restriction');
+  assert.ok(compulsoryScript?.includes('Duel.SendtoHand'),
+    'the fixture must use the original pinned Compulsory Evacuation Device script');
+  assert.ok(sakuretsuScript?.includes('Duel.GetAttacker')
+    && sakuretsuScript.includes('Duel.Destroy'),
+  'the fixture must use the original pinned Sakuretsu Armor attack-declaration effect');
+
+  const inertDeck = { main: Array(20).fill(id('Mirror Force')), extra: [] as string[] };
+  const core = await createCore({ sync: true });
+  const attacks: string[] = [];
+  const battlePrompts: { attackers: string[]; chosen: string | null; targetSourceOnField: boolean }[] = [];
+  const targetPrompts: string[][] = [];
+  const chainPrompts: string[][] = [];
+  const selectedTraps: string[] = [];
+  const chainTrace: Array<{ kind: string; card: string; link: number }> = [];
+  const moveEvents: Array<{ uid: number; name: string; from: string; to: string }> = [];
+  const rejected: Array<{ prompt: string; attempt: number }> = [];
+  let sourceUid: number | undefined;
+  let attackerUid: number | undefined;
+  let chosenAttacker: string | undefined;
+  let attackChosen = false;
+  let compulsoryActivated = false;
+  let sakuretsuActivated = false;
+  let compulsoryTargetSelected = false;
+
+  const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (compulsoryActivated && sakuretsuActivated) return SURRENDER;
+      return prompt.actions.find(action => action.a === 'phase' && action.to === 'EP') ?? SURRENDER;
+    }
+    if (prompt.t === 'chain') {
+      const actions = prompt.actions
+        .filter(action => action.a === 'act')
+        .map(action => action.card.def.name);
+      chainPrompts.push(actions);
+      if (attackChosen && !compulsoryActivated) {
+        const compulsory = prompt.actions.find(action => action.a === 'act'
+          && action.card.def.name === 'Compulsory Evacuation Device');
+        if (compulsory) {
+          compulsoryActivated = true;
+          selectedTraps.push('Compulsory Evacuation Device');
+          return compulsory;
+        }
+      }
+      if (compulsoryActivated && !sakuretsuActivated) {
+        const sakuretsu = prompt.actions.find(action => action.a === 'act'
+          && action.card.def.name === 'Sakuretsu Armor');
+        if (sakuretsu) {
+          sakuretsuActivated = true;
+          selectedTraps.push('Sakuretsu Armor');
+          return sakuretsu;
+        }
+      }
+      return null;
+    }
+    if (prompt.t === 'select') {
+      if (compulsoryActivated && !compulsoryTargetSelected) {
+        const source = prompt.cards.find(card => card.def.name === 'Evil Hero Malicious Fiend');
+        assert.ok(source, 'Compulsory must target the exact source that forces the declared attack');
+        compulsoryTargetSelected = true;
+        return [source];
+      }
+      throw new Error('Unexpected human selection in simultaneous source/attacker departure fixture: ' + prompt.t);
+    }
+    throw new Error('Unexpected human prompt in simultaneous source/attacker departure fixture: ' + prompt.t);
+  }, event => {
+    if (event.t === 'attack') attacks.push(event.attacker.def.name + ' -> ' + (event.target?.def.name ?? 'direct'));
+    if (event.t === 'move') {
+      moveEvents.push({ uid: event.card.uid, name: event.card.def.name, from: event.from, to: event.to });
+    }
+    if (event.t === 'activate' || event.t === 'resolve') {
+      chainTrace.push({ kind: event.t, card: event.card.def.name, link: event.link });
+    }
+  }, 8000, 0, 0, undefined, ['normal', 'hard']);
+  duel.onRejected = info => rejected.push({ prompt: info.prompt, attempt: info.attempt });
+
+  try {
+    await duel.run(core, bundle, {
+      hand: [],
+      monsters: [maliciousFiendId, ...defenderIds],
+      traps: [compulsoryId, sakuretsuId],
+      opponentMonsters: attackerIds,
+      opponentHand: [],
+      opponentTraps: [],
+      extra: [],
+    }, 0, {
+      seed: ['20261212', '1201', '1213', '1217'],
+      exchange: async (message, _local, answer) => {
+        if (sourceUid === undefined) {
+          sourceUid = duel.players[0].m.find(card => card?.def.name === 'Evil Hero Malicious Fiend')?.uid;
+        }
+        const hint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
+        const response = await answer();
+        if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          const chosen = response?.type === OcgResponseType.SELECT_BATTLECMD
+            && response.action === SelectBattleCMDAction.SELECT_BATTLE
+            && response.index !== null
+            ? namesByCode.get(message.attacks[response.index]?.code ?? -1) ?? null
+            : null;
+          battlePrompts.push({
+            attackers: message.attacks.map(loc => namesByCode.get(loc.code) ?? ('code:' + loc.code)),
+            chosen,
+            targetSourceOnField: duel.players[0].m.some(card => card?.uid === sourceUid),
+          });
+          if (chosen && !chosenAttacker) {
+            chosenAttacker = chosen;
+            const chosenCard = duel.players[1].m.find(card => card?.def.name === chosen);
+            attackerUid = chosenCard?.uid;
+            attackChosen = true;
+          }
+        }
+        if (message.type === OcgMessageType.SELECT_CARD && message.player === 1 && hint === 549n) {
+          targetPrompts.push(message.selects.map(loc => namesByCode.get(loc.code) ?? ('code:' + loc.code)));
+        }
+        return response;
+      },
+    });
+
+    const sourceInExtra = sourceUid !== undefined
+      && duel.players[0].extra.some(card => card.uid === sourceUid);
+    const sourceStillOnField = sourceUid !== undefined
+      && duel.players[0].m.some(card => card?.uid === sourceUid);
+    const attackerInGraveyard = attackerUid !== undefined
+      && duel.players[1].gy.some(card => card.uid === attackerUid);
+    const attackerStillOnField = attackerUid !== undefined
+      && duel.players[1].m.some(card => card?.uid === attackerUid);
+    const diagnostic = JSON.stringify({
+      sourceUid, attackerUid, chosenAttacker, attackChosen,
+      compulsoryActivated, sakuretsuActivated, compulsoryTargetSelected,
+      sourceInExtra, sourceStillOnField, attackerInGraveyard, attackerStillOnField,
+      selectedTraps, chainPrompts, chainTrace, moveEvents, battlePrompts, targetPrompts, attacks, rejected,
+    });
+
+    assert.ok(attackChosen && chosenAttacker && attackerUid !== undefined,
+      'Core must first select a real attacker and its physical identity; ' + diagnostic);
+    assert.ok(targetPrompts.length >= 1 && targetPrompts[0]!.length === 1
+      && targetPrompts[0]![0] === 'Evil Hero Malicious Fiend',
+    'the first real hint-549 target list must be restricted to Malicious Fiend; ' + diagnostic);
+    assert.deepEqual(selectedTraps, ['Compulsory Evacuation Device', 'Sakuretsu Armor'],
+      'both original traps must be activated in one attack-response chain, with the source bounce link first; ' + diagnostic);
+    assert.ok(compulsoryTargetSelected,
+      'the original Compulsory effect must select Malicious Fiend as the source target; ' + diagnostic);
+    assert.ok(sourceInExtra && !sourceStillOnField,
+      'Compulsory must return the exact Fusion source UID to the Extra Deck; ' + diagnostic);
+    assert.ok(attackerInGraveyard && !attackerStillOnField,
+      'the original Sakuretsu Armor effect must destroy the exact attacking monster UID; ' + diagnostic);
+    assert.deepEqual(chainTrace.filter(item => item.kind === 'activate').map(item => item.card),
+      ['Compulsory Evacuation Device', 'Sakuretsu Armor'],
+      'the activation trace must show both original traps in the same chain; ' + diagnostic);
+    assert.deepEqual(chainTrace.filter(item => item.kind === 'resolve').map(item => item.card),
+      ['Sakuretsu Armor', 'Compulsory Evacuation Device'],
+      'the chain must resolve the attacker removal before the source removal; ' + diagnostic);
+    assert.deepEqual(rejected, [],
+      'the pinned Core must accept the simultaneous source/attacker departure chain without a rejected response; ' + diagnostic);
+    console.log('[TASK002_SIMULTANEOUS_SOURCE_AND_ATTACKER_DEPARTURE] ' + diagnostic);
+  } finally {
+    duel.stop();
+  }
+});
