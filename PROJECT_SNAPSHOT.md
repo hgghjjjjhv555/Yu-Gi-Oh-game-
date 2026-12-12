@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-12T17:11:30Z · Source SHA-256: `3620d99f6ae468813eaef0c1e5344b36a9210dd4b18438deadc5e2098d43f202`
+> Updated: 2026-12-12T17:16:22Z · Source SHA-256: `700ef0c43843f634db5665c0236e97e2ce38d0275a419ae7fd84f132f43af405`
 
 ## Current repository state
 
@@ -19,7 +19,7 @@
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
 | Full quality gate | SUCCESS | `3275094111c9df83c76da0f65565ee3885d6972d` | [CI #1134](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `71ba246f528f309c7322603b392061529d1ec376` | [Diagnostic #173](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49001971133) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `0693d1c96a720f9f8b5eb1b436cb963e91d646d8` | [Diagnostic #174](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49002419332) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -27,7 +27,7 @@
 
 **TASK-002 — Search for a natural Core-generated restricted-target RETRY** (P1, IN_PROGRESS)
 
-CI #1128 adds a successful authentic pinned-Core same-chain source+attacker departure fixture on exact HEAD 576a7719d5e06fd23b7147dd3c0176beaf967cc1: Compulsory Evacuation Device returned Evil Hero Malicious Fiend to the Extra Deck while Sakuretsu Armor destroyed the selected Dark Elf attacker; Core then offered the remaining Battle Ox, which attacked Feral Imp. Follow-up hint-549 targets were Blue-Eyes White Dragon/Feral Imp/Kuriboh and rejected=[]. This bounded case did not reproduce a natural restricted-target Core RETRY. Continue only with remaining source departure later during attack replay / authentic original-script lifecycle cases. Do not repeat the simultaneous case without a regression reason; keep adapter-injected negative controls separate. Do not close TASK-002 unless a natural Core RETRY is reproduced or the bounded search is formally concluded with a NOT_REPRODUCED report.
+CI #1122 failed only this fixture at tests/integration/ocgcore.test.ts:6388 (exact HEAD e3d4ceabbf420d9285ccc8cb7dea0c543d31a1d0). It expected both Feral Imp and Kuriboh to remain in the post-source-departure hint-549 candidates; the actual Core trace exposed only Blue-Eyes White Dragon and Feral Imp. Dark Elf then attacked Feral Imp; the later Battle Ox prompt offered only Battle Ox and CPU selected no attack. rejected=[] throughout. The fixture title says natural Core retry, but the test never asserts a positive rejected response; this run neither reproduces RETRY nor proves the intended remaining-attacker follow-up. Treat this as a test setup/expectation mismatch, not a production defect. Before changing anything, capture/assert the initial field and card-move events to determine why Kuriboh is absent. If the goal is source-departure continuation, make that a separate bounded assertion with a verified legal decoy remaining; a natural-RETRY test must explicitly require rejected.length > 0 and record the exact repeated prompt fingerprint. Do not change production code without a real runtime regression.
 
 Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md`, `AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411934`, `58b336940dbf34cfc59c0e8e35f7a7c6232711d9`, `AUDIT/RECONCILIATION_2026-12-12_CI1121_DIAGNOSTIC156_CI1122_DIAGNOSTIC157_CI1123_DIAGNOSTIC158_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48953996987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467387`, `0c2d156b3d4377200c265317fc4c097171317645`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583851`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583874`, `4c95dead5de9e612e651a74c0f8e938db2082545`, `AUDIT/RECONCILIATION_2026-12-12_CI1128_DIAGNOSTIC163_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573410`, `576a7719d5e06fd23b7147dd3c0176beaf967cc1`
 
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
+| RUN-CONTROL-1139 | FAILURE | 49002419481 | `0693d1c96a72` |
+| RUN-SELECT-SUM-174 | SUCCESS | 49002419332 | `0693d1c96a72` |
+| RUN-CONTROL-1138 | SUCCESS | 49001971138 | `71ba246f528f` |
+| RUN-SELECT-SUM-173 | SUCCESS | 49001971133 | `71ba246f528f` |
 | RUN-SELECT-SUM-172 | SUCCESS | 49001116219 | `e7539a3dd7eb` |
 | RUN-CONTROL-1137 | SUCCESS | 49001116193 | `e7539a3dd7eb` |
-| RUN-SELECT-SUM-171 | SUCCESS | 48996389051 | `a620106098b3` |
-| RUN-CONTROL-1136 | SUCCESS | 48996388951 | `a620106098b3` |
-| RUN-CONTROL-1135 | SUCCESS | 48995964739 | `430847aba685` |
-| RUN-SELECT-SUM-170 | SUCCESS | 48995964735 | `430847aba685` |
