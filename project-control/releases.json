@@ -9,9 +9,10 @@
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764457930",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483"
       ],
-      "limitations": "CI #1128 passed 24/24 quality workflow steps on exact tested HEAD 576a7719d5e06fd23b7147dd3c0176beaf967cc1, including unit, OCGCore/Duel integration, seeded real-Core fuzz, CPU benchmark, production build, Chromium browser checks, local networking, manifest and message matrix. One diagnostic-only integration test was skipped. This bounded gate does not prove public relay/NAT/STUN/TURN, physical Android/WebView or APK installation, offline completeness, artwork licensing, exhaustive rule parity, or broad CPU strategic quality. Fuzz retained 28 raw chain-history count differences with zero state mismatches and seven sessions without separate CHAIN_END before terminal win; preserve these as observations."
+      "limitations": "CI #1134 passed 24/24 quality workflow steps on exact tested HEAD 3275094111c9df83c76da0f65565ee3885d6972d: 869 unit tests passed; OCGCore/Duel integration 181 passed, 0 failed, 1 diagnostic-only skip; seeded real-Core fuzz 100/100; CPU benchmark, production build, browser, DeckEditor, local networking, manifest and message matrix passed. The Project Control check on that run was before the current registry refresh and requires a new post-sync validation. This bounded automated gate does not prove public relay/NAT/STUN/TURN, physical Android/WebView or APK installation, offline completeness, licensing, exhaustive rule parity or broad CPU strategic quality."
     },
     {
       "id": "REL-GATE-002",

@@ -1,3 +1,15 @@
+# Latest checkpoint — Project Control synchronization pending post-sync CI (12 December 2026)
+
+The latest full application gate is [CI #1134](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483), and the latest targeted SELECT_SUM check is [Diagnostic #169](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517). Both passed on exact tested HEAD `3275094111c9df83c76da0f65565ee3885d6972d` (24/24 and 15/15 workflow steps, respectively).
+
+The canonical Project Control registry has now been refreshed with six verified runs (#1132/#165, #1133/#168 and #1134/#169), bringing `runs.jsonl` to 108 records. `state.json` now records the real branch and main heads and the latest full/diagnostic run pair. TASK-003 remains OPEN; FND-002 remains PARTIAL_NOT_PROVEN; TASK-002 is separate and unchanged. The five generated status/mindmap views have been recomputed from the canonical sources.
+
+**Immediate gate before returning to engine work:** run a new CI against the synchronization commit and inspect the Project Control validator, source-scope detector and generated-view checks. CI #1134's Project Control jobs passed on the pre-sync source set and cannot substitute for this post-sync validation. After that passes, resume TASK-002's bounded natural MUST_ATTACK lifecycle search; keep TASK-003's remaining official SELECT_SUM caller/edge work separate.
+
+No production code, Lua, CDB, WASM or engine behavior changed. Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open / Draft / Not merged. No merge or deployment.
+
+---
+
 ## Latest verified — CI #1133 / Diagnostic #168 (12 December 2026)
 
 - Exact tested HEAD `ada78f92ccce426a80951d389fa25b052435480f`; [CI #1133](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070) passed 24/24 steps; unit 869/869; integration 181 PASS / 0 FAIL / 1 separate diagnostic SKIP; self-check 60 duels; fuzz 100/100 with zero rejected/unanswered responses.

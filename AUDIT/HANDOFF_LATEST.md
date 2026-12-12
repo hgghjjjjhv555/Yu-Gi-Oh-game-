@@ -1,3 +1,18 @@
+## Latest verified checkpoint — CI #1134 / Diagnostic #169; canonical registry synchronized (12 December 2026)
+
+- [CI #1134](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483) passed 24/24 workflow steps on exact HEAD `3275094111c9df83c76da0f65565ee3885d6972d`: 869 unit tests; integration 181 PASS / 0 FAIL / 1 diagnostic-only SKIP (182 total); self-check 60 duels; seeded real-Core fuzz 100/100 with zero rejected/unanswered; build, browser, DeckEditor, image loader, local networking, manifest and message matrix passed.
+- [SELECT_SUM Diagnostic #169](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517) passed 15/15 steps and 1/1 focused test on the same HEAD. Puppet Magic permuted incomplete response produced genuine Core RETRY then valid 3+3 acceptance; Tokusano Mixed Zone retry counts were 0/0. Synthetic mandatory-list remains API-contract-only.
+- The canonical Project Control sources now append CI #1132 / Diagnostic #165, CI #1133 / Diagnostic #168, and CI #1134 / Diagnostic #169. `runs.jsonl` now has 108 records. `state.json` records branch head `3275094111c9df83c76da0f65565ee3885d6972d`, main `dea523b07dc69c222358606f8c5887d98094d956`, and latest verified application gate #1134 / diagnostic #169.
+- All five derived views were regenerated from the updated JSON/JSONL sources. CI #1134's own Project Control/source-scope jobs preceded this refresh; **post-sync CI validation on the new synchronization commit is still required**.
+- TASK-003 remains OPEN and FND-002 remains PARTIAL_NOT_PROVEN. The Prediction Ritual official greater-sum caller had an empty mandatory list; the synthetic mandatory contract is not official caller proof. TASK-002 / FND-001 remains independent and unchanged.
+- Detailed reconciliation and artifact hashes: `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`. PR #2 remains Open/Draft/Not merged; main unchanged. No production code, merge or deployment.
+
+## Immediate next action
+
+Run and inspect the post-sync CI on the new synchronization commit; require all Project Control/source-scope/generated-view checks to pass. Once confirmed, resume the separate TASK-002 natural MUST_ATTACK search, then continue TASK-003's remaining official SELECT_SUM edge coverage.
+
+---
+
 ## Latest verified checkpoint — CI #1133 / Diagnostic #168
 
 - [CI #1133](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070) passed 24/24 workflow steps on `ada78f92ccce426a80951d389fa25b052435480f`: unit 869/869; integration 181 PASS / 0 FAIL / 1 separate diagnostic SKIP; self-check 60 duels; fuzz 100/100 with zero rejected/unanswered responses; build, browser, DeckEditor, image loader, local relay/Lockstep and manifest passed.

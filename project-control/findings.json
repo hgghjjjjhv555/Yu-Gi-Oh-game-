@@ -35,7 +35,7 @@
       "area": "OCGCore",
       "state": "PARTIAL_NOT_PROVEN",
       "confidence": "PINNED_CORE_BOUNDED_DIAGNOSTICS",
-      "summary": "Pinned-Core diagnostics now include natural Puppet Magic exact-sum acceptance (4+2), candidate-permuted legal response, a Core-generated RETRY after an incomplete response followed by acceptance of the legal 3+3 response, and two authentic Tokusano Shinkyojin mixed-zone cases. A separately labelled synthetic in-memory mandatory-list fixture confirms the API contract only; it is not proof of an active official CardScripts caller supplying a non-empty mandatory list. SELECT_SUM remains PARTIAL / NOT_PROVEN. Diagnostic #146 repeated the real pinned-Core Puppet Magic exact-sum ordering case and synthetic mandatory-list API contract: natural 4+2 accepted, permuted incomplete 4-only response produced Core RETRY then valid 3+3 accepted; two authentic Mixed Zone cases had zero RETRY. Synthetic mandatory-list behavior remains test-only and does not prove official caller reachability. Diagnostic #163 repeated bounded pinned-Core cases on exact HEAD 576a7719d5e06fd23b7147dd3c0176beaf967cc1: Puppet Magic natural 4+2 accepted; permuted incomplete 4-only caused Core RETRY then valid 3+3 accepted; both authentic Mixed Zone cases had zero RETRY. The synthetic mandatory-list case remains API-contract-only; official caller reachability is not proven. SELECT_SUM remains PARTIAL / NOT_PROVEN.",
+      "summary": "Pinned-Core diagnostics include authentic Prediction Ritual → Tarotrei greater-sum caller evidence on CI #1132: live SELECT_SUM amount=9, select_max=1, two physical Blue-Eyes White Dragon candidates (8 each; Hand and field) plus Battle Ox (4; field), official mandatory list empty, Adapter/Lockstep accepted, Tarotrei summoned and materials moved to Graveyard, Core retries=0. Puppet Magic exact-sum 4+2 is accepted; a permuted incomplete 4-only response produces a genuine Core RETRY followed by valid 3+3 acceptance; two authentic Tokusano Shinkyojin Mixed Zone cases have zero RETRY. Diagnostics #165/#168/#169 repeat these bounded cases. A separate synthetic in-memory mandatory-list fixture confirms the API contract only and is not official live-card caller evidence. SELECT_SUM remains PARTIAL / NOT_PROVEN.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -46,7 +46,17 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897",
         "AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573410",
-        "576a7719d5e06fd23b7147dd3c0176beaf967cc1"
+        "576a7719d5e06fd23b7147dd3c0176beaf967cc1",
+        "AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517",
+        "d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1",
+        "ada78f92ccce426a80951d389fa25b052435480f",
+        "3275094111c9df83c76da0f65565ee3885d6972d"
       ],
       "limits": "The synthetic mandatory-list fixture is TEST_ONLY_IN_MEMORY_LUA_INJECTION, not official-card behavior evidence. Natural Puppet Magic and Tokusano cases do not exhaust mixed controllers, all zones, pointer/card ordering, zero-contribution boundaries, or caller reachability. Overall SELECT_SUM remains PARTIAL / NOT_PROVEN."
     },

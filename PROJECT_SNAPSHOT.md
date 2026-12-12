@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-12T10:56:00Z · Source SHA-256: `810e4aa4d18e18fba4b79e4a31c8152af299e48d4f93ee0a6ab81586a2efc253`
+> Updated: 2026-12-12T16:11:07.612Z · Source SHA-256: `bd49200f8d6766b1b24db21773d36fd067c02840b5c68ebeb37eb38cd7051773`
 
 ## Current repository state
 
@@ -9,7 +9,7 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `576a7719d5e06fd23b7147dd3c0176beaf967cc1` |
+| Last fully validated code/test HEAD | `3275094111c9df83c76da0f65565ee3885d6972d` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
 | Active workstream | Bounded search for remaining natural pinned-Core restricted-target RETRY cases after the successful simultaneous source/attacker departure fixture |
@@ -18,8 +18,8 @@
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `576a7719d5e06fd23b7147dd3c0176beaf967cc1` | [CI #1128](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `576a7719d5e06fd23b7147dd3c0176beaf967cc1` | [Diagnostic #163](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573410) |
+| Full quality gate | SUCCESS | `3275094111c9df83c76da0f65565ee3885d6972d` | [CI #1134](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `3275094111c9df83c76da0f65565ee3885d6972d` | [Diagnostic #169](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
-| RUN-SELECT-SUM-163 | SUCCESS | 48964573410 | `576a7719d5e0` |
-| RUN-CI-1128 | SUCCESS | 48964573323 | `576a7719d5e0` |
-| RUN-SELECT-SUM-161 | SUCCESS | 48956583874 | `4c95dead5de9` |
-| RUN-CI-1126 | SUCCESS | 48956583851 | `4c95dead5de9` |
-| RUN-CONTROL-1125 | SUCCESS | 48956135391 | `3d41f85c303b` |
-| RUN-SELECT-SUM-160 | SUCCESS | 48956135364 | `3d41f85c303b` |
+| RUN-SELECT-SUM-169 | SUCCESS | 48984984517 | `3275094111c9` |
+| RUN-CI-1134 | SUCCESS | 48984984483 | `3275094111c9` |
+| RUN-CI-1133 | SUCCESS | 48983277070 | `ada78f92ccce` |
+| RUN-SELECT-SUM-168 | SUCCESS | 48983277068 | `ada78f92ccce` |
+| RUN-SELECT-SUM-165 | SUCCESS | 48972111998 | `d1d2c7c2b751` |
+| RUN-CI-1132 | SUCCESS | 48972111987 | `d1d2c7c2b751` |
