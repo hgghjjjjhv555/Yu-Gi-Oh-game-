@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-12T17:16:22Z · Source SHA-256: `700ef0c43843f634db5665c0236e97e2ce38d0275a419ae7fd84f132f43af405`
+> Updated: 2026-12-12T17:20:27Z · Source SHA-256: `48003d8cb198e522b9a5af005de05eb2d94bff010ec6f8f5475f98177f1ae10a`
 
 ## Current repository state
 
@@ -19,7 +19,7 @@
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
 | Full quality gate | SUCCESS | `3275094111c9df83c76da0f65565ee3885d6972d` | [CI #1134](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `0693d1c96a720f9f8b5eb1b436cb963e91d646d8` | [Diagnostic #174](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49002419332) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `866dceaebf916666bb8f8181366976d77846ac7b` | [Diagnostic #175](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49002880854) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
+| RUN-CONTROL-1140 | SUCCESS | 49002880968 | `866dceaebf91` |
+| RUN-SELECT-SUM-175 | SUCCESS | 49002880854 | `866dceaebf91` |
 | RUN-CONTROL-1139 | FAILURE | 49002419481 | `0693d1c96a72` |
 | RUN-SELECT-SUM-174 | SUCCESS | 49002419332 | `0693d1c96a72` |
 | RUN-CONTROL-1138 | SUCCESS | 49001971138 | `71ba246f528f` |
 | RUN-SELECT-SUM-173 | SUCCESS | 49001971133 | `71ba246f528f` |
-| RUN-SELECT-SUM-172 | SUCCESS | 49001116219 | `e7539a3dd7eb` |
-| RUN-CONTROL-1137 | SUCCESS | 49001116193 | `e7539a3dd7eb` |
