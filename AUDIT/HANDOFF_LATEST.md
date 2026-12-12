@@ -2834,3 +2834,11 @@ Full reconciliation: `AUDIT/RECONCILIATION_2026-12-11_CI1096_SELECT_SUM_DIAGNOST
 - The Project Control validation inside CI #1123 ran before this reconciliation commit. The new documentation/control commit must receive its own fresh Project Control/source-scope validation before the generated views are declared current.
 
 Detailed run-by-run evidence: `AUDIT/RECONCILIATION_2026-12-12_CI1121_DIAGNOSTIC156_CI1122_DIAGNOSTIC157_CI1123_DIAGNOSTIC158_PROJECT_CONTROL_SYNC.md`.
+
+
+## 76. Post-sync confirmation — CI #1124 / Diagnostic #159 (12 December 2026)
+
+- CI #1124 validated the reconciliation commit `68f0de7500208dcefcb17120ee34c6ad74d20d4a`: Project Control validator 5/5; source-scope detection 5/5; generated views 5/5 current; 12 tasks, 9 findings, 4 decisions, 6 release gates and 94 run records. Full engine/browser job was skipped correctly for documentation/control-only changes.
+- Diagnostic #159 passed 15/15 and 1/1 on the same exact commit. Both pinned diagnostic WASM variants built, the real Puppet Magic and Tokusano Mixed Zone tests passed, and the trace artifact was uploaded (artifact `16608464740`, SHA-256 `03bd39fd8960b1b92684f835f69071f5caf8857d44b515603f3bca922315d429`). SELECT_SUM remains PARTIAL / NOT_PROVEN.
+- The Project Control run and diagnostic #159 were appended as records 95 and 96; the state now points to Project Control #1124 and diagnostic #159. Five generated views must be recalculated from the 96-record source ledger and validated on the next documentation-only commit.
+- Evidence: `AUDIT/RECONCILIATION_2026-12-12_CI1121_DIAGNOSTIC156_CI1122_DIAGNOSTIC157_CI1123_DIAGNOSTIC158_PROJECT_CONTROL_SYNC.md`.

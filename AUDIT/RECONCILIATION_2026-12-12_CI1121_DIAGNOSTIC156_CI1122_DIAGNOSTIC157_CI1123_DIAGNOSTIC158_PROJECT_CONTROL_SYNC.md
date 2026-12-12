@@ -93,3 +93,21 @@ The fixture adds Kuriboh as a second weak target while retaining Feral Imp and B
 2. TASK-003 / SELECT_SUM remains PARTIAL / NOT_PROVEN: continue official caller reachability, mandatory-group, controller/zone and pointer/order edge coverage. Keep synthetic API-contract evidence separate.
 3. ANNOUNCE_CARD parity, the 15 OCGCore message-handler review flags, passcode provenance, CDB/Arabic/art provenance, external relay trust/NAT/STUN/TURN, physical Android/WebView, offline/local-resource completeness, privacy/performance and release gates remain open as tracked.
 4. PR #2 remains Open / Draft / Not merged. Main remains `dea523b07dc69c222358606f8c5887d98094d956`. No deployment or production runtime change occurred.
+
+
+## Post-sync verification — CI #1124 and Diagnostic #159 (12 December 2026)
+
+### CI #1124 — Project Control validation PASS
+
+- Run: [CI #1124](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48955589452), ID `48955589452`, exact HEAD `68f0de7500208dcefcb17120ee34c6ad74d20d4a`.
+- Project Control validator job `150572697299` passed 5/5. Source-scope job `150572696905` passed 5/5. The validator reported 12 tasks, 9 findings, 0 fixes, 4 decisions, 0 inbox items, 6 release gates, 94 run records, generated source digest `6dde978218c76427c700abb8d6c562234b6154f7cf69997c08495bdf1f37e8ee`, and all 5/5 generated views current.
+- Full Node 24 engine/browser job `150572753175` was correctly skipped because the commit changed documentation and Project Control files only. This is not a full engine/application gate.
+
+### Diagnostic #159 — bounded SELECT_SUM PASS
+
+- Run: [Diagnostic #159](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48955589561), ID `48955589561`, exact HEAD `68f0de7500208dcefcb17120ee34c6ad74d20d4a`.
+- Result: 15/15 workflow steps and 1/1 focused test passed. Both diagnostic WASM variants built, wrappers were rebundled, real Puppet Magic and Tokusano Mixed Zone permutations ran, and full Core traces/field snapshots were uploaded.
+- The bounded outcomes remained unchanged: natural Puppet Magic 4+2 ACCEPT; permuted incomplete 4-only caused Core RETRY then legal 3+3 ACCEPT; authentic Mixed Zone retry counts [0,0]; synthetic mandatory-list contract remains test-only. SELECT_SUM remains PARTIAL / NOT_PROVEN.
+- Artifact ID `16608464740`, 2,109 bytes, SHA-256 `03bd39fd8960b1b92684f835f69071f5caf8857d44b515603f3bca922315d429`, expires `2027-01-11T09:05:54Z`.
+
+These two post-sync runs are now added as records 95 and 96 in the append-only ledger. The generated views are being regenerated from the extended ledger; CI #1124 validated the previous 94-record snapshot, not this final 96-record refresh. A subsequent docs-only Project Control check is required for the extended source set.
