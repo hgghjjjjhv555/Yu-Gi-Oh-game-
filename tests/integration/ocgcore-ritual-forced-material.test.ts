@@ -371,7 +371,7 @@ test('official Prediction Ritual greater-sum procedure reaches pinned-Core SELEC
     'the pinned official Ritual helper must preserve its selected group before greater-sum validation');
 
   const { codeFor } = cardCatalog(bundle);
-  const blueEyesId = codeFor(String(blueEyes));
+  const blueEyesId = codeFor('ygo_0'); // Blue-Eyes White Dragon catalog ID; passcode is not a catalog ID.
   const debugCodes = new Set([predictionRitual, tarotrei, blueEyes, battleOx]);
   const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
   const core = await createCore({ sync: true });
