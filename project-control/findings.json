@@ -7,7 +7,7 @@
       "area": "Engine",
       "state": "PARTIAL",
       "confidence": "SOURCE_AND_BOUNDED_RUNTIME_EVIDENCE",
-      "summary": "Pinned-Core coverage now includes: Taunt's target selected on activation followed by Mystical Space Typhoon destroying the exact physical Taunt source as Chain Link 2, Taunt resolving as Chain Link 1, and both CPU attacks remaining restricted to the selected target; target departure before the next BattleCmd; and target departure during attack replay. Still open are source departure later during replay, simultaneous source+attacker departure, and a natural Core-generated restricted-target RETRY. CI #1111 adds a real pinned-Core Terra Firma Gravity + Compulsory Evacuation Device target-departure case after Core selected the restricted target: the Fusion target returned to Extra Deck, the original hint-549 target prompt was not reopened, remaining attackers were not offered against the decoy, and no natural Core rejection/RETRY occurred. This is a bounded NOT_REPRODUCED result for that exact sequence only; TASK-002 remains open.",
+      "summary": "Pinned-Core coverage includes Taunt's source destroyed as Chain Link 2 before Taunt resolves, target departure before the next BattleCmd, target departure during attack replay, and the CI #1121 Terra Firma Gravity + Compulsory target-departure sequence (bounded NOT_REPRODUCED for natural RETRY). CI #1123 adds a successful original-script Evil Hero Malicious Fiend source-departure follow-up: Dark Elf first attacks the restricted Malicious Fiend; Compulsory returns that Fusion monster to the Extra Deck; the next Core target prompts expose the remaining legal monsters; the remaining Battle Ox is offered and attacks Kuriboh. The trace records rejected=[] and no natural Core RETRY. CI #1122's preceding failure was a test-fixture assumption: Dark Elf had already destroyed Feral Imp, so it could not remain as a target for Battle Ox. Open branches still include source departure later during replay, simultaneous source+attacker departure, and a natural Core-generated restricted-target RETRY. FND-001 remains PARTIAL.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md",
         "AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md",
@@ -15,7 +15,11 @@
         "tests/integration/ocgcore.test.ts",
         "AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411934",
-        "58b336940dbf34cfc59c0e8e35f7a7c6232711d9"
+        "58b336940dbf34cfc59c0e8e35f7a7c6232711d9",
+        "AUDIT/RECONCILIATION_2026-12-12_CI1121_DIAGNOSTIC156_CI1122_DIAGNOSTIC157_CI1123_DIAGNOSTIC158_PROJECT_CONTROL_SYNC.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48953996987",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374",
+        "0c2d156b3d4377200c265317fc4c097171317645"
       ],
       "limits": "Coverage is bounded to the named original scripts, pinned Core revision, fixtures and tested message sequences. Do not infer every MUST_ATTACK_MONSTER lifecycle branch, combined source/attacker departure, or natural Core RETRY behavior from these passes."
     },

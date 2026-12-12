@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T21:45:00Z",
+  "updated_at": "2026-12-12T08:57:40Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
-    "branch_head": "58b336940dbf34cfc59c0e8e35f7a7c6232711d9",
+    "branch_head": "0c2d156b3d4377200c265317fc4c097171317645",
     "main_head": "dea523b07dc69c222358606f8c5887d98094d956"
   },
   "pull_request": {
@@ -17,24 +17,24 @@
     "review_threads": 0
   },
   "latest_validation": {
-    "quality_run_number": 1111,
-    "quality_run_id": 48833411934,
-    "quality_job_id": 150153717604,
-    "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411934",
-    "diagnostic_run_number": 152,
-    "diagnostic_run_id": 48881489631,
-    "diagnostic_job_id": 150323955162,
-    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48881489631",
-    "tested_head": "58b336940dbf34cfc59c0e8e35f7a7c6232711d9",
-    "diagnostic_tested_head": "ae1f8662f7147d1098f6da07f013f6721f7925c4",
-    "quality_artifact_id": 16552080040,
-    "quality_artifact_sha256": "a53d97899c2d5dc44eb6805cbc375052e7fbb47e083aa806dcf899e1ca387f27",
-    "quality_artifact_size_bytes": 2623334,
-    "quality_artifact_expires_at": "2026-12-25T17:15:45Z",
-    "diagnostic_artifact_id": 16570934304,
-    "diagnostic_artifact_sha256": "cca37ded9623eb67484e60274157b133ca4b2e19e20098716bce9eba32c48544",
-    "diagnostic_artifact_size_bytes": 2109,
-    "diagnostic_artifact_expires_at": "2027-01-10T21:42:04Z",
+    "quality_run_number": 1123,
+    "quality_run_id": 48954467374,
+    "quality_job_id": 150569128048,
+    "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374",
+    "diagnostic_run_number": 158,
+    "diagnostic_run_id": 48954467387,
+    "diagnostic_job_id": 150569080878,
+    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467387",
+    "tested_head": "0c2d156b3d4377200c265317fc4c097171317645",
+    "diagnostic_tested_head": "0c2d156b3d4377200c265317fc4c097171317645",
+    "quality_artifact_id": 16609090261,
+    "quality_artifact_sha256": "1700f34609acaa5bbad7ee44254339a65d5568d8850e43ddd06e432caea917e7",
+    "quality_artifact_size_bytes": 1896850,
+    "quality_artifact_expires_at": "2026-12-26T08:57:35Z",
+    "diagnostic_artifact_id": 16608816537,
+    "diagnostic_artifact_sha256": "82ec1da4492be41f5107412c58b748b89283a52608b1be36de0630d1dcfd4f51",
+    "diagnostic_artifact_size_bytes": 2179,
+    "diagnostic_artifact_expires_at": "2027-01-11T08:53:29Z",
     "quality_steps_passed": 24,
     "quality_steps_total": 24
   },
@@ -61,21 +61,23 @@
     "test_scope_must_remain_bounded": true
   },
   "project_control_validation": {
-    "run_number": 1113,
-    "run_id": 48846430249,
-    "job_id": 150200006316,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48846430249",
-    "tested_head": "df205e7d46d7237d1e255a18841c8c17e89c4324",
+    "run_number": 1123,
+    "run_id": 48954467374,
+    "job_id": 150569081150,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374",
+    "tested_head": "0c2d156b3d4377200c265317fc4c097171317645",
     "conclusion": "success",
-    "full_quality_job": "skipped_documentation_control_only"
+    "validation_steps_passed": 5,
+    "source_scope_steps_passed": 5,
+    "note": "This validation ran before the present canonical-record reconciliation commit; the reconciliation commit requires its own documentation/control validation."
   },
   "latest_project_control_attempt": {
-    "run_number": 1117,
-    "run_id": 48881489646,
-    "job_id": 150323955429,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48881489646",
-    "tested_head": "ae1f8662f7147d1098f6da07f013f6721f7925c4",
-    "conclusion": "failure",
-    "reason": "generated_views_stale_after_incorrect_manual_digest"
+    "run_number": 1123,
+    "run_id": 48954467374,
+    "job_id": 150569081150,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374",
+    "tested_head": "0c2d156b3d4377200c265317fc4c097171317645",
+    "conclusion": "success",
+    "note": "Pre-reconciliation source and generated-view validation passed. The subsequent control-record sync will be independently validated."
   }
 }

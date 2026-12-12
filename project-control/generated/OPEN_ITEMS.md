@@ -1,14 +1,14 @@
 # Open Items Index
 
 > Generated. Detailed evidence remains in the linked source reports.
-> Source SHA-256: `7e230d248d7ee0c6a550737227c67f438f5f91dc4c3aa94356ab78765d3c84e0`
+> Source SHA-256: `6dde978218c76427c700abb8d6c562234b6154f7cf69997c08495bdf1f37e8ee`
 
 ## TASK-002 — Search for a natural Core-generated restricted-target RETRY
 
 - Priority/state: P1 / IN_PROGRESS
 - Area: Engine
-- Next action: Continue a bounded source-backed search for an authentic legal effect sequence that makes pinned OCGCore reject a response with a restricted-target RETRY. The CI #1111 Terra Firma Gravity + Compulsory Evacuation Device case is a bounded NOT_REPRODUCED result: Core had already selected the restricted target; the Fusion target returned to the Extra Deck; Core did not reopen the hint-549 target prompt, did not offer the remaining attackers against the decoy, and emitted no rejected response. Keep adapter-injected invalid responses as separate negative controls. Search further legal source-backed cases; if the bounded search ends without a natural reproducer, document NOT_REPRODUCED with searched effects/cards and exact HEAD.
-- Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md`, `AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411934`, `58b336940dbf34cfc59c0e8e35f7a7c6232711d9`
+- Next action: Continue the bounded search for a natural pinned-Core restricted-target RETRY after the new Malicious Fiend source-departure follow-up fixture passed CI #1123. The exact #1123 trace proves that after Compulsory Evacuation Device removes Malicious Fiend, Core offers the remaining Battle Ox and legal targets; Battle Ox attacks Kuriboh. No natural rejected response/RETRY occurred. Next probe source departure later during attack replay and simultaneous source+attacker departure using original pinned scripts; keep adapter-injected invalid-response controls separate. Do not close TASK-002 unless a natural Core RETRY is reproduced or the bounded search is formally concluded with a NOT_REPRODUCED report.
+- Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md`, `AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411934`, `58b336940dbf34cfc59c0e8e35f7a7c6232711d9`, `AUDIT/RECONCILIATION_2026-12-12_CI1121_DIAGNOSTIC156_CI1122_DIAGNOSTIC157_CI1123_DIAGNOSTIC158_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48953996987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467387`, `0c2d156b3d4377200c265317fc4c097171317645`
 - Findings: FND-001
 
 ## TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes
