@@ -28,14 +28,14 @@
       "title": "Search for a natural Core-generated restricted-target RETRY",
       "area": "Engine",
       "priority": "P1",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "finding_ids": [
         "FND-001"
       ],
       "depends_on": [
         "TASK-001"
       ],
-      "next_action": "CI #1142 on exact HEAD e9c16b42d7b9d99899671d582dbe61b8157846df passed the clarified original-script Malicious Fiend source-departure continuation on real pinned OCGCore WASM. The fixture records its initial four-monster field, source and target moves, post-departure target lists and Battle Ox -> Kuriboh; rejected=[] is explicitly asserted. A separate simultaneous same-chain source+attacker departure case also passed, with Compulsory returning Malicious Fiend to Extra Deck and Sakuretsu Armor destroying Dark Elf; Core then offered Battle Ox. These are bounded no-RETRY continuation cases, not a natural Core RETRY reproduction. Continue the separate search for source departure later during attack replay and a genuine natural pinned-Core restricted-target RETRY. Require a positive onRejected event and an exact repeated-prompt fingerprint before claiming RETRY. Keep TASK-002 IN_PROGRESS and FND-001 PARTIAL until a natural RETRY is reproduced or a bounded NOT_REPRODUCED report documents exact search scope and HEAD. No production changes without a reproduced runtime regression.",
+      "next_action": "Completed with bounded outcome NOT_REPRODUCED. See AUDIT/TASK-002_BOUNDED_NOT_REPRODUCED_2026-12-12.md for the exact original-script/pinned-Core fixtures, CI #1142 tested HEAD, observations and limits. No natural restricted-target Core RETRY was reproduced in that bounded matrix. FND-001 remains PARTIAL; future newly identified lifecycle/timing branches require a separate evidence-backed task. No universal no-defect claim.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md",
         "AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md",
@@ -56,7 +56,8 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573410",
         "576a7719d5e06fd23b7147dd3c0176beaf967cc1",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49004051545",
-        "e9c16b42d7b9d99899671d582dbe61b8157846df"
+        "e9c16b42d7b9d99899671d582dbe61b8157846df",
+        "AUDIT/TASK-002_BOUNDED_NOT_REPRODUCED_2026-12-12.md"
       ],
       "acceptance": "A reproducible natural Core RETRY trace, or a bounded NOT_REPRODUCED report with search scope and exact HEAD."
     },
@@ -71,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "Continue real pinned-Core investigation of mixed controllers, non-empty official mandatory groups, candidate/card-pointer ordering, zero-contribution boundaries and caller reachability. New bounded evidence: CI #1132 proved the authentic Prediction Ritual → Tarotrei SELECT_SUM greater-sum caller (amount=9, select_max=1) with an empty official mandatory list; Diagnostics #165/#168/#169 repeated Puppet Magic pointer-order/Core RETRY and Tokusano Mixed Zone cases. The synthetic mandatory-list fixture remains API-contract-only, not official caller evidence. Keep TASK-003 OPEN and SELECT_SUM PARTIAL / NOT_PROVEN until each required edge is supported by official source and a real Core trace.",
+      "next_action": "Continue real pinned-Core SELECT_SUM parity work. First identify official Project Ignis CardScript callers that pass a non-empty mandatory (must) group; trace exact Lua caller arguments and whether its reachable field setup is reproducible. Then cover mixed controllers, card-pointer/candidate ordering, zone permutations and zero-contribution boundaries. Keep synthetic in-memory mandatory-list fixtures separate from official caller evidence. Prediction Ritual → Tarotrei greater-sum is evidence for an empty mandatory list only. Do not change production Adapter/Core behavior until a source-backed real-runtime mismatch is reproduced.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",

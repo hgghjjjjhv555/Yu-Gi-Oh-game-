@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-12T17:43:14Z · Source SHA-256: `4ef23444e60af02090b14c17e4324ed9c7206191ef6e6bdcbc83314f2bd7ccd8`
+> Updated: 2026-12-12T17:49:59Z · Source SHA-256: `346bb7d13fdcda1bda20f10e8b243a73a212892a8534b6b56d75b233b4cac67d`
 
 ## Current repository state
 
@@ -12,30 +12,29 @@
 | Last fully validated code/test HEAD | `e9c16b42d7b9d99899671d582dbe61b8157846df` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
-| Active workstream | Bounded search for remaining natural pinned-Core restricted-target RETRY cases after the successful simultaneous source/attacker departure fixture |
+| Active workstream | Continue real pinned-Core SELECT_SUM parity work. First identify official Project Ignis CardScript callers that pass a non-empty mandatory (must) group; trace exact Lua caller arguments and whether its reachable field setup is reproducible. Then cover mixed controllers, card-pointer/candidate ordering, zone permutations and zero-contribution boundaries. Keep synthetic in-memory mandatory-list fixtures separate from official caller evidence. Prediction Ritual → Tarotrei greater-sum is evidence for an empty mandatory list only. Do not change production Adapter/Core behavior until a source-backed real-runtime mismatch is reproduced. |
 
 ## Latest verified gates
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
 | Full quality gate | SUCCESS | `e9c16b42d7b9d99899671d582dbe61b8157846df` | [CI #1142](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49004051545) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `453480ca0e814a1218d384ee2cb5b81de3e27c45` | [Diagnostic #178](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49005259957) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `76b3ff41c782bb566c8bf4313522c9e2da420de3` | [Diagnostic #179](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49005949045) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
 ## Immediate next task
 
-**TASK-002 — Search for a natural Core-generated restricted-target RETRY** (P1, IN_PROGRESS)
+**TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes** (P1, OPEN)
 
-CI #1142 on exact HEAD e9c16b42d7b9d99899671d582dbe61b8157846df passed the clarified original-script Malicious Fiend source-departure continuation on real pinned OCGCore WASM. The fixture records its initial four-monster field, source and target moves, post-departure target lists and Battle Ox -> Kuriboh; rejected=[] is explicitly asserted. A separate simultaneous same-chain source+attacker departure case also passed, with Compulsory returning Malicious Fiend to Extra Deck and Sakuretsu Armor destroying Dark Elf; Core then offered Battle Ox. These are bounded no-RETRY continuation cases, not a natural Core RETRY reproduction. Continue the separate search for source departure later during attack replay and a genuine natural pinned-Core restricted-target RETRY. Require a positive onRejected event and an exact repeated-prompt fingerprint before claiming RETRY. Keep TASK-002 IN_PROGRESS and FND-001 PARTIAL until a natural RETRY is reproduced or a bounded NOT_REPRODUCED report documents exact search scope and HEAD. No production changes without a reproduced runtime regression.
+Continue real pinned-Core SELECT_SUM parity work. First identify official Project Ignis CardScript callers that pass a non-empty mandatory (must) group; trace exact Lua caller arguments and whether its reachable field setup is reproducible. Then cover mixed controllers, card-pointer/candidate ordering, zone permutations and zero-contribution boundaries. Keep synthetic in-memory mandatory-list fixtures separate from official caller evidence. Prediction Ritual → Tarotrei greater-sum is evidence for an empty mandatory list only. Do not change production Adapter/Core behavior until a source-backed real-runtime mismatch is reproduced.
 
-Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md`, `AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411934`, `58b336940dbf34cfc59c0e8e35f7a7c6232711d9`, `AUDIT/RECONCILIATION_2026-12-12_CI1121_DIAGNOSTIC156_CI1122_DIAGNOSTIC157_CI1123_DIAGNOSTIC158_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48953996987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467387`, `0c2d156b3d4377200c265317fc4c097171317645`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583851`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583874`, `4c95dead5de9e612e651a74c0f8e938db2082545`, `AUDIT/RECONCILIATION_2026-12-12_CI1128_DIAGNOSTIC163_PROJECT_CONTROL_SYNC.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573410`, `576a7719d5e06fd23b7147dd3c0176beaf967cc1`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49004051545`, `e9c16b42d7b9d99899671d582dbe61b8157846df`
+Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`, `AUDIT/HANDOFF_LATEST.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893`, `AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517`, `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`, `ada78f92ccce426a80951d389fa25b052435480f`, `3275094111c9df83c76da0f65565ee3885d6972d`
 
 ## Open task queue
 
 | ID | Priority | State | Area | Task |
 |---|---:|---|---|---|
-| TASK-002 | P1 | IN_PROGRESS | Engine | Search for a natural Core-generated restricted-target RETRY |
 | TASK-003 | P1 | OPEN | OCGCore | Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes |
 | TASK-004 | P1 | OPEN | OCGCore | Complete ANNOUNCE_CARD opcode parity and identify Terra Firma prompt origin |
 | TASK-008 | P1 | OPEN | Network | Audit relay trust boundaries and external NAT/STUN/TURN behavior |
@@ -63,6 +62,7 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 ## Completed / deferred items
 
 - TASK-001: Test MUST_ATTACK source and target departure through chain/replay (DONE)
+- TASK-002: Search for a natural Core-generated restricted-target RETRY (DONE)
 - TASK-012: Improve CPU/AI strategic quality after engine rule correctness is stable (DEFERRED)
 
 ## Release gates
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPAR
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
+| RUN-CONTROL-1144 | SUCCESS | 49005949060 | `76b3ff41c782` |
+| RUN-SELECT-SUM-179 | SUCCESS | 49005949045 | `76b3ff41c782` |
 | RUN-CONTROL-1143 | SUCCESS | 49005260011 | `453480ca0e81` |
 | RUN-SELECT-SUM-178 | SUCCESS | 49005259957 | `453480ca0e81` |
 | RUN-CONTROL-1142 | SUCCESS | 49004051545 | `e9c16b42d7b9` |
 | RUN-CI-1142 | SUCCESS | 49004051545 | `e9c16b42d7b9` |
-| RUN-SELECT-SUM-177 | SUCCESS | 49004051484 | `e9c16b42d7b9` |
-| RUN-SELECT-SUM-176 | SUCCESS | 49003471529 | `e9d2845ee053` |

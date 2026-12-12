@@ -64,6 +64,22 @@
         "Reproducible overview",
         "Text and visual views stay synchronized"
       ]
+    },
+    {
+      "id": "DEC-005",
+      "date": "2026-12-12",
+      "title": "Conclude bounded MUST_ATTACK natural-RETRY search as NOT_REPRODUCED",
+      "decision": "Mark TASK-002 DONE as a completed bounded search with outcome NOT_REPRODUCED for the named original-script/pinned-Core fixtures and exact tested HEAD. Keep FND-001 PARTIAL; do not claim universal absence of restricted-target RETRY. Any newly identified source/timing/card lifecycle must be opened as a separate evidence-backed task.",
+      "reason": "CI #1142 on exact HEAD e9c16b42d7b9d99899671d582dbe61b8157846df passed the full real-Core integration suite. The named authentic source-departure cases (Volcanic Doomfire, Taunt/MST, Taunt/D.D. Crow, Malicious Fiend/Compulsory, simultaneous source+attacker departure) recorded rejected=[]; raw Core Taunt cancellation recorded naturalRetry=false. The earlier CI #1122 error was an incorrect final-state assertion. Adapter-injected invalid-response RETRY remains a negative control only.",
+      "alternatives": [
+        "Leave TASK-002 open indefinitely despite its bounded NOT_REPRODUCED acceptance criterion.",
+        "Claim a production defect or universal absence of defects without a natural Core trace."
+      ],
+      "consequences": [
+        "The active workstream advances to TASK-003 SELECT_SUM official caller reachability and edge coverage.",
+        "FND-001 remains PARTIAL with documented limits; new evidence can open a new task.",
+        "No production code, Lua, CDB, WASM or Core behavior changes."
+      ]
     }
   ]
 }

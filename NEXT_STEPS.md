@@ -1,12 +1,20 @@
-# Next Steps — after CI #1143 / Diagnostic #178 (12 December 2026)
+# Next Steps — 12 December 2026
 
-CI #1143 passed Project Control and source-scope checks: 125 canonical records, all five views current. It was docs-only; CI #1142 remains the latest full application quality gate.
+## Latest verified gates
 
-Diagnostic #178 passed 15/15 steps and 1/1 focused test. Puppet Magic exact 4+2 accepted; permuted incomplete 4-only caused genuine pinned-Core RETRY then valid 3+3 accepted. Two authentic Tokusano Shinkyojin Mixed Zone cases had retry counts [0,0]. Synthetic mandatory-list behavior is API-contract-only; official live caller reachability is unproven. TASK-003 remains OPEN and FND-002 PARTIAL_NOT_PROVEN.
+- Full application gate: [CI #1142](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49004051545), SUCCESS 24/24 on exact code/test HEAD `e9c16b42d7b9d99899671d582dbe61b8157846df`.
+- Latest Project Control: [CI #1144](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49005949060), SUCCESS on the prior 127-record ledger.
+- Latest SELECT_SUM diagnostic: [Diagnostic #179](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49005949045), SUCCESS 15/15. Puppet Magic permuted incomplete 4-only naturally RETRIED then accepted 3+3; two authentic Tokusano Mixed Zone cases had retry counts [0,0]. Synthetic mandatory-list evidence remains API-contract-only.
 
-1. Validate 127 records and five generated views with fresh Project Control --check and source-scope CI.
-2. TASK-002: continue the bounded MUST_ATTACK lifecycle and natural restricted-target RETRY investigation, keeping no-RETRY source-departure cases separate from injected negative controls.
-3. TASK-003: continue official non-empty mandatory-group caller reachability, mixed controllers, candidate/card-pointer order and zero-contribution boundaries.
-4. Then TASK-004, TASK-008, TASK-005, TASK-006/007, TASK-009/010/011. TASK-012 CPU strategy remains deferred until engine correctness/parity is stable.
+## Current task sequence
 
-No production code, Lua, CDB, WASM, main or merge changes. PR #2 remains Open / Draft / Not merged.
+1. Revalidate the 131-record Project Control ledger and five generated views after adding #1144/#179 and the bounded TASK-002 disposition.
+2. **TASK-003 is now active:** identify official Project Ignis CardScript callers that pass a non-empty mandatory SELECT_SUM group. Trace source path, exact Lua caller arguments and reachability first; build a real Core fixture only for an official reachable path. Then cover mixed controllers, candidate/card-pointer ordering, zones and zero-contribution boundaries. Prediction Ritual → Tarotrei greater-sum provides evidence for an empty mandatory list only; synthetic mandatory injection does not prove official caller reachability.
+3. Keep **FND-002 PARTIAL_NOT_PROVEN** until official mandatory-group reachability and remaining edges have source-backed Core traces.
+4. Continue: TASK-004 ANNOUNCE_CARD parity; TASK-008 relay trust and external NAT/STUN/TURN; TASK-005 OCGCore handler flags; TASK-006/007 card/CDB/Arabic/art provenance; TASK-009 physical Android/WebView; TASK-010 offline/local resources; TASK-011 privacy/performance/release gates. TASK-012 CPU strategy remains deferred until engine correctness/parity is stable.
+
+## Bounded disposition of TASK-002
+
+TASK-002 is complete with outcome **NOT_REPRODUCED within the named original-script/pinned-Core test matrix**, documented in `AUDIT/TASK-002_BOUNDED_NOT_REPRODUCED_2026-12-12.md`. This satisfies only the bounded-search acceptance criterion. FND-001 remains PARTIAL; this is not a universal no-defect claim. See the report for exact scope and HEAD.
+
+No production, Lua, CDB, WASM, main or merge changes. PR #2 remains Open / Draft / Not merged.
