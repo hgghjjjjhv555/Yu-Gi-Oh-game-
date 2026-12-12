@@ -6590,6 +6590,16 @@ test('pinned Core handles source and restricted attacker departure in the same a
     assert.deepEqual(chainTrace.filter(item => item.kind === 'resolve').map(item => item.card),
       ['Sakuretsu Armor', 'Compulsory Evacuation Device'],
       'the chain must resolve the attacker removal before the source removal; ' + diagnostic);
+    assert.ok(battlePrompts.some((prompt, index) => index > 0
+      && prompt.attackers.includes('Battle Ox') && prompt.chosen === 'Battle Ox'),
+    'after the source and first attacker leave in the same chain, Core must offer and CPU must select the remaining Battle Ox; ' + diagnostic);
+    assert.ok(targetPrompts.some((targets, index) => index > 0
+      && targets.includes('Blue-Eyes White Dragon')
+      && targets.includes('Feral Imp')
+      && targets.includes('Kuriboh')),
+    'after the restriction source leaves, the follow-up hint-549 target prompt must expose the remaining legal targets; ' + diagnostic);
+    assert.ok(attacks.includes('Battle Ox -> Feral Imp'),
+    'the remaining attacker must complete its follow-up attack against a now-legal target; ' + diagnostic);
     assert.deepEqual(rejected, [],
       'the pinned Core must accept the simultaneous source/attacker departure chain without a rejected response; ' + diagnostic);
     console.log('[TASK002_SIMULTANEOUS_SOURCE_AND_ATTACKER_DEPARTURE] ' + diagnostic);
