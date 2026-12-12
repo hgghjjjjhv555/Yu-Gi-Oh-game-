@@ -6254,7 +6254,7 @@ test('Terra Firma Gravity target departure after target selection records natura
 
 
 
-test('Evil Hero Malicious Fiend source departure records natural Core retry behavior', { timeout: 20000 }, async () => {
+test('Evil Hero Malicious Fiend source departure preserves the follow-up attack without Core retry', { timeout: 20000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const id = (name: string) => {
     const card = CARDS.find(item => item.name === name);
@@ -6291,6 +6291,8 @@ test('Evil Hero Malicious Fiend source departure records natural Core retry beha
   let remainingAttacker: string | undefined;
   const trace: { type: string; player: number; hint: string | null; candidates: string[]; response: unknown }[] = [];
   const rejected: { prompt: string; attempt: number }[] = [];
+  let initialField: string[] | undefined;
+  const moveEvents: string[] = [];
   let attackChosen = false;
   let compulsoryActivated = false;
 
@@ -6321,6 +6323,7 @@ test('Evil Hero Malicious Fiend source departure records natural Core retry beha
     throw new Error('Unexpected human prompt in Malicious Fiend source-departure fixture: ' + prompt.t);
   }, event => {
     if (event.t === 'attack') attacks.push(`${event.attacker.def.name} -> ${event.target?.def.name ?? 'direct'}`);
+    if (event.t === 'move') moveEvents.push(`${event.card.def.name}:${event.from}->${event.to}`);
   }, 8000, 0, 0, undefined, ['normal', 'hard']);
   duel.onRejected = info => rejected.push({ prompt: info.prompt, attempt: info.attempt });
 
@@ -6340,6 +6343,9 @@ test('Evil Hero Malicious Fiend source departure records natural Core retry beha
         const candidates = message.type === OcgMessageType.SELECT_CARD
           ? message.selects.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`)
           : [];
+        if (initialField === undefined && message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
+          initialField = duel.players[0].m.filter(card => card !== null).map(card => card!.def.name);
+        }
         const response = await answer();
         trace.push({
           type: OcgMessageType[message.type] ?? String(message.type),
@@ -6380,9 +6386,12 @@ test('Evil Hero Malicious Fiend source departure records natural Core retry beha
     const secondWeakTargetOnField = duel.players[0].m.some(card => card?.def.name === 'Kuriboh');
     const diagnostic = JSON.stringify({
       attackChosen, firstAttacker, remainingAttacker, compulsoryActivated, maliciousFiendInExtra, maliciousFiendOnField, blueEyesOnField, weakTargetOnField, secondWeakTargetOnField,
-      battlePrompts, targetPrompts, attacks, rejected, trace,
+      initialField, moveEvents, battlePrompts, targetPrompts, attacks, rejected, trace,
     });
 
+    assert.deepEqual([...(initialField ?? [])].sort(), [
+      'Evil Hero Malicious Fiend', 'Blue-Eyes White Dragon', 'Feral Imp', 'Kuriboh',
+    ].sort(), 'the first CPU battle prompt must begin with all four intended monsters on the field; ' + diagnostic);
     assert.ok(attackChosen, 'Core must accept an initial CPU attack declaration; ' + diagnostic);
     assert.ok(compulsoryActivated, 'Compulsory must resolve after the first attack target is chosen; ' + diagnostic);
     assert.ok(maliciousFiendInExtra && !maliciousFiendOnField,
@@ -6402,6 +6411,8 @@ test('Evil Hero Malicious Fiend source departure records natural Core retry beha
     'after Malicious Fiend leaves, the new target prompt must expose the remaining unrelated decoys; ' + diagnostic);
     assert.ok(remainingAttacker && attacks.some(attack => attack === `${remainingAttacker} -> Kuriboh`),
     'the remaining attacker must proceed against a second now-legal weaker decoy rather than ending the Battle Phase; ' + diagnostic);
+    assert.deepEqual(rejected, [],
+      'this authentic source-departure continuation is a bounded no-RETRY case, not a natural Core RETRY reproduction; ' + diagnostic);
     console.log('[TASK002_MALICIOUS_FIEND_SOURCE_DEPARTURE] ' + diagnostic);
   } finally {
     duel.stop();
