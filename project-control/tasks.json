@@ -35,7 +35,7 @@
       "depends_on": [
         "TASK-001"
       ],
-      "next_action": "CI #1122's Malicious Fiend failure was a post-duel assertion error, not a missing third decoy and not a Core retry. At exact HEAD e3d4ceabbf420d9285ccc8cb7dea0c543d31a1d0, the fixture placed only Malicious Fiend, Blue-Eyes and Feral Imp. After Compulsory returned the source to the Extra Deck, Dark Elf attacked Feral Imp and destroyed it; the test then incorrectly required Blue-Eyes and Feral Imp to remain after the duel. Kuriboh was not in that original setup. The later fixture added Kuriboh; CI #1123 and #1126 passed the continuation where Battle Ox attacked Kuriboh, with rejected=[] and no natural Core RETRY. The current test now describes this successful no-RETRY continuation, captures its initial field snapshot and move events, and explicitly asserts rejected=[]. Continue the separate search for source departure later during attack replay and a genuine natural pinned-Core restricted-target RETRY. Keep TASK-002 IN_PROGRESS until a natural RETRY is reproduced or a bounded NOT_REPRODUCED report records exact scope/HEAD. Do not change production behavior without a reproduced runtime regression.",
+      "next_action": "CI #1142 on exact HEAD e9c16b42d7b9d99899671d582dbe61b8157846df passed the clarified original-script Malicious Fiend source-departure continuation on real pinned OCGCore WASM. The fixture records its initial four-monster field, source and target moves, post-departure target lists and Battle Ox -> Kuriboh; rejected=[] is explicitly asserted. A separate simultaneous same-chain source+attacker departure case also passed, with Compulsory returning Malicious Fiend to Extra Deck and Sakuretsu Armor destroying Dark Elf; Core then offered Battle Ox. These are bounded no-RETRY continuation cases, not a natural Core RETRY reproduction. Continue the separate search for source departure later during attack replay and a genuine natural pinned-Core restricted-target RETRY. Require a positive onRejected event and an exact repeated-prompt fingerprint before claiming RETRY. Keep TASK-002 IN_PROGRESS and FND-001 PARTIAL until a natural RETRY is reproduced or a bounded NOT_REPRODUCED report documents exact search scope and HEAD. No production changes without a reproduced runtime regression.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md",
         "AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md",
@@ -54,7 +54,9 @@
         "AUDIT/RECONCILIATION_2026-12-12_CI1128_DIAGNOSTIC163_PROJECT_CONTROL_SYNC.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573410",
-        "576a7719d5e06fd23b7147dd3c0176beaf967cc1"
+        "576a7719d5e06fd23b7147dd3c0176beaf967cc1",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49004051545",
+        "e9c16b42d7b9d99899671d582dbe61b8157846df"
       ],
       "acceptance": "A reproducible natural Core RETRY trace, or a bounded NOT_REPRODUCED report with search scope and exact HEAD."
     },
