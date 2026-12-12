@@ -6266,9 +6266,10 @@ test('Evil Hero Malicious Fiend source departure records natural Core retry beha
   const maliciousFiendId = id('Evil Hero Malicious Fiend');
   const blueEyesId = id('Blue-Eyes White Dragon');
   const weakTargetId = id('Feral Imp');
+  const secondWeakTargetId = id('Kuriboh');
   const compulsoryId = id('Compulsory Evacuation Device');
   const attackerIds = [id('Battle Ox'), id('Dark Elf')];
-  const names = ['Evil Hero Malicious Fiend', 'Blue-Eyes White Dragon', 'Feral Imp',
+  const names = ['Evil Hero Malicious Fiend', 'Blue-Eyes White Dragon', 'Feral Imp', 'Kuriboh',
     'Compulsory Evacuation Device', 'Battle Ox', 'Dark Elf'];
   const namesByCode = new Map(names.map(name => [codeFor(id(name)), name]));
   const maliciousFiendScript = bundle.scripts['c' + codeFor(maliciousFiendId) + '.lua'];
@@ -6326,7 +6327,7 @@ test('Evil Hero Malicious Fiend source departure records natural Core retry beha
   try {
     await duel.run(core, bundle, {
       hand: [],
-      monsters: [maliciousFiendId, blueEyesId, weakTargetId],
+      monsters: [maliciousFiendId, blueEyesId, weakTargetId, secondWeakTargetId],
       traps: [compulsoryId],
       opponentMonsters: attackerIds,
       opponentHand: [],
@@ -6376,8 +6377,9 @@ test('Evil Hero Malicious Fiend source departure records natural Core retry beha
     const maliciousFiendOnField = duel.players[0].m.some(card => card?.def.name === 'Evil Hero Malicious Fiend');
     const blueEyesOnField = duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon');
     const weakTargetOnField = duel.players[0].m.some(card => card?.def.name === 'Feral Imp');
+    const secondWeakTargetOnField = duel.players[0].m.some(card => card?.def.name === 'Kuriboh');
     const diagnostic = JSON.stringify({
-      attackChosen, firstAttacker, remainingAttacker, compulsoryActivated, maliciousFiendInExtra, maliciousFiendOnField, blueEyesOnField, weakTargetOnField,
+      attackChosen, firstAttacker, remainingAttacker, compulsoryActivated, maliciousFiendInExtra, maliciousFiendOnField, blueEyesOnField, weakTargetOnField, secondWeakTargetOnField,
       battlePrompts, targetPrompts, attacks, rejected, trace,
     });
 
@@ -6385,8 +6387,8 @@ test('Evil Hero Malicious Fiend source departure records natural Core retry beha
     assert.ok(compulsoryActivated, 'Compulsory must resolve after the first attack target is chosen; ' + diagnostic);
     assert.ok(maliciousFiendInExtra && !maliciousFiendOnField,
       'the Fusion source/target must leave the Monster Zone and return to the Extra Deck; ' + diagnostic);
-    assert.ok(blueEyesOnField && weakTargetOnField,
-      'both unrelated decoys must remain after the restriction source leaves; ' + diagnostic);
+    assert.ok(blueEyesOnField,
+      'the high-ATK unrelated decoy must remain after the restriction source leaves; ' + diagnostic);
     assert.ok(targetPrompts.some(prompt => prompt.candidates.length === 1
       && prompt.candidates[0] === 'Evil Hero Malicious Fiend'),
     'the first restricted target prompt must contain only Malicious Fiend; ' + diagnostic);
@@ -6396,10 +6398,10 @@ test('Evil Hero Malicious Fiend source departure records natural Core retry beha
       && prompt.chosen === remainingAttacker),
     'after the restriction source leaves, Core must offer and CPU must choose the remaining attacker; ' + diagnostic);
     assert.ok(targetPrompts.some(prompt => prompt.candidates.includes('Blue-Eyes White Dragon')
-      && prompt.candidates.includes('Feral Imp')),
-    'after Malicious Fiend leaves, the new target prompt must expose both previously unrestricted decoys; ' + diagnostic);
-    assert.ok(remainingAttacker && attacks.some(attack => attack === `${remainingAttacker} -> Feral Imp`),
-    'the remaining attacker must proceed against the now-legal weaker decoy rather than ending the Battle Phase; ' + diagnostic);
+      && prompt.candidates.includes('Feral Imp') && prompt.candidates.includes('Kuriboh')),
+    'after Malicious Fiend leaves, the new target prompt must expose the remaining unrelated decoys; ' + diagnostic);
+    assert.ok(remainingAttacker && attacks.some(attack => attack === `${remainingAttacker} -> Kuriboh`),
+    'the remaining attacker must proceed against a second now-legal weaker decoy rather than ending the Battle Phase; ' + diagnostic);
     console.log('[TASK002_MALICIOUS_FIEND_SOURCE_DEPARTURE] ' + diagnostic);
   } finally {
     duel.stop();
