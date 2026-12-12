@@ -352,3 +352,148 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
     session.close();
   }
 });
+
+test('official Prediction Ritual greater-sum procedure reaches pinned-Core SELECT_SUM and preserves material accounting', { timeout: 30000 }, async () => {
+  const bundle = readFullBundle();
+  const predictionRitual = 30392583;
+  const tarotrei = 94997874;
+  const blueEyes = 89631139;
+  const battleOx = 5053103;
+  for (const code of [predictionRitual, tarotrei, blueEyes, battleOx]) {
+    assert.ok(bundle.cards.some(row => Number(row.id) === code),
+      'the pinned full OCGCore CDB must contain original passcode ' + code);
+  }
+  assert.match(bundle.scripts['c' + predictionRitual + '.lua'] ?? '',
+    /Ritual\.AddProcGreaterCode\(c,9,nil,94997874\)/,
+    'the official Prediction Ritual script must register the greater-sum Tarotrei procedure');
+  assert.match(bundle.scripts['proc_ritual.lua'] ?? '',
+    /Duel\.SetSelectedCard\(sg\)[\s\S]*?CheckWithSumGreater/,
+    'the pinned official Ritual helper must preserve its selected group before greater-sum validation');
+
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyesId = codeFor(String(blueEyes));
+  const debugCodes = new Set([predictionRitual, tarotrei, blueEyes, battleOx]);
+  const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle,
+    [Array(20).fill(blueEyesId), Array(20).fill(blueEyesId)], [[], []], 8000,
+    [BigInt('20261212'), 223n, 227n, 229n], {
+      hand: [String(predictionRitual), String(tarotrei)],
+      monsters: [String(blueEyes), String(battleOx)],
+      traps: [], opponentMonsters: [], extra: [], codeFor: debugCodeFor,
+    });
+
+  const nameForCode = (code: number) =>
+    bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+  const zones = (controller: 0 | 1, location: OcgLocation) =>
+    session.cards(controller, location).flatMap(card => card ? [card.code] : []);
+  let spellActivated = false;
+  let ritualTargetSelected = false;
+  let sumPromptCount = 0;
+  let sumPrompt: Record<string, unknown> | undefined;
+  let selectedCodes: number[] = [];
+  let coreRetries = 0;
+  let summoned = false;
+
+  try {
+    for (let guard = 0; guard < 180; guard++) {
+      const next = session.advance();
+      if (next.retry) coreRetries++;
+      if (zones(0, OcgLocation.MZONE).includes(tarotrei)) {
+        summoned = true;
+        break;
+      }
+      assert.equal(next.ended, false, 'the official Ritual duel must remain active until Tarotrei is summoned');
+      const prompt = next.prompt;
+      assert.ok(prompt, 'pinned Core must expose the next live prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: OcgResponse | undefined;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 0 && !spellActivated) {
+          const activate = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[choice.response.index]?.code === predictionRitual);
+          assert.ok(activate, 'the original Prediction Ritual must be activatable from the live hand');
+          spellActivated = true;
+          response = activate.response;
+        } else {
+          const pass = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.TO_EP);
+          assert.ok(pass, 'the other player must have a legal End Phase action');
+          response = pass.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        const index = prompt.selects.findIndex(card => card.code === tarotrei);
+        assert.ok(index >= 0, 'the original Ritual target prompt must expose Tarotrei');
+        assert.ok(mapped.selection?.valid([index]), 'Adapter must accept the original Tarotrei target');
+        ritualTargetSelected = true;
+        response = mapped.selection!.response([index]);
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        sumPromptCount++;
+        assert.equal(sumPromptCount, 1, 'the official greater-sum procedure must issue one SELECT_SUM prompt');
+        assert.equal(prompt.player, 0);
+        assert.equal(prompt.amount, 9, 'Tarotrei is the Level-9 Ritual target');
+        assert.equal(prompt.select_max, true, 'RITPROC_GREATER must use the greater-sum Core path');
+        const candidates = prompt.selects.map(card => ({
+          code: card.code, amount: card.amount, controller: card.controller,
+          location: card.location, sequence: card.sequence,
+        }));
+        const mandatory = prompt.selects_must.map(card => ({
+          code: card.code, amount: card.amount, controller: card.controller,
+          location: card.location, sequence: card.sequence,
+        }));
+        sumPrompt = { amount: prompt.amount, selectMax: prompt.select_max, min: prompt.min,
+          max: prompt.max, mandatory, candidates };
+        assert.ok(candidates.some(card => card.code === blueEyes)
+          && candidates.some(card => card.code === battleOx),
+          'the live greater-sum prompt must expose the two exact physical material candidates: '
+            + JSON.stringify(sumPrompt));
+        assert.ok(mapped.selection, 'Adapter must map the authentic greater-sum prompt');
+        const indexes: number[] = [];
+        const limit = Math.min(prompt.selects.length, 20);
+        for (let mask = 1; mask < (1 << limit); mask++) {
+          const candidate = Array.from({ length: limit }, (_value, index) => index)
+            .filter(index => (mask & (1 << index)) !== 0);
+          if (mapped.selection.valid(candidate)) { indexes.push(...candidate); break; }
+        }
+        assert.ok(indexes.length > 0, 'Adapter must find a legal greater-sum response for the live Core prompt');
+        response = mapped.selection.response(indexes);
+        selectedCodes = [...mandatory.map(card => card.code), ...indexes.map(index => prompt.selects[index].code)];
+        assert.equal(validResponseFor(prompt, response), true,
+          'Lockstep must accept the exact official prompt/response pair');
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
+        const attack = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_POSITION
+          && choice.response.position === OcgPosition.FACEUP_ATTACK);
+        assert.ok(attack, 'Tarotrei must offer a legal face-up Attack Position');
+        response = attack.response;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+      } else if (mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'fallback selection must satisfy live Core bounds');
+        response = mapped.selection.response(indices);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices.find(choice => choice.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(fallback, 'every other live prompt must have a supported response');
+        response = fallback.response;
+      }
+      assert.ok(response, 'every live Core prompt must receive a response');
+      session.respond(response);
+    }
+
+    assert.ok(spellActivated, 'the original Prediction Ritual must be activated');
+    assert.ok(ritualTargetSelected, 'the original Tarotrei Ritual target must be selected');
+    assert.equal(sumPromptCount, 1, 'the authentic greater-sum route must reach SELECT_SUM');
+    assert.ok(summoned, 'the original Ritual procedure must summon Tarotrei');
+    assert.equal(coreRetries, 0, 'the chosen greater-sum material response must not be rejected by Core');
+    for (const code of selectedCodes) {
+      assert.ok(zones(0, OcgLocation.GRAVE).includes(code)
+        || zones(1, OcgLocation.GRAVE).includes(code),
+      'each selected physical Ritual material must reach a Graveyard: ' + code);
+    }
+  } finally {
+    session.close();
+  }
+});
