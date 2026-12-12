@@ -1,3 +1,14 @@
+## Latest verified — CI #1133 / Diagnostic #168 (12 December 2026)
+
+- Exact tested HEAD `ada78f92ccce426a80951d389fa25b052435480f`; [CI #1133](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070) passed 24/24 steps; unit 869/869; integration 181 PASS / 0 FAIL / 1 separate diagnostic SKIP; self-check 60 duels; fuzz 100/100 with zero rejected/unanswered responses.
+- [Diagnostic #168](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068) passed 15/15 steps and 1/1 focused test; Puppet Magic permuted incomplete response caused Core RETRY then valid 3+3 acceptance; Tokusano mixed-zone retry counts 0/0; synthetic mandatory fixture remains API-contract-only.
+- CI #1132 proved an authentic Prediction Ritual greater-sum caller (amount 9, select_max 1) with physical Hand/field candidates, Adapter/Lockstep acceptance, Tarotrei summon and material movement. The official mandatory list was empty.
+- `TASK-003` remains OPEN; `FND-002` remains PARTIAL_NOT_PROVEN. No merge, production patch or deployment.
+
+## Administrative synchronization still required
+
+CI #1133's Project Control check was on the pre-sync registry. Update `tasks.json`, `state.json`, `findings.json`, `runs.jsonl`, regenerate the five views with `node scripts/project-control.mjs`, and validate the exact resulting commit before calling the registry current. Details: `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`.
+
 ## Latest verified checkpoint — Full CI #1132 / SELECT_SUM Diagnostic #165 (12 December 2026)
 
 - Exact tested HEAD: `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`; [CI #1132](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987) passed 24/24 full quality steps; 869/869 unit tests; integration 181 PASS / 0 FAIL / 1 diagnostic SKIP. Project Control and source-scope gates passed.

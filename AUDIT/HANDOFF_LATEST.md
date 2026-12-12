@@ -1,3 +1,18 @@
+## Latest verified checkpoint — CI #1133 / Diagnostic #168
+
+- [CI #1133](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070) passed 24/24 workflow steps on `ada78f92ccce426a80951d389fa25b052435480f`: unit 869/869; integration 181 PASS / 0 FAIL / 1 separate diagnostic SKIP; self-check 60 duels; fuzz 100/100 with zero rejected/unanswered responses; build, browser, DeckEditor, image loader, local relay/Lockstep and manifest passed.
+- [Diagnostic #168](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068) passed 15/15 steps and 1/1 test. Puppet Magic incomplete permuted response caused real Core RETRY then valid 3+3 acceptance; Tokusano mixed-zone retries 0/0. Synthetic mandatory fixture remains API-contract-only.
+- CI #1132 authentic Prediction Ritual → Tarotrei greater-sum: amount 9, select_max=1; Blue-Eyes 8 in Hand and field plus Battle Ox 4 on field; Adapter/Lockstep accepted; Tarotrei summoned; materials reached Graveyard; Core retries=0. Official mandatory list empty, so official non-empty mandatory-group reachability remains unproven.
+- `TASK-003` remains OPEN / `FND-002` PARTIAL_NOT_PROVEN; overall SELECT_SUM is not closed. `TASK-002` remains separate. PR #2 Open/Draft/Not merged; main unchanged.
+- Detailed evidence: `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`.
+- **Registry caveat:** CI #1133's Project Control check predates this evidence append. Canonical JSON/JSONL and generated views still require synchronization; the old snapshot/ledger must not be presented as current for #1132/#165/#1133/#168. Run a fresh docs-only validation after the registry refresh.
+
+## Immediate next action
+
+Synchronize canonical Project Control records and regenerate all five derived views; validate the exact synchronization commit. Then continue TASK-003's real-Core caller/edge investigation without overclaiming official mandatory-list behavior. Keep TASK-002 independent.
+
+---
+
 ## Latest verified checkpoint — Full CI #1132 / SELECT_SUM Diagnostic #165 (12 December 2026)
 
 - Exact tested branch HEAD: `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`.

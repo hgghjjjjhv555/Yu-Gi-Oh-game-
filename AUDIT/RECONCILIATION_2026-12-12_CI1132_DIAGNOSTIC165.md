@@ -59,3 +59,18 @@ The diagnostic artifact retains classification `PARTIAL_BOUNDED_PASS_WITH_SYNTHE
 - SELECT_SUM Diagnostic #165: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998
 - Tested HEAD: `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`
 - Test: `tests/integration/ocgcore-ritual-forced-material.test.ts`
+
+## Follow-up verification — Full CI #1133 / SELECT_SUM Diagnostic #168 (12 December 2026)
+
+- Exact tested HEAD: `ada78f92ccce426a80951d389fa25b052435480f`.
+- [Full quality CI #1133](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070): **SUCCESS**, all 24/24 workflow steps. Unit 869/869; OCGCore/Duel integration 181 PASS / 0 FAIL / 1 separately executed diagnostic SKIP (182 total); self-check 60 duels (P0 34 wins, P1 26, 0 draws; average 12.7 turns); seeded OCGCore fuzz 100/100 with zero rejected or unanswered responses. Build, browser, DeckEditor desktop/mobile and I/O, Phaser image loader, local Worker/Relay/Trystero WebRTC/PrivateRoom/Lockstep, manifest and message matrix all passed.
+- CI coverage artifact `16620920888`, 2,624,392 bytes, SHA-256 `9e8694e98d4430fc5099373a52651497c4480248a9dd0e2000ef33e2b373f566`, expires 26 December 2026.
+- [SELECT_SUM Diagnostic #168](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068): **SUCCESS**, 15/15 workflow steps and 1/1 focused test. Artifact `16620851050`, 2,109 bytes, SHA-256 `b30cc1b56ab74effce2343bbee2f9a56a4dcc17de7ac03210e162698175ea9ee`, expires 11 January 2027.
+- Diagnostic #168 reproduced Puppet Magic exact-sum acceptance; a candidate-permuted incomplete 4-only response generated Core RETRY, then the valid 3+3 response was accepted (retry counts `[0,1]`). Two authentic Tokusano Shinkyojin mixed-zone cases had retry counts `[0,0]`. The synthetic mandatory-list fixture recorded `must=1`; optional-only caused Core RETRY and mandatory-plus-optional was accepted through Adapter/CPU/Lockstep. This remains synthetic API-contract evidence only.
+- CI #1132 (on prior exact code/test HEAD `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`) separately proved the authentic original Prediction Ritual → Tarotrei greater-sum caller: live Core `SELECT_SUM`, `amount=9`, `select_max=1`; two physical Blue-Eyes White Dragon candidates (8 each, Hand/field) and Battle Ox (4, field); Adapter and Lockstep accepted; Tarotrei summoned; selected physical materials reached Graveyard; `coreRetries=0`. The official mandatory list was empty. This does not prove an official non-empty mandatory-list caller.
+- `TASK-003` remains OPEN and `FND-002` remains PARTIAL_NOT_PROVEN. Overall SELECT_SUM is not closed. `TASK-002` / `FND-001` is a separate MUST_ATTACK investigation and is unchanged.
+- PR #2 remains OPEN / DRAFT / NOT MERGED. `main` remains `dea523b07dc69c222358606f8c5887d98094d956`. No production patch, merge or deployment.
+
+### Project Control synchronization status
+
+CI #1133's Project Control validation and source-scope jobs passed on the pre-synchronization registry snapshot at this HEAD. The canonical `tasks.json`, `state.json`, `findings.json`, `runs.jsonl` and five generated views have **not yet been refreshed with #1132/#165/#1133/#168**. Do not treat the older `PROJECT_SNAPSHOT.md` or run ledger as current for those runs. The next administrative step is to append all four workflow records, update TASK-003/FND-002 and latest-validation state, regenerate all five views using `node scripts/project-control.mjs`, then require a fresh docs-only Project Control validation on the exact synchronization commit.
