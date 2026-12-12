@@ -7,7 +7,7 @@
       "area": "Engine",
       "state": "PARTIAL",
       "confidence": "SOURCE_AND_BOUNDED_RUNTIME_EVIDENCE",
-      "summary": "Pinned-Core coverage includes Taunt's source destroyed as Chain Link 2 before Taunt resolves, target departure before the next BattleCmd, target departure during attack replay, and the CI #1121 Terra Firma Gravity + Compulsory target-departure sequence (bounded NOT_REPRODUCED for natural RETRY). CI #1123 adds a successful original-script Evil Hero Malicious Fiend source-departure follow-up: Dark Elf first attacks the restricted Malicious Fiend; Compulsory returns that Fusion monster to the Extra Deck; the next Core target prompts expose the remaining legal monsters; the remaining Battle Ox is offered and attacks Kuriboh. The trace records rejected=[] and no natural Core RETRY. CI #1122's preceding failure was a test-fixture assumption: Dark Elf had already destroyed Feral Imp, so it could not remain as a target for Battle Ox. Open branches still include source departure later during replay, simultaneous source+attacker departure, and a natural Core-generated restricted-target RETRY. FND-001 remains PARTIAL. CI #1126 repeats the bounded original-script Evil Hero Malicious Fiend source-departure follow-up on exact HEAD 4c95dead5de9e612e651a74c0f8e938db2082545: Compulsory returned Malicious Fiend to the Extra Deck, Core exposed remaining legal targets, Battle Ox attacked Kuriboh, and trace rejected=[]; no natural Core RETRY occurred. TASK-002 remains IN_PROGRESS and FND-001 remains PARTIAL.",
+      "summary": "Pinned-Core coverage includes Taunt's source destroyed as Chain Link 2 before Taunt resolves, target departure before the next BattleCmd, target departure during attack replay, and the CI #1121 Terra Firma Gravity + Compulsory target-departure sequence (bounded NOT_REPRODUCED for natural RETRY). CI #1123 adds a successful original-script Evil Hero Malicious Fiend source-departure follow-up: Dark Elf first attacks the restricted Malicious Fiend; Compulsory returns that Fusion monster to the Extra Deck; the next Core target prompts expose the remaining legal monsters; the remaining Battle Ox is offered and attacks Kuriboh. The trace records rejected=[] and no natural Core RETRY. CI #1122's preceding failure was a test-fixture assumption: Dark Elf had already destroyed Feral Imp, so it could not remain as a target for Battle Ox. Open branches still include source departure later during replay, simultaneous source+attacker departure, and a natural Core-generated restricted-target RETRY. FND-001 remains PARTIAL. CI #1126 repeats the bounded original-script Evil Hero Malicious Fiend source-departure follow-up on exact HEAD 4c95dead5de9e612e651a74c0f8e938db2082545: Compulsory returned Malicious Fiend to the Extra Deck, Core exposed remaining legal targets, Battle Ox attacked Kuriboh, and trace rejected=[]; no natural Core RETRY occurred. TASK-002 remains IN_PROGRESS and FND-001 remains PARTIAL. CI #1128 on exact HEAD 576a7719d5e06fd23b7147dd3c0176beaf967cc1 adds a bounded authentic same-chain simultaneous source+attacker departure case: Compulsory returned the exact Evil Hero Malicious Fiend source UID to the Extra Deck while Sakuretsu Armor destroyed the selected Dark Elf attacker; Core subsequently offered remaining Battle Ox and it attacked Feral Imp, with rejected=[]. This case did not reproduce a natural restricted-target Core RETRY. Later source departure during attack replay and a natural Core RETRY remain unproven; TASK-002 stays IN_PROGRESS and FND-001 stays PARTIAL.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md",
         "AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md",
@@ -22,7 +22,10 @@
         "0c2d156b3d4377200c265317fc4c097171317645",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583851",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583874",
-        "4c95dead5de9e612e651a74c0f8e938db2082545"
+        "4c95dead5de9e612e651a74c0f8e938db2082545",
+        "AUDIT/RECONCILIATION_2026-12-12_CI1128_DIAGNOSTIC163_PROJECT_CONTROL_SYNC.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323",
+        "576a7719d5e06fd23b7147dd3c0176beaf967cc1"
       ],
       "limits": "Coverage is bounded to the named original scripts, pinned Core revision, fixtures and tested message sequences. Do not infer every MUST_ATTACK_MONSTER lifecycle branch, combined source/attacker departure, or natural Core RETRY behavior from these passes."
     },
@@ -32,7 +35,7 @@
       "area": "OCGCore",
       "state": "PARTIAL_NOT_PROVEN",
       "confidence": "PINNED_CORE_BOUNDED_DIAGNOSTICS",
-      "summary": "Pinned-Core diagnostics now include natural Puppet Magic exact-sum acceptance (4+2), candidate-permuted legal response, a Core-generated RETRY after an incomplete response followed by acceptance of the legal 3+3 response, and two authentic Tokusano Shinkyojin mixed-zone cases. A separately labelled synthetic in-memory mandatory-list fixture confirms the API contract only; it is not proof of an active official CardScripts caller supplying a non-empty mandatory list. SELECT_SUM remains PARTIAL / NOT_PROVEN. Diagnostic #146 repeated the real pinned-Core Puppet Magic exact-sum ordering case and synthetic mandatory-list API contract: natural 4+2 accepted, permuted incomplete 4-only response produced Core RETRY then valid 3+3 accepted; two authentic Mixed Zone cases had zero RETRY. Synthetic mandatory-list behavior remains test-only and does not prove official caller reachability.",
+      "summary": "Pinned-Core diagnostics now include natural Puppet Magic exact-sum acceptance (4+2), candidate-permuted legal response, a Core-generated RETRY after an incomplete response followed by acceptance of the legal 3+3 response, and two authentic Tokusano Shinkyojin mixed-zone cases. A separately labelled synthetic in-memory mandatory-list fixture confirms the API contract only; it is not proof of an active official CardScripts caller supplying a non-empty mandatory list. SELECT_SUM remains PARTIAL / NOT_PROVEN. Diagnostic #146 repeated the real pinned-Core Puppet Magic exact-sum ordering case and synthetic mandatory-list API contract: natural 4+2 accepted, permuted incomplete 4-only response produced Core RETRY then valid 3+3 accepted; two authentic Mixed Zone cases had zero RETRY. Synthetic mandatory-list behavior remains test-only and does not prove official caller reachability. Diagnostic #163 repeated bounded pinned-Core cases on exact HEAD 576a7719d5e06fd23b7147dd3c0176beaf967cc1: Puppet Magic natural 4+2 accepted; permuted incomplete 4-only caused Core RETRY then valid 3+3 accepted; both authentic Mixed Zone cases had zero RETRY. The synthetic mandatory-list case remains API-contract-only; official caller reachability is not proven. SELECT_SUM remains PARTIAL / NOT_PROVEN.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -41,7 +44,9 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893",
         "AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897",
-        "AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md"
+        "AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573410",
+        "576a7719d5e06fd23b7147dd3c0176beaf967cc1"
       ],
       "limits": "The synthetic mandatory-list fixture is TEST_ONLY_IN_MEMORY_LUA_INJECTION, not official-card behavior evidence. Natural Puppet Magic and Tokusano cases do not exhaust mixed controllers, all zones, pointer/card ordering, zero-contribution boundaries, or caller reachability. Overall SELECT_SUM remains PARTIAL / NOT_PROVEN."
     },

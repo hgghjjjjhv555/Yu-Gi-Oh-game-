@@ -1194,3 +1194,17 @@ Tested HEAD: `2044bab9110ef95fea8ba507a1161c4cdc8c5449`.
 - Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open / Draft / Not merged. No production code, merge, or deployment.
 
 Proceed with the previously listed unresolved work; this repeat does not close any broader engine family.
+
+## Authoritative next sequence after CI #1128 / Diagnostic #163 — 12 December 2026
+
+1. **Finish TASK-002 without overstating the result.** CI #1128 passed the authentic same-chain simultaneous source+attacker departure case: Compulsory returned Evil Hero Malicious Fiend to the Extra Deck, Sakuretsu Armor destroyed Dark Elf, Core offered the remaining Battle Ox, and Battle Ox attacked Feral Imp. Trace `rejected=[]`; this did not reproduce a natural restricted-target RETRY. The next bounded probe is source departure later during attack replay / remaining authentic original-script lifecycle cases. Keep injected negative controls separate. Close only after a natural Core RETRY is reproduced or a bounded NOT_REPRODUCED report is completed.
+2. **Continue SELECT_SUM differential (TASK-003).** Investigate official mixed-controller / mandatory-group caller reachability, pointer/order and zero-contribution cases. Diagnostic #163 repeats bounded Puppet Magic and Tokusano cases; synthetic mandatory-list behavior is not official caller evidence. Overall SELECT_SUM remains PARTIAL / NOT_PROVEN.
+3. **Complete ANNOUNCE_CARD and Terra Firma trace (TASK-004).** Map opcodes and candidates through original scripts, Core, local evaluator, human prompt, CPU and Lockstep; trace the 14 prompt-origin cases.
+4. **Audit external networking and trust (TASK-008).** Inspect bad-signature handling across every receive path, then validate public STUN/TURN/NAT using controlled external peers. Local relay/WebRTC success is not public connectivity proof.
+5. **Review OCGCore message matrix flags (TASK-005).** Classify each of the 15 review-required entries against writer/parser/projection/UI/CPU/Lockstep/replay. Do not count flags as defects without evidence.
+6. **Reconcile card data and artwork (TASK-006/007).** Classify the six unmatched Fuzz passcodes and duplicate manifest entries; rebuild CDB/Arabic/artwork provenance, local-bundle/fetchability and licensing evidence.
+7. **Validate platform and offline behavior (TASK-009/010).** Run physical Android/WebView and offline cold-start tests; desktop mobile emulation or browser build alone is insufficient.
+8. **Define privacy/performance/release acceptance (TASK-011).** Establish measurable budgets and security/privacy evidence. Keep CPU strategic-depth work (TASK-012) deferred until engine/prompt correctness is stable.
+
+CI #1128 is the latest full application quality gate on exact code/test HEAD `576a7719d5e06fd23b7147dd3c0176beaf967cc1`; Diagnostic #163 is bounded SELECT_SUM evidence on the same HEAD. PR #2 remains Draft/Open/Not merged; main is unchanged. No merge or deployment is implied.
+Detailed metrics, artifacts and trace boundaries are in `AUDIT/RECONCILIATION_2026-12-12_CI1128_DIAGNOSTIC163_PROJECT_CONTROL_SYNC.md`.

@@ -8,9 +8,10 @@
       "acceptance_criterion": "Exact tested HEAD passes full quality workflow including production build, app route tests, DeckEditor IO, image loader and automated browser checks.",
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764457930"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764457930",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323"
       ],
-      "limitations": "CI #1080 passed 24/24 Node 24 quality steps and both 5/5 control/source-detection jobs on d53ee6809796e3dd20a0fe2982cbfff8696ba906. It proves only the enumerated automated browser, build, Core, image-loader and local network fixtures. Public relay/NAT, physical Android, offline completeness, artwork licensing and exhaustive rule parity remain outside this gate."
+      "limitations": "CI #1128 passed 24/24 quality workflow steps on exact tested HEAD 576a7719d5e06fd23b7147dd3c0176beaf967cc1, including unit, OCGCore/Duel integration, seeded real-Core fuzz, CPU benchmark, production build, Chromium browser checks, local networking, manifest and message matrix. One diagnostic-only integration test was skipped. This bounded gate does not prove public relay/NAT/STUN/TURN, physical Android/WebView or APK installation, offline completeness, artwork licensing, exhaustive rule parity, or broad CPU strategic quality. Fuzz retained 28 raw chain-history count differences with zero state mismatches and seven sessions without separate CHAIN_END before terminal win; preserve these as observations."
     },
     {
       "id": "REL-GATE-002",

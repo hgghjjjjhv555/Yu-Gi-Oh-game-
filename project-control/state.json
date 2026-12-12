@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T09:20:04Z",
+  "updated_at": "2026-12-12T10:56:00Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
-    "branch_head": "4c95dead5de9e612e651a74c0f8e938db2082545",
+    "branch_head": "576a7719d5e06fd23b7147dd3c0176beaf967cc1",
     "main_head": "dea523b07dc69c222358606f8c5887d98094d956"
   },
   "pull_request": {
@@ -17,29 +17,29 @@
     "review_threads": 0
   },
   "latest_validation": {
-    "quality_run_number": 1126,
-    "quality_run_id": 48956583851,
-    "quality_job_id": 150575966889,
-    "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583851",
-    "diagnostic_run_number": 161,
-    "diagnostic_run_id": 48956583874,
-    "diagnostic_job_id": 150575907890,
-    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583874",
-    "tested_head": "4c95dead5de9e612e651a74c0f8e938db2082545",
-    "diagnostic_tested_head": "4c95dead5de9e612e651a74c0f8e938db2082545",
-    "quality_artifact_id": 16610045044,
-    "quality_artifact_sha256": "f02c29f9f41fb57a110ea0049400e66609f75be84c1834ef927d0d1e1bfc1eb5",
-    "quality_artifact_size_bytes": 2625072,
-    "quality_artifact_expires_at": "2026-12-26T09:20:01Z",
-    "diagnostic_artifact_id": 16609690349,
-    "diagnostic_artifact_sha256": "59e123cea5a20e4d3102df8681b65360ac069dae272066f9dd717d048629e52a",
+    "quality_run_number": 1128,
+    "quality_run_id": 48964573323,
+    "quality_job_id": 150601364232,
+    "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323",
+    "diagnostic_run_number": 163,
+    "diagnostic_run_id": 48964573410,
+    "diagnostic_job_id": 150601317981,
+    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573410",
+    "tested_head": "576a7719d5e06fd23b7147dd3c0176beaf967cc1",
+    "diagnostic_tested_head": "576a7719d5e06fd23b7147dd3c0176beaf967cc1",
+    "quality_artifact_id": 16612363811,
+    "quality_artifact_sha256": "f1a212d572b6c7b398861344cbe8095f2303084ceef7513831ceb3d097158acb",
+    "quality_artifact_size_bytes": 2623614,
+    "quality_artifact_expires_at": "2026-12-26T10:47:43Z",
+    "diagnostic_artifact_id": 16612896225,
+    "diagnostic_artifact_sha256": "2e4adaaee79e7991ef03cdd2311bf4ebc7725be27ea212c26220fd78c7202eb1",
     "diagnostic_artifact_size_bytes": 2109,
-    "diagnostic_artifact_expires_at": "2027-01-11T09:16:36Z",
+    "diagnostic_artifact_expires_at": "2027-01-11T10:44:16Z",
     "quality_steps_passed": 24,
     "quality_steps_total": 24
   },
   "current_task_id": "TASK-002",
-  "active_workstream": "Bounded search for a natural pinned-Core restricted-target RETRY after closing TASK-001",
+  "active_workstream": "Bounded search for remaining natural pinned-Core restricted-target RETRY cases after the successful simultaneous source/attacker departure fixture",
   "data_migration": {
     "status": "INITIAL_INDEX_ONLY",
     "note": "This registry indexes verified current state and active work. Historical findings and fixes have not been exhaustively migrated; the original audit/reconciliation documents remain intact and authoritative for detailed history.",
@@ -61,23 +61,25 @@
     "test_scope_must_remain_bounded": true
   },
   "project_control_validation": {
-    "run_number": 1126,
-    "run_id": 48956583851,
-    "job_id": 150575908197,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583851",
-    "tested_head": "4c95dead5de9e612e651a74c0f8e938db2082545",
+    "run_number": 1128,
+    "run_id": 48964573323,
+    "job_id": 150601301027,
+    "source_scope_job_id": 150601301134,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323",
+    "tested_head": "576a7719d5e06fd23b7147dd3c0176beaf967cc1",
     "conclusion": "success",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
-    "note": "Validated the pre-refresh 96-record ledger and all five generated views on 4c95dead. This run is not validation of the four additional records and regenerated views in this reconciliation."
+    "note": "The CI #1128 Project Control/source-scope jobs passed before this reconciliation append, validating the prior 100-record ledger and prior generated views. They do not validate the refreshed 102-record sources and new generated views; a subsequent docs-only run must do so."
   },
   "latest_project_control_attempt": {
-    "run_number": 1126,
-    "run_id": 48956583851,
-    "job_id": 150575908197,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583851",
-    "tested_head": "4c95dead5de9e612e651a74c0f8e938db2082545",
+    "run_number": 1128,
+    "run_id": 48964573323,
+    "job_id": 150601301027,
+    "source_scope_job_id": 150601301134,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323",
+    "tested_head": "576a7719d5e06fd23b7147dd3c0176beaf967cc1",
     "conclusion": "success",
-    "note": "Project Control validator 5/5 and source-scope detector 5/5; pre-refresh check confirmed 96 run records and all five generated views current. Fresh docs-only validation required for the 100-record reconciliation."
+    "note": "Successful Project Control/source-scope check on the pre-refresh 100-record source set; fresh validation is required for the current 102-record reconciliation."
   }
 }
