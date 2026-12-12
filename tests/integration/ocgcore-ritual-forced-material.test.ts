@@ -434,7 +434,7 @@ test('official Prediction Ritual greater-sum procedure reaches pinned-Core SELEC
         assert.equal(sumPromptCount, 1, 'the official greater-sum procedure must issue one SELECT_SUM prompt');
         assert.equal(prompt.player, 0);
         assert.equal(prompt.amount, 9, 'Tarotrei is the Level-9 Ritual target');
-        assert.equal(prompt.select_max, true, 'RITPROC_GREATER must use the greater-sum Core path');
+        assert.equal(prompt.select_max, 1, 'RITPROC_GREATER must set the pinned Core SELECT_SUM greater-than flag (wire value 1)');
         const candidates = prompt.selects.map(card => ({
           code: card.code, amount: card.amount, controller: card.controller,
           location: card.location, sequence: card.sequence,
@@ -445,6 +445,7 @@ test('official Prediction Ritual greater-sum procedure reaches pinned-Core SELEC
         }));
         sumPrompt = { amount: prompt.amount, selectMax: prompt.select_max, min: prompt.min,
           max: prompt.max, mandatory, candidates };
+        console.info('[RITUAL_GREATER_SELECT_SUM]', JSON.stringify(sumPrompt));
         assert.ok(candidates.some(card => card.code === blueEyes)
           && candidates.some(card => card.code === battleOx),
           'the live greater-sum prompt must expose the two exact physical material candidates: '
