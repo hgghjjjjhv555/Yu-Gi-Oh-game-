@@ -8038,8 +8038,7 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
       + '. No synthetic rows are allowed; the real overlay-material duel cannot be run on this data revision.');
     return;
   }
-  const rows = Object.fromEntries(names.map(name => [name, rowsByName.get(normalize(name))!]))
-    as Record<string, Bundle['cards'][number]>;
+  const rows = Object.fromEntries(names.map(name => [name, rowsByName.get(normalize(name))!])) as Record<string, Bundle['cards'][number]>;
   const ids = Object.fromEntries(names.map(name => [name, name])) as Record<string, string>;
   const codes = Object.fromEntries(names.map(name => [name, Number(rows[name]!.id)])) as Record<string, number>;
   const codeById = new Map(names.map(name => [ids[name]!, codes[name]!]));
