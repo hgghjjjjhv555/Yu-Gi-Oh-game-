@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1408" viewBox="0 0 1500 1408" role="img" aria-labelledby="title desc">
 <title id="title">Yu-Gi-Oh project mindmap</title>
-<desc id="desc">Generated project map. The current task is TASK-003 Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes. Last fully validated code/test HEAD 8ab4b9bdaf781591fd6c46bb247a83d70e9ada13. Full quality gate CI #1148 passed on 8ab4b9bdaf781591fd6c46bb247a83d70e9ada13; diagnostic #187 passed on d28c1f35fdef714bb95cb6b91ae7f14f29b51270.</desc>
+<desc id="desc">Generated project map. The current task is TASK-003 Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes. Last fully validated code/test HEAD 8ab4b9bdaf781591fd6c46bb247a83d70e9ada13. Full quality gate CI #1148 passed on 8ab4b9bdaf781591fd6c46bb247a83d70e9ada13; diagnostic #188 passed on fda6c33d94d144df6fba3d0540dcd06ec01651e0.</desc>
 <rect width="100%" height="100%" fill="#f8fafc"/>
 <text x="38" y="34" font-size="22" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Project mindmap · generated 2026-12-13</text>
-<text x="38" y="60" font-size="12" font-family="Arial,sans-serif" fill="#475569">Source SHA-256 f2bd581ca451746d647d… · branch audit/engine-quality-roadmap-20261123</text>
+<text x="38" y="60" font-size="12" font-family="Arial,sans-serif" fill="#475569">Source SHA-256 53231a21c2879ef137a4… · branch audit/engine-quality-roadmap-20261123</text>
 <path d="M 254 451 C 315 451, 315 328, 390 328" fill="none" stroke="#94a3b8" stroke-width="3"/>
 <path d="M 600 328 C 690 328, 700 328, 820 328" fill="none" stroke="#cbd5e1" stroke-width="2"/>
 <rect x="390" y="297" width="210" height="62" rx="14" fill="#e2e8f0" stroke="#64748b"/>
