@@ -4320,7 +4320,7 @@ test('Terra Firma Gravity forces only Level 4 CPU monsters to attack its face-up
   const targetOptions: string[][] = [];
   const rejected: string[] = [];
   let gravityActivated = false;
-  let activePromptMeta: { type: string; player: number; hint: string | null; candidates: string[] } | undefined;
+  let activePromptMeta: { type: string; player: number; hint: string | null; min?: number; max?: number; candidates: string[] } | undefined;
   const humanSelections: { text: string; cards: string[]; meta?: typeof activePromptMeta }[] = [];
 
   const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
@@ -4367,7 +4367,10 @@ test('Terra Firma Gravity forces only Level 4 CPU monsters to attack its face-up
             ? [...message.select_cards, ...message.unselect_cards].map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`)
             : [];
         activePromptMeta = { type: OcgMessageType[message.type] ?? String(message.type), player: message.player,
-          hint: hint?.toString() ?? null, candidates };
+          hint: hint?.toString() ?? null,
+          min: message.type === OcgMessageType.SELECT_CARD ? message.min : undefined,
+          max: message.type === OcgMessageType.SELECT_CARD ? message.max : undefined,
+          candidates };
         const response = await answer();
         activePromptMeta = undefined;
         if (message.type === OcgMessageType.SELECT_BATTLECMD && message.player === 1) {
@@ -4387,6 +4390,15 @@ test('Terra Firma Gravity forces only Level 4 CPU monsters to attack its face-up
     if (humanSelections.length) {
       console.log('[Terra Firma Gravity selection metadata]', JSON.stringify(humanSelections));
     }
+    // In the pinned Core, Adjust step 20 emits HINTMSG_DISCARD (501) and SelectCard
+    // when the end-phase hand exceeds its limit. These are hand-limit discards,
+    // not the separate hint-549 forced-attack target selections below.
+    assert.ok(humanSelections.length > 0, 'the fixture must expose its human-side selection prompts');
+    assert.ok(humanSelections.every(selection => selection.meta?.type === 'SELECT_CARD'
+      && selection.meta.player === 0 && selection.meta.hint === '501'
+      && selection.meta.min === 1 && selection.meta.max === 1
+      && selection.cards.length === 7 && selection.cards.every(name => name === 'Mirror Force')),
+    'hint-501 prompts must be one-card hand-limit discards from the seven-card Mirror Force hand, not Terra Firma forced-target prompts');
     assert.ok(gravityActivated, 'Terra Firma Gravity must activate in the CPU Battle Phase');
     assert.ok(battlePrompts.length > 0, 'the live Core must request a CPU BattleCmd');
     assert.equal(battlePrompts[0]!.to_m2, false,

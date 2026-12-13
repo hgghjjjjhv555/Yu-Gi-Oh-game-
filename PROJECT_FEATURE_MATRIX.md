@@ -370,3 +370,15 @@ Tested HEAD: `2044bab9110ef95fea8ba507a1161c4cdc8c5449`.
 - Fourteen captured SELECT_CARD prompts were player 0, hint 501, seven Mirror Force candidates (44095762). The forced-target prompts were player 1, hint 549, with only Elemental HERO Terra Firma (74711057). The origin of the hint-501 prompts remains unresolved.
 - TASK-004 / FND-003 remain OPEN / PARTIAL. Next evidence step is to instrument the hint-501 SELECT_CARD writer/caller and record full candidate locations and origin.
 
+
+
+---
+
+## Correction — Terra Firma fixture hint-501 prompt source (13 December 2026)
+
+The 14 player-0 `SELECT_CARD` prompts are **end-phase hand-limit discards**, not Terra Firma Gravity target prompts:
+- Pinned `ygopro-core` `processor.cpp`, Adjust case 20 checks hand size above the limit (default 6), sets `core.select_cards` to the full hand, sends hint 501, and requests exactly `hd - limit` cards through `Processors::SelectCard`.
+- Pinned CardScripts `constant.lua` defines `HINTMSG_DISCARD = 501`; `HINTMSG_CONFIRM = 526`.
+- The fixture logged 14 player-0 prompts with seven Mirror Force candidates and min=max=1, matching one discard from a seven-card hand.
+- Forced attack targets are separately player 1 / hint 549 / Elemental HERO Terra Firma only. Terra Firma Gravity's script contains no SELECT_CARD call.
+- The integration test now asserts the hint-501 prompt shape. Broader ANNOUNCE_CARD parity across live scripts, human, CPU and Lockstep remains open.

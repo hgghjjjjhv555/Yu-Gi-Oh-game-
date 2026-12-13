@@ -3379,3 +3379,20 @@ No production Adapter/Core, Lua, CDB, WASM, card data or UI behavior changed. `m
 ## Guardrails
 
 No production behavior, Core, Lua, CDB, WASM, card data or UI code changed. No merge or deployment. `main` remains untouched; PR #2 remains Open / Draft / Not merged.
+
+
+---
+
+# Correction — Terra Firma fixture hint-501 prompt origin identified (13 December 2026)
+
+The 14 player-0 `SELECT_CARD` prompts are now source-classified as **end-phase hand-limit discard prompts**, not Terra Firma Gravity target selection and not confirmation prompts.
+
+Evidence at the exact pinned `ygopro-core` revision `baa3881d0bae48e9994f915f5c931be53c1ba8ef`:
+
+- `processor.cpp`, Adjust processor case 20 (around lines 522–546), checks whether the turn player's hand size `hd` exceeds the hand limit (default 6).
+- It copies the player's hand into `core.select_cards`, sends `HINT_SELECTMSG` to `infos.turn_player` with hint ID `501`, calculates `to_discard = hd - limit`, then enqueues `Processors::SelectCard(player, false, to_discard, to_discard)`.
+- The pinned CardScripts `constant.lua` identifies `HINTMSG_DISCARD = 501` (line 806); `HINTMSG_CONFIRM` is 526, not 501.
+- The fixture log records 14 such prompts, each player 0, seven Mirror Force cards (44095762), min=max=1. This matches the one-card hand-limit discard request when the hand has seven cards and the default limit is six.
+- The forced-attack target prompts remain separate: player 1, `SELECT_CARD`, hint 549, with only Elemental HERO Terra Firma (74711057). The pinned Terra Firma Gravity Lua script itself registers only `EFFECT_MUST_ATTACK` and `EFFECT_MUST_ATTACK_MONSTER`.
+
+The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regression assertion now checks the hint-501 player-0 hand-limit prompt shape in the real-Core integration fixture. TASK-004/FND-003 remain open/partial only for the broader ANNOUNCE_CARD opcode and human/CPU/Lockstep parity matrix.
