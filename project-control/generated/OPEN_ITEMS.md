@@ -1,7 +1,7 @@
 # Open Items Index
 
 > Generated. Detailed evidence remains in the linked source reports.
-> Source SHA-256: `aea299eb5b3dcf33b0f6d6231d60fba428af58180c78f1b7ece0fe18d6dc24b7`
+> Source SHA-256: `3fb315c11a679699363afa70b8d922111f8a744412c0064ba43865fe3757c246`
 
 ## TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes
 
@@ -16,7 +16,7 @@
 - Priority/state: P1 / OPEN
 - Area: OCGCore
 - Next action: The 14 Terra Firma fixture prompts are classified as end-phase hand-limit discards: pinned Core Adjust case 20 emits HINTMSG_DISCARD=501 and SelectCard(hd-limit); seven Mirror Force candidates with min=max=1 match one discard above the default hand limit of six. Continue the broader ANNOUNCE_CARD opcode/candidate matrix across original scripts, human prompt, CPU and Lockstep; the real-Core fixture now asserts the hand-limit prompt shape.
-- Evidence: `PROJECT_FEATURE_MATRIX.md`, `AUDIT/HANDOFF_LATEST.md`, `AUDIT/RECONCILIATION_2026-12-13_TERRAFIRMA_HINT501_AND_SYNC_1157_1158_192_193.md`, `https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L522-L546`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/constant.lua#L806`
+- Evidence: `PROJECT_FEATURE_MATRIX.md`, `AUDIT/HANDOFF_LATEST.md`, `AUDIT/RECONCILIATION_2026-12-13_TERRAFIRMA_HINT501_AND_SYNC_1157_1158_192_193.md`, `https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L522-L546`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/constant.lua#L806`, `AUDIT/RECONCILIATION_2026-12-13_CI1159_APP_PASS_CONTROL_STALE_DIAGNOSTIC194.md`, `AUDIT/RECONCILIATION_2026-12-13_CI1160_APP_PASS_CONTROL_STALE_DIAGNOSTIC195.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49097589710`
 - Findings: FND-003
 
 ## TASK-008 — Audit relay trust boundaries and external NAT/STUN/TURN behavior

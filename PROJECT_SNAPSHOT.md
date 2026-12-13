@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-13T10:01:27Z · Source SHA-256: `aea299eb5b3dcf33b0f6d6231d60fba428af58180c78f1b7ece0fe18d6dc24b7`
+> Updated: 2026-12-13T10:23:51Z · Source SHA-256: `3fb315c11a679699363afa70b8d922111f8a744412c0064ba43865fe3757c246`
 
 ## Current repository state
 
@@ -19,7 +19,7 @@
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
 | Full quality gate | SUCCESS | `36ae7f5a889381474f4a8ad2a1d663f7e88aa745` | [CI #1156](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49094304304) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `32a1cec5cefccc81e3b625848dffbbec920bb9f6` | [Diagnostic #193](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49095617392) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `100b501109b3d11ca50302f332b1cbf5be274eeb` | [Diagnostic #195](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49097589715) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
+| RUN-SELECT-SUM-195 | SUCCESS | 49097589715 | `100b501109b3` |
+| RUN-CONTROL-1160 | FAILURE | 49097589710 | `100b501109b3` |
+| RUN-SELECT-SUM-194 | SUCCESS | 49096497019 | `fa4a3ccf8e1b` |
+| RUN-CONTROL-1159 | FAILURE | 49096496984 | `fa4a3ccf8e1b` |
 | RUN-SELECT-SUM-193 | SUCCESS | 49095617392 | `32a1cec5cefc` |
 | RUN-CONTROL-1158 | SUCCESS | 49095617374 | `32a1cec5cefc` |
-| RUN-CONTROL-1157 | SUCCESS | 49095531547 | `c6d80778c2bf` |
-| RUN-SELECT-SUM-192 | SUCCESS | 49095531540 | `c6d80778c2bf` |
-| RUN-QUALITY-1156 | SUCCESS | 49094304304 | `36ae7f5a8893` |
-| RUN-SELECT-SUM-191 | SUCCESS | 49094304243 | `36ae7f5a8893` |
