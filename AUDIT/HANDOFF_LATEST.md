@@ -1,3 +1,18 @@
+## TASK-008 review checkpoint — Spectator signature regression added; external NAT still unproven (14 December 2026)
+
+- Exact test HEAD: `51795eb9e8087214353515d7a45f61e743801445`. Test-only change in `tests/integration/multiplayer.test.ts` adds tampered content, ID, signature and topic-tag cases to the existing Spectator authentication test. All are rejected; future-game setup avoids a false pass from duplicate-game filtering.
+- [CI #1189](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49174029087) passed 24/24: unit 869/869; integration 186 PASS / 0 FAIL / 3 SKIP; seeded real-Core fuzz 100/100, 71,639 prompts, 0 rejected/unanswered; CPU benchmark, build, browser acceptance, image loader, local Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep and coverage generation passed.
+- [SELECT_SUM Diagnostic #224](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49174029088) passed 15/15 and 3/3 focused tests. This is separate from network acceptance.
+- Pinned Trystero 0.27.0 Nostr adapter does not verify inbound Nostr event signatures itself; its AES-GCM room encryption and automatic ECDSA/DTLS identity handshake are separate protections. `identity: 'none'` means ephemeral identity, not no handshake.
+- The local networking integration remains local-relay + empty ICE server evidence. Public relay injection, public STUN/TURN allocation, cross-ISP/carrier NAT and restrictive UDP/TCP fallback remain NOT VERIFIED. TASK-008 stays OPEN / FND-007 PARTIAL.
+- Detailed review: [TASK-008 Relay Trust and External Connectivity Review](RECONCILIATION_2026-12-14_TASK008_RELAY_TRUST_NAT_REVIEW.md).
+
+## Immediate next action
+
+Test forged public-relay signaling against Trystero's AES-GCM room decryption and ECDSA/DTLS peer handshake. Then perform the external two-network NAT/TURN matrix; keep local WebRTC success separate from public connectivity claims.
+
+---
+
 ## TASK-008 bounded review — Relay trust and external connectivity (14 December 2026)
 
 - Source reviewed at `cc45b752622ef51a117e7447f891a22509385bc6`; post-sync CI #1184 and Diagnostic #219 passed on the synchronization checkpoint. PR #2 remains Open/Draft/Not merged; main unchanged.
