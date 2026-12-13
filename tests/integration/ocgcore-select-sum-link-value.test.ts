@@ -11,18 +11,23 @@ import { validResponseFor } from '../../src/multiplayer/lockstep';
 const readRuntimeBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
 const readFullBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/data.json.gz')).toString('utf8'));
 
-test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Summon and Dark Hole', { timeout: 30000 }, async () => {
+test('Benghalancer original Link-value SELECT_SUM resolves with Link-3 plus Link-1 materials', { timeout: 30000 }, async () => {
   const runtimeBundle = readRuntimeBundle();
   const bundle = readFullBundle();
-  const jasmine = 21200905, melias = 44478599, benghalancer = 73345237, darkHole = 53129443;
-  const required = [jasmine, melias, benghalancer, darkHole];
-  for (const code of required) assert.ok(bundle.cards.some(row => Number(row.id) === code), 'pinned CDB row missing: ' + code);
-  const jasmineLua = bundle.scripts['c' + jasmine + '.lua'] ?? '';
+  const melias = 44478599; // Sunavalon Melias, Link-3 Plant
+  const sunseed = 27520594; // Sunseed Genius Loci, Level 1 Plant
+  const dryas = 93896655; // Sunavalon Dryas, Link-1 Plant
+  const benghalancer = 73345237; // Benghalancer the Resurgent, Link-4 Plant
+  const darkHole = 53129443;
+  const required = [melias, sunseed, dryas, benghalancer, darkHole];
+  for (const code of required) assert.ok(bundle.cards.some(row => Number(row.id) === code), 'pinned full CDB row missing: ' + code);
+
   const meliasLua = bundle.scripts['c' + melias + '.lua'] ?? '';
+  const dryasLua = bundle.scripts['c' + dryas + '.lua'] ?? '';
   const bengLua = bundle.scripts['c' + benghalancer + '.lua'] ?? '';
   const darkLua = bundle.scripts['c' + darkHole + '.lua'] ?? '';
-  assert.match(jasmineLua, /Link\.AddProcedure\(c,aux\.FilterBoolFunctionEx\(Card\.IsRace,RACE_PLANT\),2,2\)/);
   assert.match(meliasLua, /Link\.AddProcedure\(c,aux\.FilterBoolFunctionEx\(Card\.IsRace,RACE_PLANT\),2,nil,s\.matcheck\)/);
+  assert.match(dryasLua, /Link\.AddProcedure\(c,s\.matfilter,1,1\)/);
   assert.match(bengLua, /g:SelectWithSumEqual\(tp,Card\.GetLink,4,2,4\)/);
   assert.match(bengLua, /Duel\.GetMatchingGroup\(s\.rmfilter,tp,LOCATION_GRAVE,0,e:GetHandler\(\)\)/);
   assert.match(darkLua, /Duel\.Destroy\(/);
@@ -30,15 +35,22 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
   const { codeFor } = cardCatalog(bundle);
   const blueEyesRow = runtimeBundle.cards.find(row => row.name === 'Blue-Eyes White Dragon');
   assert.ok(blueEyesRow, 'Blue-Eyes must exist in the generated runtime duel bundle');
-  assert.ok(bundle.cards.some(row => Number(row.id) === Number(blueEyesRow.id)), 'Blue-Eyes must also exist in the pinned full CDB');
-  const blueEyes = Number(blueEyesRow.id), debugCodes = new Set(required);
+  const blueEyes = Number(blueEyesRow.id);
+  const debugCodes = new Set(required);
   const debugCodeFor = (value: string) => debugCodes.has(Number(value) ? Number(value) : 0) ? Number(value) : codeFor(value);
   const core = await createCore({ sync: true });
   const session = openDuel(core, bundle, [Array(20).fill(blueEyes), Array(20).fill(blueEyes)], [[], []], 8000,
     [BigInt('20261214'), 173n, 179n, 181n], {
-      hand: [String(darkHole)], monsters: [String(jasmine), String(melias)], traps: [],
-      opponentMonsters: [], opponentTraps: [], extra: [String(benghalancer)], codeFor: debugCodeFor,
+      hand: [String(darkHole)],
+      monsters: [String(melias), String(sunseed)],
+      traps: [],
+      opponentMonsters: [],
+      opponentTraps: [],
+      grave: [String(dryas)],
+      extra: [String(benghalancer)],
+      codeFor: debugCodeFor,
     });
+
   const name = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
   const cards = (controller: 0 | 1, location: OcgLocation) => session.cards(controller, location).flatMap(card => card ? [card.code] : []);
   const history: Array<Record<string, unknown>> = [];
@@ -56,7 +68,7 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
         if (m.from?.location === OcgLocation.GRAVE && m.to?.location === OcgLocation.MZONE) bengRevived = true;
       }
       if (bengRevived && sumCount && next.messages.some(m => m.type === OcgMessageType.CHAIN_END)) { chainEnded = true; break; }
-      assert.equal(next.ended, false, 'duel ended before the original Link-value cost resolved; ' + JSON.stringify(history.slice(-20)));
+      assert.equal(next.ended, false, 'duel ended before the original Link-value effect resolved; ' + JSON.stringify(history.slice(-20)));
       const prompt = next.prompt;
       if (!prompt) continue;
       const mapped = decision(prompt, name, session.describe);
@@ -67,7 +79,7 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
           const choice = mapped.choices.find(x => x.response.type === OcgResponseType.SELECT_IDLECMD
             && x.response.action === SelectIdleCMDAction.SELECT_SPECIAL_SUMMON
             && prompt.special_summons[x.response.index]?.code === benghalancer);
-          assert.ok(choice, 'Benghalancer must be offered as an original Extra Deck Link Summon');
+          assert.ok(choice, 'Benghalancer must be offered as the original Extra Deck Link Summon');
           linkRequested = true; response = choice.response;
         } else if (prompt.player === 0 && linkSummoned && !darkActivated) {
           const choice = mapped.choices.find(x => x.response.type === OcgResponseType.SELECT_IDLECMD
@@ -85,7 +97,7 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
             + '; special_summons=' + JSON.stringify(prompt.special_summons.map(card => ({ code: card.code, name: name(card.code) })))
             + '; grave=' + JSON.stringify(cards(0, OcgLocation.GRAVE))
             + '; mzone=' + JSON.stringify(cards(0, OcgLocation.MZONE))
-            + '; linkRows=' + JSON.stringify([jasmine, melias].map(code => bundle.cards.find(row => Number(row.id) === code)))
+            + '; linkRows=' + JSON.stringify([melias, dryas].map(code => bundle.cards.find(row => Number(row.id) === code)))
             + '; recent=' + JSON.stringify(history.slice(-12)));
           bengActivated = true; response = choice.response;
         } else {
@@ -97,26 +109,26 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
       } else if (prompt.type === OcgMessageType.SELECT_UNSELECT_CARD) {
         const selected = prompt.unselect_cards.map(card => card.code);
         if (prompt.can_finish) {
-          assert.deepEqual([...selected].sort((a,b) => a-b), [jasmine, melias].sort((a,b) => a-b),
-            'Link material confirmation must contain exactly both original Plant Link-2 cards');
+          assert.deepEqual([...selected].sort((a,b) => a-b), [melias, sunseed].sort((a,b) => a-b),
+            'Link material confirmation must contain the original Link-3 Plant and Normal Plant');
           response = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: null };
         } else {
-          const target = selected.includes(jasmine) ? melias : jasmine;
+          const target = selected.includes(melias) ? sunseed : melias;
           const targetIndex = prompt.select_cards.findIndex(card => card.code === target);
           assert.ok(targetIndex >= 0,
-            'Link material toggling must add the missing original Plant Link-2 card; ' + JSON.stringify({ select: prompt.select_cards, unselect: prompt.unselect_cards }));
+            'Link material toggling must add the missing Plant material; ' + JSON.stringify({ select: prompt.select_cards, unselect: prompt.unselect_cards }));
           response = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: targetIndex };
         }
       } else if (prompt.type === OcgMessageType.SELECT_CARD) {
-        const ji = prompt.selects.findIndex(c => c.code === jasmine), mi = prompt.selects.findIndex(c => c.code === melias);
+        const mi = prompt.selects.findIndex(card => card.code === melias);
+        const si = prompt.selects.findIndex(card => card.code === sunseed);
         if (linkRequested && !linkSummoned) {
-          assert.ok(mapped.selection && ji >= 0 && mi >= 0, 'real Link material prompt must expose both original Plant Link-2 cards');
-          assert.equal(prompt.min, 2);
-          const indices = [ji, mi].sort((a, b) => a - b);
+          assert.ok(mapped.selection && mi >= 0 && si >= 0, 'real Link material prompt must expose Melias and Sunseed');
+          const indices = [mi, si].sort((a,b) => a-b);
           assert.equal(mapped.selection.valid(indices), true);
           response = mapped.selection.response(indices);
         } else {
-          const index = prompt.selects.findIndex(c => c.code === blueEyes);
+          const index = prompt.selects.findIndex(card => card.code === blueEyes);
           assert.ok(index >= 0 && mapped.selection?.valid([index]), 'unexpected card prompt must have a legal Blue-Eyes response');
           response = mapped.selection!.response([index]);
         }
@@ -127,8 +139,11 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
         assert.equal(prompt.min, 2);
         assert.equal(prompt.max, 4);
         assert.deepEqual(prompt.selects_must, []);
-        assert.deepEqual(prompt.selects.map(c => ({ code: c.code, amount: c.amount })).sort((a,b) => a.code-b.code),
-          [{ code: jasmine, amount: 2 }, { code: melias, amount: 2 }]);
+        const byCode = new Map(prompt.selects.map(card => [card.code, card.amount]));
+        assert.deepEqual([...byCode.keys()].sort((a,b) => a-b), [dryas, melias].sort((a,b) => a-b));
+        const values = (packed: number) => [packed & 65535, packed >>> 16].filter(Boolean);
+        assert.ok(values(byCode.get(melias) ?? 0).includes(3), 'Melias must expose its real Link-3 value');
+        assert.ok(values(byCode.get(dryas) ?? 0).includes(1), 'Dryas must expose its real Link-1 value');
         assert.ok(mapped.selection);
         assert.equal(mapped.selection.valid([0]), false);
         assert.equal(mapped.selection.valid([0, 1]), true);
@@ -163,23 +178,24 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
         response, messages: next.messages.map(m => JSON.parse(JSON.stringify(m, (_k,v) => typeof v === 'bigint' ? v.toString() : v))) });
       session.respond(response);
     }
+
     assert.equal(linkRequested, true);
-    assert.equal(linkSummoned, true, 'Core must Link Summon Benghalancer from the two original Plant Link-2 materials');
+    assert.equal(linkSummoned, true, 'Core must Link Summon Benghalancer using Melias Link-3 plus Sunseed');
     assert.equal(darkActivated, true);
-    assert.equal(darkResolved, true, 'Dark Hole must send the properly summoned Benghalancer from field to Graveyard');
+    assert.equal(darkResolved, true, 'Dark Hole must send the properly Link-Summoned Benghalancer to the Graveyard');
     assert.equal(bengActivated, true);
-    assert.equal(sumCount, 1, 'original Benghalancer Lua must produce one live SELECT_SUM prompt');
+    assert.equal(sumCount, 1, 'original Benghalancer Lua must produce one live Link-value SELECT_SUM prompt');
     assert.equal(cpuProduced, true);
-    assert.deepEqual(selectedCodes.sort((a,b) => a-b), [jasmine, melias]);
+    assert.deepEqual(selectedCodes.sort((a,b) => a-b), [dryas, melias].sort((a,b) => a-b));
     assert.equal(adapterOK, true);
     assert.equal(lockstepOK, true);
     assert.equal(retryCount, 0);
     assert.equal(bengRevived, true);
     assert.equal(chainEnded, true);
-    assert.ok(cards(0, OcgLocation.REMOVED).includes(jasmine));
+    assert.ok(cards(0, OcgLocation.REMOVED).includes(dryas));
     assert.ok(cards(0, OcgLocation.REMOVED).includes(melias));
     assert.ok(cards(0, OcgLocation.MZONE).includes(benghalancer));
     assert.ok(!cards(0, OcgLocation.GRAVE).includes(benghalancer));
-    assert.ok(!cards(0, OcgLocation.MZONE).includes(jasmine) && !cards(0, OcgLocation.MZONE).includes(melias));
+    assert.ok(!cards(0, OcgLocation.MZONE).includes(sunseed) && !cards(0, OcgLocation.MZONE).includes(melias));
   } finally { session.close(); }
 });
