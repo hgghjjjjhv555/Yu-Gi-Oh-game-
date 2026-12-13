@@ -79,7 +79,11 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
           const choice = mapped.choices.find(x => x.response.type === OcgResponseType.SELECT_IDLECMD
             && x.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
             && prompt.activates[x.response.index]?.code === benghalancer);
-          assert.ok(choice, 'properly Link-Summoned Benghalancer must be activatable from the Graveyard');
+          assert.ok(choice, 'Benghalancer Graveyard activation missing; player=' + prompt.player
+            + '; activates=' + JSON.stringify(prompt.activates.map(card => ({ code: card.code, name: name(card.code) })))
+            + '; grave=' + JSON.stringify(cards(0, OcgLocation.GRAVE))
+            + '; mzone=' + JSON.stringify(cards(0, OcgLocation.MZONE))
+            + '; recent=' + JSON.stringify(history.slice(-12)));
           bengActivated = true; response = choice.response;
         } else {
           const pass = mapped.choices.find(x => x.label === 'Pass')
