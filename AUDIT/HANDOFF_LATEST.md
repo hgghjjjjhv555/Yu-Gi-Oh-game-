@@ -3396,3 +3396,15 @@ Evidence at the exact pinned `ygopro-core` revision `baa3881d0bae48e9994f915f5c9
 - The forced-attack target prompts remain separate: player 1, `SELECT_CARD`, hint 549, with only Elemental HERO Terra Firma (74711057). The pinned Terra Firma Gravity Lua script itself registers only `EFFECT_MUST_ATTACK` and `EFFECT_MUST_ATTACK_MONSTER`.
 
 The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regression assertion now checks the hint-501 player-0 hand-limit prompt shape in the real-Core integration fixture. TASK-004/FND-003 remain open/partial only for the broader ANNOUNCE_CARD opcode and human/CPU/Lockstep parity matrix.
+
+
+---
+
+# Follow-up — CI #1159 application pass / Project Control stale-view diagnosis (13 December 2026)
+
+- CI #1159 ([run](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49096496984)) had a split result: source-scope detection passed; Project Control failed only because the four generated views were stale; the full Node 24 application-quality job passed every step, including 869 unit tests, 182 integration tests (0 failed, 2 diagnostic-only skipped), 100/100 real-Core fuzz duels, benchmarks, production build, all browser suites, local networking, coverage and message-matrix generation.
+- The new real-Core assertion classifying the player-0 hint-501 prompts as one-card hand-limit discards passed in the integration suite. It verifies SELECT_CARD, player 0, hint 501, min=max=1 and seven Mirror Force candidates.
+- Diagnostic #194 ([run](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49096497019)) passed 15/15 steps and 2/2 focused real-Core tests. Artifact #16668313848, SHA-256 `d06dae7ce81eb9c9a3460c3b72954adc0e7aad6d3ae75d0b9f266a3923b77975`.
+- The Project Control script now prints its canonical source digest before reporting stale generated views. This is a diagnostics-only improvement so the next regeneration can use the exact computed digest.
+- The four stale views are `PROJECT_SNAPSHOT.md`, `PROJECT_INBOX.md`, `project-control/generated/OPEN_ITEMS.md` and `project-control/generated/PROJECT_MINDMAP.svg`; `PROJECT_MINDMAP.mmd` remained current.
+- The app quality job passed on exact HEAD `fa4a3ccf8e1b52de01a27dc816c8f966adfabd14`, but overall CI #1159 remains FAILURE because Project Control is a required gate. Do not mark the overall run as a full-gate success.

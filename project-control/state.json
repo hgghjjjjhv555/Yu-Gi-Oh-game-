@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-13T10:01:27Z",
+  "updated_at": "2026-12-13T10:12:19Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -21,19 +21,19 @@
     "quality_run_id": 49094304304,
     "quality_job_id": 151017698173,
     "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49094304304",
-    "diagnostic_run_number": 193,
-    "diagnostic_run_id": 49095617392,
-    "diagnostic_job_id": 151022072220,
-    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49095617392",
+    "diagnostic_run_number": 194,
+    "diagnostic_run_id": 49096497019,
+    "diagnostic_job_id": 151024610527,
+    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49096497019",
     "tested_head": "36ae7f5a889381474f4a8ad2a1d663f7e88aa745",
-    "diagnostic_tested_head": "32a1cec5cefccc81e3b625848dffbbec920bb9f6",
+    "diagnostic_tested_head": "fa4a3ccf8e1b52de01a27dc816c8f966adfabd14",
     "quality_artifact_id": 16667728659,
     "quality_artifact_sha256": "fca11dbc974e4c2b10e85e76ce99a4ec1ed64e9a59ed69ecb434debad1ef0667",
     "quality_artifact_size_bytes": 2623056,
     "quality_artifact_expires_at": "2026-12-27T09:48:16Z",
-    "diagnostic_artifact_id": 16668412002,
+    "diagnostic_artifact_id": 16668313848,
     "diagnostic_artifact_size_bytes": 2985,
-    "diagnostic_artifact_expires_at": "2027-01-12T10:01:22Z",
+    "diagnostic_artifact_expires_at": "2027-01-12T10:09:51Z",
     "quality_steps_passed": 24,
     "quality_steps_total": 24,
     "diagnostic_steps_passed": 15,
@@ -44,7 +44,7 @@
     "integration_passed": 182,
     "integration_failed": 0,
     "integration_skipped": 2,
-    "diagnostic_artifact_sha256": "5aced2c23b83a5bc4feb2cd1b5d93a469074ba640a7e11e18a6e08528e241043"
+    "diagnostic_artifact_sha256": "d06dae7ce81eb9c9a3460c3b72954adc0e7aad6d3ae75d0b9f266a3923b77975"
   },
   "current_task_id": "TASK-003",
   "active_workstream": "Continue real pinned-Core SELECT_SUM parity work. First identify official Project Ignis CardScript callers that pass a non-empty mandatory (must) group; trace exact Lua caller arguments and whether its reachable field setup is reproducible. Then cover mixed controllers, card-pointer/candidate ordering, zone permutations and zero-contribution boundaries. Keep synthetic in-memory mandatory-list fixtures separate from official caller evidence. Prediction Ritual → Tarotrei greater-sum is evidence for an empty mandatory list only. Do not change production Adapter/Core behavior until a source-backed real-runtime mismatch is reproduced.",
@@ -81,13 +81,30 @@
     "note": "Validated 151 run records and all five generated views before four new run records and the hint-501 source classification update."
   },
   "latest_project_control_attempt": {
-    "run_number": 1158,
-    "run_id": 49095617374,
-    "job_id": 151021835600,
-    "source_scope_job_id": 151021835300,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49095617374",
-    "tested_head": "32a1cec5cefccc81e3b625848dffbbec920bb9f6",
+    "run_number": 1159,
+    "run_id": 49096496984,
+    "job_id": 151024610678,
+    "source_scope_job_id": 151024610411,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49096496984",
+    "tested_head": "fa4a3ccf8e1b52de01a27dc816c8f966adfabd14",
+    "conclusion": "failure",
+    "note": "Source scope passed; Project Control check failed because four generated views were stale. Application-quality job passed separately."
+  },
+  "latest_application_validation": {
+    "run_number": 1159,
+    "run_id": 49096496984,
+    "job_id": 151024734333,
     "conclusion": "success",
-    "note": "Latest successful Project Control check: 151 records and 5/5 generated views current."
+    "tested_head": "fa4a3ccf8e1b52de01a27dc816c8f966adfabd14",
+    "steps_passed": 24,
+    "steps_total": 24,
+    "unit_tests": 869,
+    "unit_failures": 0,
+    "integration_passed": 182,
+    "integration_failed": 0,
+    "integration_skipped": 2,
+    "fuzz_duels": 100,
+    "fuzz_rejected_responses": 0,
+    "note": "Application-quality job passed; overall workflow remained failed only because Project Control generated views were stale."
   }
 }

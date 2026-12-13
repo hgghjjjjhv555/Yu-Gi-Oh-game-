@@ -193,10 +193,10 @@ for (const [relative, content] of outputs) {
     fs.writeFileSync(full, content);
   }
 }
+console.log(`Generated source digest: ${sourceDigest}`);
 if (CHECK_ONLY && stale.length) {
   console.error(`Generated project-control files are stale or missing:\n- ${stale.join('\n- ')}\nRun: node scripts/project-control.mjs`);
   process.exit(1);
 }
 console.log(`Project-control validation PASS: ${tasks.length} tasks, ${findings.length} findings, ${fixes.length} fixes, ${decisions.length} decisions, ${inbox.length} inbox items, ${releases.length} release gates, ${runs.length} run records.`);
-console.log(`Generated source digest: ${sourceDigest}`);
 if (CHECK_ONLY) console.log(`Generated files are current (${outputs.size}/${outputs.size}).`);

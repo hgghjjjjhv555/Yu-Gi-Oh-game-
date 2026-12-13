@@ -70,7 +70,7 @@
       "area": "OCGCore",
       "state": "PARTIAL",
       "confidence": "SOURCE_REVIEW_AND_BOUNDED_TESTS",
-      "summary": "The 14 SELECT_CARD prompts in the Terra Firma Gravity fixture are now source-classified as end-phase hand-limit discards: pinned Core Adjust case 20 emits HINTMSG_DISCARD=501 and selects hd-limit cards when the hand exceeds the default limit of six. The logged player-0 prompts had seven Mirror Force candidates and min=max=1, matching one discard. The separate forced-attack target prompt is player 1 / hint 549 / Elemental HERO Terra Firma only. The pinned Terra Firma Gravity script registers only MUST_ATTACK and MUST_ATTACK_MONSTER. CI #1156 added bounded Core-matched ANNOUNCE_CARD evaluator coverage; full live-script, human/CPU/Lockstep parity remains unproven.",
+      "summary": "The 14 SELECT_CARD prompts in the Terra Firma Gravity fixture are source-classified as end-phase hand-limit discards: pinned Core Adjust case 20 emits HINTMSG_DISCARD=501 and selects hd-limit cards when the hand exceeds the default limit of six. The logged player-0 prompts had seven Mirror Force candidates and min=max=1, matching one discard. The separate forced-attack target prompt is player 1 / hint 549 / Elemental HERO Terra Firma only. The pinned Terra Firma Gravity script registers only MUST_ATTACK and MUST_ATTACK_MONSTER. CI #1156 added bounded Core-matched ANNOUNCE_CARD evaluator coverage; CI #1159's new real-Core hand-limit assertion passed. Full live-script, human/CPU/Lockstep parity remains unproven.",
       "evidence": [
         "PROJECT_FEATURE_MATRIX.md",
         "AUDIT/HANDOFF_LATEST.md",
@@ -78,9 +78,12 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49094304304",
         "AUDIT/RECONCILIATION_2026-12-13_TERRAFIRMA_HINT501_AND_SYNC_1157_1158_192_193.md",
         "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L522-L546",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/constant.lua#L806",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1159_APP_PASS_CONTROL_STALE_DIAGNOSTIC194.md",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L522-L546",
         "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/constant.lua#L806"
       ],
-      "limits": "The 14 hint-501 prompts are resolved as hand-limit discard selections, not Terra Firma Gravity targets. Do not infer full live-card ANNOUNCE_CARD parity from evaluator tests alone; human/CPU/Lockstep and all original-script opcode/candidate combinations remain to be proven."
+      "limits": "The 14 hint-501 prompts are resolved as hand-limit discard selections, not Terra Firma Gravity targets. Full live-card ANNOUNCE_CARD parity remains unproven; human/CPU/Lockstep and all original-script opcode/candidate combinations remain open."
     },
     {
       "id": "FND-004",

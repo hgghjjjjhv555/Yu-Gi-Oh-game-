@@ -382,3 +382,15 @@ The 14 player-0 `SELECT_CARD` prompts are **end-phase hand-limit discards**, not
 - The fixture logged 14 player-0 prompts with seven Mirror Force candidates and min=max=1, matching one discard from a seven-card hand.
 - Forced attack targets are separately player 1 / hint 549 / Elemental HERO Terra Firma only. Terra Firma Gravity's script contains no SELECT_CARD call.
 - The integration test now asserts the hint-501 prompt shape. Broader ANNOUNCE_CARD parity across live scripts, human, CPU and Lockstep remains open.
+
+
+---
+
+## Follow-up — CI #1159 app-job pass and Project Control generated-view diagnosis (13 December 2026)
+
+- CI #1159 application-quality job passed all steps on `fa4a3ccf8e1b52de01a27dc816c8f966adfabd14`: unit 869/869; integration 182 passed, 0 failed, 2 diagnostic-only skipped; real-Core fuzz 100/100; build, browser and local-networking suites passed.
+- The new real-Core assertion classifying hint-501 player-0 prompts as one-card hand-limit discards passed.
+- Overall workflow #1159 is still FAILURE because Project Control detected four stale generated views; this is a documentation/control gate failure, not an application test failure.
+- Diagnostic #194 passed 15/15 and 2/2 focused tests; artifact #16668313848, SHA-256 `d06dae7ce81eb9c9a3460c3b72954adc0e7aad6d3ae75d0b9f266a3923b77975`.
+- The project-control script now prints the canonical source digest even when stale views cause --check to fail, making the next regeneration deterministic.
+
