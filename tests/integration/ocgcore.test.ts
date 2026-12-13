@@ -6875,16 +6875,20 @@ test('Lockstep accepts ANNOUNCE_CARD shape but pinned Core RETRY rejects a non-m
   const rejected: string[] = [];
   const played: string[] = [];
   lockstep.exchange = async (message, local, answer) => {
-    if (message.type === OcgMessageType.ANNOUNCE_CARD && !local) {
+    if (!local) {
       const seq = (lockstep as unknown as { seq: number }).seq;
-      const code = remoteDeclarations.length === 0 ? potOfGreedCode : blueEyesCode;
-      const response = { type: OcgResponseType.ANNOUNCE_CARD, card: code };
-      assert.equal(validResponseFor(message, response), true,
-        'Lockstep intentionally validates only the ANNOUNCE_CARD response shape and integer range');
-      lockstep.receive({ seq, prompt: fingerprint(message), response });
+      const response = message.type === OcgMessageType.ANNOUNCE_CARD
+        ? { type: OcgResponseType.ANNOUNCE_CARD,
+          card: remoteDeclarations.length === 0 ? potOfGreedCode : blueEyesCode }
+        : await answer();
+      assert.equal(validResponseFor(message, response ?? null), true,
+        'the simulated remote peer must send a shape-valid packet for every prompt');
+      lockstep.receive({ seq, prompt: fingerprint(message), response: response ?? null });
       const accepted = await originalExchange(message, local, answer);
-      assert.equal(accepted?.type, OcgResponseType.ANNOUNCE_CARD);
-      remoteDeclarations.push((accepted as { type: number; card: number }).card);
+      if (message.type === OcgMessageType.ANNOUNCE_CARD) {
+        assert.equal(accepted?.type, OcgResponseType.ANNOUNCE_CARD);
+        remoteDeclarations.push((accepted as { type: number; card: number }).card);
+      }
       return accepted;
     }
     return originalExchange(message, local, answer);
