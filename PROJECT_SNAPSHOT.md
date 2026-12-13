@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-12T17:49:59Z · Source SHA-256: `346bb7d13fdcda1bda20f10e8b243a73a212892a8534b6b56d75b233b4cac67d`
+> Updated: 2026-12-13T08:29:13Z · Source SHA-256: `f64e34ee64c2b919d4fd0bec42bdc093d26f0ae5e07e34e5f76e4deef9114dba`
 
 ## Current repository state
 
@@ -9,7 +9,7 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `e9c16b42d7b9d99899671d582dbe61b8157846df` |
+| Last fully validated code/test HEAD | `8ab4b9bdaf781591fd6c46bb247a83d70e9ada13` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
 | Active workstream | Continue real pinned-Core SELECT_SUM parity work. First identify official Project Ignis CardScript callers that pass a non-empty mandatory (must) group; trace exact Lua caller arguments and whether its reachable field setup is reproducible. Then cover mixed controllers, card-pointer/candidate ordering, zone permutations and zero-contribution boundaries. Keep synthetic in-memory mandatory-list fixtures separate from official caller evidence. Prediction Ritual → Tarotrei greater-sum is evidence for an empty mandatory list only. Do not change production Adapter/Core behavior until a source-backed real-runtime mismatch is reproduced. |
@@ -18,8 +18,8 @@
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `e9c16b42d7b9d99899671d582dbe61b8157846df` | [CI #1142](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49004051545) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `76b3ff41c782bb566c8bf4313522c9e2da420de3` | [Diagnostic #179](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49005949045) |
+| Full quality gate | SUCCESS | `8ab4b9bdaf781591fd6c46bb247a83d70e9ada13` | [CI #1148](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49086918393) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `8ab4b9bdaf781591fd6c46bb247a83d70e9ada13` | [Diagnostic #183](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49086918384) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -78,7 +78,7 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 ## Governance guardrails
 
-- Historical reconciliation reports remain authoritative for their detailed evidence; this snapshot is a navigational/status index.
+- Historical reconciliation reports remain authoritative for detailed evidence; this snapshot is a navigational/status index.
 - Audit point IDs (#), GitHub Actions run numbers, Git commit counts, and project phases are separate counters.
 - A test result is never generalized beyond its tested scenario and exact HEAD.
 - INBOX capture does not automatically change the active roadmap.
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
-| RUN-CONTROL-1144 | SUCCESS | 49005949060 | `76b3ff41c782` |
-| RUN-SELECT-SUM-179 | SUCCESS | 49005949045 | `76b3ff41c782` |
-| RUN-CONTROL-1143 | SUCCESS | 49005260011 | `453480ca0e81` |
-| RUN-SELECT-SUM-178 | SUCCESS | 49005259957 | `453480ca0e81` |
-| RUN-CONTROL-1142 | SUCCESS | 49004051545 | `e9c16b42d7b9` |
-| RUN-CI-1142 | SUCCESS | 49004051545 | `e9c16b42d7b9` |
+| RUN-CI-1148 | SUCCESS | 49086918393 | `8ab4b9bdaf78` |
+| RUN-SELECT-SUM-183 | SUCCESS | 49086918384 | `8ab4b9bdaf78` |
+| RUN-CI-1147-ATTEMPT | CANCELLED | 49086720496 | `ce0d22c42743` |
+| RUN-SELECT-SUM-182 | SUCCESS | 49086720479 | `ce0d22c42743` |
+| RUN-SELECT-SUM-181 | SUCCESS | 49006900493 | `3e1a0a653a43` |
+| RUN-CONTROL-1146 | SUCCESS | 49006900484 | `3e1a0a653a43` |
