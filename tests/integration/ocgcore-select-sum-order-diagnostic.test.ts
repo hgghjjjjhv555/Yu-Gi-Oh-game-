@@ -900,3 +900,231 @@ test('Ferret Flames real-Core opponent-side SELECT_SUM diagnostic', {
     session.close();
   }
 });
+
+
+test('Ritual Raven authentic whole-level packed alternative reaches pinned-Core SELECT_SUM', {
+  timeout: 30000,
+}, async () => {
+  const bundle = readFullBundle();
+  const ritualRaven = 34334692;
+  const endOfWorld = 8198712;
+  const demise = 72426662;
+  const required = [ritualRaven, endOfWorld, demise];
+  for (const code of required) {
+    assert.ok(bundle.cards.some(row => Number(row.id) === code),
+      'the pinned full OCGCore CDB must contain original passcode ' + code);
+  }
+
+  const ravenLua = bundle.scripts['c' + ritualRaven + '.lua'] ?? '';
+  const ritualSpellLua = bundle.scripts['c' + endOfWorld + '.lua'] ?? '';
+  const ritualLua = bundle.scripts['proc_ritual.lua'] ?? '';
+  assert.match(ravenLua,
+    /Ritual\.AddWholeLevelTribute\(c,aux\.FilterBoolFunction\(Card\.IsAttribute,ATTRIBUTE_DARK\)\)/,
+    'the original Ritual Raven script must register its official whole-level Tribute effect');
+  assert.match(ritualSpellLua,
+    /Ritual\.AddProcEqualCode\(c,nil,nil,72426662,46427957\)/,
+    'the original End of the World script must register Demise as an official Ritual target');
+  assert.match(ritualLua, /function Ritual\.WholeLevelTributeValue/);
+  assert.match(ritualLua, /return \(lv<<16\)\|clv/,
+    'the pinned Ritual helper must encode the natural and whole-Ritual-level alternatives');
+
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyesId = 'ygo_0';
+  const blueEyes = codeFor(blueEyesId);
+  const debugCodes = new Set([...required, blueEyes]);
+  const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle,
+    [Array(20).fill(blueEyes), Array(20).fill(blueEyes)], [[], []], 8000,
+    [BigInt('20261213'), 331n, 337n, 347n], {
+      hand: [String(endOfWorld), String(demise)],
+      monsters: [String(ritualRaven)],
+      traps: [],
+      opponentMonsters: [],
+      extra: [],
+      codeFor: debugCodeFor,
+    });
+
+  const zones = (controller: 0 | 1, location: OcgLocation) =>
+    session.cards(controller, location).flatMap(card => card ? [card.code] : []);
+  const nameForCode = (code: number) =>
+    bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+  let spellActivated = false;
+  let ritualTargetSelected = false;
+  let sumPromptCount = 0;
+  let sumPrompt: Record<string, unknown> | undefined;
+  let selectedCodes: number[] = [];
+  let adapterAccepted = false;
+  let lockstepAccepted = false;
+  let coreRetries = 0;
+  let summoned = false;
+  let chainEnds = 0;
+
+  try {
+    for (let guard = 0; guard < 180; guard++) {
+      const next = session.advance();
+      if (next.retry) {
+        coreRetries++;
+        assert.fail('Pinned Core rejected the authentic Ritual Raven packed-alternative response; retry count=' + coreRetries);
+      }
+      chainEnds += next.messages.filter(message => message.type === OcgMessageType.CHAIN_END).length;
+      if (zones(0, OcgLocation.MZONE).includes(demise)) {
+        summoned = true;
+        break;
+      }
+      assert.equal(next.ended, false,
+        'the real Ritual duel must remain active until the original Demise Ritual Summon resolves');
+      const prompt = next.prompt;
+      assert.ok(prompt, 'pinned Core must expose the next live prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: OcgResponse | undefined;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 0 && !spellActivated) {
+          const activate = mapped.choices.find(choice =>
+            choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[choice.response.index]?.code === endOfWorld);
+          assert.ok(activate, 'the original End of the World must be activatable from the real starting hand');
+          spellActivated = true;
+          response = activate.response;
+        } else {
+          const end = mapped.choices.find(choice =>
+            choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.TO_EP);
+          assert.ok(end, 'the non-activating player must have a legal End Phase response');
+          response = end.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        assert.equal(prompt.player, 0, 'the Ritual controller must select the Ritual Monster');
+        const index = prompt.selects.findIndex(card => card.code === demise);
+        assert.ok(index >= 0, 'the original Ritual target prompt must expose Demise');
+        assert.ok(mapped.selection?.valid([index]),
+          'Adapter must accept the original Demise target from the authentic prompt');
+        ritualTargetSelected = true;
+        response = mapped.selection!.response([index]);
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        sumPromptCount++;
+        assert.equal(sumPromptCount, 1, 'the original Ritual procedure must issue exactly one SELECT_SUM prompt');
+        assert.equal(prompt.player, 0, 'the Ritual controller must choose the materials');
+        assert.equal(prompt.amount, 8, 'Demise, King of Armageddon is a Level-8 Ritual Monster');
+        assert.equal(prompt.select_max, 0, 'the original Ritual procedure must request an exact-sum selection');
+        assert.equal(prompt.selects_must.length, 0,
+          'Ritual Raven whole-level material is a packed candidate alternative, not an injected mandatory card');
+        const candidates = prompt.selects.map(card => ({
+          code: card.code,
+          amount: card.amount,
+          alternatives: [card.amount & 65535, card.amount >>> 16].filter(Boolean),
+          controller: card.controller,
+          location: card.location,
+          sequence: card.sequence,
+        }));
+        sumPrompt = {
+          player: prompt.player,
+          amount: prompt.amount,
+          selectMax: prompt.select_max,
+          min: prompt.min,
+          max: prompt.max,
+          mandatory: prompt.selects_must.map(card => ({
+            code: card.code, amount: card.amount, controller: card.controller,
+            location: card.location, sequence: card.sequence,
+          })),
+          candidates,
+        };
+        const index = prompt.selects.findIndex(card => card.code === ritualRaven);
+        assert.ok(index >= 0,
+          'the authentic Core prompt must expose the physical Ritual Raven as a material candidate: '
+            + JSON.stringify(sumPrompt));
+        assert.equal(prompt.selects.length, 1,
+          'this isolated real-Core fixture must contain only Ritual Raven as an available material');
+        const raven = candidates[index];
+        assert.ok(raven.amount > 65535,
+          'Ritual Raven must arrive as a packed 32-bit alternative value, not a synthetic plain integer');
+        assert.equal(raven.alternatives.length, 2,
+          'the packed Core value must decode into exactly two non-zero alternatives');
+        assert.ok(raven.alternatives.includes(prompt.amount),
+          'one authentic packed alternative must equal Demise’s Ritual Level 8: ' + JSON.stringify(raven));
+        assert.ok(raven.alternatives.some(value => value !== prompt.amount),
+          'the same physical card must retain its distinct natural-Level alternative');
+        assert.equal(raven.controller, 0);
+        assert.equal(raven.location, OcgLocation.MZONE,
+          'the packed alternative must refer to the actual face-up Ritual Raven on the field');
+        assert.ok(mapped.selection, 'Adapter must map the original packed SELECT_SUM prompt');
+        assert.equal(mapped.selection.valid([index]), true,
+          'Adapter must accept selecting Ritual Raven alone through its whole-level alternative');
+        response = mapped.selection.response([index]);
+        selectedCodes = [ritualRaven];
+        adapterAccepted = mapped.selection.valid([index]);
+        lockstepAccepted = validResponseFor(prompt, response);
+        assert.equal(lockstepAccepted, true,
+          'Lockstep must accept the exact original-Core packed-alternative response');
+        console.info('[SELECT_SUM_RITUAL_RAVEN_PACKED_PROMPT]', JSON.stringify(sumPrompt));
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
+        const attack = mapped.choices.find(choice =>
+          choice.response.type === OcgResponseType.SELECT_POSITION
+          && choice.response.position === OcgPosition.FACEUP_ATTACK);
+        assert.ok(attack, 'the Ritual Summoned Demise must offer face-up Attack Position');
+        response = attack.response;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+      } else if (mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices),
+          'fallback response must satisfy the actual live Core prompt');
+        response = mapped.selection.response(indices);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices.find(choice => choice.label === 'Yes')
+          ?? mapped.choices[0];
+        assert.ok(fallback, 'every other live prompt must expose a supported response');
+        response = fallback.response;
+      }
+
+      assert.ok(response, 'every live Core prompt must receive a response');
+      session.respond(response);
+    }
+
+    assert.ok(spellActivated, 'the original End of the World must be activated');
+    assert.ok(ritualTargetSelected, 'the original Demise Ritual target must be selected');
+    assert.equal(sumPromptCount, 1, 'the real Ritual Raven path must reach packed SELECT_SUM exactly once');
+    assert.ok(summoned, 'the original Ritual procedure must summon Demise');
+    assert.equal(coreRetries, 0, 'the accepted packed-alternative response must not cause a Core RETRY');
+    assert.equal(adapterAccepted, true);
+    assert.equal(lockstepAccepted, true);
+    assert.ok(chainEnds >= 1, 'the original End of the World chain must resolve');
+    assert.ok(!zones(0, OcgLocation.MZONE).includes(ritualRaven),
+      'Ritual Raven must leave the Monster Zone as the selected Ritual material');
+    assert.ok(zones(0, OcgLocation.GRAVE).includes(ritualRaven)
+      || zones(1, OcgLocation.GRAVE).includes(ritualRaven),
+    'the exact physical Ritual Raven must reach a Graveyard as Ritual material');
+
+    const report = {
+      schema: 1,
+      classification: 'OFFICIAL_RITUAL_WHOLE_LEVEL_PACKED_ALTERNATIVE_REAL_CORE_PASS',
+      cardScripts: {
+        revision: '9a5738639924bbbf3b86c4599f3f7e70ea8711a6',
+        ritualRaven: 'official/c34334692.lua',
+        endOfWorld: 'official/c8198712.lua',
+        sharedRitualProcedure: 'proc_ritual.lua',
+      },
+      pinned: {
+        package: 'ocgcore-wasm@0.1.6',
+        wasmSource: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
+        coreSubmodule: 'baa3881d0bae48e9994f915f5c931be53c1ba8ef',
+        cdb: '172462f1e7405c7544cc256471d3310df6e6b7c3',
+      },
+      prompt: sumPrompt,
+      response: { selectedCodes, adapterAccepted, lockstepAccepted },
+      result: { coreRetries, summoned, chainEnds,
+        demiseOnField: zones(0, OcgLocation.MZONE).includes(demise),
+        ritualRavenInGrave: zones(0, OcgLocation.GRAVE).includes(ritualRaven)
+          || zones(1, OcgLocation.GRAVE).includes(ritualRaven) },
+      scope: 'The authentic official Ritual Raven and End of the World scripts, original pinned CDB rows, real OCGCore duel, exact packed two-value material prompt, Adapter and Lockstep validation, and physical material movement are checked. This is one bounded packed-alternative case; it does not establish mandatory SELECT_SUM or universal SELECT_SUM parity.',
+    };
+    mkdirSync('reports', { recursive: true });
+    writeFileSync('reports/select-sum-ritual-raven-packed-diagnostic.json', JSON.stringify(report, null, 2) + '\n');
+    console.info('[SELECT_SUM_RITUAL_RAVEN_PACKED_RESULT]', JSON.stringify(report));
+  } finally {
+    session.close();
+  }
+});
