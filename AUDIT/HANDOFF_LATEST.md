@@ -3471,3 +3471,19 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - TASK-004 is DONE within the reviewed pinned-source/runtime scope; FND-003 is RESOLVED_WITHIN_REVIEWED_SCOPE. This does not claim exhaustive every-card script parity.
 - CI #1165's first Mind Crush assertion and CI #1169's first Lockstep harness failed for test-only reasons; the corrected tests pass on #1170. CI #1166–#1168 were superseded/cancelled intermediate attempts.
 - Main remains untouched; PR #2 remains Open / Draft / Not merged. No production, Lua, CDB, WASM, card data or UI behavior changed.
+
+
+---
+
+# Current verified checkpoint — CI #1175 / SELECT_SUM Diagnostics #207–#210 (13 December 2026)
+
+- Exact tested code/test HEAD: `766a575a4b6f29dd843ff59dbce1b2c500413396`. Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open / Draft / Not merged.
+- CI #1175 passed 24/24 steps: Project Control 5/5, source-scope passed, unit 869/869, integration 185 passed / 0 failed / 3 skipped, seeded real-Core fuzz 100/100 with 0 rejected responses, CPU benchmark, production build, all browser suites, local Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep integration, coverage and OCGCore message matrix.
+- Two integration skips remain diagnostic-only. The third is the explicitly skipped Drytron Mu Beta Fafnir overlay-material fixture: the pinned CDB lacks original rows for Fafnir, Zeta Aldhibah, Prediction Ritual and Prediction Princess Tarotrei. No synthetic rows were added; this scenario is NOT_RUNTIME_PROVEN.
+- The official pinned Fafnir script `official/c1174075.lua` grants extra Ritual materials from its own Xyz overlay group. It is a valid source candidate, but current bundle data prevents a real duel. Track the missing original CDB rows under TASK-007.
+- CI #1172 failed because the test incorrectly depended on the UI catalog; #1173 exposed the pinned CDB data gap; #1174 was a temporary test-file TypeScript syntax error. All are test-fixture/data-availability issues, not production/Core failures. CI #1175 passes with an honest skip.
+- Coverage artifact #16680045231, 2,623,025 bytes, SHA-256 `c03695d13a7559405aa716a5d10a9bf0e8cb66577183710eddcb7ea1d6a70814`. Matrix: 94 types, 15 review flags.
+- Diagnostics #207–#210 each passed 15/15 steps and 2/2 focused real-Core tests. Diagnostic #210 artifact #16678993419, SHA-256 `4b91f20dc53450197255394476e7169d58fa43ba209c7a3938ce230c154dfd9f`.
+- Ferret Flames official opponent-side greater-sum again accepted two 3000-ATK candidates for threshold 5000 with Core retryCount=0. No official live non-empty mandatory SELECT_SUM caller is established. TASK-003/FND-002 remain OPEN / PARTIAL_NOT_PROVEN.
+- TASK-004 remains DONE within reviewed source/runtime scope; FND-003 resolved within that scope. TASK-005 (15 OCGCore message-matrix flags) remains queued after TASK-003.
+- No production behavior, CDB, Lua, Core, WASM, card data or UI changes. No merge or deployment.

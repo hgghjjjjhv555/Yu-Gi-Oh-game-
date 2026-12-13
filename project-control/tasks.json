@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "Pinned CardScripts revision 9a5738639924bbbf3b86c4599f3f7e70ea8711a6 was source-scanned across all 18 official SelectWithSumEqual and 5 official SelectWithSumGreater call sites (23 official scripts; exact file list in the reconciliation report). None passes a non-empty mandatory group to SELECT_SUM. The only two official Duel.SetSelectedCard sites (King Beast Barbaros c63972571 and Kozmo Dark Planet c85991529) are used inside aux.SelectUnselectGroup with CheckWithSumGreater, not SELECT_SUM; proc_ritual.lua also uses SetSelectedCard only in CheckWithSumGreater and passes the ritual card as an exclusion to SelectWithSum*. Stop repeating the same caller search. Next investigate zero-contribution/packed alternate boundaries and mixed-controller/pointer/zone permutations only where an authentic official script can reach them; keep synthetic mandatory-list evidence API-contract-only and do not change production without a real Core mismatch.",
+      "next_action": "The pinned official caller scan remains complete: 18 SelectWithSumEqual and 5 SelectWithSumGreater call sites, with no non-empty mandatory SELECT_SUM caller. The attempted Drytron Mu Beta Fafnir overlay-material path is the only official script pattern found that selects its own Xyz overlay group as extra Ritual materials, but the pinned runtime CDB lacks original rows for Fafnir, Zeta Aldhibah, Prediction Ritual and Tarotrei; CI #1175 therefore explicitly skipped this real-duel fixture rather than inventing data. Continue zero-contribution/packed-alternative and mixed-controller/pointer/zone investigation only through other authentic scripts and cards actually present in the pinned bundle. Keep this scenario NOT_RUNTIME_PROVEN and make no production change without a real-Core mismatch.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -96,7 +96,10 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748",
         "AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md",
         "https://github.com/ProjectIgnis/CardScripts/tree/9a5738639924bbbf3b86c4599f3f7e70ea8711a6",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1171_1175_DIAGNOSTICS207_210.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c1174075.lua"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },
@@ -182,10 +185,12 @@
       "depends_on": [
         "TASK-006"
       ],
-      "next_action": "Recompute the catalogue/CDB/Arabic/art inventory from the latest manifest; classify name-only matches, missing rows, Arabic gaps, source-only art references, local file matches, remote fetchability and licensing as separate evidence categories.",
+      "next_action": "Recompute the catalogue/CDB/Arabic/art inventory from the latest manifest. Include the pinned-bundle gap: original CDB rows are absent for Drytron Mu Beta Fafnir, Drytron Zeta Aldhibah, Prediction Ritual and Prediction Princess Tarotrei, blocking the proposed real overlay-material ritual fixture. Classify name-only matches, missing rows, Arabic gaps, source-only art references, local file matches, remote fetchability and licensing as separate evidence categories; do not synthesize CDB rows.",
       "evidence": [
         "AUDIT/PROJECT_INVENTORY.md",
-        "PROJECT_FEATURE_MATRIX.md"
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1171_1175_DIAGNOSTICS207_210.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906"
       ],
       "acceptance": "A reproducible provenance table with no assumption that a configured resolver proves image fetchability, local bundling, content correctness or licensing."
     },

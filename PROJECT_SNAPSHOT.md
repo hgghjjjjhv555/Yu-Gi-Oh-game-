@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-13T11:39:07Z · Source SHA-256: `99da6ad2782546ad4ea98398a777dc41ff5647ddd8dc26086a5333f9775aca8e`
+> Updated: 2026-12-13T14:33:39Z · Source SHA-256: `6adeaa0530ba0c0b9cdcb8a7c263de5b1a7bc179980b28b5d8779b626a6e62bd`
 
 ## Current repository state
 
@@ -9,17 +9,17 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `7849d0b07bdeb2e2bf85e98283074d320de12395` |
+| Last fully validated code/test HEAD | `766a575a4b6f29dd843ff59dbce1b2c500413396` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
-| Active workstream | Pinned CardScripts revision 9a5738639924bbbf3b86c4599f3f7e70ea8711a6 was source-scanned across all 18 official SelectWithSumEqual and 5 official SelectWithSumGreater call sites (23 official scripts; exact file list in the reconciliation report). None passes a non-empty mandatory group to SELECT_SUM. The only two official Duel.SetSelectedCard sites (King Beast Barbaros c63972571 and Kozmo Dark Planet c85991529) are used inside aux.SelectUnselectGroup with CheckWithSumGreater, not SELECT_SUM; proc_ritual.lua also uses SetSelectedCard only in CheckWithSumGreater and passes the ritual card as an exclusion to SelectWithSum*. Stop repeating the same caller search. Next investigate zero-contribution/packed alternate boundaries and mixed-controller/pointer/zone permutations only where an authentic official script can reach them; keep synthetic mandatory-list evidence API-contract-only and do not change production without a real Core mismatch. |
+| Active workstream | The pinned official caller scan remains complete: 18 SelectWithSumEqual and 5 SelectWithSumGreater call sites, with no non-empty mandatory SELECT_SUM caller. The attempted Drytron Mu Beta Fafnir overlay-material path is the only official script pattern found that selects its own Xyz overlay group as extra Ritual materials, but the pinned runtime CDB lacks original rows for Fafnir, Zeta Aldhibah, Prediction Ritual and Tarotrei; CI #1175 therefore explicitly skipped this real-duel fixture rather than inventing data. Continue zero-contribution/packed-alternative and mixed-controller/pointer/zone investigation only through other authentic scripts and cards actually present in the pinned bundle. Keep this scenario NOT_RUNTIME_PROVEN and make no production change without a real-Core mismatch. |
 
 ## Latest verified gates
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `7849d0b07bdeb2e2bf85e98283074d320de12395` | [CI #1170](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546786) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `7849d0b07bdeb2e2bf85e98283074d320de12395` | [Diagnostic #205](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679) |
+| Full quality gate | SUCCESS | `766a575a4b6f29dd843ff59dbce1b2c500413396` | [CI #1175](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `766a575a4b6f29dd843ff59dbce1b2c500413396` | [Diagnostic #210](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641941) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -27,9 +27,9 @@
 
 **TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes** (P1, OPEN)
 
-Pinned CardScripts revision 9a5738639924bbbf3b86c4599f3f7e70ea8711a6 was source-scanned across all 18 official SelectWithSumEqual and 5 official SelectWithSumGreater call sites (23 official scripts; exact file list in the reconciliation report). None passes a non-empty mandatory group to SELECT_SUM. The only two official Duel.SetSelectedCard sites (King Beast Barbaros c63972571 and Kozmo Dark Planet c85991529) are used inside aux.SelectUnselectGroup with CheckWithSumGreater, not SELECT_SUM; proc_ritual.lua also uses SetSelectedCard only in CheckWithSumGreater and passes the ritual card as an exclusion to SelectWithSum*. Stop repeating the same caller search. Next investigate zero-contribution/packed alternate boundaries and mixed-controller/pointer/zone permutations only where an authentic official script can reach them; keep synthetic mandatory-list evidence API-contract-only and do not change production without a real Core mismatch.
+The pinned official caller scan remains complete: 18 SelectWithSumEqual and 5 SelectWithSumGreater call sites, with no non-empty mandatory SELECT_SUM caller. The attempted Drytron Mu Beta Fafnir overlay-material path is the only official script pattern found that selects its own Xyz overlay group as extra Ritual materials, but the pinned runtime CDB lacks original rows for Fafnir, Zeta Aldhibah, Prediction Ritual and Tarotrei; CI #1175 therefore explicitly skipped this real-duel fixture rather than inventing data. Continue zero-contribution/packed-alternative and mixed-controller/pointer/zone investigation only through other authentic scripts and cards actually present in the pinned bundle. Keep this scenario NOT_RUNTIME_PROVEN and make no production change without a real-Core mismatch.
 
-Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`, `AUDIT/HANDOFF_LATEST.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893`, `AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517`, `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`, `ada78f92ccce426a80951d389fa25b052435480f`, `3275094111c9df83c76da0f65565ee3885d6972d`, `AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098089925`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748`, `AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md`, `https://github.com/ProjectIgnis/CardScripts/tree/9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679`
+Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`, `AUDIT/HANDOFF_LATEST.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893`, `AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517`, `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`, `ada78f92ccce426a80951d389fa25b052435480f`, `3275094111c9df83c76da0f65565ee3885d6972d`, `AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098089925`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748`, `AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md`, `https://github.com/ProjectIgnis/CardScripts/tree/9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679`, `AUDIT/RECONCILIATION_2026-12-13_CI1171_1175_DIAGNOSTICS207_210.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c1174075.lua`
 
 ## Open task queue
 
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
-| RUN-CI-1170 | SUCCESS | 49104546786 | `7849d0b07bde` |
-| RUN-SELECT-SUM-205 | SUCCESS | 49104546679 | `7849d0b07bde` |
-| RUN-CI-1169-ATTEMPT | FAILURE | 49104347272 | `e7cef63f9e19` |
-| RUN-SELECT-SUM-204 | SUCCESS | 49104347193 | `e7cef63f9e19` |
-| RUN-SELECT-SUM-203-ATTEMPT | CANCELLED | 49104323380 | `863302823407` |
-| RUN-CI-1168-ATTEMPT | CANCELLED | 49104323361 | `863302823407` |
+| RUN-SELECT-SUM-210 | SUCCESS | 49121641941 | `766a575a4b6f` |
+| RUN-CI-1175 | SUCCESS | 49121641906 | `766a575a4b6f` |
+| RUN-SELECT-SUM-209 | SUCCESS | 49121444717 | `2133c6b89cdb` |
+| RUN-CI-1174 | FAILURE | 49121444623 | `2133c6b89cdb` |
+| RUN-CI-1173 | FAILURE | 49121190628 | `1ad24eceadf0` |
+| RUN-SELECT-SUM-208 | SUCCESS | 49121190621 | `1ad24eceadf0` |

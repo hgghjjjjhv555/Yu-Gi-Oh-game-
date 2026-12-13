@@ -429,3 +429,16 @@ The 14 player-0 `SELECT_CARD` prompts are **end-phase hand-limit discards**, not
 - The official pinned CardScripts revision scan covered 18 official SelectWithSumEqual and 5 official SelectWithSumGreater call sites; none supplies a non-empty mandatory SELECT_SUM group. The two official SetSelectedCard scripts use CheckWithSumGreater inside SelectUnselectGroup. TASK-003 remains OPEN / PARTIAL / NOT PROVEN; next work is reachable zero-contribution/packed alternative and mixed-controller/pointer/zone cases.
 - Diagnostic #205 passed 15/15 and 2/2 focused tests; Ferret Flames opponent-side greater-sum, Puppet Magic exact-sum and Tokusano mixed-zone bounded cases passed. The one Puppet Magic RETRY is deliberately induced by the negative-control response.
 - The 15 OCGCore message-matrix flags remain review items, not confirmed defects; TASK-005 is next after TASK-003.
+
+
+---
+
+## ANNOUNCE_CARD closure and SELECT_SUM/CDB follow-up — 13 December 2026
+
+- CI #1170 passed 24/24 with 185 integration tests passing, 0 failing and 2 diagnostic-only skips. TASK-004 / FND-003 are DONE / RESOLVED_WITHIN_REVIEWED_SCOPE after real-Core D.D. Designator, Prohibition, Mind Crush, Question and Lockstep legality/RETRY coverage.
+- CI #1175 on exact HEAD `766a575a4b6f29dd843ff59dbce1b2c500413396` passed 24/24: unit 869/869; integration 185 passed, 0 failed, 3 skipped; real-Core fuzz 100/100, 0 rejected; CPU benchmark, production build, browser acceptance, local networking and coverage/matrix passed.
+- The third integration skip is the Drytron Mu Beta Fafnir overlay-material SELECT_SUM scenario. Pinned official `official/c1174075.lua` grants extra Ritual materials from its own Xyz overlay group, but the current pinned CDB lacks original rows for Fafnir, Zeta Aldhibah, Prediction Ritual and Prediction Princess Tarotrei. No synthetic rows were introduced. The path remains NOT_RUNTIME_PROVEN and is tracked in TASK-007.
+- CI #1172/#1173 exposed the test's catalog dependency and the missing CDB rows; #1174 was a temporary TypeScript syntax error. These were corrected/classified as test/data setup issues; final CI #1175 passes with an explicit skip.
+- Diagnostics #207–#210 passed 15/15 steps and 2/2 focused real-Core tests. Ferret Flames opponent-side greater-sum accepted two 3000-ATK candidates against threshold 5000 without Core RETRY.
+- TASK-003 remains OPEN / PARTIAL / NOT PROVEN: no official live non-empty mandatory SELECT_SUM caller; continue only reachable zero-contribution/packed-alternative and mixed-controller/pointer/zone branches. TASK-005 is next after TASK-003.
+- No production, CDB, Lua, Core, WASM or UI behavior changed.
