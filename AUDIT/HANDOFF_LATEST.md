@@ -3347,3 +3347,35 @@ TASK-003 remains **OPEN**. The diagnostic adds candidate-order evidence, a contr
 Next: locate reachable non-empty mandatory-group callers in the exact pinned official CardScripts and reproduce any candidate using real pinned Core and captured prompt fields before changing production code.
 
 No production Adapter/Core, Lua, CDB, WASM, card data or UI behavior changed. `main` remains untouched; PR #2 remains OPEN / DRAFT / NOT MERGED.
+
+
+---
+
+# Follow-up — CI #1155 / Diagnostic #190 / CI #1156 / Diagnostic #191 (13 December 2026)
+
+**Validated code/test HEAD:** `36ae7f5a889381474f4a8ad2a1d663f7e88aa745`  
+**Main:** `dea523b07dc69c222358606f8c5887d98094d956` · **PR #2:** Open / Draft / Not merged
+
+## Control synchronization
+
+- CI #1155 ([run](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49090990583)) passed Project Control 5/5 and source-scope 5/5, validating 147 records and all five generated views.
+- The append-only ledger now contains 151 records, including separate records for CI #1155, Diagnostic #190, CI #1156 and Diagnostic #191.
+- State points to full quality CI #1156 and diagnostic #191, both on exact code/test HEAD `36ae7f5a889381474f4a8ad2a1d663f7e88aa745`.
+
+## SELECT_SUM
+
+- Diagnostic #190 ([run](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49090990582)) passed 15/15; it repeated exact-sum order cases, controlled incomplete-response Core RETRY, two authentic Tokusano mixed-zone cases, synthetic mandatory-list API contract and official Ferret Flames opponent-side greater-sum.
+- Diagnostic #191 ([run](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49094304243)) passed 15/15; both pinned diagnostic WASM builds and wrapper rebundling succeeded, and 2/2 focused real-Core tests passed.
+- No official live CardScript caller passing a non-empty mandatory group into SELECT_SUM has been proven. TASK-003 remains OPEN and FND-002 remains PARTIAL / NOT PROVEN.
+
+## ANNOUNCE_CARD and Terra Firma prompt provenance
+
+- A test-only parity matrix was added to `tests/integration/ocgcore.test.ts`: arithmetic, logical/bitwise/shift operations, metadata predicates, getter opcodes, setcode subtype matching, alias/token flags and special-card exceptions.
+- CI #1156 ([run](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49094304304)) passed 24/24: unit 869/869; integration 182 passed, 0 failed, 2 diagnostic-only skipped; fuzz 100/100; build, CPU benchmark, browser, local networking and coverage/matrix steps passed. The new ANNOUNCE_CARD test passed.
+- The pinned Terra Firma Gravity script `official/c26509612.lua` registers MUST_ATTACK and MUST_ATTACK_MONSTER only; it contains no SELECT_CARD call.
+- The 14 selections captured in the existing fixture are player 0 / SELECT_CARD / hint 501 / seven Mirror Force candidates (44095762). The forced-target prompts are player 1 / SELECT_CARD / hint 549 / only Elemental HERO Terra Firma (74711057). These are distinct prompt classes; the source of the 14 hint-501 prompts remains unidentified.
+- TASK-004 remains OPEN and FND-003 remains PARTIAL. Next, instrument the hint-501 SELECT_CARD writer/caller with full candidate locations and provenance.
+
+## Guardrails
+
+No production behavior, Core, Lua, CDB, WASM, card data or UI code changed. No merge or deployment. `main` remains untouched; PR #2 remains Open / Draft / Not merged.

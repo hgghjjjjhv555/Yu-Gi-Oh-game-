@@ -358,3 +358,15 @@ Tested HEAD: `2044bab9110ef95fea8ba507a1161c4cdc8c5449`.
 - Diagnostic artifact `16431390362`: 1,703 bytes; ZIP SHA-256 `e2f7d1ff6020b7cf8c902c0d9c18caa48247f489ec2fef20b908bee345aee3a6`. Its contained JSON is 14,151 bytes; SHA-256 `3c69d847098192cba1bb6242ae7788ee39fec584c0c5a11be69e09c4bc800208`; strict JSON parsing succeeded. Both Mixed Zone cases again select 4+3+3=10, preserve the unselected Level-8 card in Hand, leave both field monsters off the field and in the Graveyard, put Tokusano in the Graveyard, end the Chain, have zero RETRY, and report Adapter/CPU/Lockstep acceptance. Classification remains `MIXED_ZONE_BOUNDED_PASS`.
 - This is an independent repeat of the same two authentic official-script cases; it does not extend coverage to mixed controllers, non-empty mandatory groups, all SELECT_SUM orderings, or every card script. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
 - Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open / Draft / Not merged. No production code, merge, or deployment.
+
+
+---
+
+## Current follow-up — ANNOUNCE_CARD and Terra Firma prompt provenance (13 December 2026)
+
+- CI #1156 on exact HEAD `36ae7f5a889381474f4a8ad2a1d663f7e88aa745` passed 24/24 workflow steps. Unit 869/869; OCGCore/Duel integration 182 passed, 0 failed, 2 diagnostic-only skipped; fuzz 100/100; production build and browser/local-networking suites passed.
+- The ANNOUNCE_CARD evaluator test covers arithmetic, logical/bitwise/shift operations, metadata predicates, getter opcodes, ISSETCARD subtype matching, alias/token flags and special-card exceptions. This remains evaluator-level coverage, not exhaustive live-script/human/CPU/Lockstep parity.
+- The pinned Terra Firma Gravity script registers MUST_ATTACK and MUST_ATTACK_MONSTER only. It does not call SELECT_CARD.
+- Fourteen captured SELECT_CARD prompts were player 0, hint 501, seven Mirror Force candidates (44095762). The forced-target prompts were player 1, hint 549, with only Elemental HERO Terra Firma (74711057). The origin of the hint-501 prompts remains unresolved.
+- TASK-004 / FND-003 remain OPEN / PARTIAL. Next evidence step is to instrument the hint-501 SELECT_CARD writer/caller and record full candidate locations and origin.
+
