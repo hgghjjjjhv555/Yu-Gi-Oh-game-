@@ -53,3 +53,14 @@ Diagnostic #210's official Ferret Flames trace confirms the opponent-side greate
 - TASK-005 (15 message-matrix review flags) remains next after TASK-003.
 - No production source, OCGCore adapter, Core, Lua, CDB, WASM, card data or UI behavior changed in this batch; only test-fixture logic and documentation/control records changed.
 - `main` remains untouched; PR #2 remains OPEN / DRAFT / NOT MERGED.
+
+
+---
+
+## Follow-up — Project Control retry #1176, final check #1177 and Diagnostic #211
+
+- [CI #1176](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49122915992) passed source-scope detection but failed Project Control because four generated views still carried an incorrect source digest: `PROJECT_SNAPSHOT.md`, `PROJECT_INBOX.md`, `OPEN_ITEMS.md` and `PROJECT_MINDMAP.svg`. The Mermaid mindmap was already current. This was a documentation-generation mismatch; the application job was skipped.
+- The validator printed the canonical digest `245ceb1d82d4fae2f382fb2da784631b7e3c40d93593b4a42c059ce48d0612b9`. The four views were regenerated against that exact digest.
+- [CI #1177](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49123083505) then passed Project Control 5/5 and source-scope detection; it validated 183 run records and all five generated views current. The full application job was skipped correctly for docs/control-only changes.
+- [Diagnostic #211](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49122915681) passed 15/15 steps and 2/2 focused real-Core tests; artifact #16679453522, SHA-256 `68fea7f2d80163690d4c6dda2d8d10789326ff948e8aa11865d56ae560d00f45`. Natural Puppet Magic exact-sum had retryCount=0. The permuted negative-control branch deliberately sent an incomplete response and observed Core RETRY before valid recovery. Two authentic Tokusano mixed-zone cases had retryCounts [0,0]. Synthetic mandatory-group instrumentation remains API-contract-only, not official caller evidence. Ferret Flames opponent-side greater-sum passed with Core retryCount=0.
+- TASK-003/FND-002 remain OPEN / PARTIAL_NOT_PROVEN. No production change; main and PR #2 unchanged.
