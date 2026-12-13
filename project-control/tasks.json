@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "Pinned official source scan remains complete (18 SelectWithSumEqual / 5 SelectWithSumGreater; no official non-empty mandatory SELECT_SUM caller). A new real-Core packed-alternative case passes: Ritual Raven (34334692) raw amount 65544 = [8,1] for exact amount 8, selected alone and accepted by Adapter/Lockstep/Core with zero RETRY; Demise was summoned and Raven reached a Graveyard (CI #1182 / Diagnostic #217). Continue only with other authentic scripts/cards present in the pinned CDB that exercise distinct zero/packed-value or mixed-controller/pointer/zone boundaries. Fafnir remains NOT_RUNTIME_PROVEN because four original CDB rows are absent. Keep this task OPEN and make no production change without a reproduced real-Core mismatch.",
+      "next_action": "The pinned official scan remains 18 SelectWithSumEqual / 5 SelectWithSumGreater with no official non-empty mandatory SELECT_SUM caller. Two authentic real-Core paths are now proven: Ritual Raven packed alternative (CI #1182 / Diagnostic #217) and Benghalancer exact Link-value sum (Melias Link-3 + Dryas Link-1, CI #1199 / Diagnostic #234). Next source-backed candidate is Protectcode Talker (official CardScripts c58036229.lua), whose original Graveyard effect uses Card.GetLink exact sum 3 and requires a face-up Firewall monster; first verify its required original pinned CDB rows (Protectcode, Firewall Dragon, I:P Masquerena, Linkuriboh, Forbidden Droplet) before building a real duel. Keep this task OPEN and make no production change without a reproduced real-Core mismatch. Fafnir remains NOT_RUNTIME_PROVEN because four original pinned CDB rows are absent.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -104,7 +104,16 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266039",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266046",
         "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c34334692.lua",
-        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c8198712.lua"
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c8198712.lua",
+        "AUDIT/RECONCILIATION_2026-12-14_CI1199_DIAGNOSTIC234_BENGHALANCER_LINK_VALUE.md",
+        "tests/integration/ocgcore-select-sum-link-value.test.ts",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143420",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143409",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c44478599.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c93896655.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c73345237.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c53129443.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c58036229.lua"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },

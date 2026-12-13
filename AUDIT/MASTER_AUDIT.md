@@ -5502,3 +5502,15 @@ Tested HEAD: `2044bab9110ef95fea8ba507a1161c4cdc8c5449`.
 - Diagnostic artifact `16431390362`: 1,703 bytes; ZIP SHA-256 `e2f7d1ff6020b7cf8c902c0d9c18caa48247f489ec2fef20b908bee345aee3a6`. Its contained JSON is 14,151 bytes; SHA-256 `3c69d847098192cba1bb6242ae7788ee39fec584c0c5a11be69e09c4bc800208`; strict JSON parsing succeeded. Both Mixed Zone cases again select 4+3+3=10, preserve the unselected Level-8 card in Hand, leave both field monsters off the field and in the Graveyard, put Tokusano in the Graveyard, end the Chain, have zero RETRY, and report Adapter/CPU/Lockstep acceptance. Classification remains `MIXED_ZONE_BOUNDED_PASS`.
 - This is an independent repeat of the same two authentic official-script cases; it does not extend coverage to mixed controllers, non-empty mandatory groups, all SELECT_SUM orderings, or every card script. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
 - Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open / Draft / Not merged. No production code, merge, or deployment.
+
+
+## M.43 — Authentic Benghalancer Link-value SELECT_SUM path (14 December 2026)
+
+Tested HEAD: `14ef24853dcf4d44e778e12cd66fc861b103614e`.
+
+- [CI #1199](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143420) passed 24/24; unit 869/869; integration 187 passed, 0 failed, 3 skipped; real-Core fuzz 100/100; CPU benchmark, production build, browser, DeckEditor IO, image loader and local networking passed.
+- New real-Core test `tests/integration/ocgcore-select-sum-link-value.test.ts` executes the original Benghalancer (73345237) script. Link Summon uses Sunavalon Melias Link-3 + Sunseed Genius Loci; original Dark Hole sends Benghalancer to the Graveyard; its original `SelectWithSumEqual(Card.GetLink,4,2,4)` emits SELECT_SUM amount4/min2/max4 with Melias Link-3 + Sunavalon Dryas Link-1 candidates. Hard CPU, Adapter and Lockstep accept both indices; Core accepts with zero RETRY; both materials are banished and Benghalancer is revived.
+- [Diagnostic #234](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143409) passed 15/15 and 3/3 focused pinned-Core tests. Artifacts: CI #16703215088 (2,629,072 bytes, SHA-256 `dbd1029370dc7d32fff021fbd13c8a062105473303e9a9858ad0abed90b71b48`); Diagnostic #16702133739 (4,007 bytes, SHA-256 `44d3f85dcaac17a6ea1fdb89f32b5dbaac1b81cca4e515ec2d637a31afcc5a6c`).
+- The intermediate #1191–#1198 attempts are preserved in the project-control run ledger and classified as test-fixture/source-matcher/routing or superseded-run outcomes; no production defect was established.
+- This proves one additional official exact Link-value sum path, not universal SELECT_SUM parity. Mandatory, cross-controller, zero-contribution and exhaustive pointer/zone behavior remain unproven. Fafnir remains NOT_RUNTIME_PROVEN due four missing original pinned CDB rows.
+- Next candidate: original Protectcode Talker Link-value sum-3 Graveyard effect, only after verifying its required pinned CDB rows. No production or data changes; main untouched; PR #2 Open / Draft / Not merged.

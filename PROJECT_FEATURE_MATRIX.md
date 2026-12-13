@@ -463,3 +463,14 @@ The 14 player-0 `SELECT_CARD` prompts are **end-phase hand-limit discards**, not
 - Ritual Raven carried raw packed amount 65544 = alternatives [8,1]. Blue-Eyes (amount 8) was a second candidate; the test selected Raven alone. Adapter/Lockstep accepted, Core accepted with zero RETRY, Demise was summoned and Raven reached a Graveyard.
 - CI #1182 passed 24/24; Diagnostic #217 passed 15/15 and 3/3 focused real-Core tests. Evidence: `AUDIT/RECONCILIATION_2026-12-13_CI1182_DIAGNOSTIC217_RITUAL_RAVEN_PACKED_SUM.md`.
 - Scope remains bounded: no official non-empty mandatory caller, mixed-controller SELECT_SUM, all zero-contribution/pointer/zone branches or universal effect parity established. TASK-003 remains OPEN / PARTIAL / NOT PROVEN; no production behavior changed.
+
+
+---
+
+## 14 December 2026 — Benghalancer original Link-value exact-sum path
+
+- New real-Core integration test: `tests/integration/ocgcore-select-sum-link-value.test.ts`. It uses the pinned original Benghalancer script (73345237), Link Summon from Melias Link-3 + Sunseed Genius Loci, original Dark Hole to send Benghalancer to the Graveyard, then the original `SelectWithSumEqual(Card.GetLink,4,2,4)` effect with Melias Link-3 + Dryas Link-1 as cost.
+- Core emitted exact SELECT_SUM amount 4, min 2, max 4, no mandatory cards. Hard CPU selected both candidates; Adapter and Lockstep accepted; Core accepted with zero RETRY; both materials were banished and Benghalancer was revived.
+- [CI #1199](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143420) passed 24/24: unit 869/869, integration 187 passed / 0 failed / 3 skipped, fuzz 100/100, CPU benchmark, production build, browser and local-network suites. [Diagnostic #234](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143409) passed 15/15 and 3/3 focused tests.
+- This adds one authentic exact Link-value path; it does not close overall SELECT_SUM parity. No official non-empty mandatory caller, cross-controller path, zero-contribution or exhaustive pointer/zone coverage is proven. Fafnir remains skipped because four original pinned CDB rows are absent.
+- TASK-003 / FND-002 remain OPEN / PARTIAL_NOT_PROVEN. Next source-backed candidate: Protectcode Talker (c58036229.lua), after verifying all required original pinned CDB rows. No production change.

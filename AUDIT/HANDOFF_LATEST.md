@@ -3541,3 +3541,18 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - CI #1180 / Diagnostic #215 are retained as test-only candidate-count assertion failures; CI #1181 was superseded/cancelled; Diagnostic #216 is retained as a diagnostic WASM-loader setup failure. Corrected versions pass; none established a production defect.
 - TASK-003 remains OPEN / PARTIAL_NOT_PROVEN; FND-002 remains PARTIAL_NOT_PROVEN. This proves one packed-alternative path only; mandatory, mixed-controller, zero-contribution and universal pointer/zone parity remain open. Fafnir remains skipped because four original pinned CDB rows are unavailable.
 - No production behavior, Core, Lua, CDB, WASM, card data or UI code changed. `main` untouched; PR #2 remains Open / Draft / Not merged.
+
+
+---
+
+## Verified checkpoint — CI #1199 / SELECT_SUM Diagnostic #234 / Benghalancer Link-value (14 December 2026)
+
+- Tested code/test HEAD: `14ef24853dcf4d44e778e12cd66fc861b103614e`; main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open / Draft / Not merged.
+- [CI #1199](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143420) passed 24/24. Unit 869/869; integration 187 passed / 0 failed / 3 skipped; real-Core fuzz 100/100 with 71,639 prompts/responses and zero rejected/unanswered; CPU benchmark 50/50 mirrored pairs; production build, browser, DeckEditor IO, image loader and local Worker/Relay/WebRTC/PrivateRoom/Lockstep passed.
+- New integration test `tests/integration/ocgcore-select-sum-link-value.test.ts` proves the original Benghalancer Link-value exact-sum path: Link Summon using Melias Link-3 + Sunseed; Dark Hole sends Benghalancer to GY; original GY effect emits SELECT_SUM amount4, min2/max4, with Melias Link-3 + Dryas Link-1. Hard CPU selects both; Adapter/Lockstep accept; Core accepts with zero RETRY; both costs are banished and Benghalancer is revived.
+- [Diagnostic #234](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143409) passed 15/15 and 3/3 focused real-Core tests (Puppet Magic, Ferret Flames, Ritual Raven). Artifact #16702133739, 4,007 bytes, SHA-256 `44d3f85dcaac17a6ea1fdb89f32b5dbaac1b81cca4e515ec2d637a31afcc5a6c`.
+- CI artifact #16703215088, 2,629,072 bytes, SHA-256 `dbd1029370dc7d32fff021fbd13c8a062105473303e9a9858ad0abed90b71b48`.
+- Intermediate #1191–#1198 attempts are recorded and classified as test-routing, source-matcher, material-toggle fixture, initial candidate composition or superseded/cancelled runs; none established a production defect. The final fixture passes.
+- TASK-003 / FND-002 remain OPEN / PARTIAL_NOT_PROVEN: no official non-empty mandatory caller, cross-controller SELECT_SUM, zero-contribution or exhaustive pointer/zone parity is proven. Fafnir remains NOT_RUNTIME_PROVEN due four absent original pinned CDB rows.
+- Next source-backed candidate is Protectcode Talker (c58036229.lua), subject to verifying its required original pinned CDB rows before building a real duel. No synthetic rows.
+- No production, Core, WASM, Lua, CDB or UI change; no merge or deployment.

@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-13T20:37:10Z · Source SHA-256: `496add6f4152f4ffcf480f959228c8c3aa735fb500e66c85971d18a7da08f50a`
+> Updated: 2026-12-13T23:15:57Z · Source SHA-256: `90bd9990ec2e6caf7e9c912e2f5f0b1f543909f093c14950f2603af7b3d0c169`
 
 ## Current repository state
 
@@ -9,17 +9,17 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `64363f1b83ae0a0ddf0ed77c43a1615f01a75f52` |
+| Last fully validated code/test HEAD | `14ef24853dcf4d44e778e12cd66fc861b103614e` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
-| Active workstream | The pinned official CardScripts scan remains complete (18 SelectWithSumEqual / 5 SelectWithSumGreater; no non-empty mandatory SELECT_SUM caller). A new bounded authentic packed-alternative path is proven: Ritual Raven + End of the World + Demise on pinned Core emitted exact SELECT_SUM amount 8 with Ritual Raven value 65544 ([8,1]); Adapter/Lockstep accepted selecting Raven alone, Core accepted with retryCount=0, Demise was summoned and Raven reached Graveyard (CI #1182 / Diagnostic #217). Continue only source-backed searches for other zero/packed alternatives and mixed-controller/pointer/zone edges. Fafnir remains NOT_RUNTIME_PROVEN due four missing original pinned CDB rows. No production change without a reproduced real-Core mismatch. |
+| Active workstream | Pinned official source scan remains complete (18 SelectWithSumEqual / 5 SelectWithSumGreater; no official non-empty mandatory SELECT_SUM caller). Two authentic real-Core paths are now proven: Ritual Raven packed alternative (CI #1182 / Diagnostic #217) and Benghalancer exact Link-value sum 4 using original Melias Link-3 + Dryas Link-1 (CI #1199 / Diagnostic #234). Next inspect Protectcode Talker as a source-backed Card.GetLink exact-sum-3 candidate, but verify its required original pinned CDB rows before building a duel. Fafnir remains NOT_RUNTIME_PROVEN due four missing original pinned CDB rows. No production change without a reproduced real-Core mismatch. |
 
 ## Latest verified gates
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `64363f1b83ae0a0ddf0ed77c43a1615f01a75f52` | [CI #1182](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266039) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `64363f1b83ae0a0ddf0ed77c43a1615f01a75f52` | [Diagnostic #217](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266046) |
+| Full quality gate | SUCCESS | `14ef24853dcf4d44e778e12cd66fc861b103614e` | [CI #1199](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143420) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `14ef24853dcf4d44e778e12cd66fc861b103614e` | [Diagnostic #234](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143409) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -27,9 +27,9 @@
 
 **TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes** (P1, OPEN)
 
-Pinned official source scan remains complete (18 SelectWithSumEqual / 5 SelectWithSumGreater; no official non-empty mandatory SELECT_SUM caller). A new real-Core packed-alternative case passes: Ritual Raven (34334692) raw amount 65544 = [8,1] for exact amount 8, selected alone and accepted by Adapter/Lockstep/Core with zero RETRY; Demise was summoned and Raven reached a Graveyard (CI #1182 / Diagnostic #217). Continue only with other authentic scripts/cards present in the pinned CDB that exercise distinct zero/packed-value or mixed-controller/pointer/zone boundaries. Fafnir remains NOT_RUNTIME_PROVEN because four original CDB rows are absent. Keep this task OPEN and make no production change without a reproduced real-Core mismatch.
+The pinned official scan remains 18 SelectWithSumEqual / 5 SelectWithSumGreater with no official non-empty mandatory SELECT_SUM caller. Two authentic real-Core paths are now proven: Ritual Raven packed alternative (CI #1182 / Diagnostic #217) and Benghalancer exact Link-value sum (Melias Link-3 + Dryas Link-1, CI #1199 / Diagnostic #234). Next source-backed candidate is Protectcode Talker (official CardScripts c58036229.lua), whose original Graveyard effect uses Card.GetLink exact sum 3 and requires a face-up Firewall monster; first verify its required original pinned CDB rows (Protectcode, Firewall Dragon, I:P Masquerena, Linkuriboh, Forbidden Droplet) before building a real duel. Keep this task OPEN and make no production change without a reproduced real-Core mismatch. Fafnir remains NOT_RUNTIME_PROVEN because four original pinned CDB rows are absent.
 
-Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`, `AUDIT/HANDOFF_LATEST.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893`, `AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517`, `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`, `ada78f92ccce426a80951d389fa25b052435480f`, `3275094111c9df83c76da0f65565ee3885d6972d`, `AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098089925`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748`, `AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md`, `https://github.com/ProjectIgnis/CardScripts/tree/9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679`, `AUDIT/RECONCILIATION_2026-12-13_CI1171_1175_DIAGNOSTICS207_210.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c1174075.lua`, `AUDIT/RECONCILIATION_2026-12-13_CI1182_DIAGNOSTIC217_RITUAL_RAVEN_PACKED_SUM.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266039`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266046`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c34334692.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c8198712.lua`
+Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`, `AUDIT/HANDOFF_LATEST.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893`, `AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517`, `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`, `ada78f92ccce426a80951d389fa25b052435480f`, `3275094111c9df83c76da0f65565ee3885d6972d`, `AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098089925`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748`, `AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md`, `https://github.com/ProjectIgnis/CardScripts/tree/9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679`, `AUDIT/RECONCILIATION_2026-12-13_CI1171_1175_DIAGNOSTICS207_210.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c1174075.lua`, `AUDIT/RECONCILIATION_2026-12-13_CI1182_DIAGNOSTIC217_RITUAL_RAVEN_PACKED_SUM.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266039`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266046`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c34334692.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c8198712.lua`, `AUDIT/RECONCILIATION_2026-12-14_CI1199_DIAGNOSTIC234_BENGHALANCER_LINK_VALUE.md`, `tests/integration/ocgcore-select-sum-link-value.test.ts`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143420`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143409`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c44478599.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c93896655.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c73345237.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c53129443.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c58036229.lua`
 
 ## Open task queue
 
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
-| RUN-SELECT-SUM-217 | SUCCESS | 49160266046 | `64363f1b83ae` |
-| RUN-CI-1182 | SUCCESS | 49160266039 | `64363f1b83ae` |
-| RUN-SELECT-SUM-216 | FAILURE | 49160181674 | `6220b6016083` |
-| RUN-CI-1181-CANCELLED | CANCELLED | 49160181670 | `6220b6016083` |
-| RUN-SELECT-SUM-215 | FAILURE | 49159929117 | `ccd286e1bd13` |
-| RUN-CI-1180 | FAILURE | 49159929099 | `ccd286e1bd13` |
+| RUN-CI-1199 | SUCCESS | 49177143420 | `14ef24853dcf` |
+| RUN-SELECT-SUM-234 | SUCCESS | 49177143409 | `14ef24853dcf` |
+| RUN-CI-1198 | FAILURE | 49176809035 | `ffa2a3499202` |
+| RUN-SELECT-SUM-233 | SUCCESS | 49176808946 | `ffa2a3499202` |
+| RUN-SELECT-SUM-232 | SUCCESS | 49176725077 | `7b55b878a6e9` |
+| RUN-CI-1197 | CANCELLED | 49176725064 | `7b55b878a6e9` |
