@@ -700,3 +700,203 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
       + mixedZoneHandOx.coreTrace.length + mixedZoneHandGiant.coreTrace.length,
   }));
 });
+
+
+test('Ferret Flames real-Core opponent-side SELECT_SUM diagnostic', {
+  skip: process.env.SELECT_SUM_FERRET_CORE_TRACE !== '1',
+  timeout: 60000,
+}, async () => {
+  const bundle = readFullBundle();
+  const ferretCode = 31044787;
+  const blueEyesCard = CARDS.find(card => card.name === 'Blue-Eyes White Dragon');
+  assert.ok(blueEyesCard, 'Blue-Eyes White Dragon must exist in the runtime catalog');
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyes = codeFor(blueEyesCard.id);
+  assert.ok(bundle.cards.some(row => Number(row.id) === ferretCode),
+    'pinned CDB must contain Ferret Flames');
+  assert.ok(bundle.cards.some(row => Number(row.id) === blueEyes),
+    'pinned CDB must contain Blue-Eyes White Dragon');
+  const lua = bundle.scripts['c' + ferretCode + '.lua'] ?? '';
+  assert.match(lua, /g:SelectWithSumGreater\(1-tp,Card\.GetAttack,diff\)/,
+    'the pinned original Ferret Flames script must request the opponent-side greater-sum selection');
+
+  const debugCodes = new Set([ferretCode, blueEyes]);
+  const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
+  const wasmPath = resolve('node_modules/ocgcore-wasm/lib/ocgcore.sync.wasm');
+  const wasmBinary = Uint8Array.from(readFileSync(wasmPath));
+  assert.ok(wasmBinary.byteLength > 0, 'the pinned diagnostic WASM must be present');
+  const core = await createCore({
+    sync: true,
+    wasmBinary: wasmBinary as unknown as ArrayBuffer,
+    locateFile: (url, scriptDirectory) => url.endsWith('.wasm') ? wasmPath : scriptDirectory + url,
+  });
+  const session = openDuel(core, bundle,
+    [Array(20).fill(blueEyes), Array(20).fill(blueEyes)], [[], []], 4000,
+    [BigInt('20261213'), 307n, 311n, 313n], {
+      hand: [],
+      grave: [],
+      monsters: [],
+      traps: [String(ferretCode)],
+      opponentMonsters: [String(blueEyes), String(blueEyes), String(blueEyes)],
+      extra: [],
+      codeFor: debugCodeFor,
+    });
+
+  const nameForCode = (code: number) =>
+    bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+  let trapActivated = false;
+  let sumPromptCount = 0;
+  let retryCount = 0;
+  let selected: { code: number; amount: number }[] = [];
+  let promptOrder: { code: number; amount: number; controller: number; location: number; sequence: number }[] = [];
+  let adapterAccepted = false;
+  let lockstepAccepted = false;
+  let cpuAccepted = false;
+  let deckBefore = 0;
+  let chainEnded = false;
+
+  const cards = (player: 0 | 1, location: OcgLocation) =>
+    session.cards(player, location).flatMap(card => card ? [card.code] : []);
+
+  try {
+    for (let guard = 0; guard < 240; guard++) {
+      const next = session.advance();
+      if (next.retry) {
+        retryCount++;
+        throw new Error('Pinned Core unexpectedly RETRYed during the valid Ferret Flames diagnostic response.');
+      }
+      if (sumPromptCount && next.messages.some(message => message.type === OcgMessageType.CHAIN_END)) {
+        chainEnded = true;
+        break;
+      }
+      assert.equal(next.ended, false, 'the duel must remain active while Ferret Flames resolves');
+      const prompt = next.prompt;
+      assert.ok(prompt, 'pinned Core must expose a live player prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: OcgResponse | undefined;
+
+      if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        if (prompt.player === 0 && !trapActivated) {
+          const index = prompt.selects.findIndex(card => card.code === ferretCode);
+          if (index >= 0) {
+            trapActivated = true;
+            response = { type: OcgResponseType.SELECT_CHAIN, index };
+          } else {
+            response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+          }
+        } else {
+          response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        const end = mapped.choices.find(choice =>
+          choice.response.type === OcgResponseType.SELECT_IDLECMD
+          && choice.response.action === SelectIdleCMDAction.TO_EP);
+        assert.ok(end, 'both players must have a legal End Phase response while the diagnostic advances');
+        response = end.response;
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        sumPromptCount++;
+        assert.equal(sumPromptCount, 1, 'Ferret Flames must produce exactly one live SELECT_SUM prompt');
+        assert.equal(prompt.player, 1,
+          'Ferret Flames must ask the opponent (Core player 1) to choose the monsters');
+        assert.equal(prompt.amount, 5000,
+          'three 3000 ATK Blue-Eyes against 4000 LP must produce a greater-sum threshold of 5000');
+        assert.equal(prompt.selects_must.length, 0,
+          'this official Ferret Flames path is a greater-sum case with no mandatory group');
+        assert.equal(prompt.selects.length, 3,
+          'all three opponent monsters must be present in the original live Core prompt');
+        promptOrder = prompt.selects.map(card => ({
+          code: card.code, amount: card.amount, controller: card.controller,
+          location: card.location, sequence: card.sequence,
+        }));
+        assert.ok(prompt.selects.every(card =>
+          card.controller === 1 && card.location === OcgLocation.MZONE),
+        'every candidate must belong to player 1 and remain in the Monster Zone');
+        assert.ok(prompt.selects.every(card => card.code === blueEyes && card.amount === 3000),
+          'the original prompt must preserve each physical Blue-Eyes candidate and its 3000 ATK');
+        assert.ok(mapped.selection, 'the Adapter must map the live opponent-side SELECT_SUM prompt');
+        deckBefore = cards(1, OcgLocation.DECK).length;
+        const cpuResponse = cpuChoice(mapped, 'hard', () => 0.5);
+        assert.ok(cpuResponse, 'Hard CPU must produce a response for the opponent-side prompt');
+        assert.equal(cpuResponse.type, OcgResponseType.SELECT_SUM);
+        const indices = (cpuResponse as Extract<OcgResponse, {
+          type: OcgResponseType.SELECT_SUM
+        }>).indicies;
+        assert.ok(Array.isArray(indices));
+        assert.equal(indices.length, 2,
+          'the CPU must choose two 3000 ATK monsters because one cannot exceed the 5000 threshold');
+        selected = indices.map(index => ({
+          code: prompt.selects[index].code,
+          amount: prompt.selects[index].amount,
+        }));
+        assert.equal(selected.reduce((sum, card) => sum + card.amount, 0), 6000);
+        adapterAccepted = mapped.selection.valid(indices);
+        cpuAccepted = adapterAccepted;
+        lockstepAccepted = validResponseFor(prompt, cpuResponse);
+        assert.equal(adapterAccepted, true,
+          'Adapter validation must accept the CPU indices against the actual player-1 prompt');
+        assert.equal(lockstepAccepted, true,
+          'Lockstep must accept the same CPU response against the actual player-1 prompt');
+        response = cpuResponse;
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
+        const attack = mapped.choices.find(choice =>
+          choice.response.type === OcgResponseType.SELECT_POSITION
+          && choice.response.position === OcgPosition.FACEUP_ATTACK);
+        assert.ok(attack);
+        response = attack.response;
+      } else if (mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, index) => index);
+        const legal = indices.length && mapped.selection.valid(indices) ? indices : [];
+        assert.ok(mapped.selection.valid(legal), 'diagnostic fallback must be a legal live response');
+        response = mapped.selection.response(legal);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices.find(choice => choice.label === 'Yes')
+          ?? mapped.choices[0];
+        assert.ok(fallback, 'every non-target prompt must expose a supported response');
+        response = fallback.response;
+      }
+      if (response) session.respond(response);
+    }
+
+    assert.equal(trapActivated, true,
+      'the original set Ferret Flames card must be activated from a real Core chain prompt');
+    assert.equal(sumPromptCount, 1,
+      'the official Ferret Flames effect must reach the opponent-side SELECT_SUM path');
+    assert.equal(chainEnded, true, 'the original Ferret Flames chain must resolve completely');
+    assert.equal(retryCount, 0);
+    assert.equal(adapterAccepted, true);
+    assert.equal(cpuAccepted, true);
+    assert.equal(lockstepAccepted, true);
+
+    const fieldAfter = cards(1, OcgLocation.MZONE);
+    const deckAfter = cards(1, OcgLocation.DECK).length;
+    assert.equal(fieldAfter.filter(code => code === blueEyes).length, 1,
+      'exactly one unselected Blue-Eyes must remain on the opponent field');
+    assert.equal(deckAfter, deckBefore + 2,
+      'Core must move exactly the two selected opponent monsters into that player deck');
+    assert.equal(cards(0, OcgLocation.GRAVE).filter(code => code === ferretCode).length, 1,
+      'the activated Ferret Flames trap must resolve to its Graveyard');
+
+    const report = {
+      schema: 1,
+      classification: 'OFFICIAL_CARD_REAL_CORE_OPPONENT_SIDE_GREATER_SUM_PASS',
+      card: { name: 'Ferret Flames', passcode: ferretCode,
+        source: 'ProjectIgnis/CardScripts@9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c31044787.lua' },
+      pinned: {
+        package: 'ocgcore-wasm@0.1.6',
+        wasmSource: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
+        coreSubmodule: 'baa3881d0bae48e9994f915f5c931be53c1ba8ef',
+        cardScripts: '9a5738639924bbbf3b86c4599f3f7e70ea8711a6',
+      },
+      prompt: { player: 1, amount: 5000, candidates: promptOrder },
+      response: { selected, adapterAccepted, cpuAccepted, lockstepAccepted },
+      result: { retryCount, chainEnded, fieldAfter, deckBefore, deckAfter },
+      scope: 'Authentic official Ferret Flames script and pinned OCGCore; opponent player 1 controls all SELECT_SUM candidates; CPU response validated by Adapter and Lockstep; Core accepts and moves the selected physical monsters to the opponent deck. This does not prove a non-empty mandatory SELECT_SUM caller.',
+    };
+    mkdirSync('reports', { recursive: true });
+    writeFileSync('reports/select-sum-ferret-opponent-diagnostic.json', JSON.stringify(report, null, 2) + '\n');
+    console.info('[SELECT_SUM_FERRET_OPPONENT_DIAGNOSTIC]', JSON.stringify(report));
+  } finally {
+    session.close();
+  }
+});

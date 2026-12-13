@@ -71,16 +71,17 @@ jobs:
           rm -rf node_modules/ocgcore-wasm/dist
           cp -a /tmp/ocgcore-wasm/dist node_modules/ocgcore-wasm/dist
 
-      - name: Run real Puppet Magic and Tokusano Mixed Zone permutations
-        run: node --import tsx --test --test-name-pattern="SELECT_SUM real-Core permutation diagnostic" tests/integration/ocgcore-select-sum-order-diagnostic.test.ts
+      - name: Run real SELECT_SUM permutations and Ferret Flames opponent-side diagnostic
+        run: node --import tsx --test --test-name-pattern="SELECT_SUM real-Core (permutation diagnostic|Ferret Flames real-Core opponent-side SELECT_SUM diagnostic)" tests/integration/ocgcore-select-sum-order-diagnostic.test.ts
         env:
           SELECT_SUM_CORE_TRACE: '1'
+          SELECT_SUM_FERRET_CORE_TRACE: '1'
 
       - name: Upload full Core traces and before/after field snapshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: select-sum-pinned-core-order-diagnostic
-          path: reports/select-sum-order-diagnostic.json
+          path: reports/select-sum-*-diagnostic.json
           if-no-files-found: warn
           retention-days: 30
