@@ -6850,7 +6850,7 @@ test('Question ANNOUNCE_CARD asks the opponent to declare a monster and CPU resp
 
 
 test('Lockstep accepts ANNOUNCE_CARD shape but pinned Core RETRY rejects a non-monster declaration', { timeout: 25000 }, async () => {
-  const { OcgDuel } = await import('../../src/ocgcore/duel');
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const { Lockstep, validResponseFor } = await import('../../src/multiplayer/lockstep');
   const { fingerprint } = await import('../../src/multiplayer/protocol');
   const id = (name: string) => {
@@ -6894,8 +6894,7 @@ test('Lockstep accepts ANNOUNCE_CARD shape but pinned Core RETRY rejects a non-m
       const wanted = played.length === 0 ? 'Foolish Burial' : 'Question';
       const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === wanted);
       if (action) { played.push(wanted); return action; }
-      const phase = prompt.actions.find(item => item.a === 'phase' && item.to === 'EP');
-      return phase ?? { a: 'cancel' } as any;
+      return SURRENDER;
     }
     if (prompt.t === 'select') {
       const target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
