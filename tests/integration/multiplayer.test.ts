@@ -485,7 +485,7 @@ test('spectator buffers the full host history cap and aborts beyond the shared b
     'a sequence beyond the shared host/spectator history bound fails closed');
 });
 
-test('spectator rejects unsigned, wrong-host and wrong-challenge setup messages', async () => {
+test('spectator rejects unsigned, wrong-host, wrong-challenge and tampered signed setup messages', async () => {
   const { Spectator } = await import('../../src/multiplayer/spectate');
   const identity = testWatchIdentity();
   const attacker = testWatchIdentity();
@@ -508,6 +508,20 @@ test('spectator rejects unsigned, wrong-host and wrong-challenge setup messages'
     const challenge = (decode(requests[0]) as Record<string, unknown>).challenge as string;
     const setup = { game: 1, revision: 'test', names: ['A', 'B'], looks: [{}, {}],
       decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed };
+    // Use a future game number so an invalid event would visibly replace the setup if signature
+    // verification were bypassed; duplicate-game rejection must not mask this security assertion.
+    const futureSetup = { ...setup, game: 2 };
+    const signedFuture = identity.sign('ABCDEFGH2345', { type: 'setup', setup: futureSetup, challenge });
+    const tamperedEvents = [
+      { ...signedFuture, content: signedFuture.content + ' ' },
+      { ...signedFuture, id: '0'.repeat(64) },
+      { ...signedFuture, sig: '0'.repeat(128) },
+      { ...signedFuture, tags: signedFuture.tags.map((tag, index) => index === 0 ? ['t', 'other-topic'] : tag) },
+    ];
+    for (const event of tamperedEvents) {
+      onMessage?.(encode({ type: 'signed', event }), { peerId: 'host-peer' });
+      assert.equal(accepted, 0, 'tampered signed setup content, id, signature or tags must not be accepted');
+    }
     onMessage?.(encode({ type: 'setup', setup, challenge }), { peerId: 'attacker-peer' });
     const wrongHost = attacker.sign('ABCDEFGH2345', { type: 'setup', setup, challenge });
     onMessage?.(encode({ type: 'signed', event: wrongHost }), { peerId: 'attacker-peer' });
