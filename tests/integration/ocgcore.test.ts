@@ -6757,6 +6757,8 @@ test('Mind Crush ANNOUNCE_CARD applies the original compound Extra Deck monster 
     assert.ok(announceCards, 'Mind Crush must produce a human ANNOUNCE_CARD menu');
     assert.equal(announcePlayer, 0, 'the activating player must make the Mind Crush declaration');
     assert.equal(announceOpcodes.length, 6, 'Core must send the six-word compound ANNOUNCE_CARD program');
+    assert.equal(announceOpcodes[0], BigInt(OcgType.FUSION | OcgType.SYNCHRO | OcgType.XYZ | OcgType.LINK),
+      'the first literal must be the pinned Core TYPE_EXTRA mask');
     assert.equal(announceOpcodes[1], OcgOpCode.ISTYPE, 'the first predicate must test the Extra Deck type mask');
     assert.equal(announceOpcodes[2], BigInt(OcgType.MONSTER), 'the second predicate must use the Monster type mask');
     assert.equal(announceOpcodes[3], OcgOpCode.ISTYPE, 'the second predicate must use the Core ISTYPE opcode');
