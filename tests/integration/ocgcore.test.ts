@@ -6756,11 +6756,12 @@ test('Mind Crush ANNOUNCE_CARD applies the original compound Extra Deck monster 
     assert.equal(activated, true, 'the human must activate the original Mind Crush script');
     assert.ok(announceCards, 'Mind Crush must produce a human ANNOUNCE_CARD menu');
     assert.equal(announcePlayer, 0, 'the activating player must make the Mind Crush declaration');
-    assert.ok(announceOpcodes.includes(OcgOpCode.TYPE_EXTRA)
-      && announceOpcodes.includes(OcgOpCode.TYPE_MONSTER)
-      && announceOpcodes.includes(OcgOpCode.AND)
-      && announceOpcodes.includes(OcgOpCode.NOT),
-    'Core must send the compound TYPE_EXTRA AND TYPE_MONSTER NOT program');
+    assert.equal(announceOpcodes.length, 6, 'Core must send the six-word compound ANNOUNCE_CARD program');
+    assert.equal(announceOpcodes[1], OcgOpCode.ISTYPE, 'the first predicate must test the Extra Deck type mask');
+    assert.equal(announceOpcodes[2], BigInt(OcgType.MONSTER), 'the second predicate must use the Monster type mask');
+    assert.equal(announceOpcodes[3], OcgOpCode.ISTYPE, 'the second predicate must use the Core ISTYPE opcode');
+    assert.equal(announceOpcodes[4], OcgOpCode.AND, 'Core must combine the two type predicates with AND');
+    assert.equal(announceOpcodes[5], OcgOpCode.NOT, 'Core must negate the combined Extra Deck monster predicate');
     assert.ok(announceCards.some(card => card.code === aquaSnakeCode),
       'a Main Deck monster must remain a legal declaration');
     assert.ok(!announceCards.some(card => card.code === masterOfOzCode),
