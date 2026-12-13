@@ -8028,14 +8028,24 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
     'Drytron Mu Beta Fafnir', 'Drytron Alpha Thuban', 'Drytron Zeta Aldhibah',
     'Prediction Ritual', 'Prediction Princess Tarotrei', 'Blue-Eyes White Dragon',
   ];
-  const ids = Object.fromEntries(names.map(name => [name, id(name)])) as Record<string, string>;
-  const { codeFor } = cardCatalog(bundle);
-  const codes = Object.fromEntries(names.map(name => [name, codeFor(ids[name]!)])) as Record<string, number>;
-  const requiredCodes = Object.values(codes);
-  for (const code of requiredCodes) {
-    assert.ok(bundle.cards.some(row => Number(row.id) === code),
-      'the pinned OCGCore CDB must contain required original card passcode ' + code);
-  }
+  // This is a pinned-Core integration fixture, not a deck-editor catalog test.
+  // Resolve every original card directly from the bundled Project Ignis CDB so the
+  // fixture does not depend on which cards are currently exposed in the UI catalog.
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const rowsByName = new Map(bundle.cards.map(row => [normalize(row.name), row]));
+  const rows = Object.fromEntries(names.map(name => {
+    const row = rowsByName.get(normalize(name));
+    assert.ok(row, 'The pinned OCGCore CDB must contain original card ' + name + '.');
+    return [name, row];
+  })) as Record<string, Bundle['cards'][number]>;
+  const ids = Object.fromEntries(names.map(name => [name, name])) as Record<string, string>;
+  const codes = Object.fromEntries(names.map(name => [name, Number(rows[name]!.id)])) as Record<string, number>;
+  const codeById = new Map(names.map(name => [ids[name]!, codes[name]!]));
+  const codeFor = (value: string) => {
+    const code = codeById.get(value);
+    assert.ok(code, 'The test fixture must resolve original card ' + value + ' from the pinned CDB.');
+    return code;
+  };
   const fafnirLua = bundle.scripts['c' + codes['Drytron Mu Beta Fafnir'] + '.lua'] ?? '';
   const predictionLua = bundle.scripts['c' + codes['Prediction Ritual'] + '.lua'] ?? '';
   const ritualProcedureLua = bundle.scripts['proc_ritual.lua'] ?? '';
@@ -8055,7 +8065,7 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
       hand: [ids['Prediction Ritual']!, ids['Prediction Princess Tarotrei']!],
       monsters: [ids['Drytron Alpha Thuban']!, ids['Drytron Zeta Aldhibah']!, ids['Blue-Eyes White Dragon']!],
       traps: [], opponentMonsters: [], extra: [ids['Drytron Mu Beta Fafnir']!],
-      codeFor: value => codeFor(value),
+      codeFor,
     });
 
   let xyzSummoned = false;
