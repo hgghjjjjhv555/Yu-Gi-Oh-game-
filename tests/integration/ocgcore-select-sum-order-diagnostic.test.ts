@@ -933,7 +933,15 @@ test('Ritual Raven authentic whole-level packed alternative reaches pinned-Core 
   const blueEyes = codeFor(blueEyesId);
   const debugCodes = new Set([...required, blueEyes]);
   const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
-  const core = await createCore({ sync: true });
+  const diagnosticWasmPath = resolve('node_modules/ocgcore-wasm/lib/ocgcore.sync.wasm');
+  const diagnosticWasmBinary = Uint8Array.from(readFileSync(diagnosticWasmPath));
+  assert.ok(diagnosticWasmBinary.byteLength > 0,
+    'the pinned OCGCore synchronous WebAssembly file must be available');
+  const core = await createCore({
+    sync: true,
+    wasmBinary: diagnosticWasmBinary as unknown as ArrayBuffer,
+    locateFile: (url, scriptDirectory) => url.endsWith('.wasm') ? diagnosticWasmPath : scriptDirectory + url,
+  });
   const session = openDuel(core, bundle,
     [Array(20).fill(blueEyes), Array(20).fill(blueEyes)], [[], []], 8000,
     [BigInt('20261213'), 331n, 337n, 347n], {
