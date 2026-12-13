@@ -418,3 +418,14 @@ The 14 player-0 `SELECT_CARD` prompts are **end-phase hand-limit discards**, not
 - SELECT_SUM retry count [0,1] includes one deliberately injected invalid response in the diagnostic's `rejectFirst` branch; it is not a spontaneous order defect. Synthetic mandatory-card instrumentation remains API-contract-only. Ferret Flames is the authentic official opponent-side greater-sum proof; no official live non-empty mandatory caller is established.
 - Terra Firma's 14 hint-501 prompts are verified hand-limit discards, with a passing real-Core assertion. TASK-004 next targets Mind Crush compound AND/NOT, Question opponent-side and Lockstep invalid-response/Core-RETRY tests.
 - Main untouched; PR #2 remains draft/open; no production behavior changed.
+
+
+---
+
+## ANNOUNCE_CARD / SELECT_SUM follow-up — 13 December 2026
+
+- CI #1170 on exact HEAD `7849d0b07bdeb2e2bf85e98283074d320de12395` passed 24/24; unit 869/869; integration 185 passed, 0 failed, 2 diagnostic-only skipped; real-Core fuzz 100/100, 0 rejected responses; build, CPU benchmark, browser and local networking passed.
+- Real pinned-Core ANNOUNCE_CARD tests now cover D.D. Designator (human+CPU), Prohibition (CPU/unfiltered), Mind Crush (human/compound TYPE_EXTRA AND TYPE_MONSTER NOT), and Question (opponent-side CPU/TYPE_MONSTER). Lockstep accepts the response shape, then pinned Core rejects an illegal non-monster declaration with RETRY and accepts the legal recovery. TASK-004 DONE within this reviewed scope; FND-003 resolved within scope.
+- The official pinned CardScripts revision scan covered 18 official SelectWithSumEqual and 5 official SelectWithSumGreater call sites; none supplies a non-empty mandatory SELECT_SUM group. The two official SetSelectedCard scripts use CheckWithSumGreater inside SelectUnselectGroup. TASK-003 remains OPEN / PARTIAL / NOT PROVEN; next work is reachable zero-contribution/packed alternative and mixed-controller/pointer/zone cases.
+- Diagnostic #205 passed 15/15 and 2/2 focused tests; Ferret Flames opponent-side greater-sum, Puppet Magic exact-sum and Tokusano mixed-zone bounded cases passed. The one Puppet Magic RETRY is deliberately induced by the negative-control response.
+- The 15 OCGCore message-matrix flags remain review items, not confirmed defects; TASK-005 is next after TASK-003.

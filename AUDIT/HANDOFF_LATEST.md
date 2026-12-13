@@ -3457,3 +3457,17 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - Existing Prohibition CPU integration test also exercises an original ANNOUNCE_CARD script. The pure evaluator tests cover arithmetic, logical/bitwise/shift operations, metadata predicates, getters, setcode subtype, alias/token flags and special-card exceptions.
 - Lockstep currently validates ANNOUNCE_CARD response shape/range; Core remains the final legality validator. A real remote invalid-declaration/Core-RETRY test is still needed before changing this boundary.
 - TASK-004's Terra Firma prompt-origin subtask is RESOLVED; broader ANNOUNCE_CARD parity remains OPEN / PARTIAL. Next work: real-Core Mind Crush compound filter, Question opponent-side path, and Lockstep invalid-declaration retry. No production code changed.
+
+
+---
+
+## Verified checkpoint — CI #1170 / Diagnostic #205 and bounded ANNOUNCE_CARD closure (13 December 2026)
+
+- CI #1170 passed 24/24 steps on exact HEAD `7849d0b07bdeb2e2bf85e98283074d320de12395`: unit 869/869; OCGCore/Duel integration 185 passed, 0 failed, 2 diagnostic-only skipped; real-Core fuzz 100/100 with 0 rejected responses; CPU benchmark, production build, all browser suites and local Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep integration passed.
+- New Mind Crush compound-filter, Question opponent-side declaration and Lockstep invalid-declaration/Core-RETRY tests all passed. No production behavior changed.
+- Coverage artifact #16672536627, 2,623,527 bytes, SHA-256 `f9ada1cbf788d900e7ca34b8d7ed971a887c3e4db95aad23429c457a67929842`. Message matrix: 94 types, 15 review flags (not confirmed defects).
+- Diagnostic #205 passed 15/15 steps and 2/2 focused tests; artifact #16672172569, SHA-256 `e0a9dca7ab37c354176fe56b4718dc9837a54d107ece5278fe01fe3d2ba0dea2`.
+- The pinned official source scan reviewed all 18 official SelectWithSumEqual and 5 official SelectWithSumGreater call sites. No non-empty mandatory SELECT_SUM caller was found. The only two official SetSelectedCard sites use CheckWithSumGreater inside SelectUnselectGroup, not SELECT_SUM; proc_ritual's SetSelectedCard is likewise in CheckWithSumGreater. TASK-003 remains OPEN / PARTIAL / NOT PROVEN, with the next focus on reachable zero-contribution and mixed-controller/pointer/zone boundaries.
+- TASK-004 is DONE within the reviewed pinned-source/runtime scope; FND-003 is RESOLVED_WITHIN_REVIEWED_SCOPE. This does not claim exhaustive every-card script parity.
+- CI #1165's first Mind Crush assertion and CI #1169's first Lockstep harness failed for test-only reasons; the corrected tests pass on #1170. CI #1166–#1168 were superseded/cancelled intermediate attempts.
+- Main remains untouched; PR #2 remains Open / Draft / Not merged. No production, Lua, CDB, WASM, card data or UI behavior changed.

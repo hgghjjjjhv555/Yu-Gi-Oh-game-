@@ -38,7 +38,7 @@
       "area": "OCGCore",
       "state": "PARTIAL_NOT_PROVEN",
       "confidence": "PINNED_CORE_BOUNDED_DIAGNOSTICS",
-      "summary": "Pinned-Core diagnostics include authentic Prediction Ritual → Tarotrei greater-sum caller evidence on CI #1132: live SELECT_SUM amount=9, select_max=1, two physical Blue-Eyes White Dragon candidates (8 each; Hand and field) plus Battle Ox (4; field), official mandatory list empty, Adapter/Lockstep accepted, Tarotrei summoned and materials moved to Graveyard, Core retries=0. Puppet Magic exact-sum 4+2 is accepted; a permuted incomplete 4-only response produces a genuine Core RETRY followed by valid 3+3 acceptance; two authentic Tokusano Shinkyojin Mixed Zone cases have zero RETRY. Diagnostics #165/#168/#169 repeat these bounded cases. A separate synthetic in-memory mandatory-list fixture confirms the API contract only and is not official live-card caller evidence. SELECT_SUM remains PARTIAL / NOT_PROVEN. Diagnostic #177 on exact HEAD e9c16b42d7b9d99899671d582dbe61b8157846df repeats the bounded Puppet Magic natural exact-sum / permuted incomplete-response Core RETRY / valid 3+3 acceptance and two authentic Tokusano Mixed Zone zero-RETRY cases. The mandatory-list fixture is still synthetic API-contract-only; official live caller reachability remains unproven. FND-002 remains PARTIAL_NOT_PROVEN.",
+      "summary": "The pinned source scan at ProjectIgnis/CardScripts revision 9a5738639924bbbf3b86c4599f3f7e70ea8711a6 reviewed all 18 official SelectWithSumEqual and 5 official SelectWithSumGreater call sites (23 official scripts); none passes a non-empty mandatory group into SELECT_SUM. The only two official Duel.SetSelectedCard scripts (King Beast Barbaros c63972571 and Kozmo Dark Planet c85991529) use it with CheckWithSumGreater inside aux.SelectUnselectGroup, not SELECT_SUM. proc_ritual.lua uses SetSelectedCard in CheckWithSumGreater; its SelectWithSum* calls pass the Ritual monster as an excluded card, not a mandatory group. Runtime evidence remains bounded: Prediction Ritual → Tarotrei greater-sum with empty mandatory list; Puppet Magic exact-sum; two authentic Tokusano mixed-zone cases; official Ferret Flames opponent-side greater-sum. Diagnostic #205 repeats the bounded cases. The Puppet Magic deliberate invalid-response retry is a negative control, not a spontaneous candidate-order mismatch. Synthetic mandatory-group injection remains API-contract-only. FND-002 stays PARTIAL_NOT_PROVEN.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -60,17 +60,20 @@
         "d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1",
         "ada78f92ccce426a80951d389fa25b052435480f",
         "3275094111c9df83c76da0f65565ee3885d6972d",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49004051484"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49004051484",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679",
+        "https://github.com/ProjectIgnis/CardScripts/tree/9a5738639924bbbf3b86c4599f3f7e70ea8711a6"
       ],
-      "limits": "The synthetic mandatory-list fixture is TEST_ONLY_IN_MEMORY_LUA_INJECTION, not official-card behavior evidence. Natural Puppet Magic and Tokusano cases do not exhaust mixed controllers, all zones, pointer/card ordering, zero-contribution boundaries, or caller reachability. Overall SELECT_SUM remains PARTIAL / NOT_PROVEN."
+      "limits": "The source-scan conclusion is limited to the pinned official CardScripts revision and the 23 official SELECT_SUM call sites found there; it does not prove no future/unofficial script or custom script can construct mandatory groups. Runtime diagnostics do not exhaust all mixed-controller, pointer-order, zone-order or zero-contribution packed-alternative branches. The synthetic mandatory fixture is TEST_ONLY_IN_MEMORY_LUA_INJECTION, not official-card behavior evidence. Overall SELECT_SUM remains PARTIAL / NOT PROVEN."
     },
     {
       "id": "FND-003",
-      "title": "ANNOUNCE_CARD opcode parity and Terra Firma prompt origin remain open",
+      "title": "ANNOUNCE_CARD reviewed opcode/filter paths pass bounded pinned-Core parity",
       "area": "OCGCore",
-      "state": "PARTIAL",
-      "confidence": "SOURCE_REVIEW_AND_BOUNDED_TESTS",
-      "summary": "The 14 SELECT_CARD prompts in the Terra Firma Gravity fixture are end-phase hand-limit discards, not attack targets: pinned Core Adjust case 20 emits HINTMSG_DISCARD=501 when hand size exceeds six; all 14 logged player-0 prompts had seven Mirror Force candidates and min=max=1. The real-Core assertion passed in CI #1159, #1160 and #1162. Forced-attack target selection is separately player 1 / hint 549 / sole candidate Elemental HERO Terra Firma. ANNOUNCE_CARD source review identified official patterns including D.D. Designator TYPE_EXTRA/NOT, Mind Crush compound TYPE_EXTRA AND TYPE_MONSTER NOT, Question opponent-side TYPE_MONSTER and Sales Ban unfiltered. D.D. Designator human+CPU and Prohibition CPU real-Core tests exist; evaluator unit tests cover arithmetic, logical/bitwise/shift, metadata/getters and flags. Mind Crush, Question and Lockstep invalid-declaration/Core-RETRY runtime parity remain unproven.",
+      "state": "RESOLVED_WITHIN_REVIEWED_SCOPE",
+      "confidence": "PINNED_CORE_SOURCE_AND_REAL_RUNTIME_PARITY",
+      "summary": "The Terra Firma Gravity fixture's 14 player-0 hint-501 SELECT_CARD prompts are confirmed end-phase hand-limit discards (pinned Core Adjust case 20), not attack targets; the forced target is a separate player-1 hint-549 prompt containing only Elemental HERO Terra Firma. ANNOUNCE_CARD coverage now includes D.D. Designator human+CPU (TYPE_EXTRA/ISTYPE/NOT), Prohibition CPU (unfiltered), Mind Crush human (TYPE_EXTRA AND TYPE_MONSTER NOT), Question opponent-side CPU (TYPE_MONSTER), and a real Lockstep exchange where a shape-valid non-monster declaration passes Lockstep validation, pinned Core emits RETRY, then a valid monster declaration resolves. Pure evaluator tests cover arithmetic, logical/bitwise/shift, metadata predicates, getters, setcode subtype, alias/token flags and special-card exceptions. CI #1170 passed all three new real-Core integration tests. TASK-004 is DONE within this reviewed source/runtime scope; this is not a claim of exhaustive coverage of every card script or future opcode.",
       "evidence": [
         "PROJECT_FEATURE_MATRIX.md",
         "AUDIT/HANDOFF_LATEST.md",
@@ -88,9 +91,14 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187758",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748",
         "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c15800838.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c38723936.lua",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546786",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c33423043.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c15800838.lua",
         "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c38723936.lua"
       ],
-      "limits": "Terra Firma prompt-origin subtask is resolved. Full ANNOUNCE_CARD parity remains open: Mind Crush compound predicate, Question opponent-side prompt, and Lockstep invalid-response/Core-RETRY behavior require real pinned-Core tests. No production bug is confirmed."
+      "limits": "Resolved only for the reviewed pinned official script patterns and the tested human/CPU/Lockstep scenarios. This does not certify every CardScript or every future ANNOUNCE_CARD opcode combination; a new unreviewed pattern or regression requires a new bounded task. No production defect was found."
     },
     {
       "id": "FND-004",

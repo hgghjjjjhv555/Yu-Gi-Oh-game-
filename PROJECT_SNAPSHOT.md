@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-13T10:30:34Z · Source SHA-256: `f54692d719cac1012d27693114ae75ff9002317fa08843305b6c57917bc3f329`
+> Updated: 2026-12-13T11:39:07Z · Source SHA-256: `99da6ad2782546ad4ea98398a777dc41ff5647ddd8dc26086a5333f9775aca8e`
 
 ## Current repository state
 
@@ -9,17 +9,17 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `58992a66f92cba6233afa8361526a80891753b9a` |
+| Last fully validated code/test HEAD | `7849d0b07bdeb2e2bf85e98283074d320de12395` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
-| Active workstream | Continue real pinned-Core SELECT_SUM parity work. First identify official Project Ignis CardScript callers that pass a non-empty mandatory (must) group; trace exact Lua caller arguments and whether its reachable field setup is reproducible. Then cover mixed controllers, card-pointer/candidate ordering, zone permutations and zero-contribution boundaries. Keep synthetic in-memory mandatory-list fixtures separate from official caller evidence. Prediction Ritual → Tarotrei greater-sum is evidence for an empty mandatory list only. Do not change production Adapter/Core behavior until a source-backed real-runtime mismatch is reproduced. |
+| Active workstream | Pinned CardScripts revision 9a5738639924bbbf3b86c4599f3f7e70ea8711a6 was source-scanned across all 18 official SelectWithSumEqual and 5 official SelectWithSumGreater call sites (23 official scripts; exact file list in the reconciliation report). None passes a non-empty mandatory group to SELECT_SUM. The only two official Duel.SetSelectedCard sites (King Beast Barbaros c63972571 and Kozmo Dark Planet c85991529) are used inside aux.SelectUnselectGroup with CheckWithSumGreater, not SELECT_SUM; proc_ritual.lua also uses SetSelectedCard only in CheckWithSumGreater and passes the ritual card as an exclusion to SelectWithSum*. Stop repeating the same caller search. Next investigate zero-contribution/packed alternate boundaries and mixed-controller/pointer/zone permutations only where an authentic official script can reach them; keep synthetic mandatory-list evidence API-contract-only and do not change production without a real Core mismatch. |
 
 ## Latest verified gates
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `58992a66f92cba6233afa8361526a80891753b9a` | [CI #1162](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187758) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `58992a66f92cba6233afa8361526a80891753b9a` | [Diagnostic #197](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748) |
+| Full quality gate | SUCCESS | `7849d0b07bdeb2e2bf85e98283074d320de12395` | [CI #1170](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546786) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `7849d0b07bdeb2e2bf85e98283074d320de12395` | [Diagnostic #205](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -27,16 +27,15 @@
 
 **TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes** (P1, OPEN)
 
-The latest pinned-Core diagnostics confirm the natural Puppet Magic exact-sum order is accepted. The second permutation's single RETRY is deliberately induced by rejectFirst=true sending a known-invalid response before the valid response; it is not an order-caused mismatch. Ferret Flames is an authentic official opponent-side greater-sum path. No official live non-empty mandatory SELECT_SUM caller has been found in the reviewed pinned scripts; the synthetic mandatory group remains API-contract-only. Continue exact-revision caller scanning for non-empty must groups and zero-contribution packed alternatives, then build authentic pointer/zone permutations only from reachable official scripts. Do not change production behavior without a real-runtime mismatch.
+Pinned CardScripts revision 9a5738639924bbbf3b86c4599f3f7e70ea8711a6 was source-scanned across all 18 official SelectWithSumEqual and 5 official SelectWithSumGreater call sites (23 official scripts; exact file list in the reconciliation report). None passes a non-empty mandatory group to SELECT_SUM. The only two official Duel.SetSelectedCard sites (King Beast Barbaros c63972571 and Kozmo Dark Planet c85991529) are used inside aux.SelectUnselectGroup with CheckWithSumGreater, not SELECT_SUM; proc_ritual.lua also uses SetSelectedCard only in CheckWithSumGreater and passes the ritual card as an exclusion to SelectWithSum*. Stop repeating the same caller search. Next investigate zero-contribution/packed alternate boundaries and mixed-controller/pointer/zone permutations only where an authentic official script can reach them; keep synthetic mandatory-list evidence API-contract-only and do not change production without a real Core mismatch.
 
-Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`, `AUDIT/HANDOFF_LATEST.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893`, `AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517`, `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`, `ada78f92ccce426a80951d389fa25b052435480f`, `3275094111c9df83c76da0f65565ee3885d6972d`, `AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098089925`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748`
+Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`, `AUDIT/HANDOFF_LATEST.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893`, `AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517`, `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`, `ada78f92ccce426a80951d389fa25b052435480f`, `3275094111c9df83c76da0f65565ee3885d6972d`, `AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098089925`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748`, `AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md`, `https://github.com/ProjectIgnis/CardScripts/tree/9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679`
 
 ## Open task queue
 
 | ID | Priority | State | Area | Task |
 |---|---:|---|---|---|
 | TASK-003 | P1 | OPEN | OCGCore | Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes |
-| TASK-004 | P1 | OPEN | OCGCore | Complete ANNOUNCE_CARD opcode parity and identify Terra Firma prompt origin |
 | TASK-008 | P1 | OPEN | Network | Audit relay trust boundaries and external NAT/STUN/TURN behavior |
 | TASK-005 | P2 | OPEN | OCGCore | Review all 15 OCGCore message-handler review_required flags |
 | TASK-006 | P2 | OPEN | Data | Reconcile OCGCore fuzz passcode provenance and manifest exceptions |
@@ -51,7 +50,7 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 |---|---|---|---|
 | FND-001 | PARTIAL | Engine | MUST_ATTACK effect-source/target lifecycle is not exhaustively covered |
 | FND-002 | PARTIAL_NOT_PROVEN | OCGCore | SELECT_SUM overall parity remains PARTIAL / NOT_PROVEN |
-| FND-003 | PARTIAL | OCGCore | ANNOUNCE_CARD opcode parity and Terra Firma prompt origin remain open |
+| FND-003 | RESOLVED_WITHIN_REVIEWED_SCOPE | OCGCore | ANNOUNCE_CARD reviewed opcode/filter paths pass bounded pinned-Core parity |
 | FND-004 | REVIEW_QUEUE | OCGCore | 15 OCGCore message matrix flags require review |
 | FND-005 | COUNTS_RECONFIRMED_CLASSIFICATION_OPEN | Data | Fuzz-observed passcode provenance has unmatched entries to reconcile |
 | FND-006 | LATEST_INVENTORY_REFRESHED_RECONCILIATION_OPEN | Data | CDB, Arabic text and artwork inventory needs refreshed provenance |
@@ -63,6 +62,7 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 - TASK-001: Test MUST_ATTACK source and target departure through chain/replay (DONE)
 - TASK-002: Search for a natural Core-generated restricted-target RETRY (DONE)
+- TASK-004: Complete ANNOUNCE_CARD opcode parity and identify Terra Firma prompt origin (DONE)
 - TASK-012: Improve CPU/AI strategic quality after engine rule correctness is stable (DEFERRED)
 
 ## Release gates
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
-| RUN-CI-1162 | SUCCESS | 49098187758 | `58992a66f92c` |
-| RUN-SELECT-SUM-197 | SUCCESS | 49098187748 | `58992a66f92c` |
-| RUN-SELECT-SUM-196 | SUCCESS | 49098089925 | `226877e1a32d` |
-| RUN-CI-1161-ATTEMPT | CANCELLED | 49098089891 | `226877e1a32d` |
-| RUN-SELECT-SUM-195 | SUCCESS | 49097589715 | `100b501109b3` |
-| RUN-CONTROL-1160 | FAILURE | 49097589710 | `100b501109b3` |
+| RUN-CI-1170 | SUCCESS | 49104546786 | `7849d0b07bde` |
+| RUN-SELECT-SUM-205 | SUCCESS | 49104546679 | `7849d0b07bde` |
+| RUN-CI-1169-ATTEMPT | FAILURE | 49104347272 | `e7cef63f9e19` |
+| RUN-SELECT-SUM-204 | SUCCESS | 49104347193 | `e7cef63f9e19` |
+| RUN-SELECT-SUM-203-ATTEMPT | CANCELLED | 49104323380 | `863302823407` |
+| RUN-CI-1168-ATTEMPT | CANCELLED | 49104323361 | `863302823407` |

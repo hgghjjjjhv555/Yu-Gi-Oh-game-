@@ -80,6 +80,22 @@
         "FND-001 remains PARTIAL with documented limits; new evidence can open a new task.",
         "No production code, Lua, CDB, WASM or Core behavior changes."
       ]
+    },
+    {
+      "id": "DEC-006",
+      "date": "2026-12-13",
+      "title": "Close the bounded ANNOUNCE_CARD/Terra Firma parity task after real-Core and Lockstep evidence",
+      "decision": "Mark TASK-004 DONE and FND-003 RESOLVED_WITHIN_REVIEWED_SCOPE. The pinned official script patterns for D.D. Designator, Prohibition, Mind Crush and Question have real pinned-Core human/CPU coverage, the Lockstep shape-versus-Core legality boundary has a real RETRY/recovery test, the evaluator opcode/alias matrix is covered, and Terra Firma hint-501 provenance is resolved. Do not claim exhaustive parity for every script; reopen only on a new source-backed pattern or regression.",
+      "reason": "CI #1170 passed 24/24 steps and 185 integration tests with 0 failures and 2 diagnostic-only skips. The new Mind Crush, Question and Lockstep tests passed on exact HEAD 7849d0b07bdeb2e2bf85e98283074d320de12395. Earlier failures were test-harness/assertion defects and were corrected; no production behavior change was necessary.",
+      "alternatives": [
+        "Leave TASK-004 open despite all acceptance branches in its bounded scope being tested.",
+        "Claim universal ANNOUNCE_CARD parity without source or runtime evidence."
+      ],
+      "consequences": [
+        "The active task remains TASK-003 SELECT_SUM, with TASK-005 message-matrix review next.",
+        "FND-003 is resolved only within the reviewed pinned-source/runtime scope.",
+        "No production source, Core, Lua, CDB, WASM, card data or UI behavior changed."
+      ]
     }
   ]
 }

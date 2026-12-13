@@ -725,3 +725,18 @@ Tested HEAD: `2044bab9110ef95fea8ba507a1161c4cdc8c5449`.
 - Diagnostic artifact `16431390362`: 1,703 bytes; ZIP SHA-256 `e2f7d1ff6020b7cf8c902c0d9c18caa48247f489ec2fef20b908bee345aee3a6`. Its contained JSON is 14,151 bytes; SHA-256 `3c69d847098192cba1bb6242ae7788ee39fec584c0c5a11be69e09c4bc800208`; strict JSON parsing succeeded. Both Mixed Zone cases again select 4+3+3=10, preserve the unselected Level-8 card in Hand, leave both field monsters off the field and in the Graveyard, put Tokusano in the Graveyard, end the Chain, have zero RETRY, and report Adapter/CPU/Lockstep acceptance. Classification remains `MIXED_ZONE_BOUNDED_PASS`.
 - This is an independent repeat of the same two authentic official-script cases; it does not extend coverage to mixed controllers, non-empty mandatory groups, all SELECT_SUM orderings, or every card script. Overall SELECT_SUM remains **PARTIAL / NOT_PROVEN**.
 - Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains Open / Draft / Not merged. No production code, merge, or deployment.
+
+
+---
+
+## Latest verified quality checkpoint — CI #1170 / Diagnostic #205 (13 December 2026)
+
+- [CI #1170](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546786) — SUCCESS, 24/24 workflow steps, exact HEAD `7849d0b07bdeb2e2bf85e98283074d320de12395`.
+- Unit: 869 passed, 0 failed. OCGCore/Duel integration: 185 passed, 0 failed, 2 diagnostic-only skipped (187 total).
+- New tests passed: Mind Crush compound Extra Deck monster exclusion; Question opponent-side monster declaration; Lockstep shape-valid illegal declaration -> pinned Core RETRY -> legal recovery.
+- Seeded real-Core fuzz: 100/100 duels, 0 rejected responses. CPU benchmark, production build, Phaser Deck-top, DeckEditor desktop/mobile, routes/Settings/Duel, DeckEditor IO, card-image loader and local Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep integration passed.
+- Coverage manifest: 3,208 cards; OCGCore message matrix: 94 types, 15 review flags.
+- Coverage artifact #16672536627, 2,623,527 bytes, SHA-256 `f9ada1cbf788d900e7ca34b8d7ed971a887c3e4db95aad23429c457a67929842`.
+- [SELECT_SUM Diagnostic #205](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679) — SUCCESS, 15/15 steps and 2/2 focused tests. Artifact #16672172569, 2,985 bytes, SHA-256 `e0a9dca7ab37c354176fe56b4718dc9837a54d107ece5278fe01fe3d2ba0dea2`.
+- Pinned official CardScripts source scan: 18 official SelectWithSumEqual + 5 official SelectWithSumGreater callers, no non-empty mandatory SELECT_SUM group found. TASK-003 remains PARTIAL / NOT PROVEN.
+- TASK-004 closed within reviewed pinned-source/runtime scope; no production changes.
