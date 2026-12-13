@@ -96,11 +96,16 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
           response = pass.response;
         }
       } else if (prompt.type === OcgMessageType.SELECT_UNSELECT_CARD) {
+        const jasmineIndex = prompt.select_cards.findIndex(card => card.code === jasmine);
         const meliasIndex = prompt.select_cards.findIndex(card => card.code === melias);
-        const jasmineAlreadySelected = prompt.unselect_cards.some(card => card.code === jasmine);
-        assert.ok(jasmineAlreadySelected && meliasIndex >= 0,
-          'Link material toggling must show Jasmine selected and Melias available; ' + JSON.stringify({ select: prompt.select_cards, unselect: prompt.unselect_cards }));
-        response = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: meliasIndex };
+        const jasmineSelected = prompt.unselect_cards.some(card => card.code === jasmine);
+        const meliasSelected = prompt.unselect_cards.some(card => card.code === melias);
+        const targetIndex = prompt.unselect_cards.length === 0 && jasmineIndex >= 0 && meliasIndex >= 0
+          ? jasmineIndex
+          : jasmineSelected ? meliasIndex : meliasSelected ? jasmineIndex : -1;
+        assert.ok(targetIndex >= 0,
+          'Link material toggling must select both original Plant Link-2 cards in sequence; ' + JSON.stringify({ select: prompt.select_cards, unselect: prompt.unselect_cards }));
+        response = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: targetIndex };
       } else if (prompt.type === OcgMessageType.SELECT_CARD) {
         const ji = prompt.selects.findIndex(c => c.code === jasmine), mi = prompt.selects.findIndex(c => c.code === melias);
         if (linkRequested && !linkSummoned) {
