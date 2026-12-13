@@ -6689,3 +6689,158 @@ test('pinned Core handles source and restricted attacker departure in the same a
     duel.stop();
   }
 });
+
+
+test('Mind Crush ANNOUNCE_CARD applies the original compound Extra Deck monster exclusion in OCGCore', { timeout: 20000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(card => card.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const mindCrushId = id('Mind Crush');
+  const aquaSnakeId = id('Aqua Snake');
+  const masterOfOzId = id('Master of Oz');
+  const battleOxId = id('Battle Ox');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const aquaSnakeCode = codeFor(aquaSnakeId);
+  const masterOfOzCode = codeFor(masterOfOzId);
+  const mindCrushCode = codeFor(mindCrushId);
+  const script = bundle.scripts['c' + mindCrushCode + '.lua'] ?? '';
+  assert.match(script, /TYPE_EXTRA,OPCODE_ISTYPE,TYPE_MONSTER,OPCODE_ISTYPE,OPCODE_AND,OPCODE_NOT/,
+    'the exact pinned Mind Crush script must use the compound Extra Deck AND Monster NOT predicate');
+
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: Array(20).fill(battleOxId), extra: [] as string[] };
+  const cpuDeck = { main: Array(20).fill(aquaSnakeId), extra: [masterOfOzId] };
+  const rejected: string[] = [];
+  let activated = false;
+  let announceCards: { name: string; code: number }[] | undefined;
+  let announcePlayer = -1;
+  let announceOpcodes: readonly bigint[] = [];
+  let announcedCode: number | undefined;
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      if (!activated) {
+        const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Mind Crush');
+        if (action) { activated = true; return action; }
+      }
+      return SURRENDER;
+    }
+    if (prompt.t === 'announce') {
+      announceCards = prompt.cards;
+      return aquaSnakeCode;
+    }
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    if (prompt.t === 'chain') return null;
+    throw new Error('Unexpected Mind Crush prompt: ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await duel.run(core, bundle, {
+      hand: [battleOxId], opponentHand: [aquaSnakeId],
+      monsters: [], opponentMonsters: [], traps: [mindCrushId], extra: [],
+    }, 0, {
+      seed: ['20261213', '211', '223', '227'],
+      exchange: async (message, _local, answer) => {
+        const response = await answer();
+        if (message.type === OcgMessageType.ANNOUNCE_CARD) {
+          announcePlayer = message.player;
+          announceOpcodes = message.opcodes;
+          if (response.type === OcgResponseType.ANNOUNCE_CARD) announcedCode = response.card;
+        }
+        return response;
+      },
+    });
+    assert.equal(activated, true, 'the human must activate the original Mind Crush script');
+    assert.ok(announceCards, 'Mind Crush must produce a human ANNOUNCE_CARD menu');
+    assert.equal(announcePlayer, 0, 'the activating player must make the Mind Crush declaration');
+    assert.ok(announceOpcodes.includes(OcgOpCode.TYPE_EXTRA)
+      && announceOpcodes.includes(OcgOpCode.TYPE_MONSTER)
+      && announceOpcodes.includes(OcgOpCode.AND)
+      && announceOpcodes.includes(OcgOpCode.NOT),
+    'Core must send the compound TYPE_EXTRA AND TYPE_MONSTER NOT program');
+    assert.ok(announceCards.some(card => card.code === aquaSnakeCode),
+      'a Main Deck monster must remain a legal declaration');
+    assert.ok(!announceCards.some(card => card.code === masterOfOzCode),
+      'an Extra Deck monster must be excluded by the compound predicate');
+    assert.equal(announcedCode, aquaSnakeCode);
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Aqua Snake'),
+      'the named card in the opponent hand must be discarded by the original Mind Crush operation');
+    assert.deepEqual(rejected, [], 'the valid filtered declaration must be accepted by Core without RETRY');
+  } finally { duel.stop(); }
+});
+
+test('Question ANNOUNCE_CARD asks the opponent to declare a monster and CPU response is accepted by OCGCore', { timeout: 25000 }, async () => {
+  const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const questionId = id('Question');
+  const foolishBurialId = id('Foolish Burial');
+  const blueEyesId = id('Blue-Eyes White Dragon');
+  const potOfGreedId = id('Pot of Greed');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyesCode = codeFor(blueEyesId);
+  const questionCode = codeFor(questionId);
+  const script = bundle.scripts['c' + questionCode + '.lua'] ?? '';
+  assert.match(script, /Duel\.AnnounceCard\(1-tp,TYPE_MONSTER\)/,
+    'the exact pinned Question script must ask the opponent to announce a monster');
+
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: [...Array(19).fill(blueEyesId), potOfGreedId], extra: [] as string[] };
+  const cpuDeck = { main: Array(20).fill(id('Battle Ox')), extra: [] as string[] };
+  const rejected: string[] = [];
+  const played: string[] = [];
+  let announcePlayer = -1;
+  let announceOpcodes: readonly bigint[] = [];
+  let announcedCode: number | undefined;
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      const wanted = played.length === 0 ? 'Foolish Burial' : 'Question';
+      const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === wanted);
+      if (action) { played.push(wanted); return action; }
+      return SURRENDER;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
+      assert.ok(target, 'Foolish Burial must offer the original Blue-Eyes card in the Deck');
+      return [target];
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected Question human prompt: ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await duel.run(core, bundle, {
+      hand: [foolishBurialId, questionId],
+      monsters: [], opponentMonsters: [], traps: [], extra: [],
+    }, 0, {
+      seed: ['20261213', '229', '233', '239'],
+      exchange: async (message, _local, answer) => {
+        const response = await answer();
+        if (message.type === OcgMessageType.ANNOUNCE_CARD) {
+          announcePlayer = message.player;
+          announceOpcodes = message.opcodes;
+          if (response.type === OcgResponseType.ANNOUNCE_CARD) announcedCode = response.card;
+        }
+        return response;
+      },
+    });
+    assert.deepEqual(played, ['Foolish Burial', 'Question'],
+      'the human must load the original Question card into the resolving Main Phase after Foolish Burial');
+    assert.equal(announcePlayer, 1, 'Question must ask the opponent, not its activating player, to declare');
+    assert.deepEqual(announceOpcodes, [BigInt(OcgType.MONSTER), OcgOpCode.ISTYPE],
+      'Core must send the original TYPE_MONSTER ANNOUNCE_CARD filter');
+    assert.equal(announcedCode, blueEyesCode,
+      'the CPU must choose a known opponent-deck monster rather than the non-monster Pot of Greed');
+    assert.ok(duel.players[0].banished.some(card => card.def.name === 'Blue-Eyes White Dragon'),
+      'Question must resolve its matching declaration through the original banish branch');
+    assert.deepEqual(rejected, [], 'the legal CPU monster declaration must be accepted without Core RETRY');
+  } finally { duel.stop(); }
+});
