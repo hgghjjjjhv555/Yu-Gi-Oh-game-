@@ -23,7 +23,7 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
   const darkLua = bundle.scripts['c' + darkHole + '.lua'] ?? '';
   assert.match(jasmineLua, /Link\.AddProcedure\(c,aux\.FilterBoolFunctionEx\(Card\.IsRace,RACE_PLANT\),2,2\)/);
   assert.match(meliasLua, /Link\.AddProcedure\(c,aux\.FilterBoolFunctionEx\(Card\.IsRace,RACE_PLANT\),2,nil,s\.matcheck\)/);
-  assert.match(bengLua, /rg:SelectWithSumEqual\(tp,Card\.GetLink,4,2,4\)/);
+  assert.match(bengLua, /g:SelectWithSumEqual\\(tp,Card\\.GetLink,4,2,4\\)/);
   assert.match(bengLua, /Duel\.GetMatchingGroup\(s\.rmfilter,tp,LOCATION_GRAVE,0,e:GetHandler\(\)\)/);
   assert.match(darkLua, /Duel\.Destroy\(/);
 
