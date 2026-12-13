@@ -27,6 +27,65 @@ test('ANNOUNCE_CARD opcode evaluator follows Core card metadata checks', () => {
   assert.equal(cardMatchesAnnounceOpcodes(lightDragon, [BigInt(OcgRace.DRAGON), OcgOpCode.ISRACE]), true);
 });
 
+test('ANNOUNCE_CARD evaluator covers pinned Core arithmetic, bitwise, metadata, getters and flags', () => {
+  const card: OcgCardData = {
+    code: 100, alias: 0, setcodes: [0x1123], type: OcgType.MONSTER | OcgType.EFFECT,
+    level: 4, attribute: OcgAttribute.LIGHT, race: OcgRace.DRAGON,
+    attack: 1000, defense: 1000, lscale: 0, rscale: 0, link_marker: 0,
+  };
+  const accepts = (opcodes: readonly bigint[], candidate: OcgCardData = card) =>
+    cardMatchesAnnounceOpcodes(candidate, opcodes);
+
+  // The pinned Core evaluates these as signed 64-bit RPN stack operations.
+  assert.equal(accepts([50n, 50n, OcgOpCode.ADD, OcgOpCode.ISCODE]), true);
+  assert.equal(accepts([200n, 100n, OcgOpCode.SUB, OcgOpCode.ISCODE]), true);
+  assert.equal(accepts([10n, 10n, OcgOpCode.MUL, OcgOpCode.ISCODE]), true);
+  assert.equal(accepts([300n, 3n, OcgOpCode.DIV, OcgOpCode.ISCODE]), true);
+  assert.equal(accepts([1n, 1n, OcgOpCode.AND]), true);
+  assert.equal(accepts([0n, 1n, OcgOpCode.AND]), false);
+  assert.equal(accepts([0n, 1n, OcgOpCode.OR]), true);
+  assert.equal(accepts([0n, 0n, OcgOpCode.OR]), false);
+  assert.equal(accepts([1n, OcgOpCode.NEG]), true);
+  assert.equal(accepts([0n, OcgOpCode.NOT]), true);
+  assert.equal(accepts([1n, OcgOpCode.NOT]), false);
+
+  // Bitwise and shift operations are distinct from the logical AND/OR opcodes.
+  assert.equal(accepts([100n, 255n, OcgOpCode.BAND, OcgOpCode.ISCODE]), true);
+  assert.equal(accepts([96n, 4n, OcgOpCode.BOR, OcgOpCode.ISCODE]), true);
+  assert.equal(accepts([103n, 3n, OcgOpCode.BXOR, OcgOpCode.ISCODE]), true);
+  assert.equal(accepts([-101n, OcgOpCode.BNOT, OcgOpCode.ISCODE]), true);
+  assert.equal(accepts([25n, 2n, OcgOpCode.LSHIFT, OcgOpCode.ISCODE]), true);
+  assert.equal(accepts([400n, 2n, OcgOpCode.RSHIFT, OcgOpCode.ISCODE]), true);
+
+  // Core predicates, including the setcode sub-type mask.
+  assert.equal(accepts([100n, OcgOpCode.ISCODE]), true);
+  assert.equal(accepts([0x0123n, OcgOpCode.ISSETCARD]), true);
+  assert.equal(accepts([0x2123n, OcgOpCode.ISSETCARD]), false);
+  assert.equal(accepts([BigInt(OcgType.MONSTER), OcgOpCode.ISTYPE]), true);
+  assert.equal(accepts([BigInt(OcgRace.DRAGON), OcgOpCode.ISRACE]), true);
+  assert.equal(accepts([BigInt(OcgAttribute.LIGHT), OcgOpCode.ISATTRIBUTE]), true);
+
+  // Getter opcodes feed the same RPN operators used by Core.
+  assert.equal(accepts([OcgOpCode.GETCODE, 100n, OcgOpCode.SUB, OcgOpCode.NOT]), true);
+  assert.equal(accepts([OcgOpCode.GETTYPE, BigInt(OcgType.MONSTER), OcgOpCode.BAND]), true);
+  assert.equal(accepts([OcgOpCode.GETRACE, BigInt(OcgRace.DRAGON), OcgOpCode.BAND]), true);
+  assert.equal(accepts([OcgOpCode.GETATTRIBUTE, BigInt(OcgAttribute.LIGHT), OcgOpCode.BAND]), true);
+
+  // Alias and token eligibility are applied after the RPN predicate.
+  const aliasCard: OcgCardData = { ...card, alias: 200 };
+  assert.equal(accepts([100n, OcgOpCode.ISCODE], aliasCard), false);
+  assert.equal(accepts([100n, OcgOpCode.ISCODE, OcgOpCode.ALLOW_ALIASES], aliasCard), true);
+  const tokenCard: OcgCardData = { ...card, type: OcgType.MONSTER | OcgType.TOKEN };
+  assert.equal(accepts([100n, OcgOpCode.ISCODE], tokenCard), false);
+  assert.equal(accepts([100n, OcgOpCode.ISCODE, OcgOpCode.ALLOW_TOKENS], tokenCard), true);
+
+  // GETSETCARD is deliberately not implemented by the pinned Core (commented-out GET_OP);
+  // both Core and this evaluator therefore treat its opcode word as a literal stack value.
+  assert.equal(accepts([0x4000010600000000n]), true);
+  const specialCard: OcgCardData = { ...tokenCard, code: 78734254, alias: 200 };
+  assert.equal(accepts([1n], specialCard), true);
+});
+
 
 
 async function runAxelVolcanicShellCostDecision(
