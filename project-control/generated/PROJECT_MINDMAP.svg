@@ -3,7 +3,7 @@
 <desc id="desc">Generated project map. The current task is TASK-003 Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes. Last fully validated code/test HEAD 766a575a4b6f29dd843ff59dbce1b2c500413396. Full quality gate CI #1175 passed on 766a575a4b6f29dd843ff59dbce1b2c500413396; diagnostic #210 passed on 766a575a4b6f29dd843ff59dbce1b2c500413396.</desc>
 <rect width="100%" height="100%" fill="#f8fafc"/>
 <text x="38" y="34" font-size="22" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Project mindmap · generated 2026-12-13</text>
-<text x="38" y="60" font-size="12" font-family="Arial,sans-serif" fill="#475569">Source SHA-256 6adeaa0530ba0c0b9cdc… · branch audit/engine-quality-roadmap-20261123</text>
+<text x="38" y="60" font-size="12" font-family="Arial,sans-serif" fill="#475569">Source SHA-256 245ceb1d82d4fae2f382… · branch audit/engine-quality-roadmap-20261123</text>
 <path d="M 254 451 C 315 451, 315 328, 390 328" fill="none" stroke="#94a3b8" stroke-width="3"/>
 <path d="M 600 328 C 690 328, 700 328, 820 328" fill="none" stroke="#cbd5e1" stroke-width="2"/>
 <rect x="390" y="297" width="210" height="62" rx="14" fill="#e2e8f0" stroke="#64748b"/>
