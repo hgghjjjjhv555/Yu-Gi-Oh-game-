@@ -3498,3 +3498,16 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - [CI #1177](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49123083505) then passed Project Control 5/5 and source-scope detection; it validated 183 run records and all five generated views current. The full application job was skipped correctly for docs/control-only changes.
 - [Diagnostic #211](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49122915681) passed 15/15 steps and 2/2 focused real-Core tests; artifact #16679453522, SHA-256 `68fea7f2d80163690d4c6dda2d8d10789326ff948e8aa11865d56ae560d00f45`. Natural Puppet Magic exact-sum had retryCount=0. The permuted negative-control branch deliberately sent an incomplete response and observed Core RETRY before valid recovery. Two authentic Tokusano mixed-zone cases had retryCounts [0,0]. Synthetic mandatory-group instrumentation remains API-contract-only, not official caller evidence. Ferret Flames opponent-side greater-sum passed with Core retryCount=0.
 - TASK-003/FND-002 remain OPEN / PARTIAL_NOT_PROVEN. No production change; main and PR #2 unchanged.
+
+
+---
+
+## Verified checkpoint — CI #1182 / SELECT_SUM Diagnostic #217 / Ritual Raven packed alternative (13 December 2026)
+
+- Exact tested HEAD: `64363f1b83ae0a0ddf0ed77c43a1615f01a75f52`. Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains OPEN / DRAFT / NOT MERGED.
+- Ritual Raven (34334692) + End of the World (8198712) + Demise (72426662) has an authentic real-Core packed-alternative test using original pinned CardScripts/CDB. Core emitted exact SELECT_SUM amount 8; Ritual Raven raw amount 65544 decoded to [8,1]; Blue-Eyes was a second candidate. Selecting Raven alone was accepted by Adapter, Lockstep and Core with zero RETRY. Demise was summoned; Ritual Raven reached a Graveyard.
+- [CI #1182](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266039) passed 24/24: unit 869/869; integration 186 pass, 0 fail, 3 skip; real-Core fuzz 100/100, 71,639 prompts/responses, 0 rejected/unanswered, zero chain/UID/field mismatches; CPU benchmark 50/50 mirrored pairs, Hard 79/21 and Normal 21/79; production build, browser, DeckEditor, image loader and local networking suites passed.
+- [Diagnostic #217](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266046) passed 15/15 and 3/3 focused real-Core tests. Artifact #16695388271, 4,010 bytes, SHA-256 `52522de348d8d9c68991bfbcd3b3d20ab80cdee4d7e198caf027ca2a64755abf`.
+- CI #1180 / Diagnostic #215 are retained as test-only candidate-count assertion failures; CI #1181 was superseded/cancelled; Diagnostic #216 is retained as a diagnostic WASM-loader setup failure. Corrected versions pass; none established a production defect.
+- TASK-003 remains OPEN / PARTIAL_NOT_PROVEN; FND-002 remains PARTIAL_NOT_PROVEN. This proves one packed-alternative path only; mandatory, mixed-controller, zero-contribution and universal pointer/zone parity remain open. Fafnir remains skipped because four original pinned CDB rows are unavailable.
+- No production behavior, Core, Lua, CDB, WASM, card data or UI code changed. `main` untouched; PR #2 remains Open / Draft / Not merged.

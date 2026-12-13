@@ -740,3 +740,15 @@ Tested HEAD: `2044bab9110ef95fea8ba507a1161c4cdc8c5449`.
 - [SELECT_SUM Diagnostic #205](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679) — SUCCESS, 15/15 steps and 2/2 focused tests. Artifact #16672172569, 2,985 bytes, SHA-256 `e0a9dca7ab37c354176fe56b4718dc9837a54d107ece5278fe01fe3d2ba0dea2`.
 - Pinned official CardScripts source scan: 18 official SelectWithSumEqual + 5 official SelectWithSumGreater callers, no non-empty mandatory SELECT_SUM group found. TASK-003 remains PARTIAL / NOT PROVEN.
 - TASK-004 closed within reviewed pinned-source/runtime scope; no production changes.
+
+
+---
+
+## Latest verified quality checkpoint — CI #1182 / SELECT_SUM Diagnostic #217 (13 December 2026)
+
+- [CI #1182](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266039), run `49160266039`, job `151227423821`: **SUCCESS 24/24** on exact HEAD `64363f1b83ae0a0ddf0ed77c43a1615f01a75f52`. Project Control 5/5; source-scope 5/5; unit 869 passed / 0 failed; OCGCore/Duel integration 186 passed / 0 failed / 3 skipped; real-Core fuzz 100/100, 71,639 prompts/responses, 0 rejected or unanswered; CPU benchmark 50/50 valid mirrored pairs (Hard 79/21, Normal 21/79); build, browser, DeckEditor IO, image loader and local networking suites passed.
+- [Diagnostic #217](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266046), run `49160266046`, job `151227597845`: **SUCCESS 15/15**, 3/3 focused real-Core tests.
+- Official Ritual Raven whole-level path used original pinned scripts/CDB. Live SELECT_SUM amount 8 exposed raw Raven amount 65544 = [8,1]. Selecting Raven alone passed Adapter, Lockstep and Core with zero RETRY; Demise was summoned and Raven reached a Graveyard.
+- Artifacts: CI #1182 #16696270470 (2,624,876 bytes; SHA-256 `a690c90c72ccf24ad21b721c3649cdada1285245fa9ab029b89d89d710b50e4a`); Diagnostic #217 #16695388271 (4,010 bytes; SHA-256 `52522de348d8d9c68991bfbcd3b3d20ab80cdee4d7e198caf027ca2a64755abf`).
+- Fuzz retained 28 raw chain-history count differences and seven sessions without separate CHAIN_END, all after terminal WIN; chain snapshot, UID and field-state mismatch counters were zero. Three integration skips include two diagnostic-only and the Fafnir case blocked by missing original CDB rows.
+- This is one bounded packed-alternative result; non-empty mandatory, mixed-controller, all zero-contribution/pointer/zone and universal parity remain unproven. TASK-003 remains OPEN / PARTIAL_NOT_PROVEN; no production change is justified.

@@ -453,3 +453,13 @@ The 14 player-0 `SELECT_CARD` prompts are **end-phase hand-limit discards**, not
 - [CI #1177](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49123083505) then passed Project Control 5/5 and source-scope detection; it validated 183 run records and all five generated views current. The full application job was skipped correctly for docs/control-only changes.
 - [Diagnostic #211](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49122915681) passed 15/15 steps and 2/2 focused real-Core tests; artifact #16679453522, SHA-256 `68fea7f2d80163690d4c6dda2d8d10789326ff948e8aa11865d56ae560d00f45`. Natural Puppet Magic exact-sum had retryCount=0. The permuted negative-control branch deliberately sent an incomplete response and observed Core RETRY before valid recovery. Two authentic Tokusano mixed-zone cases had retryCounts [0,0]. Synthetic mandatory-group instrumentation remains API-contract-only, not official caller evidence. Ferret Flames opponent-side greater-sum passed with Core retryCount=0.
 - TASK-003/FND-002 remain OPEN / PARTIAL_NOT_PROVEN. No production change; main and PR #2 unchanged.
+
+
+---
+
+## SELECT_SUM packed alternative — bounded real-Core proof (13 December 2026)
+
+- Ritual Raven (34334692) + End of the World (8198712) + Demise (72426662) reached an authentic pinned-Core exact SELECT_SUM prompt for amount 8.
+- Ritual Raven carried raw packed amount 65544 = alternatives [8,1]. Blue-Eyes (amount 8) was a second candidate; the test selected Raven alone. Adapter/Lockstep accepted, Core accepted with zero RETRY, Demise was summoned and Raven reached a Graveyard.
+- CI #1182 passed 24/24; Diagnostic #217 passed 15/15 and 3/3 focused real-Core tests. Evidence: `AUDIT/RECONCILIATION_2026-12-13_CI1182_DIAGNOSTIC217_RITUAL_RAVEN_PACKED_SUM.md`.
+- Scope remains bounded: no official non-empty mandatory caller, mixed-controller SELECT_SUM, all zero-contribution/pointer/zone branches or universal effect parity established. TASK-003 remains OPEN / PARTIAL / NOT PROVEN; no production behavior changed.
