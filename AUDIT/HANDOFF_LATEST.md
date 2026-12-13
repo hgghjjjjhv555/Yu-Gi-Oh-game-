@@ -9,7 +9,7 @@
 
 ## Immediate next action
 
-Extend the existing Spectator negative test with direct signed-event content/ID/signature/tag tampering, then test forged public-relay signaling against Trystero's encrypted-signal and ECDSA/DTLS peer handshake, specifically with the app's `identity: 'none'` config. After those boundaries are closed, design controlled two-network NAT/TURN acceptance; do not infer public connectivity from local Chromium success.
+Extend the existing Spectator negative test with direct signed-event content/ID/signature/tag tampering, then test forged public-relay signaling against Trystero's encrypted-signal and ECDSA/DTLS peer handshake, through the app's ephemeral-identity and room-code configuration. After those boundaries are closed, design controlled two-network NAT/TURN acceptance; do not infer public connectivity from local Chromium success.
 
 ---
 
