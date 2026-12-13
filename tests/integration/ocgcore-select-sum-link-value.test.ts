@@ -14,8 +14,8 @@ const readFullBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/
 test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Summon and Dark Hole', { timeout: 30000 }, async () => {
   const runtimeBundle = readRuntimeBundle();
   const bundle = readFullBundle();
-  const jasmine = 21200905, melias = 44478599, benghalancer = 73345237, darkHole = 53129443;
-  const required = [jasmine, melias, benghalancer, darkHole];
+  const jasmine = 21200905, melias = 44478599, benghalancer = 73345237, darkHole = 53129443, sunseed = 27520594;
+  const required = [jasmine, melias, benghalancer, darkHole, sunseed];
   for (const code of required) assert.ok(bundle.cards.some(row => Number(row.id) === code), 'pinned CDB row missing: ' + code);
   const jasmineLua = bundle.scripts['c' + jasmine + '.lua'] ?? '';
   const meliasLua = bundle.scripts['c' + melias + '.lua'] ?? '';
@@ -37,13 +37,13 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
   const session = openDuel(core, bundle, [Array(20).fill(blueEyes), Array(20).fill(blueEyes)], [[], []], 8000,
     [BigInt('20261214'), 173n, 179n, 181n], {
       hand: [String(darkHole)], monsters: [String(jasmine), String(melias)], traps: [],
-      opponentMonsters: [], opponentTraps: [], extra: [String(benghalancer)], codeFor: debugCodeFor,
+      opponentMonsters: [], opponentTraps: [], grave: [String(sunseed)], extra: [String(benghalancer)], codeFor: debugCodeFor,
     });
   const name = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
   const cards = (controller: 0 | 1, location: OcgLocation) => session.cards(controller, location).flatMap(card => card ? [card.code] : []);
   const history: Array<Record<string, unknown>> = [];
   let linkRequested = false, linkSummoned = false, darkActivated = false, darkResolved = false;
-  let bengActivated = false, bengRevived = false, sumCount = 0, retryCount = 0;
+  let bengActivated = false, bengRevived = false, meliasLinkTriggerOffered = false, sumCount = 0, retryCount = 0;
   let adapterOK = false, lockstepOK = false, cpuProduced = false, selectedCodes: number[] = [], chainEnded = false;
 
   try {
@@ -55,6 +55,7 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
         if (m.from?.location === OcgLocation.MZONE && m.to?.location === OcgLocation.GRAVE) darkResolved = true;
         if (m.from?.location === OcgLocation.GRAVE && m.to?.location === OcgLocation.MZONE) bengRevived = true;
       }
+      if (next.prompt?.type === OcgMessageType.SELECT_CHAIN && next.prompt.selects.some(card => card.code === melias)) meliasLinkTriggerOffered = true;
       if (bengRevived && sumCount && next.messages.some(m => m.type === OcgMessageType.CHAIN_END)) { chainEnded = true; break; }
       assert.equal(next.ended, false, 'duel ended before the original Link-value cost resolved; ' + JSON.stringify(history.slice(-20)));
       const prompt = next.prompt;
@@ -80,9 +81,12 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
             && x.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
             && prompt.activates[x.response.index]?.code === benghalancer);
           assert.ok(choice, 'Benghalancer Graveyard activation missing; player=' + prompt.player
+            + '; to_bp=' + prompt.to_bp + '; to_ep=' + prompt.to_ep
             + '; activates=' + JSON.stringify(prompt.activates.map(card => ({ code: card.code, name: name(card.code) })))
+            + '; special_summons=' + JSON.stringify(prompt.special_summons.map(card => ({ code: card.code, name: name(card.code) })))
             + '; grave=' + JSON.stringify(cards(0, OcgLocation.GRAVE))
             + '; mzone=' + JSON.stringify(cards(0, OcgLocation.MZONE))
+            + '; linkRows=' + JSON.stringify([jasmine, melias].map(code => bundle.cards.find(row => Number(row.id) === code)))
             + '; recent=' + JSON.stringify(history.slice(-12)));
           bengActivated = true; response = choice.response;
         } else {
@@ -91,6 +95,12 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
           assert.ok(pass, 'optional windows and opponent must have a legal pass');
           response = pass.response;
         }
+      } else if (prompt.type === OcgMessageType.SELECT_UNSELECT_CARD) {
+        const meliasIndex = prompt.select_cards.findIndex(card => card.code === melias);
+        const jasmineAlreadySelected = prompt.unselect_cards.some(card => card.code === jasmine);
+        assert.ok(jasmineAlreadySelected && meliasIndex >= 0,
+          'Link material toggling must show Jasmine selected and Melias available; ' + JSON.stringify({ select: prompt.select_cards, unselect: prompt.unselect_cards }));
+        response = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: meliasIndex };
       } else if (prompt.type === OcgMessageType.SELECT_CARD) {
         const ji = prompt.selects.findIndex(c => c.code === jasmine), mi = prompt.selects.findIndex(c => c.code === melias);
         if (linkRequested && !linkSummoned) {
@@ -149,6 +159,7 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
     }
     assert.equal(linkRequested, true);
     assert.equal(linkSummoned, true, 'Core must Link Summon Benghalancer from the two original Plant Link-2 materials');
+    assert.equal(meliasLinkTriggerOffered, true, 'Sunavalon Melias must confirm the Link Summon via its original IsLinkSummoned trigger');
     assert.equal(darkActivated, true);
     assert.equal(darkResolved, true, 'Dark Hole must send the properly summoned Benghalancer from field to Graveyard');
     assert.equal(bengActivated, true);
