@@ -8,9 +8,11 @@ import { cpuChoice, decision } from '../../src/ocgcore/choices';
 import { openDuel } from '../../src/ocgcore/session';
 import { validResponseFor } from '../../src/multiplayer/lockstep';
 
+const readRuntimeBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
 const readFullBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/data.json.gz')).toString('utf8'));
 
 test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Summon and Dark Hole', { timeout: 30000 }, async () => {
+  const runtimeBundle = readRuntimeBundle();
   const bundle = readFullBundle();
   const jasmine = 21200905, melias = 44478599, benghalancer = 73345237, darkHole = 53129443;
   const required = [jasmine, melias, benghalancer, darkHole];
@@ -26,8 +28,9 @@ test('Benghalancer original Link-value SELECT_SUM resolves after a real Link Sum
   assert.match(darkLua, /Duel\.Destroy\(/);
 
   const { codeFor } = cardCatalog(bundle);
-  const blueEyesRow = bundle.cards.find(row => row.name === 'Blue-Eyes White Dragon');
-  assert.ok(blueEyesRow, 'Blue-Eyes must exist in the pinned CDB');
+  const blueEyesRow = runtimeBundle.cards.find(row => row.name === 'Blue-Eyes White Dragon');
+  assert.ok(blueEyesRow, 'Blue-Eyes must exist in the generated runtime duel bundle');
+  assert.ok(bundle.cards.some(row => Number(row.id) === Number(blueEyesRow.id)), 'Blue-Eyes must also exist in the pinned full CDB');
   const blueEyes = Number(blueEyesRow.id), debugCodes = new Set(required);
   const debugCodeFor = (value: string) => debugCodes.has(Number(value) ? Number(value) : 0) ? Number(value) : codeFor(value);
   const core = await createCore({ sync: true });
