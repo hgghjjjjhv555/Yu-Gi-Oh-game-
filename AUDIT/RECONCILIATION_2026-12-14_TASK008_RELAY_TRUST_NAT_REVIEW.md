@@ -19,7 +19,7 @@ Evidence: `tests/engine/gameRelay.test.ts` explicitly tests invalid signatures, 
 
 ### Spectator receive path
 `src/multiplayer/spectate.ts` verifies the expected host pubkey, lobby kind/tag, watch-code tag/body and Nostr signature before accepting setup/history/decisions/chat/end. Initial setup is additionally bound to a per-viewer random challenge and room peer. The signer interface does not expose its secret key.
-**Gap:** no dedicated negative Spectator test was found in this pass that tampers with a signed watch event and proves rejection. Source guard is present; regression coverage is incomplete.
+**Coverage boundary:** `tests/integration/multiplayer.test.ts` already has a focused test, “spectator rejects unsigned, wrong-host and wrong-challenge setup messages”. It rejects unsigned setup, a valid signature from the wrong host, a correctly signed event with the wrong challenge, and replay from a different room peer. However, that test does not mutate an otherwise valid signed event's content, ID, signature or tags. Add those tampering cases to prove the `verifyEvent` failure branch directly.
 
 ### Trystero and private duel packets
 `src/multiplayer/client.ts` configures Trystero with the game's Relay plus five public relays. The game's own Relay verifies Nostr events before forwarding. The exact internal receive-verification behavior of pinned `trystero` / `@trystero-p2p/core` 0.27.0 was not independently established from checked-in source in this pass; do not attribute the game's Relay verification to third-party public relays or claim the dependency has been fully audited.
@@ -34,7 +34,7 @@ PrivateRoom decisions travel over Trystero peer data channels, not as Nostr-sign
 Classification:
 - Worker Relay signature verification: SOURCE + NEGATIVE UNIT TEST VERIFIED.
 - Public Lobby signature verification: SOURCE + NEGATIVE UNIT TEST VERIFIED.
-- Spectator host signature verification: SOURCE VERIFIED; dedicated forged-message regression test NOT FOUND.
+- Spectator host signature verification: SOURCE + NEGATIVE IDENTITY/CHALLENGE TESTS VERIFIED; direct signed-event tampering case NOT FOUND.
 - Trystero dependency-internal verification: NOT INDEPENDENTLY VERIFIED.
 - PrivateRoom/Lockstep: SOURCE + LOCAL INTEGRATION EVIDENCE; no per-packet Nostr-signature claim.
 - Public STUN/TURN/NAT: NOT PROVEN.

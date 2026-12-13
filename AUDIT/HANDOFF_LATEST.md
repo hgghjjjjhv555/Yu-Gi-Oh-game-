@@ -1,7 +1,7 @@
 ## TASK-008 bounded review — Relay trust and external connectivity (14 December 2026)
 
 - Source reviewed at `cc45b752622ef51a117e7447f891a22509385bc6`; post-sync CI #1184 and Diagnostic #219 passed on the synchronization checkpoint. PR #2 remains Open/Draft/Not merged; main unchanged.
-- Worker Relay verifies Nostr signatures before fan-out; `tests/engine/gameRelay.test.ts` rejects altered content, IDs and pubkeys. Public Lobby receive verifies signatures after envelope/tag/age checks; `tests/engine/lobby.test.ts` rejects a tampered signed event. Spectator receive verifies expected host identity, kind/tag, watch code and signature, but a dedicated forged Spectator-message regression test was not found.
+- Worker Relay verifies Nostr signatures before fan-out; `tests/engine/gameRelay.test.ts` rejects altered content, IDs and pubkeys. Public Lobby receive verifies signatures after envelope/tag/age checks; `tests/engine/lobby.test.ts` rejects a tampered signed event. Spectator receive verifies expected host identity, kind/tag, watch code and signature, and `tests/integration/multiplayer.test.ts` already rejects unsigned, wrong-host, wrong-challenge and wrong-room-peer messages; direct tampering of an otherwise valid signed event's content/ID/signature remains untested.
 - Trystero uses the game's relay plus five public relays. The Worker verifies events on its own relay; the pinned Trystero 0.27.0 package's internal receive verification was not independently audited. PrivateRoom/Lockstep packets are validated for sequence, prompt fingerprint and response shape; do not describe them as individually Nostr-signed.
 - The local Worker/Trystero/WebRTC integration uses a local relay and empty ICE-server list. It proves local real-Core duel connectivity, not public NAT traversal or live TURN allocation. TURN tests mock provider responses or exercise fail-closed behavior. Public relay availability, carrier NAT, restrictive UDP, real TURN use and physical Android/WebView remain NOT VERIFIED.
 - Overall TASK-008 stays OPEN / FND-007 PARTIAL. No production code change, deployment or merge.
@@ -9,7 +9,7 @@
 
 ## Immediate next action
 
-Add the focused forged-message Spectator regression test, then inspect the exact locked Trystero 0.27.0 receive implementation. After those boundaries are closed, design controlled two-network NAT/TURN acceptance; do not infer public connectivity from local Chromium success.
+Extend the existing Spectator negative test with direct signed-event content/ID/signature/tag tampering, then inspect the exact locked Trystero 0.27.0 receive implementation. After those boundaries are closed, design controlled two-network NAT/TURN acceptance; do not infer public connectivity from local Chromium success.
 
 ---
 
