@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-13T09:08:01.987Z · Source SHA-256: `82c9663606b6a0ab921b028cbbed49b0514fe66452f7ff7575f8f2a4e0e42ec6`
+> Updated: 2026-12-13T09:48:20Z · Source SHA-256: `1ac5cb9686a37a505988a4c54a7fa94270a3242707f02f1477d1692e33c11168`
 
 ## Current repository state
 
@@ -9,7 +9,7 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `8ab4b9bdaf781591fd6c46bb247a83d70e9ada13` |
+| Last fully validated code/test HEAD | `36ae7f5a889381474f4a8ad2a1d663f7e88aa745` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
 | Active workstream | Continue real pinned-Core SELECT_SUM parity work. First identify official Project Ignis CardScript callers that pass a non-empty mandatory (must) group; trace exact Lua caller arguments and whether its reachable field setup is reproducible. Then cover mixed controllers, card-pointer/candidate ordering, zone permutations and zero-contribution boundaries. Keep synthetic in-memory mandatory-list fixtures separate from official caller evidence. Prediction Ritual → Tarotrei greater-sum is evidence for an empty mandatory list only. Do not change production Adapter/Core behavior until a source-backed real-runtime mismatch is reproduced. |
@@ -18,8 +18,8 @@
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `8ab4b9bdaf781591fd6c46bb247a83d70e9ada13` | [CI #1148](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49086918393) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `b1ecccec42be3180cd16f36bef7258c34d29db2e` | [Diagnostic #189](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49090137147) |
+| Full quality gate | SUCCESS | `36ae7f5a889381474f4a8ad2a1d663f7e88aa745` | [CI #1156](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49094304304) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `36ae7f5a889381474f4a8ad2a1d663f7e88aa745` | [Diagnostic #191](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49094304243) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
+| RUN-QUALITY-1156 | SUCCESS | 49094304304 | `36ae7f5a8893` |
+| RUN-SELECT-SUM-191 | SUCCESS | 49094304243 | `36ae7f5a8893` |
+| RUN-CONTROL-1155 | SUCCESS | 49090990583 | `d0471e2147eb` |
+| RUN-SELECT-SUM-190 | SUCCESS | 49090990582 | `d0471e2147eb` |
 | RUN-CONTROL-1154 | FAILURE | 49090137158 | `b1ecccec42be` |
 | RUN-SELECT-SUM-189 | SUCCESS | 49090137147 | `b1ecccec42be` |
-| RUN-SELECT-SUM-188 | SUCCESS | 49089755195 | `fda6c33d94d1` |
-| RUN-CONTROL-1153 | SUCCESS | 49089755134 | `fda6c33d94d1` |
-| RUN-SELECT-SUM-187 | SUCCESS | 49089414603 | `d28c1f35fdef` |
-| RUN-CONTROL-1152 | SUCCESS | 49089414595 | `d28c1f35fdef` |

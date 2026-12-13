@@ -70,12 +70,14 @@
       "area": "OCGCore",
       "state": "PARTIAL",
       "confidence": "SOURCE_REVIEW_AND_BOUNDED_TESTS",
-      "summary": "Local opcode filtering and selected real-script cases are covered, but exhaustive parity across all opcodes/aliases, human/CPU/Lockstep, and the origin of the 14 Terra Firma-related SELECT_CARD prompts is not proven.",
+      "summary": "CI #1156 adds a Core-matched ANNOUNCE_CARD evaluator test covering arithmetic, logical/bitwise operators, shifts, metadata predicates, getter opcodes, setcode subtype mask, alias/token flags and special-card exceptions. The pinned Terra Firma Gravity script registers only MUST_ATTACK and MUST_ATTACK_MONSTER; it contains no SELECT_CARD call. The 14 SELECT_CARD prompts logged in the Terra Firma Gravity fixture were player 0 / hint 501 / seven Mirror Force candidates (44095762), whereas the forced-attack target prompts were player 1 / hint 549 / Elemental HERO Terra Firma only. These are distinct prompt classes; the source/caller responsible for the 14 hint-501 prompts remains unidentified. Full live-card, human/CPU/Lockstep parity remains unproven.",
       "evidence": [
         "PROJECT_FEATURE_MATRIX.md",
-        "AUDIT/HANDOFF_LATEST.md"
+        "AUDIT/HANDOFF_LATEST.md",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1155_DIAGNOSTIC190_CI1156_DIAGNOSTIC191.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49094304304"
       ],
-      "limits": "Do not infer full opcode coverage from the D.D. Designator/Prohibition/Terra Firma bounded cases."
+      "limits": "Do not infer full live-card ANNOUNCE_CARD parity from pure evaluator tests. Do not equate the 14 player-0 hint-501 Mirror Force SELECT_CARD prompts with player-1 hint-549 forced-target prompts; their origin remains unresolved. The 15 OCGCore message-matrix review flags are separate review items."
     },
     {
       "id": "FND-004",

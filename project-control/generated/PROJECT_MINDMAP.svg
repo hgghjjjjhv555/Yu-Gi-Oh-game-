@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1408" viewBox="0 0 1500 1408" role="img" aria-labelledby="title desc">
 <title id="title">Yu-Gi-Oh project mindmap</title>
-<desc id="desc">Generated project map. The current task is TASK-003 Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes. Last fully validated code/test HEAD 8ab4b9bdaf781591fd6c46bb247a83d70e9ada13. Full quality gate CI #1148 passed on 8ab4b9bdaf781591fd6c46bb247a83d70e9ada13; diagnostic #189 passed on b1ecccec42be3180cd16f36bef7258c34d29db2e.</desc>
+<desc id="desc">Generated project map. The current task is TASK-003 Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes. Last fully validated code/test HEAD 36ae7f5a889381474f4a8ad2a1d663f7e88aa745. Full quality gate CI #1156 passed on 36ae7f5a889381474f4a8ad2a1d663f7e88aa745; diagnostic #191 passed on 36ae7f5a889381474f4a8ad2a1d663f7e88aa745.</desc>
 <rect width="100%" height="100%" fill="#f8fafc"/>
 <text x="38" y="34" font-size="22" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Project mindmap · generated 2026-12-13</text>
-<text x="38" y="60" font-size="12" font-family="Arial,sans-serif" fill="#475569">Source SHA-256 82c9663606b6a0ab921b… · branch audit/engine-quality-roadmap-20261123</text>
+<text x="38" y="60" font-size="12" font-family="Arial,sans-serif" fill="#475569">Source SHA-256 1ac5cb9686a37a505988… · branch audit/engine-quality-roadmap-20261123</text>
 <path d="M 254 451 C 315 451, 315 328, 390 328" fill="none" stroke="#94a3b8" stroke-width="3"/>
 <path d="M 600 328 C 690 328, 700 328, 820 328" fill="none" stroke="#cbd5e1" stroke-width="2"/>
 <rect x="390" y="297" width="210" height="62" rx="14" fill="#e2e8f0" stroke="#64748b"/>
@@ -26,7 +26,7 @@
 <text x="495" y="1302" text-anchor="middle" font-size="16" font-family="Arial,sans-serif" font-weight="700" fill="#0f172a">Release &amp; Quality</text>
 <rect x="34" y="395" width="220" height="112" rx="18" fill="#0f172a"/>
 <text x="144" y="437" text-anchor="middle" font-size="19" font-family="Arial,sans-serif" font-weight="700" fill="#fff">Yu-Gi-Oh Project</text>
-<text x="144" y="464" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#cbd5e1">CI #1148 · PASS</text>
+<text x="144" y="464" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#cbd5e1">CI #1156 · PASS</text>
 <text x="144" y="483" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#cbd5e1">PR #2 · Draft</text>
 <path d="M 600 328 C 690 328, 720 83, 820 83" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
 <rect x="820" y="42" width="640" height="82" rx="12" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
