@@ -405,3 +405,16 @@ The 14 player-0 `SELECT_CARD` prompts are **end-phase hand-limit discards**, not
 - Overall workflow #1160 remains FAILURE only because Project Control still detected four stale generated views.
 - Diagnostic #195 passed 15/15 and 2/2 focused tests; artifact #16669287988, SHA-256 `863c4652c653199b7eb73da9d478deab2c7645bd46ba52a2504d4b8e30bda3a3`.
 
+
+
+---
+
+## Verified checkpoint — CI #1162 / Diagnostics #196–#197 (13 December 2026)
+
+- CI #1162 passed 24/24 application steps and all required gates: Project Control 5/5, source-scope 5/5, unit 869/869, integration 182 passed / 0 failed / 2 diagnostic-only skipped, real-Core fuzz 100/100 with 0 rejected responses, CPU benchmark, build, browser acceptance, local networking, coverage and message matrix.
+- Project Control validated 159 records and all five generated views; digest `3fb315c11a679699363afa70b8d922111f8a744412c0064ba43865fe3757c246`.
+- Coverage artifact #16669556954, SHA-256 `f03d8dd54b625b3e616bcb2d20599da800d61bbe057b593d8c4fd7e7fea27471`.
+- Diagnostics #196 and #197 each passed 15/15 steps and 2/2 focused real-Core tests. Artifacts #16670050005 (SHA `a67882abaf6a833b2ae16d97032300be3c83a733d2f6a6c8afe94498578f5047`) and #16669299323 (SHA `2a0381415860523030dc9e36d1fb4facf04e818ccd6d2d012f39d63f40a5b38d`).
+- SELECT_SUM retry count [0,1] includes one deliberately injected invalid response in the diagnostic's `rejectFirst` branch; it is not a spontaneous order defect. Synthetic mandatory-card instrumentation remains API-contract-only. Ferret Flames is the authentic official opponent-side greater-sum proof; no official live non-empty mandatory caller is established.
+- Terra Firma's 14 hint-501 prompts are verified hand-limit discards, with a passing real-Core assertion. TASK-004 next targets Mind Crush compound AND/NOT, Question opponent-side and Lockstep invalid-response/Core-RETRY tests.
+- Main untouched; PR #2 remains draft/open; no production behavior changed.

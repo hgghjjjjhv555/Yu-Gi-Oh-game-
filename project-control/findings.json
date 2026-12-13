@@ -70,7 +70,7 @@
       "area": "OCGCore",
       "state": "PARTIAL",
       "confidence": "SOURCE_REVIEW_AND_BOUNDED_TESTS",
-      "summary": "The 14 SELECT_CARD prompts in the Terra Firma Gravity fixture are source-classified as end-phase hand-limit discards: pinned Core Adjust case 20 emits HINTMSG_DISCARD=501 and selects hd-limit cards when the hand exceeds the default limit of six. The logged player-0 prompts had seven Mirror Force candidates and min=max=1. The real-Core assertion verifying this shape passed in both CI #1159 and #1160 application integration jobs. The separate forced-attack target prompt is player 1 / hint 549 / Elemental HERO Terra Firma only. Full live-script, human/CPU/Lockstep ANNOUNCE_CARD parity remains unproven.",
+      "summary": "The 14 SELECT_CARD prompts in the Terra Firma Gravity fixture are end-phase hand-limit discards, not attack targets: pinned Core Adjust case 20 emits HINTMSG_DISCARD=501 when hand size exceeds six; all 14 logged player-0 prompts had seven Mirror Force candidates and min=max=1. The real-Core assertion passed in CI #1159, #1160 and #1162. Forced-attack target selection is separately player 1 / hint 549 / sole candidate Elemental HERO Terra Firma. ANNOUNCE_CARD source review identified official patterns including D.D. Designator TYPE_EXTRA/NOT, Mind Crush compound TYPE_EXTRA AND TYPE_MONSTER NOT, Question opponent-side TYPE_MONSTER and Sales Ban unfiltered. D.D. Designator human+CPU and Prohibition CPU real-Core tests exist; evaluator unit tests cover arithmetic, logical/bitwise/shift, metadata/getters and flags. Mind Crush, Question and Lockstep invalid-declaration/Core-RETRY runtime parity remain unproven.",
       "evidence": [
         "PROJECT_FEATURE_MATRIX.md",
         "AUDIT/HANDOFF_LATEST.md",
@@ -83,9 +83,14 @@
         "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L522-L546",
         "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/constant.lua#L806",
         "AUDIT/RECONCILIATION_2026-12-13_CI1160_APP_PASS_CONTROL_STALE_DIAGNOSTIC195.md",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49097589710"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49097589710",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187758",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c15800838.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c38723936.lua"
       ],
-      "limits": "The 14 hint-501 prompts are resolved as hand-limit discard selections, not Terra Firma Gravity targets. Full live-card ANNOUNCE_CARD parity remains unproven; human/CPU/Lockstep and all original-script opcode/candidate combinations remain open."
+      "limits": "Terra Firma prompt-origin subtask is resolved. Full ANNOUNCE_CARD parity remains open: Mind Crush compound predicate, Question opponent-side prompt, and Lockstep invalid-response/Core-RETRY behavior require real pinned-Core tests. No production bug is confirmed."
     },
     {
       "id": "FND-004",

@@ -3420,3 +3420,40 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - CI #1160 coverage artifact #16668813482, 2,622,784 bytes, SHA-256 `38e6dc886857061a8e750247f470c62a1e98d4397f02098ce3dbd660334755ec`.
 - Diagnostic #195 ([run](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49097589715)) passed 15/15 and 2/2 focused tests; artifact #16669287988, SHA-256 `863c4652c653199b7eb73da9d478deab2c7645bd46ba52a2504d4b8e30bda3a3`.
 - The project-control script now prints the canonical digest before stale-file failure. The next synchronization pass will regenerate all five views from that exact digest. Overall CI #1160 remains FAILURE because the required Project Control gate failed; do not relabel it as a full workflow pass.
+
+
+---
+
+# Current verified checkpoint — CI #1162 / SELECT_SUM diagnostics #196–#197 (13 December 2026)
+
+## Repository and gates
+- Branch HEAD: `58992a66f92cba6233afa8361526a80891753b9a`.
+- Main HEAD remains `dea523b07dc69c222358606f8c5887d98094d956`.
+- PR #2 remains OPEN / DRAFT / NOT MERGED.
+- [CI #1162](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187758) passed overall: Project Control 5/5, source-scope 5/5, application quality 24/24.
+- Project Control validated 159 run records and all five generated views; source digest `3fb315c11a679699363afa70b8d922111f8a744412c0064ba43865fe3757c246`.
+- Application quality: 869 unit passed / 0 failed; 182 integration passed / 0 failed / 2 diagnostic-only skipped; seeded real-Core fuzz 100/100 with 0 rejected responses; CPU benchmark, production build, all browser suites, local networking, coverage and message matrix passed.
+- Coverage artifact #16669556954, SHA-256 `f03d8dd54b625b3e616bcb2d20599da800d61bbe057b593d8c4fd7e7fea27471`.
+- The previous #1161 run was cancelled after its Project Control gate failed on stale generated views and a newer commit superseded it; its application job was cancelled. The regenerated views then passed #1162. This is a documentation/control regeneration sequence, not an engine failure.
+
+## SELECT_SUM diagnostics
+- [Diagnostic #196](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098089925): 15/15 steps, 2/2 focused real-Core tests; artifact #16670050005, SHA-256 `a67882abaf6a833b2ae16d97032300be3c83a733d2f6a6c8afe94498578f5047`.
+- [Diagnostic #197](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748): 15/15 steps, 2/2 focused real-Core tests; artifact #16669299323, SHA-256 `2a0381415860523030dc9e36d1fb4facf04e818ccd6d2d012f39d63f40a5b38d`.
+- The exact-sum diagnostic reports `retryCounts=[0,1]`, but the second retry is deliberately induced by the test's `rejectFirst=true` branch: it sends a known-invalid response, asserts the pinned Core emits RETRY, then sends the valid response. It is **not** a spontaneous candidate-order failure.
+- The synthetic mandatory-card case injects `Duel.SetSelectedCard` into an in-memory copy of Puppet Magic Lua solely to test the API contract; it is not an official live caller.
+- Ferret Flames (31044787) is an authentic official opponent-side `SelectWithSumGreater` path: player 1 owns all candidates, CPU/Adapter/Lockstep accept two 3000-ATK monsters for threshold 5000, Core accepts without RETRY and moves the selected physical monsters to the opponent Deck. This still does not prove a non-empty mandatory SELECT_SUM caller.
+- TASK-003 remains OPEN / PARTIAL / NOT PROVEN. No production change.
+
+## ANNOUNCE_CARD and Terra Firma findings
+- The 14 player-0 hint-501 SELECT_CARD prompts are end-phase hand-limit discards, not Terra Firma Gravity targets. Pinned Core Adjust case 20 checks hand size above the default limit six, emits `HINTMSG_DISCARD=501`, and requests `hand_size-limit` cards. All 14 prompts had seven Mirror Force candidates and min=max=1. The real-Core assertion passed in CI #1159, #1160 and #1162.
+- The forced-attack target prompt is separate: player 1, hint 549, only Elemental HERO Terra Firma (74711057). Terra Firma Gravity registers MUST_ATTACK and MUST_ATTACK_MONSTER only.
+- Pinned official CardScripts patterns reviewed:
+  - D.D. Designator (33423043): `TYPE_EXTRA, ISTYPE, NOT`; real-Core human and CPU integration tests exist.
+  - Mind Crush (15800838): `TYPE_EXTRA, ISTYPE, TYPE_MONSTER, ISTYPE, AND, NOT`; compound runtime test remains to be added.
+  - Archfiend's Oath (22796548): `TYPE_EXTRA, ISTYPE, NOT`.
+  - Cloak and Dagger (08323633): `TYPE_MONSTER, ISTYPE`.
+  - Question (38723936): opponent-side `TYPE_MONSTER, ISTYPE`; runtime path remains to be proven.
+  - Sales Ban (64964750): unfiltered `Duel.AnnounceCard(tp)`.
+- Existing Prohibition CPU integration test also exercises an original ANNOUNCE_CARD script. The pure evaluator tests cover arithmetic, logical/bitwise/shift operations, metadata predicates, getters, setcode subtype, alias/token flags and special-card exceptions.
+- Lockstep currently validates ANNOUNCE_CARD response shape/range; Core remains the final legality validator. A real remote invalid-declaration/Core-RETRY test is still needed before changing this boundary.
+- TASK-004's Terra Firma prompt-origin subtask is RESOLVED; broader ANNOUNCE_CARD parity remains OPEN / PARTIAL. Next work: real-Core Mind Crush compound filter, Question opponent-side path, and Lockstep invalid-declaration retry. No production code changed.

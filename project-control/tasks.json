@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "Continue real pinned-Core SELECT_SUM parity work. First identify official Project Ignis CardScript callers that pass a non-empty mandatory (must) group; trace exact Lua caller arguments and whether its reachable field setup is reproducible. Then cover mixed controllers, card-pointer/candidate ordering, zone permutations and zero-contribution boundaries. Keep synthetic in-memory mandatory-list fixtures separate from official caller evidence. Prediction Ritual → Tarotrei greater-sum is evidence for an empty mandatory list only. Do not change production Adapter/Core behavior until a source-backed real-runtime mismatch is reproduced.",
+      "next_action": "The latest pinned-Core diagnostics confirm the natural Puppet Magic exact-sum order is accepted. The second permutation's single RETRY is deliberately induced by rejectFirst=true sending a known-invalid response before the valid response; it is not an order-caused mismatch. Ferret Flames is an authentic official opponent-side greater-sum path. No official live non-empty mandatory SELECT_SUM caller has been found in the reviewed pinned scripts; the synthetic mandatory group remains API-contract-only. Continue exact-revision caller scanning for non-empty must groups and zero-contribution packed alternatives, then build authentic pointer/zone permutations only from reachable official scripts. Do not change production behavior without a real-runtime mismatch.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -90,7 +90,10 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517",
         "d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1",
         "ada78f92ccce426a80951d389fa25b052435480f",
-        "3275094111c9df83c76da0f65565ee3885d6972d"
+        "3275094111c9df83c76da0f65565ee3885d6972d",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098089925",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },
@@ -105,7 +108,7 @@
         "FND-003"
       ],
       "depends_on": [],
-      "next_action": "The 14 Terra Firma fixture prompts are classified as end-phase hand-limit discards: pinned Core Adjust case 20 emits HINTMSG_DISCARD=501 and SelectCard(hd-limit); seven Mirror Force candidates with min=max=1 match one discard above the default hand limit of six. Continue the broader ANNOUNCE_CARD opcode/candidate matrix across original scripts, human prompt, CPU and Lockstep; the real-Core fixture now asserts the hand-limit prompt shape.",
+      "next_action": "Terra Firma prompt origin is resolved and the real-Core assertion passes. Existing official-script runtime coverage includes D.D. Designator (CPU and human, TYPE_EXTRA/ISTYPE/NOT) and Prohibition (CPU); pure evaluator tests cover arithmetic, logical/bitwise/shift, metadata predicates, getters, setcode subtype, alias/token flags and special exceptions. Next add real-Core coverage for Mind Crush's compound TYPE_EXTRA AND TYPE_MONSTER NOT filter and Question's opponent-side TYPE_MONSTER declaration, then verify Lockstep's shape-only acceptance followed by Core RETRY for an invalid declared code. Keep this task open until live script, human, CPU and Lockstep parity is evidenced.",
       "evidence": [
         "PROJECT_FEATURE_MATRIX.md",
         "AUDIT/HANDOFF_LATEST.md",
@@ -114,7 +117,12 @@
         "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/constant.lua#L806",
         "AUDIT/RECONCILIATION_2026-12-13_CI1159_APP_PASS_CONTROL_STALE_DIAGNOSTIC194.md",
         "AUDIT/RECONCILIATION_2026-12-13_CI1160_APP_PASS_CONTROL_STALE_DIAGNOSTIC195.md",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49097589710"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49097589710",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c33423043.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c15800838.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c38723936.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c64964750.lua"
       ],
       "acceptance": "Every supported opcode/alias is traced through source and appropriate pinned-Core tests; Terra Firma origin is established or remains explicitly NOT_PROVEN."
     },
