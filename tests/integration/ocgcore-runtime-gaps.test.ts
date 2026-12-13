@@ -8020,3 +8020,199 @@ test('Staunch Defender releases mandatory Battle Phase when its only target is d
     session.close();
   }
 });
+
+
+test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_SUM candidate group', { timeout: 30000 }, async () => {
+  const bundle = readBundle();
+  const names = [
+    'Drytron Mu Beta Fafnir', 'Drytron Alpha Thuban', 'Drytron Zeta Aldhibah',
+    'Prediction Ritual', 'Prediction Princess Tarotrei', 'Blue-Eyes White Dragon',
+  ];
+  const ids = Object.fromEntries(names.map(name => [name, id(name)])) as Record<string, string>;
+  const { codeFor } = cardCatalog(bundle);
+  const codes = Object.fromEntries(names.map(name => [name, codeFor(ids[name]!)])) as Record<string, number>;
+  const requiredCodes = Object.values(codes);
+  for (const code of requiredCodes) {
+    assert.ok(bundle.cards.some(row => Number(row.id) === code),
+      'the pinned OCGCore CDB must contain required original card passcode ' + code);
+  }
+  const fafnirLua = bundle.scripts['c' + codes['Drytron Mu Beta Fafnir'] + '.lua'] ?? '';
+  const predictionLua = bundle.scripts['c' + codes['Prediction Ritual'] + '.lua'] ?? '';
+  const ritualProcedureLua = bundle.scripts['proc_ritual.lua'] ?? '';
+  assert.match(fafnirLua, /EFFECT_EXTRA_RITUAL_MATERIAL/,
+    'the original Drytron Mu Beta Fafnir script must grant its overlay cards as Ritual materials');
+  assert.match(fafnirLua, /GetOverlayGroup\(\):IsContains\(c\)/,
+    'the original Fafnir effect must target only its own attached Xyz materials');
+  assert.match(predictionLua, /Ritual\.AddProcGreaterCode\(c,9,nil,94997874\)/,
+    'the original Prediction Ritual script must use the greater-sum Tarotrei procedure');
+  assert.match(ritualProcedureLua, /SelectWithSumGreater\(tp,requirementfunc or Card\.GetRitualLevel,lv,tc\)/,
+    'the pinned shared Ritual procedure must reach the real Core SELECT_SUM path');
+
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle,
+    [Array(20).fill(codes['Blue-Eyes White Dragon']!), Array(20).fill(codes['Blue-Eyes White Dragon']!)],
+    [[], []], 8000, [BigInt('20261213'), 163n, 167n, 173n], {
+      hand: [ids['Prediction Ritual']!, ids['Prediction Princess Tarotrei']!],
+      monsters: [ids['Drytron Alpha Thuban']!, ids['Drytron Zeta Aldhibah']!, ids['Blue-Eyes White Dragon']!],
+      traps: [], opponentMonsters: [], extra: [ids['Drytron Mu Beta Fafnir']!],
+      codeFor: value => codeFor(value),
+    });
+
+  let xyzSummoned = false;
+  let ritualActivated = false;
+  let xyzMaterialPromptCount = 0;
+  let ritualTargetPromptCount = 0;
+  let sumPromptCount = 0;
+  let sumResponse: OcgResponse | undefined;
+  let chainEnded = false;
+  const rejected: string[] = [];
+  const messages: OcgMessage[] = [];
+  const nameForCode = (code: number) => bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+
+  try {
+    for (let guard = 0; guard < 240; guard++) {
+      const next = session.advance();
+      messages.push(...next.messages);
+      if (next.retry) rejected.push('RETRY');
+      if (sumResponse && next.messages.some(message => message.type === OcgMessageType.CHAIN_END)) {
+        chainEnded = true;
+        break;
+      }
+      assert.equal(next.ended, false, 'the duel must remain active until Prediction Ritual resolves');
+      const prompt = next.prompt;
+      assert.ok(prompt, 'the live Core must return the next player prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: OcgResponse | undefined;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 0 && !xyzSummoned) {
+          const summon = mapped.choices.find(choice =>
+            choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_SPECIAL_SUMMON
+            && prompt.special_summons[choice.response.index!]?.code === codes['Drytron Mu Beta Fafnir']);
+          assert.ok(summon, 'the two original Level-1 Drytron monsters must enable Fafnir from the Extra Deck');
+          xyzSummoned = true;
+          response = summon.response;
+        } else if (prompt.player === 0 && xyzSummoned && !ritualActivated) {
+          const activate = mapped.choices.find(choice =>
+            choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[choice.response.index!]?.code === codes['Prediction Ritual']);
+          assert.ok(activate, 'Prediction Ritual must be activatable after the original Fafnir Xyz Summon');
+          ritualActivated = true;
+          response = activate.response;
+        } else {
+          const end = mapped.choices.find(choice =>
+            choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.TO_EP);
+          assert.ok(end, 'the player must have a legal End Phase/pass action');
+          response = end.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        if (!xyzSummoned) {
+          xyzMaterialPromptCount++;
+          assert.equal(prompt.player, 0);
+          const alphaIndex = prompt.selects.findIndex(card => card.code === codes['Drytron Alpha Thuban']);
+          const zetaIndex = prompt.selects.findIndex(card => card.code === codes['Drytron Zeta Aldhibah']);
+          assert.ok(alphaIndex >= 0 && zetaIndex >= 0,
+            'the live Xyz material prompt must contain both original Drytron monsters');
+          assert.ok(mapped.selection, 'the Adapter must map the genuine Xyz material selection');
+          const indices = [alphaIndex, zetaIndex].sort((a, b) => a - b);
+          assert.ok(mapped.selection.valid(indices), 'both Level-1 monsters must be legal Fafnir materials');
+          response = mapped.selection.response(indices);
+        } else {
+          ritualTargetPromptCount++;
+          assert.equal(prompt.player, 0);
+          const tarotreiIndex = prompt.selects.findIndex(card => card.code === codes['Prediction Princess Tarotrei']);
+          assert.ok(tarotreiIndex >= 0, 'Prediction Ritual must offer the original Tarotrei from hand');
+          assert.ok(mapped.selection, 'the Adapter must map the Ritual Monster target prompt');
+          assert.ok(mapped.selection.valid([tarotreiIndex]));
+          response = mapped.selection.response([tarotreiIndex]);
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        sumPromptCount++;
+        assert.equal(prompt.player, 0);
+        assert.equal(prompt.amount, 9, 'Tarotrei requires a Ritual Level sum of nine');
+        assert.equal(prompt.select_max, 1, 'Prediction Ritual must use the pinned Core minimal greater-sum branch');
+        assert.equal(prompt.selects_must.length, 0, 'Fafnir overlay materials are available but not forced');
+        const blueEyesIndex = prompt.selects.findIndex(card => card.code === codes['Blue-Eyes White Dragon']);
+        const alphaIndex = prompt.selects.findIndex(card => card.code === codes['Drytron Alpha Thuban']);
+        const zetaIndex = prompt.selects.findIndex(card => card.code === codes['Drytron Zeta Aldhibah']);
+        assert.ok(blueEyesIndex >= 0 && alphaIndex >= 0 && zetaIndex >= 0,
+          'the authentic SELECT_SUM prompt must include Blue-Eyes plus both Fafnir overlay materials; '
+            + JSON.stringify(prompt.selects.map(card => ({ code: card.code, amount: card.amount,
+              controller: card.controller, location: (card as unknown as { location?: number }).location }))));
+        assert.equal(prompt.selects[blueEyesIndex]!.amount, 8);
+        assert.equal(prompt.selects[alphaIndex]!.amount, 1);
+        assert.equal(prompt.selects[zetaIndex]!.amount, 1);
+        const candidateLocations = prompt.selects.map(card => ({
+          code: card.code, controller: card.controller,
+          location: (card as unknown as { location?: number }).location,
+        }));
+        assert.equal(candidateLocations[blueEyesIndex]!.location, OcgLocation.MZONE,
+          'the ordinary Level-8 candidate must be on the Monster Zone');
+        assert.ok([candidateLocations[alphaIndex]!.location, candidateLocations[zetaIndex]!.location]
+          .every(location => location === OcgLocation.OVERLAY),
+          'the two Drytron candidates must be attached Xyz materials, not ordinary field monsters');
+        assert.ok(candidateLocations.every(candidate => candidate.controller === 0),
+          'this official overlay scenario is mixed-zone but single-controller; it is not mixed-controller proof');
+        assert.ok(mapped.selection, 'the Adapter must map the authentic overlay-inclusive SELECT_SUM prompt');
+        const pair = [blueEyesIndex, alphaIndex].sort((a, b) => a - b);
+        const pairWithBothOverlays = [blueEyesIndex, alphaIndex, zetaIndex].sort((a, b) => a - b);
+        assert.equal(mapped.selection.valid(pair), true,
+          'Blue-Eyes Level 8 plus one overlay Level 1 must meet Tarotrei Level 9');
+        assert.equal(mapped.selection.valid([blueEyesIndex]), false,
+          'Blue-Eyes Level 8 alone must remain below the Ritual threshold');
+        assert.equal(mapped.selection.valid(pairWithBothOverlays), false,
+          'adding the second overlay after reaching nine must fail the select_max minimal-group rule');
+        sumResponse = mapped.selection.response(pair);
+        assert.deepEqual(sumResponse, { type: OcgResponseType.SELECT_SUM, indicies: pair },
+          'the Adapter must serialize the chosen mixed-zone physical indices in Core prompt order');
+        response = sumResponse;
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
+        const attack = mapped.choices.find(choice =>
+          choice.response.type === OcgResponseType.SELECT_POSITION
+          && choice.response.position === OcgPosition.FACEUP_ATTACK);
+        assert.ok(attack, 'Tarotrei must have a legal face-up Attack Position');
+        response = attack.response;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        assert.equal(prompt.forced, false, 'the test must pass only optional trigger/chain windows');
+        response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+      } else if (mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices), 'the response must satisfy the current Core selection bounds');
+        response = mapped.selection.response(indices);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices.find(choice => choice.label === 'Yes')
+          ?? mapped.choices[0];
+        assert.ok(fallback, 'the prompt must have a supported response: ' + OcgMessageType[prompt.type]);
+        response = fallback.response;
+      }
+      session.respond(response);
+    }
+
+    assert.ok(chainEnded, 'Prediction Ritual must resolve through the original chain to CHAIN_END');
+    assert.equal(xyzSummoned, true, 'the test must Xyz Summon the original Drytron Mu Beta Fafnir');
+    assert.equal(ritualActivated, true, 'the test must activate the original Prediction Ritual');
+    assert.equal(xyzMaterialPromptCount, 1, 'Fafnir must receive exactly one real Xyz material prompt');
+    assert.equal(ritualTargetPromptCount, 1, 'Prediction Ritual must select Tarotrei exactly once');
+    assert.equal(sumPromptCount, 1, 'the original Ritual helper must produce exactly one live overlay-inclusive SELECT_SUM');
+    assert.ok(sumResponse, 'the Adapter must submit the mixed-zone greater-sum response');
+    assert.deepEqual(rejected, [], 'pinned Core must accept the legal overlay-inclusive response without RETRY');
+
+    const field = session.cards(0, OcgLocation.MZONE).flatMap(card => card ? [card.code] : []);
+    const grave = session.cards(0, OcgLocation.GRAVE).flatMap(card => card ? [card.code] : []);
+    const overlay = session.cards(0, OcgLocation.OVERLAY).flatMap(card => card ? [card.code] : []);
+    assert.ok(field.includes(codes['Drytron Mu Beta Fafnir']!), 'Fafnir must remain on the field after Ritual resolution');
+    assert.ok(field.includes(codes['Prediction Princess Tarotrei']!), 'the original Prediction Ritual must summon Tarotrei');
+    assert.ok(grave.includes(codes['Blue-Eyes White Dragon']!), 'the selected Blue-Eyes must reach the Graveyard');
+    assert.ok(grave.includes(codes['Drytron Alpha Thuban']!), 'the selected overlay material must reach the Graveyard');
+    assert.ok(overlay.includes(codes['Drytron Zeta Aldhibah']!),
+      'the unselected second overlay material must remain attached to Fafnir');
+    assert.equal(messages.some(message => message.type === OcgMessageType.RETRY), false,
+      'the real Core must accept the adapter response without a retry');
+  } finally {
+    session.close();
+  }
+});
