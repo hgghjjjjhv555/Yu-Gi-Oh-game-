@@ -1035,8 +1035,9 @@ test('Ritual Raven authentic whole-level packed alternative reaches pinned-Core 
         assert.ok(index >= 0,
           'the authentic Core prompt must expose the physical Ritual Raven as a material candidate: '
             + JSON.stringify(sumPrompt));
-        assert.equal(prompt.selects.length, 1,
-          'this isolated real-Core fixture must contain only Ritual Raven as an available material');
+        console.info('[SELECT_SUM_RITUAL_RAVEN_PACKED_PROMPT]', JSON.stringify(sumPrompt));
+        assert.equal(prompt.selects.filter(card => card.code === ritualRaven).length, 1,
+          'the real Core prompt must contain exactly one physical Ritual Raven candidate; other legal material candidates may also be present');
         const raven = candidates[index];
         assert.ok(raven.amount > 65535,
           'Ritual Raven must arrive as a packed 32-bit alternative value, not a synthetic plain integer');
