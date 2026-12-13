@@ -6847,3 +6847,79 @@ test('Question ANNOUNCE_CARD asks the opponent to declare a monster and CPU resp
     assert.deepEqual(rejected, [], 'the legal CPU monster declaration must be accepted without Core RETRY');
   } finally { duel.stop(); }
 });
+
+
+test('Lockstep accepts ANNOUNCE_CARD shape but pinned Core RETRY rejects a non-monster declaration', { timeout: 25000 }, async () => {
+  const { OcgDuel } = await import('../../src/ocgcore/duel');
+  const { Lockstep, validResponseFor } = await import('../../src/multiplayer/lockstep');
+  const { fingerprint } = await import('../../src/multiplayer/protocol');
+  const id = (name: string) => {
+    const card = CARDS.find(item => item.name === name);
+    assert.ok(card, 'missing card definition: ' + name);
+    return card.id;
+  };
+  const questionId = id('Question');
+  const foolishBurialId = id('Foolish Burial');
+  const blueEyesId = id('Blue-Eyes White Dragon');
+  const potOfGreedId = id('Pot of Greed');
+  const bundle = readBundle();
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyesCode = codeFor(blueEyesId);
+  const potOfGreedCode = codeFor(potOfGreedId);
+  const core = await createCore({ sync: true });
+  const humanDeck = { main: [...Array(19).fill(blueEyesId), potOfGreedId], extra: [] as string[] };
+  const cpuDeck = { main: Array(20).fill(id('Battle Ox')), extra: [] as string[] };
+  const lockstep = new Lockstep(['20261213', '241', '251', '257'], async () => {}, 5000);
+  const originalExchange = lockstep.exchange.bind(lockstep);
+  const remoteDeclarations: number[] = [];
+  const rejected: string[] = [];
+  const played: string[] = [];
+  lockstep.exchange = async (message, local, answer) => {
+    if (message.type === OcgMessageType.ANNOUNCE_CARD && !local) {
+      const seq = (lockstep as unknown as { seq: number }).seq;
+      const code = remoteDeclarations.length === 0 ? potOfGreedCode : blueEyesCode;
+      const response = { type: OcgResponseType.ANNOUNCE_CARD, card: code };
+      assert.equal(validResponseFor(message, response), true,
+        'Lockstep intentionally validates only the ANNOUNCE_CARD response shape and integer range');
+      lockstep.receive({ seq, prompt: fingerprint(message), response });
+      const accepted = await originalExchange(message, local, answer);
+      assert.equal(accepted?.type, OcgResponseType.ANNOUNCE_CARD);
+      remoteDeclarations.push((accepted as { type: number; card: number }).card);
+      return accepted;
+    }
+    return originalExchange(message, local, answer);
+  };
+  const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
+    if (prompt.t === 'main') {
+      const wanted = played.length === 0 ? 'Foolish Burial' : 'Question';
+      const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === wanted);
+      if (action) { played.push(wanted); return action; }
+      const phase = prompt.actions.find(item => item.a === 'phase' && item.to === 'EP');
+      return phase ?? { a: 'cancel' } as any;
+    }
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find(card => card.def.name === 'Blue-Eyes White Dragon');
+      assert.ok(target, 'Foolish Burial must offer Blue-Eyes White Dragon from the Deck');
+      return [target];
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+    throw new Error('Unexpected Lockstep Question prompt: ' + prompt.t);
+  }, () => {}, 8000, 0, 0);
+  duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  try {
+    await duel.run(core, bundle, {
+      hand: [foolishBurialId, questionId], monsters: [], opponentMonsters: [], traps: [], extra: [],
+    }, 0, lockstep);
+    assert.deepEqual(played, ['Foolish Burial', 'Question']);
+    assert.deepEqual(remoteDeclarations, [potOfGreedCode, blueEyesCode],
+      'the remote peer must first send a shape-valid non-monster code, then the legal monster code after RETRY');
+    assert.deepEqual(rejected, ['ANNOUNCE_CARD#1'],
+      'pinned Core, not Lockstep shape validation, must reject the first declaration and request a retry');
+    assert.ok(duel.players[0].banished.some(card => card.def.name === 'Blue-Eyes White Dragon'),
+      'Question must resolve only after the valid remote monster declaration');
+  } finally {
+    duel.stop();
+    lockstep.abort('test complete');
+  }
+});
