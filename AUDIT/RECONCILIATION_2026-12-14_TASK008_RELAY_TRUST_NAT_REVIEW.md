@@ -35,14 +35,14 @@ Classification:
 - Worker Relay signature verification: SOURCE + NEGATIVE UNIT TEST VERIFIED.
 - Public Lobby signature verification: SOURCE + NEGATIVE UNIT TEST VERIFIED.
 - Spectator host signature verification: SOURCE + NEGATIVE IDENTITY/CHALLENGE TESTS VERIFIED; direct signed-event tampering case NOT FOUND.
-- Trystero dependency-internal verification: NOT INDEPENDENTLY VERIFIED.
+- Trystero Nostr inbound event-signature verification: ABSENT in the pinned 0.27.0 adapter receive handler; encrypted signaling and core peer-identity handshake are separate protections and need app-level confirmation.
 - PrivateRoom/Lockstep: SOURCE + LOCAL INTEGRATION EVIDENCE; no per-packet Nostr-signature claim.
 - Public STUN/TURN/NAT: NOT PROVEN.
 - Overall TASK-008 / FND-007 remains OPEN / PARTIAL. No production fix is justified by this evidence.
 
 ## Next bounded actions
 1. Add a Spectator negative test that mutates signed host event content, ID, pubkey, tags, watch code and challenge; assert no state is accepted.
-2. Inspect the exact locked Trystero 0.27.0 source/upstream revision and document its public-relay receive verification.
+2. Add a negative integration test that injects a forged Nostr EVENT through the public-relay/Trystero topic receive path, then verifies the encrypted-signal decrypt and peer-identity handshake reject it without connecting or accepting a peer. Confirm how `identity: 'none'` configures the core ECDSA/DTLS handshake.
 3. Test two independently routed devices/networks: same LAN, separate household ISPs, mobile carrier and restrictive/UDP-blocked network. Record ICE candidate types, selected candidate pair, states, TURN relay use, failures and timeouts.
 4. Verify live `/turn` response, credential rotation/expiry and actual TURN selection in a production-like environment without logging secrets.
 5. Do not change production networking code absent a reproduced defect.
