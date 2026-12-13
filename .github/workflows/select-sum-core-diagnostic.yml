@@ -72,7 +72,7 @@ jobs:
           cp -a /tmp/ocgcore-wasm/dist node_modules/ocgcore-wasm/dist
 
       - name: Run real SELECT_SUM permutations and Ferret Flames opponent-side diagnostic
-        run: node --import tsx --test --test-name-pattern="SELECT_SUM real-Core (permutation diagnostic|Ferret Flames real-Core opponent-side SELECT_SUM diagnostic)" tests/integration/ocgcore-select-sum-order-diagnostic.test.ts
+        run: node --import tsx --test --test-name-pattern="SELECT_SUM real-Core permutation diagnostic|Ferret Flames real-Core opponent-side SELECT_SUM diagnostic" tests/integration/ocgcore-select-sum-order-diagnostic.test.ts
         env:
           SELECT_SUM_CORE_TRACE: '1'
           SELECT_SUM_FERRET_CORE_TRACE: '1'
