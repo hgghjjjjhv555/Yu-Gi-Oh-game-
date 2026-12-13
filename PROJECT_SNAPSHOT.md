@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-13T14:42:39Z · Source SHA-256: `99612a3721d58c276c79ae477f30e97e7b476e4fcf1d7ef05054ec623a2f38a2`
+> Updated: 2026-12-13T20:37:10Z · Source SHA-256: `496add6f4152f4ffcf480f959228c8c3aa735fb500e66c85971d18a7da08f50a`
 
 ## Current repository state
 
@@ -9,17 +9,17 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `766a575a4b6f29dd843ff59dbce1b2c500413396` |
+| Last fully validated code/test HEAD | `64363f1b83ae0a0ddf0ed77c43a1615f01a75f52` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
-| Active workstream | The pinned official caller scan remains complete: 18 SelectWithSumEqual and 5 SelectWithSumGreater call sites, with no non-empty mandatory SELECT_SUM caller. The attempted Drytron Mu Beta Fafnir overlay-material path is the only official script pattern found that selects its own Xyz overlay group as extra Ritual materials, but the pinned runtime CDB lacks original rows for Fafnir, Zeta Aldhibah, Prediction Ritual and Tarotrei; CI #1175 therefore explicitly skipped this real-duel fixture rather than inventing data. Continue zero-contribution/packed-alternative and mixed-controller/pointer/zone investigation only through other authentic scripts and cards actually present in the pinned bundle. Keep this scenario NOT_RUNTIME_PROVEN and make no production change without a real-Core mismatch. |
+| Active workstream | The pinned official CardScripts scan remains complete (18 SelectWithSumEqual / 5 SelectWithSumGreater; no non-empty mandatory SELECT_SUM caller). A new bounded authentic packed-alternative path is proven: Ritual Raven + End of the World + Demise on pinned Core emitted exact SELECT_SUM amount 8 with Ritual Raven value 65544 ([8,1]); Adapter/Lockstep accepted selecting Raven alone, Core accepted with retryCount=0, Demise was summoned and Raven reached Graveyard (CI #1182 / Diagnostic #217). Continue only source-backed searches for other zero/packed alternatives and mixed-controller/pointer/zone edges. Fafnir remains NOT_RUNTIME_PROVEN due four missing original pinned CDB rows. No production change without a reproduced real-Core mismatch. |
 
 ## Latest verified gates
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `766a575a4b6f29dd843ff59dbce1b2c500413396` | [CI #1175](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `b3df90bfa75c25567440f01e1adcc2f22dc7092b` | [Diagnostic #211](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49122915681) |
+| Full quality gate | SUCCESS | `64363f1b83ae0a0ddf0ed77c43a1615f01a75f52` | [CI #1182](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266039) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `64363f1b83ae0a0ddf0ed77c43a1615f01a75f52` | [Diagnostic #217](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266046) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -27,9 +27,9 @@
 
 **TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes** (P1, OPEN)
 
-The pinned official caller scan remains complete: 18 SelectWithSumEqual and 5 SelectWithSumGreater call sites, with no non-empty mandatory SELECT_SUM caller. The attempted Drytron Mu Beta Fafnir overlay-material path is the only official script pattern found that selects its own Xyz overlay group as extra Ritual materials, but the pinned runtime CDB lacks original rows for Fafnir, Zeta Aldhibah, Prediction Ritual and Tarotrei; CI #1175 therefore explicitly skipped this real-duel fixture rather than inventing data. Continue zero-contribution/packed-alternative and mixed-controller/pointer/zone investigation only through other authentic scripts and cards actually present in the pinned bundle. Keep this scenario NOT_RUNTIME_PROVEN and make no production change without a real-Core mismatch.
+Pinned official source scan remains complete (18 SelectWithSumEqual / 5 SelectWithSumGreater; no official non-empty mandatory SELECT_SUM caller). A new real-Core packed-alternative case passes: Ritual Raven (34334692) raw amount 65544 = [8,1] for exact amount 8, selected alone and accepted by Adapter/Lockstep/Core with zero RETRY; Demise was summoned and Raven reached a Graveyard (CI #1182 / Diagnostic #217). Continue only with other authentic scripts/cards present in the pinned CDB that exercise distinct zero/packed-value or mixed-controller/pointer/zone boundaries. Fafnir remains NOT_RUNTIME_PROVEN because four original CDB rows are absent. Keep this task OPEN and make no production change without a reproduced real-Core mismatch.
 
-Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`, `AUDIT/HANDOFF_LATEST.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893`, `AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517`, `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`, `ada78f92ccce426a80951d389fa25b052435480f`, `3275094111c9df83c76da0f65565ee3885d6972d`, `AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098089925`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748`, `AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md`, `https://github.com/ProjectIgnis/CardScripts/tree/9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679`, `AUDIT/RECONCILIATION_2026-12-13_CI1171_1175_DIAGNOSTICS207_210.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c1174075.lua`
+Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`, `AUDIT/HANDOFF_LATEST.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893`, `AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517`, `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`, `ada78f92ccce426a80951d389fa25b052435480f`, `3275094111c9df83c76da0f65565ee3885d6972d`, `AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098089925`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748`, `AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md`, `https://github.com/ProjectIgnis/CardScripts/tree/9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679`, `AUDIT/RECONCILIATION_2026-12-13_CI1171_1175_DIAGNOSTICS207_210.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c1174075.lua`, `AUDIT/RECONCILIATION_2026-12-13_CI1182_DIAGNOSTIC217_RITUAL_RAVEN_PACKED_SUM.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266039`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266046`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c34334692.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c8198712.lua`
 
 ## Open task queue
 
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
-| RUN-CONTROL-1176-ATTEMPT | FAILURE | 49122915992 | `b3df90bfa75c` |
-| RUN-SELECT-SUM-211 | SUCCESS | 49122915681 | `b3df90bfa75c` |
-| RUN-SELECT-SUM-210 | SUCCESS | 49121641941 | `766a575a4b6f` |
-| RUN-CI-1175 | SUCCESS | 49121641906 | `766a575a4b6f` |
-| RUN-SELECT-SUM-209 | SUCCESS | 49121444717 | `2133c6b89cdb` |
-| RUN-CI-1174 | FAILURE | 49121444623 | `2133c6b89cdb` |
+| RUN-SELECT-SUM-217 | SUCCESS | 49160266046 | `64363f1b83ae` |
+| RUN-CI-1182 | SUCCESS | 49160266039 | `64363f1b83ae` |
+| RUN-SELECT-SUM-216 | FAILURE | 49160181674 | `6220b6016083` |
+| RUN-CI-1181-CANCELLED | CANCELLED | 49160181670 | `6220b6016083` |
+| RUN-SELECT-SUM-215 | FAILURE | 49159929117 | `ccd286e1bd13` |
+| RUN-CI-1180 | FAILURE | 49159929099 | `ccd286e1bd13` |
