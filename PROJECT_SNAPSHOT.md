@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-13T08:29:13Z · Source SHA-256: `f64e34ee64c2b919d4fd0bec42bdc093d26f0ae5e07e34e5f76e4deef9114dba`
+> Updated: 2026-12-13T08:48:55Z · Source SHA-256: `caa7cf780675d9eeb1e0731479263a8bcdfaded16b878fcc89643d7e9216d878`
 
 ## Current repository state
 
@@ -19,7 +19,7 @@
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
 | Full quality gate | SUCCESS | `8ab4b9bdaf781591fd6c46bb247a83d70e9ada13` | [CI #1148](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49086918393) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `8ab4b9bdaf781591fd6c46bb247a83d70e9ada13` | [Diagnostic #183](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49086918384) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `f6fd3f1f7fa08926bf32048baaaabe36eddf4516` | [Diagnostic #186](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49088984526) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -88,9 +88,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
-| RUN-CI-1148 | SUCCESS | 49086918393 | `8ab4b9bdaf78` |
-| RUN-SELECT-SUM-183 | SUCCESS | 49086918384 | `8ab4b9bdaf78` |
-| RUN-CI-1147-ATTEMPT | CANCELLED | 49086720496 | `ce0d22c42743` |
-| RUN-SELECT-SUM-182 | SUCCESS | 49086720479 | `ce0d22c42743` |
-| RUN-SELECT-SUM-181 | SUCCESS | 49006900493 | `3e1a0a653a43` |
-| RUN-CONTROL-1146 | SUCCESS | 49006900484 | `3e1a0a653a43` |
+| RUN-SELECT-SUM-186 | SUCCESS | 49088984526 | `f6fd3f1f7fa0` |
+| RUN-CONTROL-1151 | SUCCESS | 49088984518 | `f6fd3f1f7fa0` |
+| RUN-SELECT-SUM-185 | SUCCESS | 49088715666 | `6908012c8377` |
+| RUN-CONTROL-1150 | FAILURE | 49088715652 | `6908012c8377` |
+| RUN-CONTROL-1149 | FAILURE | 49088204823 | `be178dd13c43` |
+| RUN-SELECT-SUM-184 | SUCCESS | 49088204797 | `be178dd13c43` |
