@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-13T08:57:48Z",
+  "updated_at": "2026-12-13T09:08:01.987Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -21,20 +21,19 @@
     "quality_run_id": 49086918393,
     "quality_job_id": 150994496436,
     "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49086918393",
-    "diagnostic_run_number": 188,
-    "diagnostic_run_id": 49089755195,
-    "diagnostic_job_id": 151003351938,
-    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49089755195",
+    "diagnostic_run_number": 189,
+    "diagnostic_run_id": 49090137147,
+    "diagnostic_job_id": 151004550882,
+    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49090137147",
     "tested_head": "8ab4b9bdaf781591fd6c46bb247a83d70e9ada13",
-    "diagnostic_tested_head": "fda6c33d94d144df6fba3d0540dcd06ec01651e0",
+    "diagnostic_tested_head": "b1ecccec42be3180cd16f36bef7258c34d29db2e",
     "quality_artifact_id": 16664128888,
     "quality_artifact_sha256": "5185bef9508c10008b40a99a649f1d51b6c03d59d20e9b6131194a700e4b2a0e",
     "quality_artifact_size_bytes": 2624168,
     "quality_artifact_expires_at": "2026-12-27T08:29:10Z",
-    "diagnostic_artifact_id": 16665887805,
-    "diagnostic_artifact_sha256": "5635f7489e4009ff6639d8f3c35df1e2a1ee2bab6ec4cc0d9c046bea7e487a80",
-    "diagnostic_artifact_size_bytes": 2985,
-    "diagnostic_artifact_expires_at": "2027-01-12T08:57:48Z",
+    "diagnostic_artifact_id": 16665843389,
+    "diagnostic_artifact_size_bytes": 2988,
+    "diagnostic_artifact_expires_at": "2027-01-12T09:01:52Z",
     "quality_steps_passed": 24,
     "quality_steps_total": 24,
     "diagnostic_steps_passed": 15,
@@ -78,16 +77,16 @@
     "conclusion": "success",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
-    "note": "CI #1153 validated 143 records and five views (5/5) before the two records appended in this follow-up; the next check must validate the resulting 145-record state."
+    "note": "Latest successful Project Control validation remains CI #1153 (143 records, five views current) on fda6c33d94d144df6fba3d0540dcd06ec01651e0. CI #1154 on b1ecccec failed only because four generated views were stale; a fresh check must validate this synchronization commit."
   },
   "latest_project_control_attempt": {
-    "run_number": 1153,
-    "run_id": 49089755134,
-    "job_id": 151004112345,
-    "source_scope_job_id": 151004112346,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49089755134",
-    "tested_head": "fda6c33d94d144df6fba3d0540dcd06ec01651e0",
-    "conclusion": "success",
-    "note": "Latest state-captured Project Control attempt; validated 143 records before two follow-up records were appended."
+    "run_number": 1154,
+    "run_id": 49090137158,
+    "job_id": 151004550672,
+    "source_scope_job_id": 151004550925,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49090137158",
+    "tested_head": "b1ecccec42be3180cd16f36bef7258c34d29db2e",
+    "conclusion": "failure",
+    "note": "Project Control --check found four stale generated views; source-scope passed and the application quality job was skipped for docs-only changes."
   }
 }
