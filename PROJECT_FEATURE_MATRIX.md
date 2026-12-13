@@ -394,3 +394,14 @@ The 14 player-0 `SELECT_CARD` prompts are **end-phase hand-limit discards**, not
 - Diagnostic #194 passed 15/15 and 2/2 focused tests; artifact #16668313848, SHA-256 `d06dae7ce81eb9c9a3460c3b72954adc0e7aad6d3ae75d0b9f266a3923b77975`.
 - The project-control script now prints the canonical source digest even when stale views cause --check to fail, making the next regeneration deterministic.
 
+
+
+---
+
+## Follow-up — CI #1160 application-quality result and Diagnostic #195 (13 December 2026)
+
+- CI #1160 application-quality job passed 24/24 steps on exact HEAD `100b501109b3d11ca50302f332b1cbf5be274eeb`: unit 869/869; integration 182 passed, 0 failed, 2 diagnostic-only skipped; fuzz 100/100; CPU benchmark, build, browser and local-networking suites passed.
+- The new Terra Firma hand-limit assertion passed; all 14 logged prompts matched player 0 / SELECT_CARD / hint 501 / min=max=1 / seven Mirror Force candidates.
+- Overall workflow #1160 remains FAILURE only because Project Control still detected four stale generated views.
+- Diagnostic #195 passed 15/15 and 2/2 focused tests; artifact #16669287988, SHA-256 `863c4652c653199b7eb73da9d478deab2c7645bd46ba52a2504d4b8e30bda3a3`.
+

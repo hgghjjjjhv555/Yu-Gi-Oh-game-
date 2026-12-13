@@ -3408,3 +3408,15 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - The Project Control script now prints its canonical source digest before reporting stale generated views. This is a diagnostics-only improvement so the next regeneration can use the exact computed digest.
 - The four stale views are `PROJECT_SNAPSHOT.md`, `PROJECT_INBOX.md`, `project-control/generated/OPEN_ITEMS.md` and `project-control/generated/PROJECT_MINDMAP.svg`; `PROJECT_MINDMAP.mmd` remained current.
 - The app quality job passed on exact HEAD `fa4a3ccf8e1b52de01a27dc816c8f966adfabd14`, but overall CI #1159 remains FAILURE because Project Control is a required gate. Do not mark the overall run as a full-gate success.
+
+
+---
+
+# Follow-up — CI #1160 / Diagnostic #195 (13 December 2026)
+
+- CI #1160 ([run](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49097589710)) again had a split result: source-scope passed; Project Control failed because the four generated views remained stale; the full Node 24 application-quality job passed 24/24 steps on exact HEAD `100b501109b3d11ca50302f332b1cbf5be274eeb`.
+- Application results: unit 869/869; integration 182 passed, 0 failed, 2 diagnostic-only skipped; seeded real-Core fuzz 100/100 with 0 rejected responses; CPU benchmark, production build, all browser suites, local networking, coverage manifest and message matrix passed.
+- The Terra Firma Gravity fixture emitted 14 human-side prompts, all player 0 / SELECT_CARD / hint 501 / min=max=1 / seven Mirror Force candidates. The new assertion passed, confirming the hand-limit discard source.
+- CI #1160 coverage artifact #16668813482, 2,622,784 bytes, SHA-256 `38e6dc886857061a8e750247f470c62a1e98d4397f02098ce3dbd660334755ec`.
+- Diagnostic #195 ([run](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49097589715)) passed 15/15 and 2/2 focused tests; artifact #16669287988, SHA-256 `863c4652c653199b7eb73da9d478deab2c7645bd46ba52a2504d4b8e30bda3a3`.
+- The project-control script now prints the canonical digest before stale-file failure. The next synchronization pass will regenerate all five views from that exact digest. Overall CI #1160 remains FAILURE because the required Project Control gate failed; do not relabel it as a full workflow pass.
