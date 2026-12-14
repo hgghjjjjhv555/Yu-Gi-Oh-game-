@@ -587,7 +587,7 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
   const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
   const core = await createCore({ sync: true });
   const session = openDuel(core, bundle,
-    [[...Array(20).fill(blueEyesId), ultramafus], Array(20).fill(blueEyesId)],
+    [[...Array(19).fill(blueEyesId), ultramafus], Array(20).fill(blueEyesId)],
     [[], []], 8000,
     [BigInt('20261214'), 173n, 179n, 181n], {
       hand: [String(soulExchange)],
@@ -609,6 +609,13 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     p1Grave: cards(1, OcgLocation.GRAVE),
     p0Deck: cards(0, OcgLocation.DECK),
   });
+
+  const initialDeck = cards(0, OcgLocation.DECK);
+  assert.equal(initialDeck.length, 20,
+    'the debug duel must use an exact 20-card main Deck');
+  assert.ok(initialDeck.includes(ultramafus),
+    'the exact original Ultramafus must physically exist in player 0 Deck before any effect resolves; deck='
+      + JSON.stringify(initialDeck));
 
   let soulExchangeActivated = false;
   let soulExchangeTargeted = false;
