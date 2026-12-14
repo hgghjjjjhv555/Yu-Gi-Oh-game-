@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T19:02:27.310Z",
+  "updated_at": "2026-12-14T20:06:07.107Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -21,12 +21,12 @@
     "quality_run_id": 49342865753,
     "quality_job_id": 151842809221,
     "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865753",
-    "diagnostic_run_number": 265,
-    "diagnostic_run_id": 49342865751,
-    "diagnostic_job_id": 151842675989,
-    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865751",
+    "diagnostic_run_number": 266,
+    "diagnostic_run_id": 49367611435,
+    "diagnostic_job_id": 151931470826,
+    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49367611435",
     "tested_head": "794939a33888a7be2429ddf93cfadf3ec7b9e0c1",
-    "diagnostic_tested_head": "794939a33888a7be2429ddf93cfadf3ec7b9e0c1",
+    "diagnostic_tested_head": "af8b0d9ba4ced90db1ad02a0100a3109658c31ed",
     "quality_artifact_id": 16787487193,
     "quality_artifact_sha256": "1b90d002a9226c1ad397fd1f7ccd26d9e0a214aa82a209cf9c7c2e62a31b566e",
     "quality_artifact_size_bytes": 2410719,
@@ -60,7 +60,7 @@
     "fuzz_unanswered": 0
   },
   "current_task_id": "TASK-003",
-  "active_workstream": "TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN after seven bounded original-script real-Core SELECT_SUM paths: Ritual Raven packed [8,1]; Benghalancer Link4; Protectcode Link3; Level Resist Wall Deck Level4; Jurrac Stego mixed Hand/Deck Level4; Spacetime GY Level4; Spirit Elimination-enabled Spacetime MZONE Level4. CI #1230 24/24 and Diagnostic #265 15/15 passed on exact HEAD 794939a33888a7be2429ddf93cfadf3ec7b9e0c1. Spirit Elimination moves Hand→SZONE→GY; its player effect enables face-up MZONE Level-2 Dinosaurs for Spacetime; Gallim+Stauriko accepted, retry0, both costs left MZONE, Stego summoned. The pinned scan of 18 Equal / 5 Greater callers found no official non-empty mandatory SELECT_SUM caller. Remaining: cross-controller, zero-contribution, exhaustive pointer/zone and universal parity. Next: source-backed preflight only, then TASK-005 15-message review. Fafnir remains blocked by four absent original CDB rows.",
+  "active_workstream": "TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN with seven bounded authentic original-script SELECT_SUM paths. Continue source-backed preflight for same-prompt cross-controller, zero-contribution and pointer/zone-order cases; no synthetic cards/prompts/Core messages. TASK-005 is DONE within the pinned-source/current-mode review scope: all 15 OCGCore flags are classified. HAND_RES and PLAYER_HINT UI omissions are tracked separately as TASK-013/FND-010. TASK-008 remains P1 for relay trust and external NAT/STUN/TURN validation.",
   "data_migration": {
     "status": "INITIAL_INDEX_ONLY",
     "note": "This registry indexes verified current state and active work. Historical findings and fixes have not been exhaustively migrated; the original audit/reconciliation documents remain intact and authoritative for detailed history.",
@@ -82,34 +82,34 @@
     "test_scope_must_remain_bounded": true
   },
   "project_control_validation": {
-    "run_number": 1230,
-    "run_id": 49342865753,
-    "job_id": 151842677258,
-    "source_scope_job_id": 151842676365,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865753",
-    "tested_head": "794939a33888a7be2429ddf93cfadf3ec7b9e0c1",
+    "run_number": 1231,
+    "run_id": 49367611463,
+    "job_id": 151931471492,
+    "source_scope_job_id": 151931472132,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49367611463",
+    "tested_head": "af8b0d9ba4ced90db1ad02a0100a3109658c31ed",
     "conclusion": "success",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
-    "run_records": 255,
+    "run_records": 263,
     "generated_views_current": 5,
-    "source_digest": "2900982eb9926c8fd26e5e55fb4cdaa1802cd8f218ad0186d67829fdee56b6c",
-    "note": "CI #1230 validated pre-sync sources (255 run records and five views) on exact HEAD 794939a33888a7be2429ddf93cfadf3ec7b9e0c1. This reconciliation adds eight newer records and regenerates the five views; a new Project Control check is required on this synchronized commit."
+    "source_digest": "696a6244bd20a43a40d460a6266766aaf9a16386a6ba483970319d3f9d350f67",
+    "note": "CI #1231 validated the preceding docs-only head af8b0d9ba4ced90db1ad02a0100a3109658c31ed: 263 run records and five generated views were current; source digest matched; source-scope discovery passed. The application job was correctly skipped because no application source changed. This reconciliation appends two run records, closes TASK-005/FND-004 within scope and adds TASK-013/FND-010; a fresh validation is required for the expanded state."
   },
   "latest_project_control_attempt": {
-    "run_number": 1230,
-    "run_id": 49342865753,
-    "job_id": 151842677258,
-    "source_scope_job_id": 151842676365,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865753",
-    "tested_head": "794939a33888a7be2429ddf93cfadf3ec7b9e0c1",
+    "run_number": 1231,
+    "run_id": 49367611463,
+    "job_id": 151931471492,
+    "source_scope_job_id": 151931472132,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49367611463",
+    "tested_head": "af8b0d9ba4ced90db1ad02a0100a3109658c31ed",
     "conclusion": "success",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
-    "run_records": 255,
+    "run_records": 263,
     "generated_views_current": 5,
-    "source_digest": "2900982eb9926c8fd26e5e55fb4cdaa1802cd8f218ad0186d67829fdee56b6c",
-    "note": "CI #1230 validated pre-sync sources (255 run records and five views) on exact HEAD 794939a33888a7be2429ddf93cfadf3ec7b9e0c1. This reconciliation adds eight newer records and regenerates the five views; a new Project Control check is required on this synchronized commit."
+    "source_digest": "696a6244bd20a43a40d460a6266766aaf9a16386a6ba483970319d3f9d350f67",
+    "note": "CI #1231 validated the preceding docs-only head af8b0d9ba4ced90db1ad02a0100a3109658c31ed: 263 run records and five generated views were current; source digest matched; source-scope discovery passed. The application job was correctly skipped because no application source changed. This reconciliation appends two run records, closes TASK-005/FND-004 within scope and adds TASK-013/FND-010; a fresh validation is required for the expanded state."
   },
   "latest_application_validation": {
     "run_number": 1218,
@@ -148,19 +148,19 @@
     "note": "CI #1218 and Diagnostic #253 both passed on same HEAD; 3 integration skips include two diagnostic-only and Fafnir blocked by four absent original pinned CDB rows. Spacetime GY branch passed with zero RETRY; MZONE, mandatory and universal parity remain open."
   },
   "last_successful_project_control_validation": {
-    "run_number": 1230,
-    "run_id": 49342865753,
-    "job_id": 151842677258,
-    "source_scope_job_id": 151842676365,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865753",
-    "tested_head": "794939a33888a7be2429ddf93cfadf3ec7b9e0c1",
+    "run_number": 1231,
+    "run_id": 49367611463,
+    "job_id": 151931471492,
+    "source_scope_job_id": 151931472132,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49367611463",
+    "tested_head": "af8b0d9ba4ced90db1ad02a0100a3109658c31ed",
     "conclusion": "success",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
-    "run_records": 255,
+    "run_records": 263,
     "generated_views_current": 5,
-    "source_digest": "2900982eb9926c8fd26e5e55fb4cdaa1802cd8f218ad0186d67829fdee56b6c",
-    "note": "CI #1230 validated pre-sync sources (255 run records and five views) on exact HEAD 794939a33888a7be2429ddf93cfadf3ec7b9e0c1. This reconciliation adds eight newer records and regenerates the five views; a new Project Control check is required on this synchronized commit."
+    "source_digest": "696a6244bd20a43a40d460a6266766aaf9a16386a6ba483970319d3f9d350f67",
+    "note": "CI #1231 validated the preceding docs-only head af8b0d9ba4ced90db1ad02a0100a3109658c31ed: 263 run records and five generated views were current; source digest matched; source-scope discovery passed. The application job was correctly skipped because no application source changed. This reconciliation appends two run records, closes TASK-005/FND-004 within scope and adds TASK-013/FND-010; a fresh validation is required for the expanded state."
   },
   "latest_project_control_failed_attempt": {
     "run_number": 1226,
@@ -176,6 +176,6 @@
     "remediation_commit": "57fdd789f7e97210e85b68f80eb47af65a34d93a",
     "remediation": "OPEN_ITEMS.md regenerated from canonical tasks; clean follow-up gate remains required."
   },
-  "project_control_recheck_status": "PENDING_POST_SYNC_VALIDATION",
-  "project_control_recheck_note": "CI #1226's stale OPEN_ITEMS view was corrected and Project Control passed on CI #1230. This commit adds eight newer records and regenerates all five views; a fresh Project Control/source-scope check is required before declaring the expanded ledger synchronized."
+  "project_control_recheck_status": "PENDING_POST_TASK005_SYNC",
+  "project_control_recheck_note": "CI #1231 validated the previous 263-record/five-view Project Control state on af8b0d9ba4ced90db1ad02a0100a3109658c31ed. This reconciliation adds CI #1231 and Diagnostic #266 to the ledger, closes TASK-005/FND-004 within scope, adds TASK-013/FND-010 and regenerates the five views. A fresh Project Control/source-scope check is required for the resulting 265-record state before marking synchronized."
 }

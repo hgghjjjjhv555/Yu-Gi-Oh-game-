@@ -1,7 +1,7 @@
 # Open Items Index
 
 > Generated. Detailed evidence remains in the linked source reports.
-> Source SHA-256: `696a6244bd20a43a40d460a6266766aaf9a16386a6ba483970319d3f9d350f67`
+> Source SHA-256: `5345c4cbea562abc4405a1aa594238988196db83014ea8e4ab39c29dd4786837`
 
 ## TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes
 
@@ -18,14 +18,6 @@
 - Next action: Inspect bad-signature handling across Worker, Trystero and public-relay receive paths, then design external-network validation for STUN/TURN/NAT; do not treat local host-candidate success as public connectivity proof.
 - Evidence: `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`, `AUDIT/HANDOFF_LATEST.md`
 - Findings: FND-007
-
-## TASK-005 — Review all 15 OCGCore message-handler review_required flags
-
-- Priority/state: P2 / OPEN
-- Area: OCGCore
-- Next action: For each flagged message, trace Core writer to parser, state projection, UI, CPU, Lockstep and replay; classify it as covered, missing, or not applicable. A review flag is not automatically a confirmed defect.
-- Evidence: `PROJECT_TEST_RESULTS.md`, `PROJECT_FEATURE_MATRIX.md`
-- Findings: FND-004
 
 ## TASK-006 — Reconcile OCGCore fuzz passcode provenance and manifest exceptions
 
@@ -66,3 +58,11 @@
 - Next action: Create explicit release checks for telemetry/data minimization, dependency/security review, cold-start and memory budgets, offline behavior, physical Android, network security, engine regression status and reproducible artifacts.
 - Evidence: `REMAINING_RISKS.md`, `PROJECT_FEATURE_MATRIX.md`
 - Findings: FND-009
+
+## TASK-013 — Expose HAND_RES and PLAYER_HINT feedback in the duel UI
+
+- Priority/state: P2 / OPEN
+- Area: OCGCore
+- Next action: Add explicit adapter/UI events for HAND_RES and PLAYER_HINT. First trace Core player indices through local, CPU and Lockstep/network ownership; show both rock-paper-scissors outcomes without perspective errors; display player-targeted hints with the full 64-bit description and correct recipient; clear temporary hints on removal, duel end and replay reset. Add tests around the existing real pinned WASM/Core fixtures and, where an original official script can reach these messages, add that source-backed scenario. Keep test-only Lua fixtures distinct from official-card gameplay proof.
+- Evidence: `AUDIT/RECONCILIATION_2026-12-14_TASK005_OCGCORE_MESSAGE_REVIEW.md`, `tests/integration/ocgcore-runtime-gaps.test.ts`, `https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp#L1151`, `https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1335-L1402`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/blob/af8b0d9ba4ced90db1ad02a0100a3109658c31ed/src/ocgcore/duel.ts`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/blob/af8b0d9ba4ced90db1ad02a0100a3109658c31ed/src/engine/duel.ts`
+- Findings: FND-010

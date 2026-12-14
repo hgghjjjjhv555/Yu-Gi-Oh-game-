@@ -139,16 +139,19 @@
       "id": "FND-004",
       "title": "15 OCGCore message matrix flags require review",
       "area": "OCGCore",
-      "state": "REVIEW_QUEUE",
-      "confidence": "GENERATED_STATIC_MATRIX",
-      "summary": "The message matrix contains 15 review_required flags. These are code-review tasks, not 15 confirmed runtime bugs.",
+      "state": "RESOLVED_WITHIN_REVIEWED_SCOPE",
+      "confidence": "PINNED_CORE_SOURCE_AND_RUNTIME_DISPOSITION",
+      "summary": "All 15 message-matrix review_required flags were individually traced against pinned OCGCore/WASM interfaces, reviewed Core writers, adapter/UI event model and integration tests. CHAINED/DAMAGE_STEP_START are covered indirectly; AI_NAME/SHOW_HINT are debug no-ops; CREATE_RELATION, CUSTOM_MSG, REFRESH_DECK, RELEASE_RELATION, REQUEST_DECK, START and WAITING are deprecated/process-layer or have no writer found in reviewed pinned Core paths; MATCH_KILL and TAG_SWAP are outside current single-duel/non-Tag mode; HAND_RES and PLAYER_HINT are UI feedback gaps moved to FND-010/TASK-013. No evidence supports treating the 15 flags as 15 runtime defects. Details: AUDIT/RECONCILIATION_2026-12-14_TASK005_OCGCORE_MESSAGE_REVIEW.md",
       "evidence": [
         "PROJECT_TEST_RESULTS.md",
         "PROJECT_FEATURE_MATRIX.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029",
-        "reports/ocg-message-matrix.json"
+        "reports/ocg-message-matrix.json",
+        "AUDIT/RECONCILIATION_2026-12-14_TASK005_OCGCORE_MESSAGE_REVIEW.md",
+        "tests/integration/ocgcore-runtime-gaps.test.ts",
+        "https://github.com/n1xx1/ocgcore-wasm/blob/21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1/src/type_message.ts"
       ],
-      "limits": "Each flag needs writer/parser/UI/CPU/Lockstep/replay disposition before classification as a defect."
+      "limits": "Bounded to the pinned Core revision, pinned WASM parser and current one-duel app mode. 'No writer found' means no writer was found in the reviewed files of that exact pinned revision. Tag Duel and match-series behavior are outside current support. HAND_RES and PLAYER_HINT remain separate UI implementation gaps, not demonstrated Core legality defects."
     },
     {
       "id": "FND-005",
@@ -219,6 +222,22 @@
         "REMAINING_RISKS.md"
       ],
       "limits": "Do not claim full offline or release readiness from the current browser build or automated unit/integration gates."
+    },
+    {
+      "id": "FND-010",
+      "title": "HAND_RES and PLAYER_HINT are parsed but have no player-facing duel UI",
+      "area": "OCGCore",
+      "state": "OPEN",
+      "confidence": "PINNED_CORE_WRITERS_AND_REAL_WASM_RUNTIME_REVIEW",
+      "summary": "Pinned Core emits HAND_RES for Duel.RockPaperScissors and PLAYER_HINT for player-targeted effect hints; the pinned WASM parser decodes their payloads. The current OcgDuel adapter has no UIEvent handler for either, so RPS results and player-targeted hint add/remove state are not surfaced. Tests invoke actual pinned Core APIs/effects through test-only Lua fixtures; they do not inject Core messages, but they are not official-card-script gameplay proofs. This is a player-feedback gap, not a demonstrated Core legality/resolution defect. Follow-up: TASK-013.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_2026-12-14_TASK005_OCGCORE_MESSAGE_REVIEW.md",
+        "tests/integration/ocgcore-runtime-gaps.test.ts",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp#L1151",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1335-L1402",
+        "https://github.com/n1xx1/ocgcore-wasm/blob/21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1/src/type_message.ts"
+      ],
+      "limits": "Before implementation, map Core player index to local/network identity. Preserve both RPS outcomes; retain PLAYER_HINT target player, 64-bit description, add/remove lifecycle and clear-on-end/reset. Do not expose opponent-private hints to the wrong peer. Existing test-only Lua fixtures prove writer/parser behavior, not full official-card gameplay or UI semantics."
     }
   ]
 }

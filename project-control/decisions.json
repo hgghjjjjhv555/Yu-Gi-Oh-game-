@@ -112,6 +112,23 @@
         "Spirit Elimination MZONE branch remains unproven",
         "No production source, Lua, CDB, WASM or Core behavior changed"
       ]
+    },
+    {
+      "id": "DEC-008",
+      "date": "2026-12-14",
+      "title": "Resolve the 15 OCGCore message flags by individual pinned-source dispositions",
+      "decision": "Mark TASK-005 DONE and FND-004 RESOLVED_WITHIN_REVIEWED_SCOPE after reviewing all 15 flags. Keep HAND_RES and PLAYER_HINT as separate UI work under TASK-013/FND-010; make no production behavior change in the message review.",
+      "reason": "The 15 flags are not 15 confirmed runtime defects: two are covered indirectly, two are debug-only, seven are deprecated/process-layer or have no writer found in reviewed pinned Core files, two are inapplicable to current one-duel/Tag-mode support, and two are UI feedback omissions with real pinned Core writers and parser tests.",
+      "alternatives": [
+        "Leave all flags unresolved without per-message disposition.",
+        "Treat every missing dedicated adapter switch as a game-rule failure.",
+        "Ignore player-facing HAND_RES and PLAYER_HINT feedback gaps."
+      ],
+      "consequences": [
+        "TASK-005 closes within the pinned Core/current-mode scope.",
+        "HAND_RES and PLAYER_HINT remain explicit implementation work in TASK-013.",
+        "No production Core, Lua, CDB, WASM, adapter or UI change is included."
+      ]
     }
   ]
 }

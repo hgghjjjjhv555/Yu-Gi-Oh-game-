@@ -191,17 +191,24 @@
       "title": "Review all 15 OCGCore message-handler review_required flags",
       "area": "OCGCore",
       "priority": "P2",
-      "status": "OPEN",
+      "status": "DONE",
       "finding_ids": [
         "FND-004"
       ],
       "depends_on": [],
-      "next_action": "For each flagged message, trace Core writer to parser, state projection, UI, CPU, Lockstep and replay; classify it as covered, missing, or not applicable. A review flag is not automatically a confirmed defect.",
+      "next_action": "DONE within the reviewed pinned Core/WASM and current one-duel app scope. All 15 flags have individual dispositions in the TASK-005 reconciliation: two indirectly covered; two intentional debug no-ops; seven deprecated/process-layer/no-writer-found in reviewed pinned source; two not applicable to current mode; and two UI gaps moved to TASK-013/FND-010. Tests invoke real pinned WASM/Core APIs through test-only Lua fixtures; they do not inject Core messages but are not original official-card-script proofs. No production change.",
       "evidence": [
         "PROJECT_TEST_RESULTS.md",
-        "PROJECT_FEATURE_MATRIX.md"
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/RECONCILIATION_2026-12-14_TASK005_OCGCORE_MESSAGE_REVIEW.md",
+        "tests/integration/ocgcore-runtime-gaps.test.ts",
+        "https://github.com/n1xx1/ocgcore-wasm/blob/21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1/src/type_message.ts",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/operations.cpp",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp"
       ],
-      "acceptance": "A per-message disposition table with source references and an explicit test requirement for each real gap."
+      "acceptance": "Met: all 15 review_required flags have individual writer/parser/UI/current-mode dispositions, pinned source references and explicit follow-up for each actual UI gap. This closes the review task only; HAND_RES and PLAYER_HINT implementation remains separate."
     },
     {
       "id": "TASK-006",
@@ -342,6 +349,30 @@
         "PROJECT_TEST_RESULTS.md"
       ],
       "acceptance": "A reproducible strategic benchmark that is not limited to the current depth-1 heuristic measurement."
+    },
+    {
+      "id": "TASK-013",
+      "sequence": 13,
+      "title": "Expose HAND_RES and PLAYER_HINT feedback in the duel UI",
+      "area": "OCGCore",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-010"
+      ],
+      "depends_on": [
+        "TASK-005"
+      ],
+      "next_action": "Add explicit adapter/UI events for HAND_RES and PLAYER_HINT. First trace Core player indices through local, CPU and Lockstep/network ownership; show both rock-paper-scissors outcomes without perspective errors; display player-targeted hints with the full 64-bit description and correct recipient; clear temporary hints on removal, duel end and replay reset. Add tests around the existing real pinned WASM/Core fixtures and, where an original official script can reach these messages, add that source-backed scenario. Keep test-only Lua fixtures distinct from official-card gameplay proof.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_2026-12-14_TASK005_OCGCORE_MESSAGE_REVIEW.md",
+        "tests/integration/ocgcore-runtime-gaps.test.ts",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp#L1151",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1335-L1402",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/blob/af8b0d9ba4ced90db1ad02a0100a3109658c31ed/src/ocgcore/duel.ts",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/blob/af8b0d9ba4ced90db1ad02a0100a3109658c31ed/src/engine/duel.ts"
+      ],
+      "acceptance": "A local/CPU/Lockstep duel displays HAND_RES correctly for both players; PLAYER_HINT add/remove preserves exact player scope and 64-bit description; opponent-private content cannot leak to the wrong peer; end/reset clears temporary hints; real pinned WASM/Core tests pass and any official-card path is distinguished from test-only Lua fixtures."
     }
   ]
 }

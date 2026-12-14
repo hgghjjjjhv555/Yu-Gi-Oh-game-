@@ -1,3 +1,14 @@
+## Current checkpoint — TASK-005 OCGCore message review (14 December 2026)
+
+- [CI #1231](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49367611463) passed Project Control 5/5 and source-scope 5/5 on the preceding docs-only HEAD `af8b0d9ba4ced90db1ad02a0100a3109658c31ed`; 263 ledger records and all five generated views were current. The application job was correctly skipped because no application source changed.
+- [Diagnostic #266](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49367611435) passed 15/15 workflow steps and five focused tests (5 pass / 0 fail / 0 skipped), including Spirit Elimination MZONE.
+- All 15 `review_required` flags were classified. Two are indirectly covered (`CHAINED`, `DAMAGE_STEP_START`); two are debug-only no-ops (`AI_NAME`, `SHOW_HINT`); seven are deprecated/process-layer/no-writer-found in reviewed pinned source; two are outside the current match/Tag modes (`MATCH_KILL`, `TAG_SWAP`); two are actual UI gaps (`HAND_RES`, `PLAYER_HINT`).
+- `HAND_RES` and `PLAYER_HINT` have real pinned Core writers and are parsed by the pinned WASM layer, but the adapter has no player-facing UI events. Tests call real Core APIs through test-only Lua fixtures; no fake messages are injected, but these are not official-card-script gameplay proofs.
+- TASK-005 is recorded DONE within the reviewed pinned-source/current-mode scope. FND-004 is resolved within that scope. The two UI gaps are separated into TASK-013/FND-010. No production code changed.
+- Detailed classifications, writer references, test ranges and limits: [TASK-005 reconciliation](RECONCILIATION_2026-12-14_TASK005_OCGCORE_MESSAGE_REVIEW.md).
+
+---
+
 ## TASK-003 checkpoint — Spirit Elimination MZONE SELECT_SUM passed (14 December 2026)
 
 - Exact tested code/test HEAD: `794939a33888a7be2429ddf93cfadf3ec7b9e0c1` on `audit/engine-quality-roadmap-20261123`.

@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-14T19:02:27.310Z · Source SHA-256: `696a6244bd20a43a40d460a6266766aaf9a16386a6ba483970319d3f9d350f67`
+> Updated: 2026-12-14T20:06:07.107Z · Source SHA-256: `5345c4cbea562abc4405a1aa594238988196db83014ea8e4ab39c29dd4786837`
 
 ## Current repository state
 
@@ -12,14 +12,14 @@
 | Last fully validated code/test HEAD | `794939a33888a7be2429ddf93cfadf3ec7b9e0c1` |
 | Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
-| Active workstream | TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN after seven bounded original-script real-Core SELECT_SUM paths: Ritual Raven packed [8,1]; Benghalancer Link4; Protectcode Link3; Level Resist Wall Deck Level4; Jurrac Stego mixed Hand/Deck Level4; Spacetime GY Level4; Spirit Elimination-enabled Spacetime MZONE Level4. CI #1230 24/24 and Diagnostic #265 15/15 passed on exact HEAD 794939a33888a7be2429ddf93cfadf3ec7b9e0c1. Spirit Elimination moves Hand→SZONE→GY; its player effect enables face-up MZONE Level-2 Dinosaurs for Spacetime; Gallim+Stauriko accepted, retry0, both costs left MZONE, Stego summoned. The pinned scan of 18 Equal / 5 Greater callers found no official non-empty mandatory SELECT_SUM caller. Remaining: cross-controller, zero-contribution, exhaustive pointer/zone and universal parity. Next: source-backed preflight only, then TASK-005 15-message review. Fafnir remains blocked by four absent original CDB rows. |
+| Active workstream | TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN with seven bounded authentic original-script SELECT_SUM paths. Continue source-backed preflight for same-prompt cross-controller, zero-contribution and pointer/zone-order cases; no synthetic cards/prompts/Core messages. TASK-005 is DONE within the pinned-source/current-mode review scope: all 15 OCGCore flags are classified. HAND_RES and PLAYER_HINT UI omissions are tracked separately as TASK-013/FND-010. TASK-008 remains P1 for relay trust and external NAT/STUN/TURN validation. |
 
 ## Latest verified gates
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
 | Full quality gate | SUCCESS | `794939a33888a7be2429ddf93cfadf3ec7b9e0c1` | [CI #1230](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865753) |
-| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `794939a33888a7be2429ddf93cfadf3ec7b9e0c1` | [Diagnostic #265](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865751) |
+| SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `af8b0d9ba4ced90db1ad02a0100a3109658c31ed` | [Diagnostic #266](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49367611435) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
@@ -37,12 +37,12 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 |---|---:|---|---|---|
 | TASK-003 | P1 | OPEN | OCGCore | Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes |
 | TASK-008 | P1 | OPEN | Network | Audit relay trust boundaries and external NAT/STUN/TURN behavior |
-| TASK-005 | P2 | OPEN | OCGCore | Review all 15 OCGCore message-handler review_required flags |
 | TASK-006 | P2 | OPEN | Data | Reconcile OCGCore fuzz passcode provenance and manifest exceptions |
 | TASK-007 | P2 | OPEN | Data | Reconcile card CDB, Arabic text and artwork provenance |
 | TASK-009 | P2 | OPEN | Platform | Validate real Android and WebView behavior on physical devices |
 | TASK-010 | P2 | OPEN | Offline | Establish offline and local-resource completeness |
 | TASK-011 | P2 | OPEN | Release | Define privacy, performance and release-readiness gates |
+| TASK-013 | P2 | OPEN | OCGCore | Expose HAND_RES and PLAYER_HINT feedback in the duel UI |
 
 ## Findings requiring attention
 
@@ -51,18 +51,20 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 | FND-001 | PARTIAL | Engine | MUST_ATTACK effect-source/target lifecycle is not exhaustively covered |
 | FND-002 | PARTIAL_NOT_PROVEN | OCGCore | SELECT_SUM overall parity remains PARTIAL / NOT_PROVEN |
 | FND-003 | RESOLVED_WITHIN_REVIEWED_SCOPE | OCGCore | ANNOUNCE_CARD reviewed opcode/filter paths pass bounded pinned-Core parity |
-| FND-004 | REVIEW_QUEUE | OCGCore | 15 OCGCore message matrix flags require review |
+| FND-004 | RESOLVED_WITHIN_REVIEWED_SCOPE | OCGCore | 15 OCGCore message matrix flags require review |
 | FND-005 | COUNTS_RECONFIRMED_CLASSIFICATION_OPEN | Data | Fuzz-observed passcode provenance has unmatched entries to reconcile |
 | FND-006 | LATEST_INVENTORY_REFRESHED_RECONCILIATION_OPEN | Data | CDB, Arabic text and artwork inventory needs refreshed provenance |
 | FND-007 | PARTIAL | Network | Local multiplayer tests do not establish external relay trust or Internet NAT/TURN |
 | FND-008 | NOT_RUN | Platform | Physical Android/WebView acceptance remains unverified |
 | FND-009 | OPEN | Offline | Offline/local-resource completeness, privacy and release criteria remain open |
+| FND-010 | OPEN | OCGCore | HAND_RES and PLAYER_HINT are parsed but have no player-facing duel UI |
 
 ## Completed / deferred items
 
 - TASK-001: Test MUST_ATTACK source and target departure through chain/replay (DONE)
 - TASK-002: Search for a natural Core-generated restricted-target RETRY (DONE)
 - TASK-004: Complete ANNOUNCE_CARD opcode parity and identify Terra Firma prompt origin (DONE)
+- TASK-005: Review all 15 OCGCore message-handler review_required flags (DONE)
 - TASK-012: Improve CPU/AI strategic quality after engine rule correctness is stable (DEFERRED)
 
 ## Release gates
@@ -88,9 +90,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
+| RUN-CI-1231 | SUCCESS | 49367611463 | `af8b0d9ba4ce` |
+| RUN-SELECT-SUM-266 | SUCCESS | 49367611435 | `af8b0d9ba4ce` |
 | RUN-CI-1230 | SUCCESS | 49342865753 | `794939a33888` |
 | RUN-SELECT-SUM-265 | SUCCESS | 49342865751 | `794939a33888` |
 | RUN-CI-1229 | FAILURE | 49342002458 | `693d52479228` |
 | RUN-SELECT-SUM-264 | FAILURE | 49342002432 | `693d52479228` |
-| RUN-SELECT-SUM-263 | SUCCESS | 49340733804 | `a565840062b3` |
-| RUN-CI-1228 | SUCCESS | 49340733773 | `a565840062b3` |

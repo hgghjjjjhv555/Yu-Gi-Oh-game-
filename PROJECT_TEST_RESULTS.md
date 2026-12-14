@@ -780,3 +780,16 @@ Tested HEAD: `2044bab9110ef95fea8ba507a1161c4cdc8c5449`.
 - Artifacts: CI #1182 #16696270470 (2,624,876 bytes; SHA-256 `a690c90c72ccf24ad21b721c3649cdada1285245fa9ab029b89d89d710b50e4a`); Diagnostic #217 #16695388271 (4,010 bytes; SHA-256 `52522de348d8d9c68991bfbcd3b3d20ab80cdee4d7e198caf027ca2a64755abf`).
 - Fuzz retained 28 raw chain-history count differences and seven sessions without separate CHAIN_END, all after terminal WIN; chain snapshot, UID and field-state mismatch counters were zero. Three integration skips include two diagnostic-only and the Fafnir case blocked by missing original CDB rows.
 - This is one bounded packed-alternative result; non-empty mandatory, mixed-controller, all zero-contribution/pointer/zone and universal parity remain unproven. TASK-003 remains OPEN / PARTIAL_NOT_PROVEN; no production change is justified.
+
+
+---
+
+## TASK-005 OCGCore message review — 14 December 2026
+
+- Per-message review: `AUDIT/RECONCILIATION_2026-12-14_TASK005_OCGCORE_MESSAGE_REVIEW.md`.
+- Classification: two indirectly covered (`CHAINED`, `DAMAGE_STEP_START`); two intentional debug no-ops (`AI_NAME`, `SHOW_HINT`); seven deprecated/process-layer/no-writer-found within reviewed pinned Core paths; two not applicable to current match/Tag modes (`MATCH_KILL`, `TAG_SWAP`); two UI feedback gaps (`HAND_RES`, `PLAYER_HINT`).
+- HAND_RES and PLAYER_HINT are emitted by real pinned Core APIs and decoded by pinned WASM, but have no adapter/UI events. Tests invoke the APIs/writers using test-only Lua fixtures; no fake Core messages are injected, but these tests are not official-card-script gameplay proofs.
+- TASK-005 is DONE within reviewed scope; FND-004 is RESOLVED_WITHIN_REVIEWED_SCOPE. The two omissions are tracked separately as TASK-013/FND-010. No production behavior changed.
+- [CI #1231](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49367611463) passed Project Control 5/5 and source-scope 5/5 for the previous 263-record/five-view state. Application job skipped for docs-only changes.
+- [Diagnostic #266](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49367611435) passed 15/15; five focused tests passed, 0 failed, 0 skipped, including Spirit Elimination MZONE.
+- CI #1231 is not a full application test run; Diagnostic #266 is targeted, not the full quality gate. CI #1230 remains the latest full application PASS.
