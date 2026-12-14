@@ -936,15 +936,16 @@ test('Jurrac Stego authentic mixed Hand and Deck Level-value SELECT_SUM resolves
 });
 
 
-test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves a Level-4 Dinosaur target', {
+test('Spacetime Transcendence with Spirit Elimination original MZONE Level-value SELECT_SUM resolves a Level-4 Dinosaur target', {
   timeout: 30000,
 }, async (t) => {
   const bundle = readFullBundle();
+  const spirit = 69832741; // Spirit Elimination; registers the source-gated player effect
   const spacetime = 39041729; // Spacetime Transcendence
   const stego = 20568404; // Jurrac Stego, Level 4 Dinosaur target in Hand
   const gallim = 43332022; // Jurrac Gallim, Level 2 Dinosaur material in the Graveyard
   const stauriko = 48411996; // Jurrac Stauriko, Level 2 Dinosaur material in the Graveyard
-  const required = [spacetime, stego, gallim, stauriko];
+  const required = [spirit, spacetime, stego, gallim, stauriko];
   const rows = new Map(bundle.cards.map(row => [Number(row.id), row]));
   const scriptFiles = required.map(code => 'c' + code + '.lua');
   const missingRows = required.filter(code => !rows.has(code));
@@ -959,13 +960,14 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
   });
   const preflight = {
     schema: 1,
-    candidate: 'SPACETIME_TRANSCENDENCE_GRAVE_LEVEL_SUM',
+    candidate: 'SPACETIME_TRANSCENDENCE_SPIRIT_ELIMINATION_MZONE_LEVEL_SUM',
     sourceEligibility: {
       originalFilter: 'aux.SpElimFilter(c,true)',
       helper: 'cards_specific_functions.lua',
-      specialEffectCode: 69832741,
-      withoutSpecialEffect: 'Graveyard materials only',
-      withSpecialEffect: 'Monster Zone materials only',
+      effectCard: 69832741,
+      activeEffectRequired: true,
+      withoutEffect: 'Graveyard materials only',
+      withEffect: 'Monster Zone materials only',
     },
     pinned: {
       cardScripts: '9a5738639924bbbf3b86c4599f3f7e70ea8711a6',
@@ -977,13 +979,14 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
     missingRows,
     missingScripts,
     dataChecks: {
+      spiritEliminationIsSpell: Boolean(rows.get(spirit) && (Number(rows.get(spirit).type) & 2) !== 0),
       spacetimeIsSpell: Boolean(rows.get(spacetime) && (Number(rows.get(spacetime).type) & 2) !== 0),
       stegoLevel4: Number(rows.get(stego)?.level) === 4,
       gallimLevel2: Number(rows.get(gallim)?.level) === 2,
       staurikoLevel2: Number(rows.get(stauriko)?.level) === 2,
     },
   };
-  const reportPath = 'reports/select-sum-spacetime-transcendence-diagnostic.json';
+  const reportPath = 'reports/select-sum-spacetime-spirit-elimination-mzone-diagnostic.json';
   mkdirSync('reports', { recursive: true });
   if (missingRows.length || missingScripts.length
     || !Object.values(preflight.dataChecks).every(Boolean)) {
@@ -994,6 +997,12 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
     return;
   }
 
+  const spiritLua = bundle.scripts['c' + spirit + '.lua'];
+  assert.match(spiritLua, /e1:SetCode\(id\)/);
+  assert.match(spiritLua, /e1:SetTargetRange\(1,0\)/);
+  assert.match(spiritLua, /e1:SetReset\(RESET_PHASE\|PHASE_END\)/);
+  assert.match(spiritLua, /Duel\.RegisterEffect\(e1,tp\)/,
+    'the official Spirit Elimination script must register its player effect until End Phase');
   const spacetimeLua = bundle.scripts['c' + spacetime + '.lua'];
   assert.match(spacetimeLua, /Duel\.GetMatchingGroup\(s\.cfilter,tp,LOCATION_MZONE\|LOCATION_GRAVE,0,nil\)/);
 
@@ -1022,9 +1031,9 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
   const deck = Array(20).fill(blueEyes);
   const session = openDuel(core, bundle, [deck, [...deck]], [[], []], 8000,
     [BigInt('20261214'), 251n, 257n, 263n], {
-      hand: [String(spacetime), String(stego)],
-      monsters: [],
-      grave: [String(gallim), String(stauriko)],
+      hand: [String(spirit), String(spacetime), String(stego)],
+      monsters: [String(gallim), String(stauriko)],
+      grave: [],
       traps: [],
       opponentMonsters: [],
       opponentTraps: [],
@@ -1035,19 +1044,21 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
   const name = (code: number) => rows.get(code)?.name ?? String(code);
   const cards = (controller: 0 | 1, location: OcgLocation) =>
     session.cards(controller, location).flatMap(card => card ? [card.code] : []);
-  const initialGrave = session.cards(0, OcgLocation.GRAVE).flatMap(card => card
+  const initialMonsters = session.cards(0, OcgLocation.MZONE).flatMap(card => card
     ? [{ code: card.code, position: card.position }] : []);
-  const initialStauriko = initialGrave.find(card => card.code === stauriko);
-  const initialGallim = initialGrave.find(card => card.code === gallim);
-  assert.ok(initialStauriko && initialGallim, 'the fixture must place both selected physical Dinosaurs in the controller Graveyard');
+  const initialStauriko = initialMonsters.find(card => card.code === stauriko);
+  const initialGallim = initialMonsters.find(card => card.code === gallim);
+  assert.ok(initialStauriko && initialGallim,
+    'the fixture must place both physical Level-2 Dinosaurs in the controller Monster Zone');
   assert.equal(initialStauriko.position, OcgPosition.FACEUP_ATTACK);
   assert.equal(initialGallim.position, OcgPosition.FACEUP_ATTACK,
-    'debug-seeded Graveyard cards must be face-up so original card filters see legal Graveyard materials');
-  console.info('[SELECT_SUM_SPACETIME_INITIAL]', JSON.stringify({
-    hand: cards(0, OcgLocation.HAND), monsters: cards(0, OcgLocation.MZONE), grave: initialGrave,
+    'Spirit Elimination source filter requires face-up Monster Zone materials');
+  console.info('[SELECT_SUM_SPACETIME_SPIRIT_INITIAL]', JSON.stringify({
+    hand: cards(0, OcgLocation.HAND), monsters: initialMonsters, grave: cards(0, OcgLocation.GRAVE),
   }));
   const history: Array<Record<string, unknown>> = [];
   const costMoves = new Map<number, { from: number | undefined; to: number | undefined }>();
+  let spiritActivated = false, spiritRegistered = false;
   let spellActivated = false, levelAnnounced = false, sumCount = 0;
   let cpuProduced = false, adapterOK = false, lockstepOK = false, retryCount = 0;
   let targetSelected = false, targetSummoned = false, spellSentToGrave = false, chainEnded = false;
@@ -1060,6 +1071,8 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
       const next = session.advance();
       if (next.retry) retryCount++;
       for (const message of next.messages) {
+        if (message.type === OcgMessageType.MOVE && message.card === spirit
+          && message.to?.location === OcgLocation.SZONE) spiritRegistered = true;
         if (message.type === OcgMessageType.MOVE && message.card === spacetime) {
           spellMoves.push({ from: message.from?.location, to: message.to?.location });
           if (message.to?.location === OcgLocation.GRAVE) spellSentToGrave = true;
@@ -1083,16 +1096,26 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
       let response: OcgResponse | undefined;
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
-        if (prompt.player === 0 && !spellActivated) {
+        if (prompt.player === 0 && !spiritActivated) {
+          const activate = mapped.choices.find(choice =>
+            choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[choice.response.index]?.code === spirit);
+          assert.ok(activate, 'the official Spirit Elimination Spell must be activatable from Hand; state=' + JSON.stringify({
+            hand: cards(0, OcgLocation.HAND),
+            activatables: prompt.activates.map(card => ({ code: card.code, name: name(card.code) })),
+          }));
+          spiritActivated = true;
+          response = activate.response;
+        } else if (prompt.player === 0 && !spellActivated) {
           const activate = mapped.choices.find(choice =>
             choice.response.type === OcgResponseType.SELECT_IDLECMD
             && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
             && prompt.activates[choice.response.index]?.code === spacetime);
-          assert.ok(activate, 'the original Spacetime Transcendence Spell must be activatable from Hand; state=' + JSON.stringify({
-            player: prompt.player,
+          assert.ok(activate, 'Spacetime Transcendence must be activatable after Spirit Elimination resolves; state=' + JSON.stringify({
             hand: cards(0, OcgLocation.HAND),
             monsters: cards(0, OcgLocation.MZONE),
-            grave: session.cards(0, OcgLocation.GRAVE).flatMap(card => card ? [{ code: card.code, position: card.position }] : []),
+            grave: cards(0, OcgLocation.GRAVE),
             activatables: prompt.activates.map(card => ({ code: card.code, name: name(card.code) })),
           }));
           spellActivated = true;
@@ -1120,7 +1143,7 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
         assert.equal(prompt.min, 2);
         assert.deepEqual(prompt.selects_must, []);
         assert.equal(prompt.selects.length, 2,
-          'only the two physical Level-2 Jurracs in the Graveyard should qualify');
+          'with Spirit Elimination active and no Graveyard materials, only the two Level-2 Jurracs in MZONE should qualify');
         const candidateRows = prompt.selects.map(card => ({
           code: card.code, name: name(card.code), amount: card.amount,
           location: card.location, controller: card.controller,
@@ -1128,15 +1151,15 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
         const gallimIndex = prompt.selects.findIndex(card => card.code === gallim);
         const staurikoIndex = prompt.selects.findIndex(card => card.code === stauriko);
         assert.ok(gallimIndex >= 0 && staurikoIndex >= 0,
-          'the authentic cost group must contain Gallim and Stauriko from the Graveyard: '
+          'the authentic cost group must contain Gallim and Stauriko from the Monster Zone: '
             + JSON.stringify(candidateRows));
         assert.equal(prompt.selects[gallimIndex].amount, 2);
-        assert.equal(prompt.selects[gallimIndex].location, OcgLocation.GRAVE);
+        assert.equal(prompt.selects[gallimIndex].location, OcgLocation.MZONE);
         assert.equal(prompt.selects[gallimIndex].controller, 0);
         assert.equal(prompt.selects[staurikoIndex].amount, 2);
-        assert.equal(prompt.selects[staurikoIndex].location, OcgLocation.GRAVE);
+        assert.equal(prompt.selects[staurikoIndex].location, OcgLocation.MZONE);
         assert.equal(prompt.selects[staurikoIndex].controller, 0);
-        assert.ok(mapped.selection, 'Adapter must map the original Graveyard SELECT_SUM');
+        assert.ok(mapped.selection, 'Adapter must map the original Spirit Elimination MZONE SELECT_SUM');
         assert.equal(mapped.selection.valid([gallimIndex]), false);
         assert.equal(mapped.selection.valid([staurikoIndex]), false);
         const validIndices = [gallimIndex, staurikoIndex].sort((a, b) => a - b);
@@ -1192,7 +1215,7 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
       assert.ok(response, 'every live Core prompt must receive a response');
       history.push({
         type: OcgMessageType[prompt.type], player: prompt.player, retry: next.retry,
-        spellActivated, levelAnnounced, sumCount, targetSelected,
+        spiritActivated, spiritRegistered, spellActivated, levelAnnounced, sumCount, targetSelected,
         selects: 'selects' in prompt ? prompt.selects.map(card => ({
           code: card.code, name: name(card.code), amount: card.amount,
           location: card.location, controller: card.controller,
@@ -1203,6 +1226,10 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
       session.respond(response);
     }
 
+    assert.equal(spiritActivated, true);
+    assert.equal(spiritRegistered, true);
+    assert.equal(cards(0, OcgLocation.SZONE).includes(spirit), true,
+      'Spirit Elimination must remain face-up in the Spell/Trap Zone while the effect is tested');
     assert.equal(spellActivated, true);
     assert.equal(levelAnnounced, true);
     assert.equal(sumCount, 1);
@@ -1216,28 +1243,29 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
     assert.equal(chainEnded, true);
     assert.equal(retryCount, 0);
     assert.deepEqual([...costMoves.keys()].sort((a, b) => a - b), [gallim, stauriko].sort((a, b) => a - b));
-    assert.equal(costMoves.get(gallim)?.from, OcgLocation.GRAVE);
-    assert.notEqual(costMoves.get(gallim)?.to, OcgLocation.GRAVE);
-    assert.equal(costMoves.get(stauriko)?.from, OcgLocation.GRAVE);
-    assert.notEqual(costMoves.get(stauriko)?.to, OcgLocation.GRAVE);
+    assert.equal(costMoves.get(gallim)?.from, OcgLocation.MZONE);
+    assert.notEqual(costMoves.get(gallim)?.to, OcgLocation.MZONE);
+    assert.equal(costMoves.get(stauriko)?.from, OcgLocation.MZONE);
+    assert.notEqual(costMoves.get(stauriko)?.to, OcgLocation.MZONE);
     assert.ok(cards(0, OcgLocation.MZONE).includes(stego));
-    assert.ok(!cards(0, OcgLocation.GRAVE).includes(gallim));
-    assert.ok(!cards(0, OcgLocation.GRAVE).includes(stauriko));
+    assert.ok(!cards(0, OcgLocation.MZONE).includes(gallim));
+    assert.ok(!cards(0, OcgLocation.MZONE).includes(stauriko));
     assert.ok(!cards(0, OcgLocation.HAND).includes(stego));
     assert.ok(cards(0, OcgLocation.GRAVE).includes(spacetime));
 
     const report = {
       ...preflight,
-      classification: 'OFFICIAL_SPACETIME_TRANSCENDENCE_GRAVE_LEVEL_SUM_REAL_CORE_PASS',
+      classification: 'OFFICIAL_SPACETIME_TRANSCENDENCE_SPIRIT_ELIMINATION_MZONE_LEVEL_SUM_REAL_CORE_PASS',
       prompt: sumEvidence,
       result: {
         retryCount, adapterAccepted: adapterOK, cpuAccepted: cpuProduced, lockstepAccepted: lockstepOK,
-        gallimMovedFromGrave: costMoves.has(gallim),
-        staurikoMovedFromGrave: costMoves.has(stauriko),
+        spiritEliminationStayedInSzone: spiritRegistered && cards(0, OcgLocation.SZONE).includes(spirit),
+        gallimMovedFromMzone: costMoves.has(gallim),
+        staurikoMovedFromMzone: costMoves.has(stauriko),
         spellSentToGrave, spellMoves, stegoSummonedFromHand: targetSummoned, chainEnded,
       },
       history,
-      scope: 'This proves one original Spacetime Transcendence exact-Level SELECT_SUM using two physical Dinosaurs from the controller Graveyard, then Special Summoning a Level-4 Dinosaur from Hand. The pinned original aux.SpElimFilter(c,true) call without includemzone selects Graveyard materials when effect code 69832741 is absent, and Monster Zone materials when it is present; this fixture deliberately does not mix those mutually exclusive branches. It does not prove mandatory-card groups or universal SELECT_SUM parity.'
+      scope: 'This proves the separate official Spirit Elimination branch of Spacetime Transcendence: Spirit Elimination 69832741 was activated from Hand and registered its player effect; live SELECT_SUM exposed exactly two face-up Level-2 Dinosaurs from the controller Monster Zone with no Graveyard materials. CPU, Adapter and Lockstep accepted; Core RETRY=0; both physical MZONE materials left the Monster Zone; the Spell resolved and Level-4 Jurrac Stego was Special Summoned from Hand. It does not prove mandatory groups or universal SELECT_SUM parity.'
     };
     writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
     console.info('[SELECT_SUM_SPACETIME_RESULT]', JSON.stringify(report));

@@ -73,7 +73,7 @@ jobs:
           cp -a /tmp/ocgcore-wasm/dist node_modules/ocgcore-wasm/dist
 
       - name: Run pinned-Core SELECT_SUM diagnostics including Jurrac Stego mixed Hand and Deck
-        run: node --import tsx --test --test-name-pattern="SELECT_SUM real-Core permutation diagnostic|Ferret Flames real-Core opponent-side SELECT_SUM diagnostic|Ritual Raven authentic whole-level packed alternative reaches pinned-Core SELECT_SUM|Jurrac Stego authentic mixed Hand and Deck Level-value SELECT_SUM|Spacetime Transcendence original Graveyard Level-value SELECT_SUM" tests/integration/ocgcore-select-sum-order-diagnostic.test.ts tests/integration/ocgcore-select-sum-link-value.test.ts
+        run: node --import tsx --test --test-name-pattern="SELECT_SUM real-Core permutation diagnostic|Ferret Flames real-Core opponent-side SELECT_SUM diagnostic|Ritual Raven authentic whole-level packed alternative reaches pinned-Core SELECT_SUM|Jurrac Stego authentic mixed Hand and Deck Level-value SELECT_SUM|Spacetime Transcendence original Graveyard Level-value SELECT_SUM|Spacetime Transcendence with Spirit Elimination original MZONE Level-value SELECT_SUM" tests/integration/ocgcore-select-sum-order-diagnostic.test.ts tests/integration/ocgcore-select-sum-link-value.test.ts
         env:
           SELECT_SUM_CORE_TRACE: '1'
           SELECT_SUM_FERRET_CORE_TRACE: '1'
