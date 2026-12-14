@@ -3604,3 +3604,16 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - TASK-003 / FND-002 remain OPEN / PARTIAL_NOT_PROVEN: no official non-empty mandatory caller, cross-controller SELECT_SUM, zero-contribution or exhaustive pointer/zone parity is proven. Fafnir remains NOT_RUNTIME_PROVEN due four absent original pinned CDB rows.
 - Next source-backed candidate is Protectcode Talker (c58036229.lua), subject to verifying its required original pinned CDB rows before building a real duel. No synthetic rows.
 - No production, Core, WASM, Lua, CDB or UI change; no merge or deployment.
+
+
+---
+
+## Verified checkpoint — CI #1218 / SELECT_SUM Diagnostic #253 / Spacetime Transcendence (14 December 2026)
+
+- Exact validated code/test HEAD: `f028654ff1ae819d5c31f0b87eeb224b77f6e919`. Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains OPEN / DRAFT / NOT MERGED.
+- [CI #1218](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310834165) passed 24/24; 869 unit tests passed; integration 191 passed / 0 failed / 3 skipped. Real-Core fuzz 100/100, 71,639 prompts/responses, zero rejected/unanswered, zero UID/field-state/chain-snapshot mismatches; 28 raw chain-history count differences remain separately classified. CPU benchmark 50/50 mirrored pairs, Hard 79/21, Normal 21/79. Browser, production build, DeckEditor, image loader and local Relay/WebRTC/PrivateRoom/Lockstep passed.
+- [Diagnostic #253](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310834252) passed 15/15 and 5/5 focused tests. Original Spacetime Transcendence (39041729) emitted ANNOUNCE_NUMBER 4 and SELECT_SUM amount4/min2/max99 with no mandatory group. Jurrac Gallim (43332022, Level2) and Jurrac Stauriko (48411996, Level2) were selected from controller Graveyard; CPU/Adapter/Lockstep accepted; Core RETRY count 0; both materials left GY; Spell moved Hand→SZONE→GY; Jurrac Stego (20568404, Level4) was Special Summoned from Hand.
+- Source boundary: pinned `aux.SpElimFilter(c,true)` selects Graveyard materials normally and Monster Zone materials when Spirit Elimination effect 69832741 applies. Only GY branch is proven; MZONE branch remains open. The test-only debug Graveyard seed is face-up; official Lua/CDB/WASM/Core and production gameplay remain unchanged.
+- CI #1212–#1217 and Diagnostics #247–#252 are logged as test-fixture/source-lookup/assertion/cancellation attempts, not production engine failures. Full trace: `AUDIT/RECONCILIATION_2026-12-14_CI1212_CI1218_DIAGNOSTICS247_253_SPACETIME_TRANSCENDENCE.md`.
+- Six bounded original-script SELECT_SUM paths are proven: Ritual Raven packed [8,1], Benghalancer Link4, Protectcode Talker Link3, Level Resist Wall Deck Level4, Jurrac Stego mixed Hand/Deck Level4, and Spacetime Graveyard Level4. TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN; mandatory, cross-controller, zero-contribution, Spirit Elimination MZONE and universal parity are not proven. Fafnir remains blocked by absent original pinned CDB rows.
+- Next: source/CDB preflight Spacetime's Spirit Elimination MZONE branch or another distinct official caller, then TASK-005's 15-message OCGCore handler review. No production change, main update, merge or deployment.
