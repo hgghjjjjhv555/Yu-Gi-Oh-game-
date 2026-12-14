@@ -803,9 +803,14 @@ test('Jurrac Stego authentic mixed Hand and Deck Level-value SELECT_SUM resolves
           const index = prompt.selects.findIndex(card => card.code === guaiba
             && card.location === OcgLocation.DECK);
           assert.ok(index >= 0,
-            'the original Dinosaur-to-GY selection must expose physical Jurrac Guaiba from Deck');
+            'the next SELECT_CARD after destroying Stego must be identified before assuming it is the Dinosaur selection; prompt='
+              + JSON.stringify({ selects: prompt.selects.map(card => ({
+                code: card.code, name: name(card.code), location: card.location,
+                controller: card.controller, position: card.position,
+              })), currentDeck: cards(0, OcgLocation.DECK), currentHand: cards(0, OcgLocation.HAND),
+              history: history.slice(-8) }));
           dinosaurSelected = true;
-          response = { type: OcgResponseType.SELECT_CARD, indices: [index] };
+          response = { type: OcgResponseType.SELECT_CARD, indicies: [index] };
         } else if (mapped.selection) {
           const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, i) => i);
           assert.ok(mapped.selection.valid(indices));
