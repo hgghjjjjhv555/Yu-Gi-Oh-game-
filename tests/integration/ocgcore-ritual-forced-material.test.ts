@@ -559,8 +559,23 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     "end",
   ].join("\n");
   const inspectedWarriorLua = nemesisLua.replace(releaseGroupAnchor, releaseGroupAnchor + "\n" + releaseObserver);
+  const handlerGuardAnchor = "if not mg:IsContains(c) then return false end";
+  if (!inspectedWarriorLua.includes(handlerGuardAnchor)) {
+    throw new Error('Could not locate the original Nemesis handler release-group guard');
+  }
+  const handlerObservedLua = inspectedWarriorLua.replace(handlerGuardAnchor, "if not mg:IsContains(c) then error('[SUBTERROR_TARGET_GATE] Nemesis handler missing from release group; groupSize='..#mg..' sum='..tostring(mg:GetSum(Card.GetOriginalLevel))) end");
+  const targetGateAnchor = "return Duel.GetLocationCount(tp,LOCATION_MZONE)>-2\\n\\t\\t\\tand Duel.IsExistingMatchingCard(s.costfilter,tp,LOCATION_DECK,0,1,nil,e,tp,mg,c:GetOriginalLevel())";
+  if (!handlerObservedLua.includes(targetGateAnchor)) {
+    throw new Error('Could not locate the original Nemesis target availability return');
+  }
+  const targetGateProbe = [
+    "local test_mzone_count=Duel.GetLocationCount(tp,LOCATION_MZONE)",
+    "local test_can_find=Duel.IsExistingMatchingCard(s.costfilter,tp,LOCATION_DECK,0,1,nil,e,tp,mg,c:GetOriginalLevel())",
+    "error('[SUBTERROR_TARGET_GATE] mzoneCount='..tostring(test_mzone_count)..' canFindSubterror='..tostring(test_can_find)..' releaseGroupSize='..#mg..' releaseGroupSum='..tostring(mg:GetSum(Card.GetOriginalLevel)))",
+  ].join("\\n");
+  const targetObservedLua = handlerObservedLua.replace(targetGateAnchor, targetGateProbe);
   const costGuardAnchor = "if not (c:HasLevel() and c:IsSetCard(SET_SUBTERROR) and c:IsMonster() and c:IsAbleToGraveAsCost()";
-  if (!inspectedWarriorLua.includes(costGuardAnchor)) {
+  if (!targetObservedLua.includes(costGuardAnchor)) {
     throw new Error('Could not locate the original Subterror costfilter precondition');
   }
   const preconditionProbe = [
@@ -570,8 +585,8 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     "  local oxInGroup=(test_battle_ox and mg:IsContains(test_battle_ox)) or false",
     "  error('[SUBTERROR_PRECONDITION] code='..tostring(c:GetCode())..' hasLevel='..tostring(c:HasLevel())..' subterror='..tostring(c:IsSetCard(SET_SUBTERROR))..' monster='..tostring(c:IsMonster())..' graveCost='..tostring(c:IsAbleToGraveAsCost())..' special='..tostring(c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_DEFENSE))..' zones='..tostring(Duel.GetMZoneCount(tp,c))..' groupSize='..#mg..' groupSum='..tostring(mg:GetSum(Card.GetOriginalLevel))..' battleOxFound='..tostring(test_battle_ox~=nil)..' battleOxHasExtra='..tostring(oxHasExtra)..' battleOxInGroup='..tostring(oxInGroup))",
     "end",
-  ].join("\n");
-  const inspectedCostFilter = inspectedWarriorLua.replace(costGuardAnchor, preconditionProbe + "\n" + costGuardAnchor);
+  ].join("\\n");
+  const inspectedCostFilter = targetObservedLua.replace(costGuardAnchor, preconditionProbe + "\\n" + costGuardAnchor);
   bundle.scripts['c' + soulExchange + '.lua'] = inspectedSoulLua;
   bundle.scripts['c' + nemesisWarrior + '.lua'] = inspectedCostFilter;
   const { codeFor } = cardCatalog(bundle);
