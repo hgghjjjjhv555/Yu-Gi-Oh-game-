@@ -1,3 +1,10 @@
+## SELECT_SUM — Jurrac Stego mixed Hand/Deck exact-Level path (14 December 2026)
+
+- Original Jurrac Stego (20568404) sent Jurrac Guaiba (11012887, Level 4) from Deck to GY after its original effect destroyed Stego. Original Lua then produced exact SELECT_SUM amount 4 with Stauriko (48411996, Level 2) in Deck and Gallim (43332022, Level 2) in Hand.
+- No mandatory cards. Hard CPU selected both physical cards; Adapter and Lockstep accepted; pinned Core accepted with selected=2, mandatory=0, amount=4 and zero RETRY. Both cards were Special Summoned.
+- [CI #1207](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198562) passed 24/24; [Diagnostic #242](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198556) passed 15/15 and 4/4 focused tests.
+- Evidence: AUDIT/RECONCILIATION_2026-12-14_CI1207_DIAGNOSTIC242_JURRAC_STEGO_MIXED_HAND_DECK.md. This adds one original same-controller mixed Hand/Deck case only; it does not prove mandatory groups, cross-controller candidates in one prompt, all zone orders or universal parity. TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN.
+
 > **Live status and active execution queue:** use [PROJECT_HUB.md](PROJECT_HUB.md) and [PROJECT_SNAPSHOT.md](PROJECT_SNAPSHOT.md). These are the current navigational/status views generated from the structured project-control records.
 > This document preserves detailed and historical evidence. Sections labelled “current/latest” below refer to their own dated evidence baseline and are not automatically refreshed; consult the Snapshot before acting.
 

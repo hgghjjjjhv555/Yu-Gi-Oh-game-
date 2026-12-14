@@ -1,3 +1,17 @@
+## TASK-003 checkpoint — Jurrac Stego mixed Hand/Deck SELECT_SUM passed (14 December 2026)
+
+- Exact fully tested code/test HEAD: 7ace3252614f9e755607b3b8d26e927835d877fd.
+- [CI #1207](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198562) passed 24/24, Project Control 5/5 and source-scope 5/5. Unit 869/869; OCGCore/Duel integration 190 PASS / 0 FAIL / 3 SKIP (193 total); seeded Core Fuzz 100/100, 71,639 prompts/responses, zero rejected/unanswered, 71,739 snapshots, zero chain/UID/field-state mismatches; CPU 50/50 valid mirrored pairs (Hard 79/21, Normal 21/79); production build, browser, image loader, local networking and coverage gates passed.
+- [Diagnostic #242](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198556) passed 15/15 and 4/4 focused tests, adding Jurrac Stego to SELECT_SUM permutation, Ferret Flames and Ritual Raven.
+- New original-card path: Jurrac Stego (20568404) destroyed itself, sent Jurrac Guaiba (11012887, Level 4) from Deck to Graveyard, then emitted exact SELECT_SUM amount 4 with no mandatory cards. Candidates: Stauriko (48411996, Level 2) in Deck and Gallim (43332022, Level 2) in Hand. Hard CPU, Adapter and Lockstep accepted both; Core ACCEPT selected=2 / mandatory=0 / amount=4, retryCount=0; both cards were Special Summoned.
+- Failed attempts #1205/#240 and #1206/#241 are retained as test-only response-shape failures: the test supplied indices instead of indicies, so Stego's destroy prompt repeated and SELECT_SUM was never reached. Corrected tests pass on #1207/#242; no production defect was shown.
+- TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN. Five bounded original-script runtime paths now cover Ritual Raven packed alternative, Benghalancer Link sum 4, Protectcode Link sum 3, Level Resist Wall Deck sum 4 and Jurrac Stego mixed Hand/Deck sum 4. Official mandatory, same-prompt cross-controller, zero-contribution and exhaustive pointer/zone parity remain open. Fafnir remains NOT_RUNTIME_PROVEN due four absent original pinned CDB rows.
+- Next candidate: Spacetime Transcendence (official/c39041729.lua), whose original cost uses an exact Level sum from MZONE|GRAVE. Verify original pinned CDB rows before building a real duel test.
+- Detailed evidence: [CI #1207 / Diagnostic #242 Jurrac Stego reconciliation](RECONCILIATION_2026-12-14_CI1207_DIAGNOSTIC242_JURRAC_STEGO_MIXED_HAND_DECK.md).
+- Main unchanged; PR #2 remains Open / Draft / Not merged; no production change, merge or deployment.
+
+---
+
 ## TASK-003 checkpoint — Level Resist Wall Deck-zone SELECT_SUM passed (14 December 2026)
 
 - Exact validated code/test HEAD: `48b04f4a85ce4781f4ae605db66df6f4fd210072`.

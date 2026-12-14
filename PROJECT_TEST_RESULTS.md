@@ -1,3 +1,15 @@
+## Latest verified checkpoint — CI #1207 / Diagnostic #242 / Jurrac Stego mixed Hand/Deck SELECT_SUM (14 December 2026)
+
+- [CI #1207](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198562): SUCCESS 24/24 on exact HEAD 7ace3252614f9e755607b3b8d26e927835d877fd. Unit 869 passed / 0 failed; OCGCore/Duel integration 190 passed / 0 failed / 3 skipped; Project Control 5/5; source-scope 5/5.
+- [Diagnostic #242](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198556): SUCCESS 15/15, 4/4 focused real-Core tests (SELECT_SUM permutation, Ferret Flames, Ritual Raven, Jurrac Stego).
+- New test tests/integration/ocgcore-select-sum-link-value.test.ts: original Jurrac Stego (20568404) selects itself for destruction; original Jurrac Guaiba (11012887, Level 4) leaves Deck for GY; Core then emits exact SELECT_SUM amount 4 with Stauriko (48411996, Level 2) from Deck and Gallim (43332022, Level 2) from Hand. No mandatory cards. Hard CPU selects both; Adapter and Lockstep accept; Core ACCEPT selected=2 / amount=4 with zero RETRY; both cards are physically Special Summoned.
+- Pinned original CardScripts/CDB revisions remain 9a5738639924bbbf3b86c4599f3f7e70ea8711a6 and 172462f1e7405c7544cc256471d3310df6e6b7c3. All four preflight rows and official scripts are present.
+- CI #1207 Fuzz: 100/100 duels; 71,639 prompts/responses; 0 rejected/unanswered; 71,739 snapshots; 0 chain snapshot, UID and field-state mismatches. Twenty-eight raw chain-history count differences remain separately recorded. CPU: 50/50 valid mirrored pairs, Hard 79/21, Normal 21/79; zero draws. Build, browser, local networking, image loader and generated manifests passed.
+- Artifacts: CI #1207 #16748615405 (2,613,187 bytes; SHA-256 130bc3fdf52cccd5dd23945a75b5955df0fed38de528fa4c946afaee286b82b0); Diagnostic #242 #16746211479 (5,046 bytes; SHA-256 b52be64d922020244f360fc414288fd764121c4ecdeb9235892806033afb4e0b).
+- Intermediate failures #1205/#240 and #1206/#241 are classified as test-only response-shape mistakes. The test supplied indices rather than indicies, so Stego's destruction selection was not applied; the same prompt repeated before SELECT_SUM. The corrected test passes; no engine defect was reproduced.
+- TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN. Five bounded cases now have original-script runtime evidence; mandatory, same-prompt cross-controller, zero-contribution and exhaustive pointer/zone behavior remain open. Fafnir remains NOT_RUNTIME_PROVEN because four original pinned CDB rows are absent.
+
+---
 > **Live status and active execution queue:** use [PROJECT_HUB.md](PROJECT_HUB.md) and [PROJECT_SNAPSHOT.md](PROJECT_SNAPSHOT.md). These are the current navigational/status views generated from the structured project-control records.
 > This document preserves detailed and historical evidence. Sections labelled “current/latest” below refer to their own dated evidence baseline and are not automatically refreshed; consult the Snapshot before acting.
 

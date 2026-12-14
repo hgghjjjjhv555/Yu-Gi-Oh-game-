@@ -1,3 +1,15 @@
+## Current checkpoint — CI #1207 / Diagnostic #242 / Jurrac Stego mixed Hand/Deck SELECT_SUM (14 December 2026)
+
+- [Full CI #1207](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198562) passed 24/24 on exact code/test HEAD 7ace3252614f9e755607b3b8d26e927835d877fd. Project Control 5/5 and source-scope 5/5; unit 869/869; OCGCore/Duel integration 190 PASS / 0 FAIL / 3 SKIP (193 total).
+- New original-card path: Jurrac Stego destroys itself, sends original Jurrac Guaiba (Level 4) from Deck to GY, then exposes exact SELECT_SUM amount 4 with two physical Jurrac candidates: Stauriko Level 2 in Deck and Gallim Level 2 in Hand. Hard CPU, Adapter and Lockstep accept; Core ACCEPT selected=2 / mandatory=0 / amount=4; retryCount=0; both cards Special Summoned.
+- [Diagnostic #242](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198556) passed 15/15 and 4/4 focused real-Core tests.
+- Failing attempts #1205/#240 and #1206/#241 are retained as test-only response-shape errors: SELECT_CARD used indices rather than indicies; the same Stego destruction prompt repeated, and no SELECT_SUM stage was reached. Corrected test passes.
+- Fuzz 100/100, 71,639 prompts/responses, zero rejected/unanswered, 71,739 snapshots, zero chain/UID/field mismatches; 28 raw chain-history count differences remain separately reported. CPU benchmark 50/50 valid mirrored pairs, Hard 79/21 and Normal 21/79. Build, browser, local network, image loader, coverage and message-matrix gates passed.
+- TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN. Five bounded original-script paths now pass: Ritual Raven packed alternative, Benghalancer Link sum 4, Protectcode Link sum 3, Level Resist Wall Deck sum 4, Jurrac Stego mixed Hand/Deck sum 4. Official non-empty mandatory, same-prompt cross-controller, zero-contribution and exhaustive pointer/zone cases remain open.
+- Next candidate: Spacetime Transcendence (official/c39041729.lua), whose original cost selects an exact Level sum from MZONE|GRAVE. Verify original pinned CDB rows before a real duel. Fafnir remains NOT_RUNTIME_PROVEN due four missing original CDB rows.
+- Main remains dea523b07dc69c222358606f8c5887d98094d956; PR #2 remains Open/Draft/Not merged. No production change, merge or deployment.
+
+---
 > **Live status and active execution queue:** use [PROJECT_HUB.md](../PROJECT_HUB.md) and [PROJECT_SNAPSHOT.md](../PROJECT_SNAPSHOT.md). These are the current navigational/status views generated from the structured project-control records.
 > This document preserves detailed and historical evidence. Sections labelled “current/latest” below refer to their own dated evidence baseline and are not automatically refreshed; consult the Snapshot before acting.
 
