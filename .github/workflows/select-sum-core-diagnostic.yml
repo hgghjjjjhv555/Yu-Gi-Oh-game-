@@ -71,8 +71,8 @@ jobs:
           rm -rf node_modules/ocgcore-wasm/dist
           cp -a /tmp/ocgcore-wasm/dist node_modules/ocgcore-wasm/dist
 
-      - name: Run real SELECT_SUM permutations, Ferret Flames and Ritual Raven packed-alternative diagnostics
-        run: node --import tsx --test --test-name-pattern="SELECT_SUM real-Core permutation diagnostic|Ferret Flames real-Core opponent-side SELECT_SUM diagnostic|Ritual Raven authentic whole-level packed alternative reaches pinned-Core SELECT_SUM" tests/integration/ocgcore-select-sum-order-diagnostic.test.ts
+      - name: Run pinned-Core SELECT_SUM diagnostics including Jurrac Stego mixed Hand and Deck
+        run: node --import tsx --test --test-name-pattern="SELECT_SUM real-Core permutation diagnostic|Ferret Flames real-Core opponent-side SELECT_SUM diagnostic|Ritual Raven authentic whole-level packed alternative reaches pinned-Core SELECT_SUM|Jurrac Stego authentic mixed Hand and Deck Level-value SELECT_SUM" tests/integration/ocgcore-select-sum-order-diagnostic.test.ts tests/integration/ocgcore-select-sum-link-value.test.ts
         env:
           SELECT_SUM_CORE_TRACE: '1'
           SELECT_SUM_FERRET_CORE_TRACE: '1'

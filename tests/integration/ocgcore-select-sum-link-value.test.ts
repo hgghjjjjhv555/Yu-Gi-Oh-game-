@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import createCore, { OcgLocation, OcgMessageType, OcgPosition, OcgResponseType, SelectIdleCMDAction, type OcgResponse } from 'ocgcore-wasm';
@@ -639,4 +640,292 @@ test('Level Resist Wall original Deck-zone SELECT_SUM revives two Level-2 monste
     assert.ok(!cards(0, OcgLocation.DECK).includes(skelengel),
       'both selected original Deck copies must leave the Deck');
   } finally { session.close(); }
+});
+
+
+test('Jurrac Stego authentic mixed Hand and Deck Level-value SELECT_SUM resolves a Level-4 sum', {
+  timeout: 30000,
+}, async (t) => {
+  const bundle = readFullBundle();
+  const stego = 20568404; // Jurrac Stego
+  const guaiba = 11012887; // Jurrac Guaiba, Level 4 Dinosaur sent from Deck to GY
+  const gallim = 43332022; // Jurrac Gallim, candidate in Hand
+  const stauriko = 48411996; // Jurrac Stauriko, candidate in Deck
+  const required = [stego, guaiba, gallim, stauriko];
+  const rows = new Map(bundle.cards.map(row => [Number(row.id), row]));
+  const scriptFiles = required.map(code => 'c' + code + '.lua');
+  const missingRows = required.filter(code => !rows.has(code));
+  const missingScripts = scriptFiles.filter(file => !bundle.scripts[file]);
+  const rowSummary = required.map(code => {
+    const row = rows.get(code);
+    return row ? {
+      id: Number(row.id), name: row.name, level: Number(row.level),
+      type: Number(row.type), race: Number(row.race), attribute: Number(row.attribute),
+      setcode: String(row.setcode ?? ''),
+      script: Boolean(bundle.scripts['c' + code + '.lua']),
+    } : { id: code, present: false, script: Boolean(bundle.scripts['c' + code + '.lua']) };
+  });
+  const preflight = {
+    schema: 1,
+    candidate: 'JURRAC_STEGO_MIXED_HAND_DECK_LEVEL_SUM',
+    pinned: {
+      cardScripts: '9a5738639924bbbf3b86c4599f3f7e70ea8711a6',
+      babelCdb: '172462f1e7405c7544cc256471d3310df6e6b7c3',
+      ocgcoreWasm: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
+      coreSubmodule: 'baa3881d0bae48e9994f915f5c931be53c1ba8ef',
+    },
+    rows: rowSummary,
+    missingRows, missingScripts,
+    levelChecks: {
+      guaibaLevel4: Number(rows.get(guaiba)?.level) === 4,
+      gallimLevel2: Number(rows.get(gallim)?.level) === 2,
+      staurikoLevel2: Number(rows.get(stauriko)?.level) === 2,
+    },
+  };
+  const reportPath = 'reports/select-sum-jurrac-stego-diagnostic.json';
+  mkdirSync('reports', { recursive: true });
+  if (missingRows.length || missingScripts.length
+    || !preflight.levelChecks.guaibaLevel4
+    || !preflight.levelChecks.gallimLevel2
+    || !preflight.levelChecks.staurikoLevel2) {
+    preflight.classification = 'NOT_RUNTIME_PROVEN_PINNED_CDB_OR_SCRIPT_PRECONDITION_FAILED';
+    writeFileSync(reportPath, JSON.stringify(preflight, null, 2) + '\n');
+    console.info('[SELECT_SUM_JURRAC_STEGO_PREFLIGHT]', JSON.stringify(preflight));
+    t.skip('Pinned original CDB/script precondition is not met; see ' + reportPath);
+    return;
+  }
+
+  const stegoLua = bundle.scripts['c' + stego + '.lua'];
+  const darkHoleLua = bundle.scripts['c' + 53129443 + '.lua'] ?? '';
+  assert.match(stegoLua, /Duel\.SelectMatchingCard\(tp,s\.tgfilter,tp,LOCATION_DECK,0,1,1,nil\)/,
+    'the original effect must select its Dinosaur from the real Deck');
+  assert.match(stegoLua, /Duel\.SendtoGrave\(tgc,REASON_EFFECT\)/,
+    'the original effect must send that exact Dinosaur to the Graveyard');
+  assert.match(stegoLua, /LOCATION_HAND\|LOCATION_DECK/,
+    'the original candidate group must combine Hand and Deck');
+  assert.match(stegoLua, /g:SelectWithSumEqual\(tp,Card\.GetLevel,lvl,1,ft\)/,
+    'the original script must call the pinned Core exact-Level SELECT_SUM');
+  assert.match(stegoLua, /Duel\.SpecialSummon\(sg,0,tp,tp,true,false,POS_FACEUP\)/,
+    'the original effect must summon the selected physical monsters');
+  assert.match(darkHoleLua, /Duel\.Destroy\(/,
+    'Dark Hole must be the original official card script available to the fixture');
+
+  const blueEyesRow = bundle.cards.find(row => row.name === 'Blue-Eyes White Dragon');
+  assert.ok(blueEyesRow, 'Blue-Eyes must exist in the pinned full CDB for stable filler');
+  const blueEyes = Number(blueEyesRow.id);
+  const debugCodes = new Set([...required, 53129443, blueEyes]);
+  const debugCodeFor = (value: string) =>
+    debugCodes.has(Number(value)) ? Number(value) : cardCatalog(bundle).codeFor(value);
+  const runtimeWasmPath = resolve('node_modules/ocgcore-wasm/lib/ocgcore.sync.wasm');
+  const runtimeWasmBinary = Uint8Array.from(readFileSync(runtimeWasmPath));
+  assert.ok(runtimeWasmBinary.byteLength > 0, 'the pinned synchronous OCGCore WASM must exist');
+  const core = await createCore({
+    sync: true,
+    wasmBinary: runtimeWasmBinary as unknown as ArrayBuffer,
+    locateFile: (url, scriptDirectory) => url.endsWith('.wasm') ? runtimeWasmPath : scriptDirectory + url,
+  });
+  const mainDeck = [guaiba, stauriko, ...Array(18).fill(blueEyes)];
+  const opponentDeck = Array(20).fill(blueEyes);
+  const session = openDuel(core, bundle, [mainDeck, opponentDeck], [[], []], 8000,
+    [BigInt('20261214'), 229n, 233n, 239n], {
+      hand: [String(gallim)],
+      monsters: [String(stego)],
+      traps: [],
+      opponentMonsters: [],
+      opponentTraps: [],
+      extra: [],
+      codeFor: debugCodeFor,
+    });
+
+  const name = (code: number) => rows.get(code)?.name ?? String(code);
+  const cards = (controller: 0 | 1, location: OcgLocation) =>
+    session.cards(controller, location).flatMap(card => card ? [card.code] : []);
+  const history: Array<Record<string, unknown>> = [];
+  let stegoActivated = false, destroySelected = false, dinosaurSelected = false;
+  let dinosaurSent = false, acceptedYes = false, sumCount = 0, cpuProduced = false;
+  let adapterOK = false, lockstepOK = false, retryCount = 0, chainEnded = false;
+  let gallimSummoned = false, staurikoSummoned = false;
+  let selectedCodes: number[] = [];
+  let promptEvidence: Record<string, unknown> | undefined;
+
+  try {
+    for (let guard = 0; guard < 180; guard++) {
+      const next = session.advance();
+      if (next.retry) retryCount++;
+      for (const message of next.messages) {
+        if (message.type === OcgMessageType.MOVE && message.card === guaiba
+          && message.from?.location === OcgLocation.DECK
+          && message.to?.location === OcgLocation.GRAVE) dinosaurSent = true;
+        if (message.type === OcgMessageType.MOVE && message.card === gallim
+          && message.from?.location === OcgLocation.HAND
+          && message.to?.location === OcgLocation.MZONE) gallimSummoned = true;
+        if (message.type === OcgMessageType.MOVE && message.card === stauriko
+          && message.from?.location === OcgLocation.DECK
+          && message.to?.location === OcgLocation.MZONE) staurikoSummoned = true;
+        if (sumCount > 0 && message.type === OcgMessageType.CHAIN_END) chainEnded = true;
+      }
+      if (chainEnded && gallimSummoned && staurikoSummoned) break;
+      assert.equal(next.ended, false,
+        'duel ended before original Jurrac Stego resolved; ' + JSON.stringify(history.slice(-18)));
+      const prompt = next.prompt;
+      if (!prompt) continue;
+      const mapped = decision(prompt, name, session.describe);
+      let response: OcgResponse | undefined;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 0 && !stegoActivated) {
+          const activate = mapped.choices.find(choice =>
+            choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[choice.response.index]?.code === stego);
+          assert.ok(activate, 'the original Jurrac Stego effect must be activatable');
+          stegoActivated = true;
+          response = activate.response;
+        } else {
+          const pass = mapped.choices.find(choice => choice.label === 'Pass')
+            ?? mapped.choices.find(choice => choice.label === 'End turn')
+            ?? mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+              && choice.response.action === SelectIdleCMDAction.TO_EP);
+          assert.ok(pass, 'all unrelated idle windows must have a legal pass');
+          response = pass.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        if (!destroySelected) {
+          assert.equal(prompt.player, 0);
+          const index = prompt.selects.findIndex(card => card.code === stego
+            && card.location === OcgLocation.MZONE);
+          assert.ok(index >= 0,
+            'first original selection must offer the face-up Jurrac Stego as the card to destroy');
+          destroySelected = true;
+          response = { type: OcgResponseType.SELECT_CARD, indices: [index] };
+        } else if (!dinosaurSelected) {
+          assert.equal(prompt.player, 0);
+          const index = prompt.selects.findIndex(card => card.code === guaiba
+            && card.location === OcgLocation.DECK);
+          assert.ok(index >= 0,
+            'the original Dinosaur-to-GY selection must expose physical Jurrac Guaiba from Deck');
+          dinosaurSelected = true;
+          response = { type: OcgResponseType.SELECT_CARD, indices: [index] };
+        } else if (mapped.selection) {
+          const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, i) => i);
+          assert.ok(mapped.selection.valid(indices));
+          response = mapped.selection.response(indices);
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_YESNO && dinosaurSent && !acceptedYes) {
+        const yes = mapped.choices.find(choice => choice.label === 'Yes');
+        assert.ok(yes, 'the original optional Jurrac Special Summon must be offered');
+        acceptedYes = true;
+        response = yes.response;
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        sumCount++;
+        assert.equal(prompt.player, 0);
+        assert.equal(prompt.amount, 4,
+          'SELECT_SUM target must be the Level 4 of the exact Dinosaur sent from Deck');
+        assert.equal(prompt.min, 1);
+        assert.deepEqual(prompt.selects_must, [],
+          'the original Jurrac Stego caller supplies no mandatory cards');
+        assert.equal(prompt.selects.length, 2,
+          'only one physical Jurrac in Hand and one physical Jurrac in Deck should qualify');
+        const candidateRows = prompt.selects.map(card => ({
+          code: card.code, name: name(card.code), amount: card.amount,
+          location: card.location, controller: card.controller,
+        }));
+        const gallimIndex = prompt.selects.findIndex(card => card.code === gallim);
+        const staurikoIndex = prompt.selects.findIndex(card => card.code === stauriko);
+        assert.ok(gallimIndex >= 0 && staurikoIndex >= 0,
+          'the authentic group must contain Jurrac Gallim from Hand and Jurrac Stauriko from Deck: '
+            + JSON.stringify(candidateRows));
+        assert.equal(prompt.selects[gallimIndex].amount, 2);
+        assert.equal(prompt.selects[gallimIndex].location, OcgLocation.HAND);
+        assert.equal(prompt.selects[staurikoIndex].amount, 2);
+        assert.equal(prompt.selects[staurikoIndex].location, OcgLocation.DECK);
+        assert.ok(mapped.selection, 'Adapter must map the original mixed Hand/Deck SELECT_SUM');
+        assert.equal(mapped.selection.valid([gallimIndex]), false);
+        assert.equal(mapped.selection.valid([staurikoIndex]), false);
+        const validIndices = [gallimIndex, staurikoIndex].sort((a, b) => a - b);
+        assert.equal(mapped.selection.valid(validIndices), true);
+        const cpu = cpuChoice(mapped, 'hard', () => 0.5);
+        assert.ok(cpu && cpu.type === OcgResponseType.SELECT_SUM);
+        const indices = (cpu as Extract<OcgResponse, { type: OcgResponseType.SELECT_SUM }>).indicies;
+        assert.deepEqual([...indices].sort((a, b) => a - b), validIndices);
+        adapterOK = mapped.selection.valid(indices);
+        lockstepOK = validResponseFor(prompt, cpu);
+        cpuProduced = true;
+        assert.equal(adapterOK, true);
+        assert.equal(lockstepOK, true);
+        selectedCodes = indices.map(index => prompt.selects[index].code);
+        promptEvidence = { player: prompt.player, amount: prompt.amount, min: prompt.min,
+          max: prompt.max, mandatory: prompt.selects_must.map(card => card.code),
+          candidates: candidateRows, selectedCodes };
+        response = cpu;
+        console.info('[SELECT_SUM_JURRAC_STEGO_PROMPT]', JSON.stringify(promptEvidence));
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
+        const attack = mapped.choices.find(choice =>
+          choice.response.type === OcgResponseType.SELECT_POSITION
+          && choice.response.position === OcgPosition.FACEUP_ATTACK);
+        assert.ok(attack, 'both selected Jurrac monsters must offer face-up Attack Position');
+        response = attack.response;
+      } else if (mapped.selection) {
+        const count = Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, i) => i);
+        assert.ok(mapped.selection.valid(indices),
+          'other live prompts must receive a legal mapped response');
+        response = mapped.selection.response(indices);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices.find(choice => choice.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(fallback, 'every ancillary Core prompt must have a supported response');
+        response = fallback.response;
+      }
+      assert.ok(response, 'every live Core prompt must receive a response');
+      history.push({
+        type: OcgMessageType[prompt.type], player: prompt.player, retry: next.retry,
+        stegoActivated, destroySelected, dinosaurSelected, dinosaurSent, acceptedYes,
+        sumCount, candidates: 'selects' in prompt ? prompt.selects.map(card => ({
+          code: card.code, name: name(card.code), amount: card.amount, location: card.location,
+        })) : [],
+        response,
+      });
+      session.respond(response);
+    }
+
+    assert.equal(stegoActivated, true);
+    assert.equal(destroySelected, true);
+    assert.equal(dinosaurSelected, true);
+    assert.equal(dinosaurSent, true);
+    assert.equal(acceptedYes, true);
+    assert.equal(sumCount, 1);
+    assert.equal(cpuProduced, true);
+    assert.equal(adapterOK, true);
+    assert.equal(lockstepOK, true);
+    assert.deepEqual([...selectedCodes].sort((a, b) => a - b), [gallim, stauriko].sort((a, b) => a - b));
+    assert.equal(retryCount, 0);
+    assert.equal(gallimSummoned, true);
+    assert.equal(staurikoSummoned, true);
+    assert.equal(chainEnded, true);
+    assert.ok(cards(0, OcgLocation.GRAVE).includes(guaiba),
+      'the exact Level-4 Dinosaur selected from Deck must remain in the Graveyard');
+    assert.ok(cards(0, OcgLocation.MZONE).includes(gallim));
+    assert.ok(cards(0, OcgLocation.MZONE).includes(stauriko));
+    assert.ok(!cards(0, OcgLocation.HAND).includes(gallim));
+    assert.ok(!cards(0, OcgLocation.DECK).includes(stauriko));
+
+    const report = {
+      ...preflight,
+      classification: 'OFFICIAL_JURRAC_STEGO_MIXED_HAND_DECK_LEVEL_SUM_REAL_CORE_PASS',
+      prompt: promptEvidence,
+      result: {
+        retryCount, adapterAccepted: adapterOK, lockstepAccepted: lockstepOK,
+        dinosaurSentToGrave: cards(0, OcgLocation.GRAVE).includes(guaiba),
+        gallimFromHandSummoned: gallimSummoned,
+        staurikoFromDeckSummoned: staurikoSummoned,
+        chainEnded,
+      },
+      scope: 'This proves one original Jurrac Stego exact-Level SELECT_SUM using one physical Jurrac from Hand and one from Deck after sending a real Level-4 Dinosaur from Deck to GY. It does not prove mandatory-card groups, all Hand/Deck orders, or universal SELECT_SUM parity.',
+    };
+    writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
+    console.info('[SELECT_SUM_JURRAC_STEGO_RESULT]', JSON.stringify(report));
+  } finally {
+    session.close();
+  }
 });
