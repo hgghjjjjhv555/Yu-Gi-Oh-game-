@@ -551,12 +551,12 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     throw new Error('Expected exactly two original Nemesis Warrior release-group reads');
   }
   const releaseObserver = [
-    "local test_battle_ox=Duel.GetFirstMatchingCard(Card.IsCode,tp,0,LOCATION_MZONE,nil," + battleOx + ")",
-    "if test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE) then",
-    "  if not mg:IsContains(test_battle_ox) then",
-    "    error('[SUBTERROR_DIAGNOSTIC] Battle Ox has EFFECT_EXTRA_RELEASE but original Duel.GetReleaseGroup excludes it; groupSize='..#mg)",
-    "  end",
-    "end",
+    "local test_opp_group=Duel.GetFieldGroup(tp,0,LOCATION_MZONE)",
+    "local test_ox_group=test_opp_group:Filter(Card.IsCode,nil," + battleOx + ")",
+    "local test_battle_ox=test_ox_group:GetFirst()",
+    "local test_ox_has_extra=(test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE)) or false",
+    "if test_battle_ox and test_ox_has_extra and not mg:IsContains(test_battle_ox) then error('[SUBTERROR_DIAGNOSTIC] opponent Battle Ox retains EFFECT_EXTRA_RELEASE but is excluded from GetReleaseGroup; groupSize='..#mg) end",
+    "if not mg:IsContains(c) then error('[SUBTERROR_DIAGNOSTIC] Nemesis handler absent from GetReleaseGroup; groupSize='..#mg) end",
   ].join("\n");
   const inspectedWarriorLua = nemesisLua.replace(releaseGroupAnchor, releaseGroupAnchor + "\n" + releaseObserver);
   const handlerGuardAnchor = "if not mg:IsContains(c) then return false end";
@@ -570,8 +570,14 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
   }
   const targetGateProbe = [
     "local test_mzone_count=Duel.GetLocationCount(tp,LOCATION_MZONE)",
+    "local test_deck_group=Duel.GetFieldGroup(tp,LOCATION_DECK,0)",
+    "local test_ultra_group=test_deck_group:Filter(Card.IsCode,nil," + ultramafus + ")",
+    "local test_opp_group=Duel.GetFieldGroup(tp,0,LOCATION_MZONE)",
+    "local test_ox_group=test_opp_group:Filter(Card.IsCode,nil," + battleOx + ")",
+    "local test_battle_ox=test_ox_group:GetFirst()",
+    "local test_ox_has_extra=(test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE)) or false",
     "local test_can_find=Duel.IsExistingMatchingCard(s.costfilter,tp,LOCATION_DECK,0,1,nil,e,tp,mg,c:GetOriginalLevel())",
-    "error('[SUBTERROR_TARGET_GATE] mzoneCount='..tostring(test_mzone_count)..' canFindSubterror='..tostring(test_can_find)..' releaseGroupSize='..#mg..' releaseGroupSum='..tostring(mg:GetSum(Card.GetOriginalLevel)))",
+    "error('[SUBTERROR_TARGET_GATE] mzoneCount='..tostring(test_mzone_count)..' canFindSubterror='..tostring(test_can_find)..' deckSize='..#test_deck_group..' ultramafusCount='..#test_ultra_group..' opponentCount='..#test_opp_group..' battleOxCount='..#test_ox_group..' battleOxHasExtra='..tostring(test_ox_has_extra)..' battleOxInReleaseGroup='..tostring(test_battle_ox and mg:IsContains(test_battle_ox) or false)..' releaseGroupSize='..#mg..' releaseGroupSum='..tostring(mg:GetSum(Card.GetOriginalLevel)))",
   ].join("\n");
   const targetObservedLua = handlerObservedLua.replace(targetGatePattern, targetGateProbe);
   const costGuardAnchor = "if not (c:HasLevel() and c:IsSetCard(SET_SUBTERROR) and c:IsMonster() and c:IsAbleToGraveAsCost()";
