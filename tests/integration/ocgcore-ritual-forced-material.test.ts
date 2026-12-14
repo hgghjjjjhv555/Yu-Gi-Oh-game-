@@ -542,6 +542,8 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
   const inspectedSoulLua = soulLua.replace(soulRegister, [
     soulRegister,
     "assert(tc:IsHasEffect(EFFECT_EXTRA_RELEASE), '[SUBTERROR_DIAGNOSTIC] Soul Exchange did not register EFFECT_EXTRA_RELEASE on its selected target')",
+    "local test_release_group=Duel.GetReleaseGroup(tp,false,false,REASON_EFFECT)",
+    "if not test_release_group:IsContains(tc) then error('[SUBTERROR_DIAGNOSTIC] GetReleaseGroup excludes Soul Exchange target immediately after registering EFFECT_EXTRA_RELEASE; groupSize='..#test_release_group) end",
   ].join("\n"));
 
   const releaseGroupAnchor = "local mg=Duel.GetReleaseGroup(tp,false,false,REASON_EFFECT):Filter(Card.IsLevelAbove,nil,1)";
