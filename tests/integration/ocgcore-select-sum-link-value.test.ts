@@ -1040,11 +1040,9 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
   const initialStauriko = initialGrave.find(card => card.code === stauriko);
   const initialGallim = initialGrave.find(card => card.code === gallim);
   assert.ok(initialStauriko && initialGallim, 'the fixture must place both selected physical Dinosaurs in the controller Graveyard');
-  assert.equal(initialStauriko.position, OcgPosition.FACEUP_ATTACK,
+  assert.equal(initialStauriko.position, OcgPosition.FACEUP_ATTACK);
   assert.equal(initialGallim.position, OcgPosition.FACEUP_ATTACK,
     'debug-seeded Graveyard cards must be face-up so original card filters see legal Graveyard materials');
-  assert.equal(initialStauriko.position, OcgPosition.FACEUP_ATTACK,
-    'debug-seeded Graveyard cards must be face-up so original card filters see a legal Graveyard material');
   console.info('[SELECT_SUM_SPACETIME_INITIAL]', JSON.stringify({
     hand: cards(0, OcgLocation.HAND), monsters: cards(0, OcgLocation.MZONE), grave: initialGrave,
   }));
