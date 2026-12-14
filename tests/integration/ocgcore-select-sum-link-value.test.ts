@@ -431,3 +431,212 @@ test('Protectcode Talker original Link-value SELECT_SUM banishes Link-2 plus Lin
     assert.ok(cards(1, OcgLocation.MZONE).includes(masquerena), 'Forbidden Droplet target remains on the opponent field');
   } finally { session.close(); }
 });
+
+
+test('Level Resist Wall original Deck-zone SELECT_SUM revives two Level-2 monsters after the opponent destroys Level 4 Battle Ox', { timeout: 30000 }, async () => {
+  const runtimeBundle = readRuntimeBundle();
+  const bundle = readFullBundle();
+  const levelResist = 86133013; // Level Resist Wall, original Trap
+  const battleOx = 5053103; // Level 4 monster
+  const darkHole = 53129443; // Original opponent Spell
+  const skelengel = 60694662; // Level 2 monster; two physical copies in the Deck
+  const required = [levelResist, battleOx, darkHole, skelengel];
+  const rows = new Map(bundle.cards.map(row => [Number(row.id), row]));
+  for (const code of required) assert.ok(rows.has(code), 'pinned full CDB row missing: ' + code);
+  assert.equal(Number(rows.get(battleOx)?.level), 4);
+  assert.equal(Number(rows.get(skelengel)?.level), 2);
+
+  const levelResistLua = bundle.scripts['c' + levelResist + '.lua'] ?? '';
+  const darkHoleLua = bundle.scripts['c' + darkHole + '.lua'] ?? '';
+  assert.match(levelResistLua, /SetCode\(EVENT_DESTROYED\)/,
+    'Level Resist Wall must use its original EVENT_DESTROYED activation');
+  assert.match(levelResistLua, /c:IsPreviousControler\(tp\)/,
+    'the original effect must only target a monster previously controlled by its controller');
+  assert.match(levelResistLua, /c:GetReasonPlayer\(\)==1-tp/,
+    'the destroyed monster must be eligible when the opponent caused the destruction');
+  assert.match(levelResistLua, /LOCATION_DECK/,
+    'the original Level-sum group must be built from the Deck');
+  assert.match(levelResistLua, /g:SelectWithSumEqual\(tp,Card\.GetLevel,lv,1,ft\)/,
+    'the original effect must call the pinned Core exact-Level SELECT_SUM selector');
+  assert.match(darkHoleLua, /Duel\.Destroy\(/,
+    'the opponent must use the original Dark Hole script, not an injected Core message');
+
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyesRow = runtimeBundle.cards.find(row => row.name === 'Blue-Eyes White Dragon');
+  assert.ok(blueEyesRow, 'Blue-Eyes must exist in the generated runtime duel bundle');
+  const blueEyes = Number(blueEyesRow.id);
+  const debugCodes = new Set(required);
+  const debugCodeFor = (value: string) => debugCodes.has(Number(value) ? Number(value) : 0)
+    ? Number(value) : codeFor(value);
+  const mainDeck: number[] = [skelengel, skelengel, ...Array(18).fill(blueEyes)];
+  const opponentDeck = Array(20).fill(blueEyes);
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle, [mainDeck, opponentDeck], [[], []], 8000,
+    [BigInt('20261214'), 211n, 223n, 227n], {
+      hand: [],
+      opponentHand: [String(darkHole)],
+      monsters: [String(battleOx)],
+      traps: [String(levelResist)],
+      opponentMonsters: [],
+      opponentTraps: [],
+      extra: [],
+      codeFor: debugCodeFor,
+    });
+
+  const name = (code: number) => rows.get(code)?.name ?? String(code);
+  const cards = (controller: 0 | 1, location: OcgLocation) =>
+    session.cards(controller, location).flatMap(card => card ? [card.code] : []);
+  const playerTurns = [0, 0];
+  const history: Array<Record<string, unknown>> = [];
+  let openingTurnEnded = false, darkHoleActivated = false, battleOxDestroyedByOpponent = false;
+  let levelResistActivated = false, sumCount = 0, cpuProduced = false;
+  let adapterOK = false, lockstepOK = false, retryCount = 0, chainEnded = false;
+  let selectedCodes: number[] = [], revivedSkengeleCount = 0;
+
+  try {
+    for (let guard = 0; guard < 220; guard++) {
+      const next = session.advance();
+      if (next.retry) retryCount++;
+      for (const message of next.messages) {
+        if (message.type === OcgMessageType.NEW_TURN) playerTurns[message.player]++;
+        if (message.type === OcgMessageType.MOVE && message.card === battleOx
+          && message.from?.location === OcgLocation.MZONE
+          && message.to?.location === OcgLocation.GRAVE) {
+          battleOxDestroyedByOpponent = true;
+        }
+        if (message.type === OcgMessageType.MOVE && message.card === skelengel
+          && message.from?.location === OcgLocation.DECK
+          && message.to?.location === OcgLocation.MZONE) {
+          revivedSkengeleCount++;
+        }
+        if (sumCount > 0 && message.type === OcgMessageType.CHAIN_END) chainEnded = true;
+      }
+      if (chainEnded && revivedSkengeleCount === 2) break;
+      assert.equal(next.ended, false,
+        'duel ended before Level Resist Wall resolved; ' + JSON.stringify(history.slice(-18)));
+      const prompt = next.prompt;
+      if (!prompt) continue;
+      const mapped = decision(prompt, name, session.describe);
+      let response: OcgResponse | undefined;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 0 && !openingTurnEnded) {
+          const endTurn = mapped.choices.find(choice => choice.label === 'End turn');
+          assert.ok(endTurn, 'player 0 must end the opening turn so the opponent can activate Dark Hole');
+          openingTurnEnded = true;
+          response = endTurn.response;
+        } else if (prompt.player === 1 && playerTurns[1] >= 1 && !darkHoleActivated) {
+          const activate = mapped.choices.find(choice =>
+            choice.label.startsWith('Activate · ') && choice.label.includes('Dark Hole'));
+          assert.ok(activate, 'opponent must activate the original Dark Hole during its own real turn');
+          darkHoleActivated = true;
+          response = activate.response;
+        } else {
+          const endTurn = mapped.choices.find(choice => choice.label === 'End turn')
+            ?? mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+              && choice.response.action === SelectIdleCMDAction.TO_EP);
+          assert.ok(endTurn, 'the active player must have a legal pass/End Phase action');
+          response = endTurn.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        const trapIndex = prompt.selects.findIndex(card => card.code === levelResist);
+        if (trapIndex >= 0) {
+          assert.equal(prompt.player, 0,
+            'Level Resist Wall trigger must be controlled by the player whose Battle Ox was destroyed');
+          response = { type: OcgResponseType.SELECT_CHAIN, index: trapIndex };
+          levelResistActivated = true;
+        } else {
+          assert.equal(prompt.forced, false,
+            'unrelated chain windows must not force a different effect before Level Resist Wall');
+          response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        sumCount++;
+        assert.equal(prompt.player, 0);
+        assert.equal(prompt.amount, 4,
+          'Level Resist Wall must use the actual previous Level of Battle Ox as its target sum');
+        assert.equal(prompt.min, 1);
+        assert.deepEqual(prompt.selects_must, []);
+        assert.equal(prompt.selects.length, 2,
+          'only the two original Level-2 Skelengel copies should qualify from this Deck');
+        assert.ok(prompt.selects.every(card => card.code === skelengel && card.amount === 2
+          && card.location === OcgLocation.DECK),
+          'the live Core candidates must be two physical Deck copies, not fabricated values or field cards');
+        assert.ok(mapped.selection);
+        assert.equal(mapped.selection.valid([0]), false,
+          'one Level-2 card must not satisfy the exact Level-4 requirement');
+        assert.equal(mapped.selection.valid([0, 1]), true,
+          'both physical Level-2 Deck cards must satisfy the exact Level-4 requirement');
+        const cpu = cpuChoice(mapped, 'hard', () => 0.5);
+        assert.ok(cpu && cpu.type === OcgResponseType.SELECT_SUM);
+        const indices = (cpu as Extract<OcgResponse, { type: OcgResponseType.SELECT_SUM }>).indicies;
+        assert.deepEqual([...indices].sort((a,b) => a-b), [0, 1]);
+        adapterOK = mapped.selection.valid(indices);
+        lockstepOK = validResponseFor(prompt, cpu);
+        cpuProduced = true;
+        assert.equal(adapterOK, true);
+        assert.equal(lockstepOK, true);
+        selectedCodes = indices.map(index => prompt.selects[index].code);
+        response = cpu;
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
+        const defense = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_POSITION
+          && choice.response.position === OcgPosition.FACEUP_DEFENSE);
+        assert.ok(defense, 'the original Level Resist Wall effect must offer face-up Defense Position');
+        response = defense.response;
+      } else if (prompt.type === OcgMessageType.SELECT_CARD && mapped.selection) {
+        const count = Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices));
+        response = mapped.selection.response(indices);
+      } else if (mapped.selection) {
+        const count = prompt.type === OcgMessageType.SELECT_PLACE || prompt.type === OcgMessageType.SELECT_DISFIELD
+          ? prompt.count : Math.max(prompt.min ?? 1, 1);
+        const indices = Array.from({ length: count }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices),
+          'ancillary live Core selection must satisfy ' + OcgMessageType[prompt.type]);
+        response = mapped.selection.response(indices);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices.find(choice => choice.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(fallback, 'every ancillary Core prompt must have a legal response');
+        response = fallback.response;
+      }
+      assert.ok(response, 'no response produced for ' + OcgMessageType[prompt.type]);
+      history.push({
+        type: OcgMessageType[prompt.type], player: prompt.player,
+        openingTurnEnded, darkHoleActivated, battleOxDestroyedByOpponent,
+        levelResistActivated, sumCount, retry: next.retry,
+        candidates: 'selects' in prompt ? prompt.selects.map(card => ({
+          code: card.code, name: name(card.code), amount: card.amount, location: card.location,
+        })) : [],
+        response,
+        messages: next.messages.map(message => JSON.parse(JSON.stringify(message,
+          (_key, value) => typeof value === 'bigint' ? value.toString() : value)),
+        ),
+      });
+      session.respond(response);
+    }
+
+    assert.equal(openingTurnEnded, true);
+    assert.equal(playerTurns[1] >= 1, true, 'opponent must receive a genuine NEW_TURN before Dark Hole');
+    assert.equal(darkHoleActivated, true);
+    assert.equal(battleOxDestroyedByOpponent, true,
+      'original Dark Hole must destroy the face-up Battle Ox controlled by player 0');
+    assert.equal(levelResistActivated, true,
+      'the original Level Resist Wall trigger must be selected after the opponent-caused destruction');
+    assert.equal(sumCount, 1, 'original Level Resist Wall Lua must produce one live Deck-zone SELECT_SUM');
+    assert.equal(cpuProduced, true);
+    assert.deepEqual(selectedCodes, [skelengel, skelengel]);
+    assert.equal(adapterOK, true);
+    assert.equal(lockstepOK, true);
+    assert.equal(retryCount, 0, 'pinned Core must accept the legal exact Deck-level sum without RETRY');
+    assert.equal(revivedSkengeleCount, 2);
+    assert.equal(chainEnded, true);
+    assert.ok(cards(0, OcgLocation.GRAVE).includes(battleOx));
+    assert.ok(cards(0, OcgLocation.GRAVE).includes(levelResist));
+    assert.equal(cards(0, OcgLocation.MZONE).filter(code => code === skelengel).length, 2,
+      'both physical Skelengel copies must be Special Summoned from Deck');
+    assert.ok(!cards(0, OcgLocation.DECK).includes(skelengel),
+      'both selected original Deck copies must leave the Deck');
+  } finally { session.close(); }
+});
