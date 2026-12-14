@@ -1058,7 +1058,9 @@ test('Spacetime Transcendence with Spirit Elimination original MZONE Level-value
   }));
   const history: Array<Record<string, unknown>> = [];
   const costMoves = new Map<number, { from: number | undefined; to: number | undefined }>();
-  let spiritActivated = false, spiritRegistered = false;
+  const spiritMoves: Array<{ from: number | undefined; to: number | undefined }> = [];
+  let spiritActivated = false, spiritEnteredSzone = false, spiritSentToGrave = false;
+  let spiritMzoneBranchObserved = false;
   let spellActivated = false, levelAnnounced = false, sumCount = 0;
   let cpuProduced = false, adapterOK = false, lockstepOK = false, retryCount = 0;
   let targetSelected = false, targetSummoned = false, spellSentToGrave = false, chainEnded = false;
@@ -1071,8 +1073,11 @@ test('Spacetime Transcendence with Spirit Elimination original MZONE Level-value
       const next = session.advance();
       if (next.retry) retryCount++;
       for (const message of next.messages) {
-        if (message.type === OcgMessageType.MOVE && message.card === spirit
-          && message.to?.location === OcgLocation.SZONE) spiritRegistered = true;
+        if (message.type === OcgMessageType.MOVE && message.card === spirit) {
+          spiritMoves.push({ from: message.from?.location, to: message.to?.location });
+          if (message.to?.location === OcgLocation.SZONE) spiritEnteredSzone = true;
+          if (message.to?.location === OcgLocation.GRAVE) spiritSentToGrave = true;
+        }
         if (message.type === OcgMessageType.MOVE && message.card === spacetime) {
           spellMoves.push({ from: message.from?.location, to: message.to?.location });
           if (message.to?.location === OcgLocation.GRAVE) spellSentToGrave = true;
@@ -1144,6 +1149,10 @@ test('Spacetime Transcendence with Spirit Elimination original MZONE Level-value
         assert.deepEqual(prompt.selects_must, []);
         assert.equal(prompt.selects.length, 2,
           'with Spirit Elimination active and no Graveyard materials, only the two Level-2 Jurracs in MZONE should qualify');
+        spiritMzoneBranchObserved = prompt.selects.length === 2
+          && prompt.selects.every(card => card.location === OcgLocation.MZONE)
+          && prompt.selects.some(card => card.code === gallim)
+          && prompt.selects.some(card => card.code === stauriko);
         const candidateRows = prompt.selects.map(card => ({
           code: card.code, name: name(card.code), amount: card.amount,
           location: card.location, controller: card.controller,
@@ -1215,7 +1224,8 @@ test('Spacetime Transcendence with Spirit Elimination original MZONE Level-value
       assert.ok(response, 'every live Core prompt must receive a response');
       history.push({
         type: OcgMessageType[prompt.type], player: prompt.player, retry: next.retry,
-        spiritActivated, spiritRegistered, spellActivated, levelAnnounced, sumCount, targetSelected,
+        spiritActivated, spiritEnteredSzone, spiritSentToGrave, spiritMzoneBranchObserved,
+        spellActivated, levelAnnounced, sumCount, targetSelected,
         selects: 'selects' in prompt ? prompt.selects.map(card => ({
           code: card.code, name: name(card.code), amount: card.amount,
           location: card.location, controller: card.controller,
@@ -1227,9 +1237,15 @@ test('Spacetime Transcendence with Spirit Elimination original MZONE Level-value
     }
 
     assert.equal(spiritActivated, true);
-    assert.equal(spiritRegistered, true);
-    assert.equal(cards(0, OcgLocation.SZONE).includes(spirit), true,
-      'Spirit Elimination must remain face-up in the Spell/Trap Zone while the effect is tested');
+    assert.equal(spiritEnteredSzone, true);
+    assert.equal(spiritSentToGrave, true,
+      'Spirit Elimination is a Normal Spell: its card must leave the SZONE for the Graveyard after resolution');
+    assert.deepEqual(spiritMoves.slice(-2), [
+      { from: OcgLocation.HAND, to: OcgLocation.SZONE },
+      { from: OcgLocation.SZONE, to: OcgLocation.GRAVE },
+    ], 'the original Spirit Elimination Spell must follow its physical activation movement');
+    assert.equal(spiritMzoneBranchObserved, true,
+      'the live SELECT_SUM prompt must expose only the two original MZONE materials while Spirit Elimination is active');
     assert.equal(spellActivated, true);
     assert.equal(levelAnnounced, true);
     assert.equal(sumCount, 1);
@@ -1259,7 +1275,7 @@ test('Spacetime Transcendence with Spirit Elimination original MZONE Level-value
       prompt: sumEvidence,
       result: {
         retryCount, adapterAccepted: adapterOK, cpuAccepted: cpuProduced, lockstepAccepted: lockstepOK,
-        spiritEliminationStayedInSzone: spiritRegistered && cards(0, OcgLocation.SZONE).includes(spirit),
+        spiritEnteredSzone, spiritSentToGrave, spiritMoves, spiritMzoneBranchObserved,
         gallimMovedFromMzone: costMoves.has(gallim),
         staurikoMovedFromMzone: costMoves.has(stauriko),
         spellSentToGrave, spellMoves, stegoSummonedFromHand: targetSummoned, chainEnded,
