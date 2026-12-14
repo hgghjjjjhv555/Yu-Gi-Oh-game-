@@ -797,7 +797,7 @@ test('Jurrac Stego authentic mixed Hand and Deck Level-value SELECT_SUM resolves
           assert.ok(index >= 0,
             'first original selection must offer the face-up Jurrac Stego as the card to destroy');
           destroySelected = true;
-          response = { type: OcgResponseType.SELECT_CARD, indices: [index] };
+          response = { type: OcgResponseType.SELECT_CARD, indicies: [index] };
         } else if (!dinosaurSelected) {
           assert.equal(prompt.player, 0);
           const index = prompt.selects.findIndex(card => card.code === guaiba
