@@ -7,7 +7,7 @@ import createCore, {
   type OcgResponse,
 } from 'ocgcore-wasm';
 import { cardCatalog, type Bundle } from '../../src/ocgcore/data';
-import { decision } from '../../src/ocgcore/choices';
+import { cpuChoice, decision } from '../../src/ocgcore/choices';
 import { openDuel } from '../../src/ocgcore/session';
 import { validResponseFor } from '../../src/multiplayer/lockstep';
 
@@ -494,6 +494,304 @@ test('official Prediction Ritual greater-sum procedure reaches pinned-Core SELEC
         || zones(1, OcgLocation.GRAVE).includes(code),
       'each selected physical Ritual material must reach a Graveyard: ' + code);
     }
+  } finally {
+    session.close();
+  }
+});
+
+
+test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-granted opponent material', { timeout: 30000 }, async () => {
+  const bundle = readFullBundle();
+  const soulExchange = 68005187;
+  const nemesisWarrior = 16719140;
+  const ultramafus = 92970404;
+  const blueEyes = 89631139;
+  const battleOx = 5053103;
+  const required = [soulExchange, nemesisWarrior, ultramafus, blueEyes, battleOx];
+  for (const code of required) {
+    assert.ok(bundle.cards.some(row => Number(row.id) === code),
+      'the original pinned CDB must contain card passcode ' + code);
+  }
+
+  const rowFor = (code: number) => {
+    const row = bundle.cards.find(candidate => Number(candidate.id) === code);
+    assert.ok(row, 'missing pinned CDB row ' + code);
+    return row;
+  };
+  const originalLevel = (code: number) => Number(rowFor(code).level) & 255;
+  assert.equal(originalLevel(nemesisWarrior), 4, 'Nemesis Warrior original Level sets the threshold');
+  assert.equal(originalLevel(ultramafus), 12, 'Ultramafus original Level 12 creates an 8-point difference');
+  assert.equal(originalLevel(blueEyes), 8, 'Blue-Eyes contributes 8 original Levels');
+  assert.equal(originalLevel(battleOx), 4, 'opponent Battle Ox contributes 4 original Levels');
+
+  const soulLua = bundle.scripts['c' + soulExchange + '.lua'] ?? '';
+  const nemesisLua = bundle.scripts['c' + nemesisWarrior + '.lua'] ?? '';
+  assert.match(soulLua, /e1:SetCode\(EFFECT_EXTRA_RELEASE\)/,
+    'original Soul Exchange must grant EFFECT_EXTRA_RELEASE to its selected opponent monster');
+  assert.match(nemesisLua, /Duel\.GetReleaseGroup\(tp,false,false,REASON_EFFECT\)/,
+    'original Subterror Nemesis Warrior must read the Core release group');
+  assert.match(nemesisLua, /mg:SelectWithSumGreater\(tp,Card\.GetOriginalLevel,lv\)/,
+    'original Subterror Nemesis Warrior must issue the live greater-sum selector');
+
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyesId = codeFor('ygo_0');
+  const debugCodes = new Set(required);
+  const debugCodeFor = (value: string) => debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle,
+    [[...Array(20).fill(blueEyesId), ultramafus], Array(20).fill(blueEyesId)],
+    [[], []], 8000,
+    [BigInt('20261214'), 173n, 179n, 181n], {
+      hand: [String(soulExchange)],
+      monsters: [String(nemesisWarrior), String(blueEyes)],
+      traps: [],
+      opponentMonsters: [String(battleOx)],
+      extra: [],
+      codeFor: debugCodeFor,
+    });
+
+  const nameForCode = (code: number) =>
+    bundle.cards.find(row => Number(row.id) === code)?.name ?? String(code);
+  const cards = (controller: 0 | 1, location: OcgLocation) =>
+    session.cards(controller, location).flatMap(card => card ? [card.code] : []);
+  const snapshot = () => ({
+    p0Mzone: cards(0, OcgLocation.MZONE),
+    p0Grave: cards(0, OcgLocation.GRAVE),
+    p1Mzone: cards(1, OcgLocation.MZONE),
+    p1Grave: cards(1, OcgLocation.GRAVE),
+    p0Deck: cards(0, OcgLocation.DECK),
+  });
+
+  let soulExchangeActivated = false;
+  let soulExchangeTargeted = false;
+  let nemesisEffectActivated = false;
+  let subterrorTargetSelected = false;
+  let selectSumCount = 0;
+  let retryCount = 0;
+  let adapterAccepted = false;
+  let cpuAccepted = false;
+  let lockstepAccepted = false;
+  let cpuSelected: number[] = [];
+  let promptSnapshot: Record<string, unknown> | undefined;
+  let selectionSnapshot: Array<Record<string, unknown>> = [];
+  let moveTrace: Array<Record<string, unknown>> = [];
+  let ultramafusSummoned = false;
+
+  try {
+    for (let guard = 0; guard < 180; guard++) {
+      const next = session.advance();
+      if (next.retry) retryCount++;
+      for (const message of next.messages) {
+        if (message.type === OcgMessageType.MOVE) {
+          moveTrace.push({
+            card: message.card,
+            from: message.from,
+            to: message.to,
+            reason: message.reason,
+          });
+        }
+      }
+      if (cards(0, OcgLocation.MZONE).includes(ultramafus)) {
+        ultramafusSummoned = true;
+        break;
+      }
+
+      assert.equal(next.ended, false,
+        'the duel must remain active until the original Subterror effect resolves; snapshot='
+          + JSON.stringify(snapshot()));
+      const prompt = next.prompt;
+      assert.ok(prompt, 'pinned Core must expose the next live prompt');
+      const mapped = decision(prompt, nameForCode, session.describe);
+      let response: OcgResponse | undefined;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 0 && !soulExchangeActivated) {
+          const activate = mapped.choices.find(choice =>
+            choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[choice.response.index]?.code === soulExchange);
+          assert.ok(activate, 'player 0 must be offered the original Soul Exchange activation');
+          soulExchangeActivated = true;
+          response = activate.response;
+        } else if (prompt.player === 0 && soulExchangeActivated && !nemesisEffectActivated) {
+          const activate = mapped.choices.find(choice =>
+            choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[choice.response.index]?.code === nemesisWarrior);
+          assert.ok(activate,
+            'after Soul Exchange resolves, Nemesis Warrior must expose its original Quick Effect; snapshot='
+              + JSON.stringify(snapshot()));
+          nemesisEffectActivated = true;
+          response = activate.response;
+        } else {
+          const pass = mapped.choices.find(choice =>
+            choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.TO_EP);
+          assert.ok(pass, 'the inactive player must have a legal End Phase action');
+          response = pass.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        const expected = !soulExchangeTargeted ? battleOx
+          : !subterrorTargetSelected ? ultramafus : undefined;
+        if (expected === undefined) {
+          const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) },
+            (_value, index) => index);
+          assert.ok(mapped.selection?.valid(indices),
+            'unrelated later SELECT_CARD prompt must satisfy its live bounds');
+          response = mapped.selection!.response(indices);
+        } else {
+          const index = prompt.selects.findIndex(card => card.code === expected);
+          assert.ok(index >= 0,
+            'the original card effect must expose the expected target ' + expected
+              + '; candidates=' + JSON.stringify(prompt.selects.map(card => ({
+                code: card.code, controller: card.controller, location: card.location,
+                sequence: card.sequence,
+              }))));
+          assert.ok(mapped.selection?.valid([index]),
+            'Adapter must accept the authentic target selection for ' + expected);
+          response = mapped.selection!.response([index]);
+          if (expected === battleOx) soulExchangeTargeted = true;
+          else subterrorTargetSelected = true;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        selectSumCount++;
+        assert.equal(selectSumCount, 1,
+          'the original Subterror script must issue exactly one live SELECT_SUM prompt');
+        assert.equal(prompt.player, 0, 'the Subterror controller must select the materials');
+        assert.equal(prompt.amount, 8,
+          'Ultramafus Level 12 minus Nemesis Warrior Level 4 must require a sum greater than 8');
+        assert.equal(prompt.select_max, 1,
+          'SelectWithSumGreater must be represented as the greater-than Core prompt');
+        assert.equal(prompt.selects_must.length, 0,
+          'the two mixed-controller materials are ordinary SELECT_SUM candidates, not a mandatory list');
+
+        const candidates = prompt.selects.map((card, index) => ({
+          index, code: card.code, amount: card.amount, controller: card.controller,
+          location: card.location, sequence: card.sequence,
+        }));
+        promptSnapshot = {
+          player: prompt.player,
+          amount: prompt.amount,
+          select_max: prompt.select_max,
+          min: prompt.min,
+          max: prompt.max,
+          mandatory: prompt.selects_must.map(card => ({
+            code: card.code, amount: card.amount, controller: card.controller,
+            location: card.location, sequence: card.sequence,
+          })),
+          candidates,
+          zonesBeforeSelection: snapshot(),
+        };
+        const blueIndex = prompt.selects.findIndex(card => card.code === blueEyes);
+        const oxIndex = prompt.selects.findIndex(card => card.code === battleOx);
+        assert.ok(blueIndex >= 0 && oxIndex >= 0,
+          'the genuine prompt must contain both the own Blue-Eyes and opponent Battle Ox; prompt='
+            + JSON.stringify(promptSnapshot));
+        assert.equal(prompt.selects.length, 2,
+          'only Blue-Eyes and the Soul Exchange-granted opponent Battle Ox should be in the release group');
+        assert.equal(prompt.selects[blueIndex].amount, 8);
+        assert.equal(prompt.selects[oxIndex].amount, 4);
+        assert.equal(prompt.selects[blueIndex].controller, 0,
+          'Blue-Eyes must remain controlled by the selecting player');
+        assert.equal(prompt.selects[oxIndex].controller, 1,
+          'Soul Exchange must make Battle Ox selectable without changing opponent control');
+        assert.equal(prompt.selects[blueIndex].location, OcgLocation.MZONE);
+        assert.equal(prompt.selects[oxIndex].location, OcgLocation.MZONE);
+        assert.equal(mapped.selection?.valid([blueIndex]), false,
+          'the own Level-8 candidate alone must not exceed the threshold 8');
+        assert.equal(mapped.selection?.valid([oxIndex]), false,
+          'the opponent Level-4 candidate alone must not exceed the threshold 8');
+        assert.equal(mapped.selection?.valid([blueIndex, oxIndex]), true,
+          'the two candidates together are the only legal greater-than-8 group');
+
+        const cpuResponse = cpuChoice(mapped, 'hard', () => 0.5);
+        assert.ok(cpuResponse, 'Hard CPU must produce the valid mixed-controller greater-sum response');
+        assert.equal(cpuResponse.type, OcgResponseType.SELECT_SUM);
+        const indices = (cpuResponse as Extract<OcgResponse,
+          { type: OcgResponseType.SELECT_SUM }>).indicies;
+        assert.deepEqual([...indices].sort((a, b) => a - b),
+          [blueIndex, oxIndex].sort((a, b) => a - b),
+          'CPU must select both candidates because neither candidate is sufficient alone');
+        adapterAccepted = mapped.selection.valid(indices);
+        cpuAccepted = adapterAccepted;
+        lockstepAccepted = validResponseFor(prompt, cpuResponse);
+        assert.equal(adapterAccepted, true,
+          'Adapter must accept the mixed-controller candidate set');
+        assert.equal(lockstepAccepted, true,
+          'Lockstep must accept the same mixed-controller prompt/response pair');
+        cpuSelected = indices.map(index => prompt.selects[index].code);
+        selectionSnapshot = prompt.selects.map(card => ({
+          code: card.code, amount: card.amount, controller: card.controller,
+          location: card.location, sequence: card.sequence,
+        }));
+        response = cpuResponse;
+        console.info('[SELECT_SUM_CROSS_CONTROLLER_CORE]', JSON.stringify({
+          prompt: promptSnapshot,
+          selected: cpuSelected,
+          adapterAccepted,
+          cpuAccepted,
+          lockstepAccepted,
+        }));
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
+        const position = mapped.choices.find(choice =>
+          choice.response.type === OcgResponseType.SELECT_POSITION);
+        assert.ok(position, 'Subterror Behemoth must expose a legal position choice');
+        response = position.response;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        response = { type: OcgResponseType.SELECT_CHAIN, index: null };
+      } else if (mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) },
+          (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices),
+          'fallback response must obey the live Core selection bounds');
+        response = mapped.selection.response(indices);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices.find(choice => choice.label === 'Yes')
+          ?? mapped.choices[0];
+        assert.ok(fallback, 'every other live Core prompt must have a supported response');
+        response = fallback.response;
+      }
+      assert.ok(response, 'every live Core prompt must receive a response');
+      session.respond(response);
+    }
+
+    assert.ok(soulExchangeActivated, 'the original Soul Exchange must be activated');
+    assert.ok(soulExchangeTargeted, 'Soul Exchange must target the opponent Battle Ox');
+    assert.ok(nemesisEffectActivated, 'the original Subterror Nemesis Warrior effect must activate');
+    assert.ok(subterrorTargetSelected, 'the original Subterror effect must select Ultramafus from Deck');
+    assert.equal(selectSumCount, 1, 'the original script must reach one genuine mixed-controller SELECT_SUM prompt');
+    assert.equal(retryCount, 0, 'the legal mixed-controller CPU response must not cause a Core RETRY');
+    assert.equal(adapterAccepted, true);
+    assert.equal(cpuAccepted, true);
+    assert.equal(lockstepAccepted, true);
+    assert.ok(ultramafusSummoned,
+      'Subterror Behemoth Ultramafus must be Special Summoned from the original Deck');
+    assert.ok(cards(0, OcgLocation.GRAVE).includes(blueEyes),
+      'own Blue-Eyes must be released as one of the selected materials');
+    assert.ok(cards(1, OcgLocation.GRAVE).includes(battleOx),
+      'opponent Battle Ox must be released under its original controller after Soul Exchange');
+    assert.ok(cards(0, OcgLocation.GRAVE).includes(nemesisWarrior),
+      'Subterror Nemesis Warrior itself must be released by the original effect');
+    assert.ok(!cards(0, OcgLocation.MZONE).includes(blueEyes));
+    assert.ok(!cards(1, OcgLocation.MZONE).includes(battleOx));
+
+    console.info('[SELECT_SUM_CROSS_CONTROLLER_RESULT]', JSON.stringify({
+      soulExchangeActivated,
+      soulExchangeTargeted,
+      nemesisEffectActivated,
+      subterrorTargetSelected,
+      sumPromptCount: selectSumCount,
+      prompt: promptSnapshot,
+      selected: cpuSelected,
+      adapterAccepted,
+      cpuAccepted,
+      lockstepAccepted,
+      retryCount,
+      summoned: ultramafusSummoned,
+      finalZones: snapshot(),
+      moveTrace,
+    }));
   } finally {
     session.close();
   }
