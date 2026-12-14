@@ -533,41 +533,52 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
   assert.match(nemesisLua, /mg:SelectWithSumGreater\(tp,Card\.GetOriginalLevel,lv\)/,
     'original Subterror Nemesis Warrior must issue the live greater-sum selector');
 
-  // Read-only assertions inside in-memory copies of the two original scripts:
-  // establish which prerequisite makes the original Warrior Quick Effect unavailable.
-  const releaseGroupAnchor = "local mg=Duel.GetReleaseGroup(tp,false,false,REASON_EFFECT):Filter(Card.IsLevelAbove,nil,1)";
-  if (nemesisLua.split(releaseGroupAnchor).length - 1 !== 2) {
-    throw new Error('Expected exactly two original Nemesis Warrior release-group reads (target check and resolution)');
+  // Read-only assertions inside in-memory copies of the original scripts.
+  // The observer runs only after Soul Exchange has actually registered EFFECT_EXTRA_RELEASE.
+  const soulRegister = "\\t\\ttc:RegisterEffect(e1)";
+  if (soulLua.split(soulRegister).length - 1 !== 1) {
+    throw new Error('Expected one original Soul Exchange target effect registration');
   }
-  const inspectedWarriorLua = nemesisLua.replace(releaseGroupAnchor, [
-    releaseGroupAnchor,
-    "if not mg:IsExists(Card.IsCode,1,nil," + battleOx + ") then",
-    "  error('[SUBTERROR_DIAGNOSTIC] original Duel.GetReleaseGroup excluded Soul Exchange Battle Ox; groupSize='..#mg)",
+  const inspectedSoulLua = soulLua.replace(soulRegister, [
+    soulRegister,
+    "\\t\\tassert(tc:IsHasEffect(EFFECT_EXTRA_RELEASE), '[SUBTERROR_DIAGNOSTIC] Soul Exchange did not register EFFECT_EXTRA_RELEASE on its selected target')",
+  ].join("\\n"));
+
+  const releaseGroupAnchor = "\\tlocal mg=Duel.GetReleaseGroup(tp,false,false,REASON_EFFECT):Filter(Card.IsLevelAbove,nil,1)";
+  if (nemesisLua.split(releaseGroupAnchor).length - 1 !== 2) {
+    throw new Error('Expected exactly two original Nemesis Warrior release-group reads');
+  }
+  const releaseObserver = [
+    "local test_battle_ox=Duel.GetFirstMatchingCard(Card.IsCode,tp,0,LOCATION_MZONE,0,nil," + battleOx + ")",
+    "if test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE) then",
+    "  if not mg:IsContains(test_battle_ox) then",
+    "    error('[SUBTERROR_DIAGNOSTIC] Battle Ox has EFFECT_EXTRA_RELEASE but original Duel.GetReleaseGroup excludes it; groupSize='..#mg)",
+    "  end",
     "end",
-    "if not mg:IsExists(Card.IsCode,1,nil," + blueEyes + ") then",
-    "  error('[SUBTERROR_DIAGNOSTIC] original Duel.GetReleaseGroup excluded own Blue-Eyes; groupSize='..#mg)",
-    "end",
-  ].join("\n"));
+  ].join("\\n");
+  const inspectedWarriorLua = nemesisLua.replace(releaseGroupAnchor, releaseGroupAnchor + "\\n" + releaseObserver);
   const costFilterAnchor = "return #mg>0 and (lv<=0 or mg:CheckWithSumGreater(Card.GetOriginalLevel,lv))";
   if (!inspectedWarriorLua.includes(costFilterAnchor)) {
     throw new Error('Could not locate the exact original Subterror cost-filter return');
   }
-  const inspectedCostFilter = inspectedWarriorLua.replace(costFilterAnchor, [
+  const costObserver = [
     "if c:IsCode(" + ultramafus + ") then",
-    "  local subterror=c:IsSetCard(SET_SUBTERROR)",
-    "  local graveCost=c:IsAbleToGraveAsCost()",
-    "  local special=c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_DEFENSE)",
-    "  local zones=Duel.GetMZoneCount(tp,c)",
-    "  local greater=(#mg>0 and mg:CheckWithSumGreater(Card.GetOriginalLevel,lv))",
-    "  if not (subterror and graveCost and special and zones>0 and greater) then",
-    "    error('[SUBTERROR_DIAGNOSTIC] Ultramafus filter failed: subterror='..tostring(subterror)..' graveCost='..tostring(graveCost)..' special='..tostring(special)..' zones='..tostring(zones)..' greater='..tostring(greater)..' threshold='..tostring(lv)..' sum='..tostring(mg:GetSum(Card.GetOriginalLevel)))",
+    "  local test_battle_ox=Duel.GetFirstMatchingCard(Card.IsCode,tp,0,LOCATION_MZONE,0,nil," + battleOx + ")",
+    "  if test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE) then",
+    "    local subterror=c:IsSetCard(SET_SUBTERROR)",
+    "    local graveCost=c:IsAbleToGraveAsCost()",
+    "    local special=c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_DEFENSE)",
+    "    local zones=Duel.GetMZoneCount(tp,c)",
+    "    local greater=(#mg>0 and mg:CheckWithSumGreater(Card.GetOriginalLevel,lv))",
+    "    if not (subterror and graveCost and special and zones>0 and greater) then",
+    "      error('[SUBTERROR_DIAGNOSTIC] Ultramafus filter failed after Soul Exchange: subterror='..tostring(subterror)..' graveCost='..tostring(graveCost)..' special='..tostring(special)..' zones='..tostring(zones)..' greater='..tostring(greater)..' threshold='..tostring(lv)..' sum='..tostring(mg:GetSum(Card.GetOriginalLevel)))",
+    "    end",
     "  end",
     "end",
-    costFilterAnchor,
-  ].join("\n"));
-  // Test-only observers do not alter any official card decision, group, candidate or Core response.
+  ].join("\\n");
+  const inspectedCostFilter = inspectedWarriorLua.replace(costFilterAnchor, costObserver + "\\n" + costFilterAnchor);
+  bundle.scripts['c' + soulExchange + '.lua'] = inspectedSoulLua;
   bundle.scripts['c' + nemesisWarrior + '.lua'] = inspectedCostFilter;
-
   const { codeFor } = cardCatalog(bundle);
   const blueEyesId = codeFor('ygo_0');
   const debugCodes = new Set(required);
