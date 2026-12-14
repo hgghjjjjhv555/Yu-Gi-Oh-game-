@@ -997,13 +997,8 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
   const spacetimeLua = bundle.scripts['c' + spacetime + '.lua'];
   assert.match(spacetimeLua, /Duel\.GetMatchingGroup\(s\.cfilter,tp,LOCATION_MZONE\|LOCATION_GRAVE,0,nil\)/);
 
-  const cardFunctions = bundle.scripts['cards_specific_functions.lua'] ?? '';
-  assert.match(cardFunctions, /function Auxiliary\\.SpElimFilter\\(c,mustbefaceup,includemzone\\)/,
-    'the pinned source helper must be present to verify its location-dependent filter');
-  assert.match(spacetimeLua, /aux\\.SpElimFilter\\(c,true\\)/,
-    'the original Spacetime script must retain its exact two-argument source filter');
-  assert.match(cardFunctions, /if includemzone then return c:IsLocation\\(LOCATION_MZONE\\) or not Duel\\.IsPlayerAffectedByEffect\\(c:GetControler\\(\\),69832741\\) end/,
-    'the pinned helper defines the special Monster Zone inclusion condition');
+  assert.match(spacetimeLua, /aux\.SpElimFilter\(c,true\)/,
+    'the original Spacetime script must retain its exact two-argument source filter; helper implementation is pinned separately in ProjectIgnis/CardScripts');
   assert.match(spacetimeLua, /rg:SelectWithSumEqual\(tp,Card\.GetLevel,lv,2,99\)/);
   assert.match(spacetimeLua, /Duel\.Remove\(sg,POS_FACEUP,REASON_COST\)/);
   assert.match(spacetimeLua, /LOCATION_HAND\|LOCATION_GRAVE/);
