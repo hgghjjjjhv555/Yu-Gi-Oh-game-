@@ -96,6 +96,22 @@
         "FND-003 is resolved only within the reviewed pinned-source/runtime scope.",
         "No production source, Core, Lua, CDB, WASM, card data or UI behavior changed."
       ]
+    },
+    {
+      "id": "DEC-007",
+      "date": "2026-12-14",
+      "title": "Keep Spacetime material-zone tests aligned with pinned Spirit Elimination filter",
+      "decision": "Do not model Spacetime Transcendence as an unrestricted mixed MZONE plus Graveyard selector. On pinned CardScripts, aux.SpElimFilter(c,true) selects GY monsters when Spirit Elimination effect69832741 is absent and MZONE monsters when it applies. Test these branches separately with authentic source cards and original pinned CDB rows.",
+      "reason": "The initial mixed-zone fixture contradicted the original helper. The successful real-Core fixture used two Level2 Dinosaurs in GY, emitted amount4/min2, passed CPU/Adapter/Lockstep and Core with zero RETRY, paid both materials and summoned Stego. CI #1218 and Diagnostic #253 passed.",
+      "alternatives": [
+        "Force mixed-zone fixture without checking controlling effect",
+        "Change official script or inject synthetic card data"
+      ],
+      "consequences": [
+        "Ordinary GY branch is bounded real-Core evidence",
+        "Spirit Elimination MZONE branch remains unproven",
+        "No production source, Lua, CDB, WASM or Core behavior changed"
+      ]
     }
   ]
 }
