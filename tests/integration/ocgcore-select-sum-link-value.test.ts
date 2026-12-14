@@ -199,3 +199,235 @@ test('Benghalancer original Link-value SELECT_SUM resolves with Link-3 plus Link
     assert.ok(!cards(0, OcgLocation.MZONE).includes(sunseed) && !cards(0, OcgLocation.MZONE).includes(melias));
   } finally { session.close(); }
 });
+
+
+test('Protectcode Talker original Link-value SELECT_SUM banishes Link-2 plus Link-1 materials', { timeout: 30000 }, async () => {
+  const runtimeBundle = readRuntimeBundle();
+  const bundle = readFullBundle();
+  const firewall = 5043010; // Firewall Dragon, original FIREWALL Link monster
+  const protectcode = 58036229; // Protectcode Talker, Link-3
+  const masquerena = 65741786; // I:P Masquerena, Link-2
+  const linkuriboh = 41999284; // Linkuriboh, Link-1
+  const droplet = 24299458; // Forbidden Droplet
+  const required = [firewall, protectcode, masquerena, linkuriboh, droplet];
+  const rows = new Map(bundle.cards.map(row => [Number(row.id), row]));
+  for (const code of required) assert.ok(rows.has(code), 'pinned full CDB row missing: ' + code);
+  assert.equal(Number(rows.get(firewall)?.setcode), 400, 'Firewall Dragon must carry the original FIREWALL setcode');
+  assert.equal(Number(rows.get(protectcode)?.level), 3);
+  assert.equal(Number(rows.get(masquerena)?.level), 2);
+  assert.equal(Number(rows.get(linkuriboh)?.level), 1);
+
+  const protectLua = bundle.scripts['c' + protectcode + '.lua'] ?? '';
+  const firewallLua = bundle.scripts['c' + firewall + '.lua'] ?? '';
+  const masquerenaLua = bundle.scripts['c' + masquerena + '.lua'] ?? '';
+  const linkuribohLua = bundle.scripts['c' + linkuriboh + '.lua'] ?? '';
+  const dropletLua = bundle.scripts['c' + droplet + '.lua'] ?? '';
+  assert.match(protectLua, /Link\.AddProcedure\(c,aux\.FilterBoolFunctionEx\(Card\.IsType,TYPE_EFFECT\),2\)/);
+  assert.match(protectLua, /Duel\.IsExistingMatchingCard\(s\.cfilter,tp,LOCATION_MZONE,0,1,nil\)/);
+  assert.match(protectLua, /g:SelectWithSumEqual\(tp,Card\.GetLink,3,1,3\)/);
+  assert.match(firewallLua, /--Firewall Dragon/);
+  assert.match(masquerenaLua, /--I:P Masquerena/);
+  assert.match(linkuribohLua, /--Linkuriboh/);
+  assert.match(dropletLua, /Duel\.SendtoGrave\(g,REASON_COST\)/);
+
+  const { codeFor } = cardCatalog(bundle);
+  const blueEyesRow = runtimeBundle.cards.find(row => row.name === 'Blue-Eyes White Dragon');
+  assert.ok(blueEyesRow, 'Blue-Eyes must exist in the generated runtime duel bundle');
+  const blueEyes = Number(blueEyesRow.id);
+  const debugCodes = new Set(required);
+  const debugCodeFor = (value: string) => debugCodes.has(Number(value) ? Number(value) : 0)
+    ? Number(value) : codeFor(value);
+  const core = await createCore({ sync: true });
+  const session = openDuel(core, bundle, [Array(20).fill(blueEyes), Array(20).fill(blueEyes)], [[], []], 8000,
+    [BigInt('20261214'), 191n, 193n, 197n], {
+      hand: [String(droplet)],
+      monsters: [String(firewall), String(masquerena), String(linkuriboh)],
+      traps: [],
+      opponentMonsters: [String(masquerena)],
+      opponentTraps: [],
+      extra: [String(protectcode)],
+      codeFor: debugCodeFor,
+    });
+
+  const name = (code: number) => rows.get(code)?.name ?? String(code);
+  const cards = (controller: 0 | 1, location: OcgLocation) =>
+    session.cards(controller, location).flatMap(card => card ? [card.code] : []);
+  const materialCodes = [masquerena, linkuriboh].sort((a,b) => a-b);
+  const history: Array<Record<string, unknown>> = [];
+  let protectcodeRequested = false, protectcodeLinkSummoned = false;
+  let dropletActivated = false, protectcodeSentToGrave = false, dropletTargetSelected = false;
+  let protectcodeActivated = false, protectcodeRevived = false, chainEnded = false;
+  let sumCount = 0, retryCount = 0, adapterOK = false, lockstepOK = false, cpuProduced = false;
+  let selectedCodes: number[] = [];
+
+  try {
+    for (let guard = 0; guard < 220; guard++) {
+      const next = session.advance();
+      if (next.retry) retryCount++;
+      for (const m of next.messages) {
+        if (m.type === OcgMessageType.MOVE && m.card === protectcode) {
+          if (m.from?.location === OcgLocation.EXTRA && m.to?.location === OcgLocation.MZONE) {
+            protectcodeLinkSummoned = true;
+          }
+          if (m.from?.location === OcgLocation.MZONE && m.to?.location === OcgLocation.GRAVE) {
+            protectcodeSentToGrave = true;
+          }
+          if (m.from?.location === OcgLocation.GRAVE && m.to?.location === OcgLocation.MZONE) {
+            protectcodeRevived = true;
+          }
+        }
+        if (protectcodeRevived && sumCount > 0 && m.type === OcgMessageType.CHAIN_END) chainEnded = true;
+      }
+      if (protectcodeRevived && chainEnded) break;
+      assert.equal(next.ended, false, 'duel ended before Protectcode original effect resolved; ' + JSON.stringify(history.slice(-16)));
+      const prompt = next.prompt;
+      if (!prompt) continue;
+      const mapped = decision(prompt, name, session.describe);
+      let response: OcgResponse | undefined;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 0 && !protectcodeRequested) {
+          const choice = mapped.choices.find(x => x.response.type === OcgResponseType.SELECT_IDLECMD
+            && x.response.action === SelectIdleCMDAction.SELECT_SPECIAL_SUMMON
+            && prompt.special_summons[x.response.index]?.code === protectcode);
+          assert.ok(choice, 'original Protectcode Link Summon must be offered using I:P + Linkuriboh');
+          protectcodeRequested = true;
+          response = choice.response;
+        } else if (prompt.player === 0 && protectcodeLinkSummoned && !dropletActivated) {
+          const choice = mapped.choices.find(x => x.response.type === OcgResponseType.SELECT_IDLECMD
+            && x.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[x.response.index]?.code === droplet);
+          assert.ok(choice, 'original Forbidden Droplet must be activatable after Protectcode is Link Summoned');
+          dropletActivated = true;
+          response = choice.response;
+        } else if (prompt.player === 0 && protectcodeSentToGrave && !protectcodeActivated) {
+          const choice = mapped.choices.find(x => x.response.type === OcgResponseType.SELECT_IDLECMD
+            && x.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[x.response.index]?.code === protectcode);
+          assert.ok(choice, 'Protectcode Graveyard Quick Effect must be offered while Firewall Dragon remains face-up');
+          protectcodeActivated = true;
+          response = choice.response;
+        } else {
+          const pass = mapped.choices.find(x => x.label === 'Pass')
+            ?? mapped.choices.find(x => x.response.type === OcgResponseType.SELECT_IDLECMD
+              && x.response.action === SelectIdleCMDAction.TO_EP);
+          assert.ok(pass, 'optional windows and opponent must have a legal pass');
+          response = pass.response;
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_UNSELECT_CARD) {
+        const selected = prompt.unselect_cards.map(card => card.code);
+        if (prompt.can_finish) {
+          assert.deepEqual([...selected].sort((a,b) => a-b), materialCodes,
+            'Protectcode Link Summon must use the original Link-2 and Link-1 monsters');
+          response = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: null };
+        } else {
+          const missing = materialCodes.find(code => !selected.includes(code));
+          const targetIndex = prompt.select_cards.findIndex(card => card.code === missing);
+          assert.ok(targetIndex >= 0, 'Link material prompt must expose the remaining exact material; ' + JSON.stringify(prompt));
+          response = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: targetIndex };
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+        let code: number | undefined;
+        if (protectcodeRequested && !protectcodeLinkSummoned) {
+          const available = prompt.selects.map(card => card.code);
+          if (materialCodes.every(value => available.includes(value))) {
+            const indices = materialCodes.map(value => prompt.selects.findIndex(card => card.code === value)).sort((a,b) => a-b);
+            assert.ok(mapped.selection?.valid(indices), 'Core Link material selection must accept I:P + Linkuriboh');
+            response = mapped.selection!.response(indices);
+          }
+        }
+        if (!response && dropletActivated && !protectcodeSentToGrave) {
+          code = protectcode;
+          const index = prompt.selects.findIndex(card => card.code === code);
+          assert.ok(index >= 0 && mapped.selection?.valid([index]),
+            'Forbidden Droplet must offer Protectcode as the actual send-to-Graveyard cost');
+          response = mapped.selection!.response([index]);
+        }
+        if (!response && dropletActivated && protectcodeSentToGrave && !dropletTargetSelected) {
+          code = masquerena;
+          const index = prompt.selects.findIndex(card => card.code === code);
+          assert.ok(index >= 0 && mapped.selection?.valid([index]),
+            'Forbidden Droplet must select the opposing face-up I:P Masquerena');
+          response = mapped.selection!.response([index]);
+          dropletTargetSelected = true;
+        }
+        if (!response && mapped.selection) {
+          const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_v, i) => i);
+          assert.ok(mapped.selection.valid(indices), 'unclassified card prompt must still have a legal response');
+          response = mapped.selection.response(indices);
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        sumCount++;
+        assert.equal(prompt.player, 0);
+        assert.equal(prompt.amount, 3);
+        assert.equal(prompt.min, 1);
+        assert.equal(prompt.max, 3);
+        assert.deepEqual(prompt.selects_must, []);
+        const byCode = new Map(prompt.selects.map(card => [card.code, card.amount]));
+        assert.deepEqual([...byCode.keys()].sort((a,b) => a-b), materialCodes,
+          'the live original Protectcode prompt must expose only I:P Masquerena and Linkuriboh');
+        assert.equal(byCode.get(masquerena), 2);
+        assert.equal(byCode.get(linkuriboh), 1);
+        assert.ok(mapped.selection);
+        assert.equal(mapped.selection.valid([0]), false, 'neither Link material alone reaches exact Link value 3');
+        assert.equal(mapped.selection.valid([0, 1]), true);
+        const cpu = cpuChoice(mapped, 'hard', () => 0.5);
+        assert.ok(cpu && cpu.type === OcgResponseType.SELECT_SUM);
+        const indices = (cpu as Extract<OcgResponse, { type: OcgResponseType.SELECT_SUM }>).indicies;
+        assert.deepEqual([...indices].sort((a,b) => a-b), [0, 1]);
+        adapterOK = mapped.selection.valid(indices);
+        lockstepOK = validResponseFor(prompt, cpu);
+        cpuProduced = true;
+        assert.equal(adapterOK, true);
+        assert.equal(lockstepOK, true);
+        selectedCodes = indices.map(i => prompt.selects[i].code);
+        response = cpu;
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
+        const attack = mapped.choices.find(x => x.response.type === OcgResponseType.SELECT_POSITION
+          && x.response.position === OcgPosition.FACEUP_ATTACK);
+        assert.ok(attack); response = attack.response;
+      } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
+        response = { type: OcgResponseType.SELECT_CHAIN, index: prompt.forced ? 0 : null };
+      } else if (!response && mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_v, i) => i);
+        assert.ok(mapped.selection.valid(indices));
+        response = mapped.selection.response(indices);
+      } else if (!response) {
+        const fallback = mapped.choices.find(x => x.label === 'Pass')
+          ?? mapped.choices.find(x => x.label === 'Yes') ?? mapped.choices[0];
+        assert.ok(fallback); response = fallback.response;
+      }
+      assert.ok(response, 'no response produced for ' + OcgMessageType[prompt.type]);
+      history.push({
+        type: OcgMessageType[prompt.type], player: prompt.player, retry: next.retry,
+        protectcodeRequested, protectcodeLinkSummoned, dropletActivated, protectcodeSentToGrave,
+        dropletTargetSelected, protectcodeActivated, protectcodeRevived,
+        candidates: 'selects' in prompt ? prompt.selects.map(c => ({code:c.code,name:name(c.code)})) : [],
+        response,
+        messages: next.messages.map(m => JSON.parse(JSON.stringify(m, (_k,v) => typeof v === 'bigint' ? v.toString() : v))),
+      });
+      session.respond(response);
+    }
+
+    assert.equal(protectcodeRequested, true);
+    assert.equal(protectcodeLinkSummoned, true, 'Core must Link Summon Protectcode using I:P + Linkuriboh');
+    assert.equal(dropletActivated, true);
+    assert.equal(protectcodeSentToGrave, true, 'original Forbidden Droplet must send the Link Summoned Protectcode to the Graveyard');
+    assert.equal(dropletTargetSelected, true);
+    assert.equal(protectcodeActivated, true);
+    assert.equal(sumCount, 1, 'original Protectcode Lua must produce one live Link-value SELECT_SUM prompt');
+    assert.equal(cpuProduced, true);
+    assert.deepEqual(selectedCodes.sort((a,b) => a-b), materialCodes);
+    assert.equal(adapterOK, true);
+    assert.equal(lockstepOK, true);
+    assert.equal(retryCount, 0);
+    assert.equal(protectcodeRevived, true);
+    assert.equal(chainEnded, true);
+    assert.ok(cards(0, OcgLocation.REMOVED).includes(masquerena));
+    assert.ok(cards(0, OcgLocation.REMOVED).includes(linkuriboh));
+    assert.ok(cards(0, OcgLocation.MZONE).includes(firewall));
+    assert.ok(cards(0, OcgLocation.MZONE).includes(protectcode));
+    assert.ok(!cards(0, OcgLocation.GRAVE).includes(protectcode));
+    assert.ok(cards(1, OcgLocation.MZONE).includes(masquerena), 'Forbidden Droplet target remains on the opponent field');
+  } finally { session.close(); }
+});
