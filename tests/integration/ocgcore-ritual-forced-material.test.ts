@@ -562,19 +562,19 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     throw new Error('Could not locate the exact original Subterror cost-filter return');
   }
   const costObserver = [
-    "if c:IsCode(" + ultramafus + ") then
-    "  local test_battle_ox=Duel.GetFirstMatchingCard(Card.IsCode,tp,0,LOCATION_MZONE,0,nil," + battleOx + ")
-    "  if test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE) then
-    "    local subterror=c:IsSetCard(SET_SUBTERROR)
-    "    local graveCost=c:IsAbleToGraveAsCost()
-    "    local special=c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_DEFENSE)
-    "    local zones=Duel.GetMZoneCount(tp,c)
-    "    local greater=(#mg>0 and mg:CheckWithSumGreater(Card.GetOriginalLevel,lv))
-    "    if not (subterror and graveCost and special and zones>0 and greater) then
-    "      error('[SUBTERROR_DIAGNOSTIC] Ultramafus filter failed after Soul Exchange: subterror='..tostring(subterror)..' graveCost='..tostring(graveCost)..' special='..tostring(special)..' zones='..tostring(zones)..' greater='..tostring(greater)..' threshold='..tostring(lv)..' sum='..tostring(mg:GetSum(Card.GetOriginalLevel)))
-    "    end
-    "  end
-    "end
+    "if c:IsCode(" + ultramafus + ") then",
+    "  local test_battle_ox=Duel.GetFirstMatchingCard(Card.IsCode,tp,0,LOCATION_MZONE,0,nil," + battleOx + ")",
+    "  if test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE) then",
+    "    local subterror=c:IsSetCard(SET_SUBTERROR)",
+    "    local graveCost=c:IsAbleToGraveAsCost()",
+    "    local special=c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_DEFENSE)",
+    "    local zones=Duel.GetMZoneCount(tp,c)",
+    "    local greater=(#mg>0 and mg:CheckWithSumGreater(Card.GetOriginalLevel,lv))",
+    "    if not (subterror and graveCost and special and zones>0 and greater) then",
+    "      error('[SUBTERROR_DIAGNOSTIC] Ultramafus filter failed after Soul Exchange: subterror='..tostring(subterror)..' graveCost='..tostring(graveCost)..' special='..tostring(special)..' zones='..tostring(zones)..' greater='..tostring(greater)..' threshold='..tostring(lv)..' sum='..tostring(mg:GetSum(Card.GetOriginalLevel)))",
+    "    end",
+    "  end",
+    "end",
   ].join("\n");
   const inspectedCostFilter = inspectedWarriorLua.replace(costFilterAnchor, costObserver + "\n" + costFilterAnchor);
   bundle.scripts['c' + soulExchange + '.lua'] = inspectedSoulLua;
