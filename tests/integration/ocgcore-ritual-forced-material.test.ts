@@ -549,7 +549,7 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     throw new Error('Expected exactly two original Nemesis Warrior release-group reads');
   }
   const releaseObserver = [
-    "local test_battle_ox=Duel.GetFirstMatchingCard(Card.IsCode,tp,0,LOCATION_MZONE,0,nil," + battleOx + ")",
+    "local test_battle_ox=Duel.GetFirstMatchingCard(Card.IsCode,tp,0,LOCATION_MZONE,nil," + battleOx + ")",
     "if test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE) then",
     "  if not mg:IsContains(test_battle_ox) then",
     "    error('[SUBTERROR_DIAGNOSTIC] Battle Ox has EFFECT_EXTRA_RELEASE but original Duel.GetReleaseGroup excludes it; groupSize='..#mg)",
@@ -563,7 +563,7 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
   }
   const costObserver = [
     "if c:IsCode(" + ultramafus + ") then",
-    "  local test_battle_ox=Duel.GetFirstMatchingCard(Card.IsCode,tp,0,LOCATION_MZONE,0,nil," + battleOx + ")",
+    "  local test_battle_ox=Duel.GetFirstMatchingCard(Card.IsCode,tp,0,LOCATION_MZONE,nil," + battleOx + ")",
     "  if test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE) then",
     "    local subterror=c:IsSetCard(SET_SUBTERROR)",
     "    local graveCost=c:IsAbleToGraveAsCost()",
