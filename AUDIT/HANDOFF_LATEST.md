@@ -1,3 +1,19 @@
+## TASK-003 checkpoint — Spirit Elimination MZONE SELECT_SUM passed (14 December 2026)
+
+- Exact tested code/test HEAD: `794939a33888a7be2429ddf93cfadf3ec7b9e0c1` on `audit/engine-quality-roadmap-20261123`.
+- [CI #1230](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865753): SUCCESS 24/24; Project Control5/5, source-scope5/5, unit869/869, integration191 PASS/0 FAIL/3 SKIP, fuzz100/100 with 71,639 prompts and no rejected/unanswered, 71,739 snapshots, 0 chain/UID/field mismatch; CPU100 duels/50 pairs (Hard79–21, Normal21–79); build/browser/DeckEditor/image/local networking passed.
+- [Diagnostic #265](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865751): SUCCESS15/15; five focused tests passed / 0 failed / 0 skipped, including the original Spirit Elimination MZONE branch.
+- Pinned source: CardScripts `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, BabelCDB `172462f1e7405c7544cc256471d3310df6e6b7c3`, WASM `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`, Core `baa3881d0bae48e9994f915f5c931be53c1ba8ef`. Five original rows/scripts present.
+- Spirit Elimination 69832741 activated Hand→SZONE→GY; its player effect enabled `aux.SpElimFilter(c,true)` MZONE branch. Spacetime emitted amount4/min2/max99, mandatory=[], Gallim+Stauriko Level2 from face-up MZONE. CPU/Adapter/Lockstep accepted, RETRY0, both physical materials left MZONE, Level4 Stego summoned from Hand.
+- CI #1229 / Diagnostic #264 failed only because the test wrongly expected the Normal Spell to remain SZONE after resolving. Live prompt/material selection were reached; no Core rejection or production mismatch. Corrected test passes on #1230/#265.
+- Seven bounded SELECT_SUM cases evidenced. TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN. No official non-empty mandatory caller found in 18 Equal / 5 Greater scan; cross-controller, zero-contribution, pointer/zone and universal parity remain open; Fafnir blocked by four missing CDB rows.
+- Ledger adds #1227–#1230 and Diagnostics #262–#265; five generated views regenerated. Fresh Project Control validation required.
+- Main unchanged; PR #2 Open/Draft/Not merged; no production change, merge or deployment.
+
+Detailed evidence: [CI #1227–#1230 / Diagnostic #262–#265 reconciliation](RECONCILIATION_2026-12-14_CI1227_CI1230_DIAGNOSTICS262_265_SPACETIME_MZONE.md).
+
+---
+
 ## TASK-003 checkpoint — Jurrac Stego mixed Hand/Deck SELECT_SUM passed (14 December 2026)
 
 - Exact fully tested code/test HEAD: 7ace3252614f9e755607b3b8d26e927835d877fd.

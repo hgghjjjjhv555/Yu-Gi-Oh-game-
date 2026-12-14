@@ -27,7 +27,7 @@ This is the entry point for current project navigation. **The structured records
 
 | Purpose | Existing source of detailed evidence |
 |---|---|
-| Latest verified engine checkpoint — CI #1207 / Diagnostic #242 / Jurrac Stego mixed Hand/Deck SELECT_SUM | `AUDIT/RECONCILIATION_2026-12-14_CI1207_DIAGNOSTIC242_JURRAC_STEGO_MIXED_HAND_DECK.md` |
+| Latest verified engine checkpoint — CI #1230 / Diagnostic #265 / Spirit Elimination MZONE SELECT_SUM | `AUDIT/RECONCILIATION_2026-12-14_CI1227_CI1230_DIAGNOSTICS262_265_SPACETIME_MZONE.md` |
 | Earlier CI #1072 and Diagnostic #107 baseline | `AUDIT/RECONCILIATION_2026-12-11_CI1072_PROJECT_CONTROL_AND_DIAGNOSTIC_107.md` |
 | Current/historical engine findings | `AUDIT/MASTER_AUDIT.md` and `AUDIT/HANDOFF_LATEST.md` |
 | Inventory and subsystem review | `AUDIT/PROJECT_INVENTORY.md` |

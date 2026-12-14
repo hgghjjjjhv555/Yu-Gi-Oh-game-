@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "Pinned official scan: 18 SelectWithSumEqual / 5 SelectWithSumGreater; no official non-empty mandatory SELECT_SUM caller. Six authentic original-script real-Core paths proven: Ritual Raven packed [8,1] sum8; Benghalancer Link4; Protectcode Talker Link3; Level Resist Wall Deck Level4; Jurrac Stego mixed Hand/Deck Level4; Spacetime Transcendence exact Level4 using Gallim + Stauriko from controller Graveyard. Spacetime prompt amount4/min2/max99, mandatory=[], CPU/Adapter/Lockstep accepted, retry0, both costs left GY; Spell Hand→SZONE→GY; Level4 Stego summoned from Hand. CI #1218 24/24 (869 unit pass, 191 integration pass/0 fail/3 skipped); Diagnostic #253 15/15 and 5/5 focused tests on exact HEAD f028654ff1ae819d5c31f0b87eeb224b77f6e919. Source boundary: aux.SpElimFilter(c,true) selects GY normally and MZONE only when Spirit Elimination effect69832741 applies; only GY branch tested. Next: preflight authentic MZONE branch or another official caller; then TASK-005. Keep OPEN / PARTIAL_NOT_PROVEN. Mandatory, cross-controller, zero-contribution, pointer/zone-order, universal parity remain open; Fafnir blocked by four missing original pinned CDB rows. No production changes without reproduced mismatch.",
+      "next_action": "Pinned official scan: 18 SelectWithSumEqual / 5 SelectWithSumGreater callers; no official non-empty mandatory SELECT_SUM caller. Seven bounded authentic original-script real-Core paths now pass: Ritual Raven packed [8,1]; Benghalancer Link4; Protectcode Talker Link3; Level Resist Wall Deck Level4; Jurrac Stego mixed Hand/Deck Level4; Spacetime GY Level4; Spirit Elimination-enabled Spacetime MZONE Level4. CI #1230 24/24 and Diagnostic #265 15/15 passed on exact HEAD 794939a33888a7be2429ddf93cfadf3ec7b9e0c1. MZONE trace: Spirit Elimination 69832741 Hand→SZONE→GY, live SELECT_SUM amount4/min2/max99, mandatory=[], Gallim+Stauriko Level2 from face-up MZONE, CPU/Adapter/Lockstep accepted, Core RETRY=0, materials left MZONE and Level4 Stego summoned. Next: source-backed preflight only for cross-controller/zero-contribution/pointer-zone cases; if no authentic official path exists, record boundary and proceed to TASK-005 15-message review. Keep OPEN / FND-002 PARTIAL_NOT_PROVEN. Fafnir blocked by four missing original CDB rows; no synthetic data or production change without reproduced mismatch.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -146,7 +146,10 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310745137",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817549",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817558",
-        "project-control/generated/OPEN_ITEMS.md"
+        "project-control/generated/OPEN_ITEMS.md",
+        "AUDIT/RECONCILIATION_2026-12-14_CI1227_CI1230_DIAGNOSTICS262_265_SPACETIME_MZONE.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865753",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865751"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },

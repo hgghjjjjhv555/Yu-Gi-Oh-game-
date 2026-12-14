@@ -1,3 +1,19 @@
+## Latest verified checkpoint — CI #1230 / Diagnostic #265 / Spirit Elimination MZONE SELECT_SUM (14 December 2026)
+
+- [CI #1230](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865753): SUCCESS24/24 on `794939a33888a7be2429ddf93cfadf3ec7b9e0c1`. Project Control5/5, source-scope5/5; unit869/0fail; integration191pass/0fail/3skip.
+- [Diagnostic #265](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865751): SUCCESS15/15; five focused pinned-Core tests pass/0 fail/0 skip, including Spirit Elimination / Spacetime MZONE.
+- Spirit Elimination 69832741 activated from Hand and moved Hand→SZONE→GY. Its player effect enabled the original `aux.SpElimFilter(c,true)` MZONE branch of Spacetime 39041729. Core SELECT_SUM amount4/min2/max99, mandatory=[], exactly Gallim 43332022 + Stauriko 48411996 Level2 from controller face-up MZONE; CPU/Adapter/Lockstep accepted, Core RETRY0, both materials left MZONE, Spacetime Hand→SZONE→GY, Level4 Stego20568404 summoned from Hand, chain ended.
+- Original pinned sources/CDB rows and revisions are detailed in [reconciliation](AUDIT/RECONCILIATION_2026-12-14_CI1227_CI1230_DIAGNOSTICS262_265_SPACETIME_MZONE.md). No synthetic prompts/cards, Lua edits or production changes.
+- Seven bounded original-script real-Core SELECT_SUM paths evidenced. Mandatory, same-prompt cross-controller, zero-contribution, exhaustive pointer/zone-order and universal parity remain open; TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN.
+- Failed CI #1229 / Diagnostic #264 were incorrect test postconditions expecting a Normal Spell to stay SZONE after resolving. Live prompt/material selection reached; no engine regression demonstrated. Corrected test passes on #1230/#265.
+- Fuzz100/100; 71,639 prompts/responses, 0 rejected/unanswered; 71,739 snapshots; 7,247 UID checks; 2,948,806 projected-card checks; zero chain snapshot/UID/field mismatches. Twenty-eight raw chain-history differences retained separately.
+- CPU100 duels/50 mirrored pairs; Hard79–21, Normal21–79; zero draws/rejections. Internal benchmark, not general strategy superiority.
+- Build/browser/DeckEditor/image loader/local networking/manifest/message matrix passed.
+- Artifacts: CI #16787487193, 2,410,719 bytes, SHA-256 `1b90d002a9226c1ad397fd1f7ccd26d9e0a214aa82a209cf9c7c2e62a31b566e`; Diagnostic #16786300475, 6,991 bytes, SHA-256 `05f9dbc246d4fe69ede43978a4c36bbfe02827163675790ddd615978e35bc210`.
+- Main unchanged; PR #2 Open/Draft/Not merged; no deployment.
+
+---
+
 ## Latest verified checkpoint — CI #1207 / Diagnostic #242 / Jurrac Stego mixed Hand/Deck SELECT_SUM (14 December 2026)
 
 - [CI #1207](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198562): SUCCESS 24/24 on exact HEAD 7ace3252614f9e755607b3b8d26e927835d877fd. Unit 869 passed / 0 failed; OCGCore/Duel integration 190 passed / 0 failed / 3 skipped; Project Control 5/5; source-scope 5/5.

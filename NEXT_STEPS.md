@@ -2,23 +2,26 @@
 
 ## Latest verified gates
 
-- Full quality: [CI #1207](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198562), SUCCESS 24/24 on exact code/test HEAD 7ace3252614f9e755607b3b8d26e927835d877fd; Project Control 5/5 and source-scope 5/5.
-- Pinned-Core diagnostic: [Diagnostic #242](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198556), SUCCESS 15/15, with 4/4 focused real-Core tests.
-- Unit 869/869; OCGCore/Duel integration 190 PASS / 0 FAIL / 3 SKIP (193 total).
-- Real-Core Fuzz 100/100, 71,639 prompts/responses, zero rejected/unanswered; 71,739 snapshots, zero chain/UID/field-state mismatches. The 28 raw chain-history count differences remain separately reported.
-- CPU benchmark: 100/100 duels; 50/50 mirrored pairs valid; Hard 79 wins/21 losses, Normal 21/79; no draws or rejected responses.
-- Production build, browser routes/settings/duel, DeckEditor desktop/mobile/IO, image loader, local Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep, coverage manifest and OCGCore message matrix passed.
+- Full quality: [CI #1230](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865753), SUCCESS24/24 on exact HEAD `794939a33888a7be2429ddf93cfadf3ec7b9e0c1`; Project Control5/5 and source-scope5/5.
+- Pinned-Core diagnostic: [Diagnostic #265](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865751), SUCCESS15/15 and five focused tests passed, including Spirit Elimination / Spacetime MZONE.
+- Unit869; integration191 PASS/0 FAIL/3 SKIP; fuzz100/100; 71,639 prompts/responses, no rejected/unanswered; 71,739 snapshots; 7,247 UID checks and 2,948,806 projected-card checks with zero mismatches. Twenty-eight raw chain-history differences remain separately classified.
+- CPU100 duels; 50/50 mirrored pairs; Hard79–21, Normal21–79; no draws/rejected responses.
+- Build, browser, DeckEditor desktop/mobile/IO, image loader, local Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep, manifest and message matrix passed.
+- CI #1229 / Diagnostic #264 were test-assertion failures: test incorrectly expected Spirit Elimination (Normal Spell) to remain SZONE after resolution. Corrected physical movement assertions pass in #1230/#265.
 
 ## Current task sequence
 
-1. TASK-003 remains OPEN: pinned official scan remains 18 SelectWithSumEqual / 5 SelectWithSumGreater callers, with no official non-empty mandatory SELECT_SUM caller. Five bounded original-script real-Core paths now pass: Ritual Raven packed alternative; Benghalancer Link sum 4; Protectcode Talker Link sum 3; Level Resist Wall exact Level sum 4 from Deck; Jurrac Stego exact Level sum 4 using one Jurrac from Hand and one from Deck. The Jurrac test sent Guaiba Level 4 from Deck to GY, then selected Stauriko Level 2 from Deck + Gallim Level 2 from Hand; Adapter/Lockstep/Core accepted with zero RETRY.
-2. Next source-backed candidate: Spacetime Transcendence (official/c39041729.lua). Its original cost selects an exact Level sum from the controller's Monster Zone + Graveyard group (minimum two cards), then may summon a same-Level Dinosaur from Hand or Graveyard. Verify original pinned CDB rows/scripts for the Spell, target Dinosaur and cost materials before constructing the real duel.
-3. Keep FND-002 PARTIAL_NOT_PROVEN: official mandatory groups, same-prompt cross-controller groups, zero-contribution packed halves, exhaustive pointer/zone permutations and universal parity remain unproven.
-4. Keep Fafnir overlay-material NOT_RUNTIME_PROVEN: four original pinned CDB rows are missing; do not create substitutes.
-5. TASK-008 remains OPEN / FND-007 PARTIAL: Worker Relay/Lobby/Spectator signature checks have bounded tests; pinned Trystero 0.27.0 does not verify inbound Nostr event signatures at its receive adapter, while AES-GCM and ECDSA/DTLS are separate protections. Public relay injection, live TURN allocation, cross-ISP/carrier NAT and restrictive UDP/TCP behavior remain unverified.
-6. Continue TASK-005 OCGCore message flags; TASK-006/007 card/CDB/Arabic/art provenance; TASK-009 physical Android/WebView; TASK-010 offline/local-resource completeness; TASK-011 privacy/performance/release gates. TASK-012 CPU strategy remains deferred until engine correctness/parity is stable.
+1. **TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN.** Seven bounded real-Core paths: Ritual Raven packed [8,1], Benghalancer Link4, Protectcode Link3, Level Resist Wall Deck Level4, Jurrac Stego mixed Hand/Deck Level4, Spacetime GY Level4, Spacetime + Spirit Elimination MZONE Level4. Spirit Elimination moves Hand→SZONE→GY; its player effect enables `aux.SpElimFilter(c,true)` MZONE candidates; SELECT_SUM amount4/min2/max99, mandatory=[], Gallim+Stauriko Level2, CPU/Adapter/Lockstep accepted, retry0, both costs left MZONE, Stego summoned.
+2. **Remaining SELECT_SUM:** scan of 18 Equal / 5 Greater official callers found no non-empty mandatory SELECT_SUM caller. Same-prompt cross-controller, zero-contribution, exhaustive pointer/zone order and universal parity remain unproven. Continue authentic pinned-source/CDB preflight only. Fafnir NOT_RUNTIME_PROVEN due four missing original CDB rows; no synthetic cards/prompts/Core messages.
+3. **TASK-005:** review 15 OCGCore message-handler `review_required` flags from Core writer through parser, projection, UI, CPU, Lockstep and replay. Classify covered/missing/not applicable; review flags are not confirmed defects.
+4. **TASK-008 (P1):** Worker/Trystero/public-relay signature receive paths, then actual cross-network STUN/TURN/NAT tests; local networking is not proof of public connectivity.
+5. **TASK-006 / TASK-007:** classify six unmatched fuzz passcodes and three duplicate manifest rows; refresh CDB, Arabic, script and artwork provenance.
+6. **TASK-009 / TASK-010 / TASK-011:** physical Android/WebView/APK, offline cold-start/resource completeness, privacy/performance/security/release gates.
+7. **TASK-012:** CPU/AI remains DEFERRED until engine correctness and prompt parity are stable.
 
-## Attempt classification and guardrails
+## Project-control and governance
 
-- CI #1205/#1206 and Diagnostic #240/#241 are retained as test-only SELECT_CARD response-shape failures (indices versus indicies). No SELECT_SUM Core failure was demonstrated. Corrected full CI #1207 and Diagnostic #242 pass.
-- No production, Core, WASM, official Lua, CDB, UI, main or merge changes. PR #2 remains Open / Draft / Not merged; no deployment.
+- Append CI #1227–#1230 and Diagnostics #262–#265; preserve prior failures/cancellations.
+- Update canonical state/tasks/findings and regenerate five Project Control views.
+- CI #1230 validated the prior 255-record registry. This sync adds eight entries and requires fresh post-sync Project Control validation.
+- No production engine, official Lua, CDB, WASM/Core or UI change. Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Open / Draft / Not merged; no deployment.
