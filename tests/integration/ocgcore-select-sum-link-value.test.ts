@@ -936,13 +936,13 @@ test('Jurrac Stego authentic mixed Hand and Deck Level-value SELECT_SUM resolves
 });
 
 
-test('Spacetime Transcendence original MZONE and Graveyard Level-value SELECT_SUM resolves a Level-4 Dinosaur target', {
+test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves a Level-4 Dinosaur target', {
   timeout: 30000,
 }, async (t) => {
   const bundle = readFullBundle();
   const spacetime = 39041729; // Spacetime Transcendence
   const stego = 20568404; // Jurrac Stego, Level 4 Dinosaur target in Hand
-  const gallim = 43332022; // Jurrac Gallim, Level 2 Dinosaur material on the field
+  const gallim = 43332022; // Jurrac Gallim, Level 2 Dinosaur material in the Graveyard
   const stauriko = 48411996; // Jurrac Stauriko, Level 2 Dinosaur material in the Graveyard
   const required = [spacetime, stego, gallim, stauriko];
   const rows = new Map(bundle.cards.map(row => [Number(row.id), row]));
@@ -959,7 +959,14 @@ test('Spacetime Transcendence original MZONE and Graveyard Level-value SELECT_SU
   });
   const preflight = {
     schema: 1,
-    candidate: 'SPACETIME_TRANSCENDENCE_MZONE_GRAVE_LEVEL_SUM',
+    candidate: 'SPACETIME_TRANSCENDENCE_GRAVE_LEVEL_SUM',
+    sourceEligibility: {
+      originalFilter: 'aux.SpElimFilter(c,true)',
+      helper: 'cards_specific_functions.lua',
+      specialEffectCode: 69832741,
+      withoutSpecialEffect: 'Graveyard materials only',
+      withSpecialEffect: 'Monster Zone materials only',
+    },
     pinned: {
       cardScripts: '9a5738639924bbbf3b86c4599f3f7e70ea8711a6',
       babelCdb: '172462f1e7405c7544cc256471d3310df6e6b7c3',
@@ -989,6 +996,14 @@ test('Spacetime Transcendence original MZONE and Graveyard Level-value SELECT_SU
 
   const spacetimeLua = bundle.scripts['c' + spacetime + '.lua'];
   assert.match(spacetimeLua, /Duel\.GetMatchingGroup\(s\.cfilter,tp,LOCATION_MZONE\|LOCATION_GRAVE,0,nil\)/);
+
+  const cardFunctions = bundle.scripts['cards_specific_functions.lua'] ?? '';
+  assert.match(cardFunctions, /function Auxiliary\\.SpElimFilter\\(c,mustbefaceup,includemzone\\)/,
+    'the pinned source helper must be present to verify its location-dependent filter');
+  assert.match(spacetimeLua, /aux\\.SpElimFilter\\(c,true\\)/,
+    'the original Spacetime script must retain its exact two-argument source filter');
+  assert.match(cardFunctions, /if includemzone then return c:IsLocation\\(LOCATION_MZONE\\) or not Duel\\.IsPlayerAffectedByEffect\\(c:GetControler\\(\\),69832741\\) end/,
+    'the pinned helper defines the special Monster Zone inclusion condition');
   assert.match(spacetimeLua, /rg:SelectWithSumEqual\(tp,Card\.GetLevel,lv,2,99\)/);
   assert.match(spacetimeLua, /Duel\.Remove\(sg,POS_FACEUP,REASON_COST\)/);
   assert.match(spacetimeLua, /LOCATION_HAND\|LOCATION_GRAVE/);
@@ -1013,8 +1028,8 @@ test('Spacetime Transcendence original MZONE and Graveyard Level-value SELECT_SU
   const session = openDuel(core, bundle, [deck, [...deck]], [[], []], 8000,
     [BigInt('20261214'), 251n, 257n, 263n], {
       hand: [String(spacetime), String(stego)],
-      monsters: [String(gallim)],
-      grave: [String(stauriko)],
+      monsters: [],
+      grave: [String(gallim), String(stauriko)],
       traps: [],
       opponentMonsters: [],
       opponentTraps: [],
@@ -1106,7 +1121,7 @@ test('Spacetime Transcendence original MZONE and Graveyard Level-value SELECT_SU
         assert.equal(prompt.min, 2);
         assert.deepEqual(prompt.selects_must, []);
         assert.equal(prompt.selects.length, 2,
-          'only the physical Level-2 Jurrac in MZONE and Level-2 Jurrac in Graveyard should qualify');
+          'only the two physical Level-2 Jurracs in the Graveyard should qualify');
         const candidateRows = prompt.selects.map(card => ({
           code: card.code, name: name(card.code), amount: card.amount,
           location: card.location, controller: card.controller,
@@ -1114,15 +1129,15 @@ test('Spacetime Transcendence original MZONE and Graveyard Level-value SELECT_SU
         const gallimIndex = prompt.selects.findIndex(card => card.code === gallim);
         const staurikoIndex = prompt.selects.findIndex(card => card.code === stauriko);
         assert.ok(gallimIndex >= 0 && staurikoIndex >= 0,
-          'the authentic cost group must contain Gallim from MZONE and Stauriko from Graveyard: '
+          'the authentic cost group must contain Gallim and Stauriko from the Graveyard: '
             + JSON.stringify(candidateRows));
         assert.equal(prompt.selects[gallimIndex].amount, 2);
-        assert.equal(prompt.selects[gallimIndex].location, OcgLocation.MZONE);
+        assert.equal(prompt.selects[gallimIndex].location, OcgLocation.GRAVE);
         assert.equal(prompt.selects[gallimIndex].controller, 0);
         assert.equal(prompt.selects[staurikoIndex].amount, 2);
         assert.equal(prompt.selects[staurikoIndex].location, OcgLocation.GRAVE);
         assert.equal(prompt.selects[staurikoIndex].controller, 0);
-        assert.ok(mapped.selection, 'Adapter must map the original MZONE/Graveyard SELECT_SUM');
+        assert.ok(mapped.selection, 'Adapter must map the original Graveyard SELECT_SUM');
         assert.equal(mapped.selection.valid([gallimIndex]), false);
         assert.equal(mapped.selection.valid([staurikoIndex]), false);
         const validIndices = [gallimIndex, staurikoIndex].sort((a, b) => a - b);
@@ -1202,7 +1217,7 @@ test('Spacetime Transcendence original MZONE and Graveyard Level-value SELECT_SU
     assert.equal(chainEnded, true);
     assert.equal(retryCount, 0);
     assert.deepEqual([...costMoves.keys()].sort((a, b) => a - b), [gallim, stauriko].sort((a, b) => a - b));
-    assert.equal(costMoves.get(gallim)?.from, OcgLocation.MZONE);
+    assert.equal(costMoves.get(gallim)?.from, OcgLocation.GRAVE);
     assert.notEqual(costMoves.get(gallim)?.to, OcgLocation.MZONE);
     assert.equal(costMoves.get(stauriko)?.from, OcgLocation.GRAVE);
     assert.notEqual(costMoves.get(stauriko)?.to, OcgLocation.GRAVE);
@@ -1214,16 +1229,16 @@ test('Spacetime Transcendence original MZONE and Graveyard Level-value SELECT_SU
 
     const report = {
       ...preflight,
-      classification: 'OFFICIAL_SPACETIME_TRANSCENDENCE_MZONE_GRAVE_LEVEL_SUM_REAL_CORE_PASS',
+      classification: 'OFFICIAL_SPACETIME_TRANSCENDENCE_GRAVE_LEVEL_SUM_REAL_CORE_PASS',
       prompt: sumEvidence,
       result: {
         retryCount, adapterAccepted: adapterOK, cpuAccepted: cpuProduced, lockstepAccepted: lockstepOK,
-        gallimMovedFromMzone: costMoves.has(gallim),
+        gallimMovedFromGrave: costMoves.has(gallim),
         staurikoMovedFromGrave: costMoves.has(stauriko),
         spellSentToGrave, stegoSummonedFromHand: targetSummoned, chainEnded,
       },
       history,
-      scope: 'This proves one original Spacetime Transcendence exact-Level SELECT_SUM using one physical Dinosaur from the controller Monster Zone and one from the controller Graveyard, then Special Summoning a Level-4 Dinosaur from Hand. It does not prove mandatory-card groups, all zone orders, or universal SELECT_SUM parity.',
+      scope: 'This proves one original Spacetime Transcendence exact-Level SELECT_SUM using two physical Dinosaurs from the controller Graveyard, then Special Summoning a Level-4 Dinosaur from Hand. The pinned original aux.SpElimFilter(c,true) call without includemzone selects Graveyard materials when effect code 69832741 is absent, and Monster Zone materials when it is present; this fixture deliberately does not mix those mutually exclusive branches. It does not prove mandatory-card groups or universal SELECT_SUM parity.'
     };
     writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
     console.info('[SELECT_SUM_SPACETIME_RESULT]', JSON.stringify(report));
