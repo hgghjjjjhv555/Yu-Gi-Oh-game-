@@ -104,3 +104,11 @@ Canonical records now include every CI/diagnostic attempt #1212–#1218 / #247�
 Next for TASK-003: preflight an authentic Spirit Elimination card/effect and original pinned CDB rows for the separate MZONE branch. If that cannot be tested without synthetic setup, leave it NOT_RUNTIME_PROVEN and choose another source-backed caller. Then continue TASK-005's review of the 15 OCGCore messages marked review_required.
 
 No production code, official Lua, CDB, WASM/Core or UI behavior was changed. No main update, merge or deployment.
+
+
+## 9. Follow-up reconciliation — CI #1226 / Diagnostic #261 / regenerated views (14 December 2026)
+
+- [CI #1226](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817549) failed only in Project Control at `Validate structured records and generated files`. Source-scope discovery passed. The failure named only `project-control/generated/OPEN_ITEMS.md`: its prior digest was `9f1a6da7...`, whereas CI's canonical source digest was `cfc47dbe3aa7493368d5a1ccbde1f624bfaeb008711f6a66ac1d489fb1eca0b6`. The application job was skipped by the failed dependency; this was not an app/engine failure.
+- Corrective change: `OPEN_ITEMS.md` was regenerated from the canonical task registry with the required digest. The four other generated views already used that canonical digest. A clean follow-up Project Control recheck is still required.
+- [Diagnostic #261](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817558) passed 15/15 workflow steps and five focused real-Core tests. It repeated the same Spacetime Graveyard scenario (amount4/min2, mandatory empty, two Level2 GY Dinosaurs, CPU/Adapter/Lockstep accepted, zero RETRY, actual material movement and Stego summon); it is repeat confirmation, not a seventh scenario. Artifact `16768331718` (6,775 bytes).
+- The append-only ledger now has 255 records. CI #1218 remains last full application quality PASS (24/24) at code/test HEAD `f028654ff1ae819d5c31f0b87eeb224b77f6e919`; latest targeted diagnostic is #261. CI #1226's app job did not run.

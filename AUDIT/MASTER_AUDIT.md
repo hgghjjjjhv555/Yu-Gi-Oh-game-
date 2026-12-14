@@ -5555,3 +5555,10 @@ Tested HEAD: `14ef24853dcf4d44e778e12cd66fc861b103614e`.
 - Pinned helper caveat: `aux.SpElimFilter(c,true)` means GY materials in ordinary state and MZONE materials when Spirit Elimination effect 69832741 applies. Only GY branch tested. No mixed-zone claim; no production script/CDB/WASM/Core changes.
 - Intermediate CI #1212–#1217 / #247–#252 remain recorded as fixture/source-precondition/assertion/cancelled attempts, not production defects. Full report: `AUDIT/RECONCILIATION_2026-12-14_CI1212_CI1218_DIAGNOSTICS247_253_SPACETIME_TRANSCENDENCE.md`.
 - Six bounded official SELECT_SUM paths proven; TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN. Mandatory, same-prompt cross-controller, zero-contribution, MZONE/Spirit Elimination and universal parity remain open. Fafnir blocked by missing original CDB rows. Next: preflight MZONE branch or another caller, then TASK-005 15-message review. Main untouched; PR #2 Open/Draft/Not merged.
+
+
+## Follow-up documentation validation — CI #1226 / Diagnostic #261 (14 December 2026)
+
+- CI #1226 failed only because generated `OPEN_ITEMS.md` carried a stale source digest; the application quality job was skipped. The projection was corrected and a clean Project Control recheck remains needed.
+- Diagnostic #261 passed 15/15 steps and five focused real-Core tests, repeating the same Spacetime Graveyard SELECT_SUM case with zero RETRY. It adds confirmation, not a new card scenario. [Run](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817558).
+- CI #1218 remains the last full application quality PASS on code/test HEAD `f028654ff1ae819d5c31f0b87eeb224b77f6e919`. Main untouched; PR #2 OPEN / DRAFT / NOT MERGED.

@@ -143,7 +143,10 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310210815",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310210764",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310745353",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310745137"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310745137",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817549",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817558",
+        "project-control/generated/OPEN_ITEMS.md"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },

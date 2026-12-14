@@ -3617,3 +3617,10 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - CI #1212–#1217 and Diagnostics #247–#252 are logged as test-fixture/source-lookup/assertion/cancellation attempts, not production engine failures. Full trace: `AUDIT/RECONCILIATION_2026-12-14_CI1212_CI1218_DIAGNOSTICS247_253_SPACETIME_TRANSCENDENCE.md`.
 - Six bounded original-script SELECT_SUM paths are proven: Ritual Raven packed [8,1], Benghalancer Link4, Protectcode Talker Link3, Level Resist Wall Deck Level4, Jurrac Stego mixed Hand/Deck Level4, and Spacetime Graveyard Level4. TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN; mandatory, cross-controller, zero-contribution, Spirit Elimination MZONE and universal parity are not proven. Fafnir remains blocked by absent original pinned CDB rows.
 - Next: source/CDB preflight Spacetime's Spirit Elimination MZONE branch or another distinct official caller, then TASK-005's 15-message OCGCore handler review. No production change, main update, merge or deployment.
+
+
+## Documentation-gate follow-up — CI #1226 / Diagnostic #261 (14 December 2026)
+
+- CI #1226 failed only the Project Control generated-view check: `project-control/generated/OPEN_ITEMS.md` had a stale source digest. The application/engine job was skipped, so this is not a new application failure. The file was regenerated against the canonical JSON/JSONL digest; a clean follow-up gate is still required.
+- Diagnostic #261 passed 15/15 steps and five focused real-Core tests. It repeated the same Spacetime Transcendence Graveyard branch on PR head `af8142494fd77aa628f2fba5a2b9cb91ba67d2f1`; this is repeat confirmation, not a seventh SELECT_SUM scenario. [Run](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817558).
+- CI #1218 remains the last full application PASS (24/24) on code/test HEAD `f028654ff1ae819d5c31f0b87eeb224b77f6e919`. Main remains unchanged; PR #2 remains OPEN / DRAFT / NOT MERGED.
