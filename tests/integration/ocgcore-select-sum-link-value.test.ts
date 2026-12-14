@@ -253,15 +253,6 @@ test('Protectcode Talker original Link-value SELECT_SUM banishes Link-2 plus Lin
   const name = (code: number) => rows.get(code)?.name ?? String(code);
   const cards = (controller: 0 | 1, location: OcgLocation) =>
     session.cards(controller, location).flatMap(card => card ? [card.code] : []);
-  const initialGrave = session.cards(0, OcgLocation.GRAVE).flatMap(card => card
-    ? [{ code: card.code, position: card.position }] : []);
-  const initialStauriko = initialGrave.find(card => card.code === stauriko);
-  assert.ok(initialStauriko, 'the fixture must place the selected physical Dinosaur in the controller Graveyard');
-  assert.equal(initialStauriko.position, OcgPosition.FACEUP_ATTACK,
-    'debug-seeded Graveyard cards must be face-up so original card filters see a legal Graveyard material');
-  console.info('[SELECT_SUM_SPACETIME_INITIAL]', JSON.stringify({
-    hand: cards(0, OcgLocation.HAND), monsters: cards(0, OcgLocation.MZONE), grave: initialGrave,
-  }));
   const materialCodes = [masquerena, linkuriboh].sort((a,b) => a-b);
   const history: Array<Record<string, unknown>> = [];
   let protectcodeRequested = false, protectcodeLinkSummoned = false;
@@ -1034,6 +1025,15 @@ test('Spacetime Transcendence original MZONE and Graveyard Level-value SELECT_SU
   const name = (code: number) => rows.get(code)?.name ?? String(code);
   const cards = (controller: 0 | 1, location: OcgLocation) =>
     session.cards(controller, location).flatMap(card => card ? [card.code] : []);
+  const initialGrave = session.cards(0, OcgLocation.GRAVE).flatMap(card => card
+    ? [{ code: card.code, position: card.position }] : []);
+  const initialStauriko = initialGrave.find(card => card.code === stauriko);
+  assert.ok(initialStauriko, 'the fixture must place the selected physical Dinosaur in the controller Graveyard');
+  assert.equal(initialStauriko.position, OcgPosition.FACEUP_ATTACK,
+    'debug-seeded Graveyard cards must be face-up so original card filters see a legal Graveyard material');
+  console.info('[SELECT_SUM_SPACETIME_INITIAL]', JSON.stringify({
+    hand: cards(0, OcgLocation.HAND), monsters: cards(0, OcgLocation.MZONE), grave: initialGrave,
+  }));
   const history: Array<Record<string, unknown>> = [];
   const costMoves = new Map<number, { from: number | undefined; to: number | undefined }>();
   let spellActivated = false, levelAnnounced = false, sumCount = 0;
