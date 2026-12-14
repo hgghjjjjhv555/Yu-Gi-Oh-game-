@@ -1,3 +1,20 @@
+## TASK-003 checkpoint — Protectcode Talker real-Core Link-value SELECT_SUM passed (14 December 2026)
+
+- Exact validated code/test HEAD: `6dfbbba31a540dba0f7e59cf3029d06e6106616c`; branch `audit/engine-quality-roadmap-20261123`.
+- [CI #1201](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49255284324): **SUCCESS 24/24**, Project Control 5/5, source-scope 5/5. Unit 869/869; OCGCore/Duel integration 188 PASS / 0 FAIL / 3 SKIP (191 total); Fuzz 100/100 with 71,639 prompts/responses, zero rejected/unanswered, zero chain/UID/field-state mismatches; CPU benchmark, production build, all browser suites, local networking, coverage manifest and message matrix passed.
+- New test-only case in `tests/integration/ocgcore-select-sum-link-value.test.ts`: original Protectcode Talker (58036229) was Link Summoned with I:P Masquerena (Link-2) + Linkuriboh (Link-1); original Forbidden Droplet sent it to the Graveyard; Firewall Dragon remained face-up. Original Protectcode script emitted a real SELECT_SUM exact 3/min 1/max 3 with exactly those two candidates. Hard CPU, Adapter and Lockstep accepted; Core zero RETRY; both materials were banished and Protectcode revived.
+- All five original pinned CDB rows (Protectcode, Firewall Dragon, I:P, Linkuriboh, Forbidden Droplet) were verified at BabelCDB revision `172462f1e7405c7544cc256471d3310df6e6b7c3`; no synthetic rows were added.
+- [Diagnostic #236](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49255284450) separately passed 15/15 and 3/3 focused tests (Puppet Magic, Ferret Flames and Ritual Raven). It did **not** execute Protectcode; the Protectcode proof is in full CI #1201.
+- Detailed evidence: [CI #1201 / Diagnostic #236 Protectcode reconciliation](RECONCILIATION_2026-12-14_CI1201_DIAGNOSTIC236_PROTECTCODE_LINK_SUM.md).
+- TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN. No official non-empty mandatory caller, same-prompt mixed-controller branch, zero-contribution packed half, exhaustive pointer/zone behavior or universal parity is proven. Fafnir still lacks four original pinned CDB rows.
+- Next bounded source-backed case: Level Resist Wall `official/c86133013.lua`, which selects exact Levels from Deck following an opponent/battle destruction. Original pinned CDB rows for Level Resist Wall, Battle Ox, Dark Hole and Skelengel are present. The real trigger/prompt test is **not yet run**.
+
+## Immediate next action
+
+Construct and run a genuine Level Resist Wall Deck-zone SELECT_SUM duel using the original trigger/script and pinned Core, first verifying the exact opponent-turn activation path and material movement. Keep it test-only; do not change production without a reproduced mismatch.
+
+---
+
 ## TASK-008 review checkpoint — Spectator signature regression added; external NAT still unproven (14 December 2026)
 
 - Exact test HEAD: `51795eb9e8087214353515d7a45f61e743801445`. Test-only change in `tests/integration/multiplayer.test.ts` adds tampered content, ID, signature and topic-tag cases to the existing Spectator authentication test. All are rejected; future-game setup avoids a false pass from duplicate-game filtering.

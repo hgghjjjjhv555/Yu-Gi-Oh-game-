@@ -474,3 +474,11 @@ The 14 player-0 `SELECT_CARD` prompts are **end-phase hand-limit discards**, not
 - [CI #1199](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143420) passed 24/24: unit 869/869, integration 187 passed / 0 failed / 3 skipped, fuzz 100/100, CPU benchmark, production build, browser and local-network suites. [Diagnostic #234](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143409) passed 15/15 and 3/3 focused tests.
 - This adds one authentic exact Link-value path; it does not close overall SELECT_SUM parity. No official non-empty mandatory caller, cross-controller path, zero-contribution or exhaustive pointer/zone coverage is proven. Fafnir remains skipped because four original pinned CDB rows are absent.
 - TASK-003 / FND-002 remain OPEN / PARTIAL_NOT_PROVEN. Next source-backed candidate: Protectcode Talker (c58036229.lua), after verifying all required original pinned CDB rows. No production change.
+
+ 
+## 14 December 2026 — Protectcode Talker exact Link-value SELECT_SUM
+
+- [CI #1201](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49255284324) passed 24/24 on exact HEAD `6dfbbba31a540dba0f7e59cf3029d06e6106616c`; new integration test `tests/integration/ocgcore-select-sum-link-value.test.ts` passed with original pinned Protectcode Talker, Firewall Dragon, I:P Masquerena, Linkuriboh and Forbidden Droplet rows/scripts.
+- Live Core prompt: SELECT_SUM amount 3, min 1, max 3, no mandatory cards; only I:P Link-2 and Linkuriboh Link-1; CPU/Adapter/Lockstep accept; Core zero RETRY; both materials banished and Protectcode revived.
+- Diagnostic #236 separately passed the Puppet Magic, Ferret Flames and Ritual Raven diagnostics; it did not execute Protectcode.
+- SELECT_SUM remains PARTIAL / NOT_PROVEN. No official non-empty mandatory caller, same-prompt mixed-controller, zero-contribution packed half or exhaustive pointer/zone parity established.

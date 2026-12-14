@@ -3,6 +3,16 @@
 
 ---
 
+## Current checkpoint — CI #1201 / Diagnostic #236 / Protectcode Talker SELECT_SUM (14 December 2026)
+
+- Full [CI #1201](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49255284324) passed 24/24 quality steps, Project Control 5/5 and source-scope 5/5 on exact code/test HEAD `6dfbbba31a540dba0f7e59cf3029d06e6106616c`. Unit 869/869; integration 188 PASS / 0 FAIL / 3 SKIP; Fuzz 100/100 with 71,639 prompts and zero rejected/unanswered; build, CPU, browser, DeckEditor, card image, local multiplayer, manifest and message matrix passed.
+- New authentic Protectcode Talker test uses original pinned Core/CardScripts/CDB: Link Summon with I:P Link-2 + Linkuriboh Link-1, original Forbidden Droplet sends Protectcode to GY, Firewall Dragon remains face-up, original script emits SELECT_SUM amount 3 with exactly those physical candidates. CPU/Adapter/Lockstep/Core accept; Core retry 0; both materials banished; Protectcode revived. Test-only change; no production behavior altered.
+- [Diagnostic #236](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49255284450) passed 15/15 and 3/3 (Puppet Magic, Ferret Flames, Ritual Raven); it is not the Protectcode test. Full CI #1201 owns the Protectcode runtime proof.
+- TASK-003 stays OPEN / FND-002 PARTIAL_NOT_PROVEN; no official non-empty mandatory caller or universal SELECT_SUM parity proven. Next bounded candidate: Level Resist Wall exact Level sum from Deck after a real destruction trigger; original CDB rows are present, live duel not yet tested.
+- Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Open / Draft / Not merged. No production code, merge or deployment.
+
+---
+
 ## Historical verification snapshot — CI #1067 / SELECT_SUM Diagnostic #102 (11 December 2026; superseded by the live Project Snapshot)
 
 - Latest tested HEAD: `a8bbf17d19e3d6dc3a5d65ff329f0b05944e935b` on `audit/engine-quality-roadmap-20261123`.
