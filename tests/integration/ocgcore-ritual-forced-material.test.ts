@@ -533,6 +533,41 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
   assert.match(nemesisLua, /mg:SelectWithSumGreater\(tp,Card\.GetOriginalLevel,lv\)/,
     'original Subterror Nemesis Warrior must issue the live greater-sum selector');
 
+  // Read-only assertions inside in-memory copies of the two original scripts:
+  // establish which prerequisite makes the original Warrior Quick Effect unavailable.
+  const releaseGroupAnchor = "local mg=Duel.GetReleaseGroup(tp,false,false,REASON_EFFECT):Filter(Card.IsLevelAbove,nil,1)";
+  if (nemesisLua.split(releaseGroupAnchor).length - 1 !== 2) {
+    throw new Error('Expected exactly two original Nemesis Warrior release-group reads (target check and resolution)');
+  }
+  const inspectedWarriorLua = nemesisLua.replace(releaseGroupAnchor, [
+    releaseGroupAnchor,
+    "if not mg:IsExists(Card.IsCode,1,nil," + battleOx + ") then",
+    "  error('[SUBTERROR_DIAGNOSTIC] original Duel.GetReleaseGroup excluded Soul Exchange Battle Ox; groupSize='..#mg)",
+    "end",
+    "if not mg:IsExists(Card.IsCode,1,nil," + blueEyes + ") then",
+    "  error('[SUBTERROR_DIAGNOSTIC] original Duel.GetReleaseGroup excluded own Blue-Eyes; groupSize='..#mg)",
+    "end",
+  ].join("\\n"));
+  const costFilterAnchor = "return #mg>0 and (lv<=0 or mg:CheckWithSumGreater(Card.GetOriginalLevel,lv))";
+  if (!inspectedWarriorLua.includes(costFilterAnchor)) {
+    throw new Error('Could not locate the exact original Subterror cost-filter return');
+  }
+  const inspectedCostFilter = inspectedWarriorLua.replace(costFilterAnchor, [
+    "if c:IsCode(" + ultramafus + ") then",
+    "  local subterror=c:IsSetCard(SET_SUBTERROR)",
+    "  local graveCost=c:IsAbleToGraveAsCost()",
+    "  local special=c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_DEFENSE)",
+    "  local zones=Duel.GetMZoneCount(tp,c)",
+    "  local greater=(#mg>0 and mg:CheckWithSumGreater(Card.GetOriginalLevel,lv))",
+    "  if not (subterror and graveCost and special and zones>0 and greater) then",
+    "    error('[SUBTERROR_DIAGNOSTIC] Ultramafus filter failed: subterror='..tostring(subterror)..' graveCost='..tostring(graveCost)..' special='..tostring(special)..' zones='..tostring(zones)..' greater='..tostring(greater)..' threshold='..tostring(lv)..' sum='..tostring(mg:GetSum(Card.GetOriginalLevel)))",
+    "  end",
+    "end",
+    costFilterAnchor,
+  ].join("\\n"));
+  // Test-only observers do not alter any official card decision, group, candidate or Core response.
+  bundle.scripts['c' + nemesisWarrior + '.lua'] = inspectedCostFilter;
+
   const { codeFor } = cardCatalog(bundle);
   const blueEyesId = codeFor('ygo_0');
   const debugCodes = new Set(required);
