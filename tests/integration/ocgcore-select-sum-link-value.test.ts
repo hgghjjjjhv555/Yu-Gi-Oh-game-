@@ -934,3 +934,285 @@ test('Jurrac Stego authentic mixed Hand and Deck Level-value SELECT_SUM resolves
     session.close();
   }
 });
+
+
+test('Spacetime Transcendence original MZONE and Graveyard Level-value SELECT_SUM resolves a Level-4 Dinosaur target', {
+  timeout: 30000,
+}, async (t) => {
+  const bundle = readFullBundle();
+  const spacetime = 39041729; // Spacetime Transcendence
+  const stego = 20568404; // Jurrac Stego, Level 4 Dinosaur target in Hand
+  const gallim = 43332022; // Jurrac Gallim, Level 2 Dinosaur material on the field
+  const stauriko = 48411996; // Jurrac Stauriko, Level 2 Dinosaur material in the Graveyard
+  const required = [spacetime, stego, gallim, stauriko];
+  const rows = new Map(bundle.cards.map(row => [Number(row.id), row]));
+  const scriptFiles = required.map(code => 'c' + code + '.lua');
+  const missingRows = required.filter(code => !rows.has(code));
+  const missingScripts = scriptFiles.filter(file => !bundle.scripts[file]);
+  const rowSummary = required.map(code => {
+    const row = rows.get(code);
+    return row ? {
+      id: Number(row.id), name: row.name, level: Number(row.level),
+      type: Number(row.type), race: Number(row.race),
+      script: Boolean(bundle.scripts['c' + code + '.lua']),
+    } : { id: code, present: false, script: Boolean(bundle.scripts['c' + code + '.lua']) };
+  });
+  const preflight = {
+    schema: 1,
+    candidate: 'SPACETIME_TRANSCENDENCE_MZONE_GRAVE_LEVEL_SUM',
+    pinned: {
+      cardScripts: '9a5738639924bbbf3b86c4599f3f7e70ea8711a6',
+      babelCdb: '172462f1e7405c7544cc256471d3310df6e6b7c3',
+      ocgcoreWasm: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
+      coreSubmodule: 'baa3881d0bae48e9994f915f5c931be53c1ba8ef',
+    },
+    rows: rowSummary,
+    missingRows,
+    missingScripts,
+    dataChecks: {
+      spacetimeIsSpell: Boolean(rows.get(spacetime) && (Number(rows.get(spacetime).type) & 2) !== 0),
+      stegoLevel4: Number(rows.get(stego)?.level) === 4,
+      gallimLevel2: Number(rows.get(gallim)?.level) === 2,
+      staurikoLevel2: Number(rows.get(stauriko)?.level) === 2,
+    },
+  };
+  const reportPath = 'reports/select-sum-spacetime-transcendence-diagnostic.json';
+  mkdirSync('reports', { recursive: true });
+  if (missingRows.length || missingScripts.length
+    || !Object.values(preflight.dataChecks).every(Boolean)) {
+    preflight.classification = 'NOT_RUNTIME_PROVEN_PINNED_CDB_OR_SCRIPT_PRECONDITION_FAILED';
+    writeFileSync(reportPath, JSON.stringify(preflight, null, 2) + '\n');
+    console.info('[SELECT_SUM_SPACETIME_PREFLIGHT]', JSON.stringify(preflight));
+    t.skip('Pinned original CDB/script precondition is not met; see ' + reportPath);
+    return;
+  }
+
+  const spacetimeLua = bundle.scripts['c' + spacetime + '.lua'];
+  assert.match(spacetimeLua, /Duel\.GetMatchingGroup\(s\.cfilter,tp,LOCATION_MZONE\|LOCATION_GRAVE,0,nil\)/);
+  assert.match(spacetimeLua, /rg:SelectWithSumEqual\(tp,Card\.GetLevel,lv,2,99\)/);
+  assert.match(spacetimeLua, /Duel\.Remove\(sg,POS_FACEUP,REASON_COST\)/);
+  assert.match(spacetimeLua, /LOCATION_HAND\|LOCATION_GRAVE/);
+  assert.match(spacetimeLua, /Duel\.SpecialSummon\(tc,0,tp,tp,false,false,POS_FACEUP\)/);
+
+  const blueEyesRow = bundle.cards.find(row => row.name === 'Blue-Eyes White Dragon');
+  assert.ok(blueEyesRow, 'Blue-Eyes White Dragon must exist in the pinned full CDB as stable filler');
+  const blueEyes = Number(blueEyesRow.id);
+  const debugCodes = new Set([...required, blueEyes]);
+  const { codeFor } = cardCatalog(bundle);
+  const debugCodeFor = (value: string) =>
+    debugCodes.has(Number(value)) ? Number(value) : codeFor(value);
+  const runtimeWasmPath = resolve('node_modules/ocgcore-wasm/lib/ocgcore.sync.wasm');
+  const runtimeWasmBinary = Uint8Array.from(readFileSync(runtimeWasmPath));
+  assert.ok(runtimeWasmBinary.byteLength > 0, 'the pinned synchronous OCGCore WASM must exist');
+  const core = await createCore({
+    sync: true,
+    wasmBinary: runtimeWasmBinary as unknown as ArrayBuffer,
+    locateFile: (url, scriptDirectory) => url.endsWith('.wasm') ? runtimeWasmPath : scriptDirectory + url,
+  });
+  const deck = Array(20).fill(blueEyes);
+  const session = openDuel(core, bundle, [deck, [...deck]], [[], []], 8000,
+    [BigInt('20261214'), 251n, 257n, 263n], {
+      hand: [String(spacetime), String(stego)],
+      monsters: [String(gallim)],
+      grave: [String(stauriko)],
+      traps: [],
+      opponentMonsters: [],
+      opponentTraps: [],
+      extra: [],
+      codeFor: debugCodeFor,
+    });
+
+  const name = (code: number) => rows.get(code)?.name ?? String(code);
+  const cards = (controller: 0 | 1, location: OcgLocation) =>
+    session.cards(controller, location).flatMap(card => card ? [card.code] : []);
+  const history: Array<Record<string, unknown>> = [];
+  const costMoves = new Map<number, { from: number | undefined; to: number | undefined }>();
+  let spellActivated = false, levelAnnounced = false, sumCount = 0;
+  let cpuProduced = false, adapterOK = false, lockstepOK = false, retryCount = 0;
+  let targetSelected = false, targetSummoned = false, spellSentToGrave = false, chainEnded = false;
+  let selectedCodes: number[] = [];
+  let sumEvidence: Record<string, unknown> | undefined;
+
+  try {
+    for (let guard = 0; guard < 180; guard++) {
+      const next = session.advance();
+      if (next.retry) retryCount++;
+      for (const message of next.messages) {
+        if (message.type === OcgMessageType.MOVE && message.card === spacetime
+          && message.from?.location === OcgLocation.HAND
+          && message.to?.location === OcgLocation.GRAVE) spellSentToGrave = true;
+        if (sumCount > 0 && message.type === OcgMessageType.MOVE
+          && (message.card === gallim || message.card === stauriko)
+          && message.from && message.to) {
+          costMoves.set(message.card, { from: message.from.location, to: message.to.location });
+        }
+        if (message.type === OcgMessageType.MOVE && message.card === stego
+          && message.from?.location === OcgLocation.HAND
+          && message.to?.location === OcgLocation.MZONE) targetSummoned = true;
+        if (message.type === OcgMessageType.CHAIN_END && sumCount > 0) chainEnded = true;
+      }
+      if (chainEnded && targetSummoned) break;
+      assert.equal(next.ended, false,
+        'duel ended before original Spacetime Transcendence resolved; ' + JSON.stringify(history.slice(-18)));
+      const prompt = next.prompt;
+      if (!prompt) continue;
+      const mapped = decision(prompt, name, session.describe);
+      let response: OcgResponse | undefined;
+
+      if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
+        if (prompt.player === 0 && !spellActivated) {
+          const activate = mapped.choices.find(choice =>
+            choice.response.type === OcgResponseType.SELECT_IDLECMD
+            && choice.response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+            && prompt.activates[choice.response.index]?.code === spacetime);
+          assert.ok(activate, 'the original Spacetime Transcendence Spell must be activatable from Hand');
+          spellActivated = true;
+          response = activate.response;
+        } else {
+          const pass = mapped.choices.find(choice => choice.label === 'Pass')
+            ?? mapped.choices.find(choice => choice.label === 'End turn')
+            ?? mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_IDLECMD
+              && choice.response.action === SelectIdleCMDAction.TO_EP);
+          assert.ok(pass, 'unrelated idle windows must have a legal pass');
+          response = pass.response;
+        }
+      } else if (prompt.type === OcgMessageType.ANNOUNCE_NUMBER) {
+        assert.equal(prompt.player, 0);
+        assert.ok(prompt.options.some(value => Number(value) === 4),
+          'Level 4 must be a live Core-announced option because Jurrac Stego is the Hand target');
+        const four = mapped.choices.find(choice => choice.label === '4');
+        assert.ok(four, 'the adapter must preserve the original Core Level-4 announce choice');
+        levelAnnounced = true;
+        response = four.response;
+      } else if (prompt.type === OcgMessageType.SELECT_SUM) {
+        sumCount++;
+        assert.equal(prompt.player, 0);
+        assert.equal(prompt.amount, 4);
+        assert.equal(prompt.min, 2);
+        assert.deepEqual(prompt.selects_must, []);
+        assert.equal(prompt.selects.length, 2,
+          'only the physical Level-2 Jurrac in MZONE and Level-2 Jurrac in Graveyard should qualify');
+        const candidateRows = prompt.selects.map(card => ({
+          code: card.code, name: name(card.code), amount: card.amount,
+          location: card.location, controller: card.controller,
+        }));
+        const gallimIndex = prompt.selects.findIndex(card => card.code === gallim);
+        const staurikoIndex = prompt.selects.findIndex(card => card.code === stauriko);
+        assert.ok(gallimIndex >= 0 && staurikoIndex >= 0,
+          'the authentic cost group must contain Gallim from MZONE and Stauriko from Graveyard: '
+            + JSON.stringify(candidateRows));
+        assert.equal(prompt.selects[gallimIndex].amount, 2);
+        assert.equal(prompt.selects[gallimIndex].location, OcgLocation.MZONE);
+        assert.equal(prompt.selects[gallimIndex].controller, 0);
+        assert.equal(prompt.selects[staurikoIndex].amount, 2);
+        assert.equal(prompt.selects[staurikoIndex].location, OcgLocation.GRAVE);
+        assert.equal(prompt.selects[staurikoIndex].controller, 0);
+        assert.ok(mapped.selection, 'Adapter must map the original MZONE/Graveyard SELECT_SUM');
+        assert.equal(mapped.selection.valid([gallimIndex]), false);
+        assert.equal(mapped.selection.valid([staurikoIndex]), false);
+        const validIndices = [gallimIndex, staurikoIndex].sort((a, b) => a - b);
+        assert.equal(mapped.selection.valid(validIndices), true);
+        const cpu = cpuChoice(mapped, 'hard', () => 0.5);
+        assert.ok(cpu && cpu.type === OcgResponseType.SELECT_SUM);
+        const indices = (cpu as Extract<OcgResponse, { type: OcgResponseType.SELECT_SUM }>).indicies;
+        assert.deepEqual([...indices].sort((a, b) => a - b), validIndices);
+        adapterOK = mapped.selection.valid(indices);
+        lockstepOK = validResponseFor(prompt, cpu);
+        cpuProduced = true;
+        assert.equal(adapterOK, true);
+        assert.equal(lockstepOK, true);
+        selectedCodes = indices.map(index => prompt.selects[index].code);
+        sumEvidence = {
+          player: prompt.player, amount: prompt.amount, min: prompt.min, max: prompt.max,
+          mandatory: prompt.selects_must.map(card => card.code),
+          candidates: candidateRows, selectedCodes,
+        };
+        response = cpu;
+        console.info('[SELECT_SUM_SPACETIME_PROMPT]', JSON.stringify(sumEvidence));
+      } else if (prompt.type === OcgMessageType.SELECT_CARD && sumCount > 0 && !targetSelected) {
+        assert.equal(prompt.player, 0);
+        const index = prompt.selects.findIndex(card => card.code === stego
+          && card.location === OcgLocation.HAND && card.controller === 0);
+        assert.ok(index >= 0,
+          'after paying the real Core cost, the original target selector must offer Jurrac Stego from Hand: '
+            + JSON.stringify(prompt.selects.map(card => ({
+              code: card.code, name: name(card.code), location: card.location, controller: card.controller,
+            }))));
+        assert.ok(mapped.selection?.valid([index]));
+        targetSelected = true;
+        response = mapped.selection!.response([index]);
+      } else if (prompt.type === OcgMessageType.SELECT_POSITION && targetSelected) {
+        assert.equal(prompt.code, stego);
+        const attack = mapped.choices.find(choice =>
+          choice.response.type === OcgResponseType.SELECT_POSITION
+          && choice.response.position === OcgPosition.FACEUP_ATTACK);
+        assert.ok(attack);
+        response = attack.response;
+      } else if (mapped.selection) {
+        const indices = Array.from({ length: Math.max(prompt.min ?? 1, 1) }, (_value, index) => index);
+        assert.ok(mapped.selection.valid(indices),
+          'ancillary Core prompt must receive a legal response; type=' + OcgMessageType[prompt.type]);
+        response = mapped.selection.response(indices);
+      } else {
+        const fallback = mapped.choices.find(choice => choice.label === 'Pass')
+          ?? mapped.choices.find(choice => choice.label === 'No')
+          ?? mapped.choices[0];
+        assert.ok(fallback, 'every ancillary Core prompt must have a supported response');
+        response = fallback.response;
+      }
+      assert.ok(response, 'every live Core prompt must receive a response');
+      history.push({
+        type: OcgMessageType[prompt.type], player: prompt.player, retry: next.retry,
+        spellActivated, levelAnnounced, sumCount, targetSelected,
+        selects: 'selects' in prompt ? prompt.selects.map(card => ({
+          code: card.code, name: name(card.code), amount: card.amount,
+          location: card.location, controller: card.controller,
+        })) : [],
+        options: prompt.type === OcgMessageType.ANNOUNCE_NUMBER ? prompt.options.map(Number) : [],
+        response,
+      });
+      session.respond(response);
+    }
+
+    assert.equal(spellActivated, true);
+    assert.equal(levelAnnounced, true);
+    assert.equal(sumCount, 1);
+    assert.equal(cpuProduced, true);
+    assert.equal(adapterOK, true);
+    assert.equal(lockstepOK, true);
+    assert.deepEqual([...selectedCodes].sort((a, b) => a - b), [gallim, stauriko].sort((a, b) => a - b));
+    assert.equal(targetSelected, true);
+    assert.equal(targetSummoned, true);
+    assert.equal(spellSentToGrave, true);
+    assert.equal(chainEnded, true);
+    assert.equal(retryCount, 0);
+    assert.deepEqual([...costMoves.keys()].sort((a, b) => a - b), [gallim, stauriko].sort((a, b) => a - b));
+    assert.equal(costMoves.get(gallim)?.from, OcgLocation.MZONE);
+    assert.notEqual(costMoves.get(gallim)?.to, OcgLocation.MZONE);
+    assert.equal(costMoves.get(stauriko)?.from, OcgLocation.GRAVE);
+    assert.notEqual(costMoves.get(stauriko)?.to, OcgLocation.GRAVE);
+    assert.ok(cards(0, OcgLocation.MZONE).includes(stego));
+    assert.ok(!cards(0, OcgLocation.MZONE).includes(gallim));
+    assert.ok(!cards(0, OcgLocation.GRAVE).includes(stauriko));
+    assert.ok(!cards(0, OcgLocation.HAND).includes(stego));
+    assert.ok(cards(0, OcgLocation.GRAVE).includes(spacetime));
+
+    const report = {
+      ...preflight,
+      classification: 'OFFICIAL_SPACETIME_TRANSCENDENCE_MZONE_GRAVE_LEVEL_SUM_REAL_CORE_PASS',
+      prompt: sumEvidence,
+      result: {
+        retryCount, adapterAccepted: adapterOK, cpuAccepted: cpuProduced, lockstepAccepted: lockstepOK,
+        gallimMovedFromMzone: costMoves.has(gallim),
+        staurikoMovedFromGrave: costMoves.has(stauriko),
+        spellSentToGrave, stegoSummonedFromHand: targetSummoned, chainEnded,
+      },
+      history,
+      scope: 'This proves one original Spacetime Transcendence exact-Level SELECT_SUM using one physical Dinosaur from the controller Monster Zone and one from the controller Graveyard, then Special Summoning a Level-4 Dinosaur from Hand. It does not prove mandatory-card groups, all zone orders, or universal SELECT_SUM parity.',
+    };
+    writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
+    console.info('[SELECT_SUM_SPACETIME_RESULT]', JSON.stringify(report));
+  } finally {
+    session.close();
+  }
+});
