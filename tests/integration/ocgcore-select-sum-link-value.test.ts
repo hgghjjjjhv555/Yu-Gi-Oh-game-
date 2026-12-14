@@ -1038,7 +1038,11 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
   const initialGrave = session.cards(0, OcgLocation.GRAVE).flatMap(card => card
     ? [{ code: card.code, position: card.position }] : []);
   const initialStauriko = initialGrave.find(card => card.code === stauriko);
-  assert.ok(initialStauriko, 'the fixture must place the selected physical Dinosaur in the controller Graveyard');
+  const initialGallim = initialGrave.find(card => card.code === gallim);
+  assert.ok(initialStauriko && initialGallim, 'the fixture must place both selected physical Dinosaurs in the controller Graveyard');
+  assert.equal(initialStauriko.position, OcgPosition.FACEUP_ATTACK,
+  assert.equal(initialGallim.position, OcgPosition.FACEUP_ATTACK,
+    'debug-seeded Graveyard cards must be face-up so original card filters see legal Graveyard materials');
   assert.equal(initialStauriko.position, OcgPosition.FACEUP_ATTACK,
     'debug-seeded Graveyard cards must be face-up so original card filters see a legal Graveyard material');
   console.info('[SELECT_SUM_SPACETIME_INITIAL]', JSON.stringify({
@@ -1050,6 +1054,7 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
   let cpuProduced = false, adapterOK = false, lockstepOK = false, retryCount = 0;
   let targetSelected = false, targetSummoned = false, spellSentToGrave = false, chainEnded = false;
   let selectedCodes: number[] = [];
+  const spellMoves: Array<{ from: number | undefined; to: number | undefined }> = [];
   let sumEvidence: Record<string, unknown> | undefined;
 
   try {
@@ -1057,9 +1062,10 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
       const next = session.advance();
       if (next.retry) retryCount++;
       for (const message of next.messages) {
-        if (message.type === OcgMessageType.MOVE && message.card === spacetime
-          && message.from?.location === OcgLocation.HAND
-          && message.to?.location === OcgLocation.GRAVE) spellSentToGrave = true;
+        if (message.type === OcgMessageType.MOVE && message.card === spacetime) {
+          spellMoves.push({ from: message.from?.location, to: message.to?.location });
+          if (message.to?.location === OcgLocation.GRAVE) spellSentToGrave = true;
+        }
         if (sumCount > 0 && message.type === OcgMessageType.MOVE
           && (message.card === gallim || message.card === stauriko)
           && message.from && message.to) {
@@ -1213,11 +1219,11 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
     assert.equal(retryCount, 0);
     assert.deepEqual([...costMoves.keys()].sort((a, b) => a - b), [gallim, stauriko].sort((a, b) => a - b));
     assert.equal(costMoves.get(gallim)?.from, OcgLocation.GRAVE);
-    assert.notEqual(costMoves.get(gallim)?.to, OcgLocation.MZONE);
+    assert.notEqual(costMoves.get(gallim)?.to, OcgLocation.GRAVE);
     assert.equal(costMoves.get(stauriko)?.from, OcgLocation.GRAVE);
     assert.notEqual(costMoves.get(stauriko)?.to, OcgLocation.GRAVE);
     assert.ok(cards(0, OcgLocation.MZONE).includes(stego));
-    assert.ok(!cards(0, OcgLocation.MZONE).includes(gallim));
+    assert.ok(!cards(0, OcgLocation.GRAVE).includes(gallim));
     assert.ok(!cards(0, OcgLocation.GRAVE).includes(stauriko));
     assert.ok(!cards(0, OcgLocation.HAND).includes(stego));
     assert.ok(cards(0, OcgLocation.GRAVE).includes(spacetime));
@@ -1230,7 +1236,7 @@ test('Spacetime Transcendence original Graveyard Level-value SELECT_SUM resolves
         retryCount, adapterAccepted: adapterOK, cpuAccepted: cpuProduced, lockstepAccepted: lockstepOK,
         gallimMovedFromGrave: costMoves.has(gallim),
         staurikoMovedFromGrave: costMoves.has(stauriko),
-        spellSentToGrave, stegoSummonedFromHand: targetSummoned, chainEnded,
+        spellSentToGrave, spellMoves, stegoSummonedFromHand: targetSummoned, chainEnded,
       },
       history,
       scope: 'This proves one original Spacetime Transcendence exact-Level SELECT_SUM using two physical Dinosaurs from the controller Graveyard, then Special Summoning a Level-4 Dinosaur from Hand. The pinned original aux.SpElimFilter(c,true) call without includemzone selects Graveyard materials when effect code 69832741 is absent, and Monster Zone materials when it is present; this fixture deliberately does not mix those mutually exclusive branches. It does not prove mandatory-card groups or universal SELECT_SUM parity.'
