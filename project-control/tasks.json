@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "The pinned official scan remains 18 SelectWithSumEqual / 5 SelectWithSumGreater with no official non-empty mandatory SELECT_SUM caller. Four distinct authentic real-Core paths are now proven: Ritual Raven packed alternative (CI #1182), Benghalancer exact Link sum 4 (CI #1199), Protectcode Talker exact Link sum 3 (CI #1201), and Level Resist Wall exact Level sum 4 from Deck (CI #1203). The Level Resist Wall duel used original Dark Hole on the opponent's real turn to destroy face-up Battle Ox (Level 4); the original trap emitted SELECT_SUM with two physical Skelengel Level-2 Deck candidates; Hard CPU/Adapter/Lockstep accepted both, Core zero RETRY, and both were summoned face-up in Defense. Next source-backed candidate: Jurrac Stego (official/c20568404.lua), whose original effect combines Jurrac monsters from Hand and Deck after sending a Dinosaur from Deck to GY. Verify original CDB rows for Jurrac Stego, the selected Level-4 Dinosaur, and two Jurrac Level-2 monsters before building a real mixed Hand/Deck test. Keep TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN; no production change without a reproduced real-Core mismatch. Fafnir remains NOT_RUNTIME_PROVEN because four original pinned CDB rows are absent.",
+      "next_action": "Pinned official scan remains 18 SelectWithSumEqual / 5 SelectWithSumGreater with no official non-empty mandatory SELECT_SUM caller. Five distinct authentic real-Core paths are proven: Ritual Raven packed alternative [8,1] sum 8; Benghalancer Link sum 4; Protectcode Talker Link sum 3; Level Resist Wall Deck-zone Level sum 4; Jurrac Stego exact Level sum 4 using one Jurrac from Hand and one from Deck after sending Jurrac Guaiba (Level 4) from Deck to GY. Jurrac prompt: Stauriko (Level 2, Deck) + Gallim (Level 2, Hand), no mandatory; Hard CPU/Adapter/Lockstep accepted; Core ACCEPT selected=2 mandatory=0 amount=4, retryCount=0. CI #1207 passed 24/24; Diagnostic #242 passed 15/15 and 4/4 focused tests. Next candidate: Spacetime Transcendence (official/c39041729.lua), cost selects exact Level sum from controller MZONE|GRAVE (minimum 2). Verify original pinned CDB rows for Spell, target Dinosaur and cost materials before building a real duel. Keep TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN; no production change without reproduced mismatch. Fafnir remains NOT_RUNTIME_PROVEN due four missing original pinned CDB rows.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -120,7 +120,15 @@
         "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c86133013.lua",
         "AUDIT/RECONCILIATION_2026-12-14_CI1203_DIAGNOSTIC238_LEVEL_RESIST_WALL_DECK_SUM.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404878",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404882"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404882",
+        "AUDIT/RECONCILIATION_2026-12-14_CI1207_DIAGNOSTIC242_JURRAC_STEGO_MIXED_HAND_DECK.md",
+        "tests/integration/ocgcore-select-sum-link-value.test.ts",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c20568404.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c11012887.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c43332022.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c48411996.lua",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198562",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198556"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },
