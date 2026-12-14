@@ -559,24 +559,19 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     "end",
   ].join("\n");
   const inspectedWarriorLua = nemesisLua.replace(releaseGroupAnchor, releaseGroupAnchor + "\n" + releaseObserver);
-  const costFilterAnchor = "return #mg>0 and (lv<=0 or mg:CheckWithSumGreater(Card.GetOriginalLevel,lv))";
-  if (!inspectedWarriorLua.includes(costFilterAnchor)) {
-    throw new Error('Could not locate the exact original Subterror cost-filter return');
+  const costGuardAnchor = "if not (c:HasLevel() and c:IsSetCard(SET_SUBTERROR) and c:IsMonster() and c:IsAbleToGraveAsCost()";
+  if (!inspectedWarriorLua.includes(costGuardAnchor)) {
+    throw new Error('Could not locate the original Subterror costfilter precondition');
   }
-  const costObserver = [
+  const preconditionProbe = [
     "if c:IsCode(" + ultramafus + ") then",
     "  local test_battle_ox=Duel.GetFirstMatchingCard(Card.IsCode,tp,0,LOCATION_MZONE,nil," + battleOx + ")",
-    "  local ox_has_extra=(test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE)) or false",
-    "  local ox_in_group=(test_battle_ox and mg:IsContains(test_battle_ox)) or false",
-    "  local subterror=c:IsSetCard(SET_SUBTERROR)",
-    "  local graveCost=c:IsAbleToGraveAsCost()",
-    "  local special=c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_DEFENSE)",
-    "  local zones=Duel.GetMZoneCount(tp,c)",
-    "  local greater=(#mg>0 and mg:CheckWithSumGreater(Card.GetOriginalLevel,lv))",
-    "  error('[SUBTERROR_PROBE] Ultramafus costfilter reached: subterror='..tostring(subterror)..' graveCost='..tostring(graveCost)..' special='..tostring(special)..' zones='..tostring(zones)..' greater='..tostring(greater)..' threshold='..tostring(lv)..' groupSize='..#mg..' groupSum='..tostring(mg:GetSum(Card.GetOriginalLevel))..' battleOxFound='..tostring(test_battle_ox~=nil)..' battleOxHasExtra='..tostring(ox_has_extra)..' battleOxInGroup='..tostring(ox_in_group))",
+    "  local oxHasExtra=(test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE)) or false",
+    "  local oxInGroup=(test_battle_ox and mg:IsContains(test_battle_ox)) or false",
+    "  error('[SUBTERROR_PRECONDITION] code='..tostring(c:GetCode())..' hasLevel='..tostring(c:HasLevel())..' subterror='..tostring(c:IsSetCard(SET_SUBTERROR))..' monster='..tostring(c:IsMonster())..' graveCost='..tostring(c:IsAbleToGraveAsCost())..' special='..tostring(c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_DEFENSE))..' zones='..tostring(Duel.GetMZoneCount(tp,c))..' groupSize='..#mg..' groupSum='..tostring(mg:GetSum(Card.GetOriginalLevel))..' battleOxFound='..tostring(test_battle_ox~=nil)..' battleOxHasExtra='..tostring(oxHasExtra)..' battleOxInGroup='..tostring(oxInGroup))",
     "end",
   ].join("\n");
-  const inspectedCostFilter = inspectedWarriorLua.replace(costFilterAnchor, costObserver + "\n" + costFilterAnchor);
+  const inspectedCostFilter = inspectedWarriorLua.replace(costGuardAnchor, preconditionProbe + "\n" + costGuardAnchor);
   bundle.scripts['c' + soulExchange + '.lua'] = inspectedSoulLua;
   bundle.scripts['c' + nemesisWarrior + '.lua'] = inspectedCostFilter;
   const { codeFor } = cardCatalog(bundle);
