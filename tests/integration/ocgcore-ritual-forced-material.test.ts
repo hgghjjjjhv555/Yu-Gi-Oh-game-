@@ -547,7 +547,7 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     "if not mg:IsExists(Card.IsCode,1,nil," + blueEyes + ") then",
     "  error('[SUBTERROR_DIAGNOSTIC] original Duel.GetReleaseGroup excluded own Blue-Eyes; groupSize='..#mg)",
     "end",
-  ].join("\\n"));
+  ].join("\n"));
   const costFilterAnchor = "return #mg>0 and (lv<=0 or mg:CheckWithSumGreater(Card.GetOriginalLevel,lv))";
   if (!inspectedWarriorLua.includes(costFilterAnchor)) {
     throw new Error('Could not locate the exact original Subterror cost-filter return');
@@ -564,7 +564,7 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     "  end",
     "end",
     costFilterAnchor,
-  ].join("\\n"));
+  ].join("\n"));
   // Test-only observers do not alter any official card decision, group, candidate or Core response.
   bundle.scripts['c' + nemesisWarrior + '.lua'] = inspectedCostFilter;
 
