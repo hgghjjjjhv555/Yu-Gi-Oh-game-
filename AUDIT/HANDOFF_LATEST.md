@@ -1,3 +1,20 @@
+## TASK-003 checkpoint — Level Resist Wall Deck-zone SELECT_SUM passed (14 December 2026)
+
+- Exact validated code/test HEAD: `48b04f4a85ce4781f4ae605db66df6f4fd210072`.
+- [CI #1203](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404878): **SUCCESS 24/24**, Project Control 5/5, source-scope 5/5. Unit 869/869; integration 189 PASS / 0 FAIL / 3 SKIP (192 total); seeded Core Fuzz 100/100 with 71,639 prompts/responses, zero rejected/unanswered and zero chain/UID/field-state mismatches; CPU, build, browser, local network and coverage gates passed.
+- New original-script Core fixture in `tests/integration/ocgcore-select-sum-link-value.test.ts`: player 0 ended its opening turn; player 1 activated original Dark Hole, which destroyed face-up Battle Ox (Level 4); original Level Resist Wall triggered. Core emitted SELECT_SUM amount 4 from player 0's Deck with exactly two physical Skelengel Level-2 candidates. Hard CPU/Adapter/Lockstep accepted both; Core zero RETRY; both were Special Summoned face-up in Defense Position.
+- Original CDB rows confirmed at the pinned BabelCDB revision: Level Resist Wall, Battle Ox, Dark Hole and Skelengel. No synthetic cards or Lua changes.
+- [Diagnostic #238](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404882) passed 15/15 and 3/3 (Puppet Magic, Ferret Flames, Ritual Raven). It did **not** execute Level Resist Wall; CI #1203 integration is the Level Resist Wall proof.
+- Detailed evidence: [CI #1203 / Diagnostic #238 Level Resist Wall reconciliation](RECONCILIATION_2026-12-14_CI1203_DIAGNOSTIC238_LEVEL_RESIST_WALL_DECK_SUM.md).
+- TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN. No official non-empty mandatory caller, same-prompt mixed-controller group, zero-contribution packed half, exhaustive pointer/zone behavior or universal parity proven. Fafnir remains blocked by four absent original pinned CDB rows.
+- Next bounded candidate: Jurrac Stego's original mixed Hand/Deck exact-Level group; verify all original pinned CDB rows before attempting the real duel.
+
+## Immediate next action
+
+Preflight the original CDB rows and scripts for Jurrac Stego, the Level-4 Dinosaur material, and two Level-2 Jurrac monsters. If all are present, construct a real original-script scenario that selects one physical card from Hand and one from Deck; do not synthesize cards or Core prompts.
+
+---
+
 ## TASK-003 checkpoint — Protectcode Talker real-Core Link-value SELECT_SUM passed (14 December 2026)
 
 - Exact validated code/test HEAD: `6dfbbba31a540dba0f7e59cf3029d06e6106616c`; branch `audit/engine-quality-roadmap-20261123`.

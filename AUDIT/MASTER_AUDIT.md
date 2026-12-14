@@ -3,6 +3,16 @@
 
 ---
 
+## Current checkpoint — CI #1203 / Level Resist Wall Deck-zone SELECT_SUM (14 December 2026)
+
+- Full [CI #1203](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404878) passed 24/24, Project Control 5/5 and source-scope 5/5 on exact code/test HEAD `48b04f4a85ce4781f4ae605db66df6f4fd210072`. Unit 869/869; integration 189 PASS / 0 FAIL / 3 SKIP; Fuzz 100/100, 71,639 prompts, zero rejected/unanswered, zero chain/UID/field mismatches; CPU, build, browser, local networking, coverage and message-matrix gates passed.
+- New test-only Level Resist Wall fixture uses original Dark Hole on player 1's real turn to destroy player 0's face-up Level-4 Battle Ox. Original Level Resist Wall emits exact SELECT_SUM amount 4 with two physical Level-2 Skelengel candidates from Deck. CPU, Adapter and Lockstep accept; Core RETRY 0; both cards Special Summoned face-up Defense.
+- [Diagnostic #238](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404882) passed 15/15 and 3/3 focused tests (Puppet Magic, Ferret Flames, Ritual Raven); it did not execute Level Resist Wall. Full CI #1203 integration is the Deck-zone proof.
+- TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN. No official non-empty mandatory caller, same-prompt mixed-controller group, zero-contribution or exhaustive pointer/zone parity is proven. Next candidate: Jurrac Stego's original Hand/Deck exact-Level group, after verifying original pinned CDB rows.
+- Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 Open / Draft / Not merged. No production code, merge or deployment.
+
+---
+
 ## Current checkpoint — CI #1201 / Diagnostic #236 / Protectcode Talker SELECT_SUM (14 December 2026)
 
 - Full [CI #1201](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49255284324) passed 24/24 quality steps, Project Control 5/5 and source-scope 5/5 on exact code/test HEAD `6dfbbba31a540dba0f7e59cf3029d06e6106616c`. Unit 869/869; integration 188 PASS / 0 FAIL / 3 SKIP; Fuzz 100/100 with 71,639 prompts and zero rejected/unanswered; build, CPU, browser, DeckEditor, card image, local multiplayer, manifest and message matrix passed.

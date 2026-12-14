@@ -482,3 +482,11 @@ The 14 player-0 `SELECT_CARD` prompts are **end-phase hand-limit discards**, not
 - Live Core prompt: SELECT_SUM amount 3, min 1, max 3, no mandatory cards; only I:P Link-2 and Linkuriboh Link-1; CPU/Adapter/Lockstep accept; Core zero RETRY; both materials banished and Protectcode revived.
 - Diagnostic #236 separately passed the Puppet Magic, Ferret Flames and Ritual Raven diagnostics; it did not execute Protectcode.
 - SELECT_SUM remains PARTIAL / NOT_PROVEN. No official non-empty mandatory caller, same-prompt mixed-controller, zero-contribution packed half or exhaustive pointer/zone parity established.
+
+ 
+## 14 December 2026 — Level Resist Wall Deck-zone exact-Level SELECT_SUM
+
+- [CI #1203](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404878) passed 24/24 on exact HEAD `48b04f4a85ce4781f4ae605db66df6f4fd210072`; new real-Core integration test uses original Level Resist Wall (86133013) and Dark Hole (53129443).
+- Player 1's original Dark Hole destroys player 0's face-up Battle Ox (Level 4) on a real opponent turn. The original trap emits SELECT_SUM amount 4/min 1 with exactly two physical Skelengel Level-2 candidates from player 0's Deck. Hard CPU, Adapter and Lockstep accept; Core zero RETRY; both cards are Special Summoned face-up in Defense.
+- [Diagnostic #238](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404882) separately passes Puppet Magic, Ferret Flames and Ritual Raven; it does not run Level Resist Wall.
+- This is one authentic Deck-zone Level-sum branch. Overall SELECT_SUM remains PARTIAL / NOT_PROVEN; mandatory, same-prompt mixed-controller, zero-contribution and exhaustive pointer/zone behavior remain unproven.

@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "The pinned official scan remains 18 SelectWithSumEqual / 5 SelectWithSumGreater with no official non-empty mandatory SELECT_SUM caller. Three authentic real-Core branches are now proven: Ritual Raven packed alternative (CI #1182 / Diagnostic #217), Benghalancer exact Link-value sum 4 (CI #1199), and Protectcode Talker exact Link-value sum 3 (CI #1201). Protectcode uses original I:P Masquerena Link-2 + Linkuriboh Link-1 candidates, original Forbidden Droplet to place it in the Graveyard, and a live Core prompt while Firewall Dragon remains face-up; CPU/Adapter/Lockstep/Core accept, zero RETRY. Next bounded source-backed candidate: Level Resist Wall (official/c86133013.lua), which selects exact Level sum from the controller's Deck after a face-up monster is destroyed by battle or the opponent's effect. The pinned CDB has original rows for Level Resist Wall (86133013), Battle Ox (5053103, Level 4), Dark Hole (53129443), and Skelengel (60694662, Level 2). Build a real Deck-zone test only if the original script/turn sequence can be reached without synthetic Core messages. Keep TASK-003 OPEN and FND-002 PARTIAL_NOT_PROVEN; no production change without a reproduced real-Core mismatch. Fafnir remains NOT_RUNTIME_PROVEN because four original pinned CDB rows are absent.",
+      "next_action": "The pinned official scan remains 18 SelectWithSumEqual / 5 SelectWithSumGreater with no official non-empty mandatory SELECT_SUM caller. Four distinct authentic real-Core paths are now proven: Ritual Raven packed alternative (CI #1182), Benghalancer exact Link sum 4 (CI #1199), Protectcode Talker exact Link sum 3 (CI #1201), and Level Resist Wall exact Level sum 4 from Deck (CI #1203). The Level Resist Wall duel used original Dark Hole on the opponent's real turn to destroy face-up Battle Ox (Level 4); the original trap emitted SELECT_SUM with two physical Skelengel Level-2 Deck candidates; Hard CPU/Adapter/Lockstep accepted both, Core zero RETRY, and both were summoned face-up in Defense. Next source-backed candidate: Jurrac Stego (official/c20568404.lua), whose original effect combines Jurrac monsters from Hand and Deck after sending a Dinosaur from Deck to GY. Verify original CDB rows for Jurrac Stego, the selected Level-4 Dinosaur, and two Jurrac Level-2 monsters before building a real mixed Hand/Deck test. Keep TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN; no production change without a reproduced real-Core mismatch. Fafnir remains NOT_RUNTIME_PROVEN because four original pinned CDB rows are absent.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -117,7 +117,10 @@
         "AUDIT/RECONCILIATION_2026-12-14_CI1201_DIAGNOSTIC236_PROTECTCODE_LINK_SUM.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49255284324",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49255284450",
-        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c86133013.lua"
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c86133013.lua",
+        "AUDIT/RECONCILIATION_2026-12-14_CI1203_DIAGNOSTIC238_LEVEL_RESIST_WALL_DECK_SUM.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404878",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404882"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },
