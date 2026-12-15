@@ -520,7 +520,6 @@ test('ANNOUNCE_ATTRIB is emitted by the real Earthshaker Lua script and accepted
   const earthshaker = id('Earthshaker');
   let activated = false;
   const rejected: string[] = [];
-  const uiEvents: import('../../src/engine/duel').UIEvent[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       if (!activated) {
@@ -539,7 +538,7 @@ test('ANNOUNCE_ATTRIB is emitted by the real Earthshaker Lua script and accepted
     if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(prompt.min, 1));
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected prompt ' + prompt.t);
-  }, event => { uiEvents.push(event); }, 8000, 0, 0);
+  }, () => {}, 8000, 0, 0);
   const trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
@@ -2292,6 +2291,7 @@ test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque fac
 
   let activated = false;
   const rejected: string[] = [];
+  const uiEvents: import('../../src/engine/duel').UIEvent[] = [];
   const uiEvents: UIEvent[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
@@ -4642,7 +4642,7 @@ test('PLAYER_HINT add/remove messages preserve both player ranges and the 64-bit
     if (prompt.t === 'yesno') return true;
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected prompt ' + prompt.t);
-  }, () => {}, 8000, 0, 0);
+  }, event => { uiEvents.push(event); }, 8000, 0, 0);
   const trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
