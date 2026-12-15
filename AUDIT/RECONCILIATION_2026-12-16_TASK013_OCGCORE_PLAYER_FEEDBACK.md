@@ -8,7 +8,7 @@
 
 The pinned OCGCore adapter decoded and consumed `HAND_RES` and `PLAYER_HINT` but did not publish either to the duel UI event stream. Existing integration tests already exercised the pinned WASM/Core writers: Transmission Gear reaches the real `Duel.RockPaperScissors` call during the Damage Step; a test-only Lua effect reaches the real `PLAYER_HINT` add/remove writer. These tests do not inject fabricated Core messages. The PLAYER_HINT fixture is an API/wire-contract fixture, not an official-card scenario.
 
-The title-screen first-player RPS picker is a separate flow and was not the missing path. The gap concerned RPS results generated during card effects in an active duel.
+The title-screen first-player RPS picker is a separate flow and was not the missing path. The gap concerned RPS results generated during card effects in an active duel. The passing RPS integration scenario uses a test-only Lua fixture in a CDB-backed card slot to call the real pinned Core API; it is not proof of the official Transmission Gear script path.
 
 ## Changes
 
@@ -21,16 +21,25 @@ No OCGCore rules, official Lua scripts, CDB, WASM, networking or AI behavior was
 
 ## Validation status
 
-**PENDING at report creation.** The implementation and assertions must pass the full CI on the final exact HEAD before TASK-013 can be called complete. A run started on an earlier intermediate commit and was superseded by a test-scope correction; it is not accepted as final validation.
+**PASS — final exact HEAD `2bae2a0f318ddaa728f58ff8ac5b4270ae2f6e9e`.**
+
+- [CI #1287](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49649678822): SUCCESS. Unit suite: 873 passed, 0 failed. OCGCore integration: 192 passed, 3 skipped, 0 failed (195 total). The live-Core Transmission Gear RPS fixture and the PLAYER_HINT add/remove fixture both passed with adapter-to-UI event assertions.
+- Real-Core fuzz: 100/100 duels completed; 71,639 accepted responses; 0 rejected responses, 0 unanswered prompts, and 0 UID/move identity, field-state or chain-snapshot mismatches.
+- CPU benchmark, production build, Phaser Deck-top, DeckEditor desktop/mobile, app routes/settings/duel, DeckEditor import/export/delete, real card-image loader, and local Worker Relay/Trystero/PrivateRoom/Lockstep browser integration all passed. Card/script/image/Arabic coverage manifest and OCGCore message matrix were generated and uploaded.
+- [Diagnostic #322](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49649678808): SUCCESS, 5/5 focused pinned-Core SELECT_SUM diagnostics. Both diagnostic WASM variants built. The permutation trace, official Ferret Flames opponent-side SELECT_SUM, and official Ritual Raven packed-alternative scenario passed. The diagnostic retains its explicit boundary: it does not prove a non-empty mandatory official SELECT_SUM caller or universal parity.
+- Project Control and source-change classification passed in CI #1287. The full CI and diagnostic both tested this exact HEAD.
+
+The two first attempts on intermediate commits were not accepted as validation: #1285 exposed missing locale keys; #1286 exposed a duplicate test-local variable. Both were corrected before the passing exact-HEAD runs.
 
 ## Scope and limitations
 
 - RPS result values are shown only when Core provides the valid two-player tuple (1–3).
 - PLAYER_HINT is routed by target player; unresolved description IDs are preserved in the event but not rendered as meaningless numeric text.
 - The current UI uses a short banner for add/remove feedback. It does not create a persistent status panel for long-lived player hints; if a real official-card scenario demonstrates that such hints must remain visible for their full duration, that is a separate UI enhancement.
-- The test-only PLAYER_HINT script proves the pinned Core message contract and event lifecycle, not that a specific official card currently uses this API.
+- CI compiled and exercised the adapter events, and the general browser acceptance passed, but there is not yet a dedicated browser screenshot/assertion that runs the RPS or PLAYER_HINT effect through the Phaser scene. Treat the Core-to-UI event contract as proven and the dedicated visual presentation as not yet independently browser-verified.
+- The test-only PLAYER_HINT script proves the pinned Core message contract and event lifecycle, not that a specific official card currently uses this API. The test description ID (91001) is intentionally unresolved, so the test asserts event preservation rather than visible translated text.
 - No merge, deployment, main-branch update, or APK/offline-readiness claim is implied.
 
 ## Next
 
-Run the full Node 24 quality gate and focused diagnostics on the final HEAD. Inspect browser logs and integration results, fix only reproduced issues, then update the task registry/handoff after validation.
+Keep TASK-013 implementation evidence recorded. Add a dedicated real-Core-to-Phaser browser scenario if the UI presentation needs end-to-end visual proof. The project-control task registry still says OPEN; do not hand-edit it without running the project-control generator and validating all generated views. Continue with TASK-008 independent-NAT/public-relay evidence and TASK-003 zero-contribution/pointer-order preflight.

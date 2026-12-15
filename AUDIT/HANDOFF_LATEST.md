@@ -3711,3 +3711,15 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - Existing authentic pinned-Core Transmission Gear and PLAYER_HINT integration fixtures now assert adapter-to-UI event propagation. The PLAYER_HINT fixture remains test-only API contract evidence, not an official-card scenario.
 - Detailed scope and exact validation boundary: `AUDIT/RECONCILIATION_2026-12-16_TASK013_OCGCORE_PLAYER_FEEDBACK.md`.
 - Full CI on the final exact HEAD is pending; do not mark TASK-013 closed until it passes. No main update, merge, deployment or offline APK claim.
+
+
+---
+
+## 16 December 2026 — TASK-013 validated; CI #1287 / Diagnostic #322
+
+- TASK-013 implementation is validated on exact branch HEAD `2bae2a0f318ddaa728f58ff8ac5b4270ae2f6e9e`. [CI #1287](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49649678822) passed: 873/873 unit tests; 192/195 integration tests passed (3 skipped); the real pinned-Core Transmission Gear RPS fixture and PLAYER_HINT add/remove fixture both passed adapter-to-UI event assertions.
+- Real-Core fuzz passed 100/100 duels with 71,639 accepted responses, zero rejected/unanswered responses, and zero UID/move, field-state or chain-snapshot mismatches. CPU benchmark, production build, all listed browser regressions, local Worker Relay/Trystero/PrivateRoom/Lockstep integration, coverage manifest and OCGCore message matrix completed successfully.
+- [Diagnostic #322](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49649678808) passed 5/5 focused pinned-Core SELECT_SUM diagnostics; both diagnostic WASM variants built. Its evidence remains bounded and does not prove a non-empty mandatory official SELECT_SUM caller.
+- The RPS fixture uses test-only Lua to call the real Core API; PLAYER_HINT uses a test-only API-contract fixture. Neither is an official-card-script proof. There is not yet a dedicated browser visual assertion for these two scene presentations. The detailed report records this limit.
+- `project-control/tasks.json` still lists TASK-013 OPEN. Do not hand-edit the registry or generated views; close the registry item only after running the project-control generator and `--check` in the project environment.
+- Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains OPEN / DRAFT / NOT MERGED. No main update, merge, deployment or APK claim.
