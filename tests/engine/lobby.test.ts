@@ -135,7 +135,7 @@ test('lobby close bounds relay shutdown when a leave publish stalls', async () =
 });
 
 
-test('lobby processes distinct valid signed declines from the same peer independently', () => {
+test('lobby rate-limits distinct valid signed declines from the same peer', () => {
   const relay = bus();
   const receiver = new Lobby('Yugi', { avatar: '1' }, relay.transport());
   try {
@@ -172,8 +172,8 @@ test('lobby processes distinct valid signed declines from the same peer independ
     receiver.receive(first);
     receiver.receive(second);
 
-    assert.deepEqual(received, [`${sender}:${code}`, `${sender}:${code}`],
-      'Lobby.receive currently accepts both distinct, correctly signed and encrypted decline events');
+    assert.deepEqual(received, [`${sender}:${code}`],
+      'the first decline is delivered and a second fresh event from the same peer is rate-limited');
   } finally {
     receiver.close();
   }
