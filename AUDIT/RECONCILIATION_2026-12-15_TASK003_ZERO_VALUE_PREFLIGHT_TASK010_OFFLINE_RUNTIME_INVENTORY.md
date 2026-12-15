@@ -30,9 +30,15 @@ Reviewed the direct official `SelectWithSumEqual` callers identified in the pinn
 
 ### Disposition
 
-No authentic zero-contribution runtime test was added because no source-backed fixture was established. No production change is justified. Keep TASK-003 OPEN and SELECT_SUM PARTIAL / NOT_PROVEN. The remaining pointer/zone-order hypothesis also stays NOT_PROVEN: existing natural/permuted Puppet Magic and mixed-zone tests prove only their specific candidate sets and Core response paths, not every physical pointer/zone permutation.
+Zero-contribution: no authentic official-card fixture was established, so no zero-contribution runtime test was added and no production change is justified.
 
-Next TASK-003 action: continue source-backed analysis of physical-card ordering and candidate identity across real zones; add a runtime case only if a pinned official script can produce two genuine, semantically equivalent candidate orders. Do not manually reorder Core prompt arrays.
+Pointer/zone order now has bounded authentic proof in [Diagnostic #307](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49619227876), with the full application gate also passing in [CI #1272](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49619227886). The diagnostic uses the original pinned Puppet Magic script and real OCGCore WASM. It sets up the same four physical Monster Zone candidates in two different field orders: the semantic candidate set is identical, but Core emits a different candidate order. The natural-order valid response is accepted with zero RETRY; the second duel deliberately submits an invalid control response, receives one natural Core RETRY, then accepts the valid response. Two additional original Tokusano Shinkyojin Hand/Monster-Zone combinations both resolve with zero RETRY. This proves those bounded physical-order and mixed-zone cases; it does not prove every zone/pointer permutation.
+
+The separately labelled in-memory synthetic mandatory-list fixture remains a test-contract check only. It is not evidence of an official card with mandatory SELECT_SUM materials; the pinned official scan still found no such non-empty mandatory caller.
+
+Keep TASK-003 OPEN and SELECT_SUM PARTIAL / NOT_PROVEN because zero-contribution coverage, universal pointer/zone-order coverage, and official mandatory-group behavior remain unresolved. No production change is justified.
+
+Next TASK-003 action: retain the new bounded permutation evidence and continue only if another pinned official script yields a materially different candidate source/zone or pointer-order path. Do not manually reorder Core prompt arrays or manufacture candidate groups.
 
 ## 2. TASK-010 — first-pass offline/runtime dependency inventory
 
