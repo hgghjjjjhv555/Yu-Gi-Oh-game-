@@ -3703,3 +3703,11 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - [Cross-runner Smoke #3](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49582273075) passed on two separate Ubuntu runners. Both sides reported peerConnected, relayOnly and echoComplete true with no error codes. The test uses the same own-plus-five-public relay selection as the app and redacts room code, credentials and candidate addresses. Earlier attempt #1 exposed a GitHub masked-output issue; #2 was cancelled by the corrected workflow push.
 - [Full CI #1263](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49582291459) passed 24/24 on `6b84b3ef8799543ca9271c38ecec783a1106db54`: 869 unit tests; 195 integration tests (0 failures, 3 skips); 100/100 real-Core fuzz duels with 71,639 prompts/responses and zero rejected responses; 50/50 mirrored CPU pairs (Hard 79 wins, Normal 21 wins); production build and all browser/local-networking acceptance steps passed. [Diagnostic #298](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49582291579) passed.
 - Remaining: real home/mobile/corporate NAT coverage, public-relay reconnect/replay/dedup tests, malformed signed-event fanout/rate-limit tests and Trystero 0.26.x/0.27.0 compatibility. TASK-008 remains IN_PROGRESS. No production code, Worker configuration, secrets, deployment or main branch changed; only test harness/workflow and audit documentation were added.
+
+
+## 16 December 2026 — TASK-013 OCGCore player feedback
+
+- Implemented UI event propagation for live Core `HAND_RES` RPS results and `PLAYER_HINT` add/remove notifications. The active-duel UI now presents the result and player-targeted hint feedback.
+- Existing authentic pinned-Core Transmission Gear and PLAYER_HINT integration fixtures now assert adapter-to-UI event propagation. The PLAYER_HINT fixture remains test-only API contract evidence, not an official-card scenario.
+- Detailed scope and exact validation boundary: `AUDIT/RECONCILIATION_2026-12-16_TASK013_OCGCORE_PLAYER_FEEDBACK.md`.
+- Full CI on the final exact HEAD is pending; do not mark TASK-013 closed until it passes. No main update, merge, deployment or offline APK claim.
