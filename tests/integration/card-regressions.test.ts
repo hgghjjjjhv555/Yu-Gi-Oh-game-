@@ -77,4 +77,11 @@ test('Monster Reborn is available to the deck editor catalog and passes deck val
   const errors = validateDeck(deck);
   assert.ok(!errors.some(error => /Monster Reborn/i.test(error)),
     `Monster Reborn should be accepted by the deck editor validator: ${errors.join('; ')}`);
+
+  const duplicateMain = starter.main.filter(id => id !== monsterReborn);
+  duplicateMain.splice(0, 2);
+  duplicateMain.push(monsterReborn, monsterReborn);
+  const duplicateErrors = validateDeck({ main: duplicateMain, extra: [...starter.extra] });
+  assert.ok(duplicateErrors.some(error => /Monster Reborn/i.test(error)),
+    'the deck editor validator must still reject a second Monster Reborn copy');
 });
