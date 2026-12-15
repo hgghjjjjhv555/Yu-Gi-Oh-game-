@@ -506,8 +506,9 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
   const nemesisWarrior = 16719140;
   const ultramafus = 92970404;
   const blueEyes = 89631139;
+  const darkMagician = 46986414;
   const battleOx = 5053103;
-  const required = [soulExchange, nemesisWarrior, ultramafus, blueEyes, battleOx];
+  const required = [soulExchange, nemesisWarrior, ultramafus, blueEyes, darkMagician, battleOx];
   for (const code of required) {
     assert.ok(bundle.cards.some(row => Number(row.id) === code),
       'the original pinned CDB must contain card passcode ' + code);
@@ -521,7 +522,7 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
   const originalLevel = (code: number) => Number(rowFor(code).level) & 255;
   assert.equal(originalLevel(nemesisWarrior), 4, 'Nemesis Warrior original Level sets the threshold');
   assert.equal(originalLevel(ultramafus), 12, 'Ultramafus original Level 12 creates an 8-point difference');
-  assert.equal(originalLevel(blueEyes), 8, 'Blue-Eyes contributes 8 original Levels');
+  assert.equal(originalLevel(darkMagician), 7, 'Dark Magician contributes 7 original Levels, below the required threshold');
   assert.equal(originalLevel(battleOx), 4, 'opponent Battle Ox contributes 4 original Levels');
 
   const soulLua = bundle.scripts['c' + soulExchange + '.lua'] ?? '';
@@ -531,7 +532,7 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
   assert.match(nemesisLua, /Duel\.GetReleaseGroup\(tp,false,false,REASON_EFFECT\)/,
     'original Subterror Nemesis Warrior must read the Core release group');
   assert.match(nemesisLua, /mg:SelectWithSumGreater\(tp,Card\.GetOriginalLevel,lv\)/,
-    'original Subterror Nemesis Warrior must issue the live greater-sum selector');
+    'original Subterror Nemesis Warrior must issue the live greater-or-equal-sum selector');
 
   // Read-only assertions inside in-memory copies of the original scripts.
   // The observer runs only after Soul Exchange has actually registered EFFECT_EXTRA_RELEASE.
@@ -612,7 +613,7 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     [[], []], 8000,
     [BigInt('20261214'), 173n, 179n, 181n], {
       hand: [String(soulExchange)],
-      monsters: [String(nemesisWarrior), String(blueEyes)],
+      monsters: [String(nemesisWarrior), String(darkMagician)],
       traps: [],
       opponentMonsters: [String(battleOx)],
       extra: [],
@@ -735,9 +736,9 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
           'the original Subterror script must issue exactly one live SELECT_SUM prompt');
         assert.equal(prompt.player, 0, 'the Subterror controller must select the materials');
         assert.equal(prompt.amount, 8,
-          'Ultramafus Level 12 minus Nemesis Warrior Level 4 must require a sum greater than 8');
+          'Ultramafus Level 12 minus Nemesis Warrior Level 4 sets a minimum sum of 8');
         assert.equal(prompt.select_max, 1,
-          'SelectWithSumGreater must be represented as the greater-than Core prompt');
+          'SelectWithSumGreater must be represented as the greater-or-equal Core prompt');
         assert.equal(prompt.selects_must.length, 0,
           'the two mixed-controller materials are ordinary SELECT_SUM candidates, not a mandatory list');
 
@@ -758,27 +759,27 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
           candidates,
           zonesBeforeSelection: snapshot(),
         };
-        const blueIndex = prompt.selects.findIndex(card => card.code === blueEyes);
+        const blueIndex = prompt.selects.findIndex(card => card.code === darkMagician);
         const oxIndex = prompt.selects.findIndex(card => card.code === battleOx);
         assert.ok(blueIndex >= 0 && oxIndex >= 0,
-          'the genuine prompt must contain both the own Blue-Eyes and opponent Battle Ox; prompt='
+          'the genuine prompt must contain both the own Dark Magician and opponent Battle Ox; prompt='
             + JSON.stringify(promptSnapshot));
         assert.equal(prompt.selects.length, 2,
-          'only Blue-Eyes and the Soul Exchange-granted opponent Battle Ox should be in the release group');
-        assert.equal(prompt.selects[blueIndex].amount, 8);
+          'only Dark Magician and the Soul Exchange-granted opponent Battle Ox should be in the release group');
+        assert.equal(prompt.selects[blueIndex].amount, 7);
         assert.equal(prompt.selects[oxIndex].amount, 4);
         assert.equal(prompt.selects[blueIndex].controller, 0,
-          'Blue-Eyes must remain controlled by the selecting player');
+          'Dark Magician must remain controlled by the selecting player');
         assert.equal(prompt.selects[oxIndex].controller, 1,
           'Soul Exchange must make Battle Ox selectable without changing opponent control');
         assert.equal(prompt.selects[blueIndex].location, OcgLocation.MZONE);
         assert.equal(prompt.selects[oxIndex].location, OcgLocation.MZONE);
         assert.equal(mapped.selection?.valid([blueIndex]), false,
-          'the own Level-8 candidate alone must not exceed the threshold 8');
+          'the own Level-7 candidate alone must not reach the threshold 8');
         assert.equal(mapped.selection?.valid([oxIndex]), false,
-          'the opponent Level-4 candidate alone must not exceed the threshold 8');
+          'the opponent Level-4 candidate alone must not reach the threshold 8');
         assert.equal(mapped.selection?.valid([blueIndex, oxIndex]), true,
-          'the two candidates together are the only legal greater-than-8 group');
+          'the two candidates together are the only legal group meeting the greater-or-equal-to-8 threshold');
 
         const cpuResponse = cpuChoice(mapped, 'hard', () => 0.5);
         assert.ok(cpuResponse, 'Hard CPU must produce the valid mixed-controller greater-sum response');
@@ -843,13 +844,13 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     assert.equal(lockstepAccepted, true);
     assert.ok(ultramafusSummoned,
       'Subterror Behemoth Ultramafus must be Special Summoned from the original Deck');
-    assert.ok(cards(0, OcgLocation.GRAVE).includes(blueEyes),
-      'own Blue-Eyes must be released as one of the selected materials');
+    assert.ok(cards(0, OcgLocation.GRAVE).includes(darkMagician),
+      'own Dark Magician must be released as one of the selected materials');
     assert.ok(cards(1, OcgLocation.GRAVE).includes(battleOx),
       'opponent Battle Ox must be released under its original controller after Soul Exchange');
     assert.ok(cards(0, OcgLocation.GRAVE).includes(nemesisWarrior),
       'Subterror Nemesis Warrior itself must be released by the original effect');
-    assert.ok(!cards(0, OcgLocation.MZONE).includes(blueEyes));
+    assert.ok(!cards(0, OcgLocation.MZONE).includes(darkMagician));
     assert.ok(!cards(1, OcgLocation.MZONE).includes(battleOx));
 
     console.info('[SELECT_SUM_CROSS_CONTROLLER_RESULT]', JSON.stringify({
