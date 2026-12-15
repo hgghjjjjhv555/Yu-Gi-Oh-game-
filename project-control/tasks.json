@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "Pinned official scan: 18 SelectWithSumEqual / 5 SelectWithSumGreater callers; no official non-empty mandatory SELECT_SUM caller. Seven bounded authentic original-script real-Core paths now pass: Ritual Raven packed [8,1]; Benghalancer Link4; Protectcode Talker Link3; Level Resist Wall Deck Level4; Jurrac Stego mixed Hand/Deck Level4; Spacetime GY Level4; Spirit Elimination-enabled Spacetime MZONE Level4. CI #1230 24/24 and Diagnostic #265 15/15 passed on exact HEAD 794939a33888a7be2429ddf93cfadf3ec7b9e0c1. MZONE trace: Spirit Elimination 69832741 Hand→SZONE→GY, live SELECT_SUM amount4/min2/max99, mandatory=[], Gallim+Stauriko Level2 from face-up MZONE, CPU/Adapter/Lockstep accepted, Core RETRY=0, materials left MZONE and Level4 Stego summoned. Next: source-backed preflight only for cross-controller/zero-contribution/pointer-zone cases; if no authentic official path exists, record boundary and proceed to TASK-005 15-message review. Keep OPEN / FND-002 PARTIAL_NOT_PROVEN. Fafnir blocked by four missing original CDB rows; no synthetic data or production change without reproduced mismatch.",
+      "next_action": "Pinned official scan: 18 SelectWithSumEqual / 5 SelectWithSumGreater callers; no official non-empty mandatory SELECT_SUM caller. Eight bounded authentic original-script real-Core paths now pass: Ritual Raven packed [8,1]; Benghalancer Link4; Protectcode Talker Link3; Level Resist Wall Deck Level4; Jurrac Stego mixed Hand/Deck Level4; Spacetime Graveyard Level4; Spirit Elimination-enabled Spacetime MZONE Level4; and Subterror Nemesis Warrior with Soul Exchange cross-controller material. The Subterror test uses original pinned Lua/CDB/Core: Soul Exchange 68005187 grants EFFECT_EXTRA_RELEASE to opponent Battle Ox 5053103 (Level 4); own Dark Magician 46986414 (Level 7) plus Battle Ox form live SELECT_SUM amount 8 / select_max=1. Each alone is invalid; both together are valid under SelectWithSumGreater's documented >= semantics. CPU, Adapter and Lockstep accepted; Core RETRY=0; both materials were released under their original controllers and Ultramafus 92970404 was summoned. CI #1252 24/24 and Diagnostic #287 15/15 passed on exact HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710. Earlier #1249/#1250 failures came from invasive test error() probes; #1251 exposed a wrong strict-greater-than test assumption, not a production defect. Next: source-backed preflight for zero-contribution and pointer/zone-order cases; retain OPEN / FND-002 PARTIAL_NOT_PROVEN. Fafnir remains blocked by four missing original pinned CDB rows. No synthetic data/prompts/Core messages or production changes.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -149,7 +149,20 @@
         "project-control/generated/OPEN_ITEMS.md",
         "AUDIT/RECONCILIATION_2026-12-14_CI1227_CI1230_DIAGNOSTICS262_265_SPACETIME_MZONE.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865753",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865751"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865751",
+        "AUDIT/RECONCILIATION_2026-12-15_CI1249_1252_DIAGNOSTICS284_287_SUBTERROR_CROSS_CONTROLLER_SELECT_SUM.md",
+        "tests/integration/ocgcore-ritual-forced-material.test.ts",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49556530588",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49557294171",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49557675504",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49556530369",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49557294196",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49557675468",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326754",
+        "https://github.com/ProjectIgnis/scrapiyard/blob/681aacca04afd1b2dcaaf207d764fce6e50b3794/api/functions/Group/SelectWithSumGreater.yml",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c16719140.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c68005187.lua"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },
