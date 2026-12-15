@@ -1,0 +1,37 @@
+name: External TURN Smoke (non-blocking diagnostic)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - audit/engine-quality-roadmap-20261123
+    paths:
+      - "scripts/test-external-turn.mjs"
+      - ".github/workflows/external-turn-smoke.yml"
+      - "src/multiplayer/turnServers.ts"
+      - "worker/index.js"
+      - "wrangler.jsonc"
+
+permissions:
+  contents: read
+
+jobs:
+  external-turn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out audit branch
+        uses: actions/checkout@v4
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test deployed Cloudflare TURN with relay-only WebRTC
+        env:
+          TURN_CONFIG_URL: https://duelorigins.online/turn
+        run: node scripts/test-external-turn.mjs
