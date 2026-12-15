@@ -6,6 +6,12 @@ on:
       - audit/engine-quality-roadmap-20261123
     paths:
       - '.github/workflows/public-nostr-relay-smoke.yml'
+      - 'src/multiplayer/relays.ts'
+      - 'src/multiplayer/lobby.ts'
+      - 'src/multiplayer/client.ts'
+      - 'src/multiplayer/turnServers.ts'
+      - 'worker/relay.js'
+      - 'package-lock.json'
   workflow_dispatch:
 
 permissions:
