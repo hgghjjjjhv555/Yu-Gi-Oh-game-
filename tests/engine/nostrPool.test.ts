@@ -56,13 +56,22 @@ class RelaySocket implements FakeSocket {
   }
 }
 
+class InspectablePool extends SimplePool {
+  readonly openedRelays: any[] = [];
+  async ensureRelay(url: string, params?: any) {
+    const relay = await super.ensureRelay(url, params);
+    if (!this.openedRelays.includes(relay)) this.openedRelays.push(relay);
+    return relay;
+  }
+}
+
 const tick = () => new Promise(resolve => setTimeout(resolve, 15));
 
 test('pinned nostr-tools SimplePool deduplicates only verified event IDs across relays and reconnects', async () => {
   sockets.length = 0;
   useWebSocketImplementation(RelaySocket as any);
   const urls = ['wss://relay-one.example', 'wss://relay-two.example'];
-  const pool = new SimplePool({ enableReconnect: true });
+  const pool = new InspectablePool({ enableReconnect: true });
   const secret = generateSecretKey();
   const event = finalizeEvent({
     kind: 25050,
@@ -92,9 +101,8 @@ test('pinned nostr-tools SimplePool deduplicates only verified event IDs across 
     assert.deepEqual(received, [event.id]);
 
     // The same subscribeMap closure survives AbstractRelay reconnect and retains verified IDs.
-    const internal = pool as any;
-    const firstRelay = internal.relays.get(urls[0]);
-    assert.ok(firstRelay, 'first relay is registered in the pool');
+    const firstRelay = pool.openedRelays[0];
+    assert.ok(firstRelay, 'first relay is captured through the public ensureRelay override');
     firstRelay.resubscribeBackoff = [1];
     sockets[0].serverClose();
     await tick();
