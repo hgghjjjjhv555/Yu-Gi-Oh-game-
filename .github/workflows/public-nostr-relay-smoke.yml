@@ -83,8 +83,8 @@ jobs:
           }, generateSecretKey());
 
           const pool = new SimplePool({ enableReconnect: false });
-          let subscription;
-          const received = [];
+          const subscriptions = [];
+          const received = [[], []];
           const report = {
             schema: 1,
             runId,
@@ -97,7 +97,8 @@ jobs:
               'Uses a throwaway Nostr key and an isolated duelorigins-ci-smoke-* topic; it does not publish player presence, chat, invites or room codes.',
               'This is a hosted-runner connectivity smoke, not a household/mobile NAT test.',
               'A successful acknowledgement proves relay acceptance; it does not prove persistence because kind 25050 is ephemeral.',
-              'The callback does not expose which relay delivered the event; the deterministic SimplePool dedup/reconnect contract is separately tested in tests/engine/nostrPool.test.ts.',
+              'The callback does not expose which relay delivered the event; two independent subscriptions verify per-subscription delivery, while deterministic reconnect/dedup behavior is separately tested in tests/engine/nostrPool.test.ts.',
+              'The report marks whether at least two relays accepted the event; only then is multi-relay duplicate delivery exercised by this live smoke.',
             ],
           };
 
@@ -113,11 +114,13 @@ jobs:
                 : undefined,
             }));
 
-            subscription = pool.subscribe(
-              relays,
-              { kinds: [25050], '#t': [topic] },
-              { onevent: (value) => { if (value.id === event.id) received.push(value.id); } },
-            );
+            for (let index = 0; index < received.length; index++) {
+              subscriptions.push(pool.subscribe(
+                relays,
+                { kinds: [25050], '#t': [topic] },
+                { onevent: (value) => { if (value.id === event.id) received[index].push(value.id); } },
+              ));
+            }
             await delay(600);
 
             const published = await withTimeout(
@@ -134,16 +137,21 @@ jobs:
             }));
 
             const deadline = Date.now() + 10000;
-            while (received.length === 0 && Date.now() < deadline) await delay(150);
+            while (received.some((copies) => copies.length === 0) && Date.now() < deadline) await delay(150);
             await delay(1200);
 
             report.acceptedRelayCount = report.publications.filter((item) => item.accepted).length;
-            report.receivedCount = received.length;
-            report.status = report.acceptedRelayCount >= 1 && report.receivedCount === 1 ? 'PASS' : 'FAIL';
+            report.receivedBySubscription = received.map((copies) => copies.length);
+            report.receivedCount = received.reduce((total, copies) => total + copies.length, 0);
+            report.multiRelayDedupExercised = report.acceptedRelayCount >= 2;
+            report.delivery = report.multiRelayDedupExercised
+              ? 'MULTI_RELAY_ACCEPTANCE_AND_PER_SUBSCRIPTION_DEDUP'
+              : 'SINGLE_RELAY_ACCEPTANCE_ONLY';
+            report.status = report.acceptedRelayCount >= 1 && received.every((copies) => copies.length === 1) ? 'PASS' : 'FAIL';
           } catch (error) {
             report.error = String(error?.stack ?? error).slice(0, 1200);
           } finally {
-            try { await subscription?.close(); } catch {}
+            for (const subscription of subscriptions) { try { await subscription.close(); } catch {} }
             pool.close(relays);
             mkdirSync('reports', { recursive: true });
             writeFileSync('reports/public-nostr-relay-smoke.json', JSON.stringify(report, null, 2) + '\n');
