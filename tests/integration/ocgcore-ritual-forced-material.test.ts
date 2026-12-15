@@ -545,6 +545,7 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
   const inspectedSoulLua = soulLua.replace(soulResolveAnchor, soulResolveProbe).replace(soulRegister, [
     soulRegister,
     "assert(tc:IsHasEffect(EFFECT_EXTRA_RELEASE), '[SUBTERROR_DIAGNOSTIC] Soul Exchange did not register EFFECT_EXTRA_RELEASE on its selected target')",
+    "SUBTERROR_TEST_SOUL_EXCHANGE_RESOLVED = true",
   ].join("\n"));
 
   const releaseGroupAnchor = "local mg=Duel.GetReleaseGroup(tp,false,false,REASON_EFFECT):Filter(Card.IsLevelAbove,nil,1)";
@@ -578,7 +579,10 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     "local test_battle_ox=test_ox_group:GetFirst()",
     "local test_ox_has_extra=(test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE)) or false",
     "local test_can_find=Duel.IsExistingMatchingCard(s.costfilter,tp,LOCATION_DECK,0,1,nil,e,tp,mg,c:GetOriginalLevel())",
-    "error('[SUBTERROR_TARGET_GATE] mzoneCount='..tostring(test_mzone_count)..' canFindSubterror='..tostring(test_can_find)..' deckSize='..#test_deck_group..' ultramafusCount='..#test_ultra_group..' opponentCount='..#test_opp_group..' battleOxCount='..#test_ox_group..' battleOxHasExtra='..tostring(test_ox_has_extra)..' battleOxInReleaseGroup='..tostring(test_battle_ox and mg:IsContains(test_battle_ox) or false)..' releaseGroupSize='..#mg..' releaseGroupSum='..tostring(mg:GetSum(Card.GetOriginalLevel)))",
+    "if SUBTERROR_TEST_SOUL_EXCHANGE_RESOLVED then",
+    "  error('[SUBTERROR_TARGET_GATE] mzoneCount='..tostring(test_mzone_count)..' canFindSubterror='..tostring(test_can_find)..' deckSize='..#test_deck_group..' ultramafusCount='..#test_ultra_group..' opponentCount='..#test_opp_group..' battleOxCount='..#test_ox_group..' battleOxHasExtra='..tostring(test_ox_has_extra)..' battleOxInReleaseGroup='..tostring(test_battle_ox and mg:IsContains(test_battle_ox) or false)..' releaseGroupSize='..#mg..' releaseGroupSum='..tostring(mg:GetSum(Card.GetOriginalLevel)))",
+    "end",
+    "return Duel.GetLocationCount(tp,LOCATION_MZONE)>-2 and Duel.IsExistingMatchingCard(s.costfilter,tp,LOCATION_DECK,0,1,nil,e,tp,mg,c:GetOriginalLevel())",
   ].join("\n");
   const targetObservedLua = handlerObservedLua.replace(targetGatePattern, targetGateProbe);
   const costGuardAnchor = "if not (c:HasLevel() and c:IsSetCard(SET_SUBTERROR) and c:IsMonster() and c:IsAbleToGraveAsCost()";
@@ -590,7 +594,9 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     "  local test_battle_ox=Duel.GetFirstMatchingCard(Card.IsCode,tp,0,LOCATION_MZONE,nil," + battleOx + ")",
     "  local oxHasExtra=(test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE)) or false",
     "  local oxInGroup=(test_battle_ox and mg:IsContains(test_battle_ox)) or false",
-    "  error('[SUBTERROR_PRECONDITION] code='..tostring(c:GetCode())..' hasLevel='..tostring(c:HasLevel())..' subterror='..tostring(c:IsSetCard(SET_SUBTERROR))..' monster='..tostring(c:IsMonster())..' graveCost='..tostring(c:IsAbleToGraveAsCost())..' special='..tostring(c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_DEFENSE))..' zones='..tostring(Duel.GetMZoneCount(tp,c))..' groupSize='..#mg..' groupSum='..tostring(mg:GetSum(Card.GetOriginalLevel))..' battleOxFound='..tostring(test_battle_ox~=nil)..' battleOxHasExtra='..tostring(oxHasExtra)..' battleOxInGroup='..tostring(oxInGroup))",
+    "  if SUBTERROR_TEST_SOUL_EXCHANGE_RESOLVED then",
+    "    error('[SUBTERROR_PRECONDITION] code='..tostring(c:GetCode())..' hasLevel='..tostring(c:HasLevel())..' subterror='..tostring(c:IsSetCard(SET_SUBTERROR))..' monster='..tostring(c:IsMonster())..' graveCost='..tostring(c:IsAbleToGraveAsCost())..' special='..tostring(c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_DEFENSE))..' zones='..tostring(Duel.GetMZoneCount(tp,c))..' groupSize='..#mg..' groupSum='..tostring(mg:GetSum(Card.GetOriginalLevel))..' battleOxFound='..tostring(test_battle_ox~=nil)..' battleOxHasExtra='..tostring(oxHasExtra)..' battleOxInGroup='..tostring(oxInGroup))",
+    "  end",
     "end",
   ].join("\n");
   const inspectedCostFilter = targetObservedLua.replace(costGuardAnchor, preconditionProbe + "\n" + costGuardAnchor);
