@@ -1,10 +1,11 @@
 # Next Steps — 15 December 2026
 
-## Latest verified application gates
+## Latest verified gates
 
-- [CI #1252](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904): full application quality SUCCESS 24/24 on code/test HEAD `fefb17a1af47129fa335d32bbe6453bdb8a7b710`. Unit 869/869; integration 192 pass / 0 fail / 3 skipped; real-Core fuzz 100/100 with 71,639 prompts/responses and zero rejected/unanswered; CPU benchmark 50/50 mirrored pairs, Hard 79/21 and Normal 21/79; production build, browser, DeckEditor, image loader and local networking passed.
-- [Diagnostic #288](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561436188): 15/15 workflow steps and five focused pinned-Core SELECT_SUM tests passed. [Diagnostic #287](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326754) also passed 15/15.
-- [CI #1253](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561435381) is a documentation-only Project Control failure: four digest-bearing generated views were stale; no application tests ran. Corrected SHA-256 generation and rebuilt views; CI #1254 must confirm the 275-record state.
+- Full application quality: [CI #1252](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904), SUCCESS 24/24 on exact code/test HEAD `fefb17a1af47129fa335d32bbe6453bdb8a7b710`. Unit 869/869; integration 192 pass / 0 fail / 3 skipped; real-Core fuzz 100/100 with 71,639 prompts/responses and zero rejected/unanswered; CPU benchmark 50/50 mirrored pairs, Hard 79/21 and Normal 21/79; production build, browser, DeckEditor, image loader and local networking passed.
+- [Diagnostic #288](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561436188) passed 15/15 and five focused pinned-Core SELECT_SUM tests.
+- Project Control: [CI #1255](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49562656349) passed 5/5 validation and 5/5 source-scope checks, with 275 run records and five generated views current. Application quality job skipped correctly because the diff was documentation-only.
+- CI #1253/#1254 were documentation-only generated-view mismatches; both were corrected. The final metadata sync now points to #1255; CI #1256 will verify it.
 
 ## Current task sequence
 
@@ -17,6 +18,6 @@
 
 ## Governance
 
-- CI #1249/#1250 failed due invasive test-only Lua error probes; #1251 due an incorrect strict-greater-than test assumption. CI #1252 is the first full pass after correction.
-- CI #1253 failed only the generated-view digest check; no app tests ran. Diagnostic #288 passed independently.
-- Run the corrected Project Control/source-scope validation on the 275-record ledger. Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains OPEN / DRAFT / NOT MERGED. No production code change, merge or deployment.
+- CI #1249/#1250 failed due invasive test-only Lua error probes; #1251 due an incorrect strict-greater-than test assumption. CI #1252 is the full application pass after correction.
+- CI #1253/#1254 were Project Control documentation-generation mismatches; CI #1255 confirms the canonical records and generated views were synchronized.
+- Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains OPEN / DRAFT / NOT MERGED. No production code change, merge or deployment.

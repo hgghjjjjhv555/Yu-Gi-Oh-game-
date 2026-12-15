@@ -3674,3 +3674,12 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - CI #1253 failed at Project Control only: four generated views carried a stale digest because the hand-authored SHA-256 generator omitted a constant; the MMD view matched. No application tests ran. This is a documentation-generation issue, not an engine or app regression.
 - Diagnostic #288 passed 15/15 workflow steps and five focused pinned-Core SELECT_SUM tests on documentation-only HEAD `23230b5f6833c8be8cfb08681d8b191ae784e31e`. Artifact #16892130113, 6,991 bytes, SHA-256 `077fa9387642661280b4e501eac3a45bac98490c18bbad1c8ed229a69c4c27b4`.
 - Correct SHA-256 implementation now matches the pre-reconciliation source digest reported by CI #1253. The canonical run ledger now includes CI #1253 and Diagnostic #288 (275 records total), and the five generated views have been rebuilt. CI #1254 is the required final Project Control/source-scope recheck.
+
+
+---
+
+## Final Project Control synchronization — CI #1254 / #1255 (15 December 2026)
+
+- CI #1254 failed only because one line in `PROJECT_SNAPSHOT.md` differed from the exact generator wording; no app tests ran. Corrected that single generated line.
+- CI #1255 passed: Project Control **5/5**, source-scope **5/5**, 13 tasks, 10 findings, 0 fixes, 8 decisions, 0 inbox items, 6 release gates, **275 run records**, and **5/5 generated views current**. The application job was skipped as expected for documentation-only changes; CI #1252 remains the full app gate.
+- Current Project Control status is synchronized; CI #1256 will verify the status metadata update. No production code or main branch changes.

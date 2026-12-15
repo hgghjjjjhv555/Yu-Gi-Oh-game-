@@ -164,7 +164,9 @@
         "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c16719140.lua",
         "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c68005187.lua",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561435381",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561436188"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561436188",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49562437351",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49562656349"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },

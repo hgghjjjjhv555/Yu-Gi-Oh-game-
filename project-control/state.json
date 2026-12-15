@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-15T14:22:30.000Z",
+  "updated_at": "2026-12-15T14:26:30.000Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -101,22 +101,35 @@
     "generated_views_current": 5,
     "source_digest": "5345c4cbea562abc4405a1aa594238988196db83014ea8e4ab39c29dd4786837",
     "note": "CI #1252 validated the pre-reconciliation state on exact HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710: Project Control 5/5, source-scope 5/5, 265 run records and five generated views current; source digest 5345c4cbea562abc4405a1aa594238988196db83014ea8e4ab39c29dd4786837. This reconciliation appends eight run records (CI #1249-#1252 and Diagnostics #284-#287), updates TASK-003 and regenerates the five views. A docs-only Project Control/source-scope recheck is required to validate the resulting 273-record state.",
-    "latest_attempt_run_number": 1253,
-    "latest_attempt_run_id": 49561435381,
-    "latest_attempt_job_id": 152601935074,
-    "latest_attempt_head_sha": "23230b5f6833c8be8cfb08681d8b191ae784e31e",
-    "latest_attempt_result": "FAIL",
-    "latest_attempted_at": "2026-12-15T14:19:59Z",
-    "latest_attempt_notes": "Project Control generated-view freshness failed because the hand-authored SHA-256 generator omitted a constant; no app tests ran. Four digest-bearing views need regeneration with the corrected source digest. The MMD view matched."
+    "latest_attempt_run_number": 1255,
+    "latest_attempt_run_id": 49562656349,
+    "latest_attempt_job_id": 152606305523,
+    "latest_attempt_head_sha": "c0ec4b72e577608367b24bf0d844d1f64163b633",
+    "latest_attempt_result": "PASS",
+    "latest_attempted_at": "2026-12-15T14:25:49Z",
+    "latest_attempt_notes": "CI #1255 passed Project Control validation and source-scope discovery on HEAD c0ec4b72e577608367b24bf0d844d1f64163b633: 13 tasks, 10 findings, 0 fixes, 8 decisions, 0 inbox items, 6 release gates, 275 run records, and five generated views current. The application quality job was correctly skipped because the changes since the last full application validation were documentation-only; CI #1252 remains the full app gate on code/test HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710. CI #1256 will recheck this updated status record.",
+    "last_successful_run_number": 1255,
+    "last_successful_run_id": 49562656349,
+    "last_successful_job_id": 152606305523,
+    "last_successful_head_sha": "c0ec4b72e577608367b24bf0d844d1f64163b633",
+    "last_successful_result": "PASS",
+    "last_successful_at": "2026-12-15T14:25:49Z",
+    "last_successful_notes": "CI #1255 passed Project Control validation and source-scope discovery on HEAD c0ec4b72e577608367b24bf0d844d1f64163b633: 13 tasks, 10 findings, 0 fixes, 8 decisions, 0 inbox items, 6 release gates, 275 run records, and five generated views current. The application quality job was correctly skipped because the changes since the last full application validation were documentation-only; CI #1252 remains the full app gate on code/test HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710. CI #1256 will recheck this updated status record."
   },
   "latest_project_control_attempt": {
-    "run_number": 1253,
-    "run_id": 49561435381,
-    "job_id": 152601935074,
-    "head_sha": "23230b5f6833c8be8cfb08681d8b191ae784e31e",
-    "result": "FAIL",
-    "attempted_at": "2026-12-15T14:19:59Z",
-    "notes": "Project Control generated-view freshness failed because the hand-authored SHA-256 generator omitted a constant; no app tests ran. Four digest-bearing views need regeneration with the corrected source digest. The MMD view matched."
+    "run_number": 1255,
+    "run_id": 49562656349,
+    "job_id": 152606305523,
+    "source_scope_job_id": 152606304922,
+    "head_sha": "c0ec4b72e577608367b24bf0d844d1f64163b633",
+    "result": "PASS",
+    "attempted_at": "2026-12-15T14:25:49Z",
+    "validation_steps_passed": 5,
+    "source_scope_steps_passed": 5,
+    "run_records": 275,
+    "generated_views_current": 5,
+    "source_digest": "e26564b9c4878c03abd1ee2ee362fef4bfff285b81d21f8491f223d4d83787f7",
+    "notes": "CI #1255 passed Project Control validation and source-scope discovery on HEAD c0ec4b72e577608367b24bf0d844d1f64163b633: 13 tasks, 10 findings, 0 fixes, 8 decisions, 0 inbox items, 6 release gates, 275 run records, and five generated views current. The application quality job was correctly skipped because the changes since the last full application validation were documentation-only; CI #1252 remains the full app gate on code/test HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710. CI #1256 will recheck this updated status record."
   },
   "latest_application_validation": {
     "run_number": 1252,
@@ -157,19 +170,19 @@
     "note": "CI #1252 and Diagnostic #287 passed on the same HEAD. Eight bounded authentic SELECT_SUM paths are proven; Subterror/Soul Exchange cross-controller material selection passed with Core RETRY=0. Fuzz 100/100; CPU 50/50 mirrored pairs. Three integration skips remain separately classified."
   },
   "last_successful_project_control_validation": {
-    "run_number": 1252,
-    "run_id": 49558326904,
-    "job_id": 152590837733,
-    "source_scope_job_id": 152590838340,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904",
-    "tested_head": "fefb17a1af47129fa335d32bbe6453bdb8a7b710",
-    "conclusion": "success",
+    "run_number": 1255,
+    "run_id": 49562656349,
+    "job_id": 152606305523,
+    "source_scope_job_id": 152606304922,
+    "head_sha": "c0ec4b72e577608367b24bf0d844d1f64163b633",
+    "result": "PASS",
+    "attempted_at": "2026-12-15T14:25:49Z",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
-    "run_records": 265,
+    "run_records": 275,
     "generated_views_current": 5,
-    "source_digest": "5345c4cbea562abc4405a1aa594238988196db83014ea8e4ab39c29dd4786837",
-    "note": "CI #1252 validated the pre-reconciliation state on exact HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710: Project Control 5/5, source-scope 5/5, 265 run records and five generated views current; source digest 5345c4cbea562abc4405a1aa594238988196db83014ea8e4ab39c29dd4786837. This reconciliation appends eight run records (CI #1249-#1252 and Diagnostics #284-#287), updates TASK-003 and regenerates the five views. A docs-only Project Control/source-scope recheck is required to validate the resulting 273-record state."
+    "source_digest": "e26564b9c4878c03abd1ee2ee362fef4bfff285b81d21f8491f223d4d83787f7",
+    "notes": "CI #1255 passed Project Control validation and source-scope discovery on HEAD c0ec4b72e577608367b24bf0d844d1f64163b633: 13 tasks, 10 findings, 0 fixes, 8 decisions, 0 inbox items, 6 release gates, 275 run records, and five generated views current. The application quality job was correctly skipped because the changes since the last full application validation were documentation-only; CI #1252 remains the full app gate on code/test HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710. CI #1256 will recheck this updated status record."
   },
   "latest_project_control_failed_attempt": {
     "run_number": 1226,
@@ -185,6 +198,6 @@
     "remediation_commit": "57fdd789f7e97210e85b68f80eb47af65a34d93a",
     "remediation": "OPEN_ITEMS.md regenerated from canonical tasks; clean follow-up gate remains required."
   },
-  "project_control_recheck_status": "PENDING_CI1254_SOURCE_DIGEST_REGENERATION",
-  "project_control_recheck_note": "CI #1253 stopped at Project Control because four generated views used an incorrect source digest from the hand-authored generator; the MMD view matched. SHA-256 implementation was corrected and verified against the current canonical digest d03cc87684a0b8ef1641efe3780e53337e30cabf47702ea7f0a951db86dc6fe2. CI #1254 will verify regenerated views and the 275-record ledger."
+  "project_control_recheck_status": "PASS_CI1255_SYNCED",
+  "project_control_recheck_note": "CI #1255 passed Project Control validation and source-scope discovery on HEAD c0ec4b72e577608367b24bf0d844d1f64163b633: 13 tasks, 10 findings, 0 fixes, 8 decisions, 0 inbox items, 6 release gates, 275 run records, and five generated views current. The application quality job was correctly skipped because the changes since the last full application validation were documentation-only; CI #1252 remains the full app gate on code/test HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710. CI #1256 will recheck this updated status record."
 }
