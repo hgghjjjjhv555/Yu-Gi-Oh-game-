@@ -48,7 +48,12 @@ try {
 
     const leftChannel = left.createDataChannel("external-turn-smoke");
     let rightChannel;
-    right.ondatachannel = (event) => { rightChannel = event.channel; };
+    let resolveRightChannel;
+    const rightChannelReady = new Promise((resolve) => { resolveRightChannel = resolve; });
+    right.ondatachannel = (event) => {
+      rightChannel = event.channel;
+      resolveRightChannel(rightChannel);
+    };
 
     const timeout = (label, ms = 45_000) => new Promise((_, reject) =>
       setTimeout(() => reject(new Error(label)), ms)
@@ -73,7 +78,10 @@ try {
       try { await left.addIceCandidate(candidate); } catch { candidateAddErrors++; }
     }
 
-    await Promise.race([waitOpen, timeout("Timed out waiting for TURN-only data channel to open")]);
+    await Promise.race([
+      Promise.all([waitOpen, rightChannelReady]),
+      timeout("Timed out waiting for both TURN-only data channels")
+    ]);
 
     const echoed = new Promise((resolve, reject) => {
       leftChannel.addEventListener("message", (event) => {
