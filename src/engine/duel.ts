@@ -117,6 +117,8 @@ export type Prompt =
 export interface Controller { ask(p: Prompt, duel: Duel, side: Side): Promise<any> }
 
 export type UIEvent =
+  | { t: 'rpsResult'; players: [Side, Side]; choices: [number, number] }
+  | { t: 'playerHint'; player: Side; descriptionId: bigint; text?: string; active: boolean }
   | { t: 'coin'; first: Side }
   | { t: 'coinToss'; results: boolean[] }
   | { t: 'diceRoll'; result: number; rerolled: boolean }
