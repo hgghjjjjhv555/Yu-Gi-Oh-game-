@@ -3725,3 +3725,15 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - CI #1289: 873/873 unit tests; 192 integration passes, 3 skips, 0 failures; 100/100 real-Core fuzz duels; 71,639 accepted responses; zero rejected/unanswered responses and zero UID/move, field-state or chain-snapshot mismatches. Build, CPU, browser, DeckEditor, image-loader, local Worker Relay/Trystero/PrivateRoom/Lockstep, coverage manifest and OCGCore message matrix passed.
 - Diagnostic #324: 5/5 focused pinned-Core SELECT_SUM tests; both diagnostic WASM variants built. Artifact #16932497586. CI coverage artifact #16932293397.
 - No workflows remain active. Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains OPEN / DRAFT / NOT MERGED. No main update, merge, deployment or APK claim.
+
+
+---
+
+## 16 December 2026 — TASK-008 public relay smoke #4 and Worker Relay rate limit
+
+- [Public Nostr Relay Smoke #4](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49654651821) passed on workflow commit `aa8d39f72b84d1d9983d0273dce8997efc7064c6`: all five configured relays connected and acknowledged the isolated ephemeral event; two independent subscriptions each received exactly one copy. Artifact #16932393404.
+- The report deliberately avoids claiming per-relay duplicate attribution: the callback does not identify which relay delivered each copy. Deterministic event-ID dedup/reconnect remains covered by `tests/engine/nostrPool.test.ts`; public live reconnect and household/mobile NAT remain unproven.
+- The public smoke sends only a throwaway-key, isolated kind-25050 event. It does not publish player presence, chat, invites or room codes; it does not prove persistence or long-duration availability.
+- The valid signed-event Worker Relay rate-limit test proves 150 publishes accepted/fanned out and the 151st rejected without fanout. This is test-only; no Worker production change.
+- TASK-008 remains IN_PROGRESS / FND-007 PARTIAL: household/mobile/corporate NAT, physical Android/WebView resume, repeated public relay interruptions, concurrent multi-connection Worker stress and malformed-but-valid payload behavior remain open.
+- CI #1290 / Diagnostic #325 passed on the source-code baseline `04f43e56a985bf444b8005781475e2d85c5ea0dc`. CI #1291 was cancelled after its unit, integration, fuzz, benchmark and production-build steps had passed, when the public smoke workflow was corrected to avoid overstating dedup evidence; it is not counted as a full CI pass. Diagnostic #326 passed on workflow-only commit `f1596fd36605e03a3f06f7eff7ff1cdffb6674bd`.
