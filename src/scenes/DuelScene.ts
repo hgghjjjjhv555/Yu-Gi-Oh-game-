@@ -2572,6 +2572,24 @@ export class DuelScene extends Phaser.Scene {
       case 'diceRoll':
         await this.diceRollFx(e.result, e.rerolled);
         return;
+      case 'rpsResult': {
+        const mineIndex = e.players.indexOf(this.me);
+        if (mineIndex < 0) return;
+        const mine = RPS_CHOICES[e.choices[mineIndex] - 1];
+        const theirs = RPS_CHOICES[e.choices[1 - mineIndex] - 1];
+        if (!mine || !theirs) return;
+        const result = rpsResult(mine, theirs);
+        const headline = t(result === 'win' ? 'YOU WIN' : result === 'lose' ? 'YOU LOSE' : 'DRAW');
+        const detail = t('{player}: {choice} · {opponent}: {opponentChoice}', {
+          player: t('You'), choice: t(mine), opponent: this.duel.name(opp(this.me)), opponentChoice: t(theirs),
+        });
+        await this.banner(`${headline}\n${detail}`, 900 * s, this.portrait ? 22 : 24);
+        return;
+      }
+      case 'playerHint':
+        if (e.player !== this.me || !e.text) return;
+        await this.banner(t(e.active ? 'Hint: {text}' : 'Hint ended: {text}', { text: e.text }), 1000 * s, this.portrait ? 18 : 20);
+        return;
       case 'fusion':
         await this.fusionFx(e.card, e.materials);
         return;
