@@ -2,14 +2,14 @@
 
 **Review date:** 15 December 2026  
 **Audited branch:** `audit/engine-quality-roadmap-20261123`  
-**Code/test baseline:** `fefb17a1af47129fa335d32bbe6453bdb8a7b710` (CI #1252 full application gate)  
-**Audit head:** `c00758645e8d22a52c500b45abac6ce032a2b378` (documentation-only changes after the tested code baseline)  
+**Code/test baseline:** `6b84b3ef8799543ca9271c38ecec783a1106db54` (CI #1263 full application gate)  
+**Audit head:** `6b84b3ef8799543ca9271c38ecec783a1106db54` (latest audit/test-infrastructure head)  
 **Main:** `dea523b07dc69c222358606f8c5887d98094d956` unchanged  
 **PR #2:** OPEN / DRAFT / NOT MERGED.
 
 ## Executive result
 
-The project has a meaningful local multiplayer security boundary, but external connectivity and production deployment are **not proven**. The local Worker Relay / Trystero / WebRTC / PrivateRoom / Lockstep integration passes CI #1252. Code review confirms signed lobby events, NIP-44-encrypted private invitations, password-protected Trystero rooms, signed spectator messages and a non-persistent game relay. It also confirms that the lobby is intentionally public: presence and chat are sent in plaintext to public Nostr relays, and spectator room codes are advertised publicly. Direct peer-to-peer ICE is allowed, so public IP candidates may be exposed to the other peer. The Cloudflare TURN path is implemented but the test suite does not exercise the deployed TURN service or cross-network NAT.
+The project has a meaningful local multiplayer security boundary, and external TURN/Trystero connectivity now has repeatable CI evidence. CI #1263 passes local Worker Relay / Trystero / WebRTC / PrivateRoom / Lockstep integration. The deployed Cloudflare /turn endpoint returned HTTP 200 and usable temporary credentials; a forced-relay WebRTC test selected relay candidates at both ends and exchanged data. A separate two-runner test joined a password-protected Trystero room with relay-only ICE and completed an application-level ping/pong/ack exchange. This proves the deployed TURN path and a cross-runner Trystero relay-only session, but not physical home/mobile NAT combinations or device-level behavior. Lobby presence/chat remain plaintext to public Nostr relays; spectator room codes are advertised publicly; direct P2P remains allowed outside relay-only diagnostics, so peer IP exposure remains possible.
 
 **TASK-008 remains IN_PROGRESS / FND-007 PARTIAL.** No production code was changed in this review.
 
@@ -62,7 +62,7 @@ The project has a meaningful local multiplayer security boundary, but external c
 | `wrangler.turn-guard-test.jsonc` | Missing rate-limiter binding fails closed in the test Worker configuration. | Whether production secrets/bindings are actually configured. |
 | `tests/engine/lobby.test.ts` | Forged/foreign/stale/malformed lobby events and private invite encryption are covered. | Multi-relay duplicate/replay behavior and mixed Trystero-version compatibility. |
 
-Therefore the accurate claim is: **local multiplayer integration is automated and passing; public Internet connectivity and production TURN are not yet verified.**
+Therefore the accurate claim is: **local multiplayer integration is automated and passing; the deployed TURN endpoint, forced-relay candidate selection and a cross-runner Trystero relay-only exchange are now verified. Physical home/mobile NAT combinations, public-relay resilience and device-level behavior remain unverified.**
 
 ## 4. Trystero version review
 
@@ -74,17 +74,29 @@ Therefore the accurate claim is: **local multiplayer integration is automated an
 
 1. **Confirmed privacy behavior (design disclosure):** public lobby presence/chat are plaintext to the selected Nostr relays; watch codes and opponent display names are advertised. Private invites are encrypted. Decide whether the UI clearly tells users that lobby chat and spectator discovery are public.
 2. **Confirmed privacy trade-off:** direct P2P is allowed; no relay-only IP-hiding mode exists. Decide whether a user privacy option should force TURN relay, accepting higher latency and bandwidth cost.
-3. **External validation gap (P1):** no test proves deployed TURN credentials, public relay availability or connectivity across independent NATs. TASK-008 stays open until this evidence exists.
+3. **External validation (P1):** deployed TURN credentials and forced-relay candidate selection are proven by External TURN Smoke #3; two separate hosted runners completed a Trystero relay-only exchange in Cross-runner Smoke #3. This is independent hosted-runner evidence, not proof for home Wi-Fi, carrier NAT, restrictive corporate networks or physical mobile devices. TASK-008 stays open for those real-world combinations and relay resilience.
 4. **Relay abuse hardening (P2):** no relay-side room ACL, concurrent-socket cap or global aggregate event budget is visible. Encrypted room signaling mitigates content injection, but rate-limit stress and malformed signed-event fanout need explicit tests.
 5. **Compatibility test gap (P2):** Trystero 0.27.0 is wire-incompatible with 0.26.x; no mixed-version client test or explicit Trystero-version handshake field is present.
 6. **Replay/dedup test gap (P2):** the app has no explicit event-ID replay cache at `Lobby.receive`; it relies on pool-level deduplication. Verify this behavior with duplicate events delivered from multiple relays before changing code.
 
 ## 6. Next actions
 
-- Build an external TURN smoke test that calls the deployed `/turn` endpoint without logging usernames/passwords, forces `iceTransportPolicy: 'relay'` in a test-only peer connection, and confirms a selected relay candidate pair/data-channel exchange.
-- Then run two peers from independent egress/NAT paths and record candidate types, selected candidate-pair type, connection state, RTT and whether TURN was used. Keep credentials and candidate IPs redacted in artifacts.
-- Add tests for public-relay reconnect/replay/deduplication, malformed-but-validly-signed event fanout and concurrent connection limits.
+- Exercise the verified TURN + Trystero path from real home Wi-Fi and mobile-carrier networks (including one restrictive NAT/firewall case) and, where possible, physical Android devices. Capture only candidate types, connection state and RTT; keep credentials and candidate IPs redacted.
+- Add public-relay reconnect/replay/deduplication tests, including the same signed event delivered by multiple relays; verify bounded memory and idempotent UI effects before changing production code.
+- Add tests for malformed-but-validly-signed event fanout and concurrent Worker relay connection/rate limits.
 - Add a mixed-version compatibility test for Trystero 0.26.x versus 0.27.0 or make the transport protocol version explicit in the app handshake.
 - Decide whether public lobby chat/watch discovery needs a clear UI notice and whether relay-only IP privacy is a user-selectable mode.
 
 **No production code, Worker configuration, secrets, database, deployment or main branch was changed by this review.**
+
+
+## 7. Verified external connectivity addendum — 15 December 2026
+
+The following test-only harnesses were added on the audit branch; no production networking implementation, Worker configuration, secrets or deployment were changed:
+
+- Commit `1cc104e30fb0c899b41cf7771539e328b80cef9f` added `scripts/test-external-turn.mjs` and `.github/workflows/external-turn-smoke.yml`. [External TURN Smoke #3](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49566467468) passed: HTTP 200, one usable TURN server object, selected candidate types `relay` / `relay`, ICE state `connected`, data channel `open`, zero candidate-add errors and successful data exchange. Credentials and candidate addresses were redacted.
+- Commit `8fb6eeb275597bfbf5ee716ea13c682b3973ef42` added the first two-peer Trystero relay-only test. Attempt #1 failed because GitHub treated the masked one-time room-code output as a secret and skipped the job output; attempt #2 was cancelled by the subsequent workflow update. These were harness/runner orchestration outcomes, not production connection failures.
+- Commit `6b84b3ef8799543ca9271c38ecec783a1106db54` moved the second peer to a separate Ubuntu 24.04 hosted runner. [Cross-runner Smoke #3](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49582273075) passed on both runners: `peerConnected`, `relayOnly` and `echoComplete` true; one TURN server object; no error codes. The exchange used the app's own-plus-five-public relay selection. Room code, credentials and candidate addresses were redacted.
+- [Full CI #1263](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49582291459) passed 24/24 on the exact audit head; [Diagnostic #298](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49582291579) also passed.
+
+**Interpretation boundary:** separate hosted runners demonstrate a successful relay-only Trystero session over independent runner instances. They are not a substitute for real household Wi-Fi, mobile-carrier NAT, corporate firewall or physical Android network tests. TASK-008 remains IN_PROGRESS.
