@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Cross-runner TURN peer</title></head>
+<body>
+<p>External relay-only peer test is running.</p>
+<script type="module">
+import { defaultRelayUrls, joinRoom } from "trystero";
+import { getRelays } from "@trystero-p2p/core";
+import { GAME_RELAY } from "/src/multiplayer/relays.ts";
+
+const params = new URLSearchParams(location.search);
+const role = params.get("role");
+const code = params.get("code");
+const appId = window.__APP_ID__;
+const turnConfig = window.__TURN_ICE_SERVERS__;
+const resultKey = "__TURN_PEER_RESULT__";
+window[resultKey] = null;
+
+const errors = [];
+let completed = false;
+let sentPing = false;
+const nonce = role === "host" ? crypto.randomUUID() : null;
+let peerNonce = null;
+
+const finish = (status, reason = "ok") => {
+  if (completed) return;
+  completed = true;
+  window[resultKey] = {
+    status,
+    role,
+    reason,
+    relayOnly: true,
+    peerConnected: status === "PASS",
+    echoComplete: status === "PASS",
+    errorCodes: errors.slice(0, 8)
+  };
+};
+
+if (!["host", "guest"].includes(role) || !/^[A-HJ-NP-Z2-9]{12}$/.test(code || "") ||
+    !appId || !Array.isArray(turnConfig) || turnConfig.length === 0) {
+  finish("FAIL", "invalid-test-input");
+} else {
+  const roomRelays = [GAME_RELAY, ...getRelays({ appId }, defaultRelayUrls, 5, true)];
+  const room = joinRoom({
+    appId,
+    identity: "none",
+    maxReceiveBytes: 32768,
+    relayConfig: { urls: roomRelays },
+    turnConfig,
+    rtcConfig: { iceTransportPolicy: "relay" },
+    maxUsers: 2,
+    password: code
+  }, "duel-" + code);
+  const action = room.makeAction("external-turn-cross-runner-v1");
+
+  const send = (message, peerId) => action.send(JSON.stringify(message), { target: peerId })
+    .catch(() => finish("FAIL", "data-send-failed"));
+
+  action.onMessage((raw, { peerId }) => {
+    let message;
+    try { message = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { return; }
+    if (!message || typeof message !== "object") return;
+
+    if (role === "guest" && message.type === "ping" && typeof message.nonce === "string") {
+      peerNonce = message.nonce;
+      void send({ type: "pong", nonce: peerNonce }, peerId);
+      return;
+    }
+    if (role === "host" && message.type === "pong" && message.nonce === nonce) {
+      void send({ type: "finish", nonce }, peerId);
+      return;
+    }
+    if (role === "guest" && message.type === "finish" && message.nonce === peerNonce) {
+      void send({ type: "ack", nonce: peerNonce }, peerId);
+      return;
+    }
+    if (role === "host" && message.type === "ack" && message.nonce === nonce) {
+      void send({ type: "done", nonce }, peerId).then(() => finish("PASS"));
+      return;
+    }
+    if (role === "guest" && message.type === "done" && message.nonce === peerNonce) {
+      finish("PASS");
+    }
+  });
+
+  room.onPeerJoin(({ peerId }) => {
+    if (role === "host" && !sentPing) {
+      sentPing = true;
+      void send({ type: "ping", nonce }, peerId);
+    }
+  });
+  room.onError((error) => {
+    const code = String(error?.code ?? "unknown").slice(0, 64);
+    if (!errors.includes(code)) errors.push(code);
+  });
+  room.onPeerLeave(() => {
+    if (!completed) finish("FAIL", "peer-left-before-echo");
+  });
+  setTimeout(() => finish("FAIL", "peer-connection-timeout"), 150_000);
+}
+</script>
+</body>
+</html>
