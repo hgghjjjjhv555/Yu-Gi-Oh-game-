@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import createCore from 'ocgcore-wasm';
-import { CARDS, NO_DUEL_DATA } from '../../src/ocgcore/catalog';
+import { CARDS, NO_DUEL_DATA, copyLimit } from '../../src/ocgcore/catalog';
 import { STARTERS, validateDeck } from '../../src/data/decks';
 import type { DeckList } from '../../src/engine/duel';
 import { gunzipSync } from 'node:zlib';
@@ -67,6 +67,7 @@ test('The Flute of Summoning Dragon summons Blue-Eyes when Lord of D. is face-up
 
 test('Monster Reborn is available to the deck editor catalog and passes deck validation', () => {
   const monsterReborn = cardId('Monster Reborn');
+  assert.equal(copyLimit(CARDS.find(card => card.id === monsterReborn)!), 1, 'Monster Reborn should be Limited to one copy, not Forbidden');
   const starter = STARTERS['Seto Kaiba'];
   assert.ok(starter, 'Seto Kaiba starter deck must exist');
   const main = [...starter.main.filter(id => id !== monsterReborn)];
