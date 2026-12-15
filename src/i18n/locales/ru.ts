@@ -667,4 +667,7 @@ export const RU: Dictionary = {
   "Chain {n}: effect disabled": "Цепочка {n}: эффект отключён",
   "{card} missed its timing.": "Момент активации эффекта карты {card} был упущен.",
   "Deck import exceeds the 200 KB limit. The full file or code was rejected.": "Импорт колоды отклонён: файл или код превышает лимит 200 КБ.",
+  "Hint: {text}": "Подсказка: {text}",
+  "Hint ended: {text}": "Подсказка завершена: {text}",
+  "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 };

@@ -667,4 +667,7 @@ export const ID: Dictionary = {
   "Chain {n}: effect disabled": "Rantai {n}: efek dinonaktifkan",
   "{card} missed its timing.": "Waktu efek {card} terlewat.",
   "Deck import exceeds the 200 KB limit. The full file or code was rejected.": "Impor Deck ditolak karena file atau kode melebihi batas 200 KB.",
+  "Hint: {text}": "Petunjuk: {text}",
+  "Hint ended: {text}": "Petunjuk berakhir: {text}",
+  "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 };

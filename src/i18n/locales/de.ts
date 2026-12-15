@@ -667,4 +667,7 @@ export const DE: Dictionary = {
   "Chain {n}: effect disabled": "Kette {n}: Effekt deaktiviert",
   "{card} missed its timing.": "Der Zeitpunkt für den Effekt von {card} wurde verpasst.",
   "Deck import exceeds the 200 KB limit. The full file or code was rejected.": "Der Deck-Import wurde abgelehnt, weil Datei oder Code das Limit von 200 KB überschreitet.",
+  "Hint: {text}": "Hinweis: {text}",
+  "Hint ended: {text}": "Hinweis beendet: {text}",
+  "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 };
