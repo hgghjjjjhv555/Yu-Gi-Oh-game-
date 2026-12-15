@@ -97,8 +97,8 @@ jobs:
               'Uses a throwaway Nostr key and an isolated duelorigins-ci-smoke-* topic; it does not publish player presence, chat, invites or room codes.',
               'This is a hosted-runner connectivity smoke, not a household/mobile NAT test.',
               'A successful acknowledgement proves relay acceptance; it does not prove persistence because kind 25050 is ephemeral.',
-              'The callback does not expose which relay delivered the event; two independent subscriptions verify per-subscription delivery, while deterministic reconnect/dedup behavior is separately tested in tests/engine/nostrPool.test.ts.',
-              'The report marks whether at least two relays accepted the event; only then is multi-relay duplicate delivery exercised by this live smoke.',
+              'The callback does not expose which relay delivered the event, so this live smoke does not claim to observe per-relay duplicate deliveries. It confirms relay publish acceptance and one delivery to each independent subscription; deterministic reconnect/dedup behavior is separately tested in tests/engine/nostrPool.test.ts.',
+              'The report marks whether at least two relays accepted the publish; it does not attribute the received copies to individual relays.',
             ],
           };
 
@@ -143,10 +143,10 @@ jobs:
             report.acceptedRelayCount = report.publications.filter((item) => item.accepted).length;
             report.receivedBySubscription = received.map((copies) => copies.length);
             report.receivedCount = received.reduce((total, copies) => total + copies.length, 0);
-            report.multiRelayDedupExercised = report.acceptedRelayCount >= 2;
-            report.delivery = report.multiRelayDedupExercised
-              ? 'MULTI_RELAY_ACCEPTANCE_AND_PER_SUBSCRIPTION_DEDUP'
-              : 'SINGLE_RELAY_ACCEPTANCE_ONLY';
+            report.multiRelayPublishAccepted = report.acceptedRelayCount >= 2;
+            report.delivery = report.multiRelayPublishAccepted
+              ? 'MULTI_RELAY_PUBLISH_ACCEPTANCE_TWO_SUBSCRIPTIONS_ONE_COPY_EACH'
+              : 'SINGLE_RELAY_PUBLISH_ACCEPTANCE_TWO_SUBSCRIPTIONS_ONE_COPY_EACH';
             report.status = report.acceptedRelayCount >= 1 && received.every((copies) => copies.length === 1) ? 'PASS' : 'FAIL';
           } catch (error) {
             report.error = String(error?.stack ?? error).slice(0, 1200);
