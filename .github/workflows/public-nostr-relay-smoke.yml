@@ -1,0 +1,157 @@
+name: Public Nostr Relay Smoke (non-blocking diagnostic)
+
+on:
+  push:
+    branches:
+      - audit/engine-quality-roadmap-20261123
+    paths:
+      - '.github/workflows/public-nostr-relay-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-nostr-relay-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  public-relays:
+    name: Real Nostr client against public and project relays
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out audit branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Publish and receive one isolated ephemeral smoke event
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { mkdirSync, writeFileSync } from 'node:fs';
+          import { randomBytes } from 'node:crypto';
+          import { SimplePool } from 'nostr-tools/pool';
+          import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
+
+          const relays = [
+            'wss://duelorigins.online/relay',
+            'wss://relay.primal.net',
+            'wss://relay.nostr.net',
+            'wss://relay.snort.social',
+            'wss://offchain.pub',
+          ];
+          const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          const withTimeout = async (promise, ms, label) => {
+            let timer;
+            try {
+              return await Promise.race([
+                promise,
+                new Promise((_, reject) => {
+                  timer = setTimeout(() => reject(new Error(label + ' timeout after ' + ms + 'ms')), ms);
+                }),
+              ]);
+            } finally {
+              clearTimeout(timer);
+            }
+          };
+
+          const runId = process.env.GITHUB_RUN_ID ?? String(Date.now());
+          const topic = 'duelorigins-ci-smoke-' + runId + '-' + randomBytes(4).toString('hex');
+          const event = finalizeEvent({
+            kind: 25050,
+            created_at: Math.floor(Date.now() / 1000),
+            tags: [['t', topic]],
+            content: JSON.stringify({
+              type: 'ci-smoke',
+              nonce: randomBytes(8).toString('hex'),
+            }),
+          }, generateSecretKey());
+
+          const pool = new SimplePool({ enableReconnect: false });
+          let subscription;
+          const received = [];
+          const report = {
+            schema: 1,
+            runId,
+            kind: 25050,
+            relays: [],
+            publications: [],
+            receivedCount: 0,
+            status: 'FAIL',
+            limitations: [
+              'Uses a throwaway Nostr key and an isolated duelorigins-ci-smoke-* topic; it does not publish player presence, chat, invites or room codes.',
+              'This is a hosted-runner connectivity smoke, not a household/mobile NAT test.',
+              'A successful acknowledgement proves relay acceptance; it does not prove persistence because kind 25050 is ephemeral.',
+              'The callback does not expose which relay delivered the event; the deterministic SimplePool dedup/reconnect contract is separately tested in tests/engine/nostrPool.test.ts.',
+            ],
+          };
+
+          try {
+            const connections = await Promise.allSettled(
+              relays.map((url) => withTimeout(pool.ensureRelay(url), 10000, 'connect ' + url)),
+            );
+            report.relays = connections.map((result, index) => ({
+              url: relays[index],
+              connected: result.status === 'fulfilled',
+              error: result.status === 'rejected'
+                ? String(result.reason?.message ?? result.reason).slice(0, 180)
+                : undefined,
+            }));
+
+            subscription = pool.subscribe(
+              relays,
+              { kinds: [25050], '#t': [topic] },
+              { onevent: (value) => { if (value.id === event.id) received.push(value.id); } },
+            );
+            await delay(600);
+
+            const published = await withTimeout(
+              Promise.allSettled(pool.publish(relays, event)),
+              15000,
+              'publish to relays',
+            );
+            report.publications = published.map((result, index) => ({
+              url: relays[index],
+              accepted: result.status === 'fulfilled',
+              error: result.status === 'rejected'
+                ? String(result.reason?.message ?? result.reason).slice(0, 180)
+                : undefined,
+            }));
+
+            const deadline = Date.now() + 10000;
+            while (received.length === 0 && Date.now() < deadline) await delay(150);
+            await delay(1200);
+
+            report.acceptedRelayCount = report.publications.filter((item) => item.accepted).length;
+            report.receivedCount = received.length;
+            report.status = report.acceptedRelayCount >= 1 && report.receivedCount === 1 ? 'PASS' : 'FAIL';
+          } catch (error) {
+            report.error = String(error?.stack ?? error).slice(0, 1200);
+          } finally {
+            try { await subscription?.close(); } catch {}
+            pool.close(relays);
+            mkdirSync('reports', { recursive: true });
+            writeFileSync('reports/public-nostr-relay-smoke.json', JSON.stringify(report, null, 2) + '\n');
+            console.log(JSON.stringify(report, null, 2));
+          }
+
+          if (report.status !== 'PASS') process.exitCode = 1;
+          NODE
+
+      - name: Upload redacted relay smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-nostr-relay-smoke
+          path: reports/public-nostr-relay-smoke.json
+          if-no-files-found: warn
+          retention-days: 7
