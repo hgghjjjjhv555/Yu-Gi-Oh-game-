@@ -3665,3 +3665,12 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - Full trace: `AUDIT/RECONCILIATION_2026-12-15_CI1249_1252_DIAGNOSTICS284_287_SUBTERROR_CROSS_CONTROLLER_SELECT_SUM.md`. Eight bounded authentic SELECT_SUM paths are now proven; TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN. Zero-contribution and exhaustive pointer/zone-order behavior remain open; no official non-empty mandatory caller was found. Fafnir remains blocked by four absent original pinned CDB rows.
 - CI #1252's Project Control/source-scope gates passed 5/5 each on the pre-reconciliation 265-record state. This reconciliation appends eight run records and regenerates five views; a docs-only validation is required for the resulting 273-record state.
 - Next: source-backed zero-contribution/pointer-order preflight, then TASK-008 relay trust and external NAT/STUN/TURN, followed by offline, Android and privacy/performance/release gates. No production change, main update, merge or deployment.
+
+
+---
+
+## Project-control reconciliation follow-up — CI #1253 / Diagnostic #288 (15 December 2026)
+
+- CI #1253 failed at Project Control only: four generated views carried a stale digest because the hand-authored SHA-256 generator omitted a constant; the MMD view matched. No application tests ran. This is a documentation-generation issue, not an engine or app regression.
+- Diagnostic #288 passed 15/15 workflow steps and five focused pinned-Core SELECT_SUM tests on documentation-only HEAD `23230b5f6833c8be8cfb08681d8b191ae784e31e`. Artifact #16892130113, 6,991 bytes, SHA-256 `077fa9387642661280b4e501eac3a45bac98490c18bbad1c8ed229a69c4c27b4`.
+- Correct SHA-256 implementation now matches the pre-reconciliation source digest reported by CI #1253. The canonical run ledger now includes CI #1253 and Diagnostic #288 (275 records total), and the five generated views have been rebuilt. CI #1254 is the required final Project Control/source-scope recheck.

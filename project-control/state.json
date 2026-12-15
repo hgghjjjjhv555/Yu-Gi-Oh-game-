@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-15T14:10:30.000Z",
+  "updated_at": "2026-12-15T14:22:30.000Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -21,20 +21,20 @@
     "quality_run_id": 49558326904,
     "quality_job_id": 152590976167,
     "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904",
-    "diagnostic_run_number": 287,
-    "diagnostic_run_id": 49558326754,
-    "diagnostic_job_id": 152590837412,
-    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326754",
+    "diagnostic_run_number": 288,
+    "diagnostic_run_id": 49561436188,
+    "diagnostic_job_id": 152601937256,
+    "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561436188",
     "tested_head": "fefb17a1af47129fa335d32bbe6453bdb8a7b710",
-    "diagnostic_tested_head": "fefb17a1af47129fa335d32bbe6453bdb8a7b710",
+    "diagnostic_tested_head": "23230b5f6833c8be8cfb08681d8b191ae784e31e",
     "quality_artifact_id": 16888287655,
     "quality_artifact_sha256": "b2d414affcf53cfeb331e086eb054aba700361ecbfe39f2c9b8fefc0576c8a80",
     "quality_artifact_size_bytes": 2614574,
     "quality_artifact_expires_at": "2026-12-29T14:09:10Z",
-    "diagnostic_artifact_id": 16886184816,
+    "diagnostic_artifact_id": 16892130113,
     "diagnostic_artifact_size_bytes": 6991,
-    "diagnostic_artifact_expires_at": "2027-01-14T14:06:43Z",
-    "diagnostic_artifact_sha256": "5556579e6dab47de25837290ae9527c0683ebc0ce051e076209e095569adf9c9",
+    "diagnostic_artifact_expires_at": "2027-01-14T14:21:48Z",
+    "diagnostic_artifact_sha256": "077fa9387642661280b4e501eac3a45bac98490c18bbad1c8ed229a69c4c27b4",
     "quality_steps_passed": 24,
     "quality_steps_total": 24,
     "diagnostic_steps_passed": 15,
@@ -100,22 +100,23 @@
     "run_records": 265,
     "generated_views_current": 5,
     "source_digest": "5345c4cbea562abc4405a1aa594238988196db83014ea8e4ab39c29dd4786837",
-    "note": "CI #1252 validated the pre-reconciliation state on exact HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710: Project Control 5/5, source-scope 5/5, 265 run records and five generated views current; source digest 5345c4cbea562abc4405a1aa594238988196db83014ea8e4ab39c29dd4786837. This reconciliation appends eight run records (CI #1249-#1252 and Diagnostics #284-#287), updates TASK-003 and regenerates the five views. A docs-only Project Control/source-scope recheck is required to validate the resulting 273-record state."
+    "note": "CI #1252 validated the pre-reconciliation state on exact HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710: Project Control 5/5, source-scope 5/5, 265 run records and five generated views current; source digest 5345c4cbea562abc4405a1aa594238988196db83014ea8e4ab39c29dd4786837. This reconciliation appends eight run records (CI #1249-#1252 and Diagnostics #284-#287), updates TASK-003 and regenerates the five views. A docs-only Project Control/source-scope recheck is required to validate the resulting 273-record state.",
+    "latest_attempt_run_number": 1253,
+    "latest_attempt_run_id": 49561435381,
+    "latest_attempt_job_id": 152601935074,
+    "latest_attempt_head_sha": "23230b5f6833c8be8cfb08681d8b191ae784e31e",
+    "latest_attempt_result": "FAIL",
+    "latest_attempted_at": "2026-12-15T14:19:59Z",
+    "latest_attempt_notes": "Project Control generated-view freshness failed because the hand-authored SHA-256 generator omitted a constant; no app tests ran. Four digest-bearing views need regeneration with the corrected source digest. The MMD view matched."
   },
   "latest_project_control_attempt": {
-    "run_number": 1252,
-    "run_id": 49558326904,
-    "job_id": 152590837733,
-    "source_scope_job_id": 152590838340,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904",
-    "tested_head": "fefb17a1af47129fa335d32bbe6453bdb8a7b710",
-    "conclusion": "success",
-    "validation_steps_passed": 5,
-    "source_scope_steps_passed": 5,
-    "run_records": 265,
-    "generated_views_current": 5,
-    "source_digest": "5345c4cbea562abc4405a1aa594238988196db83014ea8e4ab39c29dd4786837",
-    "note": "CI #1252 validated the pre-reconciliation state on exact HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710: Project Control 5/5, source-scope 5/5, 265 run records and five generated views current; source digest 5345c4cbea562abc4405a1aa594238988196db83014ea8e4ab39c29dd4786837. This reconciliation appends eight run records (CI #1249-#1252 and Diagnostics #284-#287), updates TASK-003 and regenerates the five views. A docs-only Project Control/source-scope recheck is required to validate the resulting 273-record state."
+    "run_number": 1253,
+    "run_id": 49561435381,
+    "job_id": 152601935074,
+    "head_sha": "23230b5f6833c8be8cfb08681d8b191ae784e31e",
+    "result": "FAIL",
+    "attempted_at": "2026-12-15T14:19:59Z",
+    "notes": "Project Control generated-view freshness failed because the hand-authored SHA-256 generator omitted a constant; no app tests ran. Four digest-bearing views need regeneration with the corrected source digest. The MMD view matched."
   },
   "latest_application_validation": {
     "run_number": 1252,
@@ -184,6 +185,6 @@
     "remediation_commit": "57fdd789f7e97210e85b68f80eb47af65a34d93a",
     "remediation": "OPEN_ITEMS.md regenerated from canonical tasks; clean follow-up gate remains required."
   },
-  "project_control_recheck_status": "PENDING_POST_CI1252_LEDGER_SYNC",
-  "project_control_recheck_note": "CI #1252 validated the pre-reconciliation state on exact HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710: Project Control 5/5, source-scope 5/5, 265 run records and five generated views current; source digest 5345c4cbea562abc4405a1aa594238988196db83014ea8e4ab39c29dd4786837. This reconciliation appends eight run records (CI #1249-#1252 and Diagnostics #284-#287), updates TASK-003 and regenerates the five views. A docs-only Project Control/source-scope recheck is required to validate the resulting 273-record state."
+  "project_control_recheck_status": "PENDING_CI1254_SOURCE_DIGEST_REGENERATION",
+  "project_control_recheck_note": "CI #1253 stopped at Project Control because four generated views used an incorrect source digest from the hand-authored generator; the MMD view matched. SHA-256 implementation was corrected and verified against the current canonical digest d03cc87684a0b8ef1641efe3780e53337e30cabf47702ea7f0a951db86dc6fe2. CI #1254 will verify regenerated views and the 275-record ledger."
 }
