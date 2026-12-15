@@ -2,9 +2,9 @@
 
 ## Latest verified gates
 
-- Full application quality: [CI #1263](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49582291459), SUCCESS 24/24 on HEAD `6b84b3ef8799543ca9271c38ecec783a1106db54`. Unit 869; integration 195 total / 0 failures / 3 skipped; real-Core fuzz 100/100 with 71,639 prompts/responses and zero rejected; CPU benchmark 50/50 mirrored pairs, Hard 79 wins and Normal 21; production build, browser, DeckEditor, image loader and local networking passed.
-- [Diagnostic #298](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49582291579) passed; the eight bounded authentic original-script SELECT_SUM paths remain proven, including Subterror/Soul Exchange cross-controller material with Core RETRY=0.
-- CI #1263 Project Control and source-scope checks both passed before the full application job.
+- Full application quality: [CI #1287](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49649678822), SUCCESS on exact HEAD `2bae2a0f318ddaa728f58ff8ac5b4270ae2f6e9e`. Unit 873/873; integration 192 passed / 3 skipped / 0 failed; real-Core fuzz 100/100 with 71,639 accepted responses, zero rejected/unanswered, and zero UID/move, field-state or chain-snapshot mismatches. CPU benchmark, production build, browser acceptance and local Worker Relay/Trystero/PrivateRoom/Lockstep integration all passed.
+- [Diagnostic #322](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49649678808) passed 5/5 focused pinned-Core SELECT_SUM diagnostics and built both diagnostic WASM variants. Its bounded cases include permutation traces, official Ferret Flames opponent-side SELECT_SUM and official Ritual Raven packed alternatives; mandatory official SELECT_SUM and universal parity remain unproven.
+- CI #1287 Project Control and source-scope checks both passed. CI #1287 includes the new HAND_RES and PLAYER_HINT adapter-to-UI integration assertions.
 
 ## Current workstream
 

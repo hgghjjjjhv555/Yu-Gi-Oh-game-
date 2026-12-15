@@ -3705,14 +3705,6 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - Remaining: real home/mobile/corporate NAT coverage, public-relay reconnect/replay/dedup tests, malformed signed-event fanout/rate-limit tests and Trystero 0.26.x/0.27.0 compatibility. TASK-008 remains IN_PROGRESS. No production code, Worker configuration, secrets, deployment or main branch changed; only test harness/workflow and audit documentation were added.
 
 
-## 16 December 2026 — TASK-013 OCGCore player feedback
-
-- Implemented UI event propagation for live Core `HAND_RES` RPS results and `PLAYER_HINT` add/remove notifications. The active-duel UI now presents the result and player-targeted hint feedback.
-- Existing authentic pinned-Core Transmission Gear and PLAYER_HINT integration fixtures now assert adapter-to-UI event propagation. The PLAYER_HINT fixture remains test-only API contract evidence, not an official-card scenario.
-- Detailed scope and exact validation boundary: `AUDIT/RECONCILIATION_2026-12-16_TASK013_OCGCORE_PLAYER_FEEDBACK.md`.
-- Full CI on the final exact HEAD is pending; do not mark TASK-013 closed until it passes. No main update, merge, deployment or offline APK claim.
-
-
 ---
 
 ## 16 December 2026 — TASK-013 validated; CI #1287 / Diagnostic #322
