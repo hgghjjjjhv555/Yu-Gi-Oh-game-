@@ -595,7 +595,7 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
     "  local oxHasExtra=(test_battle_ox and test_battle_ox:IsHasEffect(EFFECT_EXTRA_RELEASE)) or false",
     "  local oxInGroup=(test_battle_ox and mg:IsContains(test_battle_ox)) or false",
     "  if SUBTERROR_TEST_SOUL_EXCHANGE_RESOLVED then",
-    "    error('[SUBTERROR_PRECONDITION] code='..tostring(c:GetCode())..' hasLevel='..tostring(c:HasLevel())..' subterror='..tostring(c:IsSetCard(SET_SUBTERROR))..' monster='..tostring(c:IsMonster())..' graveCost='..tostring(c:IsAbleToGraveAsCost())..' special='..tostring(c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_DEFENSE))..' zones='..tostring(Duel.GetMZoneCount(tp,c))..' groupSize='..#mg..' groupSum='..tostring(mg:GetSum(Card.GetOriginalLevel))..' battleOxFound='..tostring(test_battle_ox~=nil)..' battleOxHasExtra='..tostring(oxHasExtra)..' battleOxInGroup='..tostring(oxInGroup))",
+    "    error('[SUBTERROR_PRECONDITION] code='..tostring(c:GetCode())..' hasLevel='..tostring(c:HasLevel())..' subterror='..tostring(c:IsSetCard(SET_SUBTERROR))..' monster='..tostring(c:IsMonster())..' graveCost='..tostring(c:IsAbleToGraveAsCost())..' special='..tostring(c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_DEFENSE))..' zones='..tostring(Duel.GetMZoneCount(tp,c))..' groupSize='..#mg..' groupSum='..tostring(mg:GetSum(Card.GetOriginalLevel))..' requiredGreater='..tostring(c:GetLevel()-rlv)..' sumGreater='..tostring(mg:CheckWithSumGreater(Card.GetOriginalLevel,c:GetLevel()-rlv))..' battleOxFound='..tostring(test_battle_ox~=nil)..' battleOxHasExtra='..tostring(oxHasExtra)..' battleOxInGroup='..tostring(oxInGroup))",
     "  end",
     "end",
   ].join("\n");
