@@ -2291,7 +2291,6 @@ test('RANDOM_SELECTED from Group.RandomSelect preserves recipient and opaque fac
 
   let activated = false;
   const rejected: string[] = [];
-  const uiEvents: import('../../src/engine/duel').UIEvent[] = [];
   const uiEvents: UIEvent[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
@@ -4627,6 +4626,7 @@ test('PLAYER_HINT add/remove messages preserve both player ranges and the 64-bit
 
   let activated = false;
   const rejected: string[] = [];
+  const uiEvents: UIEvent[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       const action = prompt.actions.find(item => item.a === 'act' && item.card.def.name === 'Battle Ox');
