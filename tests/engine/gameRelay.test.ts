@@ -215,3 +215,18 @@ test('ephemeral relay forwards repeated IDs per matching subscription and leaves
     ],
   );
 });
+
+test('the per-connection rate limit caps valid signed event fan-out at 150 messages per window', () => {
+  const { join, say } = relay();
+  const sender = join(), receiver = join();
+  say(receiver, ['REQ', 'lobby', { kinds: [25050], '#t': ['duelorigins-lobby-v1'] }]);
+  const event = lobbyEvent();
+
+  for (let i = 0; i < 151; i++) say(sender, ['EVENT', event]);
+
+  assert.equal(sender.sent.filter((message) => message[0] === 'OK' && message[2] === true).length, 150,
+    'the first 150 authentic publishes are acknowledged');
+  assert.deepEqual(sender.sent.at(-1), ['NOTICE', 'rate-limited: slow down']);
+  assert.equal(receiver.sent.filter((message) => message[0] === 'EVENT').length, 150,
+    'the 151st publish is not fanned out to subscribers');
+});
