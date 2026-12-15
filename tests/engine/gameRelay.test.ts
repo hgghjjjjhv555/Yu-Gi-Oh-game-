@@ -190,3 +190,28 @@ test('WebSocket Upgrade detection is case-insensitive', () => {
   assert.equal(isWebSocketUpgrade(new Request('https://example.test/relay', { headers: { Upgrade: 'websocket' } })), true);
   assert.equal(isWebSocketUpgrade(new Request('https://example.test/relay')), false);
 });
+
+
+test('ephemeral relay forwards repeated IDs per matching subscription and leaves deduplication to clients', () => {
+  const { join, say } = relay();
+  const sender = join();
+  const receiver = join();
+  say(receiver, ['REQ', 'lobby-a', { kinds: [25050], '#t': ['duelorigins-lobby-v1'] }]);
+  say(receiver, ['REQ', 'lobby-b', { kinds: [25050], '#t': ['duelorigins-lobby-v1'] }]);
+
+  const event = lobbyEvent();
+  say(sender, ['EVENT', event]);
+  say(sender, ['EVENT', event]);
+
+  const deliveries = receiver.sent.filter((message) => message[0] === 'EVENT');
+  assert.equal(deliveries.length, 4, 'two publishes are fanned out to both matching subscription IDs');
+  assert.deepEqual(
+    deliveries.map((message) => [message[1], message[2].id]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    [
+      ['lobby-a', event.id],
+      ['lobby-a', event.id],
+      ['lobby-b', event.id],
+      ['lobby-b', event.id],
+    ],
+  );
+});
