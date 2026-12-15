@@ -520,6 +520,7 @@ test('ANNOUNCE_ATTRIB is emitted by the real Earthshaker Lua script and accepted
   const earthshaker = id('Earthshaker');
   let activated = false;
   const rejected: string[] = [];
+  const uiEvents: import('../../src/engine/duel').UIEvent[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
       if (!activated) {
@@ -538,7 +539,7 @@ test('ANNOUNCE_ATTRIB is emitted by the real Earthshaker Lua script and accepted
     if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(prompt.min, 1));
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     throw new Error('Unexpected prompt ' + prompt.t);
-  }, () => {}, 8000, 0, 0);
+  }, event => { uiEvents.push(event); }, 8000, 0, 0);
   const trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
@@ -701,6 +702,7 @@ test('ROCK_PAPER_SCISSORS is reached through Transmission Gear Lua inside the li
   bundle.scripts['c60866277.lua'] = TRANSMISSION_GEAR_LUA;
   let gearActivated = false;
   const rejected: string[] = [];
+  const uiEvents: import('../../src/engine/duel').UIEvent[] = [];
   const duel = new OcgDuel([deck(), deck()], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') return prompt.actions.find(item => item.a === 'phase' && item.to === 'EP') ?? SURRENDER;
     if (prompt.t === 'chain') {
@@ -712,7 +714,7 @@ test('ROCK_PAPER_SCISSORS is reached through Transmission Gear Lua inside the li
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
     throw new Error('Unexpected prompt ' + prompt.t);
-  }, () => {}, 8000, 0, 0);
+  }, event => { uiEvents.push(event); }, 8000, 0, 0);
   const trace = observe(duel);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   const core = await createCore({ sync: true });
@@ -739,6 +741,12 @@ test('ROCK_PAPER_SCISSORS is reached through Transmission Gear Lua inside the li
     }
     assert.ok(trace.timeline.lastIndexOf('message:HAND_RES') > trace.timeline.lastIndexOf('prompt:ROCK_PAPER_SCISSORS'),
       'the final HAND_RES must follow the final live Rock/Paper/Scissors prompt');
+    const resultEvents = uiEvents.filter(event => event.t === 'rpsResult');
+    assert.equal(resultEvents.length, handResults.length, 'every live HAND_RES must reach the UI event stream');
+    resultEvents.forEach((event, index) => {
+      assert.deepEqual(event.players, [0, 1], 'Core player indices must be mapped to the duel sides');
+      assert.deepEqual(event.choices, handResults[index].results, 'the UI event must preserve both actual Core choices');
+    });
     assert.equal(duel.players.flatMap(player => player.banished).length, 1,
       'Transmission Gear must remove exactly one battling monster face-down');
     assert.deepEqual(rejected, [], 'OCGCore must accept the live Rock/Paper/Scissors response');
@@ -4659,6 +4667,14 @@ test('PLAYER_HINT add/remove messages preserve both player ranges and the 64-bit
     const solvedIndex = trace.timeline.indexOf('message:CHAIN_SOLVED');
     assert.ok(chainedIndex >= 0 && firstHintIndex > chainedIndex && solvedIndex > firstHintIndex,
       'PLAYER_HINT ADD messages must be emitted during the resolving chain link');
+    const hintEvents = uiEvents.filter(event => event.t === 'playerHint');
+    assert.equal(hintEvents.length, 4, 'each Core PLAYER_HINT add/remove must reach the UI event stream');
+    assert.deepEqual(hintEvents.map(event => ({ player: event.player, descriptionId: event.descriptionId, active: event.active })), [
+      { player: 0, descriptionId: description, active: true },
+      { player: 1, descriptionId: description, active: true },
+      { player: 0, descriptionId: description, active: false },
+      { player: 1, descriptionId: description, active: false },
+    ], 'UI events must preserve target player, full 64-bit description and add/remove lifecycle');
     assert.deepEqual(rejected, [], 'OCGCore must accept the real PLAYER_HINT fixture and all responses');
   } finally {
     duel.stop();
