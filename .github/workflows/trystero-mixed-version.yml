@@ -1,0 +1,91 @@
+name: Mixed-version Trystero TURN Compatibility
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - audit/engine-quality-roadmap-20261123
+    paths:
+      - "tests/browser/external-turn-peer.html"
+      - "scripts/test-external-turn-peer.mjs"
+      - ".github/workflows/trystero-mixed-version.yml"
+      - "src/multiplayer/client.ts"
+      - "src/multiplayer/turnServers.ts"
+      - "worker/index.js"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trystero-mixed-version-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      room_code: ${{ steps.generate.outputs.room_code }}
+    steps:
+      - name: Generate one-time private test room code
+        id: generate
+        shell: bash
+        run: |
+          ROOM_CODE="$(node - <<'NODE'
+          const { randomBytes } = require('node:crypto');
+          const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          process.stdout.write([...randomBytes(12)].map(byte => alphabet[byte % 32]).join(''));
+          NODE
+          )"
+          echo "room_code=$ROOM_CODE" >> "$GITHUB_OUTPUT"
+
+  peer-trystero-026:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ROLE: host
+      ROOM_CODE: ${{ needs.prepare.outputs.room_code }}
+      TURN_CONFIG_URL: https://duelorigins.online/turn
+      TRYSTERO_VERSION: 0.26.0
+      CORE_VERSION: 0.26.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install older pinned Trystero and Core pair
+        run: npm install --no-save --package-lock=false "trystero@${TRYSTERO_VERSION}" "@trystero-p2p/core@${CORE_VERSION}"
+      - name: Install pinned Playwright and Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.65.1
+          npx playwright install --with-deps chromium
+      - name: Join real relay-only room using Trystero 0.26.0
+        run: node scripts/test-external-turn-peer.mjs
+
+  peer-trystero-027:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      ROLE: guest
+      ROOM_CODE: ${{ needs.prepare.outputs.room_code }}
+      TURN_CONFIG_URL: https://duelorigins.online/turn
+      TRYSTERO_VERSION: 0.27.0
+      CORE_VERSION: 0.27.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install current pinned Trystero and Core pair
+        run: npm install --no-save --package-lock=false "trystero@${TRYSTERO_VERSION}" "@trystero-p2p/core@${CORE_VERSION}"
+      - name: Install pinned Playwright and Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.65.1
+          npx playwright install chromium
+      - name: Join real relay-only room using Trystero 0.27.0
+        run: node scripts/test-external-turn-peer.mjs
