@@ -539,7 +539,10 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
   if (soulLua.split(soulRegister).length - 1 !== 1) {
     throw new Error('Expected one original Soul Exchange target effect registration');
   }
-  const inspectedSoulLua = soulLua.replace(soulRegister, [
+  const soulResolveAnchor = "if tc and tc:IsRelateToEffect(e) then";
+  if (!soulLua.includes(soulResolveAnchor)) throw new Error("Missing original Soul Exchange resolution guard");
+  const soulResolveProbe = "if not tc then error('[SOUL_EXCHANGE_RESOLVE] original activation resolved without GetFirstTarget()') end; if not tc:IsRelateToEffect(e) then error('[SOUL_EXCHANGE_RESOLVE] selected target no longer relates to activation; code='..tostring(tc:GetCode())..' location='..tostring(tc:GetLocation())..' controller='..tostring(tc:GetControler())) end; if tc and tc:IsRelateToEffect(e) then";
+  const inspectedSoulLua = soulLua.replace(soulResolveAnchor, soulResolveProbe).replace(soulRegister, [
     soulRegister,
     "assert(tc:IsHasEffect(EFFECT_EXTRA_RELEASE), '[SUBTERROR_DIAGNOSTIC] Soul Exchange did not register EFFECT_EXTRA_RELEASE on its selected target')",
   ].join("\n"));
