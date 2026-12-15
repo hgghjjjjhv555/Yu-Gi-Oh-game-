@@ -1,0 +1,40 @@
+name: Card regression checks
+
+on:
+  push:
+    branches:
+      - fix/flute-monster-reborn-regression-20261216
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "tests/integration/**"
+      - "assets/ocgcore/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/card-regressions.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  card-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Prepare native OCGCore assets
+        run: npm run prepare:ocgcore
+      - name: Run targeted card regression tests
+        run: npx tsx --test tests/integration/card-regressions.test.ts
+      - name: Build production web app
+        run: npm run build

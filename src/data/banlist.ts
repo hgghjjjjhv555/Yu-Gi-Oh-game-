@@ -8,10 +8,11 @@ const FORBIDDEN = [
   'Butterfly Dagger - Elma', 'Change of Heart', 'Chaos Emperor Dragon - Envoy of the End', 'Dark Hole',
   'Exchange of the Spirit', 'Fiber Jar', 'Imperial Order', 'Magical Scientist', 'Makyura the Destructor',
   'Mirage of Nightmare', 'Painful Choice', 'Raigeki', 'The Forceful Sentry', 'Victory Dragon', 'Yata-Garasu',
-  'Card of Safe Return', 'Destiny HERO - Disk Commander', 'Mind Crush', 'Monster Reborn',
+  'Card of Safe Return', 'Destiny HERO - Disk Commander', 'Mind Crush',
 ];
 const LIMITED = [
   'Ring of Destruction',
+  'Monster Reborn',
   'Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer', 'Confiscation', 'Cyber Jar', 'Delinquent Duo',
   'Dimension Fusion', 'Graceful Charity', "Harpie's Feather Duster", 'Last Will', 'Pot of Greed', 'Sinister Serpent',
   'Snatch Steal', 'Time Seal', 'Tribe-Infecting Virus', 'Tsukuyomi', 'Witch of the Black Forest', 'Brain Control',
