@@ -3683,3 +3683,14 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - CI #1254 failed only because one line in `PROJECT_SNAPSHOT.md` differed from the exact generator wording; no app tests ran. Corrected that single generated line.
 - CI #1255 passed: Project Control **5/5**, source-scope **5/5**, 13 tasks, 10 findings, 0 fixes, 8 decisions, 0 inbox items, 6 release gates, **275 run records**, and **5/5 generated views current**. The application job was skipped as expected for documentation-only changes; CI #1252 remains the full app gate.
 - Current Project Control status is synchronized; CI #1256 will verify the status metadata update. No production code or main branch changes.
+
+
+---
+
+## TASK-008 relay trust and external NAT/TURN review — 15 December 2026
+
+- Full application gate remains [CI #1252](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904), 24/24 on code/test HEAD `fefb17a1af47129fa335d32bbe6453bdb8a7b710`. [Diagnostic #291](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039212) passed 15/15 and five pinned-Core SELECT_SUM tests. [Project Control #1256](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039188) passed 5/5 plus source-scope 5/5 on the docs-only checkpoint, validating 275 records and five generated views.
+- TASK-008 is now IN_PROGRESS. The audit confirms five public Nostr relays for lobby (project relay + four third-party) and a separate Trystero signaling set (project relay + five selected public relays). Lobby presence and chat are signed but plaintext; private invite/decline content is NIP-44 encrypted. Watch codes are intentionally published in public presence. Private duel signaling is password-encrypted by Trystero 0.27.0; room code is 12 chars / 60 bits; PrivateRoom maxUsers=2. Watch messages are host-signed and spectator-verified.
+- The Worker relay verifies signed ephemeral events, does not persist them, has no room-membership ACL, and applies edge/socket rate limits. Cloudflare TURN credentials are requested server-side with 24-hour TTL and cached 12 hours client-side; if secrets are absent the Worker returns an empty ICE list. Direct P2P remains allowed, so IP privacy is not guaranteed.
+- Existing local tests pass, but browser tests use `turnConfig: []` and turnServers tests mock fetch. No deployed TURN credential, public relay or independent-NAT test exists. TASK-008 remains open until external TURN and cross-NAT tests pass. No production changes or secrets were made.
+- Full report: `AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md`. Next: build a credential-redacted forced-relay smoke test, then two independent egress/NAT peers; add multi-relay replay/dedup and mixed Trystero-version tests. TASK-011 now records the confirmed public lobby privacy behavior.

@@ -274,15 +274,29 @@
       "title": "Audit relay trust boundaries and external NAT/STUN/TURN behavior",
       "area": "Network",
       "priority": "P1",
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "finding_ids": [
         "FND-007"
       ],
       "depends_on": [],
-      "next_action": "Inspect bad-signature handling across Worker, Trystero and public-relay receive paths, then design external-network validation for STUN/TURN/NAT; do not treat local host-candidate success as public connectivity proof.",
+      "next_action": "Build an external TURN smoke test against the deployed /turn endpoint without logging credentials; force relay-only ICE in the test, confirm a real TURN candidate pair/data-channel exchange, then run two peers on independent egress/NAT paths. Also test multi-relay replay/dedup and Trystero 0.26.x/0.27.0 compatibility. Keep TASK-008 open until public relay and cross-NAT evidence exists.",
       "evidence": [
         "AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md",
-        "AUDIT/HANDOFF_LATEST.md"
+        "AUDIT/HANDOFF_LATEST.md",
+        "AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md",
+        "src/multiplayer/lobby.ts",
+        "src/multiplayer/client.ts",
+        "src/multiplayer/relays.ts",
+        "src/multiplayer/turnServers.ts",
+        "worker/index.js",
+        "worker/relay.js",
+        "wrangler.jsonc",
+        "scripts/test-worker-relay.mjs",
+        "tests/engine/turnServers.test.ts",
+        "tests/engine/lobby.test.ts",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039188",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039212"
       ],
       "acceptance": "Threat boundary, signature checks and external connectivity evidence are recorded separately; no production trust claim without production-like evidence."
     },
@@ -340,10 +354,15 @@
         "TASK-009",
         "TASK-010"
       ],
-      "next_action": "Create explicit release checks for telemetry/data minimization, dependency/security review, cold-start and memory budgets, offline behavior, physical Android, network security, engine regression status and reproducible artifacts.",
+      "next_action": "Convert the confirmed multiplayer data flows into explicit privacy disclosure/consent: public lobby presence/chat, publicly advertised spectator codes and direct-P2P IP exposure. Decide whether chat/watch discovery is intentionally public and whether relay-only IP privacy is needed; then finish telemetry/data minimization, offline, Android, performance and release gates.",
       "evidence": [
         "REMAINING_RISKS.md",
-        "PROJECT_FEATURE_MATRIX.md"
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md",
+        "src/multiplayer/lobby.ts",
+        "src/multiplayer/client.ts",
+        "src/multiplayer/turnServers.ts",
+        "worker/index.js"
       ],
       "acceptance": "Every release gate has a measurable criterion, evidence source, owner/status and a go/no-go condition."
     },

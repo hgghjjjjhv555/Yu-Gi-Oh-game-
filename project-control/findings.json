@@ -187,14 +187,29 @@
       "area": "Network",
       "state": "PARTIAL",
       "confidence": "LOCAL_RUNTIME_PASS_EXTERNAL_NOT_PROVEN",
-      "summary": "Local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep paths pass automated integration, but direct bad-signature coverage across every public receive path and public STUN/TURN/NAT behavior are not established.",
+      "summary": "Local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep paths pass CI #1252. Source review confirms signed ephemeral events, encrypted private invites, password-protected Trystero signaling and signed spectator messages. The Worker relay has no room-membership ACL but verifies signatures, stores no events and applies edge/socket limits. Public lobby presence/chat are plaintext to public Nostr relays; watch codes are advertised. Cloudflare TURN is implemented but live secrets, deployed credentials and cross-NAT behavior are unverified.",
       "evidence": [
         "AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md",
         "AUDIT/HANDOFF_LATEST.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029",
-        "reports/worker-relay-integration.json"
+        "reports/worker-relay-integration.json",
+        "AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md",
+        "src/multiplayer/lobby.ts",
+        "src/multiplayer/client.ts",
+        "src/multiplayer/turnServers.ts",
+        "worker/index.js",
+        "worker/relay.js",
+        "wrangler.jsonc",
+        "scripts/test-worker-relay.mjs",
+        "tests/browser/trystero-peer.html",
+        "tests/browser/private-room-peer.html",
+        "tests/engine/turnServers.test.ts",
+        "tests/engine/lobby.test.ts",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039188",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039212"
       ],
-      "limits": "A local host-candidate test is not production network acceptance."
+      "limits": "Local CI is not public-network acceptance. No live Cloudflare TURN credentials or production secret values were verified; no independent-NAT test was run. Public relays are third parties and their logging/retention is outside the project's control. Direct P2P may expose candidate IPs. No exploit or production outage was reproduced."
     },
     {
       "id": "FND-008",
@@ -215,13 +230,19 @@
       "area": "Offline",
       "state": "OPEN",
       "confidence": "ROADMAP_GAP",
-      "summary": "A complete inventory of cloud dependencies, runtime resources, offline cold-start behavior, privacy controls, performance budgets and release acceptance gates remains to be established.",
+      "summary": "Online multiplayer depends on the project's Worker plus public Nostr relays and Cloudflare TURN. Public lobby presence/chat are signed but plaintext; private invites are NIP-44 encrypted; spectator codes are advertised publicly; direct P2P is allowed and may reveal peer IPs. Offline cold-start, physical Android, privacy disclosure/IP-hiding policy, telemetry minimization, performance budgets and release gates remain open.",
       "evidence": [
         "NEXT_STEPS.md",
         "PROJECT_FEATURE_MATRIX.md",
-        "REMAINING_RISKS.md"
+        "REMAINING_RISKS.md",
+        "AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md",
+        "src/multiplayer/lobby.ts",
+        "src/multiplayer/client.ts",
+        "src/multiplayer/turnServers.ts",
+        "worker/index.js",
+        "wrangler.jsonc"
       ],
-      "limits": "Do not claim full offline or release readiness from the current browser build or automated unit/integration gates."
+      "limits": "These are source-level behaviors, not proof of deployed secrets, actual relay retention or IP exposure in every ICE path. They do not establish offline or release readiness."
     },
     {
       "id": "FND-010",

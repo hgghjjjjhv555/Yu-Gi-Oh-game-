@@ -1,7 +1,7 @@
 # Open Items Index
 
 > Generated. Detailed evidence remains in the linked source reports.
-> Source SHA-256: `01b36f2a0d8e89403b5ddc4670e844a25ee97686de0d46fe7b8d8b8fac916f71`
+> Source SHA-256: `ab6e4ee1b9d9b8f7f254101c099532a380c5e6aa97e3c78daaaa8f448080e9e4`
 
 ## TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes
 
@@ -13,10 +13,10 @@
 
 ## TASK-008 — Audit relay trust boundaries and external NAT/STUN/TURN behavior
 
-- Priority/state: P1 / OPEN
+- Priority/state: P1 / IN_PROGRESS
 - Area: Network
-- Next action: Inspect bad-signature handling across Worker, Trystero and public-relay receive paths, then design external-network validation for STUN/TURN/NAT; do not treat local host-candidate success as public connectivity proof.
-- Evidence: `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`, `AUDIT/HANDOFF_LATEST.md`
+- Next action: Build an external TURN smoke test against the deployed /turn endpoint without logging credentials; force relay-only ICE in the test, confirm a real TURN candidate pair/data-channel exchange, then run two peers on independent egress/NAT paths. Also test multi-relay replay/dedup and Trystero 0.26.x/0.27.0 compatibility. Keep TASK-008 open until public relay and cross-NAT evidence exists.
+- Evidence: `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`, `AUDIT/HANDOFF_LATEST.md`, `AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md`, `src/multiplayer/lobby.ts`, `src/multiplayer/client.ts`, `src/multiplayer/relays.ts`, `src/multiplayer/turnServers.ts`, `worker/index.js`, `worker/relay.js`, `wrangler.jsonc`, `scripts/test-worker-relay.mjs`, `tests/engine/turnServers.test.ts`, `tests/engine/lobby.test.ts`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039188`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039212`
 - Findings: FND-007
 
 ## TASK-006 — Reconcile OCGCore fuzz passcode provenance and manifest exceptions
@@ -55,8 +55,8 @@
 
 - Priority/state: P2 / OPEN
 - Area: Release
-- Next action: Create explicit release checks for telemetry/data minimization, dependency/security review, cold-start and memory budgets, offline behavior, physical Android, network security, engine regression status and reproducible artifacts.
-- Evidence: `REMAINING_RISKS.md`, `PROJECT_FEATURE_MATRIX.md`
+- Next action: Convert the confirmed multiplayer data flows into explicit privacy disclosure/consent: public lobby presence/chat, publicly advertised spectator codes and direct-P2P IP exposure. Decide whether chat/watch discovery is intentionally public and whether relay-only IP privacy is needed; then finish telemetry/data minimization, offline, Android, performance and release gates.
+- Evidence: `REMAINING_RISKS.md`, `PROJECT_FEATURE_MATRIX.md`, `AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md`, `src/multiplayer/lobby.ts`, `src/multiplayer/client.ts`, `src/multiplayer/turnServers.ts`, `worker/index.js`
 - Findings: FND-009
 
 ## TASK-013 — Expose HAND_RES and PLAYER_HINT feedback in the duel UI
