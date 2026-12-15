@@ -21,16 +21,15 @@ No OCGCore rules, official Lua scripts, CDB, WASM, networking or AI behavior was
 
 ## Validation status
 
-**PASS — final exact HEAD `2bae2a0f318ddaa728f58ff8ac5b4270ae2f6e9e`.**
+**PASS — final exact HEAD `65399d34f31bab5f7ef5d268de26edc30d6fd8f6`.**
 
-- [CI #1287](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49649678822): SUCCESS. Unit suite: 873 passed, 0 failed. OCGCore integration: 192 passed, 3 skipped, 0 failed (195 total). The live-Core Transmission Gear RPS fixture and the PLAYER_HINT add/remove fixture both passed with adapter-to-UI event assertions.
+- [CI #1287](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49649678822) passed the implementation commit `2bae2a0f318ddaa728f58ff8ac5b4270ae2f6e9e`; [CI #1289](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49651173787) reran the full gate on the final documentation checkpoint `65399d34f31bab5f7ef5d268de26edc30d6fd8f6` and also passed. Unit suite: 873 passed, 0 failed. OCGCore integration: 192 passed, 3 skipped, 0 failed (195 total). The live-Core Transmission Gear RPS fixture and PLAYER_HINT add/remove fixture both passed with adapter-to-UI event assertions.
 - Real-Core fuzz: 100/100 duels completed; 71,639 accepted responses; 0 rejected responses, 0 unanswered prompts, and 0 UID/move identity, field-state or chain-snapshot mismatches.
-- CPU benchmark, production build, Phaser Deck-top, DeckEditor desktop/mobile, app routes/settings/duel, DeckEditor import/export/delete, real card-image loader, and local Worker Relay/Trystero/PrivateRoom/Lockstep browser integration all passed. Card/script/image/Arabic coverage manifest and OCGCore message matrix were generated and uploaded.
-- [Diagnostic #322](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49649678808): SUCCESS, 5/5 focused pinned-Core SELECT_SUM diagnostics. Both diagnostic WASM variants built. The permutation trace, official Ferret Flames opponent-side SELECT_SUM, and official Ritual Raven packed-alternative scenario passed. The diagnostic retains its explicit boundary: it does not prove a non-empty mandatory official SELECT_SUM caller or universal parity.
-- Project Control and source-change classification passed in CI #1287. The full CI and diagnostic both tested this exact HEAD.
+- CPU benchmark, production bundle, Phaser Deck-top, DeckEditor desktop/mobile, app routes/settings/duel, DeckEditor import/export/delete, real card-image loader, and local Worker Relay/Trystero/PrivateRoom/Lockstep browser integration all passed. Card/script/image/Arabic coverage manifest and OCGCore message matrix were generated and uploaded; card coverage artifact #16932293397.
+- [Diagnostic #322](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49649678808) passed 5/5 focused pinned-Core SELECT_SUM diagnostics on the implementation commit; [Diagnostic #324](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49651173648) repeated the 5/5 result on final exact HEAD `65399d34f31bab5f7ef5d268de26edc30d6fd8f6`. Both diagnostic WASM variants built. The permutation trace, official Ferret Flames opponent-side SELECT_SUM, and official Ritual Raven packed-alternative scenario passed. Diagnostic artifact #16932497586. These results do not prove a non-empty mandatory official SELECT_SUM caller or universal parity.
+- Project Control and source-change classification passed in CI #1289. The final full CI and diagnostic both tested exact HEAD `65399d34f31bab5f7ef5d268de26edc30d6fd8f6`.
 
 The two first attempts on intermediate commits were not accepted as validation: #1285 exposed missing locale keys; #1286 exposed a duplicate test-local variable. Both were corrected before the passing exact-HEAD runs.
-
 ## Scope and limitations
 
 - RPS result values are shown only when Core provides the valid two-player tuple (1–3).

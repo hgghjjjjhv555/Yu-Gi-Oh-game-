@@ -3715,3 +3715,13 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - The RPS fixture uses test-only Lua to call the real Core API; PLAYER_HINT uses a test-only API-contract fixture. Neither is an official-card-script proof. There is not yet a dedicated browser visual assertion for these two scene presentations. The detailed report records this limit.
 - `project-control/tasks.json` still lists TASK-013 OPEN. Do not hand-edit the registry or generated views; close the registry item only after running the project-control generator and `--check` in the project environment.
 - Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains OPEN / DRAFT / NOT MERGED. No main update, merge, deployment or APK claim.
+
+
+---
+
+## Final documentation checkpoint — CI #1289 / Diagnostic #324 (16 December 2026)
+
+- Final branch HEAD: `65399d34f31bab5f7ef5d268de26edc30d6fd8f6`. [CI #1289](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49651173787) and [Diagnostic #324](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49651173648) both completed SUCCESS on this exact commit. CI #1289 repeated the full quality gate after the TASK-013 evidence and handoff/next-step updates.
+- CI #1289: 873/873 unit tests; 192 integration passes, 3 skips, 0 failures; 100/100 real-Core fuzz duels; 71,639 accepted responses; zero rejected/unanswered responses and zero UID/move, field-state or chain-snapshot mismatches. Build, CPU, browser, DeckEditor, image-loader, local Worker Relay/Trystero/PrivateRoom/Lockstep, coverage manifest and OCGCore message matrix passed.
+- Diagnostic #324: 5/5 focused pinned-Core SELECT_SUM tests; both diagnostic WASM variants built. Artifact #16932497586. CI coverage artifact #16932293397.
+- No workflows remain active. Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains OPEN / DRAFT / NOT MERGED. No main update, merge, deployment or APK claim.

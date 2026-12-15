@@ -2,9 +2,9 @@
 
 ## Latest verified gates
 
-- Full application quality: [CI #1287](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49649678822), SUCCESS on exact HEAD `2bae2a0f318ddaa728f58ff8ac5b4270ae2f6e9e`. Unit 873/873; integration 192 passed / 3 skipped / 0 failed; real-Core fuzz 100/100 with 71,639 accepted responses, zero rejected/unanswered, and zero UID/move, field-state or chain-snapshot mismatches. CPU benchmark, production build, browser acceptance and local Worker Relay/Trystero/PrivateRoom/Lockstep integration all passed.
-- [Diagnostic #322](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49649678808) passed 5/5 focused pinned-Core SELECT_SUM diagnostics and built both diagnostic WASM variants. Its bounded cases include permutation traces, official Ferret Flames opponent-side SELECT_SUM and official Ritual Raven packed alternatives; mandatory official SELECT_SUM and universal parity remain unproven.
-- CI #1287 Project Control and source-scope checks both passed. CI #1287 includes the new HAND_RES and PLAYER_HINT adapter-to-UI integration assertions.
+- Full application quality: [CI #1289](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49651173787), SUCCESS on final exact HEAD `65399d34f31bab5f7ef5d268de26edc30d6fd8f6`. Unit 873/873; integration 192 passed / 3 skipped / 0 failed; real-Core fuzz 100/100 with 71,639 accepted responses, zero rejected/unanswered, and zero UID/move, field-state or chain-snapshot mismatches. CPU benchmark, production build, all browser acceptance, local Worker Relay/Trystero/PrivateRoom/Lockstep integration, coverage manifest and OCGCore message matrix passed.
+- [Diagnostic #324](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49651173648) passed 5/5 focused pinned-Core SELECT_SUM diagnostics and built both diagnostic WASM variants. Its bounded cases include permutation traces, official Ferret Flames opponent-side SELECT_SUM and official Ritual Raven packed alternatives; mandatory official SELECT_SUM and universal parity remain unproven.
+- CI #1289 Project Control and source-scope checks passed. CI #1287 had already validated the TASK-013 code commit; #1289 repeats the full gate on the final documentation checkpoint.
 
 ## Current workstream
 
@@ -18,7 +18,7 @@
 
 ## Governance
 
-- CI #1287 and Diagnostic #322 both passed on exact HEAD `2bae2a0f318ddaa728f58ff8ac5b4270ae2f6e9e`; no workflows remain active at this checkpoint.
+- CI #1289 and Diagnostic #324 both passed on final exact HEAD `65399d34f31bab5f7ef5d268de26edc30d6fd8f6`; no workflows remain active at this checkpoint.
 - CI #1285 exposed missing locale keys and #1286 exposed a duplicate test-local declaration; both were corrected before #1287. Neither is treated as a pass.
 - Project-control task registry still shows TASK-013 OPEN because the generator has not been run in the project environment. Do not edit the registry or generated views by hand; synchronize them together when the generator is available.
 - Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains OPEN / DRAFT / NOT MERGED. No main update, merge or deployment.
