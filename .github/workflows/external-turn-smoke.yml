@@ -29,6 +29,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Install pinned Playwright
+        run: npm install --no-save --package-lock=false playwright@1.65.1
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Test deployed Cloudflare TURN with relay-only WebRTC

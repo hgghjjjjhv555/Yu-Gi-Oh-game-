@@ -136,7 +136,7 @@ try {
     candidateAddresses: "redacted",
   }, null, 2) + "\n");
 } catch (error) {
-  const message = String(error?.message ?? error).replace(/(?:username|credential)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]");
+  const message = String(error?.message ?? error).replace(/(username|credential)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]");
   process.stderr.write(`External TURN smoke failed: ${message.slice(0, 240)}\n`);
   process.exitCode = 1;
 } finally {
