@@ -36,7 +36,6 @@ jobs:
           process.stdout.write([...randomBytes(12)].map(byte => alphabet[byte % 32]).join(''));
           NODE
           )"
-          echo "::add-mask::$ROOM_CODE"
           echo "room_code=$ROOM_CODE" >> "$GITHUB_OUTPUT"
 
   peer-ubuntu:
