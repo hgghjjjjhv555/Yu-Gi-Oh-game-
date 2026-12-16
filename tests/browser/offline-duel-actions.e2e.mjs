@@ -45,12 +45,13 @@ async function waitFor(condition, message, timeout = 90000) {
   });
 }
 async function diagnostics() {
-  return page.evaluate(() => ({
+  const state = await page.evaluate(() => ({
     screen: document.body.dataset.screen,
     ready: window.__ygoDuelActions?.ready,
     runtimeReady: window.__ygoDuelActions?.runtimeReady,
     events: window.__ygoDuelActions?.events.slice(-24),
   }));
+  return { ...state, externalOfflineRequests: [...externalOfflineRequests.values()] };
 }
 async function clickWorld(x, y) {
   const canvas = page.locator('canvas').first();
