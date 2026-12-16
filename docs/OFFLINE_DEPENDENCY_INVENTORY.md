@@ -3,8 +3,8 @@
 **Status:** browser-level offline acceptance PASS for the tested local Solo paths; Android/native acceptance NOT_RUN.  
 **Stack branch:** `perf/pinned-card-textures-20261216`  
 **Stack PR:** https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/12 (Draft; stacked on PR #11)  
-**Offline browser tested head:** `40d2c7c8f5e4b7967164b6845ffbca7ebc5e06e4`  
-**Card/engine regression tested head:** `6a0154409eb34489ada2dd20828a8f2be41c287b`  
+**Offline browser tested head:** `029f1b398369156453429b5cc32ed934fd4f9775` (offline image restore and real Solo/Spell/Trap run)  
+**Card/engine regression tested head:** `94379906e13d728ba191064db684a350afafb1d8`  
 **Main/base at PR creation:** `e7ecd47924abd2d71ef61b1ba823856528bdbc03`
 
 ## 1. Verified evidence
@@ -63,9 +63,11 @@ This is a browser-context test. It does not prove every device/browser implement
 - The normal offline fallback is the local card back; anime card frames/icons and the procedural field mat are local assets.
 - PR #12 adds an in-memory pinned LRU for decoded Phaser textures (12 MiB low-memory, 32 MiB medium, 64 MiB higher-memory heuristics), releases hidden/destroyed image pins, and removes full-deck art prefetch. Visible card art is loaded on demand while online.
 - A separate persistent Cache Storage cache (`ygo-card-art-v1`) now stores viewed image files across app restarts. It uses 64 MiB / 300 images on devices reporting ≤2 GiB, 128 MiB / 600 images on devices reporting ≤4 GiB, and 192 MiB / 900 images otherwise. Images larger than 4 MiB are not persisted. Least-recently-used images are evicted when either limit is reached. The Settings panel displays the saved image count/size and can clear only this card-art cache.
-- This is a progressive per-device cache, not a complete offline library: cards never viewed online still show the local card back offline, and browser storage quota/policies may limit persistence.
-- Do not bulk-download and commit the full card-image set into the public repository until provenance and redistribution rights are verified.
-- Next image milestone: add an explicit, cancellable bulk-download option for the complete permitted card-art catalog, using a storage estimate, free-space safety margin, integrity/format checks, batches, pause/resume, and persistent progress. Do not raise the default cache cap or start a multi-gigabyte download automatically.
+- This is a progressive per-device cache; cards not yet viewed online still use the local card-back fallback offline.
+- A separate opt-in full-pack downloader now appears in Settings. It derives **3,151 unique artwork URLs** from the current playable catalog (3,149 base source cards plus six special cards, after duplicate passcodes; one base card has no linked image passcode). It downloads at most 20 new items per batch, with at least one second between new network requests, and stores the pack separately from the progressive view cache.
+- The downloader persists its cursor and last-request timestamp, skips already downloaded images, supports Stop/Resume, checks device/browser storage estimates and per-device limits, and stops before the pack budget would evict earlier pack images. The full-pack download is deliberately user initiated and is not part of the initial app/core precache.
+- Unit tests cover batch resume, abort, pack-first offline reads, reuse of viewed images without a second network request, and avoiding duplicate storage. Browser E2E proves one real card image can be saved online and restored offline. A full 3,151-image real-source download has **not** been completed or measured yet.
+- Do not bulk-commit the full card-image set into the public repository until provenance and redistribution rights are verified.
 - Verify source terms and image permissions before packaging any artwork for redistribution. A device cache and a public repository asset pack are different distribution decisions.
 - Localize permitted fonts and licensed field/UI assets separately; current offline fonts intentionally fall back to system fonts.
 
@@ -76,7 +78,7 @@ This is a browser-context test. It does not prove every device/browser implement
 - Full multi-turn Solo duel to a natural win/loss, across multiple card/effect combinations: NOT_RUN.
 - Offline Deck Editor import/export/save/reload and storage-corruption recovery: NOT_RUN.
 - Android low-storage, cache quota, process kill/restart, update/rollback, low-memory GPU/texture behavior and physical touch: NOT_RUN.
-- Full catalog card-art download and guaranteed offline availability of every card face: NOT_IMPLEMENTED; the new persistent cache covers viewed images only.
+- Full real-source download of all 3,151 unique card-art URLs and validation of missing/broken upstream artwork: NOT_RUN. The Settings downloader and per-device pack cache are implemented, but the full pack has not yet been downloaded on a real device.
 - Field-art persistence beyond the local procedural fallback: NOT_IMPLEMENTED.
 - Build with no internet from locally provisioned pinned CardScripts/BabelCDB/Distribution/npm inputs: NOT_RUN. Build preparation still obtains pinned upstream inputs unless local source directories/caches are supplied.
 - Online Multiplayer, Workers, APIs, accounts, rooms, messages, relays, TURN, Replay and Spectator remain protected and are not changed by this offline work.
