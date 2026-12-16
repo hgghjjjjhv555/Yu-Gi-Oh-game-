@@ -143,7 +143,8 @@ export const fieldArtKey = (name: FieldMatName) => (passcodeOf(name) ? `field-ar
  * be drawn: art loaded, or a procedural mat that needs none. */
 export function loadFieldArt(textures: Phaser.Textures.TextureManager, name: FieldMatName): Promise<boolean> {
   const key = fieldArtKey(name);
-  if (!key || textures.exists(key)) return Promise.resolve(true);
+  // Procedural mats remain available; remote field art is best-effort only.
+  if (!key || textures.exists(key) || !navigator.onLine) return Promise.resolve(true);
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
