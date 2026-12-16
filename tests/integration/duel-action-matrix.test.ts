@@ -69,6 +69,43 @@ test('a real Spell activation draws two cards and sends Pot of Greed to the Grav
   } finally { duel.stop(); }
 });
 
+test('a player attacks an opposing monster and sends the defeated monster to the Graveyard', { timeout: 20000 }, async () => {
+  const battleOx = cardId('Battle Ox');
+  const saggi = cardId('Saggi the Dark Clown');
+  let enteredBattlePhase = false;
+  let attackChosen = false;
+  const duel = await playFixture({
+    ...emptySetup(), monsters: [battleOx], opponentMonsters: [saggi],
+  }, async prompt => {
+    if (prompt.t === 'main') {
+      if (!enteredBattlePhase) {
+        const battle = prompt.actions.find((item: any) => item.a === 'phase' && item.to === 'BP');
+        if (battle) { enteredBattlePhase = true; return battle; }
+      }
+      const attack = prompt.actions.find((item: any) => item.a === 'attack'
+        && item.card.def.name === 'Battle Ox' && item.target?.def.name === 'Saggi the Dark Clown');
+      if (attack) { attackChosen = true; return attack; }
+      if (attackChosen) return SURRENDER;
+      throw new Error('The player was not offered a legal Battle Ox attack against Saggi.');
+    }
+    if (prompt.t === 'chain') return null;
+    if (prompt.t === 'select') {
+      const target = prompt.cards.find((card: any) => card.def.name === 'Saggi the Dark Clown');
+      if (target) return [target];
+      throw new Error('The OCGCore attack target prompt did not include Saggi.');
+    }
+    throw new Error(`Unexpected prompt during the player attack: ${prompt.t}`);
+  });
+  try {
+    assert.ok(enteredBattlePhase, 'the player must enter the real Battle Phase');
+    assert.ok(attackChosen, 'the real OCGCore action list must offer the Battle Ox attack');
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Saggi the Dark Clown'),
+      'the defeated opposing monster must be projected into the Graveyard');
+    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Battle Ox'),
+      'the attacking monster must remain on the field');
+  } finally { duel.stop(); }
+});
+
 test('a set Trap responds to an opposing attack and destroys the attacking monster', { timeout: 20000 }, async () => {
   const mirrorForce = cardId('Mirror Force');
   const battleOx = cardId('Battle Ox');
@@ -253,10 +290,15 @@ test('a face-up monster changes to Defense Position, a Set monster flips on a la
   const battleOx = cardId('Battle Ox');
   let positionChanged = false;
   let monsterSet = false;
+  let observedFaceDown = false;
   let flipSummoned = false;
   const duel = await playFixture({
     ...emptySetup(), hand: [mysticalElf], monsters: [battleOx],
   }, async (prompt, state) => {
+    if (monsterSet && !flipSummoned) {
+      const elf = state.players[0].m.find((card: any) => card?.def.name === 'Mystical Elf');
+      if (elf) observedFaceDown = elf.zone === 'mzone' && elf.faceUp === false;
+    }
     if (prompt.t === 'main') {
       const change = prompt.actions.find((item: any) => item.a === 'pos' && item.card.def.name === 'Battle Ox');
       if (!positionChanged && change) { positionChanged = true; return change; }
@@ -291,6 +333,7 @@ test('a face-up monster changes to Defense Position, a Set monster flips on a la
   try {
     assert.ok(positionChanged, 'the existing monster must change battle position');
     assert.ok(monsterSet, 'Mystical Elf must be Set face-down');
+    assert.ok(observedFaceDown, 'the OCGCore projection must show Mystical Elf face-down before its Flip Summon');
     assert.ok(flipSummoned, 'Mystical Elf must be Flip Summoned on a later turn');
     const ox = duel.players[0].m.find(card => card?.def.name === 'Battle Ox');
     const elf = duel.players[0].m.find(card => card?.def.name === 'Mystical Elf');
