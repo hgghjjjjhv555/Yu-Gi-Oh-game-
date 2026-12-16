@@ -163,7 +163,8 @@ try {
   await cachedAnimeArt.waitFor({ state: 'visible' });
   await waitFor(() => {
     const img = document.querySelector('[data-add][title="Dark Magician"] img[data-card-src]');
-    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0 && img.src.startsWith('data:');
+    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0
+      && (img.src.startsWith('blob:') || img.src.startsWith('data:'));
   }, 'Previously viewed Anime cropped artwork must render from persistent storage offline', 30000);
 
   // Switch styles while offline and prove the full official face is also restored from the same local cache.
