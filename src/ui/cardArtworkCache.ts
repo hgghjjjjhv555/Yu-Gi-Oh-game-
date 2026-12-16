@@ -250,8 +250,27 @@ export type CardArtworkBatchOptions = {
   isOnline?: () => boolean;
   cacheStorage?: CacheStorage;
   fetcher?: typeof fetch;
+  progressStorage?: Pick<Storage, 'getItem' | 'setItem'>;
   onProgress?: (progress: CardArtworkBatchProgress) => void;
 };
+
+/** Download the next small batch into a separate full-catalog cache. Existing files are skipped on every resume. */
+const CARD_ARTWORK_PACK_CURSOR_KEY = 'arcana-duel.card-art-pack-cursor-v1';
+
+function readPackCursor(total: number, storage?: Pick<Storage, 'getItem' | 'setItem'>): number {
+  try {
+    const target = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage);
+    const value = Number(target?.getItem(CARD_ARTWORK_PACK_CURSOR_KEY));
+    return Number.isSafeInteger(value) && value >= 0 && value < total ? value : 0;
+  } catch { return 0; }
+}
+
+function writePackCursor(index: number, storage?: Pick<Storage, 'getItem' | 'setItem'>): void {
+  try {
+    const target = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage);
+    target?.setItem(CARD_ARTWORK_PACK_CURSOR_KEY, String(index));
+  } catch { /* Cache entries remain the source of truth if progress storage is unavailable. */ }
+}
 
 /** Download the next small batch into a separate full-catalog cache. Existing files are skipped on every resume. */
 export async function downloadNextCardArtworkBatch(sources: Iterable<string>, options: CardArtworkBatchOptions): Promise<CardArtworkBatchProgress> {
@@ -260,7 +279,10 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
   const intervalMs = Math.max(1000, options.intervalMs ?? 1000); // one request/second, deliberately conservative
   const signal = options.signal;
   const cacheStorage = options.cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
+  const progressStorage = options.progressStorage;
   const result: CardArtworkBatchProgress = { total: unique.length, processed: 0, saved: 0, failed: 0, cached: 0, stopped: false, capacityReached: false };
+  if (!unique.length) return result;
+  let cursor = readPackCursor(unique.length, progressStorage);
   let newEntries = 0;
   let attempts = 0;
   let lastNetworkAt = 0;
@@ -274,33 +296,53 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
       signal?.addEventListener('abort', finish, { once: true });
     });
   };
-  for (const source of unique) {
+
+  // Walk from the persisted cursor so repeated batches do not retry the same failed early entries forever.
+  for (let scanned = 0; scanned < unique.length; scanned++) {
     if (signal?.aborted || !(options.isOnline?.() ?? online({ signal }))) { result.stopped = true; break; }
+    const source = unique[cursor];
     if (await hasCardArtwork(source, CARD_ARTWORK_PACK_CACHE_NAME, cacheStorage)) {
       result.cached++;
       result.processed++;
+      cursor = (cursor + 1) % unique.length;
+      writePackCursor(cursor, progressStorage);
       progress();
       continue;
     }
+
+    // Never download an extra image if the selected storage budget is already full.
+    if (packUsage.entries >= options.maxEntries || packUsage.bytes >= options.maxBytes) {
+      result.capacityReached = true;
+      result.stopped = true;
+      break;
+    }
+
     attempts++;
     const existsInViewCache = await hasCardArtwork(source, CARD_ARTWORK_CACHE_NAME, cacheStorage);
     if (!existsInViewCache && lastNetworkAt > 0) await sleep(Math.max(0, intervalMs - (Date.now() - lastNetworkAt)));
     if (signal?.aborted) { result.stopped = true; break; }
     if (!existsInViewCache) lastNetworkAt = Date.now();
+
     const blob = await getCardArtworkBlob(source, { signal, isOnline: options.isOnline, cacheStorage, fetcher: options.fetcher });
     if (!blob) {
+      if (signal?.aborted) { result.stopped = true; break; }
       result.failed++;
       result.processed++;
+      cursor = (cursor + 1) % unique.length;
+      writePackCursor(cursor, progressStorage);
       progress();
       if (!(options.isOnline?.() ?? online({ signal }))) { result.stopped = true; break; }
+      if (attempts >= batchSize) break;
       continue;
     }
+
     if (packUsage.entries >= options.maxEntries || packUsage.bytes + blob.size > options.maxBytes) {
       result.capacityReached = true;
       result.stopped = true;
       progress();
-      break;
+      break; // Keep the cursor on this image so it can be retried after storage is freed.
     }
+
     try {
       if (!cacheStorage) throw new Error('Cache Storage is unavailable.');
       const cache = await cacheStorage.open(CARD_ARTWORK_PACK_CACHE_NAME);
@@ -313,12 +355,18 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
       } else {
         result.failed++;
         result.stopped = true;
+        break;
       }
     } catch {
       result.failed++;
+      result.capacityReached = true;
       result.stopped = true;
+      break;
     }
+
     result.processed++;
+    cursor = (cursor + 1) % unique.length;
+    writePackCursor(cursor, progressStorage);
     progress();
     if (attempts >= batchSize || newEntries >= batchSize) break;
   }
