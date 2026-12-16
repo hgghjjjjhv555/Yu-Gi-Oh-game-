@@ -87,6 +87,8 @@ export class OcgDuel {
   logLines: string[] = [];
   disabledZones = 0;
   activeAttack: { attacker: Card; target: Card | null } | null = null;
+  /** Monotonic identity for each ATTACK message; the same monster can declare another attack at the same target. */
+  private attackSequence = 0;
   /** Transient targets announced for the current resolving chain link (not persistent card effects). */
   chainTargets: number[] = [];
   private ids = new Map<number, Card>();
@@ -624,6 +626,7 @@ export class OcgDuel {
         this.activeAttack = null;
         break;
       case M.ATTACK: {
+        this.attackSequence++;
         this.choosingAttack = false;
         this.attackTarget = undefined;
         const attacker = this.lookup(message.card);
@@ -976,7 +979,7 @@ export class OcgDuel {
       return !message.selects.some(loc => /damage (step|calculation)/i.test(this.definition(loc.code).text));
     }
     const foe = opp(side);
-    if (this.activeAttack) return this.activeAttack.attacker.ctrl === side || once(`attack:${this.activeAttack.attacker.uid}:${this.activeAttack.target?.uid ?? 0}`);
+    if (this.activeAttack) return this.activeAttack.attacker.ctrl === side || once(`attack:${this.attackSequence}:${this.activeAttack.attacker.uid}:${this.activeAttack.target?.uid ?? 0}`);
     if (this.tp !== foe) return true;
     if (this.lastSummon === foe) return once(`summon:${this.summons}`);
     if (this.phase === 'BP') return once('bp');
