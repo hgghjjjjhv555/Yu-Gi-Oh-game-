@@ -103,9 +103,9 @@ try {
   await waitFor(() => document.body.dataset.screen === 'Debug', 'The built-in Debug Duel screen did not open');
   await addDebugCard('hand', 'Pot of Greed');
   await addDebugCard('traps', 'Mirror Force');
-  // Give the CPU a legal, attractive battle target; without a player monster it may
-  // choose a direct attack path that is not represented by the intended response fixture.
-  await addDebugCard('monsters', 'Marshmallon');
+  // Give the CPU a legal, destructible battle target. The CPU correctly avoids attacking
+  // Marshmallon because its real card effect prevents battle destruction.
+  await addDebugCard('monsters', 'Mystical Elf');
   await addDebugCard('opponentMonsters', 'Battle Ox');
   await page.locator('[data-start]').click();
   await waitFor(() => document.body.dataset.screen === 'Duel', 'The actual Duel scene did not start');
