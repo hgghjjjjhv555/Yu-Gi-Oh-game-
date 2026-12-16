@@ -69,24 +69,34 @@ test('a real Spell activation draws two cards and sends Pot of Greed to the Grav
   } finally { duel.stop(); }
 });
 
-test('a player attacks an opposing monster and sends the defeated monster to the Graveyard', { timeout: 20000 }, async () => {
+test('a player attacks an opposing monster and sends the defeated monster to the Graveyard', { timeout: 30000 }, async () => {
   const battleOx = cardId('Battle Ox');
   const saggi = cardId('Saggi the Dark Clown');
   let enteredBattlePhase = false;
   let attackChosen = false;
+  let firstTurnEnded = false;
   const duel = await playFixture({
     ...emptySetup(), monsters: [battleOx], opponentMonsters: [saggi],
-  }, async prompt => {
+  }, async (prompt, state) => {
     if (prompt.t === 'main') {
-      if (!enteredBattlePhase) {
-        const battle = prompt.actions.find((item: any) => item.a === 'phase' && item.to === 'BP');
-        if (battle) { enteredBattlePhase = true; return battle; }
-      }
       const attack = prompt.actions.find((item: any) => item.a === 'attack'
         && item.card.def.name === 'Battle Ox' && item.target?.def.name === 'Saggi the Dark Clown');
-      if (attack) { attackChosen = true; return attack; }
-      if (attackChosen) return SURRENDER;
-      throw new Error('The player was not offered a legal Battle Ox attack against Saggi.');
+      if (attack) { attackChosen = true; enteredBattlePhase = true; return attack; }
+
+      // The starting player cannot enter the Battle Phase on turn one. End that turn,
+      // let the CPU take its turn, then exercise the player's legal attack on turn three.
+      const battle = prompt.actions.find((item: any) => item.a === 'phase' && item.to === 'BP');
+      if (battle) { enteredBattlePhase = true; return battle; }
+      const end = prompt.actions.find((item: any) => item.a === 'phase' && item.to === 'EP');
+      if (end && !firstTurnEnded) { firstTurnEnded = true; return end; }
+      throw new Error('No legal attack/phase transition was offered: ' + JSON.stringify({
+        turn: state.turn, phase: prompt.phase,
+        actions: prompt.actions.map((item: any) => ({
+          action: item.a, card: item.card?.def?.name, target: item.target?.def?.name ?? null, to: item.to,
+        })),
+        ownMonsters: state.players[0].m.map((card: any) => card?.def?.name ?? null),
+        opposingMonsters: state.players[1].m.map((card: any) => card?.def?.name ?? null),
+      }));
     }
     if (prompt.t === 'chain') return null;
     if (prompt.t === 'select') {
@@ -95,9 +105,10 @@ test('a player attacks an opposing monster and sends the defeated monster to the
       throw new Error('The OCGCore attack target prompt did not include Saggi.');
     }
     throw new Error(`Unexpected prompt during the player attack: ${prompt.t}`);
-  }, () => {}, 1);
+  }, () => {}, 0);
   try {
-    assert.ok(enteredBattlePhase, 'the player must enter the real Battle Phase');
+    assert.ok(firstTurnEnded, 'the opening turn must end before exercising the first player attack');
+    assert.ok(enteredBattlePhase, 'the player must enter a legal Battle Phase');
     assert.ok(attackChosen, 'the real OCGCore action list must offer the Battle Ox attack');
     assert.ok(duel.players[1].gy.some(card => card.def.name === 'Saggi the Dark Clown'),
       'the defeated opposing monster must be projected into the Graveyard');
