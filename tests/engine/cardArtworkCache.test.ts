@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  CARD_ARTWORK_CACHE_NAME,
+  cardArtworkBudget,
+  cardArtworkCacheUsage,
+  clearCardArtworkCache,
+  getCardArtworkBlob,
+} from '../../src/ui/cardArtworkCache';
+
+class MemoryCache {
+  private entries = new Map<string, Response>();
+  async match(request: Request | string): Promise<Response | undefined> {
+    const key = request instanceof Request ? request.url : request;
+    return this.entries.get(key)?.clone();
+  }
+  async put(request: Request | string, response: Response): Promise<void> {
+    const key = request instanceof Request ? request.url : request;
+    this.entries.set(key, response.clone());
+  }
+  async delete(request: Request | string): Promise<boolean> {
+    const key = request instanceof Request ? request.url : request;
+    return this.entries.delete(key);
+  }
+  async keys(): Promise<Request[]> {
+    return [...this.entries.keys()].map(url => new Request(url));
+  }
+}
+
+class MemoryCacheStorage {
+  readonly cache = new MemoryCache();
+  readonly names = new Set<string>();
+  async open(name: string): Promise<Cache> {
+    this.names.add(name);
+    return this.cache as unknown as Cache;
+  }
+  async delete(name: string): Promise<boolean> {
+    this.names.delete(name);
+    if (name !== CARD_ARTWORK_CACHE_NAME) return false;
+    this.cache['entries' as never] = new Map() as never;
+    return true;
+  }
+  async has(name: string): Promise<boolean> { return this.names.has(name); }
+  async keys(): Promise<string[]> { return [...this.names]; }
+  async match(): Promise<Response | undefined> { return undefined; }
+}
+
+const imageResponse = (value: string) => new Response(new Blob([value], { type: 'image/jpeg' }), {
+  status: 200,
+  headers: { 'content-type': 'image/jpeg' },
+});
+
+test('card artwork cache budgets stay conservative on low-memory phones', () => {
+  assert.deepEqual(cardArtworkBudget(2), { maxBytes: 64 * 1024 * 1024, maxEntries: 300 });
+  assert.deepEqual(cardArtworkBudget(4), { maxBytes: 128 * 1024 * 1024, maxEntries: 600 });
+  assert.deepEqual(cardArtworkBudget(8), { maxBytes: 192 * 1024 * 1024, maxEntries: 900 });
+});
+
+test('the first online card-art request is persisted and can be read after going offline', async () => {
+  const storage = new MemoryCacheStorage();
+  let online = true;
+  let fetches = 0;
+  const options = {
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => online,
+    fetcher: async () => { fetches++; return imageResponse('card-artwork'); },
+  };
+  const source = 'https://images.example/cards/89631139.jpg';
+  const onlineBlob = await getCardArtworkBlob(source, options);
+  assert.equal(await onlineBlob?.text(), 'card-artwork');
+  assert.equal(fetches, 1);
+
+  online = false;
+  const offlineBlob = await getCardArtworkBlob(source, options);
+  assert.equal(await offlineBlob?.text(), 'card-artwork');
+  assert.equal(fetches, 1, 'an offline cache hit must not call fetch');
+  assert.deepEqual(await cardArtworkCacheUsage(storage as unknown as CacheStorage), { entries: 1, bytes: 12 });
+});
+
+test('card artwork cache evicts old entries when its entry budget is reached', async () => {
+  const storage = new MemoryCacheStorage();
+  let tick = 100;
+  const originalNow = Date.now;
+  Date.now = () => ++tick;
+  try {
+    const options = {
+      cacheStorage: storage as unknown as CacheStorage,
+      isOnline: () => true,
+      maxBytes: 1024,
+      maxEntries: 1,
+      fetcher: async (input: RequestInfo | URL) => imageResponse(String(input).endsWith('/first.jpg') ? 'first' : 'second'),
+    };
+    await getCardArtworkBlob('https://images.example/first.jpg', options);
+    await getCardArtworkBlob('https://images.example/second.jpg', options);
+    assert.deepEqual(await cardArtworkCacheUsage(storage as unknown as CacheStorage), { entries: 1, bytes: 6 });
+
+    const offline = { ...options, isOnline: () => false, fetcher: async () => { throw new Error('must not fetch'); } };
+    assert.equal(await getCardArtworkBlob('https://images.example/first.jpg', offline), null);
+    assert.equal(await (await getCardArtworkBlob('https://images.example/second.jpg', offline))?.text(), 'second');
+  } finally {
+    Date.now = originalNow;
+  }
+});
+
+test('concurrent views of the same card share one network request', async () => {
+  const storage = new MemoryCacheStorage();
+  let fetches = 0;
+  let resolveFetch!: (response: Response) => void;
+  const pendingResponse = new Promise<Response>(resolve => { resolveFetch = resolve; });
+  const options = {
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => true,
+    fetcher: async () => { fetches++; return pendingResponse; },
+  };
+  const source = 'https://images.example/cards/shared.jpg';
+  const first = getCardArtworkBlob(source, options);
+  const second = getCardArtworkBlob(source, options);
+  resolveFetch(imageResponse('shared'));
+  assert.deepEqual(await Promise.all([first.then(blob => blob?.text()), second.then(blob => blob?.text())]), ['shared', 'shared']);
+  assert.equal(fetches, 1);
+});
+
+test('an offline cache miss and a non-image response never become cached artwork', async () => {
+  const storage = new MemoryCacheStorage();
+  const offline = await getCardArtworkBlob('https://images.example/missing.jpg', {
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => false,
+    fetcher: async () => { throw new Error('offline fetch'); },
+  });
+  assert.equal(offline, null);
+
+  const invalid = await getCardArtworkBlob('https://images.example/html.jpg', {
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => true,
+    fetcher: async () => new Response('<html>not an image</html>', {
+      status: 200, headers: { 'content-type': 'text/html' },
+    }),
+  });
+  assert.equal(invalid, null);
+  assert.deepEqual(await cardArtworkCacheUsage(storage as unknown as CacheStorage), { entries: 0, bytes: 0 });
+});
+
+test('the artwork cleanup removes only its own persistent cache', async () => {
+  const storage = new MemoryCacheStorage();
+  await storage.open(CARD_ARTWORK_CACHE_NAME);
+  await storage.open('other-app-cache');
+  assert.equal(await clearCardArtworkCache(storage as unknown as CacheStorage), true);
+  assert.equal(await storage.has(CARD_ARTWORK_CACHE_NAME), false);
+  assert.equal(await storage.has('other-app-cache'), true);
+});
