@@ -16,7 +16,7 @@ await page.addInitScript(() => {
 try {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__ygoOfflineBooted === true, { timeout: 30000 });
-  await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, { timeout: 45000 });
+  await page.waitForFunction(() => !!navigator.serviceWorker && !!navigator.serviceWorker.controller, { timeout: 45000 });
 
   const online = await page.evaluate(async () => {
     const scriptUrl = navigator.serviceWorker.controller?.scriptURL;
