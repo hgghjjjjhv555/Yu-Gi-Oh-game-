@@ -666,4 +666,6 @@ export const RU: Dictionary = {
   "Hint ended: {text}": "Подсказка завершена: {text}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 
+  "This screen could not be opened.": "Не удалось открыть этот экран.",
+  "Please try again or return to the main menu.": "Попробуйте ещё раз или вернитесь в главное меню.",
 };
