@@ -18,6 +18,13 @@ export const CARD_BASE: string = import.meta.env?.VITE_CARD_IMAGE_BASE ?? 'https
 // ponytail: derived from the card image base; a custom VITE_CARD_IMAGE_BASE must also serve /cards_cropped/.
 export const CROPPED_BASE = CARD_BASE.replace('/cards/', '/cards_cropped/');
 
+/** One canonical, resized artwork URL for menus, Phaser textures, and offline cache entries. */
+export function cardArtworkUrl(passcode: string, cropped = false): string {
+  const base = cropped ? CROPPED_BASE : CARD_BASE;
+  const resize = CARD_BASE.includes('wsrv.nl') ? (cropped ? '&w=420&output=webp' : '&w=320&output=webp') : '';
+  return `${base}${passcode}.jpg${resize}`;
+}
+
 const FRAMES = ['Normal', 'Effect', 'Fusion', 'Ritual', 'Spell', 'Trap'] as const;
 const ATTRIBUTES = ['Dark', 'Divine', 'Earth', 'Fire', 'Light', 'Water', 'Wind', 'Spell', 'Trap'] as const;
 /** The Egyptian Gods use whole anime card pictures (assets/cards/anime/gods), not a drawn frame. */
