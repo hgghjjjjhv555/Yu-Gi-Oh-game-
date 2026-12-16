@@ -118,6 +118,12 @@ export function settingsRows() {
             saved: state.saved,
             failed: state.failed,
           });
+          void cardArtworkPackUsage().then(pack => {
+            progress.value = sources.length ? Math.round(pack.entries / sources.length * 100) : 0;
+            packUsageText.textContent = t('Offline card pack: {count}/{total} ({size})', {
+              count: pack.entries, total: sources.length, size: `${(pack.bytes / 1048576).toFixed(1)} MiB`,
+            });
+          });
         },
       });
       if (result.capacityReached) status.textContent = t('More storage is needed for the image pack.');
