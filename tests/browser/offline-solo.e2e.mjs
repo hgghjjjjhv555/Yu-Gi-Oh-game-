@@ -182,9 +182,6 @@ try {
     .some(event => event.kind === 'position-prompt' && event.card === cardName),
   { count: beforeBoardCount, cardName: candidate.card });
   if (needsPosition) {
-    await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count)
-      .some(event => event.kind === 'position-prompt' && event.card === cardName),
-    { count: beforeBoardCount, cardName: candidate.card }, { timeout: 60000 });
     const positionPrompt = await page.evaluate(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count)
       .filter(event => event.kind === 'position-prompt' && event.card === cardName).at(-1),
     { count: beforeBoardCount, cardName: candidate.card });
