@@ -144,6 +144,13 @@ onJingle((audio) => {
 });
 
 function play(track = state.track) {
+  if (!navigator.onLine) {
+    playbackIntent.issue();
+    state.playing = false;
+    save();
+    draw();
+    return;
+  }
   const nextTrack = (track + SONGS.length) % SONGS.length;
   const changed = nextTrack !== state.track || !player;
   const intent = playbackIntent.issue();
