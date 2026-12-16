@@ -7,6 +7,7 @@ import {
   clearCardArtworkCache,
   getCardArtworkBlob,
   downloadNextCardArtworkBatch,
+  hasCardArtwork,
   CARD_ARTWORK_PACK_CACHE_NAME,
 } from '../../src/ui/cardArtworkCache';
 
@@ -31,20 +32,15 @@ class MemoryCache {
 }
 
 class MemoryCacheStorage {
-  readonly cache = new MemoryCache();
-  readonly names = new Set<string>();
+  private readonly caches = new Map<string, MemoryCache>();
   async open(name: string): Promise<Cache> {
-    this.names.add(name);
-    return this.cache as unknown as Cache;
+    let cache = this.caches.get(name);
+    if (!cache) { cache = new MemoryCache(); this.caches.set(name, cache); }
+    return cache as unknown as Cache;
   }
-  async delete(name: string): Promise<boolean> {
-    this.names.delete(name);
-    if (name !== CARD_ARTWORK_CACHE_NAME) return false;
-    this.cache.clear();
-    return true;
-  }
-  async has(name: string): Promise<boolean> { return this.names.has(name); }
-  async keys(): Promise<string[]> { return [...this.names]; }
+  async delete(name: string): Promise<boolean> { return this.caches.delete(name); }
+  async has(name: string): Promise<boolean> { return this.caches.has(name); }
+  async keys(): Promise<string[]> { return [...this.caches.keys()]; }
   async match(): Promise<Response | undefined> { return undefined; }
 }
 
