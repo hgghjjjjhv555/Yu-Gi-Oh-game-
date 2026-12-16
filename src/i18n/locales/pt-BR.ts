@@ -672,4 +672,13 @@ export const PT_BR: Dictionary = {
   "Clear saved card images": "Limpar imagens de cartas salvas",
   "Saved card images cleared.": "As imagens de cartas salvas foram removidas.",
   "Saved card images could not be cleared.": "Não foi possível remover as imagens de cartas salvas.",
+  "Download next 20 card images": "Baixar as próximas 20 imagens de cartas",
+  "Stop image download": "Parar download de imagens",
+  "Offline card pack: {count}/{total} ({size})": "Pacote de cartas offline: {count}/{total} ({size})",
+  "Connect to the internet to download missing images.": "Conecte-se à internet para baixar as imagens que faltam.",
+  "More storage is needed for the image pack.": "O pacote de imagens precisa de mais espaço de armazenamento.",
+  "Downloading card images…": "Baixando imagens das cartas…",
+  "Card image batch: {saved} saved, {failed} failed.": "Lote de imagens: {saved} salvas, {failed} falhas.",
+  "Card image download is paused; press Download next 20 to resume.": "Download pausado; pressione Baixar as próximas 20 para continuar.",
+  "Card image download complete.": "Download das imagens concluído.",
 };
