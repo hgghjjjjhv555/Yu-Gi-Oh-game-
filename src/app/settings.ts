@@ -85,7 +85,9 @@ export function settingsRows() {
     const packSize = `${(pack.bytes / 1048576).toFixed(1)} MiB`;
     usage.textContent = t('Card images saved: {count} ({size})', { count: saved.entries, size });
     packUsageText.textContent = t('Offline card pack: {count}/{total} ({size})', { count: pack.entries, total: sources.length, size: packSize });
+    progress.value = sources.length ? Math.round(pack.entries / sources.length * 100) : 0;
     download.disabled = !!downloadController || pack.entries >= sources.length;
+    return pack;
   };
   download.onclick = async () => {
     if (downloadController) return;
@@ -103,29 +105,32 @@ export function settingsRows() {
     download.disabled = true;
     stop.hidden = false;
     progress.hidden = false;
-    progress.value = 0;
     status.textContent = t('Downloading card images…');
-    const result = await downloadNextCardArtworkBatch(sources, {
-      batchSize: 20,
-      intervalMs: 1000,
-      maxBytes: budget.maxBytes,
-      maxEntries: sources.length,
-      signal: downloadController.signal,
-      onProgress: state => {
-        progress.value = state.total ? Math.round(state.processed / state.total * 100) : 0;
-        status.textContent = t('Card image batch: {saved} saved, {failed} failed.', {
-          saved: state.saved,
-          failed: state.failed,
-        });
-      },
-    });
-    downloadController = undefined;
-    stop.hidden = true;
-    await refreshUsage();
-    if (result.capacityReached) status.textContent = t('More storage is needed for the image pack.');
-    else if (result.stopped) status.textContent = t('Card image download is paused; press Download next 20 to resume.');
-    else if (result.processed >= result.total) status.textContent = t('Card image download complete.');
-    download.disabled = result.processed >= result.total;
+    try {
+      const result = await downloadNextCardArtworkBatch(sources, {
+        batchSize: 20,
+        intervalMs: 1000,
+        maxBytes: budget.maxBytes,
+        maxEntries: sources.length,
+        signal: downloadController.signal,
+        onProgress: state => {
+          status.textContent = t('Card image batch: {saved} saved, {failed} failed.', {
+            saved: state.saved,
+            failed: state.failed,
+          });
+        },
+      });
+      if (result.capacityReached) status.textContent = t('More storage is needed for the image pack.');
+      else if (result.stopped && downloadController.signal.aborted) status.textContent = t('Card image download is paused; press Download next 20 to resume.');
+    } catch {
+      status.textContent = t('Card image download is paused; press Download next 20 to resume.');
+    } finally {
+      downloadController = undefined;
+      stop.hidden = true;
+      const pack = await refreshUsage();
+      if (pack.entries >= sources.length) status.textContent = t('Card image download complete.');
+      download.disabled = pack.entries >= sources.length;
+    }
   };
   stop.onclick = () => downloadController?.abort();
   clear.onclick = async () => {
