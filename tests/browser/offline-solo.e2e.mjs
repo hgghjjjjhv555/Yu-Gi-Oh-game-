@@ -143,7 +143,11 @@ try {
   await clickWorld(selected.x, selected.y);
   await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
     (event.kind === 'position-prompt' || event.kind === 'field-action') && event.card === cardName),
-  { count: beforeBoardCount, cardName: candidate.card }, { timeout: 60000 });
+  { count: beforeBoardCount, cardName: candidate.card }, { timeout: 60000 })
+    .catch(async error => {
+      throw new Error('The selected legal card-menu action did not reach a position prompt or field event. '
+        + JSON.stringify({ candidate, selected, diagnostics: await diagnostics() }) + '. ' + error.message);
+    });
   // Normal Summon may require the player to choose Attack or Defense; click the real Attack control.
   const positionPrompt = await page.evaluate(cardName => window.__ygoOfflineSolo.events
     .filter(event => event.kind === 'position-prompt' && event.card === cardName).at(-1), candidate.card);
