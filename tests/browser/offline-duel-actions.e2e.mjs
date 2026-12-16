@@ -115,8 +115,27 @@ try {
     event.kind === 'card-menu' && event.card === 'Pot of Greed').at(-1));
   const activation = menu.entries.find(entry => entry.type === 'act');
   assert.ok(activation, 'The real card menu must offer the legal Spell activation.');
+  const beforeActivationCount = await page.evaluate(() => window.__ygoDuelActions.events.length);
   await clickWorld(activation.x, activation.y);
-  await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
+  // Activating a Spell from the hand is a real OCGCore placement decision first.
+  await waitFor(() => window.__ygoDuelActions.events.slice(beforeActivationCount).some(event =>
+    event.kind === 'zone-prompt' || (event.kind === 'duel-event' && event.event === 'activate' && event.card === 'Pot of Greed')),
+  'Pot of Greed activation did not produce a placement prompt or activation event');
+  const spellPlacement = await page.evaluate(count => window.__ygoDuelActions.events.slice(count)
+    .filter(event => event.kind === 'zone-prompt' && event.purpose === 'place').at(-1), beforeActivationCount);
+  if (spellPlacement) {
+    const legalSpellZone = spellPlacement.zones.find(zone => zone.side === 0 && zone.zone === 'szone');
+    assert.ok(legalSpellZone, 'OCGCore requested Spell placement but exposed no legal local Spell & Trap Zone.');
+    await clickWorld(legalSpellZone.x, legalSpellZone.y);
+    await clickWorld(spellPlacement.confirm.x, spellPlacement.confirm.y);
+    await page.waitForFunction(count => window.__ygoDuelActions.events.slice(count)
+      .some(event => event.kind === 'prompt-choice-resolved' && event.promptType === 'zones'),
+    beforeActivationCount, { timeout: 30000 }).catch(async error => {
+      throw new Error('The real Spell & Trap Zone selection did not resolve: '
+        + JSON.stringify({ spellPlacement, diagnostics: await diagnostics() }) + '. ' + error.message);
+    });
+  }
+  await waitFor(() => window.__ygoDuelActions.events.slice(beforeActivationCount).some(event => event.kind === 'duel-event'
     && event.event === 'activate' && event.card === 'Pot of Greed'), 'Pot of Greed activation was not resolved');
   await waitFor(() => window.__ygoDuelActions.events.filter(event => event.kind === 'duel-event'
     && event.event === 'draw' && event.player === 0).length >= drawsBeforePot + 2,
