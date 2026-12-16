@@ -50,7 +50,7 @@ async function clickWorld(x, y) {
 async function addDebugCard(zone, name) {
   await page.locator(`[data-zone="${zone}"]`).click();
   await page.locator('[data-q]').fill(name);
-  const card = page.locator('[data-add]').filter({ hasText: name }).first();
+  const card = page.locator(`[data-add][title="${name.replaceAll('"', '\\"')}"]`).first();
   await card.waitFor({ state: 'visible' });
   const title = await card.getAttribute('title');
   assert.equal(title, name, 'Debug card search must resolve the exact requested card.');
