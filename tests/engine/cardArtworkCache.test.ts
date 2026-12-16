@@ -158,12 +158,14 @@ test('the full card-art pack downloads in small resumable batches without repeat
     'https://images.example/cards/second.jpg',
     'https://images.example/cards/third.jpg',
   ];
+  const progress = new Map<string, string>();
   const options = {
     batchSize: 1,
     intervalMs: 1000,
     maxBytes: 1024,
     maxEntries: 10,
     cacheStorage: storage as unknown as CacheStorage,
+    progressStorage: { getItem: (key: string) => progress.get(key) ?? null, setItem: (key: string, value: string) => { progress.set(key, value); } },
     isOnline: () => true,
     fetcher: async (input: RequestInfo | URL) => {
       fetches++;
@@ -177,9 +179,10 @@ test('the full card-art pack downloads in small resumable batches without repeat
 
   const second = await downloadNextCardArtworkBatch(sources, options);
   assert.equal(second.saved, 1);
-  assert.equal(second.cached, 1);
-  assert.equal(second.processed, 2);
-  assert.equal(fetches, 2, 'resuming must skip the already-downloaded pack image');
+  assert.equal(second.cached, 0, 'the saved cursor resumes at the next missing image');
+  assert.equal(second.processed, 1);
+  assert.equal(fetches, 2, 'resuming must not restart at the first card image');
+  assert.equal(progress.get('arcana-duel.card-art-pack-cursor-v1'), '2');
 
   assert.equal(await hasCardArtwork(sources[0], CARD_ARTWORK_PACK_CACHE_NAME, storage as unknown as CacheStorage), true);
   assert.equal(await hasCardArtwork(sources[1], CARD_ARTWORK_PACK_CACHE_NAME, storage as unknown as CacheStorage), true);
