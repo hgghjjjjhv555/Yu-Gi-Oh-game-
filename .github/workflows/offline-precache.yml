@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - test/offline-ocgcore-runtime-20261216
+      - perf/pinned-card-textures-20261216
   pull_request:
     branches:
       - main
