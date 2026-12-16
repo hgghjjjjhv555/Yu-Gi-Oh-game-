@@ -177,6 +177,9 @@ test('the full card-art pack downloads in small resumable batches without repeat
   assert.equal(first.saved, 1);
   assert.equal(first.processed, 1);
   assert.equal(fetches, 1);
+  assert.equal(await hasCardArtwork(sources[0], CARD_ARTWORK_CACHE_NAME, storage as unknown as CacheStorage), false,
+    'a full-pack download must not duplicate new images in the progressive view cache');
+  assert.equal(await hasCardArtwork(sources[0], CARD_ARTWORK_PACK_CACHE_NAME, storage as unknown as CacheStorage), true);
 
   const second = await downloadNextCardArtworkBatch(sources, options);
   assert.equal(second.saved, 1);
@@ -222,4 +225,24 @@ test('a full downloaded card pack is checked before the smaller view cache while
   assert.equal(fetches, 0);
   assert.deepEqual(await cardArtworkPackUsage(storage as unknown as CacheStorage), { entries: 1, bytes: 15 });
   assert.deepEqual(await cardArtworkCacheUsage(storage as unknown as CacheStorage), { entries: 1, bytes: 15 });
+});
+
+test('full-pack download copies an already-viewed image without another network request', async () => {
+  const storage = new MemoryCacheStorage();
+  const source = 'https://images.example/cards/viewed-first.jpg';
+  const view = await storage.open(CARD_ARTWORK_CACHE_NAME);
+  await view.put(new Request(source), imageResponse('already-viewed'));
+  let fetches = 0;
+  const result = await downloadNextCardArtworkBatch([source], {
+    batchSize: 10,
+    intervalMs: 1000,
+    maxBytes: 1024,
+    maxEntries: 10,
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => true,
+    fetcher: async () => { fetches++; throw new Error('already-viewed artwork should be copied locally'); },
+  });
+  assert.equal(result.saved, 1);
+  assert.equal(fetches, 0);
+  assert.equal(await hasCardArtwork(source, CARD_ARTWORK_PACK_CACHE_NAME, storage as unknown as CacheStorage), true);
 });
