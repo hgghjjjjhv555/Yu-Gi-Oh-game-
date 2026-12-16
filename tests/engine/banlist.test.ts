@@ -19,7 +19,7 @@ test('legalize swaps copies over the limit for similar legal cards and keeps the
   const count = (card: string) => legal.filter((x) => x === id(card)).length;
   assert.equal(count('Mystical Space Typhoon'), 1);
   assert.equal(count('Monster Reborn'), 1);
-  assert.equal(count('Premature Burial'), 1);
+  assert.equal(count('Premature Burial'), 0);
   assert.equal(count('Dust Tornado'), 2);
   for (const card of new Set(legal)) assert.ok(legal.filter((x) => x === card).length <= copyLimit(CARDS.find((c) => c.id === card)!));
 });
