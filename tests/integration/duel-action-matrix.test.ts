@@ -95,6 +95,9 @@ test('a player attacks an opposing monster and sends the defeated monster to the
         opposingMonsters: state.players[1].m.map((card: any) => card && ({
           name: card.def.name, zone: card.zone, faceUp: card.faceUp, position: card.pos, controller: card.ctrl,
         })),
+        opposingGraveyard: state.players[1].gy.map((card: any) => card.def.name),
+        opposingBanished: state.players[1].banished.map((card: any) => card.def.name),
+        opposingHand: state.players[1].hand.map((card: any) => card.def.name),
         localTurnPlayer: state.tp,
       }));
     }
