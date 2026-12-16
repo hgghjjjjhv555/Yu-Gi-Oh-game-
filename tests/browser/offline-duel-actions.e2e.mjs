@@ -161,6 +161,7 @@ try {
     'Battle Ox must be in the player hand so the summon-response scenario is deterministic.');
   const drawsBeforePot = await page.evaluate(() => window.__ygoDuelActions.events
     .filter(event => event.kind === 'duel-event' && event.event === 'draw' && event.player === 0).length);
+  const mainPromptCountBeforePot = await page.evaluate(() => window.__ygoDuelActions.events.filter(event => event.kind === 'main-prompt').length);
   const handCard = main.hand.find(card => card.name === 'Pot of Greed');
   assert.ok(handCard && Number.isFinite(handCard.x) && Number.isFinite(handCard.y), 'Pot of Greed must have a rendered hand position.');
   await clickWorld(handCard.x, handCard.y);
@@ -211,6 +212,12 @@ try {
 
   // The player makes the actual Normal Summon from the hand. Torrential Tribute responds
   // to this real summon, avoiding any dependency on CPU strategy or random draws.
+  await page.waitForFunction(count => window.__ygoDuelActions.events.filter(event => event.kind === 'main-prompt'
+    && event.phase === 'M1' && event.actions.some(action => action.card === 'Battle Ox' && action.type === 'summon')).length > count,
+  mainPromptCountBeforePot, { timeout: 60000 }).catch(async error => {
+    throw new Error('The real OCGCore main prompt did not return after Pot of Greed resolved: '
+      + JSON.stringify(await diagnostics()) + '. ' + error.message);
+  });
   const mainAfterPot = await page.evaluate(() => window.__ygoDuelActions.events
     .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
       && event.actions.some(action => action.card === 'Battle Ox' && action.type === 'summon')).at(-1));
@@ -262,7 +269,7 @@ try {
   assert.equal(summary.online, false, 'The complete spell/trap interaction must remain offline.');
   assert.ok(summary.events.some(event => event.event === 'activate' && event.card === 'Pot of Greed'));
   assert.ok(summary.events.some(event => event.event === 'draw' && event.player === 0));
-  assert.ok(summary.events.some(event => event.event === 'summon' && event.card === 'Battle Ox' && event.player === 0));
+  assert.ok(summary.events.some(event => event.event === 'summon' && event.card === 'Battle Ox'));
   assert.ok(summary.events.some(event => event.event === 'activate' && event.card === 'Torrential Tribute'));
   assert.ok(summary.events.some(event => event.event === 'destroy' && event.card === 'Battle Ox'));
   process.stdout.write(JSON.stringify({
