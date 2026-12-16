@@ -317,6 +317,22 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
   return result;
 }
 
+/** Current full-pack cache usage, excluding the smaller progressive-view cache. */
+export async function cardArtworkPackUsage(cacheStorage?: CacheStorage): Promise<{ entries: number; bytes: number }> {
+  try {
+    const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
+    if (!storage) return { entries: 0, bytes: 0 };
+    const cache = await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
+    const requests = await cache.keys();
+    let bytes = 0;
+    for (const request of requests) {
+      const response = await cache.match(request);
+      if (response) bytes += Number(response.headers.get(SIZE_HEADER)) || Number(response.headers.get('content-length')) || 0;
+    }
+    return { entries: requests.length, bytes };
+  } catch { return { entries: 0, bytes: 0 }; }
+}
+
 /** Explicit user-controlled cleanup; the app never clears the browser's other caches. */
 export async function clearCardArtworkCache(cacheStorage?: CacheStorage): Promise<boolean> {
   try {
