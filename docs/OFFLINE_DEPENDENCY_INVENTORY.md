@@ -21,7 +21,7 @@ The browser tests first install/cache the application while online, then take th
 - App shell, OCGCore WASM initialization, trimmed duel data and revision: PASS offline.
 - Regular Solo: Title -> Solo -> real RPS -> Main Phase 1 -> legal OCGCore Normal Summon -> field projection: PASS offline.
 - Real Phaser Spell/Trap flow: Pot of Greed selected from the actual hand sprite/menu; OCGCore's real SELECT_PLACE prompt handled by selecting a legal Spell & Trap Zone; activation event and two additional draw events verified.
-- CPU battle response: Battle Ox attacked the player's Mystical Elf; the actual Chain? dialog offered Set Mirror Force; the player selected it; OCGCore emitted activation and destroyed Battle Ox.
+- CPU summon response: the CPU Normal Summoned Battle Ox; the actual Chain? dialog offered Set Torrential Tribute; the player selected it; OCGCore emitted activation and destroyed the summoned monster.
 - The complete tested Spell/Trap scenario remained offline: `navigator.onLine === false`, **zero third-party request attempts**, zero browser errors.
 - After the Normal Summon, the Solo browser test also handled a real optional `Chain?` window by clicking its visible `No` control; the test now waits for the next reconciled Main Phase rather than assuming no effect chain can occur.
 - The browser acceptance fixture uses a vanilla-only CPU deck only when the test-only `__YGO_DUEL_ACCEPTANCE__` flag is enabled, making the Battle Ox -> Mystical Elf -> Mirror Force scenario deterministic. Normal Debug Duel deck selection is unchanged.
@@ -47,7 +47,7 @@ The latest branch changes keep optional remote services from starting when `navi
 | Sentry monitoring | Not initialized and no reports sent while offline. |
 | Account/profile bootstrap | `loadAccount()` is skipped while offline. |
 | YouTube music | Playback start becomes a no-op offline; local game SFX remain separate. |
-| Card-face images | Remote HTML/Phaser image requests are skipped; the local card back remains the fallback. Online Phaser textures load only when visible and use a bounded in-memory LRU cache. |
+| Card-face images | The app checks a persistent Cache Storage store first. Images are fetched only when viewed online, saved locally, and reused offline after reload. Uncached faces keep the local card-back fallback; no remote request is attempted offline. Decoded Phaser textures still use a separate bounded in-memory LRU. |
 | Remote field artwork | Skipped; procedural field-mat rendering remains available. |
 | Hologram artwork | Optional external hologram images are not requested while offline; cards remain playable without the overlay. |
 | Sentry error telemetry | Initialization and report helpers are skipped while offline; no offline error report is sent. |
@@ -62,9 +62,10 @@ This is a browser-context test. It does not prove every device/browser implement
 - The application still does **not** contain a full local library of card faces.
 - The normal offline fallback is the local card back; anime card frames/icons and the procedural field mat are local assets.
 - PR #12 adds an in-memory pinned LRU for decoded Phaser textures (12 MiB low-memory, 32 MiB medium, 64 MiB higher-memory heuristics), releases hidden/destroyed image pins, and removes full-deck art prefetch. Visible card art is loaded on demand while online.
-- This texture LRU bounds decoded CPU/GPU texture use; it is **not** a persistent image-file cache and does not make card faces available offline.
+- A separate persistent Cache Storage cache (`ygo-card-art-v1`) now stores viewed image files across app restarts. It uses 64 MiB / 300 images on devices reporting ≤2 GiB, 128 MiB / 600 images on devices reporting ≤4 GiB, and 192 MiB / 900 images otherwise. Images larger than 4 MiB are not persisted. Least-recently-used images are evicted when either limit is reached. The Settings panel displays the saved image count/size and can clear only this card-art cache.
+- This is a progressive per-device cache, not a complete offline library: cards never viewed online still show the local card back offline, and browser storage quota/policies may limit persistence.
 - Do not bulk-download and commit the full card-image set into the public repository until provenance and redistribution rights are verified.
-- Preferred implementation: a bounded per-device persistent image cache (Cache API/IndexedDB), populated lazily when a card is actually viewed online, with checksums/metadata, quota-aware eviction, request deduplication, CORS/error fallback, and a local card-back fallback. Keep the image cache separate from the essential 64 MiB app/core precache.
+- Next image milestone: add an explicit, cancellable bulk-download option for the complete permitted card-art catalog, using a storage estimate, free-space safety margin, integrity/format checks, batches, pause/resume, and persistent progress. Do not raise the default cache cap or start a multi-gigabyte download automatically.
 - Verify source terms and image permissions before packaging any artwork for redistribution. A device cache and a public repository asset pack are different distribution decisions.
 - Localize permitted fonts and licensed field/UI assets separately; current offline fonts intentionally fall back to system fonts.
 
@@ -75,7 +76,8 @@ This is a browser-context test. It does not prove every device/browser implement
 - Full multi-turn Solo duel to a natural win/loss, across multiple card/effect combinations: NOT_RUN.
 - Offline Deck Editor import/export/save/reload and storage-corruption recovery: NOT_RUN.
 - Android low-storage, cache quota, process kill/restart, update/rollback, low-memory GPU/texture behavior and physical touch: NOT_RUN.
-- Full card-art local persistence and field-art local persistence: NOT_IMPLEMENTED.
+- Full catalog card-art download and guaranteed offline availability of every card face: NOT_IMPLEMENTED; the new persistent cache covers viewed images only.
+- Field-art persistence beyond the local procedural fallback: NOT_IMPLEMENTED.
 - Build with no internet from locally provisioned pinned CardScripts/BabelCDB/Distribution/npm inputs: NOT_RUN. Build preparation still obtains pinned upstream inputs unless local source directories/caches are supplied.
 - Online Multiplayer, Workers, APIs, accounts, rooms, messages, relays, TURN, Replay and Spectator remain protected and are not changed by this offline work.
 
