@@ -8,7 +8,9 @@ import { reloadForUpdate } from './staleBuild';
 import { initMonitoring } from './monitoring';
 import { restoreReturnHash } from './app/returnHash';
 import { loadAccount } from './multiplayer/account';
+import { registerOfflineSupport } from './app/offline';
 
+registerOfflineSupport();
 initMonitoring();
 mountBackdrop();
 mountMusic();
