@@ -2,6 +2,7 @@ import { dismissDialog } from './dialogLifecycle';
 import { LruCache } from './lruCache';
 // Small DOM toolkit shared by every screen: HTML building, the screen router, dialogs, and card images.
 import { cardImagePasscode } from '../data/cardImages';
+import { getCardArtworkBlob } from '../ui/cardArtworkCache';
 import { t } from '../i18n';
 import { sfx } from '../ui/sfx';
 import { animeAssets, animeCards, CARD_BASE, CROPPED_BASE, paintAnimeCard } from '../ui/animeCard';
@@ -303,12 +304,11 @@ export function sheet(title: string, body: string, width = 'w-[min(640px,calc(10
 }
 
 // ---------------------------------------------------------------- cards
-// ponytail: the default image proxy resizes and re-encodes; a custom base is used as is.
+// Card faces are loaded into persistent Cache Storage on first view and reused after reloads/offline.
 const SIZED = CARD_BASE.includes('wsrv.nl') ? '&w=320&output=webp' : '';
 
 /** A card's frameless artwork (square), or '' for cards without one. */
 export function artSrc(id: string) {
-  if (!navigator.onLine) return '';
   const pass = cardImagePasscode(id);
   return pass ? `${CROPPED_BASE}${pass}.jpg${SIZED.replace('w=320', 'w=420')}` : '';
 }
@@ -318,32 +318,96 @@ const painted = new LruCache<string, string>(72, 12 * 1024 * 1024, url => url.le
 
 /** URL of a card's face in the chosen card style, or '' for cards without one (they show the card back). */
 export function cardSrc(id: string) {
-  if (!navigator.onLine) return '';
   if (animeCards()) return painted.get(id) ?? artSrc(id);
   const pass = cardImagePasscode(id);
   return pass ? `${CARD_BASE}${pass}.jpg${SIZED}` : '';
 }
 
-/** A card face (art over the card back, which shows while it loads or if it fails). */
+function releaseCardObjectUrl(img: HTMLImageElement) {
+  const url = img.dataset.cardObjectUrl;
+  if (!url) return;
+  URL.revokeObjectURL(url);
+  delete img.dataset.cardObjectUrl;
+}
+
+function loadCardImage(img: HTMLImageElement) {
+  const source = img.dataset.cardSrc;
+  if (!source || img.dataset.cardLoadingSource === source || img.dataset.cardAttemptedSource === source) return;
+  img.dataset.cardLoadingSource = source;
+  img.dataset.cardAttemptedSource = source;
+  void getCardArtworkBlob(source).then(blob => {
+    if (!img.isConnected || img.dataset.cardSrc !== source) return;
+    if (!blob) {
+      if (navigator.onLine) { img.src = source; img.dataset.cardAttemptedSource = source; }
+      else delete img.dataset.cardAttemptedSource;
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    img.dataset.cardObjectUrl = url;
+    img.src = url;
+  }).catch(() => {
+    if (img.isConnected && img.dataset.cardSrc === source && navigator.onLine) img.src = source;
+  }).finally(() => {
+    if (img.dataset.cardLoadingSource === source) delete img.dataset.cardLoadingSource;
+  });
+}
+
+const cardImageObserver = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    const img = entry.target;
+    if (img instanceof HTMLImageElement) loadCardImage(img);
+    cardImageObserver?.unobserve(entry.target);
+  }
+}, { rootMargin: '240px' });
+
+function watchCardImage(img: HTMLImageElement) {
+  if (cardImageObserver) cardImageObserver.observe(img);
+  else loadCardImage(img);
+}
+
+function watchCardImages(node: Node) {
+  if (node instanceof HTMLImageElement && node.hasAttribute('data-card-src')) watchCardImage(node);
+  else if (node instanceof Element) node.querySelectorAll<HTMLImageElement>('img[data-card-src]').forEach(watchCardImage);
+}
+
+if (typeof document !== 'undefined') {
+  const observer = new MutationObserver(records => {
+    for (const record of records) record.addedNodes.forEach(watchCardImages);
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  document.querySelectorAll<HTMLImageElement>('img[data-card-src]').forEach(watchCardImage);
+  window.addEventListener('online', () => {
+    document.querySelectorAll<HTMLImageElement>('img[data-card-src]').forEach(img => {
+      delete img.dataset.cardAttemptedSource;
+      watchCardImage(img);
+    });
+  });
+}
+
+/** A card face (local card back while art is loading or unavailable). */
 export function cardHtml(id: string | null, className = '', eager = false) {
   const src = id ? cardSrc(id) : '';
-  // anime style: the bare art loads first, then is painted into a card frame (see the load listener below)
   const paint = id && animeCards() && !painted.has(id) ? ` data-paint="${esc(id)}" crossorigin="anonymous"` : '';
-  return `<div class="card ${className}">${src ? `<img src="${esc(src)}" alt="" draggable="false" decoding="async"${paint}${eager ? '' : ' loading="lazy"'}>` : ''}</div>`;
+  return `<div class="card ${className}">${src ? `<img data-card-src="${esc(src)}" alt="" draggable="false" decoding="async"${paint}${eager ? '' : ' loading="lazy"'}>` : ''}</div>`;
 }
 
 /** Point an existing card image at another card. */
 export function setCardImage(img: HTMLImageElement, id: string) {
+  releaseCardObjectUrl(img);
+  img.removeAttribute('src');
+  img.dataset.cardSrc = cardSrc(id);
+  delete img.dataset.cardAttemptedSource;
   if (animeCards() && !painted.has(id)) { img.crossOrigin = 'anonymous'; img.dataset.paint = id; }
   else delete img.dataset.paint;
-  img.src = cardSrc(id);
+  watchCardImage(img);
 }
 
 document.addEventListener('load', (event) => {
   const img = event.target;
-  if (!(img instanceof HTMLImageElement) || !img.dataset.paint) return;
+  if (!(img instanceof HTMLImageElement)) return;
+  if (!img.dataset.paint) { releaseCardObjectUrl(img); return; }
   const id = img.dataset.paint;
-  // the image stays hidden (card back showing) until it is painted; if it cannot be, the bare art shows
   void animeAssets().then(() => {
     if (img.dataset.paint !== id) return;
     delete img.dataset.paint;
@@ -356,17 +420,16 @@ document.addEventListener('load', (event) => {
       painted.set(id, url);
       img.src = url;
     } catch { /* the art could not be read back (no CORS): leave the bare art */ }
-  });
+  }).finally(() => releaseCardObjectUrl(img));
 }, true);
 
-/** Warm the browser cache with these cards' art. */
+/** Warm the persistent cache for explicitly requested cards. */
 export function prefetchCards(ids: Iterable<string>) {
   for (const id of new Set(ids)) {
     const src = cardSrc(id);
-    if (src) { const image = new Image(); image.decoding = 'async'; image.src = src; }
+    if (src) void getCardArtworkBlob(src);
   }
 }
-
 /** Header used by the menu screens: back button and title. */
 export function header(title: string, back: () => void, extra = '') {
   const node = html(`<header class="sticky top-0 z-20 -mx-4 flex items-center gap-3 bg-void/90 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pt-6 sm:backdrop-blur-none">
