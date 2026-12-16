@@ -141,7 +141,10 @@ self.addEventListener('fetch', event => {
       }
     }
 
-    const cached = await core.match(request) || await runtime.match(request);
+    // These build assets are content-addressed by Vite; ignore response Vary metadata so a
+    // different browser request header cannot turn an exact precache hit into an offline miss.
+    const cached = await core.match(request, { ignoreVary: true })
+      || await runtime.match(request, { ignoreVary: true });
     if (cached) return cached;
 
     try {
