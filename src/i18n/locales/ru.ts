@@ -662,4 +662,8 @@ export const RU: Dictionary = {
   "The opponent sent an invalid choice for this duel prompt.": "Соперник отправил недопустимый выбор для этого запроса дуэли.",
   "This duel is no longer listed, or its host identity is ambiguous. Refresh the lobby and try again.": "Эта дуэль больше не отображается в списке или личность её ведущего неоднозначна. Обновите лобби и попробуйте снова.",
   "Your opponent disconnected. Return to the lobby and create or join a room again.": "Соперник отключился. Вернитесь в лобби и создайте комнату или присоединитесь к другой.",
+  "Hint: {text}": "Подсказка: {text}",
+  "Hint ended: {text}": "Подсказка завершена: {text}",
+  "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
+
 };
