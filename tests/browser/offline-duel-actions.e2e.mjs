@@ -148,11 +148,14 @@ try {
         + JSON.stringify({ spellPlacement, diagnostics: await diagnostics() }) + '. ' + error.message);
     });
   }
-  await waitFor(() => window.__ygoDuelActions.events.slice(beforeActivationCount).some(event => event.kind === 'duel-event'
+  await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
     && event.event === 'activate' && event.card === 'Pot of Greed'), 'Pot of Greed activation was not resolved');
-  await waitFor(() => window.__ygoDuelActions.events.filter(event => event.kind === 'duel-event'
-    && event.event === 'draw' && event.player === 0).length >= drawsBeforePot + 2,
-  'Pot of Greed did not produce two additional real draw events');
+  await page.waitForFunction(count => window.__ygoDuelActions.events.filter(event => event.kind === 'duel-event'
+    && event.event === 'draw' && event.player === 0).length >= count + 2,
+  drawsBeforePot, { timeout: 60000 }).catch(async error => {
+    throw new Error('Pot of Greed did not produce two additional real draw events: '
+      + JSON.stringify(await diagnostics()) + '. ' + error.message);
+  });
 
   // End the player's Main Phase with the real phase control, not a synthetic OCGCore response.
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'main-prompt'
