@@ -6,7 +6,7 @@ const DSN = 'https://98c14bc0476f457aa7dce8aafffffe8d@o467706.ingest.us.sentry.i
 
 /** Error reporting to Sentry, for deployed builds only: `npm run dev` and the tests send nothing. */
 export function initMonitoring() {
-  if (!import.meta.env.PROD) return;
+  if (!import.meta.env.PROD || !navigator.onLine) return;
   Sentry.init({
     dsn: DSN,
     release: `duel-origins@${__APP_VERSION__}`,
@@ -25,7 +25,7 @@ export function initMonitoring() {
 
 /** Report a duel that stopped on an error, with what led up to it. */
 export function reportDuelError(error: unknown, context: { matchup: string[]; turn: number; phase: string; lastActions: string[]; multiplayer: boolean }) {
-  if (!import.meta.env.PROD || isStaleBuild(error)) return;
+  if (!import.meta.env.PROD || !navigator.onLine || isStaleBuild(error)) return;
   Sentry.withScope((scope) => {
     scope.setTag('area', 'duel');
     scope.setTag('phase', context.phase);
