@@ -141,11 +141,18 @@ try {
 
   const beforeBoardCount = await page.evaluate(() => window.__ygoOfflineSolo.events.length);
   await clickWorld(selected.x, selected.y);
+  await page.waitForFunction(({ count, cardName, actionType }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
+    event.kind === 'menu-action-selected' && event.card === cardName && event.type === actionType),
+  { count: beforeBoardCount, cardName: candidate.card, actionType: candidate.type }, { timeout: 15000 })
+    .catch(async error => {
+      throw new Error('The Phaser action-menu button did not receive the click. '
+        + JSON.stringify({ candidate, selected, diagnostics: await diagnostics() }) + '. ' + error.message);
+    });
   await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
     (event.kind === 'position-prompt' || event.kind === 'field-action') && event.card === cardName),
   { count: beforeBoardCount, cardName: candidate.card }, { timeout: 60000 })
     .catch(async error => {
-      throw new Error('The selected legal card-menu action did not reach a position prompt or field event. '
+      throw new Error('The selected OCGCore action did not reach a position prompt or field event. '
         + JSON.stringify({ candidate, selected, diagnostics: await diagnostics() }) + '. ' + error.message);
     });
   // Normal Summon may require the player to choose Attack or Defense; click the real Attack control.
