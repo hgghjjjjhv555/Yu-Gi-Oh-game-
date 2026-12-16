@@ -1,16 +1,17 @@
 # Offline-first dependency inventory and acceptance — 2026-12-16
 
 **Status:** browser-level offline acceptance PASS for the tested local Solo paths; Android/native acceptance NOT_RUN.  
-**Branch:** `test/offline-ocgcore-runtime-20261216`  
-**PR:** https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/11  
-**Tested commit:** `1c30b74a793a9e0785f5cd8fc20cec885638bc78`  
+**Stack branch:** `perf/pinned-card-textures-20261216`  
+**Stack PR:** https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/12 (Draft; stacked on PR #11)  
+**Offline browser tested head:** `40d2c7c8f5e4b7967164b6845ffbca7ebc5e06e4`  
+**Card/engine regression tested head:** `6a0154409eb34489ada2dd20828a8f2be41c287b`  
 **Main/base at PR creation:** `e7ecd47924abd2d71ef61b1ba823856528bdbc03`
 
 ## 1. Verified evidence
 
-- Offline core push run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49904133445 — PASS.
-- Offline core PR run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49904154772 — PASS.
-- Card regression run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49904154782 — PASS; 28 integration tests passed, 0 failed; production build completed.
+- Combined card/engine/texture run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49907425620 — PASS; **86 tests passed, 0 failed**, production build completed.
+- Player-feedback browser checks in the same run: desktop 1280×800 and mobile 390×844 both PASS for RPS result, addressed PLAYER_HINT, suppression of opponent-only hints, and hint removal; browser errors 0.
+- Combined offline browser run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49908122181 — PASS on head `40d2c7c8f5e4b7967164b6845ffbca7ebc5e06e4`.
 
 ### Offline browser acceptance
 
@@ -22,7 +23,9 @@ The browser tests first install/cache the application while online, then take th
 - Real Phaser Spell/Trap flow: Pot of Greed selected from the actual hand sprite/menu; OCGCore's real SELECT_PLACE prompt handled by selecting a legal Spell & Trap Zone; activation event and two additional draw events verified.
 - CPU battle response: Battle Ox attacked the player's Mystical Elf; the actual Chain? dialog offered Set Mirror Force; the player selected it; OCGCore emitted activation and destroyed Battle Ox.
 - The complete tested Spell/Trap scenario remained offline: `navigator.onLine === false`, **zero third-party request attempts**, zero browser errors.
-- These are two-turn / selected-action acceptance paths, not a claim that every possible full duel has been completed.
+- After the Normal Summon, the Solo browser test also handled a real optional `Chain?` window by clicking its visible `No` control; the test now waits for the next reconciled Main Phase rather than assuming no effect chain can occur.
+- The browser acceptance fixture uses a vanilla-only CPU deck only when the test-only `__YGO_DUEL_ACCEPTANCE__` flag is enabled, making the Battle Ox -> Mystical Elf -> Mirror Force scenario deterministic. Normal Debug Duel deck selection is unchanged.
+- These are selected-action / two-turn acceptance paths, not a claim that every possible full duel has been completed.
 
 The separate engine action matrix covers:
 - Spell activation and two-card draw; card sent to Graveyard.
@@ -44,7 +47,7 @@ The latest branch changes keep optional remote services from starting when `navi
 | Sentry monitoring | Not initialized and no reports sent while offline. |
 | Account/profile bootstrap | `loadAccount()` is skipped while offline. |
 | YouTube music | Playback start becomes a no-op offline; local game SFX remain separate. |
-| Card-face images | Remote HTML/Phaser image requests are skipped; the local card back remains the fallback. |
+| Card-face images | Remote HTML/Phaser image requests are skipped; the local card back remains the fallback. Online Phaser textures load only when visible and use a bounded in-memory LRU cache. |
 | Remote field artwork | Skipped; procedural field-mat rendering remains available. |
 | OCGCore / local duel | Loads from the precached same-origin WASM and duel-data assets. |
 
@@ -56,6 +59,8 @@ This is a browser-context test. It does not prove every device/browser implement
 
 - The application still does **not** contain a full local library of card faces.
 - The normal offline fallback is the local card back; anime card frames/icons and the procedural field mat are local assets.
+- PR #12 adds an in-memory pinned LRU for decoded Phaser textures (12 MiB low-memory, 32 MiB medium, 64 MiB higher-memory heuristics), releases hidden/destroyed image pins, and removes full-deck art prefetch. Visible card art is loaded on demand while online.
+- This texture LRU bounds decoded CPU/GPU texture use; it is **not** a persistent image-file cache and does not make card faces available offline.
 - Do not bulk-download and commit the full card-image set into the public repository until provenance and redistribution rights are verified.
 - Preferred implementation: a bounded per-device persistent image cache (Cache API/IndexedDB), populated lazily when a card is actually viewed online, with checksums/metadata, quota-aware eviction, request deduplication, CORS/error fallback, and a local card-back fallback. Keep the image cache separate from the essential 64 MiB app/core precache.
 - Verify source terms and image permissions before packaging any artwork for redistribution. A device cache and a public repository asset pack are different distribution decisions.
@@ -84,12 +89,13 @@ The passing production build still reports oversized chunks:
 ## 6. Branch integration plan
 
 - PR #11 contains the offline-core work from PR #10; do not merge both. Keep #10 as the smaller historical slice/reference.
-- PR #7 is the integrated player-feedback + SELECT_SUM response-validation slice. Use #7 **or** the separate PR #5 and #6, not both.
-- PR #9 adds per-attack identity for Smart chain response windows. It overlaps OCGCore adapter files with #7 and #11.
-- Integrate #7 and #9 into a fresh branch based on the validated offline branch, in sequence, then run offline-core, card-regression, browser, and combined integration checks together. Do not blindly merge whole files.
+- PR #12 now contains a narrow manual port of PR #7 (HAND_RES / PLAYER_HINT UI events, localization, SELECT_SUM unique-index validation, real-Core tests and desktop/mobile Phaser browser checks) and PR #9 (monotonic attack identity for Smart chain response windows). The combined regression gate passed 86/86 and the combined offline browser gate passed.
+- Use PR #7 **or** the separate PR #5 and #6, not both. PR #5/#6 remain source slices; PR #7 is their integrated branch. Do not merge any of these separately on top of PR #12.
+- PR #9 remains the source/reference branch for attack-window identity; its narrow change is already in PR #12.
+- PR #13 was a mergeability probe for PR #7 into PR #12; it conflicted in overlapping OCGCore/DuelScene/workflow files and was closed without merge after the narrow patch was ported manually.
 - PR #2 remains an extraction/audit source, not a wholesale merge candidate. The large `audit/engine-quality-roadmap-20261123` branch is heavily diverged; extract only narrow reviewed changes (e.g. image lifecycle/texture-memory tests, card manifests, specific proven engine fixes).
-- PR #4 is documentation/extraction guidance. The standalone offline dependency inventory branch is documentation-only and should not be merged separately if this document is kept in PR #11.
+- PR #4 is documentation/extraction guidance. The standalone offline dependency inventory branch is documentation-only; this updated inventory is now carried in PR #12 and should not be merged separately.
 
 ## 7. Safety and merge status
 
-No changes were made to protected Multiplayer, Workers, APIs, accounts, rooms, relays, TURN, chat/messages, Replay or Spectator source. No production secrets were used. PR #11 remains Draft/open. **Nothing has been merged into `main`.**
+No changes were made to protected Multiplayer, Workers, APIs, accounts, rooms, relays, TURN, chat/messages, Replay or Spectator source. No production secrets were used. PR #11 and PR #12 remain Draft/open. **Nothing has been merged into `main`.**
