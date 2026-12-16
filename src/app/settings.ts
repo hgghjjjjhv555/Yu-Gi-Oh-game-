@@ -1,8 +1,10 @@
 // Saved preferences (chain prompts, speed, effects) and the volume control, shared by the title screen and the duel menu.
 import { t } from '../i18n';
+import { CARDS } from '../ocgcore/catalog';
+import { cardImagePasscode } from '../data/cardImages';
 import { sfx } from '../ui/sfx';
-import { animeCards, setAnimeCards } from '../ui/animeCard';
-import { cardArtworkCacheUsage, clearCardArtworkCache } from '../ui/cardArtworkCache';
+import { animeCards, setAnimeCards, CARD_BASE } from '../ui/animeCard';
+import { cardArtworkCacheUsage, cardArtworkPackBudget, cardArtworkPackUsage, clearCardArtworkCache, downloadNextCardArtworkBatch } from '../ui/cardArtworkCache';
 import { coarsePointer, esc, html } from './dom';
 
 const read = (key: string) => { try { return localStorage.getItem(`arcana-duel.${key}`); } catch { return null; } };
@@ -57,19 +59,80 @@ export function settingsRows() {
   }
   const artwork = html(`<section class="mp-panel grid gap-2 p-3">
     <p class="text-xs text-dim" data-artwork-usage></p>
+    <p class="text-xs text-dim" data-pack-usage></p>
+    <div class="flex flex-wrap gap-2">
+      <button class="mp-btn small flex-1" data-download-artwork>${esc(t('Download next 20 card images'))}</button>
+      <button class="mp-btn small" data-stop-artwork hidden>${esc(t('Stop image download'))}</button>
+    </div>
+    <progress class="h-1.5 w-full" data-artwork-progress max="100" value="0" hidden></progress>
+    <p class="text-xs text-dim" data-artwork-status role="status"></p>
     <button class="mp-btn small w-full" data-clear-artwork>${esc(t('Clear saved card images'))}</button>
   </section>`);
   const usage = artwork.querySelector<HTMLElement>('[data-artwork-usage]')!;
+  const packUsageText = artwork.querySelector<HTMLElement>('[data-pack-usage]')!;
+  const status = artwork.querySelector<HTMLElement>('[data-artwork-status]')!;
+  const progress = artwork.querySelector<HTMLProgressElement>('[data-artwork-progress]')!;
+  const download = artwork.querySelector<HTMLButtonElement>('[data-download-artwork]')!;
+  const stop = artwork.querySelector<HTMLButtonElement>('[data-stop-artwork]')!;
   const clear = artwork.querySelector<HTMLButtonElement>('[data-clear-artwork]')!;
+  const sources = [...new Set(CARDS.map(card => cardImagePasscode(card.id))
+    .filter((passcode): passcode is string => !!passcode)
+    .map(passcode => `${CARD_BASE}${passcode}.jpg`))];
+  let downloadController: AbortController | undefined;
   const refreshUsage = async () => {
-    const saved = await cardArtworkCacheUsage();
+    const [saved, pack] = await Promise.all([cardArtworkCacheUsage(), cardArtworkPackUsage()]);
     const size = `${(saved.bytes / 1048576).toFixed(1)} MiB`;
+    const packSize = `${(pack.bytes / 1048576).toFixed(1)} MiB`;
     usage.textContent = t('Card images saved: {count} ({size})', { count: saved.entries, size });
+    packUsageText.textContent = t('Offline card pack: {count}/{total} ({size})', { count: pack.entries, total: sources.length, size: packSize });
+    download.disabled = !!downloadController || pack.entries >= sources.length;
   };
+  download.onclick = async () => {
+    if (downloadController) return;
+    if (!navigator.onLine) {
+      status.textContent = t('Connect to the internet to download missing images.');
+      return;
+    }
+    const budget = await cardArtworkPackBudget();
+    if (budget.maxBytes < 8 * 1024 * 1024) {
+      status.textContent = t('More storage is needed for the image pack.');
+      return;
+    }
+    try { await navigator.storage?.persist?.(); } catch { /* Browser persistence is best-effort. */ }
+    downloadController = new AbortController();
+    download.disabled = true;
+    stop.hidden = false;
+    progress.hidden = false;
+    progress.value = 0;
+    status.textContent = t('Downloading card images…');
+    const result = await downloadNextCardArtworkBatch(sources, {
+      batchSize: 20,
+      intervalMs: 1000,
+      maxBytes: budget.maxBytes,
+      maxEntries: sources.length,
+      signal: downloadController.signal,
+      onProgress: state => {
+        progress.value = state.total ? Math.round(state.processed / state.total * 100) : 0;
+        status.textContent = t('Card image batch: {saved} saved, {failed} failed.', {
+          saved: state.saved,
+          failed: state.failed,
+        });
+      },
+    });
+    downloadController = undefined;
+    stop.hidden = true;
+    await refreshUsage();
+    if (result.capacityReached) status.textContent = t('More storage is needed for the image pack.');
+    else if (result.stopped) status.textContent = t('Card image download is paused; press Download next 20 to resume.');
+    else if (result.processed >= result.total) status.textContent = t('Card image download complete.');
+    download.disabled = result.processed >= result.total;
+  };
+  stop.onclick = () => downloadController?.abort();
   clear.onclick = async () => {
     clear.disabled = true;
+    if (downloadController) downloadController.abort();
     const removed = await clearCardArtworkCache();
-    usage.textContent = removed ? t('Saved card images cleared.') : t('Saved card images could not be cleared.');
+    status.textContent = removed ? t('Saved card images cleared.') : t('Saved card images could not be cleared.');
     clear.disabled = false;
     await refreshUsage();
   };
