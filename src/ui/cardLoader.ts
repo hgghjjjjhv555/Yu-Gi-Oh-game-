@@ -21,7 +21,7 @@ export function loadCard(textures: Phaser.Textures.TextureManager, id: string): 
   const key = cardKey(id);
   if (textures.exists(key)) return Promise.resolve();
   const pass = cardImagePasscode(id);
-  if (!pass) return Promise.resolve();
+  if (!pass || !navigator.onLine) return Promise.resolve();
   const anime = animeCards();
   return inflight.run(textures, key, () => new Promise<void>((resolve) => {
     waiting.push(() => {
