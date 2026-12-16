@@ -246,6 +246,9 @@ export type CardArtworkBatchOptions = {
   maxBytes: number;
   maxEntries: number;
   signal?: AbortSignal;
+  isOnline?: () => boolean;
+  cacheStorage?: CacheStorage;
+  fetcher?: typeof fetch;
   onProgress?: (progress: CardArtworkBatchProgress) => void;
 };
 
@@ -255,41 +258,44 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
   const batchSize = Math.max(1, Math.min(100, Math.floor(options.batchSize ?? 20)));
   const intervalMs = Math.max(1000, options.intervalMs ?? 1000); // one request/second, deliberately conservative
   const signal = options.signal;
+  const cacheStorage = options.cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
   const result: CardArtworkBatchProgress = { total: unique.length, processed: 0, saved: 0, failed: 0, cached: 0, stopped: false };
   let newEntries = 0;
+  let attempts = 0;
   let lastNetworkAt = 0;
   const progress = () => options.onProgress?.({ ...result });
   const sleep = async (ms: number) => {
     if (ms <= 0 || signal?.aborted) return;
     await new Promise<void>(resolve => {
-      const timer = setTimeout(resolve, ms);
-      signal?.addEventListener('abort', () => { clearTimeout(timer); resolve(); }, { once: true });
+      const finish = () => { clearTimeout(timer); signal?.removeEventListener('abort', finish); resolve(); };
+      const timer = setTimeout(finish, ms);
+      signal?.addEventListener('abort', finish, { once: true });
     });
   };
   for (const source of unique) {
-    if (signal?.aborted || !online({ signal })) { result.stopped = true; break; }
-    if (await hasCardArtwork(source, CARD_ARTWORK_PACK_CACHE_NAME)) {
+    if (signal?.aborted || !(options.isOnline?.() ?? online({ signal }))) { result.stopped = true; break; }
+    if (await hasCardArtwork(source, CARD_ARTWORK_PACK_CACHE_NAME, cacheStorage)) {
       result.cached++;
       result.processed++;
       progress();
       continue;
     }
-    const existsInViewCache = await hasCardArtwork(source, CARD_ARTWORK_CACHE_NAME);
+    attempts++;
+    const existsInViewCache = await hasCardArtwork(source, CARD_ARTWORK_CACHE_NAME, cacheStorage);
     if (!existsInViewCache && lastNetworkAt > 0) await sleep(Math.max(0, intervalMs - (Date.now() - lastNetworkAt)));
     if (signal?.aborted) { result.stopped = true; break; }
     if (!existsInViewCache) lastNetworkAt = Date.now();
-    const blob = await getCardArtworkBlob(source, { signal });
+    const blob = await getCardArtworkBlob(source, { signal, isOnline: options.isOnline, cacheStorage, fetcher: options.fetcher });
     if (!blob) {
       result.failed++;
       result.processed++;
       progress();
-      if (!online({ signal })) { result.stopped = true; break; }
+      if (!(options.isOnline?.() ?? online({ signal }))) { result.stopped = true; break; }
       continue;
     }
     try {
-      const storage = typeof caches === 'undefined' ? undefined : caches;
-      if (!storage) throw new Error('Cache Storage is unavailable.');
-      const cache = await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
+      if (!cacheStorage) throw new Error('Cache Storage is unavailable.');
+      const cache = await cacheStorage.open(CARD_ARTWORK_PACK_CACHE_NAME);
       const request = new Request(source, { mode: 'cors', credentials: 'omit' });
       await cache.put(request, storedResponse(blob));
       await evict(cache, options.maxBytes, options.maxEntries);
@@ -304,7 +310,7 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
     }
     result.processed++;
     progress();
-    if (newEntries >= batchSize) break;
+    if (attempts >= batchSize || newEntries >= batchSize) break;
   }
   if (signal?.aborted) result.stopped = true;
   progress();
