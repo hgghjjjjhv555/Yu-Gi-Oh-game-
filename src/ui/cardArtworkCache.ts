@@ -44,7 +44,7 @@ function online(options: CardArtworkOptions): boolean {
 }
 
 function defaultBudget(): CardArtworkBudget {
-  const device = typeof navigator === 'undefined' ? {} : navigator as Navigator & { deviceMemory?: number };
+  const device: { deviceMemory?: number; hardwareConcurrency?: number } = typeof navigator === 'undefined' ? {} : navigator as Navigator & { deviceMemory?: number };
   return cardArtworkBudget(device.deviceMemory, device.hardwareConcurrency);
 }
 
