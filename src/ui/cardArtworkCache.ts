@@ -256,6 +256,7 @@ export type CardArtworkBatchOptions = {
 
 /** Download the next small batch into a separate full-catalog cache. Existing files are skipped on every resume. */
 const CARD_ARTWORK_PACK_CURSOR_KEY = 'arcana-duel.card-art-pack-cursor-v1';
+const CARD_ARTWORK_PACK_LAST_REQUEST_KEY = 'arcana-duel.card-art-pack-last-request-v1';
 
 function readPackCursor(total: number, storage?: Pick<Storage, 'getItem' | 'setItem'>): number {
   try {
@@ -272,6 +273,21 @@ function writePackCursor(index: number, storage?: Pick<Storage, 'getItem' | 'set
   } catch { /* Cache entries remain the source of truth if progress storage is unavailable. */ }
 }
 
+function readLastPackRequest(storage?: Pick<Storage, 'getItem' | 'setItem'>): number {
+  try {
+    const target = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage);
+    const value = Number(target?.getItem(CARD_ARTWORK_PACK_LAST_REQUEST_KEY));
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  } catch { return 0; }
+}
+
+function writeLastPackRequest(value: number, storage?: Pick<Storage, 'getItem' | 'setItem'>): void {
+  try {
+    const target = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage);
+    target?.setItem(CARD_ARTWORK_PACK_LAST_REQUEST_KEY, String(value));
+  } catch { /* The in-session timer still enforces the delay if local storage is unavailable. */ }
+}
+
 /** Download the next small batch into a separate full-catalog cache. Existing files are skipped on every resume. */
 export async function downloadNextCardArtworkBatch(sources: Iterable<string>, options: CardArtworkBatchOptions): Promise<CardArtworkBatchProgress> {
   const unique = [...new Set([...sources].filter((source): source is string => typeof source === 'string' && source.length > 0))];
@@ -285,7 +301,7 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
   let cursor = readPackCursor(unique.length, progressStorage);
   let newEntries = 0;
   let attempts = 0;
-  let lastNetworkAt = 0;
+  let lastNetworkAt = readLastPackRequest(progressStorage);
   const progress = () => options.onProgress?.({ ...result });
   let packUsage = await cardArtworkPackUsage(cacheStorage);
   const sleep = async (ms: number) => {
@@ -321,7 +337,10 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
     const existsInViewCache = await hasCardArtwork(source, CARD_ARTWORK_CACHE_NAME, cacheStorage);
     if (!existsInViewCache && lastNetworkAt > 0) await sleep(Math.max(0, intervalMs - (Date.now() - lastNetworkAt)));
     if (signal?.aborted) { result.stopped = true; break; }
-    if (!existsInViewCache) lastNetworkAt = Date.now();
+    if (!existsInViewCache) {
+      lastNetworkAt = Date.now();
+      writeLastPackRequest(lastNetworkAt, progressStorage);
+    }
 
     const blob = await getCardArtworkBlob(source, { signal, isOnline: options.isOnline, cacheStorage, fetcher: options.fetcher });
     if (!blob) {
