@@ -47,12 +47,6 @@ async function clickWorld(x, y) {
   assert.ok(bounds, 'The real Phaser duel canvas must remain visible.');
   await page.mouse.click(bounds.x + (x / 1280) * bounds.width, bounds.y + (y / 720) * bounds.height);
 }
-async function latest(kind, predicate = () => true) {
-  return page.evaluate(({ kind, source }) => {
-    const predicate = new Function('event', source);
-    return window.__ygoDuelActions.events.filter(event => event.kind === kind && predicate(event)).at(-1) ?? null;
-  }, { kind, source: predicate.toString().replace(/^\(?\s*event\s*\)?\s*=>\s*/, '').replace(/^\{([\s\S]*)\}$/, 'return ($1);') });
-}
 async function addDebugCard(zone, name) {
   await page.locator(`[data-zone="${zone}"]`).click();
   await page.locator('[data-q]').fill(name);
