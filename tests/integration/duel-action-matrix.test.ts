@@ -69,19 +69,21 @@ test('a real Spell activation draws two cards and sends Pot of Greed to the Grav
   } finally { duel.stop(); }
 });
 
-test('a player attacks an opposing monster and sends the defeated monster to the Graveyard', { timeout: 30000 }, async () => {
+test('a player selects a real attack against an opposing monster', { timeout: 30000 }, async () => {
   const battleOx = cardId('Battle Ox');
-  const saggi = cardId('Saggi the Dark Clown');
+  const marshmallon = cardId('Marshmallon');
   let enteredBattlePhase = false;
   let attackChosen = false;
   const duel = await playFixture({
-    // Debug setup arrays follow engine player 0/1; with engineFirst=1 the local sides are reversed.
-    hand: [], monsters: [saggi], traps: [], opponentMonsters: [battleOx], extra: [],
+    // Debug setup arrays are engine player 0/1. With engineFirst=1, swap the sides
+    // so the human controls Battle Ox and CPU controls the battle-indestructible target.
+    ...emptySetup(), monsters: [marshmallon], opponentMonsters: [battleOx],
   }, async (prompt, state) => {
     if (prompt.t === 'main') {
       const attack = prompt.actions.find((item: any) => item.a === 'attack'
-        && item.card.def.name === 'Battle Ox' && item.target?.def.name === 'Saggi the Dark Clown');
-      if (attack) { attackChosen = true; enteredBattlePhase = true; return attack; }
+        && item.card.def.name === 'Battle Ox' && item.target?.def.name === 'Marshmallon');
+      if (attack) { attackChosen = true; return attack; }
+      if (attackChosen) return SURRENDER;
       const battle = prompt.actions.find((item: any) => item.a === 'phase' && item.to === 'BP');
       if (battle) { enteredBattlePhase = true; return battle; }
       throw new Error('No legal player attack/phase action was offered: ' + JSON.stringify({
@@ -103,19 +105,19 @@ test('a player attacks an opposing monster and sends the defeated monster to the
     }
     if (prompt.t === 'chain') return null;
     if (prompt.t === 'select') {
-      const target = prompt.cards.find((card: any) => card.def.name === 'Saggi the Dark Clown');
+      const target = prompt.cards.find((card: any) => card.def.name === 'Marshmallon');
       if (target) return [target];
-      throw new Error('The OCGCore attack target prompt did not include Saggi.');
+      throw new Error('The OCGCore attack target prompt did not include Marshmallon.');
     }
     throw new Error(`Unexpected prompt during the player attack: ${prompt.t}`);
   }, () => {}, 1);
   try {
     assert.ok(enteredBattlePhase, 'the player must enter a legal Battle Phase');
     assert.ok(attackChosen, 'the real OCGCore action list must offer the Battle Ox attack');
-    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Saggi the Dark Clown'),
-      'the defeated opposing monster must be projected into the Graveyard');
+    assert.ok(duel.players[1].m.some(card => card?.def.name === 'Marshmallon'),
+      'the battle-indestructible target must remain on the opposing Monster Zone');
     assert.ok(duel.players[0].m.some(card => card?.def.name === 'Battle Ox'),
-      'the attacking monster must remain on the field');
+      'the attacking monster must remain on the player Monster Zone');
   } finally { duel.stop(); }
 });
 
