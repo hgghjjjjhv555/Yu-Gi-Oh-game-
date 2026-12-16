@@ -17,6 +17,7 @@
     import { DuelScene } from '../../src/scenes/DuelScene.ts';
 
     const scene = new DuelScene();
+    scene.init = function () {};
     scene.create = function () {
       Object.assign(this, {
         dead: false,
