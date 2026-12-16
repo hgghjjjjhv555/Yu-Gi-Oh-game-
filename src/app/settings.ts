@@ -1,7 +1,5 @@
 // Saved preferences (chain prompts, speed, effects) and the volume control, shared by the title screen and the duel menu.
 import { t } from '../i18n';
-import { CARDS } from '../ocgcore/catalog';
-import { cardImagePasscode } from '../data/cardImages';
 import { sfx } from '../ui/sfx';
 import { animeCards, setAnimeCards, CARD_BASE } from '../ui/animeCard';
 import { cardArtworkCacheUsage, cardArtworkPackBudget, cardArtworkPackUsage, clearCardArtworkCache, downloadNextCardArtworkBatch } from '../ui/cardArtworkCache';
@@ -75,12 +73,17 @@ export function settingsRows() {
   const download = artwork.querySelector<HTMLButtonElement>('[data-download-artwork]')!;
   const stop = artwork.querySelector<HTMLButtonElement>('[data-stop-artwork]')!;
   const clear = artwork.querySelector<HTMLButtonElement>('[data-clear-artwork]')!;
-  const sources = [...new Set(CARDS.map(card => cardImagePasscode(card.id))
+  let sourcesPromise: Promise<string[]> | undefined;
+  const getSources = () => sourcesPromise ??= Promise.all([
+    import('../ocgcore/catalog'),
+    import('../data/cardImages'),
+  ]).then(([catalog, images]) => [...new Set(catalog.CARDS
+    .map(card => images.cardImagePasscode(card.id))
     .filter((passcode): passcode is string => !!passcode)
-    .map(passcode => `${CARD_BASE}${passcode}.jpg`))];
+    .map(passcode => `${CARD_BASE}${passcode}.jpg`))]);
   let downloadController: AbortController | undefined;
   const refreshUsage = async () => {
-    const [saved, pack] = await Promise.all([cardArtworkCacheUsage(), cardArtworkPackUsage()]);
+    const [saved, pack, sources] = await Promise.all([cardArtworkCacheUsage(), cardArtworkPackUsage(), getSources()]);
     const size = `${(saved.bytes / 1048576).toFixed(1)} MiB`;
     const packSize = `${(pack.bytes / 1048576).toFixed(1)} MiB`;
     usage.textContent = t('Card images saved: {count} ({size})', { count: saved.entries, size });
@@ -95,6 +98,7 @@ export function settingsRows() {
       status.textContent = t('Connect to the internet to download missing images.');
       return;
     }
+    const sources = await getSources();
     const budget = await cardArtworkPackBudget();
     if (budget.maxBytes < 8 * 1024 * 1024) {
       status.textContent = t('More storage is needed for the image pack.');
