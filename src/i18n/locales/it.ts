@@ -666,4 +666,6 @@ export const IT: Dictionary = {
   "Hint ended: {text}": "Suggerimento terminato: {text}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 
+  "This screen could not be opened.": "Impossibile aprire questa schermata.",
+  "Please try again or return to the main menu.": "Riprova o torna al menu principale.",
 };
