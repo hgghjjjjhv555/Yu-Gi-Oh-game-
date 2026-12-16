@@ -137,8 +137,8 @@ try {
   });
   assert.ok(artworkOffline > 0, 'The offline browser must retain its persistent card-art cache.');
   await addDebugCard('hand', 'Pot of Greed');
+  await addDebugCard('hand', 'Battle Ox');
   await addDebugCard('traps', 'Torrential Tribute');
-  // The CPU begins without a monster; its later summon opens the real Torrential Tribute window.
   await addDebugCard('monsters', 'Mystical Elf');
   await page.locator('[data-start]').click();
   await waitFor(() => document.body.dataset.screen === 'Duel', 'The actual Duel scene did not start');
@@ -156,9 +156,9 @@ try {
   assert.ok(main.spellsTraps.some(card => card?.name === 'Torrential Tribute' && card.faceUp === false),
     "Torrential Tribute must be present face-down in the player's real Spell & Trap Zone before the duel action.");
   assert.ok(main.monsters.some(card => card?.name === 'Mystical Elf'),
-    'The player must control the intended monster while the CPU starts without a monster.');
-  assert.equal(main.opponentMonsters.some(card => card?.name === 'Battle Ox'), false,
-    'The CPU must begin without the test monster so the summon response is deterministic.');
+    'The player must control the intended monster before the Trap test.');
+  assert.ok(main.hand.some(card => card.name === 'Battle Ox'),
+    'Battle Ox must be in the player hand so the summon-response scenario is deterministic.');
   const drawsBeforePot = await page.evaluate(() => window.__ygoDuelActions.events
     .filter(event => event.kind === 'duel-event' && event.event === 'draw' && event.player === 0).length);
   const handCard = main.hand.find(card => card.name === 'Pot of Greed');
@@ -209,14 +209,34 @@ try {
   assert.ok(Number.isFinite(endPhase.x) && Number.isFinite(endPhase.y), 'End Phase button coordinates must be available.');
   await clickWorld(endPhase.x, endPhase.y);
 
-  // The CPU makes a real Normal Summon. Torrential Tribute responds to the summon, avoiding an
-  // AI-dependent attack choice while still exercising OCGCore's genuine Trap Chain offline.
+  // The player makes the actual Normal Summon from the hand. Torrential Tribute responds
+  // to this real summon, avoiding any dependency on CPU strategy or random draws.
+  const mainAfterPot = await page.evaluate(() => window.__ygoDuelActions.events
+    .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
+      && event.actions.some(action => action.card === 'Battle Ox' && action.type === 'summon')).at(-1));
+  const battleOx = mainAfterPot?.hand.find(card => card.name === 'Battle Ox');
+  assert.ok(battleOx && Number.isFinite(battleOx.x) && Number.isFinite(battleOx.y),
+    'Battle Ox must remain in the rendered hand for a real player Normal Summon.');
+  await clickWorld(battleOx.x, battleOx.y);
+  await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'card-menu' && event.card === 'Battle Ox'),
+    'Battle Ox real hand action menu did not appear');
+  const battleOxMenu = await page.evaluate(() => window.__ygoDuelActions.events.filter(event =>
+    event.kind === 'card-menu' && event.card === 'Battle Ox').at(-1));
+  const normalSummon = battleOxMenu.entries.find(entry => entry.type === 'summon');
+  assert.ok(normalSummon, 'Battle Ox menu must offer the real Normal Summon action.');
+  await clickWorld(normalSummon.x, normalSummon.y);
+  await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'position-prompt' && event.card === 'Battle Ox'),
+    'OCGCore did not ask for Battle Ox Normal Summon position');
+  const position = await page.evaluate(() => window.__ygoDuelActions.events.filter(event =>
+    event.kind === 'position-prompt' && event.card === 'Battle Ox').at(-1).choices.find(choice => choice.position === 'atk'));
+  assert.ok(position, 'The real Normal Summon position prompt must offer Attack Position.');
+  await clickWorld(position.x, position.y);
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
     && event.event === 'summon' && event.card === 'Battle Ox'),
-  'The opposing CPU did not Normal Summon its test monster', 150000);
+  'The player Battle Ox Normal Summon did not resolve', 60000);
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'dialog-prompt'
     && event.title === 'Chain?' && event.buttons.some(button => button.label.includes('Torrential Tribute'))),
-  'The set Torrential Tribute did not appear in the real summon response window', 150000);
+  'The set Torrential Tribute did not appear in the real summon response window', 60000);
   const chain = await page.evaluate(() => window.__ygoDuelActions.events.filter(event => event.kind === 'dialog-prompt'
     && event.title === 'Chain?' && event.buttons.some(button => button.label.includes('Torrential Tribute'))).at(-1));
   const trap = chain.buttons.find(button => button.label.includes('Torrential Tribute'));
@@ -242,7 +262,7 @@ try {
   assert.equal(summary.online, false, 'The complete spell/trap interaction must remain offline.');
   assert.ok(summary.events.some(event => event.event === 'activate' && event.card === 'Pot of Greed'));
   assert.ok(summary.events.some(event => event.event === 'draw' && event.player === 0));
-  assert.ok(summary.events.some(event => event.event === 'summon' && event.card === 'Battle Ox'));
+  assert.ok(summary.events.some(event => event.event === 'summon' && event.card === 'Battle Ox' && event.player === 0));
   assert.ok(summary.events.some(event => event.event === 'activate' && event.card === 'Torrential Tribute'));
   assert.ok(summary.events.some(event => event.event === 'destroy' && event.card === 'Battle Ox'));
   process.stdout.write(JSON.stringify({
@@ -254,7 +274,7 @@ try {
     realSpellActivation: 'PASS',
     spellDrawTwo: 'PASS',
     realTrapChain: 'PASS',
-    opposingMonsterDestroyed: 'PASS',
+    summonedMonsterDestroyed: 'PASS',
     offlineDuel: 'PASS',
     events: summary.events,
     externalOfflineRequests: [...externalOfflineRequests.values()],
