@@ -5,7 +5,7 @@ import { cardImagePasscode } from '../data/cardImages';
 import { getCardArtworkBlob } from '../ui/cardArtworkCache';
 import { t } from '../i18n';
 import { sfx } from '../ui/sfx';
-import { animeAssets, animeCards, CARD_BASE, CROPPED_BASE, paintAnimeCard } from '../ui/animeCard';
+import { animeAssets, animeCards, cardArtworkUrl, paintAnimeCard } from '../ui/animeCard';
 import { getCard } from '../ocgcore/catalog';
 import { BackRequestGate, readAppRouteState, RouteStack, withAppRouteState, type AppRouteState } from './navigation';
 
@@ -309,7 +309,7 @@ export function sheet(title: string, body: string, width = 'w-[min(640px,calc(10
 /** A card's frameless artwork (square), or '' for cards without one. */
 export function artSrc(id: string) {
   const pass = cardImagePasscode(id);
-  return pass ? `${CROPPED_BASE}${pass}.jpg` : '';
+  return pass ? cardArtworkUrl(pass, true) : '';
 }
 
 /** Anime-style faces, cached with a bounded memory budget (Data URLs are UTF-16 strings). */
@@ -319,7 +319,7 @@ const painted = new LruCache<string, string>(72, 12 * 1024 * 1024, url => url.le
 export function cardSrc(id: string) {
   if (animeCards()) return painted.get(id) ?? artSrc(id);
   const pass = cardImagePasscode(id);
-  return pass ? `${CARD_BASE}${pass}.jpg` : '';
+  return pass ? cardArtworkUrl(pass, false) : '';
 }
 
 function releaseCardObjectUrl(img: HTMLImageElement) {
