@@ -662,4 +662,8 @@ export const ES: Dictionary = {
   "The opponent sent an invalid choice for this duel prompt.": "Tu rival envió una selección no válida para esta solicitud del duelo.",
   "This duel is no longer listed, or its host identity is ambiguous. Refresh the lobby and try again.": "Este duelo ya no aparece en la lista o la identidad de su anfitrión no está clara. Actualiza la sala y vuelve a intentarlo.",
   "Your opponent disconnected. Return to the lobby and create or join a room again.": "Tu rival se desconectó. Vuelve a la sala y crea otra partida o únete a una.",
+  "Hint: {text}": "Pista: {text}",
+  "Hint ended: {text}": "Pista finalizada: {text}",
+  "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
+
 };

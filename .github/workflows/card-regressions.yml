@@ -3,13 +3,14 @@ name: Card regression checks
 on:
   push:
     branches:
-      - fix/flute-monster-reborn-regression-20261216
+      - integration/player-feedback-select-sum-20261216
   pull_request:
     branches:
       - main
     paths:
       - "src/**"
       - "tests/integration/**"
+      - "tests/browser/**"
       - "assets/ocgcore/**"
       - "package.json"
       - "package-lock.json"
@@ -20,8 +21,8 @@ permissions:
 
 jobs:
   card-regressions:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -36,5 +37,25 @@ jobs:
         run: npm run prepare:ocgcore
       - name: Run targeted card regression tests
         run: npx tsx --test tests/integration/card-regressions.test.ts
+      - name: Run OCGCore player feedback regressions
+        run: npx tsx --test tests/integration/ocgcore-player-feedback.test.ts
+      - name: Run SELECT_SUM response validation regressions
+        run: npx tsx --test tests/integration/ocgcore-select-sum-response-validation.test.ts
+      - name: Install isolated Playwright browser-test dependency
+        run: npm install --no-save --package-lock=false playwright@1.57.0
+      - name: Install Chromium for browser verification
+        run: npx playwright install --with-deps chromium
+      - name: Start Vite test server
+        run: npm run dev -- --host 127.0.0.1 --strictPort > /tmp/ygo-vite.log 2>&1 & echo $! > /tmp/ygo-vite.pid
+      - name: Verify Phaser player feedback in desktop and mobile Chromium
+        run: node tests/browser/player-feedback.e2e.mjs
+      - name: Upload Phaser browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: player-feedback-browser-screenshots
+          path: test-results/player-feedback/*.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Build production web app
         run: npm run build
