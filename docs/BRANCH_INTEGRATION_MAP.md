@@ -1,0 +1,46 @@
+# Branch roles and safe integration order — 16 December 2026
+
+This map describes the GitHub branches/PRs reviewed for YGO Duel Origins. It is an integration guide, not permission to merge to `main`.
+
+## Active implementation stack
+
+| PR / branch | Role and value | Decision |
+|---|---|---|
+| #3 | Already merged. Deck Editor accepts the tested Monster Reborn one-copy case; includes bounded Flute + Lord of D. + Blue-Eyes regression evidence. | Already in `main`; retain its regression tests. |
+| #11 — `test/offline-ocgcore-runtime-20261216` | Offline app shell/core precache, SW boot, real Chromium Solo and Spell/Trap offline acceptance, external-request gates. It contains the smaller offline-core work from #10. | Draft base of the current stack. Do not merge #10 separately. |
+| #12 — `perf/pinned-card-textures-20261216` | Stacked on #11. Adds bounded Phaser texture LRU, visible-only card-art loading, image lifecycle cleanup, and manually integrated #7 + #9 fixes. | Current combined candidate; Draft, not merged. |
+| #7 — `integration/player-feedback-select-sum-20261216` | Combined OCGCore HAND_RES / PLAYER_HINT feedback, Phaser presentation, locale strings, and SELECT_SUM unique-index response validation. | Narrow patch already ported into #12 and tested there. Keep as source/reference; do not merge separately on top of #12. |
+| #9 — `fix/chain-window-attack-identity-20261216` | Adds a monotonic identity for each ATTACK message so a new attack by the same cards can open a fresh Smart chain response window. | Narrow fix and regression already ported into #12. Keep as source/reference; do not merge separately. |
+
+## Smaller source slices and superseded work
+
+- **#5 and #6:** smaller pieces of the player-feedback / SELECT_SUM work. Prefer #7, which combines them; never merge #5 + #6 + #7 together.
+- **#10:** earlier, smaller offline-core cache slice. #11 includes it and adds the real browser Solo/Spell/Trap acceptance; choose #11, not both.
+- **#13:** temporary PR7-to-#12 mergeability probe. GitHub reported conflicts in OCGCore/DuelScene/workflow overlap. It was closed without merge after the narrow changes were ported manually into #12.
+- **#4:** documentation/extraction guidance only; not a runtime implementation.
+- **#8:** issue tracker for offline roadmap, external dependency inventory, and integration notes.
+- **`docs/offline-dependency-inventory-20261216`:** documentation-only source; the updated inventory is now carried in #12.
+
+## Audit branches — evidence sources, not merge candidates
+
+- **#2 / `audit/engine-quality-roadmap-20261123`:** very large audit/quality branch (compare showed 1,583 commits ahead and 3 behind). It contains valuable audits, tests, manifests, fuzz/CPU/quality gates and specific fixes, but also mixed-purpose source changes and protected Multiplayer/Worker paths. Do not merge the branch or copy whole files. Extract one reviewed fix/test at a time.
+- **`audit/r6-forensic-2026-11-22`:** earlier forensic audit branch (157 commits ahead, 3 behind at last comparison). Useful audit reports and selected test/engine changes; too divergent for wholesale merge.
+- **`audit/pr2-extraction-review-20261216`:** documentation-only review of #2. It identifies protected paths and warns that #2 mixes player feedback with chain/CPU/selection/texture changes. Use it as a safety checklist, not a code source.
+
+## Evidence boundaries still open
+
+The quality-roadmap branch's latest ledger reports a broad separate quality run (#1289) with 873/873 unit tests, 192 integration passes / 3 skips, 100/100 seeded real-Core fuzz duels, and zero recorded rejected/unanswered responses or projection mismatches. That evidence belongs to its exact audited HEAD, not automatically to #11/#12 or `main`.
+
+The same audit ledger keeps important work open:
+- SELECT_SUM remains PARTIAL / NOT_PROVEN overall: mandatory official caller, zero-contribution behavior, pointer/zone-order coverage, and universal adapter/CPU/Lockstep parity are not proven.
+- MUST_ATTACK source/target departure through chain/replay and natural Core RETRY cases remain open.
+- OCGCore message matrix, ANNOUNCE_CARD/Terra Firma, remaining message flags and outside-manifest codes need further review.
+- Card database / Arabic text / artwork provenance and missing image coverage remain incomplete.
+- Android/WebView/APK, cold offline first launch, physical touch, low storage, real NAT/TURN/network pairs, privacy, and release gates remain unproven.
+
+## Merge policy and protected scope
+
+- No PR in this stack has been merged to `main`.
+- Do not merge #11 or #12 until the user explicitly approves after reviewing the final combined evidence.
+- Multiplayer, Workers, APIs, accounts, rooms, messages, relays, TURN, Replay and Spectator remain read-only/protected in this work. Keep their existing online dependencies; do not silently replace or alter those paths.
+- A PR being mergeable in GitHub does not mean its behavior is fully verified or that it should be merged.
