@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/flute-monster-reborn-regression-20261216
+      - perf/pinned-card-textures-20261216
   pull_request:
     branches:
       - main
