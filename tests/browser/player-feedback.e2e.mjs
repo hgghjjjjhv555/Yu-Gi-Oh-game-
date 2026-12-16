@@ -38,73 +38,70 @@ try {
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.__duelSceneReady === true, { timeout: 15000 });
 
-    const result = await page.evaluate(async () => {
-      const scene = window.__duelScene;
-      const captureVisibleText = () => scene.children.list
-        .filter(object => object.type === 'Text' && object.active)
-        .map(object => String(object.text));
-      const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-      const rpsPromise = scene.onDuelEvent({
+    await page.evaluate(() => {
+      window.__rpsPromise = window.__duelScene.onDuelEvent({
         t: 'rpsResult', players: [0, 1], choices: [1, 3],
       });
-      await wait(70);
-      const rpsText = captureVisibleText();
-      if (!rpsText.some(value => value.includes('YOU WIN') && value.includes('ROCK') && value.includes('SCISSORS'))) {
-        throw new Error('RPS result banner did not render the local win and both choices: ' + JSON.stringify(rpsText));
-      }
-      await pageScreenshotReady();
-      await rpsPromise;
+    });
+    await page.waitForFunction(() => window.__duelScene.children.list.some(object =>
+      object.type === 'Text' && object.active && object.alpha > 0.1 &&
+      String(object.text).includes('YOU WIN') && String(object.text).includes('SCISSORS')));
+    const rpsText = await page.evaluate(() => window.__duelScene.children.list
+      .filter(object => object.type === 'Text' && object.active).map(object => String(object.text)));
+    assert.ok(rpsText.some(value => value.includes('YOU WIN') && value.includes('ROCK') && value.includes('SCISSORS')),
+      profile.name + ': RPS banner must show local result and both choices');
+    await page.screenshot({ path: outputDir + '/' + profile.name + '-rps.png', fullPage: true });
+    await page.evaluate(async () => await window.__rpsPromise);
 
-      const beforeWrongPlayer = captureVisibleText().length;
-      await scene.onDuelEvent({
-        t: 'playerHint', player: 1, descriptionId: 91001n,
-        text: 'Opponent-only hint', active: true,
-      });
-      if (captureVisibleText().length !== beforeWrongPlayer) {
-        throw new Error('A hint addressed to the opponent was displayed to the local player.');
-      }
+    const beforeWrongPlayer = await page.evaluate(() => window.__duelScene.children.list
+      .filter(object => object.type === 'Text' && object.active).length);
+    await page.evaluate(async () => await window.__duelScene.onDuelEvent({
+      t: 'playerHint', player: 1, descriptionId: 91001n,
+      text: 'Opponent-only hint', active: true,
+    }));
+    const afterWrongPlayer = await page.evaluate(() => window.__duelScene.children.list
+      .filter(object => object.type === 'Text' && object.active).length);
+    assert.equal(afterWrongPlayer, beforeWrongPlayer, profile.name + ': opponent-only hint must stay hidden');
 
-      const hintPromise = scene.onDuelEvent({
+    await page.evaluate(() => {
+      window.__hintPromise = window.__duelScene.onDuelEvent({
         t: 'playerHint', player: 0, descriptionId: 91001n,
         text: 'Cannot Special Summon monsters.', active: true,
       });
-      await wait(70);
-      const hintText = captureVisibleText();
-      if (!hintText.some(value => value.includes('HINT: CANNOT SPECIAL SUMMON MONSTERS.'))) {
-        throw new Error('The addressed player hint did not render: ' + JSON.stringify(hintText));
-      }
-      await hintPromise;
+    });
+    await page.waitForFunction(() => window.__duelScene.children.list.some(object =>
+      object.type === 'Text' && object.active && object.alpha > 0.1 &&
+      String(object.text).includes('HINT: CANNOT SPECIAL SUMMON MONSTERS.')));
+    const hintText = await page.evaluate(() => window.__duelScene.children.list
+      .filter(object => object.type === 'Text' && object.active).map(object => String(object.text)));
+    assert.ok(hintText.some(value => value.includes('HINT: CANNOT SPECIAL SUMMON MONSTERS.')),
+      profile.name + ': addressed player hint must render');
+    await page.screenshot({ path: outputDir + '/' + profile.name + '-hint.png', fullPage: true });
+    await page.evaluate(async () => await window.__hintPromise);
 
-      const removePromise = scene.onDuelEvent({
+    await page.evaluate(() => {
+      window.__removePromise = window.__duelScene.onDuelEvent({
         t: 'playerHint', player: 0, descriptionId: 91001n,
         text: 'Cannot Special Summon monsters.', active: false,
       });
-      await wait(70);
-      const removeText = captureVisibleText();
-      if (!removeText.some(value => value.includes('HINT ENDED: CANNOT SPECIAL SUMMON MONSTERS.'))) {
-        throw new Error('The PLAYER_HINT removal message did not render: ' + JSON.stringify(removeText));
-      }
-      await removePromise;
-
-      if (window.__browserErrors.length) throw new Error('Browser runtime errors: ' + window.__browserErrors.join('; '));
-      return {
-        viewport: [window.innerWidth, window.innerHeight],
-        rpsText,
-        hintText,
-        removeText,
-        wrongPlayerSuppressed: true,
-        browserErrors: window.__browserErrors,
-      };
-
-      function pageScreenshotReady() { return Promise.resolve(); }
     });
+    await page.waitForFunction(() => window.__duelScene.children.list.some(object =>
+      object.type === 'Text' && object.active && object.alpha > 0.1 &&
+      String(object.text).includes('HINT ENDED: CANNOT SPECIAL SUMMON MONSTERS.')));
+    const removeText = await page.evaluate(() => window.__duelScene.children.list
+      .filter(object => object.type === 'Text' && object.active).map(object => String(object.text)));
+    assert.ok(removeText.some(value => value.includes('HINT ENDED: CANNOT SPECIAL SUMMON MONSTERS.')),
+      profile.name + ': PLAYER_HINT removal must render');
+    await page.evaluate(async () => await window.__removePromise);
 
-    await page.screenshot({ path: outputDir + '/' + profile.name + '.png', fullPage: true });
+    const browserErrors = await page.evaluate(() => window.__browserErrors);
     assert.deepEqual(pageErrors, [], profile.name + ' browser page errors');
-    assert.equal(result.wrongPlayerSuppressed, true);
-    assert.deepEqual(result.browserErrors, []);
-    console.log(JSON.stringify({ profile: profile.name, ...result }));
+    assert.deepEqual(browserErrors, [], profile.name + ' window errors');
+    console.log(JSON.stringify({
+      profile: profile.name, viewport: profile.viewport,
+      rps: 'PASS', addressedHint: 'PASS', opponentHintSuppression: 'PASS',
+      hintRemoval: 'PASS', browserErrors,
+    }));
     await context.close();
   }
 } finally {
