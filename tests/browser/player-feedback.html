@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OCGCore player feedback browser test</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #06050d; }
+    #game { width: 100%; height: 100%; display: grid; place-items: center; }
+    canvas { max-width: 100%; max-height: 100%; }
+  </style>
+</head>
+<body>
+  <main id="game"></main>
+  <script type="module">
+    import Phaser from 'phaser';
+    import { DuelScene } from '../../src/scenes/DuelScene.ts';
+
+    const scene = new DuelScene();
+    scene.create = function () {
+      Object.assign(this, {
+        dead: false,
+        init0: {},
+        spd: 0.25,
+        me: 0,
+        portrait: window.innerWidth < 600,
+        duel: { name: (side) => side === 0 ? 'You' : 'CPU' },
+      });
+      window.__duelScene = this;
+      window.__duelSceneReady = true;
+    };
+
+    window.__browserErrors = [];
+    window.addEventListener('error', (event) => window.__browserErrors.push(event.message));
+    window.addEventListener('unhandledrejection', (event) => window.__browserErrors.push(String(event.reason)));
+
+    window.__game = new Phaser.Game({
+      type: Phaser.CANVAS,
+      width: 1280,
+      height: 720,
+      parent: 'game',
+      backgroundColor: '#06050d',
+      audio: { noAudio: true },
+      render: { antialias: true, roundPixels: true },
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      scene: [scene],
+    });
+  </script>
+</body>
+</html>
