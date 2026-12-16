@@ -96,7 +96,7 @@ test('a set Trap responds to an opposing attack and destroys the attacking monst
   });
   try {
     assert.ok(activated, 'Mirror Force must be offered in the real attack response window');
-    assert.ok(destroyed.includes('Battle Ox'), 'the attacker's destruction event must be projected');
+    assert.ok(destroyed.includes("Battle Ox"), "the attacker destruction event must be projected");
     assert.ok(duel.players[1].gy.some(card => card.def.name === 'Battle Ox'));
     assert.ok(duel.players[0].gy.some(card => card.def.name === 'Mirror Force'));
   } finally { duel.stop(); }
