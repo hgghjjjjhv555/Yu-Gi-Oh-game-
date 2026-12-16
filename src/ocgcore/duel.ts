@@ -706,6 +706,17 @@ export class OcgDuel {
       case M.RELOAD_FIELD:
         // This is a marker with no payload in ocgcore-wasm@0.1.6; run() calls sync() after the whole message batch.
         break;
+      case M.HAND_RES:
+        if (message.results.length === 2 && message.results.every(value => value >= 1 && value <= 3)) {
+          event = { t: 'rpsResult', players: [this.side(0), this.side(1)], choices: [message.results[0], message.results[1]] };
+        }
+        break;
+      case M.PLAYER_HINT:
+        if (message.player_hint === 6 || message.player_hint === 7) {
+          event = { t: 'playerHint', player: this.side(message.player), descriptionId: message.description,
+            text: this.session?.describe(message.description), active: message.player_hint === 6 };
+        }
+        break;
       case M.TOSS_COIN: event = { t: 'coinToss', results: message.results }; break;
       case M.TOSS_DICE:
         for (const result of message.results) {
