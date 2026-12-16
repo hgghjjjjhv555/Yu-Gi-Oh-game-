@@ -1907,7 +1907,8 @@ export class DuelScene extends Phaser.Scene {
           const sprite = this.sprites.get(card.uid);
           return { uid: card.uid, name: card.def.name, x: sprite?.x ?? null, y: sprite?.y ?? null };
         });
-        const actions = p.actions.filter((action) => action.a !== 'phase' && action.card.ctrl === this.me)
+        const actions = p.actions.filter((action): action is Exclude<Action, { a: 'phase' }> =>
+          action.a !== 'phase' && action.card.ctrl === this.me)
           .map(action => ({ type: action.a, uid: action.card.uid, card: action.card.def.name,
             zone: action.card.zone, label: this.label(action) }));
         this.acceptanceEvent({ kind: 'main-prompt', turn: duel.turn, phase: p.phase, hand,
