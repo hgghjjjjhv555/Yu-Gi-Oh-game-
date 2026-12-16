@@ -668,4 +668,8 @@ export const ID: Dictionary = {
 
   "This screen could not be opened.": "Layar ini tidak dapat dibuka.",
   "Please try again or return to the main menu.": "Coba lagi atau kembali ke menu utama.",
+  "Card images saved: {count} ({size})": "Gambar kartu tersimpan: {count} ({size})",
+  "Clear saved card images": "Hapus gambar kartu tersimpan",
+  "Saved card images cleared.": "Gambar kartu tersimpan telah dihapus.",
+  "Saved card images could not be cleared.": "Gambar kartu tersimpan tidak dapat dihapus.",
 };
