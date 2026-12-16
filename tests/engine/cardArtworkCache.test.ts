@@ -4,6 +4,7 @@ import {
   CARD_ARTWORK_CACHE_NAME,
   cardArtworkBudget,
   cardArtworkCacheUsage,
+  cardArtworkPackUsage,
   clearCardArtworkCache,
   getCardArtworkBlob,
   downloadNextCardArtworkBatch,
