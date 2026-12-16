@@ -43,7 +43,7 @@ export function reportRejectedAnswer(
   info: { prompt: string; response: unknown; human: boolean; attempt: number; turn: number; phase: string },
   context: { matchup: string[]; lastActions: string[]; multiplayer: boolean },
 ) {
-  if (!import.meta.env.PROD) return;
+  if (!import.meta.env.PROD || !navigator.onLine) return;
   Sentry.withScope((scope) => {
     scope.setLevel('warning');
     scope.setTag('area', 'duel');
@@ -66,7 +66,7 @@ export function reportRejectedAnswer(
  * device and browser come with every event; the relay states say whether anything answered at all.
  */
 export function reportLobbyUnreachable(status: { connected: number; total: number; relays: Record<string, boolean> }) {
-  if (!import.meta.env.PROD) return;
+  if (!import.meta.env.PROD || !navigator.onLine) return;
   Sentry.withScope((scope) => {
     scope.setLevel('warning');
     scope.setTag('area', 'lobby');
@@ -82,7 +82,7 @@ export function reportLobbyUnreachable(status: { connected: number; total: numbe
  * for the clock (multiplayer/clock.ts); this shows how often and how far clocks are off.
  */
 export function reportLobbyClock(info: { offsetSeconds: number; staleEvents: number; players: number }) {
-  if (!import.meta.env.PROD) return;
+  if (!import.meta.env.PROD || !navigator.onLine) return;
   Sentry.withScope((scope) => {
     scope.setLevel('warning');
     scope.setTag('area', 'lobby');
