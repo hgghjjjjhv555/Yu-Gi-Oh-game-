@@ -668,4 +668,8 @@ export const IT: Dictionary = {
 
   "This screen could not be opened.": "Impossibile aprire questa schermata.",
   "Please try again or return to the main menu.": "Riprova o torna al menu principale.",
+  "Card images saved: {count} ({size})": "Immagini delle carte salvate: {count} ({size})",
+  "Clear saved card images": "Elimina le immagini delle carte salvate",
+  "Saved card images cleared.": "Le immagini delle carte salvate sono state eliminate.",
+  "Saved card images could not be cleared.": "Non è stato possibile eliminare le immagini delle carte salvate.",
 };
