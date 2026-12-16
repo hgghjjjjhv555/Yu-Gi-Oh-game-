@@ -30,3 +30,5 @@ run(require.resolve('typescript/bin/tsc'), '--project', project);
 run(resolve(require.resolve('vite/package.json'), '../bin/vite.js'), 'build');
 // the full bundle only feeds trim-ocgcore.ts and is never fetched by the game
 rmSync(resolve(root, 'dist/ocgcore/data.json.gz'), { force: true });
+// Generate a bounded, versioned offline core cache after the final production files are in place.
+run(fileURLToPath(new URL('./generate-offline-precache.mjs', import.meta.url)));
