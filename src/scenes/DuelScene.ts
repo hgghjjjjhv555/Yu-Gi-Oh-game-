@@ -1891,6 +1891,8 @@ export class DuelScene extends Phaser.Scene {
 
   private choose(a: unknown, keepDialog = false) {
     const p = this.pending;
+    this.acceptanceEvent({ kind: 'prompt-choice', pending: !!p, promptType: p?.p.t ?? null,
+      choiceKind: a && typeof a === 'object' && 'a' in a ? String((a as { a: unknown }).a) : typeof a });
     if (!p) return;
     this.pending = null;
     this.targeting = null;
@@ -1901,6 +1903,7 @@ export class DuelScene extends Phaser.Scene {
     if (!keepDialog) this.closeDialog();
     this.updatePhaseButtons();
     if (!keepDialog) this.layout();
+    this.acceptanceEvent({ kind: 'prompt-choice-resolved', promptType: p.p.t });
     p.resolve(a);
   }
 
