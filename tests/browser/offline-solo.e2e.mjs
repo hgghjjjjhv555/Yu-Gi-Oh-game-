@@ -116,6 +116,7 @@ try {
     'The real OCGCore player Main Phase prompt did not appear', 120000);
 
   const prompt = await page.evaluate(() => window.__ygoOfflineSolo.events.filter(event => event.kind === 'main-prompt').at(-1));
+  assert.equal(prompt.phase, 'M1', 'The acceptance flow must reach the player's Main Phase 1.');
   const candidate = prompt.actions.find(action => action.type === 'summon')
     ?? prompt.actions.find(action => action.type === 'mset');
   assert.ok(candidate,
@@ -139,6 +140,9 @@ try {
   const beforeBoardCount = await page.evaluate(() => window.__ygoOfflineSolo.events.length);
   await clickWorld(selected.x, selected.y);
   await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
+    event.kind === 'field-action' && event.card === cardName && event.zone === 'mzone'),
+  { count: beforeBoardCount, cardName: candidate.card }, { timeout: 60000 });
+  await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
     event.kind === 'main-prompt' && event.monsters?.some(monster => monster?.name === cardName)),
   { count: beforeBoardCount, cardName: candidate.card }, { timeout: 90000 })
     .catch(async error => {
@@ -152,6 +156,9 @@ try {
   assert.ok(finalPrompt?.monsters?.some(monster => monster?.name === candidate.card),
     'The final OCGCore board snapshot does not contain ' + candidate.card + '.');
 
+  const stillOffline = await page.evaluate(() => navigator.onLine === false);
+  assert.equal(stillOffline, true, 'The browser must still report offline after the completed Solo move.');
+
   const summary = {
     status: 'PASS',
     cachedFiles: inventory.count,
@@ -164,7 +171,7 @@ try {
     legalAction: candidate.type,
     card: candidate.card,
     boardProjection: 'PASS',
-    stillOffline: true,
+    stillOffline,
     browserErrors: pageErrors,
     failedFirstPartyRequests: firstPartyFailures,
   };
