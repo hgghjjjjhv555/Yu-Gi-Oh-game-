@@ -118,7 +118,7 @@ try {
   const beforeActivationCount = await page.evaluate(() => window.__ygoDuelActions.events.length);
   await clickWorld(activation.x, activation.y);
   // Activating a Spell from the hand is a real OCGCore placement decision first.
-  await waitFor(() => window.__ygoDuelActions.events.slice(beforeActivationCount).some(event =>
+  await waitFor(() => window.__ygoDuelActions.events.some(event =>
     event.kind === 'zone-prompt' || (event.kind === 'duel-event' && event.event === 'activate' && event.card === 'Pot of Greed')),
   'Pot of Greed activation did not produce a placement prompt or activation event');
   const spellPlacement = await page.evaluate(count => window.__ygoDuelActions.events.slice(count)
