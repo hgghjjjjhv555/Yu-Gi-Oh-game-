@@ -82,6 +82,7 @@ export function settingsRows() {
     .filter((passcode): passcode is string => !!passcode)
     .map(passcode => `${CARD_BASE}${passcode}.jpg`))]);
   let downloadController: AbortController | undefined;
+  let downloadTask: Promise<Awaited<ReturnType<typeof downloadNextCardArtworkBatch>>> | undefined;
   const refreshUsage = async () => {
     const [saved, pack, sources] = await Promise.all([cardArtworkCacheUsage(), cardArtworkPackUsage(), getSources()]);
     const size = `${(saved.bytes / 1048576).toFixed(1)} MiB`;
@@ -111,7 +112,7 @@ export function settingsRows() {
     progress.hidden = false;
     status.textContent = t('Downloading card images…');
     try {
-      const result = await downloadNextCardArtworkBatch(sources, {
+      downloadTask = downloadNextCardArtworkBatch(sources, {
         batchSize: 20,
         intervalMs: 1000,
         maxBytes: budget.maxBytes,
@@ -130,12 +131,14 @@ export function settingsRows() {
           });
         },
       });
+      const result = await downloadTask;
       if (result.capacityReached) status.textContent = t('More storage is needed for the image pack.');
       else if (result.stopped && downloadController.signal.aborted) status.textContent = t('Card image download is paused; press Download next 20 to resume.');
     } catch {
       status.textContent = t('Card image download is paused; press Download next 20 to resume.');
     } finally {
       downloadController = undefined;
+      downloadTask = undefined;
       stop.hidden = true;
       const pack = await refreshUsage();
       if (pack.entries >= sources.length) status.textContent = t('Card image download complete.');
@@ -145,7 +148,10 @@ export function settingsRows() {
   stop.onclick = () => downloadController?.abort();
   clear.onclick = async () => {
     clear.disabled = true;
-    if (downloadController) downloadController.abort();
+    if (downloadController) {
+      downloadController.abort();
+      try { await downloadTask; } catch { /* Finish aborting before clearing the persistent image caches. */ }
+    }
     const removed = await clearCardArtworkCache();
     status.textContent = removed ? t('Saved card images cleared.') : t('Saved card images could not be cleared.');
     clear.disabled = false;
