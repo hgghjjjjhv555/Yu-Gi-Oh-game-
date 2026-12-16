@@ -668,4 +668,8 @@ export const RU: Dictionary = {
 
   "This screen could not be opened.": "Не удалось открыть этот экран.",
   "Please try again or return to the main menu.": "Попробуйте ещё раз или вернитесь в главное меню.",
+  "Card images saved: {count} ({size})": "Сохранённые изображения карт: {count} ({size})",
+  "Clear saved card images": "Очистить сохранённые изображения карт",
+  "Saved card images cleared.": "Сохранённые изображения карт очищены.",
+  "Saved card images could not be cleared.": "Не удалось очистить сохранённые изображения карт.",
 };
