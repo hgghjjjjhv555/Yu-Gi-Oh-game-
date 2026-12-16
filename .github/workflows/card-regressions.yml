@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/flute-monster-reborn-regression-20261216
+      - fix/select-sum-response-validation-20261216
   pull_request:
     branches:
       - main
@@ -36,5 +37,7 @@ jobs:
         run: npm run prepare:ocgcore
       - name: Run targeted card regression tests
         run: npx tsx --test tests/integration/card-regressions.test.ts
+      - name: Run SELECT_SUM response validation regressions
+        run: npx tsx --test tests/integration/ocgcore-select-sum-response-validation.test.ts
       - name: Build production web app
         run: npm run build
