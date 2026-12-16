@@ -666,4 +666,6 @@ export const AR: Dictionary = {
   "Hint ended: {text}": "انتهى التلميح: {text}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 
+  "This screen could not be opened.": "تعذّر فتح هذه الشاشة.",
+  "Please try again or return to the main menu.": "يرجى المحاولة مجددًا أو العودة إلى القائمة الرئيسية.",
 };
