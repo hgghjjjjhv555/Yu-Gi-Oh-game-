@@ -93,7 +93,13 @@ export function loadRuntime() {
     if (!response.ok) throw new Error(`Could not load OCGCore card data (HTTP ${response.status}).`);
     if (!value) throw new DownloadError();
     return parseBundle(value);
-  })]).then((result) => { ready = true; report(1); return result; })
+  })]).then((result) => {
+      ready = true;
+      report(1);
+      // A real readiness signal for browser acceptance tests: the WASM module is instantiated and the duel bundle parsed.
+      if (typeof document !== 'undefined') document.dispatchEvent(new Event('duel-origins:ocgcore-ready'));
+      return result;
+    })
     .catch(error => {
       runtime = undefined;
       report(0);
