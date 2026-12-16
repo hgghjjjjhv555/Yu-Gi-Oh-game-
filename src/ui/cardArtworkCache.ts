@@ -9,11 +9,12 @@
 
 export type CardArtworkBudget = { maxBytes: number; maxEntries: number };
 
-export function cardArtworkBudget(deviceMemory?: number): CardArtworkBudget {
-  if (deviceMemory !== undefined && Number.isFinite(deviceMemory) && deviceMemory <= 2) {
+export function cardArtworkBudget(deviceMemory?: number, hardwareConcurrency?: number): CardArtworkBudget {
+  if ((deviceMemory !== undefined && Number.isFinite(deviceMemory) && deviceMemory <= 2)
+      || (deviceMemory === undefined && hardwareConcurrency !== undefined && hardwareConcurrency <= 4)) {
     return { maxBytes: 64 * 1024 * 1024, maxEntries: 300 };
   }
-  if (deviceMemory !== undefined && Number.isFinite(deviceMemory) && deviceMemory <= 4) {
+  if (deviceMemory === undefined || Number.isFinite(deviceMemory) && deviceMemory <= 4) {
     return { maxBytes: 128 * 1024 * 1024, maxEntries: 600 };
   }
   return { maxBytes: 192 * 1024 * 1024, maxEntries: 900 };
