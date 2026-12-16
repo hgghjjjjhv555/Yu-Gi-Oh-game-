@@ -231,6 +231,13 @@ export class DuelScene extends Phaser.Scene {
 
   constructor() { super('Duel'); }
 
+  /** Read-only acceptance telemetry, enabled only by the dedicated browser test. */
+  private acceptanceEvent(detail: Record<string, unknown>) {
+    const target = window as Window & { __YGO_DUEL_ACCEPTANCE__?: boolean };
+    if (target.__YGO_DUEL_ACCEPTANCE__ !== true) return;
+    document.dispatchEvent(new CustomEvent('duel-origins:acceptance', { detail }));
+  }
+
   init(data: DuelInit) {
     this.init0 = data;
     this.sprites = new Map();
@@ -534,6 +541,8 @@ export class DuelScene extends Phaser.Scene {
     return new Promise((resolve) => {
       const result = player && opponent ? rpsResult(player, opponent) : null;
       const options = result === 'win' ? [t('Go first'), t('Go second')] : result ? [] : RPS_CHOICES.map((choice) => t(choice));
+      this.acceptanceEvent({ kind: 'rps', stage: result ? 'result' : 'choose', player: player ?? null,
+        opponent: opponent ?? null, result, options });
       this.pending = { p: { t: 'option', text: t('Rock, Paper, Scissors'), options }, resolve };
       this.closeDialog();
       const layer = this.add.container(0, 0).setDepth(950);
@@ -1783,12 +1792,12 @@ export class DuelScene extends Phaser.Scene {
   private actionMenu(c: Card, acts: Action[]) {
     this.closeMenu();
     const attacks = acts.filter((a) => a.a === 'attack');
-    const items: { label: string; run: () => void }[] = acts.filter((a) => a.a !== 'attack')
+    const items: { label: string; run: () => void; type: Action['a'] | 'details' }[] = acts.filter((a) => a.a !== 'attack')
       .sort((a, b) => Number(b.a === 'act') - Number(a.a === 'act'))
-      .map((a) => ({ label: this.label(a), run: () => this.choose(a) }));
-    if (attacks.length === 1) items.unshift({ label: this.label(attacks[0]), run: () => this.choose(attacks[0]) });
-    else if (attacks.length > 1) items.unshift({ label: t('Attack…'), run: () => this.startTargeting(c, attacks) });
-    if (this.portrait) items.push({ label: t('Details'), run: () => this.cardSheet(c) });
+      .map((a) => ({ label: this.label(a), run: () => this.choose(a), type: a.a }));
+    if (attacks.length === 1) items.unshift({ label: this.label(attacks[0]), run: () => this.choose(attacks[0]), type: 'attack' });
+    else if (attacks.length > 1) items.unshift({ label: t('Attack…'), run: () => this.startTargeting(c, attacks), type: 'attack' });
+    if (this.portrait) items.push({ label: t('Details'), run: () => this.cardSheet(c), type: 'details' });
     const s = this.sprites.get(c.uid)!;
     // Labels keep their full size: the menu widens to fit, and a long effect label wraps onto a second line
     // (broken at the space nearest its middle) instead of being shrunk.
@@ -1837,6 +1846,8 @@ export class DuelScene extends Phaser.Scene {
       x = Phaser.Math.Clamp(x, 300 + w / 2, 1270 - w / 2);
     }
     let top = y - total / 2;
+    this.acceptanceEvent({ kind: 'card-menu', card: c.def.name,
+      entries: items.map((item, index) => ({ type: item.type, label: item.label, x, y: top + heights[index]! / 2 })) });
     items.forEach((it, i) => {
       layer.add(button(this, x, top + heights[i] / 2, w, heights[i], it.label, () => { this.closeMenu(); it.run(); }, { size: 13 }));
       top += heights[i] + 4;
@@ -1890,6 +1901,18 @@ export class DuelScene extends Phaser.Scene {
     if (this.dead || duel !== this.duel) return Promise.resolve(SURRENDER);
     return new Promise((resolve) => {
       if (p.t === 'chain' && this.shouldAutoPass(p)) { resolve(null); return; }
+      if (p.t === 'main') {
+        const mine = duel.players[this.me];
+        const hand = mine.hand.map(card => {
+          const sprite = this.sprites.get(card.uid);
+          return { uid: card.uid, name: card.def.name, x: sprite?.x ?? null, y: sprite?.y ?? null };
+        });
+        const actions = p.actions.filter((action) => action.a !== 'phase' && action.card.ctrl === this.me)
+          .map(action => ({ type: action.a, uid: action.card.uid, card: action.card.def.name,
+            zone: action.card.zone, label: this.label(action) }));
+        this.acceptanceEvent({ kind: 'main-prompt', turn: duel.turn, phase: p.phase, hand,
+          monsters: mine.m.map(card => card ? { name: card.def.name, faceUp: card.faceUp, position: card.pos } : null), actions });
+      }
       this.pending = { p, resolve };
       switch (p.t) {
         case 'main': {
@@ -2536,6 +2559,12 @@ export class DuelScene extends Phaser.Scene {
   // ================================================================== duel events & animation
   private async onDuelEvent(e: UIEvent): Promise<void> {
     if (this.dead) return;
+    if ((e.t === 'summon' || e.t === 'set') && e.card.ctrl === this.me) {
+      const mine = this.duel.players[this.me];
+      this.acceptanceEvent({ kind: 'field-action', action: e.t, card: e.card.def.name, zone: e.card.zone,
+        faceUp: e.card.faceUp, turn: this.duel.turn,
+        monsters: mine.m.map(card => card ? { name: card.def.name, faceUp: card.faceUp, position: card.pos } : null) });
+    }
     // a spectator who joined mid-duel replays what they missed at once, then watches at normal speed
     if (this.init0.spectate && this.init0.spectate.network.backlog > 2 && e.t !== 'end') {
       // ...still keeping the turn, the phase and the Life Points up to date, just without their animations
