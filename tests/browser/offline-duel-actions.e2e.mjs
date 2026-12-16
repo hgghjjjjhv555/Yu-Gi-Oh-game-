@@ -100,8 +100,17 @@ try {
   await page.keyboard.press('Alt+Shift+D');
   await page.locator('[data-go="Debug"]').click();
   await waitFor(() => document.body.dataset.screen === 'Debug', 'The online Anime card-art fixture did not open');
+  assert.equal(await page.evaluate(() => localStorage.getItem('arcana-duel.card-style')), 'anime',
+    'The Anime card style preference must survive the app reload.');
   await page.locator('[data-q]').fill('Dark Magician');
-  await page.locator('[data-add][title="Dark Magician"] img[data-card-src]').first().waitFor({ state: 'visible' });
+  const onlineAnimeArt = page.locator('[data-add][title="Dark Magician"] img[data-card-src]').first();
+  await onlineAnimeArt.waitFor({ state: 'visible' });
+  const animeSource = await onlineAnimeArt.getAttribute('data-card-src');
+  assert.ok(animeSource?.includes('/cards_cropped/'), `Anime mode must request the cropped artwork URL: ${animeSource}`);
+  await page.waitForFunction(() => {
+    const img = document.querySelector('[data-add][title="Dark Magician"] img[data-card-src]');
+    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
+  }, null, { timeout: 45000 });
   await page.waitForFunction(async () => {
     const cache = await caches.open('ygo-card-art-v1');
     return (await cache.keys()).some(request => request.url.includes('/cards_cropped/'));
