@@ -1856,7 +1856,10 @@ export class DuelScene extends Phaser.Scene {
     items.forEach((it, i) => {
       layer.add(button(this, x, top + heights[i] / 2, w, heights[i], it.label, () => {
         this.acceptanceEvent({ kind: 'menu-action-selected', card: c.def.name, type: it.type, label: it.label });
-        this.closeMenu(); it.run();
+        // Engine choices close the menu inside choose(); destroying this container first can
+        // tear down the active Phaser pointer callback before the choice reaches OCGCore.
+        if (it.type === 'details') this.closeMenu();
+        it.run();
       }, { size: 13 }));
       top += heights[i] + 4;
     });
