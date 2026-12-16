@@ -88,7 +88,8 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys
-      .filter(key => key.startsWith('ygo-offline-core-') && key !== CORE_CACHE)
+      .filter(key => (key.startsWith('ygo-offline-core-') && key !== CORE_CACHE)
+        || (key.startsWith('ygo-offline-runtime-') && key !== RUNTIME_CACHE))
       .map(key => caches.delete(key)));
     await self.clients.claim();
   })());
