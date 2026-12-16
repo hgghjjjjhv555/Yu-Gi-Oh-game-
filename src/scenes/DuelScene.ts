@@ -1923,8 +1923,11 @@ export class DuelScene extends Phaser.Scene {
           .map(action => ({ type: action.a, uid: action.card.uid, card: action.card.def.name,
             zone: action.card.zone, label: this.label(action),
             tributes: action.a === 'summon' || action.a === 'mset' ? action.tributes : 0 }));
+        const phaseActions = p.actions.filter((action): action is Extract<Action, { a: 'phase' }> => action.a === 'phase')
+          .map(action => ({ to: action.to, x: this.phaseBtns[action.to]?.x ?? null, y: this.phaseBtns[action.to]?.y ?? null }));
         this.acceptanceEvent({ kind: 'main-prompt', turn: duel.turn, phase: p.phase, hand,
-          monsters: mine.m.map(card => card ? { name: card.def.name, faceUp: card.faceUp, position: card.pos } : null), actions });
+          monsters: mine.m.map(card => card ? { name: card.def.name, faceUp: card.faceUp, position: card.pos } : null),
+          actions, phaseActions });
       } : null;
       this.pending = { p, resolve };
       switch (p.t) {
@@ -2068,6 +2071,12 @@ export class DuelScene extends Phaser.Scene {
     bodyT.setPosition(CX, y0 + 44);
     layer.add(bodyT);
     const listTop = y0 + 60 + bodyT.height, listH = rows * step;
+    this.acceptanceEvent({ kind: 'dialog-prompt', title,
+      buttons: opts.map((option, index) => ({
+        label: option.label,
+        x: CX - (opts.length > fit ? 8 : 0),
+        y: listTop + index * step + bh / 2,
+      })) });
     const list = this.add.container(0, 0);
     const btns = opts.map((o, i) => {
       const b = button(this, CX - (opts.length > fit ? 8 : 0), listTop + i * step + bh / 2, w - 60 - (opts.length > fit ? 16 : 0), bh, o.label, o.run, { size: 14 });
@@ -2594,6 +2603,18 @@ export class DuelScene extends Phaser.Scene {
   // ================================================================== duel events & animation
   private async onDuelEvent(e: UIEvent): Promise<void> {
     if (this.dead) return;
+    const card = 'card' in e ? e.card : undefined;
+    const attacker = 'attacker' in e ? e.attacker : undefined;
+    const target = 'target' in e ? e.target : undefined;
+    this.acceptanceEvent({
+      kind: 'duel-event', event: e.t,
+      card: card?.def.name ?? null, zone: card?.zone ?? null,
+      faceUp: card?.faceUp ?? null, position: card?.pos ?? null,
+      attacker: attacker?.def.name ?? null, target: target?.def.name ?? null,
+      player: 'player' in e ? e.player : null,
+      delta: 'delta' in e ? e.delta : null,
+      lp: 'lp' in e ? e.lp : null,
+    });
     if ((e.t === 'summon' || e.t === 'set') && e.card.ctrl === this.me) {
       const mine = this.duel.players[this.me];
       this.acceptanceEvent({ kind: 'field-action', action: e.t, card: e.card.def.name, zone: e.card.zone,
