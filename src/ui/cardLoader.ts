@@ -6,6 +6,7 @@ import { getCard } from '../ocgcore/catalog';
 import { ScopedInFlight } from './scopedInFlight';
 import { isCurrentCardImage, waitForCardImage } from './cardImageLifecycle';
 import { cardTexturePolicy, PinnedLruTextureCache } from './cardTextureCache';
+import { getCardArtworkBlob } from './cardArtworkCache';
 
 // Keep image decoding deliberately small on low-memory phones. A 300×438 RGBA card can occupy a decoded
 // canvas and a second GPU copy, so the cache budget accounts for both rather than compressed download size.
@@ -49,14 +50,19 @@ export function loadCard(textures: Phaser.Textures.TextureManager, id: string): 
   const key = cardKey(id);
   if (textures.exists(key)) { cacheFor(textures).touch(key, CARD_TEXTURE_BYTES); return Promise.resolve(); }
   const pass = cardImagePasscode(id);
-  // Offline mode keeps the card back; no external artwork request may delay the local duel.
-  if (!pass || !navigator.onLine) return Promise.resolve();
+  // The persistent artwork store checks local Cache Storage first, then fetches only while online.
+  if (!pass) return Promise.resolve();
   const anime = animeCards();
   return inflight.run(textures, key, () => new Promise<void>((resolve) => {
     waiting.push(() => {
       const img = new Image();
-      void waitForCardImage(img, `${anime ? CROPPED_BASE : CARD_BASE}${pass}.jpg`, 8000)
-        .then(async status => {
+      void (async () => {
+        let objectUrl: string | undefined;
+        try {
+          const blob = await getCardArtworkBlob(`${anime ? CROPPED_BASE : CARD_BASE}${pass}.jpg`);
+          if (!blob) return;
+          objectUrl = URL.createObjectURL(blob);
+          const status = await waitForCardImage(img, objectUrl, 8000);
           if (status !== 'loaded') return;
           if (anime) await animeAssets();
           if (!textures.exists(key)) {
@@ -73,13 +79,15 @@ export function loadCard(textures: Phaser.Textures.TextureManager, id: string): 
               cacheFor(textures).touch(key, CARD_TEXTURE_BYTES);
             }
           }
-        })
-        .catch(error => console.warn('Could not prepare card artwork', id, error))
-        .finally(() => {
+        } catch (error) {
+          console.warn('Could not prepare card artwork', id, error);
+        } finally {
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
           running--;
           resolve();
           next();
-        });
+        }
+      })();
     });
     next();
   }));
