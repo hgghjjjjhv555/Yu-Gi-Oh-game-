@@ -48,8 +48,8 @@ try {
       String(object.text).includes('YOU WIN') && String(object.text).includes('SCISSORS')));
     const rpsText = await page.evaluate(() => window.__duelScene.children.list
       .filter(object => object.type === 'Text' && object.active).map(object => String(object.text)));
-    assert.ok(rpsText.some(value => value.includes('YOU WIN') && value.includes('ROCK') && value.includes('SCISSORS')),
-      profile.name + ': RPS banner must show local result and both choices');
+    assert.ok(rpsText.some(value => value.includes('YOU WIN') && value.includes('ROCK') && value.includes('SCISSORS') && value.includes('\n')),
+      profile.name + ': RPS banner must show local result, both choices, and a real line break');
     await page.screenshot({ path: outputDir + '/' + profile.name + '-rps.png', fullPage: true });
     await page.evaluate(async () => await window.__rpsPromise);
 
