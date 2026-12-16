@@ -112,6 +112,7 @@ export function settingsRows() {
     progress.hidden = false;
     status.textContent = t('Downloading card images…');
     try {
+      const packAtStart = await cardArtworkPackUsage();
       downloadTask = downloadNextCardArtworkBatch(sources, {
         batchSize: 20,
         intervalMs: 1000,
@@ -119,15 +120,10 @@ export function settingsRows() {
         maxEntries: sources.length,
         signal: downloadController.signal,
         onProgress: state => {
+          progress.value = sources.length ? Math.round((packAtStart.entries + state.saved) / sources.length * 100) : 0;
           status.textContent = t('Card image batch: {saved} saved, {failed} failed.', {
             saved: state.saved,
             failed: state.failed,
-          });
-          void cardArtworkPackUsage().then(pack => {
-            progress.value = sources.length ? Math.round(pack.entries / sources.length * 100) : 0;
-            packUsageText.textContent = t('Offline card pack: {count}/{total} ({size})', {
-              count: pack.entries, total: sources.length, size: `${(pack.bytes / 1048576).toFixed(1)} MiB`,
-            });
           });
         },
       });
