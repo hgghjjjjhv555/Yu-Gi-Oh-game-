@@ -95,7 +95,7 @@ test('a player attacks an opposing monster and sends the defeated monster to the
       throw new Error('The OCGCore attack target prompt did not include Saggi.');
     }
     throw new Error(`Unexpected prompt during the player attack: ${prompt.t}`);
-  });
+  }, () => {}, 1);
   try {
     assert.ok(enteredBattlePhase, 'the player must enter the real Battle Phase');
     assert.ok(attackChosen, 'the real OCGCore action list must offer the Battle Ox attack');
