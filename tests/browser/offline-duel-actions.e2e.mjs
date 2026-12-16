@@ -104,11 +104,10 @@ try {
   await debugButton.click();
   await waitFor(() => document.body.dataset.screen === 'Debug', 'The built-in Debug Duel screen did not open');
   await addDebugCard('hand', 'Pot of Greed');
-  await addDebugCard('traps', 'Mirror Force');
+  await addDebugCard('traps', 'Torrential Tribute');
   // Give the CPU a legal, destructible battle target. The CPU correctly avoids attacking
   // Marshmallon because its real card effect prevents battle destruction.
   await addDebugCard('monsters', 'Mystical Elf');
-  await addDebugCard('opponentMonsters', 'Battle Ox');
   await page.locator('[data-start]').click();
   await waitFor(() => document.body.dataset.screen === 'Duel', 'The actual Duel scene did not start');
   await page.waitForSelector('canvas');
@@ -178,28 +177,29 @@ try {
   assert.ok(Number.isFinite(endPhase.x) && Number.isFinite(endPhase.y), 'End Phase button coordinates must be available.');
   await clickWorld(endPhase.x, endPhase.y);
 
-  // CPU's Battle Phase must declare a real attack, which opens the chain window for Mirror Force.
+  // The CPU makes a real Normal Summon. Torrential Tribute responds to the summon, avoiding an
+  // AI-dependent attack choice while still exercising OCGCore's genuine Trap Chain offline.
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
-    && event.event === 'attack' && event.attacker === 'Battle Ox'),
-  'The opposing Battle Ox did not declare a real attack', 150000);
+    && event.event === 'summon' && event.card === 'Battle Ox'),
+  'The opposing CPU did not Normal Summon its test monster', 150000);
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'dialog-prompt'
-    && event.title === 'Chain?' && event.buttons.some(button => button.label.includes('Mirror Force'))),
-  'The set Mirror Force did not appear in the opponent attack response window', 150000);
+    && event.title === 'Chain?' && event.buttons.some(button => button.label.includes('Torrential Tribute'))),
+  'The set Torrential Tribute did not appear in the real summon response window', 150000);
   const chain = await page.evaluate(() => window.__ygoDuelActions.events.filter(event => event.kind === 'dialog-prompt'
-    && event.title === 'Chain?' && event.buttons.some(button => button.label.includes('Mirror Force'))).at(-1));
-  const trap = chain.buttons.find(button => button.label.includes('Mirror Force'));
-  assert.ok(trap, 'The actual chain window must offer Mirror Force.');
+    && event.title === 'Chain?' && event.buttons.some(button => button.label.includes('Torrential Tribute'))).at(-1));
+  const trap = chain.buttons.find(button => button.label.includes('Torrential Tribute'));
+  assert.ok(trap, 'The actual chain window must offer Torrential Tribute.');
   await clickWorld(trap.x, trap.y);
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
-    && event.event === 'activate' && event.card === 'Mirror Force'),
-  'Mirror Force was selected but its activation event was not produced', 60000);
+    && event.event === 'activate' && event.card === 'Torrential Tribute'),
+  'Torrential Tribute was selected but its activation event was not produced', 60000);
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
     && event.event === 'destroy' && event.card === 'Battle Ox'),
-  'Mirror Force did not destroy the attacking Battle Ox', 60000);
+  'Torrential Tribute did not destroy the summoned Battle Ox', 60000);
 
   const summary = await page.evaluate(() => ({
     events: window.__ygoDuelActions.events.filter(event => event.kind === 'duel-event')
-      .filter(event => ['activate', 'draw', 'attack', 'destroy'].includes(event.event))
+      .filter(event => ['activate', 'draw', 'summon', 'destroy'].includes(event.event))
       .map(event => ({ event: event.event, card: event.card, attacker: event.attacker, target: event.target, player: event.player })),
     online: navigator.onLine,
   }));
@@ -210,10 +210,8 @@ try {
   assert.equal(summary.online, false, 'The complete spell/trap interaction must remain offline.');
   assert.ok(summary.events.some(event => event.event === 'activate' && event.card === 'Pot of Greed'));
   assert.ok(summary.events.some(event => event.event === 'draw' && event.player === 0));
-  assert.ok(summary.events.some(event => event.event === 'attack'
-    && event.attacker === 'Battle Ox' && event.target === 'Mystical Elf'),
-  'The CPU must attack the intended opposing monster, not a direct attack.');
-  assert.ok(summary.events.some(event => event.event === 'activate' && event.card === 'Mirror Force'));
+  assert.ok(summary.events.some(event => event.event === 'summon' && event.card === 'Battle Ox'));
+  assert.ok(summary.events.some(event => event.event === 'activate' && event.card === 'Torrential Tribute'));
   assert.ok(summary.events.some(event => event.event === 'destroy' && event.card === 'Battle Ox'));
   process.stdout.write(JSON.stringify({
     status: 'PASS',
