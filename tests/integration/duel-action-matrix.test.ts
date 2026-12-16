@@ -87,8 +87,9 @@ test('a set Trap responds to an opposing attack and destroys the attacking monst
     }
     if (prompt.t === 'select') {
       const attacker = prompt.cards.find((card: any) => card.def.name === 'Battle Ox');
-      assert.ok(attacker, 'Mirror Force selection prompt: ' + JSON.stringify({ text: prompt.text, cards: prompt.cards.map((card: any) => ({ name: card.def.name, zone: card.zone, owner: card.owner, side: card.side })) }));
-      return [attacker];
+      // Some OCGCore SELECT_CARD prompts are unrelated to Mirror Force; leave those to the core's
+      // legal optional/empty selection, then choose Battle Ox when it appears as the trap target.
+      return attacker ? [attacker] : [];
     }
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone: any, index: number) => index);
     throw new Error(`Unexpected prompt during Mirror Force: ${prompt.t}`);
@@ -109,7 +110,7 @@ test('the player can declare an attack and destroy a weaker opposing monster', {
   let attacked = false;
   const duel = await playFixture({
     ...emptySetup(), monsters: [saggi], opponentMonsters: [blueEyes],
-  }, async prompt => {
+  }, async (prompt, state) => {
     if (prompt.t === 'main' && prompt.phase === 'M1') {
       const battle = prompt.actions.find((item: any) => item.a === 'phase' && item.to === 'BP');
       if (battle) return battle;
@@ -118,7 +119,11 @@ test('the player can declare an attack and destroy a weaker opposing monster', {
       const attack = prompt.actions.find((item: any) => item.a === 'attack'
         && item.card.def.name === 'Blue-Eyes White Dragon'
         && item.target?.def.name === 'Saggi the Dark Clown');
-      assert.ok(attack, 'Battle Phase actions: ' + JSON.stringify(prompt.actions.map((item: any) => ({ action: item.a, card: item.card?.def.name, target: item.target?.def.name ?? null, phase: item.to }))));
+      assert.ok(attack, 'Battle Phase state: ' + JSON.stringify({
+        turn: state.turn, phase: state.phase,
+        players: state.players.map((player: any) => ({ name: player.name, monsters: player.m.map((card: any) => card?.def.name ?? null) })),
+        actions: prompt.actions.map((item: any) => ({ action: item.a, card: item.card?.def.name, target: item.target?.def.name ?? null, phase: item.to })),
+      }));
       attacked = true;
       return attack;
     }
@@ -305,7 +310,7 @@ test('a face-up monster changes to Defense Position, a Set monster flips on a la
       }));
     }
     throw new Error(`Unexpected prompt during position / Flip Summon test: ${JSON.stringify(prompt)}`);
-  }, () => {}, 0, 'Mirror Force');
+  });
   try {
     assert.ok(positionChanged, 'the existing monster must change battle position');
     assert.ok(monsterSet, 'Mystical Elf must be Set face-down');
