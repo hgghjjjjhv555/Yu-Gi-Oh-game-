@@ -668,4 +668,8 @@ export const AR: Dictionary = {
 
   "This screen could not be opened.": "تعذّر فتح هذه الشاشة.",
   "Please try again or return to the main menu.": "يرجى المحاولة مجددًا أو العودة إلى القائمة الرئيسية.",
+  "Card images saved: {count} ({size})": "صور البطاقات المحفوظة: {count} ({size})",
+  "Clear saved card images": "مسح صور البطاقات المحفوظة",
+  "Saved card images cleared.": "تم مسح صور البطاقات المحفوظة.",
+  "Saved card images could not be cleared.": "تعذّر مسح صور البطاقات المحفوظة.",
 };
