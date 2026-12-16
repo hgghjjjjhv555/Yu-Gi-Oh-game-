@@ -1930,6 +1930,8 @@ export class DuelScene extends Phaser.Scene {
           .map(action => ({ to: action.to, x: this.phaseBtns[action.to]?.x ?? null, y: this.phaseBtns[action.to]?.y ?? null }));
         this.acceptanceEvent({ kind: 'main-prompt', turn: duel.turn, phase: p.phase, hand,
           monsters: mine.m.map(card => card ? { name: card.def.name, faceUp: card.faceUp, position: card.pos } : null),
+          spellsTraps: mine.s.map(card => card ? { name: card.def.name, faceUp: card.faceUp, zone: card.zone } : null),
+          opponentMonsters: duel.players[1 - this.me].m.map(card => card ? { name: card.def.name, faceUp: card.faceUp, position: card.pos } : null),
           actions, phaseActions });
       } : null;
       this.pending = { p, resolve };
