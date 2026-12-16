@@ -120,9 +120,12 @@ try {
   // Choose a legal no-tribute action so the test verifies one real move without introducing a
   // separate tribute-selection prompt that would need another human decision.
   const candidate = prompt.actions.find(action => action.type === 'summon' && action.tributes === 0)
-    ?? prompt.actions.find(action => action.type === 'mset' && action.tributes === 0);
+    ?? prompt.actions.find(action => action.type === 'mset' && action.tributes === 0)
+    ?? prompt.actions.find(action => action.type === 'sset');
   assert.ok(candidate,
-    'The real Main Phase prompt offered no legal Normal Summon/Set action: ' + JSON.stringify(prompt));
+    'The real Main Phase prompt offered no legal no-tribute Summon/Set or Spell/Trap Set action: '
+      + JSON.stringify(prompt));
+  const expectedZone = candidate.type === 'sset' ? 'szone' : 'mzone';
   const handCard = prompt.hand.find(card => card.uid === candidate.uid);
   assert.ok(handCard && Number.isFinite(handCard.x) && Number.isFinite(handCard.y),
     'Could not locate the selected legal card in the rendered hand: '
@@ -159,7 +162,7 @@ try {
   const zonePrompt = await page.evaluate(count => window.__ygoOfflineSolo.events.slice(count)
     .filter(event => event.kind === 'zone-prompt' && event.purpose === 'place').at(-1), beforeBoardCount);
   if (zonePrompt) {
-    const legalZone = zonePrompt.zones.find(zone => zone.side === 0 && zone.zone === 'mzone');
+    const legalZone = zonePrompt.zones.find(zone => zone.side === 0 && zone.zone === expectedZone);
     assert.ok(legalZone, 'OCGCore requested placement but exposed no legal local Monster Zone.');
     await clickWorld(legalZone.x, legalZone.y);
     await clickWorld(zonePrompt.confirm.x, zonePrompt.confirm.y);
@@ -189,22 +192,25 @@ try {
     assert.ok(attackPosition, 'The real position prompt did not expose the Attack Position button.');
     await clickWorld(attackPosition.x, attackPosition.y);
   }
-  await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
-    event.kind === 'field-action' && event.card === cardName && event.zone === 'mzone'),
-  { count: beforeBoardCount, cardName: candidate.card }, { timeout: 60000 });
-  await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
-    event.kind === 'main-prompt' && event.monsters?.some(monster => monster?.name === cardName)),
-  { count: beforeBoardCount, cardName: candidate.card }, { timeout: 90000 })
-    .catch(async error => {
-      throw new Error('OCGCore did not project ' + candidate.card
-        + ' onto the player Monster Zone after the selected action. '
-        + JSON.stringify(await diagnostics()) + '. ' + error.message);
-    });
-  const finalPrompt = await page.evaluate(cardName => window.__ygoOfflineSolo.events
-    .filter(event => event.kind === 'main-prompt' && event.monsters?.some(monster => monster?.name === cardName))
-    .at(-1), candidate.card);
-  assert.ok(finalPrompt?.monsters?.some(monster => monster?.name === candidate.card),
-    'The final OCGCore board snapshot does not contain ' + candidate.card + '.');
+  const expectedFaceUp = candidate.type === 'summon';
+  await page.waitForFunction(({ count, cardName, zone, faceUp }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
+    event.kind === 'field-action' && event.card === cardName && event.zone === zone && event.faceUp === faceUp),
+  { count: beforeBoardCount, cardName: candidate.card, zone: expectedZone, faceUp: expectedFaceUp },
+  { timeout: 60000 });
+  const finalPrompt = await page.waitForFunction(({ count, uid, zone, cardName }) => {
+    const latest = window.__ygoOfflineSolo.events.slice(count).filter(event => event.kind === 'main-prompt').at(-1);
+    if (!latest || latest.hand.some(card => card.uid === uid)) return false;
+    return zone === 'mzone' ? latest.monsters?.some(monster => monster?.name === cardName) : true;
+  }, { count: beforeBoardCount, uid: candidate.uid, zone: expectedZone, cardName: candidate.card },
+  { timeout: 90000 }).then(() => page.evaluate(({ count }) => window.__ygoOfflineSolo.events
+    .slice(count).filter(event => event.kind === 'main-prompt').at(-1), { count: beforeBoardCount }));
+  if (expectedZone === 'mzone') {
+    assert.ok(finalPrompt?.monsters?.some(monster => monster?.name === candidate.card),
+      'The final OCGCore board snapshot does not contain ' + candidate.card + '.');
+  } else {
+    assert.ok(!finalPrompt?.hand?.some(card => card.uid === candidate.uid),
+      'The Set Spell/Trap must leave the player hand after OCGCore confirms placement.');
+  }
 
   const stillOffline = await page.evaluate(() => navigator.onLine === false);
   assert.equal(stillOffline, true, 'The browser must still report offline after the completed Solo move.');
@@ -220,7 +226,7 @@ try {
     playerMainPhase: 'PASS',
     legalAction: candidate.type,
     card: candidate.card,
-    boardProjection: 'PASS',
+    fieldProjection: 'PASS',
     stillOffline,
     browserErrors: pageErrors,
     failedFirstPartyRequests: firstPartyFailures,
