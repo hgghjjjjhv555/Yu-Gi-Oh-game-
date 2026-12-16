@@ -85,10 +85,17 @@ test('a player attacks an opposing monster and sends the defeated monster to the
       const battle = prompt.actions.find((item: any) => item.a === 'phase' && item.to === 'BP');
       if (battle) { enteredBattlePhase = true; return battle; }
       throw new Error('No legal player attack/phase action was offered: ' + JSON.stringify({
-        phase: prompt.phase,
+        turn: state.turn, phase: prompt.phase,
         actions: prompt.actions.map((item: any) => ({
           action: item.a, card: item.card?.def?.name, target: item.target?.def?.name ?? null, to: item.to,
         })),
+        ownMonsters: state.players[0].m.map((card: any) => card && ({
+          name: card.def.name, zone: card.zone, faceUp: card.faceUp, position: card.pos, controller: card.ctrl,
+        })),
+        opposingMonsters: state.players[1].m.map((card: any) => card && ({
+          name: card.def.name, zone: card.zone, faceUp: card.faceUp, position: card.pos, controller: card.ctrl,
+        })),
+        localTurnPlayer: state.tp,
       }));
     }
     if (prompt.t === 'chain') return null;
