@@ -43,6 +43,11 @@ function online(options: CardArtworkOptions): boolean {
   return typeof navigator === 'undefined' || navigator.onLine;
 }
 
+function defaultBudget(): CardArtworkBudget {
+  const device = typeof navigator === 'undefined' ? {} : navigator as Navigator & { deviceMemory?: number };
+  return cardArtworkBudget(device.deviceMemory, device.hardwareConcurrency);
+}
+
 function cacheableImage(response: Response, blob: Blob): boolean {
   if (!response.ok || response.type === 'opaque' || blob.size < 1 || blob.size > MAX_CACHEABLE_IMAGE_BYTES) return false;
   const type = (blob.type || response.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase();
@@ -123,10 +128,10 @@ async function fetchAndStore(source: string, request: Request, cache: Cache | un
     if (!response.ok || response.type === 'opaque') return null;
     const blob = await response.blob();
     if (!cacheableImage(response, blob)) return null;
-    if (cache && blob.size <= (options.maxBytes ?? cardArtworkBudget().maxBytes)) {
+    if (cache && blob.size <= (options.maxBytes ?? defaultBudget().maxBytes)) {
       try {
         await cache.put(request, storedResponse(blob));
-        await evict(cache, options.maxBytes ?? cardArtworkBudget().maxBytes, options.maxEntries ?? cardArtworkBudget().maxEntries);
+        await evict(cache, options.maxBytes ?? cardArtworkBudget().maxBytes, options.maxEntries ?? defaultBudget().maxEntries);
       } catch { /* A full cache only disables persistence; the image can still be used for this view. */ }
     }
     return blob;
