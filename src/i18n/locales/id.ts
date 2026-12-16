@@ -666,4 +666,6 @@ export const ID: Dictionary = {
   "Hint ended: {text}": "Petunjuk berakhir: {text}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 
+  "This screen could not be opened.": "Layar ini tidak dapat dibuka.",
+  "Please try again or return to the main menu.": "Coba lagi atau kembali ke menu utama.",
 };
