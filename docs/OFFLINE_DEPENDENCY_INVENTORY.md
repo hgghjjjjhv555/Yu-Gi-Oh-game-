@@ -49,6 +49,8 @@ The latest branch changes keep optional remote services from starting when `navi
 | YouTube music | Playback start becomes a no-op offline; local game SFX remain separate. |
 | Card-face images | Remote HTML/Phaser image requests are skipped; the local card back remains the fallback. Online Phaser textures load only when visible and use a bounded in-memory LRU cache. |
 | Remote field artwork | Skipped; procedural field-mat rendering remains available. |
+| Hologram artwork | Optional external hologram images are not requested while offline; cards remain playable without the overlay. |
+| Sentry error telemetry | Initialization and report helpers are skipped while offline; no offline error report is sent. |
 | OCGCore / local duel | Loads from the precached same-origin WASM and duel-data assets. |
 
 Before adding these gates, the browser captured actual third-party attempts during offline play: Google Tag Manager/Analytics, Google Fonts, Sentry, YouTube IFrame API, and wsrv.nl card art. After the gates, the new exact-head acceptance output reported `externalOfflineRequests: []`.
