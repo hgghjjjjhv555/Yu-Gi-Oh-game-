@@ -11,7 +11,18 @@ const context = await browser.newContext({
 const page = await context.newPage();
 const pageErrors = [];
 const firstPartyFailures = [];
+const externalOfflineRequests = new Map();
+let offlinePhase = false;
 page.on('pageerror', error => pageErrors.push(error.message));
+page.on('request', request => {
+  if (!offlinePhase) return;
+  const url = new URL(request.url());
+  if (url.origin !== new URL(baseUrl).origin) {
+    // Do not retain query strings: only host/path/resource-type is needed for dependency inventory.
+    const key = `${url.origin}${url.pathname}`;
+    externalOfflineRequests.set(key, { origin: url.origin, path: url.pathname, type: request.resourceType() });
+  }
+});
 page.on('requestfailed', request => {
   const url = new URL(request.url());
   if (url.origin === new URL(baseUrl).origin && !/^\/(api|auth|turn)(\/|$)/.test(url.pathname)) {
@@ -78,6 +89,7 @@ try {
   assert.deepEqual(inventory.missing, [], 'Every precached app/core resource must be present.');
 
   await context.setOffline(true);
+  offlinePhase = true;
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitFor(() => window.__ygoDuelActions.ready && window.__ygoDuelActions.runtimeReady
     && document.body.dataset.screen === 'Title', 'App and OCGCore must boot offline', 60000);
@@ -196,6 +208,7 @@ try {
     opposingMonsterDestroyed: 'PASS',
     offlineDuel: 'PASS',
     events: summary.events,
+    externalOfflineRequests: [...externalOfflineRequests.values()],
     browserErrors: pageErrors,
   }) + '\n');
 } finally {
