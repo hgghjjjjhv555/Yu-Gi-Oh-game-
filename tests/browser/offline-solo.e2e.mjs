@@ -193,17 +193,26 @@ try {
     await clickWorld(attackPosition.x, attackPosition.y);
   }
   const expectedFaceUp = candidate.type === 'summon';
+  console.log('Offline Solo selected action', JSON.stringify({ candidate, expectedZone, expectedFaceUp }));
   await page.waitForFunction(({ count, cardName, zone, faceUp }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
     event.kind === 'field-action' && event.card === cardName && event.zone === zone && event.faceUp === faceUp),
   { count: beforeBoardCount, cardName: candidate.card, zone: expectedZone, faceUp: expectedFaceUp },
-  { timeout: 60000 });
+  { timeout: 60000 }).catch(async error => {
+    throw new Error('The selected card never reached the expected field state: '
+      + JSON.stringify({ candidate, expectedZone, diagnostics: await diagnostics() }) + '. ' + error.message);
+  });
   const finalPrompt = await page.waitForFunction(({ count, uid, zone, cardName }) => {
     const latest = window.__ygoOfflineSolo.events.slice(count).filter(event => event.kind === 'main-prompt').at(-1);
     if (!latest || latest.hand.some(card => card.uid === uid)) return false;
     return zone === 'mzone' ? latest.monsters?.some(monster => monster?.name === cardName) : true;
   }, { count: beforeBoardCount, uid: candidate.uid, zone: expectedZone, cardName: candidate.card },
   { timeout: 90000 }).then(() => page.evaluate(({ count }) => window.__ygoOfflineSolo.events
-    .slice(count).filter(event => event.kind === 'main-prompt').at(-1), { count: beforeBoardCount }));
+    .slice(count).filter(event => event.kind === 'main-prompt').at(-1), { count: beforeBoardCount }))
+    .catch(async error => {
+      throw new Error('The OCGCore field action occurred but the next Main Phase snapshot did not reconcile: '
+        + JSON.stringify({ candidate, expectedZone, events: await page.evaluate(count => window.__ygoOfflineSolo.events
+          .slice(count).slice(-30), beforeBoardCount), diagnostics: await diagnostics() }) + '. ' + error.message);
+    });
   if (expectedZone === 'mzone') {
     assert.ok(finalPrompt?.monsters?.some(monster => monster?.name === candidate.card),
       'The final OCGCore board snapshot does not contain ' + candidate.card + '.');
