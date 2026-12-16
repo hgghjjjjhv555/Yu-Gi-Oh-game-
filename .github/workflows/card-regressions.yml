@@ -11,6 +11,7 @@ on:
     paths:
       - "src/**"
       - "tests/integration/**"
+      - "tests/engine/**"
       - "tests/browser/**"
       - "assets/ocgcore/**"
       - "package.json"
@@ -37,7 +38,7 @@ jobs:
       - name: Prepare native OCGCore assets
         run: npm run prepare:ocgcore
       - name: Run targeted card regression tests
-        run: npx tsx --test tests/integration/ocgcore.test.ts tests/integration/card-regressions.test.ts tests/integration/duel-action-matrix.test.ts tests/engine/cardImageLifecycle.test.ts tests/engine/cardTextureCache.test.ts tests/integration/ocgcore-player-feedback.test.ts tests/integration/ocgcore-select-sum-response-validation.test.ts
+        run: npx tsx --test tests/integration/ocgcore.test.ts tests/integration/card-regressions.test.ts tests/integration/duel-action-matrix.test.ts tests/engine/cardImageLifecycle.test.ts tests/engine/cardTextureCache.test.ts tests/integration/ocgcore-player-feedback.test.ts tests/integration/ocgcore-select-sum-response-validation.test.ts tests/engine/ocgcoreProjection.test.ts
       - name: Install isolated Playwright browser-test dependency
         run: npm install --no-save --package-lock=false playwright@1.57.0
       - name: Install Chromium for browser verification
