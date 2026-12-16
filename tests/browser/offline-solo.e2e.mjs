@@ -127,10 +127,9 @@ try {
 
   const beforeMenuCount = await page.evaluate(() => window.__ygoOfflineSolo.events.length);
   await clickWorld(handCard.x, handCard.y);
-  await page.waitForFunction(count => window.__ygoOfflineSolo.events.slice(count)
-    .some(event => event.kind === 'card-menu' && event.card === window.__ygoOfflineSolo.events
-      .filter(entry => entry.kind === 'main-prompt').at(-1)?.actions
-      .find(action => action.uid === event.uid)?.card), beforeMenuCount, { timeout: 30000 }).catch(() => undefined);
+  await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count)
+    .some(event => event.kind === 'card-menu' && event.card === cardName),
+  { count: beforeMenuCount, cardName: candidate.card }, { timeout: 30000 });
   // Read the menu geometry emitted by the live UI; select by the legal action returned by OCGCore.
   const menu = await page.evaluate(cardName => window.__ygoOfflineSolo.events
     .filter(event => event.kind === 'card-menu' && event.card === cardName).at(-1), candidate.card);
