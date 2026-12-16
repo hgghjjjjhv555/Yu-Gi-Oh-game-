@@ -131,7 +131,7 @@ async function fetchAndStore(source: string, request: Request, cache: Cache | un
     if (cache && blob.size <= (options.maxBytes ?? defaultBudget().maxBytes)) {
       try {
         await cache.put(request, storedResponse(blob));
-        await evict(cache, options.maxBytes ?? cardArtworkBudget().maxBytes, options.maxEntries ?? defaultBudget().maxEntries);
+        await evict(cache, options.maxBytes ?? defaultBudget().maxBytes, options.maxEntries ?? defaultBudget().maxEntries);
       } catch { /* A full cache only disables persistence; the image can still be used for this view. */ }
     }
     return blob;
