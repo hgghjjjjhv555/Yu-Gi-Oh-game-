@@ -58,6 +58,35 @@ async function clickWorld(x, y) {
   await page.mouse.click(bounds.x + (x / 1280) * bounds.width, bounds.y + (y / 720) * bounds.height);
 }
 
+async function waitForMainPromptAfterAction({ count, uid, zone, cardName }, timeout = 90000) {
+  const deadline = Date.now() + timeout;
+  let cursor = count;
+  while (Date.now() < deadline) {
+    const state = await page.evaluate(({ count, cursor, uid, zone, cardName }) => {
+      const events = window.__ygoOfflineSolo.events;
+      const relevant = events.slice(count);
+      const latest = relevant.filter(event => event.kind === 'main-prompt').at(-1);
+      const chain = events.slice(cursor).filter(event => event.kind === 'dialog-prompt' && event.title === 'Chain?').at(-1);
+      const complete = !!latest && !latest.hand.some(card => card.uid === uid)
+        && (zone !== 'mzone' || latest.monsters?.some(monster => monster?.name === cardName));
+      return { latest, chain, complete, cursor: events.length };
+    }, { count, cursor, uid, zone, cardName });
+    // Resolve real optional chain windows before accepting the next Main Phase snapshot.
+    if (state.chain) {
+      const decline = state.chain.buttons.find(button => button.label === 'No');
+      assert.ok(decline, 'An optional Chain? prompt must expose its real No response.');
+      cursor = state.cursor;
+      await clickWorld(decline.x, decline.y);
+      await page.waitForTimeout(100);
+      continue;
+    }
+    if (state.complete) return state.latest;
+    await page.waitForTimeout(100);
+  }
+  throw new Error('The duel did not return to a reconciled Main Phase after the field action: '
+    + JSON.stringify({ count, uid, zone, cardName, diagnostics: await diagnostics() }));
+}
+
 try {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await waitFor(() => window.__ygoOfflineSolo?.ready === true, 'The app did not boot online');
@@ -201,18 +230,9 @@ try {
     throw new Error('The selected card never reached the expected field state: '
       + JSON.stringify({ candidate, expectedZone, diagnostics: await diagnostics() }) + '. ' + error.message);
   });
-  const finalPrompt = await page.waitForFunction(({ count, uid, zone, cardName }) => {
-    const latest = window.__ygoOfflineSolo.events.slice(count).filter(event => event.kind === 'main-prompt').at(-1);
-    if (!latest || latest.hand.some(card => card.uid === uid)) return false;
-    return zone === 'mzone' ? latest.monsters?.some(monster => monster?.name === cardName) : true;
-  }, { count: beforeBoardCount, uid: candidate.uid, zone: expectedZone, cardName: candidate.card },
-  { timeout: 90000 }).then(() => page.evaluate(({ count }) => window.__ygoOfflineSolo.events
-    .slice(count).filter(event => event.kind === 'main-prompt').at(-1), { count: beforeBoardCount }))
-    .catch(async error => {
-      throw new Error('The OCGCore field action occurred but the next Main Phase snapshot did not reconcile: '
-        + JSON.stringify({ candidate, expectedZone, events: await page.evaluate(count => window.__ygoOfflineSolo.events
-          .slice(count).slice(-30), beforeBoardCount), diagnostics: await diagnostics() }) + '. ' + error.message);
-    });
+  const finalPrompt = await waitForMainPromptAfterAction({
+    count: beforeBoardCount, uid: candidate.uid, zone: expectedZone, cardName: candidate.card,
+  });
   if (expectedZone === 'mzone') {
     assert.ok(finalPrompt?.monsters?.some(monster => monster?.name === candidate.card),
       'The final OCGCore board snapshot does not contain ' + candidate.card + '.');
