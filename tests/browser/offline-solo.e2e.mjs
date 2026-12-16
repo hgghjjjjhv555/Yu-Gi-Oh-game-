@@ -148,17 +148,39 @@ try {
       throw new Error('The Phaser action-menu button did not receive the click. '
         + JSON.stringify({ candidate, selected, diagnostics: await diagnostics() }) + '. ' + error.message);
     });
-  await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
-    (event.kind === 'position-prompt' || event.kind === 'field-action') && event.card === cardName),
-  { count: beforeBoardCount, cardName: candidate.card }, { timeout: 60000 })
-    .catch(async error => {
-      throw new Error('The selected OCGCore action did not reach a position prompt or field event. '
-        + JSON.stringify({ candidate, selected, diagnostics: await diagnostics() }) + '. ' + error.message);
+  // OCGCore can ask for a Monster Zone before asking for the battle position.
+  // These are separate real player decisions, so exercise each Phaser control in order.
+  await page.waitForFunction(({ count }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
+    event.kind === 'zone-prompt' || event.kind === 'position-prompt' || event.kind === 'field-action'),
+  { count: beforeBoardCount }, { timeout: 60000 }).catch(async error => {
+    throw new Error('The selected OCGCore action did not produce a field-zone, position, or field event. '
+      + JSON.stringify({ candidate, selected, diagnostics: await diagnostics() }) + '. ' + error.message);
+  });
+  const zonePrompt = await page.evaluate(count => window.__ygoOfflineSolo.events.slice(count)
+    .filter(event => event.kind === 'zone-prompt' && event.purpose === 'place').at(-1), beforeBoardCount);
+  if (zonePrompt) {
+    const legalZone = zonePrompt.zones.find(zone => zone.side === 0 && zone.zone === 'mzone');
+    assert.ok(legalZone, 'OCGCore requested placement but exposed no legal local Monster Zone.');
+    await clickWorld(legalZone.x, legalZone.y);
+    await clickWorld(zonePrompt.confirm.x, zonePrompt.confirm.y);
+    await page.waitForFunction(count => window.__ygoOfflineSolo.events.slice(count)
+      .some(event => event.kind === 'prompt-choice-resolved' && event.promptType === 'zones'),
+    beforeBoardCount, { timeout: 30000 }).catch(async error => {
+      throw new Error('The real field-zone confirmation did not resolve. '
+        + JSON.stringify({ zonePrompt, diagnostics: await diagnostics() }) + '. ' + error.message);
     });
-  // Normal Summon may require the player to choose Attack or Defense; click the real Attack control.
-  const positionPrompt = await page.evaluate(cardName => window.__ygoOfflineSolo.events
-    .filter(event => event.kind === 'position-prompt' && event.card === cardName).at(-1), candidate.card);
-  if (positionPrompt) {
+  }
+  // Normal Summon may then require Attack or Defense; click the real Attack control.
+  const needsPosition = await page.evaluate(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count)
+    .some(event => event.kind === 'position-prompt' && event.card === cardName),
+  { count: beforeBoardCount, cardName: candidate.card });
+  if (needsPosition) {
+    await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count)
+      .some(event => event.kind === 'position-prompt' && event.card === cardName),
+    { count: beforeBoardCount, cardName: candidate.card }, { timeout: 60000 });
+    const positionPrompt = await page.evaluate(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count)
+      .filter(event => event.kind === 'position-prompt' && event.card === cardName).at(-1),
+    { count: beforeBoardCount, cardName: candidate.card });
     const attackPosition = positionPrompt.choices.find(choice => choice.position === 'atk');
     assert.ok(attackPosition, 'The real position prompt did not expose the Attack Position button.');
     await clickWorld(attackPosition.x, attackPosition.y);
