@@ -103,6 +103,9 @@ try {
   await waitFor(() => document.body.dataset.screen === 'Debug', 'The built-in Debug Duel screen did not open');
   await addDebugCard('hand', 'Pot of Greed');
   await addDebugCard('traps', 'Mirror Force');
+  // Give the CPU a legal, attractive battle target; without a player monster it may
+  // choose a direct attack path that is not represented by the intended response fixture.
+  await addDebugCard('monsters', 'Marshmallon');
   await addDebugCard('opponentMonsters', 'Battle Ox');
   await page.locator('[data-start]').click();
   await waitFor(() => document.body.dataset.screen === 'Duel', 'The actual Duel scene did not start');
