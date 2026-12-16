@@ -36,6 +36,7 @@ export type CardArtworkOptions = {
   cacheStorage?: CacheStorage;
   fetcher?: typeof fetch;
   signal?: AbortSignal;
+  persist?: boolean;
 };
 
 const inflight = new Map<string, Promise<Blob | null>>();
@@ -148,7 +149,7 @@ async function fetchAndStore(source: string, request: Request, cache: Cache | un
     if (!response.ok || response.type === 'opaque') return null;
     const blob = await response.blob();
     if (!cacheableImage(response, blob)) return null;
-    if (cache && blob.size <= (options.maxBytes ?? defaultBudget().maxBytes)) {
+    if (options.persist !== false && cache && blob.size <= (options.maxBytes ?? defaultBudget().maxBytes)) {
       try {
         await cache.put(request, storedResponse(blob));
         await evict(cache, options.maxBytes ?? defaultBudget().maxBytes, options.maxEntries ?? defaultBudget().maxEntries);
@@ -345,7 +346,22 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
       writeLastPackRequest(lastNetworkAt, progressStorage);
     }
 
-    const blob = await getCardArtworkBlob(source, { signal, isOnline: options.isOnline, cacheStorage, fetcher: options.fetcher });
+    let blob: Blob | null = null;
+    if (existsInViewCache && cacheStorage) {
+      const view = await cacheStorage.open(CARD_ARTWORK_CACHE_NAME);
+      const cached = await view.match(new Request(source, { mode: 'cors', credentials: 'omit' }));
+      if (cached) blob = await cached.blob();
+    }
+    if (!blob) {
+      blob = await getCardArtworkBlob(source, {
+        cacheName: CARD_ARTWORK_PACK_CACHE_NAME,
+        persist: false,
+        signal,
+        isOnline: options.isOnline,
+        cacheStorage,
+        fetcher: options.fetcher,
+      });
+    }
     if (!blob) {
       if (signal?.aborted) { result.stopped = true; break; }
       result.failed++;
