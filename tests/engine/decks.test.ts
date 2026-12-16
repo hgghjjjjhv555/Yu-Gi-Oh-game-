@@ -162,9 +162,9 @@ test('saveDecks reports quota and storage failures instead of claiming success',
   }
 });
 
-test('an untouched starter from before the banlist is replaced with the legal one; an edited one is kept', () => {
+test('an untouched historical starter is replaced with the current one; an edited one is kept', () => {
   const old = PREVIOUS_PREMADE.filter(opponent => opponent.name === 'Yugi Muto').at(-1)!;
-  assert.ok(validateDeck(old.deck).length, 'the old Yugi deck broke the banlist');
+  assert.notDeepEqual([...old.deck.main].sort(), [...STARTERS['Yugi Muto'].main].sort(), 'the historical Yugi starter must differ from the current starter');
   const edited = { main: [...old.deck.main.slice(1), old.deck.main[0], old.deck.main[0]].slice(0, 41), extra: old.deck.extra };
   const values = new Map<string, string>([
     ['arcana-duel.ygo.decks.premade-v2', JSON.stringify({ 'Yugi Muto': old.deck, 'Seto Kaiba': edited })],
