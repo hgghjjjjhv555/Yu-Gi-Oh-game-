@@ -308,6 +308,7 @@ const SIZED = CARD_BASE.includes('wsrv.nl') ? '&w=320&output=webp' : '';
 
 /** A card's frameless artwork (square), or '' for cards without one. */
 export function artSrc(id: string) {
+  if (!navigator.onLine) return '';
   const pass = cardImagePasscode(id);
   return pass ? `${CROPPED_BASE}${pass}.jpg${SIZED.replace('w=320', 'w=420')}` : '';
 }
@@ -317,6 +318,7 @@ const painted = new LruCache<string, string>(72, 12 * 1024 * 1024, url => url.le
 
 /** URL of a card's face in the chosen card style, or '' for cards without one (they show the card back). */
 export function cardSrc(id: string) {
+  if (!navigator.onLine) return '';
   if (animeCards()) return painted.get(id) ?? artSrc(id);
   const pass = cardImagePasscode(id);
   return pass ? `${CARD_BASE}${pass}.jpg${SIZED}` : '';
