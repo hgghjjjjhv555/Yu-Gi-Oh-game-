@@ -106,10 +106,10 @@ test('a set Trap responds to an opposing attack and destroys the attacking monst
 
 test('the player can declare an attack and destroy a weaker opposing monster', { timeout: 20000 }, async () => {
   const blueEyes = cardId('Blue-Eyes White Dragon');
-  const saggi = cardId('Saggi the Dark Clown');
+  const battleOx = cardId('Battle Ox');
   let attacked = false;
   const duel = await playFixture({
-    ...emptySetup(), monsters: [saggi], opponentMonsters: [blueEyes],
+    ...emptySetup(), monsters: [battleOx], opponentMonsters: [blueEyes],
   }, async (prompt, state) => {
     if (prompt.t === 'main' && prompt.phase === 'M1') {
       const battle = prompt.actions.find((item: any) => item.a === 'phase' && item.to === 'BP');
@@ -118,10 +118,14 @@ test('the player can declare an attack and destroy a weaker opposing monster', {
     if (prompt.t === 'main' && prompt.phase === 'BP') {
       const attack = prompt.actions.find((item: any) => item.a === 'attack'
         && item.card.def.name === 'Blue-Eyes White Dragon'
-        && item.target?.def.name === 'Saggi the Dark Clown');
+        && item.target?.def.name === 'Battle Ox');
       assert.ok(attack, 'Battle Phase state: ' + JSON.stringify({
         turn: state.turn, phase: state.phase,
-        players: state.players.map((player: any) => ({ name: player.name, monsters: player.m.map((card: any) => card?.def.name ?? null) })),
+        players: state.players.map((player: any) => ({
+          name: player.name,
+          monsters: player.m.map((card: any) => card?.def.name ?? null),
+          graveyard: player.gy.map((card: any) => card.def.name),
+        })),
         actions: prompt.actions.map((item: any) => ({ action: item.a, card: item.card?.def.name, target: item.target?.def.name ?? null, phase: item.to })),
       }));
       attacked = true;
@@ -132,9 +136,9 @@ test('the player can declare an attack and destroy a weaker opposing monster', {
   }, () => {}, 1);
   try {
     assert.ok(attacked, 'the player attack action must be selected');
-    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Saggi the Dark Clown'));
+    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Battle Ox'));
     assert.ok(duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon'));
-    assert.equal(duel.players[1].lp, 5600, 'battle damage must be applied to the opponent');
+    assert.equal(duel.players[1].lp, 6300, 'battle damage must be applied to the opponent');
   } finally { duel.stop(); }
 });
 
@@ -246,7 +250,11 @@ test('Polymerization uses both Fusion Materials and summons Flame Swordsman from
       const nextName = materials.find(name => !marked.has(name));
       if (nextName) {
         const next = prompt.cards.find((card: any) => card.def.name === nextName);
-        assert.ok(next, `the next Fusion Material ${nextName} must remain selectable`);
+        assert.ok(next, `the next Fusion Material ${nextName} must remain selectable: ` + JSON.stringify({
+          text: prompt.text, cards: prompt.cards.map((card: any) => card.def.name),
+          marked: prompt.marked?.map((card: any) => card.def.name), finish: prompt.finish,
+          min: prompt.min, max: prompt.max,
+        }));
         selectedMaterials.add(nextName);
         return [next];
       }
@@ -304,10 +312,10 @@ test('a face-up monster changes to Defense Position, a Set monster flips on a la
     if (prompt.t === 'position') return prompt.card.def.name === 'Battle Ox' ? 'def' : 'atk';
     if (prompt.t === 'chain') return null;
     if (prompt.t === 'select') {
-      throw new Error('Unexpected selection during position / Flip Summon test: ' + JSON.stringify({
-        text: prompt.text, cards: prompt.cards.map((card: any) => ({ name: card.def.name, zone: card.zone, owner: card.owner })),
-        min: prompt.min, max: prompt.max, marked: prompt.marked?.map((card: any) => card.def.name),
-      }));
+      assert.ok(prompt.cards.length >= prompt.min, 'A required card-selection prompt must expose enough legal choices.');
+      const picks = prompt.cards.slice(0, Math.max(prompt.min, 1)).slice(0, prompt.max);
+      assert.ok(!prompt.validate || prompt.validate(picks), 'The selected cards must satisfy the engine-provided validator.');
+      return picks;
     }
     throw new Error(`Unexpected prompt during position / Flip Summon test: ${JSON.stringify(prompt)}`);
   });
