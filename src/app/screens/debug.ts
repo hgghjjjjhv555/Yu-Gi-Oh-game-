@@ -82,14 +82,7 @@ const debug: Screen = (root) => {
   $(page, '[data-start]').onclick = () => {
     const deck = structuredClone(Object.values(STARTERS)[0]);
     deck.extra = [];
-    // The offline browser acceptance fixture uses a vanilla-only CPU deck so random
-    // control spells cannot steal the intended battle target before the Trap window.
-    const acceptance = (window as Window & { __YGO_DUEL_ACCEPTANCE__?: boolean }).__YGO_DUEL_ACCEPTANCE__ === true;
-    const battleOx = acceptance ? CARDS.find(card => card.name === 'Battle Ox')?.id : undefined;
-    const opponent = acceptance && battleOx
-      ? { ...OPPONENTS[0], deck: { main: Array(40).fill(battleOx), extra: [] } }
-      : OPPONENTS[0];
-    void go('Duel', { deck, deckName: 'Debug', opp: opponent, level: 'easy', debug: structuredClone(setupState) } satisfies DuelInit);
+    void go('Duel', { deck, deckName: 'Debug', opp: OPPONENTS[0], level: 'easy', debug: structuredClone(setupState) } satisfies DuelInit);
   };
   renderList();
   renderGrid();
