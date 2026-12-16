@@ -305,12 +305,11 @@ export function sheet(title: string, body: string, width = 'w-[min(640px,calc(10
 
 // ---------------------------------------------------------------- cards
 // Card faces are loaded into persistent Cache Storage on first view and reused after reloads/offline.
-const SIZED = CARD_BASE.includes('wsrv.nl') ? '&w=320&output=webp' : '';
 
 /** A card's frameless artwork (square), or '' for cards without one. */
 export function artSrc(id: string) {
   const pass = cardImagePasscode(id);
-  return pass ? `${CROPPED_BASE}${pass}.jpg${SIZED.replace('w=320', 'w=420')}` : '';
+  return pass ? `${CROPPED_BASE}${pass}.jpg` : '';
 }
 
 /** Anime-style faces, cached with a bounded memory budget (Data URLs are UTF-16 strings). */
@@ -320,7 +319,7 @@ const painted = new LruCache<string, string>(72, 12 * 1024 * 1024, url => url.le
 export function cardSrc(id: string) {
   if (animeCards()) return painted.get(id) ?? artSrc(id);
   const pass = cardImagePasscode(id);
-  return pass ? `${CARD_BASE}${pass}.jpg${SIZED}` : '';
+  return pass ? `${CARD_BASE}${pass}.jpg` : '';
 }
 
 function releaseCardObjectUrl(img: HTMLImageElement) {
