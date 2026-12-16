@@ -92,9 +92,34 @@ try {
     return { entries: keys.length, sampleKey: keys[0]?.url ?? null };
   });
   assert.ok(artworkOnline.entries > 0, 'Viewing a card online must persist its original artwork bytes.');
+
+  // View the same card in Anime style too; the cropped source must be persisted separately.
+  await page.evaluate(() => localStorage.setItem('arcana-duel.card-style', 'anime'));
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await waitFor(() => window.__ygoDuelActions.ready && document.body.dataset.screen === 'Title', 'The app did not reboot in Anime card style');
+  await page.keyboard.press('Alt+Shift+D');
+  await page.locator('[data-go="Debug"]').click();
+  await waitFor(() => document.body.dataset.screen === 'Debug', 'The online Anime card-art fixture did not open');
+  await page.locator('[data-q]').fill('Dark Magician');
+  await page.locator('[data-add][title="Dark Magician"] img[data-card-src]').first().waitFor({ state: 'visible' });
+  await page.waitForFunction(async () => {
+    const cache = await caches.open('ygo-card-art-v1');
+    return (await cache.keys()).some(request => request.url.includes('/cards_cropped/'));
+  }, null, { timeout: 45000 });
+  const artworkVariants = await page.evaluate(async () => {
+    const cache = await caches.open('ygo-card-art-v1');
+    const urls = (await cache.keys()).map(request => request.url);
+    return {
+      full: urls.some(url => url.includes('/cards/')),
+      cropped: urls.some(url => url.includes('/cards_cropped/')),
+    };
+  });
+  assert.ok(artworkVariants.full && artworkVariants.cropped,
+    'Both official full-card and Anime cropped artwork must be persisted separately.');
+
   // Return to the title screen before switching this same browser context to airplane mode.
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await waitFor(() => window.__ygoDuelActions.ready && document.body.dataset.screen === 'Title', 'The app did not return to Title after saving card artwork');
+  await waitFor(() => window.__ygoDuelActions.ready && document.body.dataset.screen === 'Title', 'The app did not return to Title after saving both artwork styles');
   await page.waitForFunction(() => !!navigator.serviceWorker?.controller, { timeout: 45000 });
   const inventory = await page.evaluate(async () => {
     const controller = navigator.serviceWorker.controller;
@@ -125,17 +150,32 @@ try {
   await debugButton.click();
   await waitFor(() => document.body.dataset.screen === 'Debug', 'The built-in Debug Duel screen did not open');
   await page.locator('[data-q]').fill('Dark Magician');
-  const cachedArt = page.locator('[data-add][title="Dark Magician"] img[data-card-src]').first();
-  await cachedArt.waitFor({ state: 'visible' });
+  const cachedAnimeArt = page.locator('[data-add][title="Dark Magician"] img[data-card-src]').first();
+  await cachedAnimeArt.waitFor({ state: 'visible' });
+  await waitFor(() => {
+    const img = document.querySelector('[data-add][title="Dark Magician"] img[data-card-src]');
+    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0 && img.src.startsWith('data:');
+  }, 'Previously viewed Anime cropped artwork must render from persistent storage offline', 30000);
+
+  // Switch styles while offline and prove the full official face is also restored from the same local cache.
+  await page.evaluate(() => localStorage.setItem('arcana-duel.card-style', 'official'));
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await waitFor(() => window.__ygoDuelActions.ready && document.body.dataset.screen === 'Title', 'The app did not reboot in Official card style while offline');
+  await page.keyboard.press('Alt+Shift+D');
+  await page.locator('[data-go="Debug"]').click();
+  await waitFor(() => document.body.dataset.screen === 'Debug', 'The offline Official card-art fixture did not open');
+  await page.locator('[data-q]').fill('Dark Magician');
+  const cachedOfficialArt = page.locator('[data-add][title="Dark Magician"] img[data-card-src]').first();
+  await cachedOfficialArt.waitFor({ state: 'visible' });
   await waitFor(() => {
     const img = document.querySelector('[data-add][title="Dark Magician"] img[data-card-src]');
     return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0 && img.src.startsWith('blob:');
-  }, 'Previously viewed card artwork must load from persistent storage offline', 30000);
+  }, 'Previously viewed official full-card artwork must load from persistent storage offline', 30000);
   const artworkOffline = await page.evaluate(async () => {
     const cache = await caches.open('ygo-card-art-v1');
     return (await cache.keys()).length;
   });
-  assert.ok(artworkOffline > 0, 'The offline browser must retain its persistent card-art cache.');
+  assert.ok(artworkOffline > 0, 'The offline browser must retain the persistent card-art cache.');
   await addDebugCard('hand', 'Pot of Greed');
   await addDebugCard('hand', 'Battle Ox');
   await addDebugCard('traps', 'Torrential Tribute');
