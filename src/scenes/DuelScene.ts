@@ -1962,7 +1962,14 @@ export class DuelScene extends Phaser.Scene {
           if (card) this.choose(card.code);
           else void modal(this, { title: p.text, input: query, ok: t('Declare'), cancel: t('Retry') }).then(resolve.bind(this));
         }.bind(this)); break;
-        case 'position': this.showPosition(p.card); break;
+        case 'position':
+          this.showPosition(p.card);
+          this.acceptanceEvent({ kind: 'position-prompt', card: p.card.def.name,
+            choices: [
+              { position: 'atk', label: t('Attack'), x: CX - 100, y: CY + 100 },
+              { position: 'def', label: t('Defense'), x: CX + 100, y: CY + 100 },
+            ] });
+          break;
         case 'zones': this.showZoneSelection(p); break;
         case 'option': this.showOptions(p.text, p.options); break;
         case 'replay':
