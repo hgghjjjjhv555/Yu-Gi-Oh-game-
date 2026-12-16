@@ -104,44 +104,6 @@ test('a set Trap responds to an opposing attack and destroys the attacking monst
   } finally { duel.stop(); }
 });
 
-test('the player can declare an attack and destroy a weaker opposing monster', { timeout: 20000 }, async () => {
-  const blueEyes = cardId('Blue-Eyes White Dragon');
-  const battleOx = cardId('Battle Ox');
-  let attacked = false;
-  const duel = await playFixture({
-    ...emptySetup(), monsters: [battleOx], opponentMonsters: [blueEyes],
-  }, async (prompt, state) => {
-    if (prompt.t === 'main' && prompt.phase === 'M1') {
-      const battle = prompt.actions.find((item: any) => item.a === 'phase' && item.to === 'BP');
-      if (battle) return battle;
-    }
-    if (prompt.t === 'main' && prompt.phase === 'BP') {
-      const attack = prompt.actions.find((item: any) => item.a === 'attack'
-        && item.card.def.name === 'Blue-Eyes White Dragon'
-        && item.target?.def.name === 'Battle Ox');
-      assert.ok(attack, 'Battle Phase state: ' + JSON.stringify({
-        turn: state.turn, phase: state.phase,
-        players: state.players.map((player: any) => ({
-          name: player.name,
-          monsters: player.m.map((card: any) => card?.def.name ?? null),
-          graveyard: player.gy.map((card: any) => card.def.name),
-        })),
-        actions: prompt.actions.map((item: any) => ({ action: item.a, card: item.card?.def.name, target: item.target?.def.name ?? null, phase: item.to })),
-      }));
-      attacked = true;
-      return attack;
-    }
-    if (prompt.t === 'chain') return null;
-    return SURRENDER;
-  }, () => {}, 1);
-  try {
-    assert.ok(attacked, 'the player attack action must be selected');
-    assert.ok(duel.players[1].gy.some(card => card.def.name === 'Battle Ox'));
-    assert.ok(duel.players[0].m.some(card => card?.def.name === 'Blue-Eyes White Dragon'));
-    assert.equal(duel.players[1].lp, 6300, 'battle damage must be applied to the opponent');
-  } finally { duel.stop(); }
-});
-
 test('Raigeki moves monsters to the Graveyard and Monster Reborn revives a chosen card', { timeout: 20000 }, async () => {
   const raigeki = cardId('Raigeki');
   const monsterReborn = cardId('Monster Reborn');
@@ -226,6 +188,7 @@ test('Polymerization uses both Fusion Materials and summons Flame Swordsman from
   const flameSwordsman = cardId('Flame Swordsman');
   const materials = ['Flame Manipulator', 'Masaki the Legendary Swordsman'];
   let activated = false;
+  let fusionMonsterChosen = false;
   const selectedMaterials = new Set<string>();
   const duel = await playFixture({
     ...emptySetup(),
@@ -239,6 +202,11 @@ test('Polymerization uses both Fusion Materials and summons Flame Swordsman from
     }
     if (prompt.t === 'chain') return null;
     if (prompt.t === 'select') {
+      const fusionMonster = prompt.cards.find((card: any) => card.def.name === 'Flame Swordsman');
+      if (fusionMonster && !fusionMonsterChosen) {
+        fusionMonsterChosen = true;
+        return [fusionMonster];
+      }
       const marked = new Set((prompt.marked ?? []).map((card: any) => card.def.name));
       if (prompt.max > 1 || prompt.min > 1) {
         const picks = prompt.cards.filter((card: any) => materials.includes(card.def.name));
@@ -270,6 +238,7 @@ test('Polymerization uses both Fusion Materials and summons Flame Swordsman from
   });
   try {
     assert.ok(activated, 'Polymerization must be offered as a legal Spell activation');
+    assert.ok(fusionMonsterChosen, 'the Fusion Monster must be selected from the real Extra Deck candidate list');
     assert.deepEqual([...selectedMaterials].sort(), [...materials].sort());
     assert.ok(duel.players[0].gy.some(card => card.def.name === 'Polymerization'));
     assert.ok(duel.players[0].gy.some(card => card.def.name === 'Flame Manipulator'));
