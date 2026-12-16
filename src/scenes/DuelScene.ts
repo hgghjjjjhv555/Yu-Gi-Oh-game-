@@ -1854,7 +1854,10 @@ export class DuelScene extends Phaser.Scene {
     });
     this.acceptanceEvent({ kind: 'card-menu', card: c.def.name, entries: reportedEntries });
     items.forEach((it, i) => {
-      layer.add(button(this, x, top + heights[i] / 2, w, heights[i], it.label, () => { this.closeMenu(); it.run(); }, { size: 13 }));
+      layer.add(button(this, x, top + heights[i] / 2, w, heights[i], it.label, () => {
+        this.acceptanceEvent({ kind: 'menu-action-selected', card: c.def.name, type: it.type, label: it.label });
+        this.closeMenu(); it.run();
+      }, { size: 13 }));
       top += heights[i] + 4;
     });
     this.overlay = layer;
