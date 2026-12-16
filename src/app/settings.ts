@@ -59,7 +59,7 @@ export function settingsRows() {
     <p class="text-xs text-dim" data-artwork-usage></p>
     <p class="text-xs text-dim" data-pack-usage></p>
     <div class="flex flex-wrap gap-2">
-      <button class="mp-btn small flex-1" data-download-artwork>${esc(t('Download next 20 card images'))}</button>
+      <button class="mp-btn small flex-1" data-download-artwork>${esc(t('Download all card images'))}</button>
       <button class="mp-btn small" data-stop-artwork hidden>${esc(t('Stop image download'))}</button>
     </div>
     <progress class="h-1.5 w-full" data-artwork-progress max="100" value="0" hidden></progress>
@@ -82,7 +82,7 @@ export function settingsRows() {
     .filter((passcode): passcode is string => !!passcode)
     .map(passcode => `${CARD_BASE}${passcode}.jpg`))]);
   let downloadController: AbortController | undefined;
-  let downloadTask: Promise<Awaited<ReturnType<typeof downloadNextCardArtworkBatch>>> | undefined;
+  let downloadTask: Promise<{ capacityReached: boolean; stopped: boolean; failed: number }> | undefined;
   const refreshUsage = async () => {
     const [saved, pack, sources] = await Promise.all([cardArtworkCacheUsage(), cardArtworkPackUsage(), getSources()]);
     const size = `${(saved.bytes / 1048576).toFixed(1)} MiB`;
@@ -112,26 +112,40 @@ export function settingsRows() {
     progress.hidden = false;
     status.textContent = t('Downloading card images…');
     try {
-      const packAtStart = await cardArtworkPackUsage();
-      downloadTask = downloadNextCardArtworkBatch(sources, {
-        batchSize: 20,
-        intervalMs: 1000,
-        maxBytes: budget.maxBytes,
-        maxEntries: sources.length,
-        signal: downloadController.signal,
-        onProgress: state => {
-          progress.value = sources.length ? Math.round((packAtStart.entries + state.saved) / sources.length * 100) : 0;
-          status.textContent = t('Card image batch: {saved} saved, {failed} failed.', {
-            saved: state.saved,
-            failed: state.failed,
+      let packCount = (await cardArtworkPackUsage()).entries;
+      let totalFailed = 0;
+      downloadTask = (async () => {
+        let capacityReached = false;
+        let stopped = false;
+        while (!downloadController?.signal.aborted && packCount < sources.length) {
+          const batch = await downloadNextCardArtworkBatch(sources, {
+            batchSize: 20,
+            intervalMs: 1000,
+            maxBytes: budget.maxBytes,
+            maxEntries: sources.length,
+            signal: downloadController.signal,
+            onProgress: state => {
+              progress.value = sources.length ? Math.round((packCount + state.saved) / sources.length * 100) : 0;
+              status.textContent = t('Card image batch: {saved} saved, {failed} failed.', {
+                saved: state.saved,
+                failed: state.failed,
+              });
+            },
           });
-        },
-      });
+          totalFailed += batch.failed;
+          packCount = Math.min(sources.length, packCount + batch.saved);
+          if (batch.capacityReached) { capacityReached = true; break; }
+          if (batch.stopped || downloadController?.signal.aborted) { stopped = true; break; }
+          if (batch.saved === 0 && batch.cached === 0) { stopped = true; break; }
+        }
+        return { capacityReached, stopped: stopped || !!downloadController?.signal.aborted, failed: totalFailed };
+      })();
       const result = await downloadTask;
       if (result.capacityReached) status.textContent = t('More storage is needed for the image pack.');
-      else if (result.stopped && downloadController.signal.aborted) status.textContent = t('Card image download is paused; press Download next 20 to resume.');
+      else if (result.stopped && downloadController.signal.aborted) status.textContent = t('Card image download is paused; press Download all card images to resume.');
+      else if (result.failed > 0 && packCount < sources.length) status.textContent = t('Card image download is paused; press Download all card images to resume.');
     } catch {
-      status.textContent = t('Card image download is paused; press Download next 20 to resume.');
+      status.textContent = t('Card image download is paused; press Download all card images to resume.');
     } finally {
       downloadController = undefined;
       downloadTask = undefined;
