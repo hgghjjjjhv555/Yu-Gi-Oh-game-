@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { cardImagePasscode } from '../data/cardImages';
 import { BACK, CH, CW, cardKey } from './cardArt';
-import { animeAssets, animeCards, CARD_BASE, CROPPED_BASE, paintAnimeCard } from './animeCard';
+import { animeAssets, animeCards, cardArtworkUrl, paintAnimeCard } from './animeCard';
 import { getCard } from '../ocgcore/catalog';
 import { ScopedInFlight } from './scopedInFlight';
 import { isCurrentCardImage, waitForCardImage } from './cardImageLifecycle';
@@ -59,7 +59,7 @@ export function loadCard(textures: Phaser.Textures.TextureManager, id: string): 
       void (async () => {
         let objectUrl: string | undefined;
         try {
-          const blob = await getCardArtworkBlob(`${anime ? CROPPED_BASE : CARD_BASE}${pass}.jpg`);
+          const blob = await getCardArtworkBlob(cardArtworkUrl(pass, anime));
           if (!blob) return;
           objectUrl = URL.createObjectURL(blob);
           const status = await waitForCardImage(img, objectUrl, 8000);
