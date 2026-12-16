@@ -3,21 +3,85 @@ import { chromium } from 'playwright';
 
 const baseUrl = process.env.OFFLINE_APP_URL ?? 'http://127.0.0.1:4173/';
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
-const context = await browser.newContext();
+const context = await browser.newContext({
+  viewport: { width: 1280, height: 800 },
+  reducedMotion: 'reduce',
+});
 const page = await context.newPage();
 const pageErrors = [];
+const consoleErrors = [];
+const failedRequests = [];
+const documentResponses = [];
 
 page.on('pageerror', error => pageErrors.push(error.message));
+page.on('console', message => {
+  if (message.type() === 'error') consoleErrors.push(message.text());
+});
+page.on('requestfailed', request => {
+  failedRequests.push({ url: request.url(), error: request.failure()?.errorText ?? 'unknown' });
+});
+page.on('response', response => {
+  if (response.request().resourceType() === 'document') {
+    documentResponses.push({ url: response.url(), status: response.status() });
+  }
+});
+
 await page.addInitScript(() => {
   window.__ygoOfflineBooted = false;
   window.__ygoOcgcoreReady = false;
+  window.__ygoBootError = null;
+  window.__ygoNavigationError = null;
   document.addEventListener('duel-origins:ready', () => { window.__ygoOfflineBooted = true; }, { once: true });
   document.addEventListener('duel-origins:ocgcore-ready', () => { window.__ygoOcgcoreReady = true; }, { once: true });
+  document.addEventListener('duel-origins:boot-error', () => { window.__ygoBootError = 'duel-origins:boot-error'; }, { once: true });
+  document.addEventListener('duel-origins:navigation-error', event => {
+    window.__ygoNavigationError = event.detail?.screen ?? 'unknown screen';
+  });
 });
 
+async function waitForAppBoot(stage) {
+  const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  const documentStatus = response?.status() ?? null;
+  const reachedOutcome = await page.waitForFunction(() => {
+    const startup = document.getElementById('startup-status');
+    return window.__ygoOfflineBooted === true
+      || !!window.__ygoBootError
+      || !!window.__ygoNavigationError
+      || !!startup && !startup.hidden;
+  }, { timeout: 30000 }).then(() => true, () => false);
+
+  const diagnostics = await page.evaluate(() => ({
+    ready: window.__ygoOfflineBooted === true,
+    ocgcoreReady: window.__ygoOcgcoreReady === true,
+    bootError: window.__ygoBootError,
+    navigationError: window.__ygoNavigationError,
+    readyState: document.readyState,
+    url: location.href,
+    title: document.title,
+    startupStatus: document.getElementById('startup-status')?.textContent ?? null,
+    startupVisible: document.getElementById('startup-status')?.hidden === false,
+    appText: document.getElementById('app')?.innerText?.slice(0, 1000) ?? null,
+    appChildren: document.getElementById('app')?.children.length ?? 0,
+    scripts: [...document.scripts].map(script => script.src || '[inline]').filter(Boolean),
+    serviceWorkerController: navigator.serviceWorker?.controller?.scriptURL ?? null,
+  }));
+
+  assert.equal(documentStatus, 200, `The ${stage} app document must return HTTP 200. Diagnostics: ${JSON.stringify(diagnostics)}`);
+  assert.ok(reachedOutcome && diagnostics.ready,
+    `The ${stage} app did not reach its ready event. Diagnostics: ${JSON.stringify({
+      ...diagnostics,
+      pageErrors,
+      consoleErrors,
+      failedRequests: failedRequests.slice(-20),
+      documentResponses,
+    })}`);
+  assert.equal(diagnostics.bootError, null, `The ${stage} app reported a boot error: ${JSON.stringify(diagnostics)}`);
+  assert.equal(diagnostics.navigationError, null, `The ${stage} app failed to navigate: ${JSON.stringify(diagnostics)}`);
+  return diagnostics;
+}
+
 try {
-  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__ygoOfflineBooted === true, { timeout: 30000 });
+  await waitForAppBoot('online');
   await page.waitForFunction(() => !!navigator.serviceWorker && !!navigator.serviceWorker.controller, { timeout: 45000 });
 
   const online = await page.evaluate(async () => {
@@ -52,8 +116,7 @@ try {
   assert.ok(online.hasRevision, 'The local duel revision must be cached.');
 
   await context.setOffline(true);
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__ygoOfflineBooted === true, { timeout: 30000 });
+  await waitForAppBoot('offline');
   // The title screen warms the real runtime. This event fires only after WASM instantiation and bundle parsing.
   await page.waitForFunction(() => window.__ygoOcgcoreReady === true, { timeout: 60000 });
 
@@ -88,7 +151,7 @@ try {
     duelData: 'PASS',
     wasm: 'PASS',
     browserErrors: pageErrors,
-  }) + '\n');
+  }) + '\\n');
 } finally {
   await context.close();
   await browser.close();
