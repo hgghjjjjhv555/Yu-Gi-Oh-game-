@@ -2571,7 +2571,7 @@ export class DuelScene extends Phaser.Scene {
         const detail = t('{player}: {choice} · {opponent}: {opponentChoice}', {
           player: t('You'), choice: t(mine), opponent: this.duel.name(opp(this.me)), opponentChoice: t(theirs),
         });
-        await this.banner(`${headline}\\n${detail}`, 900 * s, this.portrait ? 22 : 24);
+        await this.banner(`${headline}\n${detail}`, 900 * s, this.portrait ? 22 : 24);
         return;
       }
       case 'playerHint':
