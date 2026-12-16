@@ -11,7 +11,11 @@ import { loadAccount } from './multiplayer/account';
 import { registerOfflineSupport } from './app/offline';
 
 registerOfflineSupport();
-initMonitoring();
+// Remote diagnostics, accounts and streaming music are optional; none may gate local/offline play.
+if (navigator.onLine) {
+  initMonitoring();
+  void loadAccount();
+}
 mountBackdrop();
 mountMusic();
 
@@ -20,8 +24,6 @@ window.addEventListener('vite:preloadError', (event) => { if (reloadForUpdate())
 
 // Card names and text in the player's language load first (English needs nothing); a slow network cannot hold the game.
 restoreReturnHash();
-// the signed-in account, for the duel plates (account.ts)
-void loadAccount();
 Promise.race([loadCardTexts(), new Promise((resolve) => setTimeout(resolve, 6000))])
   // invite links (#duel=…) and the return from Discord sign-in (#lobby) open the lobby, deck share links (#deck=…) the Deck Builder
   .then(() => location.hash.startsWith('#duel=') || location.hash === '#lobby' ? go('Multiplayer') : location.hash.startsWith('#deck=') ? go('DeckEditor', { importCode: location.hash }) : go('Title'))
