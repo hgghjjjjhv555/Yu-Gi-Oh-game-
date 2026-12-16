@@ -116,7 +116,7 @@ try {
     'The real OCGCore player Main Phase prompt did not appear', 120000);
 
   const prompt = await page.evaluate(() => window.__ygoOfflineSolo.events.filter(event => event.kind === 'main-prompt').at(-1));
-  assert.equal(prompt.phase, 'M1', 'The acceptance flow must reach the player's Main Phase 1.');
+  assert.equal(prompt.phase, "M1", "The acceptance flow must reach the player Main Phase 1.");
   // Choose a legal no-tribute action so the test verifies one real move without introducing a
   // separate tribute-selection prompt that would need another human decision.
   const candidate = prompt.actions.find(action => action.type === 'summon' && action.tributes === 0)
