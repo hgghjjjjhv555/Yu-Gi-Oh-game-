@@ -77,7 +77,7 @@ test('a player attacks an opposing monster and sends the defeated monster to the
   const duel = await playFixture({
     // Debug setup arrays follow engine player 0/1; with engineFirst=1 the local sides are reversed.
     hand: [], monsters: [saggi], traps: [], opponentMonsters: [battleOx], extra: [],
-  }, async prompt => {
+  }, async (prompt, state) => {
     if (prompt.t === 'main') {
       const attack = prompt.actions.find((item: any) => item.a === 'attack'
         && item.card.def.name === 'Battle Ox' && item.target?.def.name === 'Saggi the Dark Clown');
