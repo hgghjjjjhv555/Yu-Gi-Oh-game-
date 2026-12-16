@@ -35,6 +35,6 @@ jobs:
       - name: Prepare native OCGCore assets
         run: npm run prepare:ocgcore
       - name: Run targeted card regression tests
-        run: npx tsx --test tests/integration/card-regressions.test.ts tests/integration/duel-action-matrix.test.ts
+        run: npx tsx --test tests/integration/ocgcore.test.ts tests/integration/card-regressions.test.ts tests/integration/duel-action-matrix.test.ts
       - name: Build production web app
         run: npm run build
