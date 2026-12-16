@@ -16,6 +16,17 @@ export interface Decision {
   announce?: (code: number) => OcgResponse;
 }
 
+/** Reject duplicate, non-integer, and out-of-range UI indices before projecting Core selections. */
+function validUniqueIndices(indices: number[], length: number): boolean {
+  if (!Array.isArray(indices)) return false;
+  const seen = new Set<number>();
+  for (const index of indices) {
+    if (!Number.isInteger(index) || index < 0 || index >= length || seen.has(index)) return false;
+    seen.add(index);
+  }
+  return true;
+}
+
 export function decision(message: OcgMessage, name: (code: number) => string, describe?: (id: bigint) => string | undefined): Decision {
   const result: Decision = { title: t('Choose an action'), choices: [] };
   const add = (label: string, response: OcgResponse, score = 0) => result.choices.push({ label, response, score });
@@ -112,7 +123,8 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
       result.selection = {
         labels: message.selects.map(c => `${name(c.code)} · ${amounts(c.amount).join('/')}`),
         valid: indices => {
-          if (indices.length < message.min || (message.max > 0 && indices.length > message.max)) return false;
+          if (!validUniqueIndices(indices, message.selects.length)
+            || indices.length < message.min || (message.max > 0 && indices.length > message.max)) return false;
           const cards = [...message.selects_must, ...indices.map(i => message.selects[i])];
           if (message.select_max) {
             const minimums = cards.map(card => Math.min(...amounts(card.amount)));
