@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const baseUrl = process.env.OFFLINE_APP_URL ?? 'http://127.0.0.1:4173/';
+const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+const context = await browser.newContext({
+  viewport: { width: 1280, height: 720 },
+  deviceScaleFactor: 1,
+  reducedMotion: 'reduce',
+});
+const page = await context.newPage();
+const pageErrors = [];
+const firstPartyFailures = [];
+
+page.on('pageerror', error => pageErrors.push(error.message));
+page.on('requestfailed', request => {
+  const url = new URL(request.url());
+  if (url.origin === new URL(baseUrl).origin && !/^\/(api|auth|turn)(\/|$)/.test(url.pathname)) {
+    firstPartyFailures.push({ url: request.url(), error: request.failure()?.errorText ?? 'unknown' });
+  }
+});
+
+await page.addInitScript(() => {
+  window.__YGO_DUEL_ACCEPTANCE__ = true;
+  window.__ygoOfflineSolo = { ready: false, runtimeReady: false, events: [] };
+  document.addEventListener('duel-origins:ready', () => { window.__ygoOfflineSolo.ready = true; });
+  document.addEventListener('duel-origins:ocgcore-ready', () => { window.__ygoOfflineSolo.runtimeReady = true; });
+  document.addEventListener('duel-origins:acceptance', event => {
+    window.__ygoOfflineSolo.events.push(event.detail);
+  });
+});
+
+async function waitFor(condition, message, timeout = 90000) {
+  await page.waitForFunction(condition, null, { timeout }).catch(async error => {
+    const diagnostic = await diagnostics();
+    throw new Error(message + '. ' + JSON.stringify(diagnostic) + '. ' + error.message);
+  });
+}
+
+async function diagnostics() {
+  return page.evaluate(() => ({
+    url: location.href,
+    screen: document.body.dataset.screen ?? null,
+    ready: window.__ygoOfflineSolo?.ready === true,
+    runtimeReady: window.__ygoOfflineSolo?.runtimeReady === true,
+    events: (window.__ygoOfflineSolo?.events ?? []).slice(-12),
+    canvas: [...document.querySelectorAll('canvas')].map(el => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    }),
+  }));
+}
+
+async function clickWorld(x, y) {
+  const canvas = page.locator('canvas').first();
+  const bounds = await canvas.boundingBox();
+  assert.ok(bounds, 'The actual Phaser duel canvas must be visible.');
+  await page.mouse.click(bounds.x + (x / 1280) * bounds.width, bounds.y + (y / 720) * bounds.height);
+}
+
+try {
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await waitFor(() => window.__ygoOfflineSolo?.ready === true, 'The app did not boot online');
+  await page.waitForFunction(() => !!navigator.serviceWorker?.controller, { timeout: 45000 });
+
+  const inventory = await page.evaluate(async () => {
+    const controller = navigator.serviceWorker.controller;
+    if (!controller) throw new Error('The offline service worker does not control the app.');
+    const manifestResponse = await fetch(new URL('offline-precache.json', controller.scriptURL));
+    if (!manifestResponse.ok) throw new Error('The offline precache manifest cannot be loaded.');
+    const manifest = await manifestResponse.json();
+    const cacheName = (await caches.keys()).find(name => name.startsWith('ygo-offline-core-'));
+    if (!cacheName) throw new Error('The offline core cache does not exist.');
+    const cache = await caches.open(cacheName);
+    const missing = [];
+    for (const path of manifest.files) {
+      if (!await cache.match(new URL(path, controller.scriptURL).href)) missing.push(path);
+    }
+    return { count: manifest.files.length, bytes: manifest.bytes, missing };
+  });
+  assert.equal(inventory.missing.length, 0,
+    'Every required offline file must be cached: ' + inventory.missing.join(', '));
+
+  // The same browser context remains offline for every step of the real Solo duel.
+  await context.setOffline(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitFor(() => window.__ygoOfflineSolo?.ready === true
+    && window.__ygoOfflineSolo?.runtimeReady === true
+    && document.body.dataset.screen === 'Title',
+  'The title screen and actual OCGCore runtime did not restart offline', 60000);
+
+  await page.locator('[data-go="Setup"]').click();
+  await waitFor(() => document.body.dataset.screen === 'Setup', 'The real Solo setup route did not open offline');
+  const begin = page.getByRole('button', { name: /Begin Duel/i });
+  await begin.waitFor({ state: 'visible' });
+  assert.equal(await begin.isEnabled(), true, 'The starter deck and CPU opponent must be valid.');
+  await begin.click();
+  await waitFor(() => document.body.dataset.screen === 'Duel', 'The real Phaser Duel route did not open offline');
+  await page.waitForSelector('canvas', { timeout: 30000 });
+
+  await waitFor(() => window.__ygoOfflineSolo.events.some(event => event.kind === 'rps' && event.stage === 'choose'),
+    'The real Rock/Paper/Scissors first-player prompt did not appear');
+  // Click the actual Rock control in the Phaser canvas at its real 1280x720 world position.
+  await clickWorld(618, 322);
+  await waitFor(() => window.__ygoOfflineSolo.events.some(event => event.kind === 'rps' && event.stage === 'result'),
+    'The real Rock/Paper/Scissors result was not produced');
+
+  const rps = await page.evaluate(() => window.__ygoOfflineSolo.events.filter(event => event.kind === 'rps').at(-1));
+  assert.ok(rps.result === 'win' || rps.result === 'lose', 'Unexpected RPS result: ' + JSON.stringify(rps));
+  if (rps.result === 'win') {
+    // A real player choice is required after winning RPS; choose Go first on the Phaser board.
+    await clickWorld(698, 482);
+  }
+  // If the player loses, the actual CPU policy takes the first turn. No synthetic response is injected.
+  await waitFor(() => window.__ygoOfflineSolo.events.some(event => event.kind === 'main-prompt'),
+    'The real OCGCore player Main Phase prompt did not appear', 120000);
+
+  const prompt = await page.evaluate(() => window.__ygoOfflineSolo.events.filter(event => event.kind === 'main-prompt').at(-1));
+  const candidate = prompt.actions.find(action => action.type === 'summon')
+    ?? prompt.actions.find(action => action.type === 'mset');
+  assert.ok(candidate,
+    'The real Main Phase prompt offered no legal Normal Summon/Set action: ' + JSON.stringify(prompt));
+  const handCard = prompt.hand.find(card => card.uid === candidate.uid);
+  assert.ok(handCard && Number.isFinite(handCard.x) && Number.isFinite(handCard.y),
+    'Could not locate the selected legal card in the rendered hand: '
+      + JSON.stringify({ candidate, hand: prompt.hand }));
+
+  const beforeMenuCount = await page.evaluate(() => window.__ygoOfflineSolo.events.length);
+  await clickWorld(handCard.x, handCard.y);
+  await page.waitForFunction(count => window.__ygoOfflineSolo.events.slice(count)
+    .some(event => event.kind === 'card-menu' && event.card === window.__ygoOfflineSolo.events
+      .filter(entry => entry.kind === 'main-prompt').at(-1)?.actions
+      .find(action => action.uid === event.uid)?.card), beforeMenuCount, { timeout: 30000 }).catch(() => undefined);
+  // Read the menu geometry emitted by the live UI; select by the legal action returned by OCGCore.
+  const menu = await page.evaluate(cardName => window.__ygoOfflineSolo.events
+    .filter(event => event.kind === 'card-menu' && event.card === cardName).at(-1), candidate.card);
+  const selected = menu?.entries?.find(entry => entry.type === candidate.type);
+  assert.ok(selected, 'The UI did not render the legal ' + candidate.type + ' action: ' + JSON.stringify(menu));
+
+  const beforeBoardCount = await page.evaluate(() => window.__ygoOfflineSolo.events.length);
+  await clickWorld(selected.x, selected.y);
+  await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
+    event.kind === 'main-prompt' && event.monsters?.some(monster => monster?.name === cardName)),
+  { count: beforeBoardCount, cardName: candidate.card }, { timeout: 90000 })
+    .catch(async error => {
+      throw new Error('OCGCore did not project ' + candidate.card
+        + ' onto the player Monster Zone after the selected action. '
+        + JSON.stringify(await diagnostics()) + '. ' + error.message);
+    });
+  const finalPrompt = await page.evaluate(cardName => window.__ygoOfflineSolo.events
+    .filter(event => event.kind === 'main-prompt' && event.monsters?.some(monster => monster?.name === cardName))
+    .at(-1), candidate.card);
+  assert.ok(finalPrompt?.monsters?.some(monster => monster?.name === candidate.card),
+    'The final OCGCore board snapshot does not contain ' + candidate.card + '.');
+
+  const summary = {
+    status: 'PASS',
+    cachedFiles: inventory.count,
+    cachedMiB: Number((inventory.bytes / 1048576).toFixed(2)),
+    offlineBoot: 'PASS',
+    ocgcoreRuntime: 'PASS',
+    soloSetup: 'PASS',
+    realRps: 'PASS',
+    playerMainPhase: 'PASS',
+    legalAction: candidate.type,
+    card: candidate.card,
+    boardProjection: 'PASS',
+    stillOffline: true,
+    browserErrors: pageErrors,
+    failedFirstPartyRequests: firstPartyFailures,
+  };
+  assert.deepEqual(pageErrors, [], 'The offline Solo route produced uncaught browser errors: ' + JSON.stringify(pageErrors));
+  assert.deepEqual(firstPartyFailures, [],
+    'First-party app resources failed while offline: ' + JSON.stringify(firstPartyFailures));
+  process.stdout.write(JSON.stringify(summary) + '\n');
+} finally {
+  await context.close();
+  await browser.close();
+}
