@@ -229,7 +229,7 @@ export async function cardArtworkPackBudget(): Promise<{ maxBytes: number; maxEn
   } catch { /* Older browsers use a conservative fallback budget. */ }
   return {
     maxBytes: Math.min(deviceLimit, availableBytes),
-    maxEntries: 4000,
+    maxEntries: 8000,
     availableBytes,
     quotaBytes,
   };
