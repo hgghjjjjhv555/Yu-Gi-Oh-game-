@@ -25,6 +25,7 @@ class MemoryCache {
   async keys(): Promise<Request[]> {
     return [...this.entries.keys()].map(url => new Request(url));
   }
+  clear() { this.entries.clear(); }
 }
 
 class MemoryCacheStorage {
@@ -37,7 +38,7 @@ class MemoryCacheStorage {
   async delete(name: string): Promise<boolean> {
     this.names.delete(name);
     if (name !== CARD_ARTWORK_CACHE_NAME) return false;
-    this.cache['entries' as never] = new Map() as never;
+    this.cache.clear();
     return true;
   }
   async has(name: string): Promise<boolean> { return this.names.has(name); }
