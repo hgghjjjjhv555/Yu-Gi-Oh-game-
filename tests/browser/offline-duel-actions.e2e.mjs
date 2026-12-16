@@ -105,8 +105,7 @@ try {
   await waitFor(() => document.body.dataset.screen === 'Debug', 'The built-in Debug Duel screen did not open');
   await addDebugCard('hand', 'Pot of Greed');
   await addDebugCard('traps', 'Torrential Tribute');
-  // Give the CPU a legal, destructible battle target. The CPU correctly avoids attacking
-  // Marshmallon because its real card effect prevents battle destruction.
+  // The CPU begins without a monster; its later summon opens the real Torrential Tribute window.
   await addDebugCard('monsters', 'Mystical Elf');
   await page.locator('[data-start]').click();
   await waitFor(() => document.body.dataset.screen === 'Duel', 'The actual Duel scene did not start');
@@ -121,12 +120,12 @@ try {
   const main = await page.evaluate(() => window.__ygoDuelActions.events
     .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
       && event.actions.some(action => action.card === 'Pot of Greed' && action.type === 'act')).at(-1));
-  assert.ok(main.spellsTraps.some(card => card?.name === 'Mirror Force' && card.faceUp === false),
-    "Mirror Force must be present face-down in the player's real Spell & Trap Zone before the duel action.");
+  assert.ok(main.spellsTraps.some(card => card?.name === 'Torrential Tribute' && card.faceUp === false),
+    "Torrential Tribute must be present face-down in the player's real Spell & Trap Zone before the duel action.");
   assert.ok(main.monsters.some(card => card?.name === 'Mystical Elf'),
-    'The player must control the intended destructible monster target.');
-  assert.ok(main.opponentMonsters.some(card => card?.name === 'Battle Ox'),
-    'The CPU must control the intended attacker.');
+    'The player must control the intended monster while the CPU starts without a monster.');
+  assert.equal(main.opponentMonsters.some(card => card?.name === 'Battle Ox'), false,
+    'The CPU must begin without the test monster so the summon response is deterministic.');
   const drawsBeforePot = await page.evaluate(() => window.__ygoDuelActions.events
     .filter(event => event.kind === 'duel-event' && event.event === 'draw' && event.player === 0).length);
   const handCard = main.hand.find(card => card.name === 'Pot of Greed');
