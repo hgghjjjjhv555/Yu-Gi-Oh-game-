@@ -193,6 +193,12 @@ export class OcgDuel {
     console.info('[OCGCore trace] ' + JSON.stringify({ ...record, board }, (_key, value) => typeof value === 'bigint' ? value.toString() : value));
   }
 
+  /** Read-only acceptance telemetry, enabled only by the dedicated browser test. */
+  private acceptanceEvent(detail: Record<string, unknown>) {
+    if (typeof window === 'undefined' || (window as Window & { __YGO_DUEL_ACCEPTANCE__?: boolean }).__YGO_DUEL_ACCEPTANCE__ !== true) return;
+    document.dispatchEvent(new CustomEvent('duel-origins:acceptance', { detail }));
+  }
+
   /** A legal CPU fallback; its difficulty policy may vary preferences but never invents an OCGCore response. */
   private fallback(message: OcgMessage & { player: number }): OcgResponse {
     const difficulty = this.cpuDifficulty[this.side(message.player)];
@@ -1306,6 +1312,13 @@ export class OcgDuel {
     try {
       while (!this.stopped) {
         const next = session.advance();
+        this.acceptanceEvent({
+          kind: 'ocgcore-advance',
+          promptType: next.prompt && 'type' in next.prompt ? (M[next.prompt.type] ?? String(next.prompt.type)) : null,
+          messages: next.messages.map(message => M[message.type] ?? String(message.type)),
+          retry: !!next.retry,
+          ended: next.ended,
+        });
         for (const message of next.messages) {
           if (this.stopped) break;
           await this.update(message);
@@ -1336,9 +1349,18 @@ export class OcgDuel {
         const reply = () => rejected >= 2 || (rejected === 1 && !human) ? Promise.resolve(this.fallback(prompt)) : this.answer(prompt);
         const response = network ? await network.exchange(prompt, this.side(prompt.player) === 0, reply) : await reply();
         if (!response || this.stopped) break;
+        this.acceptanceEvent({
+          kind: 'ocgcore-response',
+          promptType: M[prompt.type] ?? String(prompt.type),
+          responseType: R[response.type] ?? String(response.type),
+          responseAction: 'action' in response ? String(response.action) : null,
+          responseIndex: 'index' in response ? response.index : null,
+          responsePosition: 'position' in response ? response.position : null,
+        });
         this.trace({ event: 'response', turn: this.turn, phase: this.phase, prompt, response, board: null });
         lastResponse = response;
         session.respond(response);
+        this.acceptanceEvent({ kind: 'ocgcore-response-submitted', promptType: M[prompt.type] ?? String(prompt.type) });
       }
       if (!this.stopped) await this.emit({ t: 'end', winner: network && this.tp !== 0 ? 0 : 1, reason: network ? 'A player surrendered' : 'You surrendered' });
     } finally { session.close(); }
