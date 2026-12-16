@@ -120,6 +120,12 @@ try {
   const main = await page.evaluate(() => window.__ygoDuelActions.events
     .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
       && event.actions.some(action => action.card === 'Pot of Greed' && action.type === 'act')).at(-1));
+  assert.ok(main.spellsTraps.some(card => card?.name === 'Mirror Force' && card.faceUp === false),
+    'Mirror Force must be present face-down in the player's real Spell & Trap Zone before the duel action.');
+  assert.ok(main.monsters.some(card => card?.name === 'Mystical Elf'),
+    'The player must control the intended destructible monster target.');
+  assert.ok(main.opponentMonsters.some(card => card?.name === 'Battle Ox'),
+    'The CPU must control the intended attacker.');
   const drawsBeforePot = await page.evaluate(() => window.__ygoDuelActions.events
     .filter(event => event.kind === 'duel-event' && event.event === 'draw' && event.player === 0).length);
   const handCard = main.hand.find(card => card.name === 'Pot of Greed');
