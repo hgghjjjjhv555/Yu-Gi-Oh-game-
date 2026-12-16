@@ -274,7 +274,7 @@ function writePackCursor(index: number, storage?: Pick<Storage, 'getItem' | 'set
 
 /** Download the next small batch into a separate full-catalog cache. Existing files are skipped on every resume. */
 export async function downloadNextCardArtworkBatch(sources: Iterable<string>, options: CardArtworkBatchOptions): Promise<CardArtworkBatchProgress> {
-  const unique = [...new Set(sources.filter(Boolean))];
+  const unique = [...new Set([...sources].filter((source): source is string => typeof source === 'string' && source.length > 0))];
   const batchSize = Math.max(1, Math.min(100, Math.floor(options.batchSize ?? 20)));
   const intervalMs = Math.max(1000, options.intervalMs ?? 1000); // one request/second, deliberately conservative
   const signal = options.signal;
