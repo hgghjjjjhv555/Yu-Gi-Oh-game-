@@ -2,11 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KL7JFWZN"></script>
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
+    // Analytics and hosted fonts are optional presentation/telemetry services.
+    // Do not even initiate them when the installed app is running without a network.
+    if (navigator.onLine) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push(['js', new Date()]);
+      const tag = document.createElement('script');
+      tag.async = true;
+      tag.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-KL7JFWZN';
+      document.head.append(tag);
+      const fonts = document.createElement('link');
+      fonts.rel = 'stylesheet';
+      fonts.href = 'https://fonts.googleapis.com/css2?family=Tektur:wght@400..700&family=Cairo:wght@400;700&display=swap';
+      document.head.append(fonts);
+    }
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>YGO Duel Origins</title>
@@ -28,9 +38,6 @@
   <meta name="twitter:title" content="YGO Duel Origins" />
   <meta name="twitter:description" content="Old-school Yu-Gi-Oh! dueling in your browser. 2004 rules, about 3,150 playable cards, and premade decks for 19 duelists." />
   <meta name="twitter:image" content="https://duelorigins.online/og-image.jpg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Tektur:wght@400..700&amp;family=Cairo:wght@400;700&amp;display=swap" rel="stylesheet" />
   <meta name="theme-color" content="#06050d" />
   <style>
     html, body { margin: 0; height: 100%; background: #06050d; }
