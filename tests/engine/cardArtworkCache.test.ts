@@ -205,3 +205,20 @@ test('a full-pack download can be stopped before starting the next request', asy
   assert.equal(result.stopped, true);
   assert.equal(fetches, 0);
 });
+
+test('a full downloaded card pack is checked before the smaller view cache while offline', async () => {
+  const storage = new MemoryCacheStorage();
+  const source = 'https://images.example/cards/full-pack.jpg';
+  const pack = await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
+  await pack.put(new Request(source), imageResponse('full-pack-image'));
+  let fetches = 0;
+  const blob = await getCardArtworkBlob(source, {
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => false,
+    fetcher: async () => { fetches++; throw new Error('offline pack hit must not fetch'); },
+  });
+  assert.equal(await blob?.text(), 'full-pack-image');
+  assert.equal(fetches, 0);
+  assert.deepEqual(await cardArtworkPackUsage(storage as unknown as CacheStorage), { entries: 1, bytes: 15 });
+  assert.deepEqual(await cardArtworkCacheUsage(storage as unknown as CacheStorage), { entries: 1, bytes: 15 });
+});
