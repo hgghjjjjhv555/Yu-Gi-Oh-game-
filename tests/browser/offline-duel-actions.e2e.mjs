@@ -95,22 +95,17 @@ try {
   await waitFor(() => document.body.dataset.screen === 'Duel', 'The actual Duel scene did not start');
   await page.waitForSelector('canvas');
 
-  await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'rps' && event.stage === 'choose'),
-    'Real RPS prompt did not appear');
-  await clickWorld(618, 322);
-  await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'rps' && event.stage === 'result'),
-    'RPS result did not appear');
-  const rps = await page.evaluate(() => window.__ygoDuelActions.events.filter(event => event.kind === 'rps').at(-1));
-  assert.ok(['win', 'lose'].includes(rps.result), 'RPS must return a real winner decision.');
-  if (rps.result === 'win') await clickWorld(698, 482);
-
-  // Activate Pot of Greed through the real hand sprite and Phaser action menu.
+  // Debug Duel seeds OCGCore directly; regular Solo RPS is covered by offline-solo.e2e.mjs.
+  // Wait for the actual Debug Duel Main Phase. No RPS overlay is part of this direct OCGCore fixture.
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'main-prompt'
     && event.phase === 'M1' && event.actions.some(action => action.card === 'Pot of Greed' && action.type === 'act')),
-  'Player Main Phase did not expose the real Pot of Greed activation', 120000);
+  'Debug Duel did not expose the real Pot of Greed activation', 120000);
+  // Activate Pot of Greed through the real hand sprite and Phaser action menu.
   const main = await page.evaluate(() => window.__ygoDuelActions.events
     .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
       && event.actions.some(action => action.card === 'Pot of Greed' && action.type === 'act')).at(-1));
+  const drawsBeforePot = await page.evaluate(() => window.__ygoDuelActions.events
+    .filter(event => event.kind === 'duel-event' && event.event === 'draw' && event.player === 0).length);
   const handCard = main.hand.find(card => card.name === 'Pot of Greed');
   assert.ok(handCard && Number.isFinite(handCard.x) && Number.isFinite(handCard.y), 'Pot of Greed must have a rendered hand position.');
   await clickWorld(handCard.x, handCard.y);
@@ -124,8 +119,8 @@ try {
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
     && event.event === 'activate' && event.card === 'Pot of Greed'), 'Pot of Greed activation was not resolved');
   await waitFor(() => window.__ygoDuelActions.events.filter(event => event.kind === 'duel-event'
-    && event.event === 'draw' && event.player === 0).length >= 2,
-  'Pot of Greed did not produce two real draw events');
+    && event.event === 'draw' && event.player === 0).length >= drawsBeforePot + 2,
+  'Pot of Greed did not produce two additional real draw events');
 
   // End the player's Main Phase with the real phase control, not a synthetic OCGCore response.
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'main-prompt'
@@ -137,7 +132,10 @@ try {
   assert.ok(Number.isFinite(endPhase.x) && Number.isFinite(endPhase.y), 'End Phase button coordinates must be available.');
   await clickWorld(endPhase.x, endPhase.y);
 
-  // CPU's Battle Phase opens the real chain window for the previously Set Mirror Force.
+  // CPU's Battle Phase must declare a real attack, which opens the chain window for Mirror Force.
+  await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
+    && event.event === 'attack' && event.attacker === 'Battle Ox'),
+  'The opposing Battle Ox did not declare a real attack', 150000);
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'dialog-prompt'
     && event.title === 'Chain?' && event.buttons.some(button => button.label.includes('Mirror Force'))),
   'The set Mirror Force did not appear in the opponent attack response window', 150000);
@@ -164,6 +162,7 @@ try {
   assert.equal(summary.online, false, 'The complete spell/trap interaction must remain offline.');
   assert.ok(summary.events.some(event => event.event === 'activate' && event.card === 'Pot of Greed'));
   assert.ok(summary.events.some(event => event.event === 'draw' && event.player === 0));
+  assert.ok(summary.events.some(event => event.event === 'attack' && event.attacker === 'Battle Ox'));
   assert.ok(summary.events.some(event => event.event === 'activate' && event.card === 'Mirror Force'));
   assert.ok(summary.events.some(event => event.event === 'destroy' && event.card === 'Battle Ox'));
   process.stdout.write(JSON.stringify({
