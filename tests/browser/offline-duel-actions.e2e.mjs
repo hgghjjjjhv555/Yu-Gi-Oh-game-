@@ -208,7 +208,9 @@ try {
   assert.equal(summary.online, false, 'The complete spell/trap interaction must remain offline.');
   assert.ok(summary.events.some(event => event.event === 'activate' && event.card === 'Pot of Greed'));
   assert.ok(summary.events.some(event => event.event === 'draw' && event.player === 0));
-  assert.ok(summary.events.some(event => event.event === 'attack' && event.attacker === 'Battle Ox'));
+  assert.ok(summary.events.some(event => event.event === 'attack'
+    && event.attacker === 'Battle Ox' && event.target === 'Mystical Elf'),
+  'The CPU must attack the intended opposing monster, not a direct attack.');
   assert.ok(summary.events.some(event => event.event === 'activate' && event.card === 'Mirror Force'));
   assert.ok(summary.events.some(event => event.event === 'destroy' && event.card === 'Battle Ox'));
   process.stdout.write(JSON.stringify({
