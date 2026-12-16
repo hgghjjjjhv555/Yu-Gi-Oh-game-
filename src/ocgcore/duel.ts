@@ -1212,10 +1212,12 @@ export class OcgDuel {
       const locations = [...message.select_cards, ...message.unselect_cards];
       if (locations.length) {
         const offered = locations.map(loc => this.card(this.side(loc.controller), zoneOf(loc) ?? 'hand', this.definition(loc.code)));
-        const marked = offered.slice(message.select_cards.length);
+        // SELECT_UNSELECT_CARD sends the already-selected locations first, followed by the
+        // remaining candidates. Keep that order and mark only the selected prefix in the UI.
+        const selected = offered.slice(0, message.select_cards.length);
         try {
-          const picked = await ask({ t: 'select', text: prompt.title, cards: [...marked, ...offered.slice(0, message.select_cards.length)],
-            min: 1, max: 1, purpose: 'good', showCardFaces: true, marked,
+          const picked = await ask({ t: 'select', text: prompt.title, cards: offered,
+            min: 1, max: 1, purpose: 'good', showCardFaces: true, marked: selected,
             finish: message.can_finish, cancel: message.can_cancel && !message.can_finish });
           if (picked === SURRENDER) return;
           return { type: R.SELECT_UNSELECT_CARD, index: picked === null ? null : offered.indexOf((picked as Card[])[0]) };
