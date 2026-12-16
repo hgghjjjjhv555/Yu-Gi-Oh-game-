@@ -21,6 +21,7 @@ export function cardArtworkBudget(deviceMemory?: number, hardwareConcurrency?: n
 }
 
 export const CARD_ARTWORK_CACHE_NAME = 'ygo-card-art-v1';
+export const CARD_ARTWORK_PACK_CACHE_NAME = 'ygo-card-art-pack-v1';
 const SIZE_HEADER = 'x-ygo-card-art-size';
 const USED_HEADER = 'x-ygo-card-art-used';
 const DEFAULT_TIMEOUT_MS = 12_000;
@@ -34,6 +35,7 @@ export type CardArtworkOptions = {
   isOnline?: () => boolean;
   cacheStorage?: CacheStorage;
   fetcher?: typeof fetch;
+  signal?: AbortSignal;
 };
 
 const inflight = new Map<string, Promise<Blob | null>>();
@@ -90,22 +92,33 @@ async function evict(cache: Cache, maxBytes: number, maxEntries: number): Promis
   } catch { /* Eviction is best-effort; a browser quota error must never break the duel. */ }
 }
 
+async function readCached(cache: Cache, request: Request): Promise<Blob | null> {
+  const cached = await cache.match(request);
+  if (!cached) return null;
+  const blob = await cached.blob();
+  if (blob.size > 0) {
+    await touch(cache, request, blob);
+    return blob;
+  }
+  await cache.delete(request);
+  return null;
+}
+
 async function readOrFetch(source: string, options: CardArtworkOptions): Promise<Blob | null> {
   const cacheStorage = options.cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
+  const request = new Request(source, { mode: 'cors', credentials: 'omit' });
   let cache: Cache | undefined;
   if (cacheStorage) {
     try {
-      cache = await cacheStorage.open(options.cacheName ?? CARD_ARTWORK_CACHE_NAME);
-      const request = new Request(source, { mode: 'cors', credentials: 'omit' });
-      const cached = await cache.match(request);
-      if (cached) {
-        const blob = await cached.blob();
-        if (blob.size > 0) {
-          await touch(cache, request, blob);
-          return blob;
-        }
-        await cache.delete(request);
+      // A complete user-downloaded pack is checked before the smaller progressive view cache.
+      if (!options.cacheName) {
+        const pack = await cacheStorage.open(CARD_ARTWORK_PACK_CACHE_NAME);
+        const packed = await readCached(pack, request);
+        if (packed) return packed;
       }
+      cache = await cacheStorage.open(options.cacheName ?? CARD_ARTWORK_CACHE_NAME);
+      const cached = await readCached(cache, request);
+      if (cached) return cached;
       if (!online(options)) return null;
       return await fetchAndStore(source, request, cache, options);
     } catch {
@@ -116,13 +129,17 @@ async function readOrFetch(source: string, options: CardArtworkOptions): Promise
     return null;
   }
 
-  return fetchAndStore(source, new Request(source, { mode: 'cors', credentials: 'omit' }), cache, options);
+  return fetchAndStore(source, request, cache, options);
 }
 
 async function fetchAndStore(source: string, request: Request, cache: Cache | undefined, options: CardArtworkOptions): Promise<Blob | null> {
   const controller = new AbortController();
+  const externalAbort = () => controller.abort();
+  if (options.signal?.aborted) controller.abort();
+  else options.signal?.addEventListener('abort', externalAbort, { once: true });
   const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   try {
+    if (controller.signal.aborted) return null;
     const fetcher = options.fetcher ?? fetch;
     const response = await fetcher(source, { mode: 'cors', credentials: 'omit', signal: controller.signal });
     if (!response.ok || response.type === 'opaque') return null;
@@ -139,6 +156,7 @@ async function fetchAndStore(source: string, request: Request, cache: Cache | un
     return null;
   } finally {
     clearTimeout(timeout);
+    options.signal?.removeEventListener('abort', externalAbort);
   }
 }
 
@@ -159,25 +177,149 @@ export function getCardArtworkBlob(source: string, options: CardArtworkOptions =
 }
 
 /** Current persistent artwork-cache usage, suitable for a Settings/status screen. */
+export async function hasCardArtwork(source: string, cacheName = CARD_ARTWORK_CACHE_NAME, cacheStorage?: CacheStorage): Promise<boolean> {
+  try {
+    const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
+    if (!storage) return false;
+    const cache = await storage.open(cacheName);
+    return !!(await cache.match(new Request(source, { mode: 'cors', credentials: 'omit' })));
+  } catch { return false; }
+}
+
 export async function cardArtworkCacheUsage(cacheStorage?: CacheStorage): Promise<{ entries: number; bytes: number }> {
   try {
     const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
     if (!storage) return { entries: 0, bytes: 0 };
-    const cache = await storage.open(CARD_ARTWORK_CACHE_NAME);
-    const requests = await cache.keys();
+    const names = [CARD_ARTWORK_CACHE_NAME, CARD_ARTWORK_PACK_CACHE_NAME];
+    const seen = new Set<string>();
     let bytes = 0;
-    for (const request of requests) {
-      const response = await cache.match(request);
-      if (response) bytes += Number(response.headers.get(SIZE_HEADER)) || Number(response.headers.get('content-length')) || 0;
+    for (const name of names) {
+      const cache = await storage.open(name);
+      for (const request of await cache.keys()) {
+        if (seen.has(request.url)) continue;
+        seen.add(request.url);
+        const response = await cache.match(request);
+        if (response) bytes += Number(response.headers.get(SIZE_HEADER)) || Number(response.headers.get('content-length')) || 0;
+      }
     }
-    return { entries: requests.length, bytes };
+    return { entries: seen.size, bytes };
   } catch { return { entries: 0, bytes: 0 }; }
+}
+
+/** Estimate a safe user-approved catalog-pack budget, leaving room for the app and other browser data. */
+export async function cardArtworkPackBudget(): Promise<{ maxBytes: number; maxEntries: number; availableBytes: number; quotaBytes: number }> {
+  const device: { deviceMemory?: number; hardwareConcurrency?: number } = typeof navigator === 'undefined' ? {} : navigator as Navigator & { deviceMemory?: number };
+  const deviceLimit = device.deviceMemory !== undefined && device.deviceMemory <= 2
+    || device.deviceMemory === undefined && device.hardwareConcurrency !== undefined && device.hardwareConcurrency <= 4
+    ? 256 * 1024 * 1024
+    : device.deviceMemory === undefined || device.deviceMemory <= 4 ? 512 * 1024 * 1024 : 768 * 1024 * 1024;
+  let quotaBytes = 0, availableBytes = 128 * 1024 * 1024;
+  try {
+    const estimate = await navigator.storage?.estimate();
+    quotaBytes = estimate?.quota ?? 0;
+    const usage = estimate?.usage ?? 0;
+    if (quotaBytes > 0) {
+      const reserve = Math.max(64 * 1024 * 1024, quotaBytes * 0.12);
+      availableBytes = Math.max(0, quotaBytes - usage - reserve);
+    }
+  } catch { /* Older browsers use a conservative fallback budget. */ }
+  return {
+    maxBytes: Math.min(deviceLimit, availableBytes),
+    maxEntries: 4000,
+    availableBytes,
+    quotaBytes,
+  };
+}
+
+export type CardArtworkBatchProgress = {
+  total: number;
+  processed: number;
+  saved: number;
+  failed: number;
+  cached: number;
+  stopped: boolean;
+};
+
+export type CardArtworkBatchOptions = {
+  batchSize?: number;
+  intervalMs?: number;
+  maxBytes: number;
+  maxEntries: number;
+  signal?: AbortSignal;
+  onProgress?: (progress: CardArtworkBatchProgress) => void;
+};
+
+/** Download the next small batch into a separate full-catalog cache. Existing files are skipped on every resume. */
+export async function downloadNextCardArtworkBatch(sources: Iterable<string>, options: CardArtworkBatchOptions): Promise<CardArtworkBatchProgress> {
+  const unique = [...new Set(sources.filter(Boolean))];
+  const batchSize = Math.max(1, Math.min(100, Math.floor(options.batchSize ?? 20)));
+  const intervalMs = Math.max(1000, options.intervalMs ?? 1000); // one request/second, deliberately conservative
+  const signal = options.signal;
+  const result: CardArtworkBatchProgress = { total: unique.length, processed: 0, saved: 0, failed: 0, cached: 0, stopped: false };
+  let newEntries = 0;
+  let lastNetworkAt = 0;
+  const progress = () => options.onProgress?.({ ...result });
+  const sleep = async (ms: number) => {
+    if (ms <= 0 || signal?.aborted) return;
+    await new Promise<void>(resolve => {
+      const timer = setTimeout(resolve, ms);
+      signal?.addEventListener('abort', () => { clearTimeout(timer); resolve(); }, { once: true });
+    });
+  };
+  for (const source of unique) {
+    if (signal?.aborted || !online({ signal })) { result.stopped = true; break; }
+    if (await hasCardArtwork(source, CARD_ARTWORK_PACK_CACHE_NAME)) {
+      result.cached++;
+      result.processed++;
+      progress();
+      continue;
+    }
+    const existsInViewCache = await hasCardArtwork(source, CARD_ARTWORK_CACHE_NAME);
+    if (!existsInViewCache && lastNetworkAt > 0) await sleep(Math.max(0, intervalMs - (Date.now() - lastNetworkAt)));
+    if (signal?.aborted) { result.stopped = true; break; }
+    if (!existsInViewCache) lastNetworkAt = Date.now();
+    const blob = await getCardArtworkBlob(source, { signal });
+    if (!blob) {
+      result.failed++;
+      result.processed++;
+      progress();
+      if (!online({ signal })) { result.stopped = true; break; }
+      continue;
+    }
+    try {
+      const storage = typeof caches === 'undefined' ? undefined : caches;
+      if (!storage) throw new Error('Cache Storage is unavailable.');
+      const cache = await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
+      const request = new Request(source, { mode: 'cors', credentials: 'omit' });
+      await cache.put(request, storedResponse(blob));
+      await evict(cache, options.maxBytes, options.maxEntries);
+      if (await cache.match(request)) {
+        result.saved++;
+        newEntries++;
+      } else {
+        result.failed++;
+      }
+    } catch {
+      result.failed++;
+    }
+    result.processed++;
+    progress();
+    if (newEntries >= batchSize) break;
+  }
+  if (signal?.aborted) result.stopped = true;
+  progress();
+  return result;
 }
 
 /** Explicit user-controlled cleanup; the app never clears the browser's other caches. */
 export async function clearCardArtworkCache(cacheStorage?: CacheStorage): Promise<boolean> {
   try {
     const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
-    return storage ? await storage.delete(CARD_ARTWORK_CACHE_NAME) : false;
+    if (!storage) return false;
+    const [view, pack] = await Promise.all([
+      storage.delete(CARD_ARTWORK_CACHE_NAME),
+      storage.delete(CARD_ARTWORK_PACK_CACHE_NAME),
+    ]);
+    return view || pack;
   } catch { return false; }
 }
