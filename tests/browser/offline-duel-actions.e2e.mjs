@@ -203,6 +203,8 @@ try {
   }));
   assert.deepEqual(pageErrors, [], 'Offline debug duel produced browser errors: ' + JSON.stringify(pageErrors));
   assert.deepEqual(firstPartyFailures, [], 'Offline debug duel failed first-party requests: ' + JSON.stringify(firstPartyFailures));
+  assert.deepEqual([...externalOfflineRequests.values()], [],
+    'Offline local-duel boot must not attempt optional third-party services: ' + JSON.stringify([...externalOfflineRequests.values()]));
   assert.equal(summary.online, false, 'The complete spell/trap interaction must remain offline.');
   assert.ok(summary.events.some(event => event.event === 'activate' && event.card === 'Pot of Greed'));
   assert.ok(summary.events.some(event => event.event === 'draw' && event.player === 0));
