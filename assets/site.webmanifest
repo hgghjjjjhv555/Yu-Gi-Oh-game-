@@ -1,0 +1,25 @@
+{
+  "name": "YGO Duel Origins",
+  "short_name": "YGO Duel",
+  "description": "Old-school Yu-Gi-Oh! dueling with local single-player support.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#06050d",
+  "theme_color": "#06050d",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
