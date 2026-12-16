@@ -31,6 +31,8 @@ page.on('requestfailed', request => {
 });
 
 await page.addInitScript(() => {
+  // Exercise the optional hologram path during the offline duel; it must not request remote art.
+  localStorage.setItem('arcana-duel.holograms', '1');
   window.__YGO_DUEL_ACCEPTANCE__ = true;
   window.__ygoDuelActions = { ready: false, runtimeReady: false, events: [] };
   document.addEventListener('duel-origins:ready', () => { window.__ygoDuelActions.ready = true; });
