@@ -1981,7 +1981,20 @@ export class DuelScene extends Phaser.Scene {
               { position: 'def', label: t('Defense'), x: CX + 100, y: CY + 100 },
             ] });
           break;
-        case 'zones': this.showZoneSelection(p); break;
+        case 'zones': {
+          const view = viewOf(this);
+          const top = this.portrait ? PORTRAIT.top + 8 : view.top + 12;
+          const zones = p.zones.map((zone, index) => {
+            const points = this.zoneOutline(zone.side, zone.zone, zone.slot);
+            return { ...zone, index,
+              x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
+              y: points.reduce((sum, point) => sum + point.y, 0) / points.length };
+          });
+          this.acceptanceEvent({ kind: 'zone-prompt', purpose: p.purpose ?? 'place',
+            count: p.count, zones, confirm: { x: CX + 160, y: top + 30 } });
+          this.showZoneSelection(p);
+          break;
+        }
         case 'option': this.showOptions(p.text, p.options); break;
         case 'replay':
           this.showDialog(t('Attack replay'), t('The battle field changed. Choose a new target for {card}, or stop the attack.', { card: cardName(p.attacker.def) }), [
