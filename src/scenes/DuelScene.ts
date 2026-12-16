@@ -1901,7 +1901,7 @@ export class DuelScene extends Phaser.Scene {
     if (this.dead || duel !== this.duel) return Promise.resolve(SURRENDER);
     return new Promise((resolve) => {
       if (p.t === 'chain' && this.shouldAutoPass(p)) { resolve(null); return; }
-      if (p.t === 'main') {
+      const reportMainPrompt = p.t === 'main' ? () => {
         const mine = duel.players[this.me];
         const hand = mine.hand.map(card => {
           const sprite = this.sprites.get(card.uid);
@@ -1910,10 +1910,11 @@ export class DuelScene extends Phaser.Scene {
         const actions = p.actions.filter((action): action is Exclude<Action, { a: 'phase' }> =>
           action.a !== 'phase' && action.card.ctrl === this.me)
           .map(action => ({ type: action.a, uid: action.card.uid, card: action.card.def.name,
-            zone: action.card.zone, label: this.label(action) }));
+            zone: action.card.zone, label: this.label(action),
+            tributes: action.a === 'summon' || action.a === 'mset' ? action.tributes : 0 }));
         this.acceptanceEvent({ kind: 'main-prompt', turn: duel.turn, phase: p.phase, hand,
           monsters: mine.m.map(card => card ? { name: card.def.name, faceUp: card.faceUp, position: card.pos } : null), actions });
-      }
+      } : null;
       this.pending = { p, resolve };
       switch (p.t) {
         case 'main': {
@@ -1926,6 +1927,8 @@ export class DuelScene extends Phaser.Scene {
           }
           this.updatePhaseButtons();
           this.layout();
+          // Emit after layout so the browser test receives the rendered hand coordinates.
+          reportMainPrompt?.();
           break;
         }
         case 'chain': {
