@@ -36,5 +36,7 @@ jobs:
         run: npm run prepare:ocgcore
       - name: Run targeted card regression tests
         run: npx tsx --test tests/integration/card-regressions.test.ts
+      - name: Run OCGCore player feedback regressions
+        run: npx tsx --test tests/integration/ocgcore-player-feedback.test.ts
       - name: Build production web app
         run: npm run build
