@@ -142,6 +142,17 @@ try {
   const beforeBoardCount = await page.evaluate(() => window.__ygoOfflineSolo.events.length);
   await clickWorld(selected.x, selected.y);
   await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
+    (event.kind === 'position-prompt' || event.kind === 'field-action') && event.card === cardName),
+  { count: beforeBoardCount, cardName: candidate.card }, { timeout: 60000 });
+  // Normal Summon may require the player to choose Attack or Defense; click the real Attack control.
+  const positionPrompt = await page.evaluate(cardName => window.__ygoOfflineSolo.events
+    .filter(event => event.kind === 'position-prompt' && event.card === cardName).at(-1), candidate.card);
+  if (positionPrompt) {
+    const attackPosition = positionPrompt.choices.find(choice => choice.position === 'atk');
+    assert.ok(attackPosition, 'The real position prompt did not expose the Attack Position button.');
+    await clickWorld(attackPosition.x, attackPosition.y);
+  }
+  await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
     event.kind === 'field-action' && event.card === cardName && event.zone === 'mzone'),
   { count: beforeBoardCount, cardName: candidate.card }, { timeout: 60000 });
   await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
