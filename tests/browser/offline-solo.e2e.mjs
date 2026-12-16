@@ -169,6 +169,13 @@ try {
       throw new Error('The real field-zone confirmation did not resolve. '
         + JSON.stringify({ zonePrompt, diagnostics: await diagnostics() }) + '. ' + error.message);
     });
+    await page.waitForFunction(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count).some(event =>
+      (event.kind === 'position-prompt' && event.card === cardName)
+        || (event.kind === 'field-action' && event.card === cardName)),
+    { count: beforeBoardCount, cardName: candidate.card }, { timeout: 60000 }).catch(async error => {
+      throw new Error('OCGCore did not continue after the confirmed Monster Zone choice. '
+        + JSON.stringify({ zonePrompt, diagnostics: await diagnostics() }) + '. ' + error.message);
+    });
   }
   // Normal Summon may then require Attack or Defense; click the real Attack control.
   const needsPosition = await page.evaluate(({ count, cardName }) => window.__ygoOfflineSolo.events.slice(count)
