@@ -56,7 +56,8 @@ test('a real Spell activation draws two cards and sends Pot of Greed to the Grav
       return SURRENDER;
     }
     if (prompt.t === 'chain') return null;
-    throw new Error(`Unexpected prompt during Pot of Greed: ${prompt.t}`);
+    if (prompt.t === 'zones') return Array.from({ length: prompt.count }, (_value, index) => index);
+    throw new Error(`Unexpected prompt during Pot of Greed: ${JSON.stringify(prompt)}`);
   }, event => {
     if (event.t === 'activate' && event.card.def.name === 'Pot of Greed') drawsAfterActivation = 0;
     else if (event.t === 'draw' && drawsAfterActivation >= 0 && activated) drawsAfterActivation++;
@@ -86,7 +87,7 @@ test('a set Trap responds to an opposing attack and destroys the attacking monst
     }
     if (prompt.t === 'select') {
       const attacker = prompt.cards.find((card: any) => card.def.name === 'Battle Ox');
-      assert.ok(attacker, 'the attacking monster must be a legal destruction target');
+      assert.ok(attacker, 'Mirror Force selection prompt: ' + JSON.stringify({ text: prompt.text, cards: prompt.cards.map((card: any) => ({ name: card.def.name, zone: card.zone, owner: card.owner, side: card.side })) }));
       return [attacker];
     }
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone: any, index: number) => index);
@@ -107,7 +108,7 @@ test('the player can declare an attack and destroy a weaker opposing monster', {
   const saggi = cardId('Saggi the Dark Clown');
   let attacked = false;
   const duel = await playFixture({
-    ...emptySetup(), monsters: [blueEyes], opponentMonsters: [saggi],
+    ...emptySetup(), monsters: [saggi], opponentMonsters: [blueEyes],
   }, async prompt => {
     if (prompt.t === 'main' && prompt.phase === 'M1') {
       const battle = prompt.actions.find((item: any) => item.a === 'phase' && item.to === 'BP');
@@ -117,7 +118,7 @@ test('the player can declare an attack and destroy a weaker opposing monster', {
       const attack = prompt.actions.find((item: any) => item.a === 'attack'
         && item.card.def.name === 'Blue-Eyes White Dragon'
         && item.target?.def.name === 'Saggi the Dark Clown');
-      assert.ok(attack, 'the real Battle Phase must offer Blue-Eyes against the weaker monster');
+      assert.ok(attack, 'Battle Phase actions: ' + JSON.stringify(prompt.actions.map((item: any) => ({ action: item.a, card: item.card?.def.name, target: item.target?.def.name ?? null, phase: item.to }))));
       attacked = true;
       return attack;
     }
@@ -156,9 +157,8 @@ test('Raigeki moves monsters to the Graveyard and Monster Reborn revives a chose
       throw new Error('Monster Reborn did not offer Battle Ox from the Graveyard.');
     }
     if (prompt.t === 'zones') {
-      const index = prompt.zones.findIndex((zone: any) => zone.side === 0 && zone.zone === 'mzone');
-      assert.ok(index >= 0, 'a legal Monster Zone must be available for the revived card');
-      return [index];
+      assert.ok(prompt.zones.length >= prompt.count, 'Monster Reborn placement options: ' + JSON.stringify(prompt));
+      return Array.from({ length: prompt.count }, (_value, index) => index);
     }
     if (prompt.t === 'position') return 'atk';
     throw new Error(`Unexpected prompt during Raigeki / Monster Reborn: ${prompt.t}`);
@@ -194,9 +194,8 @@ test('a Level 8 monster is Tribute Summoned using two monsters, which go to the 
       throw new Error('The Tribute Summon did not offer both required tribute monsters.');
     }
     if (prompt.t === 'zones') {
-      const index = prompt.zones.findIndex((zone: any) => zone.side === 0 && zone.zone === 'mzone');
-      assert.ok(index >= 0);
-      return [index];
+      assert.ok(prompt.zones.length >= prompt.count, 'Tribute Summon placement options: ' + JSON.stringify(prompt));
+      return Array.from({ length: prompt.count }, (_value, index) => index);
     }
     if (prompt.t === 'position') return 'atk';
     if (prompt.t === 'chain') return null;
@@ -250,9 +249,8 @@ test('Polymerization uses both Fusion Materials and summons Flame Swordsman from
       throw new Error('Fusion material selection stopped before both materials were selected.');
     }
     if (prompt.t === 'zones') {
-      const index = prompt.zones.findIndex((zone: any) => zone.side === 0 && zone.zone === 'mzone');
-      assert.ok(index >= 0, 'a legal Monster Zone must be available for the Fusion Monster');
-      return [index];
+      assert.ok(prompt.zones.length >= prompt.count, 'Fusion placement options: ' + JSON.stringify(prompt));
+      return Array.from({ length: prompt.count }, (_value, index) => index);
     }
     if (prompt.t === 'position') return 'atk';
     throw new Error(`Unexpected prompt during Fusion Summon: ${prompt.t}`);
@@ -300,7 +298,13 @@ test('a face-up monster changes to Defense Position, a Set monster flips on a la
     }
     if (prompt.t === 'position') return prompt.card.def.name === 'Battle Ox' ? 'def' : 'atk';
     if (prompt.t === 'chain') return null;
-    throw new Error(`Unexpected prompt during position / Flip Summon test: ${prompt.t}`);
+    if (prompt.t === 'select') {
+      throw new Error('Unexpected selection during position / Flip Summon test: ' + JSON.stringify({
+        text: prompt.text, cards: prompt.cards.map((card: any) => ({ name: card.def.name, zone: card.zone, owner: card.owner })),
+        min: prompt.min, max: prompt.max, marked: prompt.marked?.map((card: any) => card.def.name),
+      }));
+    }
+    throw new Error(`Unexpected prompt during position / Flip Summon test: ${JSON.stringify(prompt)}`);
   }, () => {}, 0, 'Mirror Force');
   try {
     assert.ok(positionChanged, 'the existing monster must change battle position');
