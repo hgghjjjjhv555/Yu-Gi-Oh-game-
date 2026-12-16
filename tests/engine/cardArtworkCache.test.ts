@@ -55,6 +55,8 @@ test('card artwork cache budgets stay conservative on low-memory phones', () => 
   assert.deepEqual(cardArtworkBudget(2), { maxBytes: 64 * 1024 * 1024, maxEntries: 300 });
   assert.deepEqual(cardArtworkBudget(4), { maxBytes: 128 * 1024 * 1024, maxEntries: 600 });
   assert.deepEqual(cardArtworkBudget(8), { maxBytes: 192 * 1024 * 1024, maxEntries: 900 });
+  assert.deepEqual(cardArtworkBudget(undefined), { maxBytes: 128 * 1024 * 1024, maxEntries: 600 });
+  assert.deepEqual(cardArtworkBudget(undefined, 4), { maxBytes: 64 * 1024 * 1024, maxEntries: 300 });
 });
 
 test('the first online card-art request is persisted and can be read after going offline', async () => {
