@@ -1087,6 +1087,8 @@ export class DuelScene extends Phaser.Scene {
     if (!passcode) { existing?.setVisible(false); return; }
     const key = `hologram_${passcode}`;
     if (!this.textures.exists(key)) {
+      // Hologram art is optional and remote; never start a network request while the duel is offline.
+      if (!navigator.onLine) return;
       if (!this.hologramRequests.has(key)) {
         this.hologramRequests.add(key);
         const generation = this.hologramGeneration;
