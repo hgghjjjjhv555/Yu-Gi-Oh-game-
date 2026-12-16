@@ -10,7 +10,9 @@ const pageErrors = [];
 page.on('pageerror', error => pageErrors.push(error.message));
 await page.addInitScript(() => {
   window.__ygoOfflineBooted = false;
+  window.__ygoOcgcoreReady = false;
   document.addEventListener('duel-origins:ready', () => { window.__ygoOfflineBooted = true; }, { once: true });
+  document.addEventListener('duel-origins:ocgcore-ready', () => { window.__ygoOcgcoreReady = true; }, { once: true });
 });
 
 try {
@@ -52,6 +54,8 @@ try {
   await context.setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__ygoOfflineBooted === true, { timeout: 30000 });
+  // The title screen warms the real runtime. This event fires only after WASM instantiation and bundle parsing.
+  await page.waitForFunction(() => window.__ygoOcgcoreReady === true, { timeout: 60000 });
 
   const offline = await page.evaluate(async () => {
     const scriptUrl = navigator.serviceWorker.controller?.scriptURL;
@@ -80,6 +84,7 @@ try {
     cachedFiles: online.count,
     cachedMiB: Number((online.bytes / 1048576).toFixed(2)),
     offlineBoot: 'PASS',
+    ocgcoreRuntime: 'PASS',
     duelData: 'PASS',
     wasm: 'PASS',
     browserErrors: pageErrors,
