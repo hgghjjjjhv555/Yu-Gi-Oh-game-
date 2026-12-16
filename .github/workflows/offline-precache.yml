@@ -1,0 +1,43 @@
+name: Offline core verification
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "assets/**"
+      - "src/**"
+      - "scripts/**"
+      - "tests/browser/offline-precache.e2e.mjs"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/offline-precache.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build production app and offline cache manifest
+        run: npm run build
+      - name: Install isolated Playwright browser-test dependency
+        run: npm install --no-save --package-lock=false playwright@1.57.0
+      - name: Install Chromium for offline browser verification
+        run: npx playwright install --with-deps chromium
+      - name: Start production preview
+        run: npm run preview -- --host 127.0.0.1 --strictPort > /tmp/ygo-preview.log 2>&1 & echo $! > /tmp/ygo-preview.pid
+      - name: Verify the app and OCGCore assets remain available offline
+        run: node tests/browser/offline-precache.e2e.mjs
