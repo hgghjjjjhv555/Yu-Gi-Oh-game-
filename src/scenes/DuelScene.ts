@@ -1846,8 +1846,13 @@ export class DuelScene extends Phaser.Scene {
       x = Phaser.Math.Clamp(x, 300 + w / 2, 1270 - w / 2);
     }
     let top = y - total / 2;
-    this.acceptanceEvent({ kind: 'card-menu', card: c.def.name,
-      entries: items.map((item, index) => ({ type: item.type, label: item.label, x, y: top + heights[index]! / 2 })) });
+    let reportTop = top;
+    const reportedEntries = items.map((item, index) => {
+      const entry = { type: item.type, label: item.label, x, y: reportTop + heights[index]! / 2 };
+      reportTop += heights[index]! + 4;
+      return entry;
+    });
+    this.acceptanceEvent({ kind: 'card-menu', card: c.def.name, entries: reportedEntries });
     items.forEach((it, i) => {
       layer.add(button(this, x, top + heights[i] / 2, w, heights[i], it.label, () => { this.closeMenu(); it.run(); }, { size: 13 }));
       top += heights[i] + 4;
