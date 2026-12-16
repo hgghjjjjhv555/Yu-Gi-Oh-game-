@@ -2,6 +2,7 @@
 import { t } from '../i18n';
 import { sfx } from '../ui/sfx';
 import { animeCards, setAnimeCards } from '../ui/animeCard';
+import { cardArtworkCacheUsage, clearCardArtworkCache } from '../ui/cardArtworkCache';
 import { coarsePointer, esc, html } from './dom';
 
 const read = (key: string) => { try { return localStorage.getItem(`arcana-duel.${key}`); } catch { return null; } };
@@ -54,5 +55,25 @@ export function settingsRows() {
     refresh();
     root.append(button);
   }
+  const artwork = html(`<section class="mp-panel grid gap-2 p-3">
+    <p class="text-xs text-dim" data-artwork-usage></p>
+    <button class="mp-btn small w-full" data-clear-artwork>${esc(t('Clear saved card images'))}</button>
+  </section>`);
+  const usage = artwork.querySelector<HTMLElement>('[data-artwork-usage]')!;
+  const clear = artwork.querySelector<HTMLButtonElement>('[data-clear-artwork]')!;
+  const refreshUsage = async () => {
+    const saved = await cardArtworkCacheUsage();
+    const size = `${(saved.bytes / 1048576).toFixed(1)} MiB`;
+    usage.textContent = t('Card images saved: {count} ({size})', { count: saved.entries, size });
+  };
+  clear.onclick = async () => {
+    clear.disabled = true;
+    const removed = await clearCardArtworkCache();
+    usage.textContent = removed ? t('Saved card images cleared.') : t('Saved card images could not be cleared.');
+    clear.disabled = false;
+    await refreshUsage();
+  };
+  root.append(artwork);
+  void refreshUsage();
   return root;
 }
