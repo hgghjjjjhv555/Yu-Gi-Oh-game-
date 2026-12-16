@@ -109,13 +109,16 @@ async function readOrFetch(source: string, options: CardArtworkOptions): Promise
   const request = new Request(source, { mode: 'cors', credentials: 'omit' });
   let cache: Cache | undefined;
   if (cacheStorage) {
-    try {
-      // A complete user-downloaded pack is checked before the smaller progressive view cache.
-      if (!options.cacheName) {
+    // A complete user-downloaded pack is checked first. If that cache is unavailable, still
+    // try the smaller progressive-view cache rather than bypassing all local images.
+    if (!options.cacheName) {
+      try {
         const pack = await cacheStorage.open(CARD_ARTWORK_PACK_CACHE_NAME);
         const packed = await readCached(pack, request);
         if (packed) return packed;
-      }
+      } catch { /* Continue to the progressive view cache. */ }
+    }
+    try {
       cache = await cacheStorage.open(options.cacheName ?? CARD_ARTWORK_CACHE_NAME);
       const cached = await readCached(cache, request);
       if (cached) return cached;
@@ -419,6 +422,10 @@ export async function clearCardArtworkCache(cacheStorage?: CacheStorage): Promis
       storage.delete(CARD_ARTWORK_CACHE_NAME),
       storage.delete(CARD_ARTWORK_PACK_CACHE_NAME),
     ]);
+    try {
+      localStorage.removeItem(CARD_ARTWORK_PACK_CURSOR_KEY);
+      localStorage.removeItem(CARD_ARTWORK_PACK_LAST_REQUEST_KEY);
+    } catch { /* Storage cleanup remains best-effort. */ }
     return view || pack;
   } catch { return false; }
 }
