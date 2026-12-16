@@ -1,7 +1,7 @@
 // Saved preferences (chain prompts, speed, effects) and the volume control, shared by the title screen and the duel menu.
 import { t } from '../i18n';
 import { sfx } from '../ui/sfx';
-import { animeCards, setAnimeCards, CARD_BASE, CROPPED_BASE } from '../ui/animeCard';
+import { animeCards, setAnimeCards, cardArtworkUrl } from '../ui/animeCard';
 import { cardArtworkCacheUsage, cardArtworkPackBudget, cardArtworkPackUsage, clearCardArtworkCache, downloadNextCardArtworkBatch } from '../ui/cardArtworkCache';
 import { coarsePointer, esc, html } from './dom';
 
@@ -80,7 +80,7 @@ export function settingsRows() {
   ]).then(([catalog, images]) => [...new Set(catalog.CARDS
     .map(card => images.cardImagePasscode(card.id))
     .filter((passcode): passcode is string => !!passcode)
-    .flatMap(passcode => [`${CARD_BASE}${passcode}.jpg`, `${CROPPED_BASE}${passcode}.jpg`]))]);
+    .flatMap(passcode => [cardArtworkUrl(passcode, false), cardArtworkUrl(passcode, true)]))]);
   let downloadController: AbortController | undefined;
   let downloadTask: Promise<{ capacityReached: boolean; stopped: boolean; failed: number }> | undefined;
   const refreshUsage = async () => {
