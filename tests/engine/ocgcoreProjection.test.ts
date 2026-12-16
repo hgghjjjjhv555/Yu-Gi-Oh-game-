@@ -24,6 +24,44 @@ function player(side: 0 | 1): Player {
   };
 }
 
+test('Smart chain windows deduplicate the same attack but recognize a new attack by the same cards', async () => {
+  const duel = adapter();
+  const attacker = (duel as any).card(0, 'mzone', (duel as any).definition(1504)) as Card;
+  const target = (duel as any).card(1, 'mzone', (duel as any).definition(1504)) as Card;
+  (duel as any).put(attacker, {
+    controller: 0, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK,
+  }, 1504);
+  (duel as any).put(target, {
+    controller: 1, location: OcgLocation.MZONE, sequence: 0, position: OcgPosition.FACEUP_ATTACK,
+  }, 1504);
+  duel.tp = 0;
+  duel.phase = 'BP';
+  (duel as any).shownWindows = new Set<string>();
+
+  const attack = () => ({
+    type: OcgMessageType.ATTACK,
+    card: { controller: 0, location: OcgLocation.MZONE, sequence: 0 },
+    target: { controller: 1, location: OcgLocation.MZONE, sequence: 0 },
+  });
+  const responseWindow = () => ({
+    type: OcgMessageType.SELECT_CHAIN,
+    spe_count: 0,
+    hint_timing: 0,
+    hint_timing_other: 0,
+    selects: [],
+  });
+
+  await (duel as any).update(attack());
+  assert.equal((duel as any).optionalChainWindow(responseWindow(), 1), false,
+    'the defender should be asked for the first attack');
+  assert.equal((duel as any).optionalChainWindow(responseWindow(), 1), true,
+    'a duplicate optional window for the same attack should be auto-passed');
+
+  await (duel as any).update(attack());
+  assert.equal((duel as any).optionalChainWindow(responseWindow(), 1), false,
+    'a new attack must get a new response window, even with the same attacker and target');
+});
+
 function adapter(rows: DatabaseRow[] = [tokenRow]) {
   const duel = Object.create(OcgDuel.prototype) as unknown as OcgDuel & Record<string, any>;
   Object.assign(duel, {
