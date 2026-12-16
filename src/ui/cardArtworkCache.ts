@@ -238,6 +238,7 @@ export type CardArtworkBatchProgress = {
   failed: number;
   cached: number;
   stopped: boolean;
+  capacityReached: boolean;
 };
 
 export type CardArtworkBatchOptions = {
@@ -259,11 +260,12 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
   const intervalMs = Math.max(1000, options.intervalMs ?? 1000); // one request/second, deliberately conservative
   const signal = options.signal;
   const cacheStorage = options.cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
-  const result: CardArtworkBatchProgress = { total: unique.length, processed: 0, saved: 0, failed: 0, cached: 0, stopped: false };
+  const result: CardArtworkBatchProgress = { total: unique.length, processed: 0, saved: 0, failed: 0, cached: 0, stopped: false, capacityReached: false };
   let newEntries = 0;
   let attempts = 0;
   let lastNetworkAt = 0;
   const progress = () => options.onProgress?.({ ...result });
+  let packUsage = await cardArtworkPackUsage(cacheStorage);
   const sleep = async (ms: number) => {
     if (ms <= 0 || signal?.aborted) return;
     await new Promise<void>(resolve => {
@@ -293,20 +295,28 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
       if (!(options.isOnline?.() ?? online({ signal }))) { result.stopped = true; break; }
       continue;
     }
+    if (packUsage.entries >= options.maxEntries || packUsage.bytes + blob.size > options.maxBytes) {
+      result.capacityReached = true;
+      result.stopped = true;
+      progress();
+      break;
+    }
     try {
       if (!cacheStorage) throw new Error('Cache Storage is unavailable.');
       const cache = await cacheStorage.open(CARD_ARTWORK_PACK_CACHE_NAME);
       const request = new Request(source, { mode: 'cors', credentials: 'omit' });
       await cache.put(request, storedResponse(blob));
-      await evict(cache, options.maxBytes, options.maxEntries);
       if (await cache.match(request)) {
         result.saved++;
         newEntries++;
+        packUsage = { entries: packUsage.entries + 1, bytes: packUsage.bytes + blob.size };
       } else {
         result.failed++;
+        result.stopped = true;
       }
     } catch {
       result.failed++;
+      result.stopped = true;
     }
     result.processed++;
     progress();
