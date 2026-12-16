@@ -666,4 +666,6 @@ export const DE: Dictionary = {
   "Hint ended: {text}": "Hinweis beendet: {text}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 
+  "This screen could not be opened.": "Dieser Bildschirm konnte nicht geöffnet werden.",
+  "Please try again or return to the main menu.": "Bitte versuchen Sie es erneut oder kehren Sie zum Hauptmenü zurück.",
 };
