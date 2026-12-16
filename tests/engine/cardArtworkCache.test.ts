@@ -6,6 +6,8 @@ import {
   cardArtworkCacheUsage,
   clearCardArtworkCache,
   getCardArtworkBlob,
+  downloadNextCardArtworkBatch,
+  CARD_ARTWORK_PACK_CACHE_NAME,
 } from '../../src/ui/cardArtworkCache';
 
 class MemoryCache {
@@ -150,4 +152,57 @@ test('the artwork cleanup removes only its own persistent cache', async () => {
   assert.equal(await clearCardArtworkCache(storage as unknown as CacheStorage), true);
   assert.equal(await storage.has(CARD_ARTWORK_CACHE_NAME), false);
   assert.equal(await storage.has('other-app-cache'), true);
+});
+
+test('the full card-art pack downloads in small resumable batches without repeating stored images', async () => {
+  const storage = new MemoryCacheStorage();
+  let fetches = 0;
+  const sources = [
+    'https://images.example/cards/first.jpg',
+    'https://images.example/cards/second.jpg',
+    'https://images.example/cards/third.jpg',
+  ];
+  const options = {
+    batchSize: 1,
+    intervalMs: 1000,
+    maxBytes: 1024,
+    maxEntries: 10,
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => true,
+    fetcher: async (input: RequestInfo | URL) => {
+      fetches++;
+      return imageResponse(String(input));
+    },
+  };
+  const first = await downloadNextCardArtworkBatch(sources, options);
+  assert.equal(first.saved, 1);
+  assert.equal(first.processed, 1);
+  assert.equal(fetches, 1);
+
+  const second = await downloadNextCardArtworkBatch(sources, options);
+  assert.equal(second.saved, 1);
+  assert.equal(second.cached, 1);
+  assert.equal(second.processed, 2);
+  assert.equal(fetches, 2, 'resuming must skip the already-downloaded pack image');
+
+  assert.equal(await hasCardArtwork(sources[0], CARD_ARTWORK_PACK_CACHE_NAME, storage as unknown as CacheStorage), true);
+  assert.equal(await hasCardArtwork(sources[1], CARD_ARTWORK_PACK_CACHE_NAME, storage as unknown as CacheStorage), true);
+});
+
+test('a full-pack download can be stopped before starting the next request', async () => {
+  const storage = new MemoryCacheStorage();
+  const controller = new AbortController();
+  controller.abort();
+  let fetches = 0;
+  const result = await downloadNextCardArtworkBatch(['https://images.example/cards/stop.jpg'], {
+    batchSize: 10,
+    maxBytes: 1024,
+    maxEntries: 10,
+    signal: controller.signal,
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => true,
+    fetcher: async () => { fetches++; return imageResponse('never'); },
+  });
+  assert.equal(result.stopped, true);
+  assert.equal(fetches, 0);
 });
