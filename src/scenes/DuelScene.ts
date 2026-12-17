@@ -327,7 +327,7 @@ export class DuelScene extends Phaser.Scene {
     this.lastZoneMask = -1;
     this.disabledZoneOverlay = this.add.graphics().setDepth(55);
     this.attackMarker = this.add.graphics().setDepth(340);
-    this.turnCount = txt(this, proj(-EDGE_U, -EDGE_W).x + 8, proj(-EDGE_U, -EDGE_W).y - 6, t('Turn {n}', { n: 0 }), this.portrait ? 18 : 11, COL.goldTxt, { backgroundColor: '#14121f', padding: { x: 7, y: 3 } })
+    this.turnCount = txt(this, proj(-EDGE_U, -EDGE_W).x + 8, proj(-EDGE_U, -EDGE_W).y - 6, t('Turn {n}', { n: num(0) }), this.portrait ? 18 : 11, COL.goldTxt, { backgroundColor: '#14121f', padding: { x: 7, y: 3 } })
       .setOrigin(0, 1).setDepth(351);
     this.equipBadge = this.add.image(0, 0, 'equip_badge').setDisplaySize(24, 24).setDepth(330).setVisible(false);
     const sync = () => this.syncSkins();
@@ -1322,14 +1322,14 @@ export class DuelScene extends Phaser.Scene {
       name.setScale(Math.max(0.8, room / name.width));
       while (name.displayWidth > room && name.text.length > 2) name.setText(name.text.slice(0, -2) + '…');
     }
-    this.lpText[s] = this.add.text(PLATE.lpX, y + 25, String(this.lpShown[s]), { fontFamily: FONT_N, fontSize: '21px', fontStyle: 'bold', color: COL.text });
+    this.lpText[s] = this.add.text(PLATE.lpX, y + 25, num(this.lpShown[s]), { fontFamily: FONT_N, fontSize: '21px', fontStyle: 'bold', color: COL.text });
     if (account) {
       // online record, right-aligned beside the LP: a small icon before each count (▲ wins, ▼ losses, = draws)
       const right = PLATE.x + PLATE.w - 12, cy = y + 38;
       const icons = this.add.graphics(), row = this.add.container(right, cy, [icons]);
       let x = 0;
       for (const [count, color, kind] of [[account.draws, '#c9c4dd', 'draw'], [account.losses, '#ff8a9a', 'loss'], [account.wins, '#7dffa6', 'win']] as const) {
-        const n = this.add.text(x, 0, String(count), { fontFamily: FONT_N, fontSize: '10px', fontStyle: 'bold', color }).setOrigin(1, 0.5);
+        const n = this.add.text(x, 0, num(count), { fontFamily: FONT_N, fontSize: '10px', fontStyle: 'bold', color }).setOrigin(1, 0.5);
         row.add(n); x -= n.width + 2;
         icons.fillStyle(hexColor(color), 1);
         if (kind === 'win') icons.fillTriangle(x - 6, 2.5, x, 2.5, x - 3, -2.5);
@@ -1359,7 +1359,7 @@ export class DuelScene extends Phaser.Scene {
       g.fillStyle(0x231f38, 1).fillRect(sx, y, seg, 5);
       if (fill > 0) g.fillStyle(col, 1).fillRect(sx, y, seg * fill, 5);
     }
-    const value = this.lpText[s].setScale(1).setText(String(Math.round(lp))).setColor(frac > 0.25 ? COL.text : '#ff9aac');
+    const value = this.lpText[s].setScale(1).setText(num(Math.round(lp))).setColor(frac > 0.25 ? COL.text : '#ff9aac');
     if (value.width > bw - 22) value.setScale((bw - 22) / value.width);
   }
 
@@ -2751,7 +2751,7 @@ export class DuelScene extends Phaser.Scene {
     // a spectator who joined mid-duel replays what they missed at once, then watches at normal speed
     if (this.init0.spectate && this.init0.spectate.network.backlog > 2 && e.t !== 'end') {
       // ...still keeping the turn, the phase and the Life Points up to date, just without their animations
-      if (e.t === 'turn') { this.turnCount.setText(t('Turn {n}', { n: e.turn })); this.drawTurnGlow(e.player); }
+      if (e.t === 'turn') { this.turnCount.setText(t('Turn {n}', { n: num(e.turn) })); this.drawTurnGlow(e.player); }
       else if (e.t === 'phase') this.updatePhaseButtons();
       else if (e.t === 'lp') { this.lpShown[e.player] = e.lp; this.drawLP(e.player, e.lp); }
       if (e.t !== 'log') this.layout(true);
@@ -2797,7 +2797,7 @@ export class DuelScene extends Phaser.Scene {
         await this.ritualFx(e.card);
         return;
       case 'turn':
-        this.turnCount.setText(t('Turn {n}', { n: e.turn }));
+        this.turnCount.setText(t('Turn {n}', { n: num(e.turn) }));
         this.drawTurnGlow(e.player);
         sfx.turn();
         await this.banner(this.init0.watch ? t("{player}'s Turn", { player: this.duel.name(e.player) }) : t(e.player === this.me ? 'Your Turn' : "Opponent's Turn"), 750 * s, this.init0.watch ? 30 : 46);
