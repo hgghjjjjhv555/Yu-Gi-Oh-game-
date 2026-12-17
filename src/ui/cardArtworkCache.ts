@@ -48,6 +48,19 @@ function online(options: CardArtworkOptions): boolean {
   return typeof navigator === 'undefined' || navigator.onLine;
 }
 
+/** Bundled same-origin artwork is part of the installed app and remains readable without internet. */
+function isBundledArtworkSource(source: string): boolean {
+  const fallback = typeof location === 'undefined' ? 'https://localhost/' : location.href;
+  try {
+    const url = new URL(source, fallback);
+    const appBase = new URL(import.meta.env?.BASE_URL ?? '/', fallback);
+    const prefix = `${appBase.pathname.replace(/\/?$/, '/')}card-artwork/`;
+    return url.origin === appBase.origin && url.pathname.startsWith(prefix);
+  } catch {
+    return false;
+  }
+}
+
 function defaultBudget(): CardArtworkBudget {
   const device: { deviceMemory?: number; hardwareConcurrency?: number } = typeof navigator === 'undefined' ? {} : navigator as Navigator & { deviceMemory?: number };
   return cardArtworkBudget(device.deviceMemory, device.hardwareConcurrency);
@@ -172,6 +185,7 @@ async function readCached(cache: Cache, request: Request): Promise<Blob | null> 
 }
 
 async function readOrFetch(source: string, options: CardArtworkOptions): Promise<Blob | null> {
+  const bundledArtwork = isBundledArtworkSource(source);
   const cacheStorage = options.cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
   const request = new Request(source, { mode: 'cors', credentials: 'omit' });
   let cache: Cache | undefined;
@@ -189,13 +203,13 @@ async function readOrFetch(source: string, options: CardArtworkOptions): Promise
       cache = await cacheStorage.open(options.cacheName ?? CARD_ARTWORK_CACHE_NAME);
       const cached = await readCached(cache, request);
       if (cached) return cached;
-      if (!online(options)) return null;
+      if (!online(options) && !bundledArtwork) return null;
       return await fetchAndStore(source, request, cache, options);
     } catch {
       // Cache Storage may be disabled or full. Continue with a normal online fetch when possible.
-      if (!online(options)) return null;
+      if (!online(options) && !bundledArtwork) return null;
     }
-  } else if (!online(options)) {
+  } else if (!online(options) && !bundledArtwork) {
     return null;
   }
 
@@ -437,9 +451,10 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
 
     attempts++;
     const existsInViewCache = (await checkCachedArtwork(source, CARD_ARTWORK_CACHE_NAME, cacheStorage)) === 'valid';
-    if (!existsInViewCache && lastNetworkAt > 0) await sleep(Math.max(0, intervalMs - (Date.now() - lastNetworkAt)));
+    const bundledArtwork = isBundledArtworkSource(source);
+    if (!existsInViewCache && !bundledArtwork && lastNetworkAt > 0) await sleep(Math.max(0, intervalMs - (Date.now() - lastNetworkAt)));
     if (signal?.aborted) { result.stopped = true; break; }
-    if (!existsInViewCache) {
+    if (!existsInViewCache && !bundledArtwork) {
       lastNetworkAt = Date.now();
       writeLastPackRequest(lastNetworkAt, progressStorage);
     }

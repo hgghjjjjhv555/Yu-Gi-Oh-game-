@@ -133,7 +133,7 @@ export function activeFieldMat(fields: readonly ({ faceUp: boolean; def: { name:
   return (field?.def.name as FieldMatName | undefined) ?? null;
 }
 
-// ponytail: derived from the card image base; a custom VITE_CARD_IMAGE_BASE must also serve /cards_cropped/.
+// Field-card art is bundled under the app's same-origin card-artwork/field/ directory.
 const passcodeOf = (name: FieldMatName) => (FIELD_MATS[name] as { passcode?: string }).passcode;
 /** Texture key of a field's artwork, or null for procedural mats. */
 export const fieldArtKey = (name: FieldMatName) => (passcodeOf(name) ? `field-art-${passcodeOf(name)}` : null);

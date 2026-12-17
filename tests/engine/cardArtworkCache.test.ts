@@ -130,6 +130,32 @@ test('the first online card-art request is persisted and can be read after going
   assert.deepEqual(await cardArtworkCacheUsage(storage as unknown as CacheStorage), { entries: 1, bytes: 12 });
 });
 
+
+
+test('bundled card artwork remains fetchable and cacheable with the browser offline', async () => {
+  const storage = new MemoryCacheStorage();
+  const source = 'https://localhost/card-artwork/cards/89631139.webp';
+  let fetches = 0;
+  const blob = await getCardArtworkBlob(source, {
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => false,
+    fetcher: async input => {
+      fetches++;
+      assert.equal(String(input), source);
+      return imageResponse('bundled-card-art');
+    },
+  });
+  assert.equal(await blob?.text(), 'bundled-card-art');
+  assert.equal(fetches, 1, 'the bundled same-origin file can be read without internet');
+  const cached = await getCardArtworkBlob(source, {
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => false,
+    fetcher: async () => { throw new Error('a cached bundled image must not fetch again'); },
+  });
+  assert.equal(await cached?.text(), 'bundled-card-art');
+  assert.equal(fetches, 1);
+});
+
 test('card artwork cache evicts old entries when its entry budget is reached', async () => {
   const storage = new MemoryCacheStorage();
   let tick = 100;
@@ -221,12 +247,12 @@ test('an offline cache miss and a non-image response never become cached artwork
   assert.deepEqual(await cardArtworkCacheUsage(storage as unknown as CacheStorage), { entries: 0, bytes: 0 });
 });
 
-test('cropped field-art catalog is unique and points at the configured source', () => {
+test('bundled field-art catalog is unique and points at local same-origin files', () => {
   const sources = fieldArtworkSources();
   assert.ok(sources.length >= 10);
   assert.equal(new Set(sources).size, sources.length);
-  assert.ok(sources.every(source => source.includes('/cards_cropped/')));
-  assert.equal(fieldArtworkUrl('47355498'), 'https://wsrv.nl/?url=images.ygoprodeck.com/images/cards_cropped/47355498.jpg');
+  assert.ok(sources.every(source => new URL(source).pathname.startsWith('/card-artwork/field/')));
+  assert.equal(fieldArtworkUrl('47355498'), 'https://localhost/card-artwork/field/47355498.jpg');
 });
 
 test('cropped field artwork is stored in the full pack and readable offline', async () => {
