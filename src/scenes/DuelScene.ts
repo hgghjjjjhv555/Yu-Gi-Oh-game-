@@ -2118,7 +2118,12 @@ export class DuelScene extends Phaser.Scene {
   private showDialog(title: string, body: string, opts: { label: string; run: () => void; hover?: Card }[], modal = true) {
     this.closeDialog();
     const w = 420, bh = 38;
-    const layer = this.add.container(0, 0).setDepth(950);
+    const layer = this.add.container(0, 0).setDepth(1400);
+    const phaseTabs = Object.values(this.phaseBtns);
+    phaseTabs.forEach((tab) => tab.setVisible(false));
+    layer.once('destroy', () => phaseTabs.forEach((tab) => {
+      if (tab.active) tab.setVisible(this.phaseRailEnabled);
+    }));
     if (modal) layer.add(this.playfieldBlocker(0x000000, 0.35));
     const bodyT = txt(this, 0, 0, body, 16, COL.text, { wordWrap: { width: w - 40 }, align: 'center' }).setOrigin(0.5, 0);
     // Long option lists (big chains) scroll inside the dialog with a scroll bar instead of running off screen.
