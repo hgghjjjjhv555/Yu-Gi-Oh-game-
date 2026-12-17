@@ -1,8 +1,7 @@
 import Phaser from 'phaser';
 import { cardImagePasscode } from '../data/cardImages';
 import { BACK, CH, CW, cardKey } from './cardArt';
-import { animeAssets, animeCards, cardArtworkUrl, paintAnimeCard } from './animeCard';
-import { getCard } from '../ocgcore/catalog';
+import { cardArtworkUrl } from './animeCard';
 import { ScopedInFlight } from './scopedInFlight';
 import { isCurrentCardImage, waitForCardImage } from './cardImageLifecycle';
 import { cardTexturePolicy, PinnedLruTextureCache } from './cardTextureCache';
