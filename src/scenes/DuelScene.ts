@@ -1915,7 +1915,11 @@ export class DuelScene extends Phaser.Scene {
       const entry = { type: item.type, label: item.label, x, y: top + heights[index]! / 2 };
       top += heights[index]! + 5; return entry;
     });
-    this.acceptanceEvent({ kind: 'card-menu', card: c.def.name, menuMode: mode, entries: reportedEntries });
+    const cardSprite = this.sprites.get(c.uid);
+    this.acceptanceEvent({ kind: 'card-menu', card: c.def.name, menuMode: mode,
+      cardPosition: cardSprite ? { x: cardSprite.x, y: cardSprite.y, depth: cardSprite.depth,
+        width: cardSprite.displayWidth, height: cardSprite.displayHeight } : null,
+      entries: reportedEntries });
     top = y + 48;
     items.forEach((item, index) => {
       layer.add(button(this, x, top + heights[index]! / 2, width - 22, heights[index]!, item.label, () => {
