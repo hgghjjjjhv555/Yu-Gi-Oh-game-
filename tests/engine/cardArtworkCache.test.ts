@@ -281,6 +281,30 @@ test('the full card-art pack downloads in small resumable batches without repeat
   assert.equal(await hasCardArtwork(sources[1], CARD_ARTWORK_PACK_CACHE_NAME, storage as unknown as CacheStorage), true);
 });
 
+test('a failed missing image is reported after cached entries without pretending the pack advanced', async () => {
+  const storage = new MemoryCacheStorage();
+  const sources = [
+    'https://images.example/cards/already-a.jpg',
+    'https://images.example/cards/already-b.jpg',
+    'https://images.example/cards/missing.jpg',
+  ];
+  const pack = await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
+  await pack.put(new Request(sources[0]), imageResponse('cached-a'));
+  await pack.put(new Request(sources[1]), imageResponse('cached-b'));
+  const result = await downloadNextCardArtworkBatch(sources, {
+    batchSize: 20,
+    maxBytes: 1024,
+    maxEntries: 10,
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => true,
+    fetcher: async () => new Response('not found', { status: 404 }),
+  });
+  assert.equal(result.saved, 0);
+  assert.equal(result.cached, 2);
+  assert.equal(result.failed, 1);
+  assert.equal(result.processed, 3);
+});
+
 test('a full-pack download can be stopped before starting the next request', async () => {
   const storage = new MemoryCacheStorage();
   const controller = new AbortController();
