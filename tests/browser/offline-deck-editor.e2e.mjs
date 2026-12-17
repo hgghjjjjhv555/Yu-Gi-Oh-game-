@@ -108,14 +108,16 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('dialog[open]'));
 
-  // The first Settings click starts the real YouTube player while online. Confirm it exists,
-  // then switch offline and require the music module to destroy its iframe immediately.
-  await page.waitForFunction(() => [...document.querySelectorAll('iframe')]
-    .some(frame => /youtube\.com/.test(frame.src)), null, { timeout: 30000 });
+  // A generic page click (the Settings downloader) must not start remote music.
+  // Once offline, even an explicit Play request must remain local and create no YouTube iframe.
+  assert.equal(await page.locator('iframe[src*="youtube.com"]').count(), 0,
+    'Opening Settings must not implicitly start remote music.');
   offlinePhase = true;
   await context.setOffline(true);
+  await page.locator('.music-btn').click();
+  await page.locator('.music-sheet [data-toggle]').click();
   await page.waitForFunction(() => ![...document.querySelectorAll('iframe')]
-    .some(frame => /youtube\.com/.test(frame.src)), null, { timeout: 15000 });
+    .some(frame => /youtube\.com/.test(frame.src)), null, { timeout: 5000 });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitFor(() => window.__ygoDeckOffline.ready === true && document.body.dataset.screen === 'Title',
     'The title screen did not restart offline');
