@@ -582,8 +582,6 @@ export const PT_BR: Dictionary = {
   "Play the live lobby or a friend": "Jogue no lobby ao vivo ou contra um amigo",
   "Duel a CPU opponent": "Duele contra um oponente CPU",
   "Build and edit your decks": "Monte e edite seus decks",
-  "Cards: Official": "Cartas: oficiais",
-  "Cards: Anime": "Cartas: anime",
   "Music": "Música",
   "Play music": "Tocar música",
   "Pause music": "Pausar música",
