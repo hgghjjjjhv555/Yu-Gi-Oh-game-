@@ -51,7 +51,6 @@ export function loadCard(textures: Phaser.Textures.TextureManager, id: string): 
   const pass = cardImagePasscode(id);
   // The persistent artwork store checks local Cache Storage first, then fetches only while online.
   if (!pass) return Promise.resolve();
-  const anime = animeCards();
   return inflight.run(textures, key, () => new Promise<void>((resolve) => {
     waiting.push(() => {
       const img = new Image();
