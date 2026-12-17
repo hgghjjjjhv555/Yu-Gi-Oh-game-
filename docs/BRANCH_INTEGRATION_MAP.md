@@ -80,3 +80,13 @@ The same audit ledger keeps important work open:
 - Card Regression Checks #245 (run ID `49947580116`) passed on the same exact code commit `33a24bba1e07ab9a5765c46864d94ae3002bd229`. The Offline #289 browser output again recorded 178 cached files / 30.13 MiB, real Solo and Spell/Trap acceptance, no external offline requests and no browser errors.
 - A new browser acceptance script, `tests/browser/offline-deck-editor.e2e.mjs`, is now being added to exercise actual Deck Editor create/save, .ydk export, .ydk import and reload restoration while offline. It is wired into the offline-core workflow in this commit, but its first CI result is still pending; do not mark Deck Editor offline acceptance PASS until that workflow step completes.
 - No production source, OCGCore behavior, duel rules, Multiplayer/Worker paths or `main` were changed. PR #12 remains Draft/open and unmerged.
+
+
+## 17 December 2026 — offline Deck Editor acceptance completed
+
+- The first Deck Editor browser run, Offline Core Verification #290, failed only because the test used an unscoped `[data-name]` selector. The real Deck Editor rendered both its selected deck title and a card-info heading with that attribute, so Playwright correctly rejected the ambiguous locator. No application save/import/export operation had failed at that point.
+- The test selector was scoped to the actual deck-picker header (`[data-act="pick"] [data-name]`) and rerun.
+- **Offline Core Verification #291** (run ID `49948499505`) **PASS** on test commit `f63902f18bc90187f5d082332832ceb94d94e6aa`. The new `tests/browser/offline-deck-editor.e2e.mjs` exercised the actual Deck Editor offline: create a new deck, add Dark Magician from the real catalog pool, save, export a real `.ydk` download, import those exact downloaded bytes as a second deck, reload the app offline, and verify both decks and the imported card were restored.
+- The acceptance output recorded `offlineDeckCreateSave=PASS`, `realYdkExport=PASS`, `realYdkImport=PASS`, `reloadRestore=PASS`, `externalRequests=[]`, and `browserErrors=[]`. The test used the warm-cache offline path and does not prove first-ever cold install or Android/WebView behavior.
+- **Card Regression Checks #247** (run ID `49948499526`) **PASS** on the same exact code commit, including complete unit/integration suites, desktop/mobile Phaser player-feedback browser checks, and production build.
+- No production source, OCGCore behavior, duel rules, Multiplayer/Worker paths or `main` were changed. PR #12 remains Draft/open and unmerged.
