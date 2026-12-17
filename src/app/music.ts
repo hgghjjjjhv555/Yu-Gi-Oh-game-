@@ -19,9 +19,10 @@ const SONGS = [
 
 const KEY = 'arcana-duel.music';
 type State = { track: number; playing: boolean; muted: boolean };
-const state: State = { track: 0, playing: true, muted: false };
+const state: State = { track: 0, playing: false, muted: false };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* storage unavailable */ }
 state.track = Math.min(Math.max(0, state.track | 0), SONGS.length - 1);
+// Do not resume a remote player automatically on page load; playback requires an explicit tap.
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage unavailable */ } };
 
 // The subset of the YouTube IFrame API used here.
@@ -236,7 +237,4 @@ document.addEventListener('keydown', (event) => { if (event.key === 'Escape') op
 export function mountMusic() {
   draw();
   document.body.append(shieldFromCanvas(sheet), shieldFromCanvas(button));
-  const start = () => { if (state.playing) play(); };
-  document.addEventListener('pointerdown', start, { once: true, capture: true });
-  document.addEventListener('keydown', start, { once: true, capture: true });
 }
