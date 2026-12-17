@@ -10,7 +10,7 @@ import type { Difficulty } from '../engine/ai';
 import type { Side, Zone } from '../engine/types';
 import type { Opponent } from '../data/decks';
 import { BACK, CARD_K, CH, CW, cardKey, faceKey } from '../ui/cardArt';
-import { cardImagePasscode } from '../data/cardImages';
+import { cardImagePasscode } from '../data/cardImages';\nimport { cardHologramUrl } from '../ui/animeCard';\nimport { CARD_HOLOGRAM_CACHE_NAME, getCardArtworkBlob } from '../ui/cardArtworkCache';
 import { getCard } from '../ocgcore/catalog';
 import { loadRuntime, onRuntimeProgress, runtimeReady } from '../ocgcore/runtime';
 import { isStaleBuild } from '../staleBuild';
@@ -1087,18 +1087,43 @@ export class DuelScene extends Phaser.Scene {
     if (!passcode) { existing?.setVisible(false); return; }
     const key = `hologram_${passcode}`;
     if (!this.textures.exists(key)) {
-      // Hologram art is optional and remote; never start a network request while the duel is offline.
-      if (!navigator.onLine) return;
+      const currentlyOnline = navigator.onLine;
+      if (currentlyOnline && !this.hologramWasOnline) this.hologramMisses.clear();
+      this.hologramWasOnline = currentlyOnline;
+      if (this.hologramMisses.has(key)) return;
       if (!this.hologramRequests.has(key)) {
         this.hologramRequests.add(key);
         const generation = this.hologramGeneration;
-        const image = new Image();
-        image.crossOrigin = 'anonymous';
-        image.onload = () => {
-          if (this.dead || generation !== this.hologramGeneration) return;
-          if (!this.textures.exists(key)) this.textures.addImage(key, image);
-        };
-        image.src = `https://wsrv.nl/?url=${encodeURIComponent(`https://ygopro.online/assets/holograms/${passcode}.png`)}`;
+        void getCardArtworkBlob(cardHologramUrl(passcode), { cacheName: CARD_HOLOGRAM_CACHE_NAME })
+          .then(blob => {
+            if (!blob) {
+              this.hologramMisses.add(key);
+              this.hologramRequests.delete(key);
+              return;
+            }
+            if (this.dead || generation !== this.hologramGeneration) {
+              this.hologramRequests.delete(key);
+              return;
+            }
+            const image = new Image();
+            const objectUrl = URL.createObjectURL(blob);
+            image.onload = () => {
+              URL.revokeObjectURL(objectUrl);
+              this.hologramRequests.delete(key);
+              if (this.dead || generation !== this.hologramGeneration) return;
+              if (!this.textures.exists(key)) this.textures.addImage(key, image);
+            };
+            image.onerror = () => {
+              URL.revokeObjectURL(objectUrl);
+              this.hologramRequests.delete(key);
+              this.hologramMisses.add(key);
+            };
+            image.src = objectUrl;
+          })
+          .catch(() => {
+            this.hologramRequests.delete(key);
+            this.hologramMisses.add(key);
+          });
       }
       return;
     }
