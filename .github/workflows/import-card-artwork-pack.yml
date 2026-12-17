@@ -1,0 +1,75 @@
+name: Import verified local card artwork pack
+
+on:
+  push:
+    branches:
+      - feat/local-card-artwork-pack-20261217
+    paths:
+      - ".github/workflows/import-card-artwork-pack.yml"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  import-local-artwork:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out artwork branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/local-card-artwork-pack-20261217
+          fetch-depth: 0
+
+      - name: Download the verified full-pack artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: card-artwork-pack-0737f67ffb5f48e71529a5ffb29eee334c7c6e04
+          repository: hgghjjjjhv555/Yu-Gi-Oh-game-
+          run-id: 49976716237
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/card-artwork-pack
+
+      - name: Verify every image and install into the project assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f /tmp/card-artwork-pack/card-artwork/manifest.json
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto';
+          import { readFileSync, statSync } from 'node:fs';
+          import { resolve } from 'node:path';
+          const manifest = JSON.parse(readFileSync('/tmp/card-artwork-pack/card-artwork/manifest.json', 'utf8'));
+          if (manifest.sourceCount !== 3187 || manifest.verifiedEntries !== 3187 || manifest.missingEntries !== 0 || manifest.files.length !== 3187 || manifest.missingSources.length !== 0) {
+            throw new Error('The source artifact is not a complete 3,187-image pack.');
+          }
+          const categories = manifest.files.reduce((out, item) => {
+            const group = item.path.split('/')[1];
+            out[group] = (out[group] || 0) + 1;
+            return out;
+          }, {});
+          if (categories.cards !== 3151 || categories.field !== 36) throw new Error('Unexpected artwork category counts.');
+          for (const item of manifest.files) {
+            const source = resolve('/tmp/card-artwork-pack', item.path);
+            const bytes = readFileSync(source);
+            if (bytes.byteLength !== item.bytes || createHash('sha256').update(bytes).digest('hex') !== item.sha256) {
+              throw new Error('Image integrity mismatch: ' + item.path);
+            }
+          }
+          console.log(JSON.stringify({ verified: manifest.files.length, categories, bytes: manifest.verifiedBytes }));
+          NODE
+          mkdir -p assets/card-artwork
+          cp -a /tmp/card-artwork-pack/card-artwork/cards assets/card-artwork/
+          cp -a /tmp/card-artwork-pack/card-artwork/field assets/card-artwork/
+          cp /tmp/card-artwork-pack/card-artwork/manifest.json assets/card-artwork/manifest.json
+
+      - name: Commit verified local artwork files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/card-artwork
+          git commit -m "assets: add verified local card artwork pack"
+          git push origin HEAD:feat/local-card-artwork-pack-20261217
