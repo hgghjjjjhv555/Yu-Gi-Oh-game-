@@ -196,9 +196,9 @@ try {
 
   // Debug Duel seeds OCGCore directly; regular Solo RPS is covered by offline-solo.e2e.mjs.
   // Wait for the actual Debug Duel Main Phase. No RPS overlay is part of this direct OCGCore fixture.
-  await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'main-prompt'
-    && event.phase === 'M1' && event.actions.some(action => action.card === 'Pot of Greed' && action.type === 'act')),
-  'Debug Duel did not expose the real Pot of Greed activation', 120000);
+  await waitFor(() => window.__ygoDuelActions.events.filter(event => event.kind === 'main-prompt'
+    && event.phase === 'M1' && event.actions.some(action => action.card === 'Pot of Greed' && action.type === 'act')).length >= 2,
+  'Debug Duel did not expose a settled real Pot of Greed activation prompt', 120000);
   // Activate Pot of Greed through the real hand sprite and Phaser action menu.
   const main = await page.evaluate(() => window.__ygoDuelActions.events
     .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
