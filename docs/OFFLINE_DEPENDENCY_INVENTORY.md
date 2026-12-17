@@ -3,8 +3,8 @@
 **Status:** browser-level warm-cache offline acceptance PASS for Solo, Spell/Trap and Deck Editor create/save/.ydk export/import/reload; Android/native acceptance NOT_RUN.  
 **Stack branch:** `perf/pinned-card-textures-20261216`  
 **Stack PR:** https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/12 (Draft; stacked on PR #11)  
-**Latest offline browser tested head:** `f63902f18bc90187f5d082332832ceb94d94e6aa` (Offline Core Verification #291; real Solo, Spell/Trap and Deck Editor acceptance)  
-**Latest card/engine regression tested head:** `f63902f18bc90187f5d082332832ceb94d94e6aa` (Card Regression Checks #247)  
+**Latest offline browser tested head:** `ec87509d015e48db34df374876c83a78cc84d661` (Offline Core Verification #295; real Solo, Spell/Trap and Deck Editor acceptance)  
+**Latest card/engine regression tested head:** `ec87509d015e48db34df374876c83a78cc84d661` (Card Regression Checks #251)  
 **Main/base at PR creation:** `e7ecd47924abd2d71ef61b1ba823856528bdbc03`
 
 ## 1. Verified evidence
@@ -76,8 +76,8 @@ This is a browser-context test. It does not prove every device/browser implement
 - Android APK/Capacitor/WebView packaging and installation: NOT_RUN.
 - Cold first launch in airplane mode with no prior online install/cache: NOT_RUN.
 - Full multi-turn Solo duel to a natural win/loss, across multiple card/effect combinations: NOT_RUN.
-- Offline Deck Editor create/save/.ydk export/import/reload: PASS in Offline Core Verification #291. Storage-corruption recovery, low-quota behavior and concurrent-tab conflict recovery: NOT_RUN.
-- Android low-storage, cache quota, process kill/restart, update/rollback, low-memory GPU/texture behavior and physical touch: NOT_RUN.
+- Offline Deck Editor create/save/.ydk export/import/reload: PASS in Offline Core Verification #291. Storage-corruption recovery, deck-storage low-quota behavior and concurrent-tab conflict recovery: NOT_RUN. Card-art Cache Storage quota eviction is unit-tested PASS (#250); physical-device quota pressure remains NOT_RUN.
+- Android physical-device low-storage/quota, process kill/restart, update/rollback, low-memory GPU/texture behavior and physical touch: NOT_RUN.
 - Full real-source download of all 3,151 official full-card artwork URLs and validation of missing/broken upstream artwork: NOT_RUN. The Settings downloader and per-device pack cache are implemented, but the full pack has not yet been downloaded on a real device.
 - Field-art persistence beyond the local procedural fallback: NOT_IMPLEMENTED.
 - Build with no internet from locally provisioned pinned CardScripts/BabelCDB/Distribution/npm inputs: NOT_RUN. Build preparation still obtains pinned upstream inputs unless local source directories/caches are supplied.
@@ -129,3 +129,11 @@ No changes were made to protected Multiplayer, Workers, APIs, accounts, rooms, r
 - Deck Editor test result: `offlineDeckCreateSave=PASS`, `realYdkExport=PASS`, `realYdkImport=PASS`, `reloadRestore=PASS`; two separate decks were restored, including the imported Dark Magician. `externalRequests=[]` and `browserErrors=[]`.
 - Card Regression Checks #247: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49948499526 — **PASS** on the same exact code commit, including the full unit/integration suite, desktop/mobile Phaser browser checks and production build.
 - Scope remains warm-cache offline browser acceptance. It does not prove first-ever cold install in airplane mode, Android APK/WebView packaging, physical-device storage behavior or full natural-length duels.
+
+
+### 17 December 2026 — latest exact-head confirmation after quota and chain-harness fixes
+
+- Offline Core Verification #295: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49949867200 — **PASS** on `ec87509d015e48db34df374876c83a78cc84d661`. Real offline Solo, optional CPU Chain? response handling, Pot of Greed/Torrential Tribute, and Deck Editor create/save/.ydk export/import/reload all passed.
+- The Deck Editor output again recorded `offlineDeckCreateSave=PASS`, `realYdkExport=PASS`, `realYdkImport=PASS`, `reloadRestore=PASS`, 178 cached resources / 30.13 MiB, `externalRequests=[]`, and `browserErrors=[]`.
+- Card Regression Checks #251: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49949867432 — **PASS** on the same exact code commit. The new Cache Storage quota test also passed in the targeted suite on #250; full unit/integration, desktop/mobile Phaser browser checks and production build passed.
+- Scope remains warm-cache browser acceptance plus a bounded Cache Storage quota unit test. Android/native storage, cold first install, and physical-device quota behavior remain unverified.
