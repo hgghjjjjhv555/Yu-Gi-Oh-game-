@@ -429,6 +429,23 @@ export async function cardArtworkPackUsage(cacheStorage?: CacheStorage): Promise
   } catch { return { entries: 0, bytes: 0 }; }
 }
 
+/** Remove only obsolete cropped Anime artwork from the two card-art caches. */
+export async function removeLegacyCroppedCardArtwork(cacheStorage?: CacheStorage): Promise<number> {
+  try {
+    const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
+    if (!storage) return 0;
+    let removed = 0;
+    for (const name of [CARD_ARTWORK_CACHE_NAME, CARD_ARTWORK_PACK_CACHE_NAME]) {
+      const cache = await storage.open(name);
+      for (const request of await cache.keys()) {
+        if (!request.url.includes('cards_cropped')) continue;
+        if (await cache.delete(request)) removed++;
+      }
+    }
+    return removed;
+  } catch { return 0; }
+}
+
 /** Explicit user-controlled cleanup; the app never clears the browser's other caches. */
 export async function clearCardArtworkCache(cacheStorage?: CacheStorage): Promise<boolean> {
   try {
