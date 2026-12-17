@@ -2,7 +2,7 @@
 import { t } from '../i18n';
 import { sfx } from '../ui/sfx';
 import { cardArtworkUrl } from '../ui/animeCard';
-import { cardArtworkCacheUsage, cardArtworkPackBudget, cardArtworkPackUsage, clearCardArtworkCache, downloadNextCardArtworkBatch } from '../ui/cardArtworkCache';
+import { cardArtworkCacheUsage, cardArtworkPackBudget, cardArtworkPackUsage, clearCardArtworkCache, downloadNextCardArtworkBatch, removeLegacyCroppedCardArtwork } from '../ui/cardArtworkCache';
 import { coarsePointer, esc, html } from './dom';
 
 const read = (key: string) => { try { return localStorage.getItem(`arcana-duel.${key}`); } catch { return null; } };
@@ -167,6 +167,6 @@ export function settingsRows() {
     await refreshUsage();
   };
   root.append(artwork);
-  void refreshUsage();
+  void removeLegacyCroppedCardArtwork().then(refreshUsage);
   return root;
 }
