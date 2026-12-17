@@ -3,8 +3,8 @@
 **Status:** browser-level offline acceptance PASS for the tested local Solo paths; Android/native acceptance NOT_RUN.  
 **Stack branch:** `perf/pinned-card-textures-20261216`  
 **Stack PR:** https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/12 (Draft; stacked on PR #11)  
-**Latest offline browser tested head:** `f879fd82473c00c6b343782c4b3c8b8104cb8518` (Offline Core Verification #282; real offline Solo and Spell/Trap UI acceptance)  
-**Latest card/engine regression tested head:** `f879fd82473c00c6b343782c4b3c8b8104cb8518` (Card Regression Checks #238)  
+**Latest offline browser tested head:** `33a24bba1e07ab9a5765c46864d94ae3002bd229` (Offline Core Verification #289; real offline Solo and Spell/Trap UI acceptance)  
+**Latest card/engine regression tested head:** `33a24bba1e07ab9a5765c46864d94ae3002bd229` (Card Regression Checks #245)  
 **Main/base at PR creation:** `e7ecd47924abd2d71ef61b1ba823856528bdbc03`
 
 ## 1. Verified evidence
@@ -76,7 +76,7 @@ This is a browser-context test. It does not prove every device/browser implement
 - Android APK/Capacitor/WebView packaging and installation: NOT_RUN.
 - Cold first launch in airplane mode with no prior online install/cache: NOT_RUN.
 - Full multi-turn Solo duel to a natural win/loss, across multiple card/effect combinations: NOT_RUN.
-- Offline Deck Editor import/export/save/reload and storage-corruption recovery: NOT_RUN.
+- Offline Deck Editor import/export/save/reload and storage-corruption recovery: NOT_RUN. A new real-browser acceptance step for create/save/.ydk export/import/reload is now wired into the offline-core workflow; its first run is pending.
 - Android low-storage, cache quota, process kill/restart, update/rollback, low-memory GPU/texture behavior and physical touch: NOT_RUN.
 - Full real-source download of all 3,151 official full-card artwork URLs and validation of missing/broken upstream artwork: NOT_RUN. The Settings downloader and per-device pack cache are implemented, but the full pack has not yet been downloaded on a real device.
 - Field-art persistence beyond the local procedural fallback: NOT_IMPLEMENTED.
@@ -113,3 +113,11 @@ No changes were made to protected Multiplayer, Workers, APIs, accounts, rooms, r
 - The Spell/Trap path used the real Pot of Greed hand action, real placement selection, two real draw events, a real Battle Ox Normal Summon, a real Torrential Tribute chain response, and real destruction events for both monsters. The final output recorded `navigator.onLine=false`, `externalOfflineRequests=[]`, `browserErrors=[]`, and no failed first-party requests.
 - Card Regression Checks #238: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49945794811 — **PASS** on the same exact code commit, including complete unit/integration suites, desktop/mobile Phaser player-feedback checks, and production build. Screenshot artifact: #17065793790.
 - The browser suite first cached the app and the tested card art while online, then switched the same context offline. It therefore proves the tested warm-cache offline path, not first-ever cold installation in airplane mode, Android APK/WebView behavior, or a full natural-length duel to win/loss.
+
+
+### 17 December 2026 — latest exact-head offline and regression confirmation
+
+- Offline Core Verification #289: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49947580151 — **PASS** on `33a24bba1e07ab9a5765c46864d94ae3002bd229`. Offline shell, OCGCore/WASM/data, real Solo RPS/Main Phase/legal summon/field projection and real Pot of Greed/Torrential Tribute UI actions passed.
+- The final offline output again recorded **178 cached resources / 30.13 MiB**, `externalOfflineRequests=[]`, `browserErrors=[]`, and no failed first-party requests. The actual event sequence included Pot of Greed activation and two draws, Battle Ox Normal Summon, Torrential Tribute activation, and destruction events.
+- Card Regression Checks #245: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49947580116 — **PASS** on the same exact code commit, including the complete unit/integration suite, desktop/mobile Phaser player-feedback browser checks and production build.
+- A dedicated offline Deck Editor browser acceptance step (create/save, export a real .ydk, import it, reload and restore) is now included in the workflow, but remains **NOT_RUN** until its first CI result completes.

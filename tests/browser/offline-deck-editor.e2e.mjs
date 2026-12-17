@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const baseUrl = process.env.OFFLINE_APP_URL ?? 'http://127.0.0.1:4173/';
+const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+const context = await browser.newContext({
+  viewport: { width: 1280, height: 800 },
+  deviceScaleFactor: 1,
+  reducedMotion: 'reduce',
+  acceptDownloads: true,
+});
+const page = await context.newPage();
+const pageErrors = [];
+const firstPartyFailures = [];
+const externalRequests = new Set();
+let offlinePhase = false;
+page.on('pageerror', error => pageErrors.push(error.message));
+page.on('request', request => {
+  if (!offlinePhase) return;
+  const url = new URL(request.url());
+  if (url.origin !== new URL(baseUrl).origin) externalRequests.add(url.origin + url.pathname);
+});
+page.on('requestfailed', request => {
+  const url = new URL(request.url());
+  if (url.origin === new URL(baseUrl).origin && !/^\/(api|auth|turn)(\/|$)/.test(url.pathname)) {
+    firstPartyFailures.push({ url: request.url(), error: request.failure()?.errorText ?? 'unknown' });
+  }
+});
+
+await page.addInitScript(() => {
+  window.__ygoDeckOffline = { ready: false };
+  document.addEventListener('duel-origins:ready', () => { window.__ygoDeckOffline.ready = true; });
+});
+
+async function waitFor(condition, message, timeout = 60000, argument = null) {
+  await page.waitForFunction(condition, argument, { timeout }).catch(async error => {
+    const state = await page.evaluate(() => ({
+      screen: document.body.dataset.screen,
+      ready: window.__ygoDeckOffline?.ready,
+      dialogs: [...document.querySelectorAll('dialog[open]')].map(dialog => dialog.innerText),
+      selected: localStorage.getItem('arcana-duel.ygo.selected.premade-v2'),
+    }));
+    throw new Error(message + ': ' + JSON.stringify(state) + '. ' + error.message);
+  });
+}
+
+async function openDeckEditor() {
+  await page.locator('[data-go="DeckEditor"]').click();
+  await waitFor(() => document.body.dataset.screen === 'DeckEditor', 'Deck Editor did not open offline');
+  await page.locator('[data-name]').waitFor({ state: 'visible' });
+}
+
+async function submitName(name) {
+  const dialog = page.locator('dialog[open]');
+  await dialog.locator('input').fill(name);
+  await dialog.locator('button.primary').click();
+  await dialog.waitFor({ state: 'detached' });
+}
+
+try {
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await waitFor(() => window.__ygoDeckOffline.ready === true, 'The app did not boot online');
+  await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 45000 });
+  const inventory = await page.evaluate(async () => {
+    const controller = navigator.serviceWorker.controller;
+    const response = await fetch(new URL('offline-precache.json', controller.scriptURL));
+    if (!response.ok) throw new Error('Offline precache manifest is unavailable.');
+    const manifest = await response.json();
+    const cacheName = (await caches.keys()).find(name => name.startsWith('ygo-offline-core-'));
+    if (!cacheName) throw new Error('Offline app cache was not created.');
+    const cache = await caches.open(cacheName);
+    const missing = [];
+    for (const file of manifest.files) {
+      if (!await cache.match(new URL(file, controller.scriptURL).href)) missing.push(file);
+    }
+    return { files: manifest.files.length, bytes: manifest.bytes, missing };
+  });
+  assert.deepEqual(inventory.missing, [], 'All app/core resources must be cached before going offline.');
+
+  await context.setOffline(true);
+  offlinePhase = true;
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitFor(() => window.__ygoDeckOffline.ready === true && document.body.dataset.screen === 'Title',
+    'The title screen did not restart offline');
+
+  await openDeckEditor();
+  await page.locator('[data-act="new"]').click();
+  await submitName('Offline QA Deck');
+  await waitFor(() => document.querySelector('[data-name]')?.textContent?.includes('Offline QA Deck') === true,
+    'The new offline deck was not selected');
+
+  const search = page.locator('[data-q]');
+  await search.fill('Dark Magician');
+  const card = page.locator('[data-pool] [data-from="pool"][title="Dark Magician"]').first();
+  await card.waitFor({ state: 'visible' });
+  const cardId = await card.getAttribute('data-id');
+  assert.ok(cardId, 'Dark Magician must resolve to a real catalog card ID in the offline card pool.');
+  await card.click();
+  await page.locator('[data-act="save"]').click();
+  await waitFor(({ cardId }) => {
+    const decks = JSON.parse(localStorage.getItem('arcana-duel.ygo.decks.premade-v2') ?? '{}');
+    return decks['Offline QA Deck']?.main?.includes(cardId) === true;
+  }, 'The edited deck was not persisted to localStorage', 30000, { cardId });
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('[data-act="export"]').click();
+  await page.locator('dialog[open] [data-i="2"]').click();
+  const download = await downloadPromise;
+  assert.match(download.suggestedFilename(), /\.ydk$/i, 'Deck export must produce a .ydk file.');
+  const stream = await download.createReadStream();
+  assert.ok(stream, 'The exported .ydk file must be readable.');
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const ydkText = Buffer.concat(chunks).toString('utf8');
+  assert.match(ydkText, /^#main$/m);
+  assert.match(ydkText, /^#extra$/m);
+  assert.match(ydkText, /^\d{1,10}$/m, 'The exported file must contain a real card passcode.');
+
+  await page.locator('[data-act="import"]').click();
+  await page.locator('dialog[open] textarea').fill(ydkText);
+  await page.locator('dialog[open] button.primary').click();
+  await submitName('Imported Offline Deck');
+  await waitFor(({ cardId }) => {
+    const decks = JSON.parse(localStorage.getItem('arcana-duel.ygo.decks.premade-v2') ?? '{}');
+    return decks['Imported Offline Deck']?.main?.includes(cardId) === true;
+  }, 'The imported .ydk deck was not persisted', 30000, { cardId });
+
+  const beforeReload = await page.evaluate(() => ({
+    online: navigator.onLine,
+    selected: localStorage.getItem('arcana-duel.ygo.selected.premade-v2'),
+    decks: JSON.parse(localStorage.getItem('arcana-duel.ygo.decks.premade-v2') ?? '{}'),
+  }));
+  assert.equal(beforeReload.online, false);
+  assert.equal(beforeReload.selected, 'Imported Offline Deck');
+  assert.ok(beforeReload.decks['Offline QA Deck']);
+  assert.ok(beforeReload.decks['Imported Offline Deck']);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitFor(() => window.__ygoDeckOffline.ready === true && document.body.dataset.screen === 'Title',
+    'The app did not restart after offline deck persistence');
+  await openDeckEditor();
+  assert.equal((await page.locator('[data-name]').textContent())?.trim(), 'Imported Offline Deck',
+    'The last selected imported deck must be restored after reload.');
+  const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('arcana-duel.ygo.decks.premade-v2') ?? '{}'));
+  assert.ok(restored['Offline QA Deck']?.main?.length === 1);
+  assert.ok(restored['Imported Offline Deck']?.main?.length === 1);
+  assert.equal(await page.locator('[data-main] [data-from="main"]').count(), 1,
+    'The imported card must be rendered in the restored Deck Editor.');
+
+  assert.deepEqual(pageErrors, [], 'Offline Deck Editor produced browser errors: ' + JSON.stringify(pageErrors));
+  assert.deepEqual(firstPartyFailures, [], 'Offline Deck Editor failed first-party requests: ' + JSON.stringify(firstPartyFailures));
+  assert.deepEqual([...externalRequests], [], 'Offline Deck Editor attempted external requests: ' + JSON.stringify([...externalRequests]));
+  assert.equal(await page.evaluate(() => navigator.onLine), false);
+  process.stdout.write(JSON.stringify({
+    status: 'PASS',
+    cachedFiles: inventory.files,
+    cachedMiB: Number((inventory.bytes / 1048576).toFixed(2)),
+    offlineDeckCreateSave: 'PASS',
+    realYdkExport: 'PASS',
+    realYdkImport: 'PASS',
+    reloadRestore: 'PASS',
+    savedDecks: ['Offline QA Deck', 'Imported Offline Deck'],
+    externalRequests: [...externalRequests],
+    browserErrors: pageErrors,
+  }) + '\n');
+} finally {
+  await context.close();
+  await browser.close();
+}
