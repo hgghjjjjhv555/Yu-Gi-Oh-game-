@@ -65,6 +65,22 @@ async function clickWorld(x, y) {
   await page.mouse.click(bounds.x + (x / 1280) * bounds.width, bounds.y + (y / 720) * bounds.height);
 }
 
+async function resolveRealZonePrompt(zonePrompt, afterIndex) {
+  assert.ok(zonePrompt && Array.isArray(zonePrompt.zones) && zonePrompt.zones.length >= zonePrompt.count,
+    'The real OCGCore zone prompt did not expose enough legal zones: ' + JSON.stringify(zonePrompt));
+  assert.ok(zonePrompt.confirm && Number.isFinite(zonePrompt.confirm.x) && Number.isFinite(zonePrompt.confirm.y),
+    'The real OCGCore zone prompt did not expose its Confirm control.');
+  const chosen = zonePrompt.zones.slice(0, zonePrompt.count);
+  for (const zone of chosen) await clickWorld(zone.x, zone.y);
+  await clickWorld(zonePrompt.confirm.x, zonePrompt.confirm.y);
+  await page.waitForFunction(({ afterIndex }) => window.__ygoOfflineSolo.events
+    .slice(afterIndex + 1).some(event => event.kind === 'prompt-choice-resolved' && event.promptType === 'zones'),
+  { afterIndex }, { timeout: 30000 }).catch(async error => {
+    throw new Error('The real OCGCore zone selection did not resolve after choosing legal displayed zones: '
+      + JSON.stringify({ zonePrompt, diagnostics: await diagnostics() }) + '. ' + error.message);
+  });
+}
+
 async function waitForMainPromptCountResolvingChains(targetCount, afterEventCount) {
   let cursor = afterEventCount;
   const deadline = Date.now() + 180000;
@@ -73,20 +89,28 @@ async function waitForMainPromptCountResolvingChains(targetCount, afterEventCoun
       const events = window.__ygoOfflineSolo.events;
       let chainIndex = -1;
       let responseIndex = -1;
+      let zoneIndex = -1;
       events.forEach((event, index) => {
         if (index >= cursor && event.kind === 'dialog-prompt' && event.title === 'Chain?') chainIndex = index;
+        if (index >= cursor && event.kind === 'zone-prompt') zoneIndex = index;
         if (event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN') responseIndex = index;
       });
+      if (zoneIndex >= cursor) return { kind: 'zones', index: zoneIndex, event: events[zoneIndex] };
       if (chainIndex > responseIndex) return { kind: 'chain', index: chainIndex, event: events[chainIndex] };
       const mainCount = events.filter(event => event.kind === 'main-prompt' && event.phase === 'M1').length;
       if (mainCount >= targetCount) return { kind: 'main' };
       return null;
     }, { cursor, targetCount }, { timeout: 60000 }).catch(async error => {
-      throw new Error('The next real player Main Phase did not arrive while resolving optional CPU chains: '
+      throw new Error('The next real player Main Phase did not arrive while resolving real CPU prompts: '
         + JSON.stringify(await diagnostics()) + '. ' + error.message);
     });
     const outcome = await result.jsonValue();
     if (outcome.kind === 'main') return;
+    if (outcome.kind === 'zones') {
+      await resolveRealZonePrompt(outcome.event, outcome.index);
+      cursor = outcome.index + 1;
+      continue;
+    }
     const decline = outcome.event.buttons.find(button => button.label === 'No');
     assert.ok(decline, 'An optional CPU Chain? prompt must expose its real No response.');
     await clickWorld(decline.x, decline.y);
@@ -108,11 +132,18 @@ async function waitForMainPromptAfterAction({ count, uid, zone, cardName }, time
       const relevant = events.slice(count);
       const latest = relevant.filter(event => event.kind === 'main-prompt').at(-1);
       const chain = events.slice(cursor).filter(event => event.kind === 'dialog-prompt' && event.title === 'Chain?').at(-1);
+      const zonePrompt = events.slice(cursor).map((event, index) => ({ event, index: index + cursor }))
+        .filter(item => item.event.kind === 'zone-prompt').at(-1);
       const complete = !!latest && !latest.hand.some(card => card.uid === uid)
         && (zone !== 'mzone' || latest.monsters?.some(monster => monster?.name === cardName));
-      return { latest, chain, complete, cursor: events.length };
+      return { latest, chain, zonePrompt, complete, cursor: events.length };
     }, { count, cursor, uid, zone, cardName });
-    // Resolve real optional chain windows before accepting the next Main Phase snapshot.
+    // Resolve actual Core zone-selection and optional Chain? prompts before accepting the board snapshot.
+    if (state.zonePrompt) {
+      await resolveRealZonePrompt(state.zonePrompt.event, state.zonePrompt.index);
+      cursor = state.zonePrompt.index + 1;
+      continue;
+    }
     if (state.chain) {
       const decline = state.chain.buttons.find(button => button.label === 'No');
       assert.ok(decline, 'An optional Chain? prompt must expose its real No response.');
