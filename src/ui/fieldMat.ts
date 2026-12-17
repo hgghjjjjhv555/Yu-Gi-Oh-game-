@@ -1,3 +1,5 @@
+import { CARD_FIELD_ART_CACHE_NAME, getCardArtworkBlob } from './cardArtworkCache';
+
 // Most Field Spell playmats are the card's own artwork (cropped art, fetched on demand) run through one cheap shader:
 // fit, slow pan/zoom, a soft light sweep, plus one per-card motion effect. A few use a hand-written procedural scene
 // instead (a GLSL body reading uv, p, t and writing col). accent is the fallback colour while art loads, if it fails,
@@ -135,35 +137,43 @@ const CROPPED_BASE = (import.meta.env?.VITE_CARD_IMAGE_BASE ?? 'https://wsrv.nl/
   .replace('/cards/', '/cards_cropped/');
 
 const passcodeOf = (name: FieldMatName) => (FIELD_MATS[name] as { passcode?: string }).passcode;
+export const fieldArtworkUrl = (passcode: string) => `${CROPPED_BASE}${passcode}.jpg`;
+export const fieldArtworkSources = () => [...new Set(Object.values(FIELD_MATS)
+  .flatMap(mat => 'passcode' in mat ? [fieldArtworkUrl(mat.passcode)] : []))];
 
 /** Texture key of a field's artwork, or null for procedural mats. */
 export const fieldArtKey = (name: FieldMatName) => (passcodeOf(name) ? `field-art-${passcodeOf(name)}` : null);
 
-/** Load a field's cropped artwork as a softened 512×512 texture (power of two so WebGL1 can sample it). True when the mat can
- * be drawn: art loaded, or a procedural mat that needs none. */
-export function loadFieldArt(textures: Phaser.Textures.TextureManager, name: FieldMatName): Promise<boolean> {
+/** Load and persist a field's cropped artwork; an offline cache hit is usable, a miss falls back to the procedural accent mat. */
+export async function loadFieldArt(textures: Phaser.Textures.TextureManager, name: FieldMatName): Promise<boolean> {
   const key = fieldArtKey(name);
-  // Procedural mats remain available; remote field art is best-effort only.
-  if (!key || textures.exists(key) || !navigator.onLine) return Promise.resolve(true);
+  const passcode = passcodeOf(name);
+  if (!key || !passcode || textures.exists(key)) return true;
+  const blob = await getCardArtworkBlob(fieldArtworkUrl(passcode), { cacheName: CARD_FIELD_ART_CACHE_NAME });
+  if (!blob) return false;
   return new Promise((resolve) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    const objectUrl = URL.createObjectURL(blob);
     img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
       if (!textures.exists(key)) {
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 512;
-        const ctx = canvas.getContext('2d')!;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { resolve(false); return; }
         // The crop is small and JPEG-compressed, and the mat stretches it across the duel area, so it is blurred
-        // once here: it reads as an out-of-focus backdrop instead of blocky pixels. Drawn slightly oversized so the
-        // blur does not fade the edges. ponytail: ctx.filter; a browser without it (Safari < 18) shows the art unblurred.
+        // once here: it reads as an out-of-focus backdrop instead of blocky pixels.
         ctx.filter = 'blur(3px)';
         ctx.drawImage(img, -10, -10, 532, 532);
         textures.addCanvas(key, canvas);
       }
       resolve(true);
     };
-    img.onerror = () => resolve(false);
-    img.src = `${CROPPED_BASE}${passcodeOf(name)}.jpg`;
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(false);
+    };
+    img.src = objectUrl;
   });
 }
 
