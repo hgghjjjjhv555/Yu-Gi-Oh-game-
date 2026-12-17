@@ -238,16 +238,17 @@ export async function cardArtworkCacheUsage(cacheStorage?: CacheStorage): Promis
   } catch { return { entries: 0, bytes: 0 }; }
 }
 
-const MAX_CARD_ARTWORK_PACK_BYTES = 1024 * 1024 * 1024;
+export const CARD_ARTWORK_PACK_MAX_BYTES = 1024 * 1024 * 1024;
+export const CARD_ARTWORK_PACK_MAX_ENTRIES = 8000;
 
 /** Compute a stable total pack limit. Cache Storage usage already includes the existing pack,
  * so add those bytes back before comparing against the pack's total size on a later resume.
  * Compressed disk storage is governed by browser quota, not device RAM. */
 export function cardArtworkPackTotalLimit(quotaBytes: number, usageBytes: number, existingPackBytes: number, fallbackLimit = 128 * 1024 * 1024): number {
-  if (!(quotaBytes > 0)) return Math.min(MAX_CARD_ARTWORK_PACK_BYTES, fallbackLimit);
+  if (!(quotaBytes > 0)) return Math.min(CARD_ARTWORK_PACK_MAX_BYTES, fallbackLimit);
   const reserve = Math.max(64 * 1024 * 1024, quotaBytes * 0.12);
   const remaining = Math.max(0, quotaBytes - Math.max(0, usageBytes) - reserve);
-  return Math.min(MAX_CARD_ARTWORK_PACK_BYTES, remaining + Math.max(0, existingPackBytes));
+  return Math.min(CARD_ARTWORK_PACK_MAX_BYTES, remaining + Math.max(0, existingPackBytes));
 }
 
 /** Estimate a safe user-approved catalog-pack budget, leaving room for the app and other browser data. */
@@ -266,7 +267,7 @@ export async function cardArtworkPackBudget(): Promise<{ maxBytes: number; maxEn
   const maxBytes = cardArtworkPackTotalLimit(quotaBytes, usageBytes, existingPack.bytes);
   return {
     maxBytes,
-    maxEntries: 8000,
+    maxEntries: CARD_ARTWORK_PACK_MAX_ENTRIES,
     availableBytes,
     quotaBytes,
   };
