@@ -108,8 +108,14 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('dialog[open]'));
 
-  await context.setOffline(true);
+  // The first Settings click starts the real YouTube player while online. Confirm it exists,
+  // then switch offline and require the music module to destroy its iframe immediately.
+  await page.waitForFunction(() => [...document.querySelectorAll('iframe')]
+    .some(frame => /youtube\\.com/.test(frame.src)), null, { timeout: 30000 });
   offlinePhase = true;
+  await context.setOffline(true);
+  await page.waitForFunction(() => ![...document.querySelectorAll('iframe')]
+    .some(frame => /youtube\\.com/.test(frame.src)), null, { timeout: 15000 });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitFor(() => window.__ygoDeckOffline.ready === true && document.body.dataset.screen === 'Title',
     'The title screen did not restart offline');
