@@ -1,7 +1,7 @@
 import { CARDS } from '../ocgcore/catalog';
 import { cardImagePasscode } from '../data/cardImages';
 import { cardArtworkUrl } from './animeCard';
-import { fieldArtworkSources } from './fieldMat';
+import { fieldArtworkSources } from './fieldArtworkCatalog';
 
 /** Every unique official full-card image currently addressable by the playable catalog. */
 export function cardArtworkSources(): string[] {
