@@ -82,6 +82,55 @@ async function declinePendingOptionalChain() {
   return pending.chainIndex;
 }
 
+async function openRealCardMenu(cardName) {
+  await declinePendingOptionalChain();
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const prompt = await page.evaluate(name => window.__ygoDuelActions.events
+      .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
+        && event.actions.some(action => action.card === name && action.type === 'summon')).at(-1), cardName);
+    const card = prompt?.hand.find(item => item.name === cardName);
+    assert.ok(card && Number.isFinite(card.x) && Number.isFinite(card.y),
+      cardName + ' must remain in the latest real Core-backed hand prompt.');
+    const before = await page.evaluate(() => window.__ygoDuelActions.events.length);
+    await clickWorld(card.x, card.y);
+    let outcome = null;
+    try {
+      const result = await page.waitForFunction(({ before, cardName }) => {
+        const events = window.__ygoDuelActions.events.slice(before);
+        if (events.some(event => event.kind === 'card-menu' && event.card === cardName)) return 'menu';
+        if (events.some(event => event.kind === 'dialog-prompt' && event.title === 'Chain?')) return 'chain';
+        return null;
+      }, { before, cardName }, { timeout: 12000 });
+      outcome = await result.jsonValue();
+    } catch { /* Refresh the real hand coordinates and retry below. */ }
+    if (outcome === 'menu') return;
+    if (outcome === 'chain') {
+      const chain = await page.evaluate(({ before }) => window.__ygoDuelActions.events.slice(before)
+        .filter(event => event.kind === 'dialog-prompt' && event.title === 'Chain?').at(-1), { before });
+      const decline = chain?.buttons.find(button => button.label === 'No');
+      assert.ok(decline, 'An earlier real optional Chain? window must expose its No response.');
+      const chainIndex = await page.evaluate(({ before }) => {
+        const events = window.__ygoDuelActions.events;
+        let index = -1;
+        events.forEach((event, i) => {
+          if (i >= before && event.kind === 'dialog-prompt' && event.title === 'Chain?') index = i;
+        });
+        return index;
+      }, { before });
+      await clickWorld(decline.x, decline.y);
+      await page.waitForFunction(({ chainIndex }) => window.__ygoDuelActions.events.slice(chainIndex + 1)
+        .some(event => event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN'),
+      { chainIndex }, { timeout: 30000 });
+      await waitFor(({ cardName }) => window.__ygoDuelActions.events.some(event =>
+        event.kind === 'main-prompt' && event.phase === 'M1'
+          && event.actions.some(action => action.card === cardName && action.type === 'summon')),
+      'The player Main Phase did not resume after declining the earlier optional Chain? window', 90000, { cardName });
+    }
+  }
+  throw new Error(cardName + ' action menu did not open after refreshing the real hand coordinates and resolving pending optional chains: '
+    + JSON.stringify(await diagnostics()));
+}
+
 async function addDebugCard(zone, name) {
   await page.locator(`[data-zone="${zone}"]`).click();
   await page.locator('[data-q]').fill(name);
@@ -253,40 +302,7 @@ try {
     throw new Error('The real OCGCore main prompt did not return after Pot of Greed resolved: '
       + JSON.stringify(await diagnostics()) + '. ' + error.message);
   });
-  const handledChainIndex = await declinePendingOptionalChain();
-  await waitFor(({ handledChainIndex }) => {
-    const events = window.__ygoDuelActions.events;
-    const latestChain = events.map((event, index) => event.kind === 'dialog-prompt' && event.title === 'Chain?' ? index : -1)
-      .filter(index => index >= 0).at(-1) ?? -1;
-    const latestResponse = events.map((event, index) => event.kind === 'ocgcore-response-submitted'
-      && event.promptType === 'SELECT_CHAIN' ? index : -1).filter(index => index >= 0).at(-1) ?? -1;
-    const main = events.filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
-      && event.actions.some(action => action.card === 'Battle Ox' && action.type === 'summon')).at(-1);
-    return latestChain <= latestResponse && !!main
-      && (handledChainIndex === null || events.slice(handledChainIndex + 1).some(event => event.kind === 'main-prompt'));
-  }, 'The player Main Phase did not resume after resolving any earlier optional Chain? window', 90000, { handledChainIndex });
-  const mainAfterPot = await page.evaluate(() => window.__ygoDuelActions.events
-    .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
-      && event.actions.some(action => action.card === 'Battle Ox' && action.type === 'summon')).at(-1));
-  const battleOx = mainAfterPot?.hand.find(card => card.name === 'Battle Ox');
-  assert.ok(battleOx && Number.isFinite(battleOx.x) && Number.isFinite(battleOx.y),
-    'Battle Ox must remain in the rendered hand for a real player Normal Summon.');
-  await clickWorld(battleOx.x, battleOx.y);
-  const battleOxMenuOpened = () => page.waitForFunction(() => window.__ygoDuelActions.events
-    .some(event => event.kind === 'card-menu' && event.card === 'Battle Ox'), null, { timeout: 12000 })
-    .then(() => true).catch(() => false);
-  if (!await battleOxMenuOpened()) {
-    // A canvas click can land during a hand-layout transition after a CPU turn.
-    // Re-read the current Core-backed prompt and retry once at the card's current position.
-    const currentBattleOx = await page.evaluate(() => window.__ygoDuelActions.events
-      .filter(event => event.kind === 'main-prompt' && event.phase === 'M1')
-      .at(-1)?.hand.find(card => card.name === 'Battle Ox'));
-    assert.ok(currentBattleOx && Number.isFinite(currentBattleOx.x) && Number.isFinite(currentBattleOx.y),
-      'Battle Ox must remain in the current real Core-backed hand prompt before retrying its click.');
-    await clickWorld(currentBattleOx.x, currentBattleOx.y);
-    await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'card-menu' && event.card === 'Battle Ox'),
-      'Battle Ox real hand action menu did not appear after one coordinate refresh'); 
-  }
+  await openRealCardMenu('Battle Ox');
   const battleOxMenu = await page.evaluate(() => window.__ygoDuelActions.events.filter(event =>
     event.kind === 'card-menu' && event.card === 'Battle Ox').at(-1));
   const normalSummon = battleOxMenu.entries.find(entry => entry.type === 'summon');
