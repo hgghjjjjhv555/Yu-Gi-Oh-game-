@@ -872,7 +872,6 @@ export class DuelScene extends Phaser.Scene {
       const b = button(this, railX, railTop + i * railGap, railW, railH, ph, () => this.clickPhase(ph),
         { size: this.portrait ? 16 : 12, tab: true });
       b.setDepth(1600).setVisible(this.phaseRailEnabled);
-      if (b.input) b.input.priorityID = 1000;
       b.on('pointerdown', () => this.acceptanceEvent({ kind: 'phase-control-pointerdown', phase: ph,
         enabled: b.enabled, visible: b.visible, interactive: b.input?.enabled ?? false }));
       b.on('pointerup', () => this.acceptanceEvent({ kind: 'phase-control-pointerup', phase: ph }));
