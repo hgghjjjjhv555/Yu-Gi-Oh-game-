@@ -63,7 +63,7 @@ try {
         cached: result.batch.cached,
         coverage: result.coverage,
         capacityReached: result.batch.capacityReached,
-      }) + '\\n');
+      }) + '\n');
 
       if (finalCoverage.missing === 0 || result.batch.capacityReached || result.batch.stopped) break;
       if (result.batch.saved === 0 && finalCoverage.entries <= previousEntries) break;
@@ -103,7 +103,7 @@ try {
       const bytes = Buffer.from(item.base64, 'base64');
       const parsed = new URL(item.url);
       const original = parsed.searchParams.get('url') ?? item.url;
-      const match = original.match(/\\/(cards_cropped|cards)\\/(\\d+)\\.jpg(?:$|[?&])/);
+      const match = original.match(/\/(cards_cropped|cards)\/(\d+)\.jpg(?:$|[?&])/);
       const category = match ? (match[1] === 'cards_cropped' ? 'field' : 'cards') : 'other';
       const passcode = match?.[2] ?? createHash('sha1').update(item.url).digest('hex');
       const ext = item.contentType.includes('webp') ? 'webp'
@@ -150,7 +150,7 @@ try {
     archive: 'artifacts/card-artwork-pack.zip',
   };
   await writeFile(resolve(artifactRoot, 'summary.json'), JSON.stringify(summary, null, 2));
-  process.stdout.write(JSON.stringify(summary) + '\\n');
+  process.stdout.write(JSON.stringify(summary) + '\n');
   if (finalCoverage.missing > 0 || manifestFiles.length !== finalCoverage.entries) process.exitCode = 1;
 } finally {
   await browser.close();
