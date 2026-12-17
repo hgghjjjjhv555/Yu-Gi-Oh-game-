@@ -133,14 +133,7 @@ export function activeFieldMat(fields: readonly ({ faceUp: boolean; def: { name:
 }
 
 // ponytail: derived from the card image base; a custom VITE_CARD_IMAGE_BASE must also serve /cards_cropped/.
-const CROPPED_BASE = (import.meta.env?.VITE_CARD_IMAGE_BASE ?? 'https://wsrv.nl/?url=images.ygoprodeck.com/images/cards/')
-  .replace('/cards/', '/cards_cropped/');
-
 const passcodeOf = (name: FieldMatName) => (FIELD_MATS[name] as { passcode?: string }).passcode;
-export const fieldArtworkUrl = (passcode: string) => `${CROPPED_BASE}${passcode}.jpg`;
-export const fieldArtworkSources = () => [...new Set(Object.values(FIELD_MATS)
-  .flatMap(mat => 'passcode' in mat ? [fieldArtworkUrl(mat.passcode)] : []))];
-
 /** Texture key of a field's artwork, or null for procedural mats. */
 export const fieldArtKey = (name: FieldMatName) => (passcodeOf(name) ? `field-art-${passcodeOf(name)}` : null);
 
