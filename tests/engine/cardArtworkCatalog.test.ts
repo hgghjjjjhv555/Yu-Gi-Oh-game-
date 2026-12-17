@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { CARDS } from '../../src/ocgcore/catalog';
 import { cardImagePasscode } from '../../src/data/cardImages';
 import { cardArtworkUrl } from '../../src/ui/animeCard';
-import { cardArtworkSources } from '../../src/ui/cardArtworkCatalog';
+import { cardArtworkPackSources, cardArtworkSources } from '../../src/ui/cardArtworkCatalog';
+import { fieldArtworkSources } from '../../src/ui/fieldMat';
 
 test('local artwork source catalog covers every unique passcode-backed playable card', () => {
   const passcodes = CARDS
@@ -15,4 +16,15 @@ test('local artwork source catalog covers every unique passcode-backed playable 
   assert.equal(new Set(sources).size, sources.length);
   assert.deepEqual(sources, [...new Set(passcodes.map(cardArtworkUrl))]);
   assert.ok(sources.every(source => /^https:\/\//.test(source)));
+});
+
+test('full offline artwork pack includes cropped field-card art without duplicating URLs', () => {
+  const cardSources = cardArtworkSources();
+  const fieldSources = fieldArtworkSources();
+  const packSources = cardArtworkPackSources();
+  assert.ok(fieldSources.length >= 10);
+  assert.equal(new Set(packSources).size, packSources.length);
+  assert.equal(packSources.length, cardSources.length + fieldSources.length);
+  for (const source of cardSources) assert.ok(packSources.includes(source));
+  for (const source of fieldSources) assert.ok(packSources.includes(source));
 });
