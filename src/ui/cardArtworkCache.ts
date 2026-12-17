@@ -55,7 +55,7 @@ function defaultBudget(): CardArtworkBudget {
 function cacheableImage(response: Response, blob: Blob): boolean {
   if (!response.ok || response.type === 'opaque' || blob.size < 1 || blob.size > MAX_CACHEABLE_IMAGE_BYTES) return false;
   const type = (blob.type || response.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase();
-  return type === '' || type.startsWith('image/');
+  return type.startsWith('image/');
 }
 
 function storedResponse(blob: Blob, used = Date.now()): Response {
@@ -218,6 +218,22 @@ export async function hasCardArtwork(source: string, cacheName = CARD_ARTWORK_CA
   } catch { return false; }
 }
 
+/** A present Cache Storage key is reusable only when its body is a bounded image response. */
+async function hasValidCachedArtwork(source: string, cacheName: string, cacheStorage?: CacheStorage): Promise<boolean> {
+  try {
+    const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
+    if (!storage) return false;
+    const cache = await storage.open(cacheName);
+    const request = new Request(source, { mode: 'cors', credentials: 'omit' });
+    const response = await cache.match(request);
+    if (!response) return false;
+    const blob = await response.clone().blob();
+    if (cacheableImage(response, blob)) return true;
+    await cache.delete(request);
+    return false;
+  } catch { return false; }
+}
+
 export async function cardArtworkCacheUsage(cacheStorage?: CacheStorage): Promise<{ entries: number; bytes: number }> {
   try {
     const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
@@ -359,7 +375,7 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
   for (let scanned = 0; scanned < unique.length; scanned++) {
     if (signal?.aborted || !(options.isOnline?.() ?? online({ signal }))) { result.stopped = true; break; }
     const source = unique[cursor];
-    if (await hasCardArtwork(source, CARD_ARTWORK_PACK_CACHE_NAME, cacheStorage)) {
+    if (await hasValidCachedArtwork(source, CARD_ARTWORK_PACK_CACHE_NAME, cacheStorage)) {
       result.cached++;
       result.processed++;
       cursor = (cursor + 1) % unique.length;
@@ -376,7 +392,7 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
     }
 
     attempts++;
-    const existsInViewCache = await hasCardArtwork(source, CARD_ARTWORK_CACHE_NAME, cacheStorage);
+    const existsInViewCache = await hasValidCachedArtwork(source, CARD_ARTWORK_CACHE_NAME, cacheStorage);
     if (!existsInViewCache && lastNetworkAt > 0) await sleep(Math.max(0, intervalMs - (Date.now() - lastNetworkAt)));
     if (signal?.aborted) { result.stopped = true; break; }
     if (!existsInViewCache) {
