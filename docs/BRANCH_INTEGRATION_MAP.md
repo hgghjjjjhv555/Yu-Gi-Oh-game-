@@ -62,3 +62,12 @@ The same audit ledger keeps important work open:
 - Offline Core Verification #282 (run ID `49945794745`) is still in progress on this exact commit. Production build, precache generation, Chromium setup, offline app/OCGCore asset verification and a real offline Solo turn have passed. The real Spell/Trap UI acceptance step is still running; the full offline acceptance is therefore NOT YET VERIFIED.
 - The preceding runs #280 and #281 did not establish an engine defect. #280 stopped in the real action interaction before its Battle Ox click/menu stage; #281 demonstrated a real Core-backed Monster Zone placement, Battle Ox summon and Chain? response window, but the harness incorrectly required a separate position prompt in a path where the summon event had already resolved. These observations motivated the test-only adjustment above; they are not evidence of synthetic or manually injected Core behavior.
 - No production source, OCGCore behavior, duel rules, Multiplayer/Worker paths or `main` were changed. PR #12 remains Draft/open and unmerged.
+
+
+## 17 December 2026 — Offline Core Verification #282 completed
+
+- Offline Core Verification #282 (run ID `49945794745`) **PASS** on test commit `f879fd82473c00c6b343782c4b3c8b8104cb8518`. The full job completed successfully, including offline precache/OCGCore asset checks, a real Solo turn, and the complete Spell/Trap UI acceptance.
+- The browser run verified 178 cached resources / 30.13 MiB; offline app boot, OCGCore runtime, duel data and WASM; real Solo RPS, Main Phase, legal summon and field projection; then a real Pot of Greed activation with two draw events, Battle Ox Normal Summon, real Torrential Tribute chain activation, and destruction of both Battle Ox and Mystical Elf.
+- The completed offline scenario reported `navigator.onLine=false`, `externalOfflineRequests=[]`, `browserErrors=[]`, and no failed first-party requests. This is browser acceptance after the app and card art have first been cached online; it does not prove cold first launch in airplane mode or an installed Android APK.
+- Card Regression Checks #238 (run ID `49945794811`) **PASS** on the same exact test commit: targeted card regressions, complete unit/integration suites, Phaser player-feedback scenarios at desktop 1280×800 and mobile 390×844, screenshot artifact #17065793790, and production build all succeeded.
+- The previous in-progress note under the earlier checkpoint is superseded by these completed run results. PR #12 remains Draft/open and unmerged; no production source or `main` was changed.
