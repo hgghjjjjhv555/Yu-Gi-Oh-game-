@@ -4,7 +4,8 @@ import { CARDS } from '../../src/ocgcore/catalog';
 import { cardImagePasscode } from '../../src/data/cardImages';
 import { cardArtworkUrl } from '../../src/ui/animeCard';
 import { cardArtworkPackSources, cardArtworkSources } from '../../src/ui/cardArtworkCatalog';
-import { fieldArtworkSources } from '../../src/ui/fieldMat';
+import { FIELD_ARTWORK_PASSCODES, fieldArtworkSources } from '../../src/ui/fieldArtworkCatalog';
+import { FIELD_MATS } from '../../src/ui/fieldMat';
 
 test('local artwork source catalog covers every unique passcode-backed playable card', () => {
   const passcodes = CARDS
@@ -23,6 +24,8 @@ test('full offline artwork pack includes cropped field-card art without duplicat
   const fieldSources = fieldArtworkSources();
   const packSources = cardArtworkPackSources();
   assert.equal(fieldSources.length, 36, 'review the field-art source inventory when field mats change');
+  const fieldMatPasscodes = [...new Set(Object.values(FIELD_MATS).flatMap(mat => 'passcode' in mat ? [mat.passcode] : []))].sort();
+  assert.deepEqual([...FIELD_ARTWORK_PASSCODES].sort(), fieldMatPasscodes);
   assert.equal(new Set(packSources).size, packSources.length);
   assert.equal(packSources.length, 3187, 'full pack includes 3,151 card faces plus 36 unique cropped field-art images');
   assert.equal(packSources.length, cardSources.length + fieldSources.length);
