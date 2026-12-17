@@ -22,8 +22,9 @@ test('full offline artwork pack includes cropped field-card art without duplicat
   const cardSources = cardArtworkSources();
   const fieldSources = fieldArtworkSources();
   const packSources = cardArtworkPackSources();
-  assert.ok(fieldSources.length >= 10);
+  assert.equal(fieldSources.length, 36, 'review the field-art source inventory when field mats change');
   assert.equal(new Set(packSources).size, packSources.length);
+  assert.equal(packSources.length, 3187, 'full pack includes 3,151 card faces plus 36 unique cropped field-art images');
   assert.equal(packSources.length, cardSources.length + fieldSources.length);
   for (const source of cardSources) assert.ok(packSources.includes(source));
   for (const source of fieldSources) assert.ok(packSources.includes(source));
