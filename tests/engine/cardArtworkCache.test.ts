@@ -15,7 +15,6 @@ import {
   hasCardArtwork,
   CARD_ARTWORK_PACK_CACHE_NAME,
   CARD_HOLOGRAM_CACHE_NAME,
-  CARD_FIELD_ART_CACHE_NAME,
 } from '../../src/ui/cardArtworkCache';
 
 class MemoryCache {
@@ -228,30 +227,17 @@ test('cropped field-art catalog is unique and points at the configured source', 
   assert.equal(fieldArtworkUrl('47355498'), 'https://wsrv.nl/?url=images.ygoprodeck.com/images/cards_cropped/47355498.jpg');
 });
 
-test('field artwork is persisted separately and can be read offline after its first load', async () => {
+test('cropped field artwork stored in the full pack is readable offline', async () => {
   const storage = new MemoryCacheStorage();
   const source = fieldArtworkUrl('47355498');
-  let requests = 0;
-  const onlineBlob = await getCardArtworkBlob(source, {
-    cacheName: CARD_FIELD_ART_CACHE_NAME,
-    cacheStorage: storage as unknown as CacheStorage,
-    isOnline: () => true,
-    fetcher: async () => {
-      requests++;
-      return new Response(new Blob(['field-art-pixels'], { type: 'image/jpeg' }), {
-        status: 200, headers: { 'content-type': 'image/jpeg' },
-      });
-    },
-  });
-  assert.equal(onlineBlob?.type, 'image/jpeg');
+  const pack = await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
+  await pack.put(new Request(source), imageResponse('field-art-pixels'));
   const offlineBlob = await getCardArtworkBlob(source, {
-    cacheName: CARD_FIELD_ART_CACHE_NAME,
     cacheStorage: storage as unknown as CacheStorage,
     isOnline: () => false,
-    fetcher: async () => { throw new Error('offline field-art cache hit must not fetch'); },
+    fetcher: async () => { throw new Error('offline field-art pack hit must not fetch'); },
   });
-  assert.equal(offlineBlob?.size, onlineBlob?.size);
-  assert.equal(requests, 1);
+  assert.equal(offlineBlob?.size, 16);
 });
 
 test('optional hologram artwork is stored separately and remains readable offline', async () => {
@@ -303,13 +289,11 @@ test('the artwork cleanup removes only its own persistent cache', async () => {
   await storage.open(CARD_ARTWORK_CACHE_NAME);
   await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
   await storage.open(CARD_HOLOGRAM_CACHE_NAME);
-  await storage.open(CARD_FIELD_ART_CACHE_NAME);
   await storage.open('other-app-cache');
   assert.equal(await clearCardArtworkCache(storage as unknown as CacheStorage), true);
   assert.equal(await storage.has(CARD_ARTWORK_CACHE_NAME), false);
   assert.equal(await storage.has(CARD_ARTWORK_PACK_CACHE_NAME), false);
   assert.equal(await storage.has(CARD_HOLOGRAM_CACHE_NAME), false);
-  assert.equal(await storage.has(CARD_FIELD_ART_CACHE_NAME), false);
   assert.equal(await storage.has('other-app-cache'), true);
 });
 
