@@ -57,7 +57,7 @@ export function loadCard(textures: Phaser.Textures.TextureManager, id: string): 
       void (async () => {
         let objectUrl: string | undefined;
         try {
-          const blob = await getCardArtworkBlob(cardArtworkUrl(pass, anime));
+          const blob = await getCardArtworkBlob(cardArtworkUrl(pass));
           if (!blob) return;
           objectUrl = URL.createObjectURL(blob);
           const status = await waitForCardImage(img, objectUrl, 8000);
