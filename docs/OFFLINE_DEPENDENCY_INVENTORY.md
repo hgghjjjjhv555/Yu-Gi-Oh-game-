@@ -3,8 +3,8 @@
 **Status:** browser-level offline acceptance PASS for the tested local Solo paths; Android/native acceptance NOT_RUN.  
 **Stack branch:** `perf/pinned-card-textures-20261216`  
 **Stack PR:** https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/12 (Draft; stacked on PR #11)  
-**Offline browser tested head:** `029f1b398369156453429b5cc32ed934fd4f9775` (offline image restore and real Solo/Spell/Trap run)  
-**Card/engine regression tested head:** `94379906e13d728ba191064db684a350afafb1d8`  
+**Latest offline browser tested head:** `f879fd82473c00c6b343782c4b3c8b8104cb8518` (Offline Core Verification #282; real offline Solo and Spell/Trap UI acceptance)  
+**Latest card/engine regression tested head:** `f879fd82473c00c6b343782c4b3c8b8104cb8518` (Card Regression Checks #238)  
 **Main/base at PR creation:** `e7ecd47924abd2d71ef61b1ba823856528bdbc03`
 
 ## 1. Verified evidence
@@ -17,7 +17,7 @@
 
 The browser tests first install/cache the application while online, then take the same Chromium context offline and reload it.
 
-- Precache: **174 files / 30.11 MiB**, below the 64 MiB configured ceiling.
+- Latest exact-head run #282 precache: **178 cached files / 30.13 MiB**, below the 64 MiB configured ceiling.
 - App shell, OCGCore WASM initialization, trimmed duel data and revision: PASS offline.
 - Regular Solo: Title -> Solo -> real RPS -> Main Phase 1 -> legal OCGCore Normal Summon -> field projection: PASS offline.
 - Real Phaser Spell/Trap flow: Pot of Greed selected from the actual hand sprite/menu; OCGCore's real SELECT_PLACE prompt handled by selecting a legal Spell & Trap Zone; activation event and two additional draw events verified.
@@ -105,3 +105,11 @@ The passing production build still reports oversized chunks:
 ## 7. Safety and merge status
 
 No changes were made to protected Multiplayer, Workers, APIs, accounts, rooms, relays, TURN, chat/messages, Replay or Spectator source. No production secrets were used. PR #11 and PR #12 remain Draft/open. **Nothing has been merged into `main`.**
+
+
+### 17 December 2026 exact-head confirmation
+
+- Offline Core Verification #282: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49945794745 — **PASS** on `f879fd82473c00c6b343782c4b3c8b8104cb8518`. It verified 178 cached resources / 30.13 MiB, offline OCGCore/WASM/data boot, a real Solo RPS/Main Phase/legal summon/field projection, and the separate real Phaser Debug Duel Spell/Trap path.
+- The Spell/Trap path used the real Pot of Greed hand action, real placement selection, two real draw events, a real Battle Ox Normal Summon, a real Torrential Tribute chain response, and real destruction events for both monsters. The final output recorded `navigator.onLine=false`, `externalOfflineRequests=[]`, `browserErrors=[]`, and no failed first-party requests.
+- Card Regression Checks #238: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49945794811 — **PASS** on the same exact code commit, including complete unit/integration suites, desktop/mobile Phaser player-feedback checks, and production build. Screenshot artifact: #17065793790.
+- The browser suite first cached the app and the tested card art while online, then switched the same context offline. It therefore proves the tested warm-cache offline path, not first-ever cold installation in airplane mode, Android APK/WebView behavior, or a full natural-length duel to win/loss.
