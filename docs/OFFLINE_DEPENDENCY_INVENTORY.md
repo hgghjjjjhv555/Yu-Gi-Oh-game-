@@ -263,3 +263,16 @@ No changes were made to protected Multiplayer, Workers, APIs, accounts, rooms, r
   - Card Regression [#49977916460](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49977916460) — **PASS**, including the new playable-card artwork completeness test.
   - Offline Core [#49977916607](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49977916607) — **PASS**. The run proves offline OCGCore/WASM/data, 3 Solo Main Phase snapshots over 2 CPU cycles, Pot of Greed draw-two, Battle Ox summon, Torrential Tribute activation, destruction of Mystical Elf and Battle Ox, zero external offline requests, zero browser errors, and Deck Editor create/save/YDK export/import/reload/browser-restart.
 - The Offline Core browser acceptance still stores one real full-card image (26,646 bytes) in its separate fixture. It does not substitute for the 3,187-source full-pack build currently running as [#49976716237](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49976716237).
+
+
+### 17 December 2026 — final confirmation after HTTP(S)-only request filtering
+
+- The corrected offline request collector and all preceding code passed both push and PR gates on exact head `4571e1a9defb8e7b1fcd4d6e9187c69cf4cf4d87`:
+  - Push Card Regression [#49978473356](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49978473356) — **PASS**.
+  - Push Offline Core [#49978473284](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49978473284) — **PASS**.
+  - Push artwork integrity [#49978473232](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49978473232) — **PASS**.
+  - PR Card Regression [#49978479113](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49978479113) — **PASS**.
+  - PR Offline Core [#49978479080](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49978479080) — **PASS**.
+  - PR artwork integrity [#49978479101](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49978479101) — **PASS**.
+- The HTTP(S)-only collector change is therefore accepted by both independent workflow triggers; no first-party network failures or external offline requests were observed in the passing Offline Core run.
+- The full 3,187-source image archive build [#49976716237](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49976716237) remains in progress at download/decode/export. Its final count and byte size are still pending.
