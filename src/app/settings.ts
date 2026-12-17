@@ -73,7 +73,7 @@ export function settingsRows() {
   const clear = artwork.querySelector<HTMLButtonElement>('[data-clear-artwork]')!;
   let sourcesPromise: Promise<string[]> | undefined;
   const getSources = () => sourcesPromise ??= import('../ui/cardArtworkCatalog')
-    .then(({ cardArtworkSources }) => cardArtworkSources());
+    .then(({ cardArtworkPackSources }) => cardArtworkPackSources());
   let downloadController: AbortController | undefined;
   let downloadTask: Promise<{ capacityReached: boolean; stopped: boolean; failed: number }> | undefined;
   const refreshUsage = async () => {
