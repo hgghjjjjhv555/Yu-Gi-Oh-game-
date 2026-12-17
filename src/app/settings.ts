@@ -129,7 +129,7 @@ export function settingsRows() {
           packCount = (await cardArtworkPackCoverage(sources)).entries;
           if (batch.capacityReached) { capacityReached = true; break; }
           if (batch.stopped || downloadController?.signal.aborted) { stopped = true; break; }
-          if (batch.saved === 0 && batch.cached === 0) { stopped = true; break; }
+          if (batch.saved === 0) { stopped = true; break; }
         }
         return { capacityReached, stopped: stopped || !!downloadController?.signal.aborted, failed: totalFailed };
       })();
