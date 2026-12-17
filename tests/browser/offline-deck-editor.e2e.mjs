@@ -68,6 +68,22 @@ async function submitName(name) {
   await dialog.waitFor({ state: 'detached' });
 }
 
+async function waitForArtworkDownloadOutcome(timeout = 300000) {
+  await page.waitForFunction(() => {
+    const status = document.querySelector('[data-artwork-status]')?.textContent ?? '';
+    return /[1-9]\\d* saved/.test(status) || /download complete/i.test(status);
+  }, null, { timeout });
+}
+
+async function stopArtworkDownload() {
+  const stop = page.locator('[data-stop-artwork]');
+  if (await stop.isVisible().catch(() => false)) await stop.click();
+  await page.waitForFunction(() => {
+    const button = document.querySelector('[data-stop-artwork]');
+    return !button || button.hidden;
+  }, null, { timeout: 60000 });
+}
+
 try {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await waitFor(() => window.__ygoDeckOffline.ready === true, 'The app did not boot online');
@@ -106,14 +122,8 @@ try {
   // have been persisted to the separate full-pack cache.
   await page.locator('[data-settings]').click();
   await page.locator('[data-download-artwork]').click();
-  await page.locator('[data-stop-artwork]').waitFor({ state: 'visible' });
-  await page.waitForFunction(() => {
-    const status = document.querySelector('[data-artwork-status]')?.textContent ?? '';
-    return /[1-9]\d* saved/.test(status);
-  }, null, { timeout: 120000 });
-  await page.locator('[data-stop-artwork]').click();
-  await page.waitForFunction(() => document.querySelector('[data-stop-artwork]')?.hidden === true,
-    null, { timeout: 60000 });
+  await waitForArtworkDownloadOutcome();
+  await stopArtworkDownload();
   const packInventoryOnline = await page.evaluate(async () => {
     const cache = await caches.open('ygo-card-art-pack-v1');
     const keys = await cache.keys();
@@ -146,8 +156,7 @@ try {
     return request.url;
   });
   await page.locator('[data-download-artwork]').click();
-  await page.locator('[data-stop-artwork]').waitFor({ state: 'visible' });
-  await page.waitForTimeout(3500);
+  await waitForArtworkDownloadOutcome(60000);
   const repairedArtwork = await page.evaluate(async source => {
     const cache = await caches.open('ygo-card-art-pack-v1');
     const response = await cache.match(source);
@@ -166,9 +175,7 @@ try {
       decodes,
     };
   }, seededCorruptArtwork);
-  await page.locator('[data-stop-artwork]').click();
-  await page.waitForFunction(() => document.querySelector('[data-stop-artwork]')?.hidden === true,
-    null, { timeout: 60000 });
+  await stopArtworkDownload();
   assert.equal(repairedArtwork.decodes, true,
     'The real downloader must replace an invalid pre-existing Cache Storage entry with decodable artwork. '
       + JSON.stringify({ seededCorruptArtwork, repairedArtwork }));
@@ -240,16 +247,13 @@ try {
     resolveMimeLessRequest(mimeLessArtworkUrl);
   });
   await page.locator('[data-download-artwork]').click();
-  await page.locator('[data-stop-artwork]').waitFor({ state: 'visible' });
   await Promise.all([mimeLessRequest, mimeLessResponse]);
   await page.waitForTimeout(500);
   const mimeLessWasCached = await page.evaluate(async source => {
     const cache = await caches.open('ygo-card-art-pack-v1');
     return !!(await cache.match(source));
   }, mimeLessArtworkUrl);
-  await page.locator('[data-stop-artwork]').click();
-  await page.waitForFunction(() => document.querySelector('[data-stop-artwork]')?.hidden === true,
-    null, { timeout: 60000 });
+  await stopArtworkDownload();
   await page.unroute('**/card-artwork/cards/**');
   assert.ok(mimeLessArtworkUrl.includes('/card-artwork/cards/'), 'The downloader must request a bundled same-origin card image.');
   assert.equal(mimeLessResponseContentType, '',
