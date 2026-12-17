@@ -50,7 +50,7 @@ jobs:
         run: npm run preview -- --host 127.0.0.1 --strictPort > /tmp/ygo-preview.log 2>&1 & echo $! > /tmp/ygo-preview.pid
       - name: Verify the app and OCGCore assets remain available offline
         run: node tests/browser/offline-precache.e2e.mjs
-      - name: Play a real Solo turn while offline
+      - name: Play multiple real Solo turns while offline
         run: node tests/browser/offline-solo.e2e.mjs
       - name: Exercise real Spell and Trap UI actions while offline
         run: node tests/browser/offline-duel-actions.e2e.mjs

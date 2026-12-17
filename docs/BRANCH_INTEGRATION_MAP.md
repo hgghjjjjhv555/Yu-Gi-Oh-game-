@@ -101,3 +101,14 @@ The same audit ledger keeps important work open:
 - The test harness now loops over real optional Chain? windows, chooses the actual No control, waits for the submitted `SELECT_CHAIN` response, and continues until the expected player Main Phase. Offline Core Verification #295 (run ID `49949867200`) **PASS** on commit `ec87509d015e48db34df374876c83a78cc84d661`.
 - The same #295 run revalidated offline Solo, Spell/Trap, and Deck Editor create/save/.ydk export/import/reload. Its output recorded 178 cached resources / 30.13 MiB, `externalRequests=[]`, and `browserErrors=[]`. Card Regression Checks #251 (run ID `49949867432`) **PASS** on the same exact code commit.
 - All production changes in this sequence are limited to persistent card-art cache eviction. No duel rules, OCGCore messages, AI, Multiplayer/Worker paths or `main` were changed. PR #12 remains Draft/open and unmerged.
+
+
+## 17 December 2026 — two real CPU-turn cycles and optional-chain handling
+
+- Offline Core Verification #297's new Solo substep passed: the real offline duel completed **three player Main Phase snapshots across two CPU turn cycles**, including RPS, a legal real Normal Summon (Gazelle the King of Mythical Beasts), field projection, `navigator.onLine=false`, zero external requests and zero browser/first-party errors.
+- The #297 job then stopped in the separate Spell/Trap scenario because the CPU held a real Mystical Space Typhoon response after Pot of Greed activation. The harness waited for the two draw events without first resolving the visible optional `Chain?` prompt. The trace showed a valid OCGCore `SELECT_CHAIN` and a real UI choice, not a broken Pot of Greed effect.
+- The test now resolves any optional chain after Pot activation by selecting the actual `No` control and waiting for the Core response before asserting the two draws.
+- **Offline Core Verification #298** (run ID `49951198559`) **PASS** on commit `c5b3787b644e9aee406a038296cc9ae5af09c852`: multi-turn Solo, Pot of Greed with optional-chain handling, Torrential Tribute, and offline Deck Editor create/save/.ydk export/import/reload all passed. The Solo output recorded `multiTurnMainPhases=3`, `cpuTurnCycles=2`, `externalOfflineRequests=[]`, `browserErrors=[]`, and no failed first-party requests.
+- Deck Editor output again recorded 178 cached resources / 30.13 MiB, `offlineDeckCreateSave=PASS`, `realYdkExport=PASS`, `realYdkImport=PASS`, `reloadRestore=PASS`, `externalRequests=[]`, and `browserErrors=[]`.
+- **Card Regression Checks #254** (run ID `49951198487`) **PASS** on the same exact code commit, including targeted card tests, full unit/integration suite, desktop/mobile Phaser checks and production build.
+- No production source or duel rules changed in this follow-up; no OCGCore, AI, Multiplayer/Worker paths or `main` were changed. PR #12 remains Draft/open and unmerged.

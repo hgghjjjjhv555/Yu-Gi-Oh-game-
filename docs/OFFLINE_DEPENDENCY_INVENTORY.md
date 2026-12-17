@@ -3,8 +3,8 @@
 **Status:** browser-level warm-cache offline acceptance PASS for Solo, Spell/Trap and Deck Editor create/save/.ydk export/import/reload; Android/native acceptance NOT_RUN.  
 **Stack branch:** `perf/pinned-card-textures-20261216`  
 **Stack PR:** https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/12 (Draft; stacked on PR #11)  
-**Latest offline browser tested head:** `ec87509d015e48db34df374876c83a78cc84d661` (Offline Core Verification #295; real Solo, Spell/Trap and Deck Editor acceptance)  
-**Latest card/engine regression tested head:** `ec87509d015e48db34df374876c83a78cc84d661` (Card Regression Checks #251)  
+**Latest offline browser tested head:** `c5b3787b644e9aee406a038296cc9ae5af09c852` (Offline Core Verification #298; two CPU turn cycles, Spell/Trap and Deck Editor acceptance)  
+**Latest card/engine regression tested head:** `c5b3787b644e9aee406a038296cc9ae5af09c852` (Card Regression Checks #254)  
 **Main/base at PR creation:** `e7ecd47924abd2d71ef61b1ba823856528bdbc03`
 
 ## 1. Verified evidence
@@ -75,7 +75,7 @@ This is a browser-context test. It does not prove every device/browser implement
 
 - Android APK/Capacitor/WebView packaging and installation: NOT_RUN.
 - Cold first launch in airplane mode with no prior online install/cache: NOT_RUN.
-- Full multi-turn Solo duel to a natural win/loss, across multiple card/effect combinations: NOT_RUN.
+- Full natural Solo duel to a win/loss across many cards/effects: NOT_RUN. The bounded offline acceptance now completes three player Main Phase snapshots across two real CPU turn cycles.
 - Offline Deck Editor create/save/.ydk export/import/reload: PASS in Offline Core Verification #291. Storage-corruption recovery, deck-storage low-quota behavior and concurrent-tab conflict recovery: NOT_RUN. Card-art Cache Storage quota eviction is unit-tested PASS (#250); physical-device quota pressure remains NOT_RUN.
 - Android physical-device low-storage/quota, process kill/restart, update/rollback, low-memory GPU/texture behavior and physical touch: NOT_RUN.
 - Full real-source download of all 3,151 official full-card artwork URLs and validation of missing/broken upstream artwork: NOT_RUN. The Settings downloader and per-device pack cache are implemented, but the full pack has not yet been downloaded on a real device.
@@ -137,3 +137,13 @@ No changes were made to protected Multiplayer, Workers, APIs, accounts, rooms, r
 - The Deck Editor output again recorded `offlineDeckCreateSave=PASS`, `realYdkExport=PASS`, `realYdkImport=PASS`, `reloadRestore=PASS`, 178 cached resources / 30.13 MiB, `externalRequests=[]`, and `browserErrors=[]`.
 - Card Regression Checks #251: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49949867432 — **PASS** on the same exact code commit. The new Cache Storage quota test also passed in the targeted suite on #250; full unit/integration, desktop/mobile Phaser browser checks and production build passed.
 - Scope remains warm-cache browser acceptance plus a bounded Cache Storage quota unit test. Android/native storage, cold first install, and physical-device quota behavior remain unverified.
+
+
+### 17 December 2026 — two real CPU-turn cycles and chain-safe offline acceptance
+
+- Offline Core Verification #298: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49951198559 — **PASS** on `c5b3787b644e9aee406a038296cc9ae5af09c852`.
+- The offline Solo scenario now verifies three player Main Phase snapshots across two real CPU turn cycles after a legal Normal Summon. It resolves real optional `Chain?` windows with the actual No button and confirms no external requests, browser errors or failed first-party requests.
+- The Spell/Trap scenario resolves a real Mystical Space Typhoon optional chain before checking Pot of Greed's two draw events, then verifies Battle Ox and Torrential Tribute through actual Phaser/OCGCore interactions.
+- The same run passed offline Deck Editor create/save, real `.ydk` export/import and reload restoration. It measured 178 cached resources / 30.13 MiB with no external requests or browser errors.
+- Card Regression Checks #254: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49951198487 — **PASS** on the same exact code commit, including complete unit/integration suites, desktop/mobile Phaser checks and production build.
+- This remains a bounded browser acceptance, not a complete natural duel to win/loss, cold first install in airplane mode, Android APK/WebView or physical-device verification.
