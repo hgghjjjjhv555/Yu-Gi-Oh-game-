@@ -4,7 +4,7 @@ import {
   CARD_ARTWORK_CACHE_NAME,
   cardArtworkBudget,
   cardArtworkCacheUsage,
-  cardArtworkPackUsage,
+  cardArtworkPackUsage,\n  cardArtworkPackCoverage,
   clearCardArtworkCache,
   getCardArtworkBlob,
   downloadNextCardArtworkBatch,
@@ -197,6 +197,18 @@ test('an offline cache miss and a non-image response never become cached artwork
   });
   assert.equal(invalid, null);
   assert.deepEqual(await cardArtworkCacheUsage(storage as unknown as CacheStorage), { entries: 0, bytes: 0 });
+});
+
+test('pack coverage counts only the current catalog URLs, not stale extra cache entries', async () => {
+  const storage = new MemoryCacheStorage();
+  const pack = await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
+  await pack.put(new Request('https://images.example/cards/current-a.jpg'), imageResponse('current-a'));
+  await pack.put(new Request('https://images.example/cards/retired-card.jpg'), imageResponse('retired'));
+  const coverage = await cardArtworkPackCoverage([
+    'https://images.example/cards/current-a.jpg',
+    'https://images.example/cards/current-b.jpg',
+  ], storage as unknown as CacheStorage);
+  assert.deepEqual(coverage, { entries: 1, total: 2, missing: 1, bytes: 9 });
 });
 
 test('the artwork cleanup removes only its own persistent cache', async () => {
