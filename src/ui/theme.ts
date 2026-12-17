@@ -244,7 +244,14 @@ export function button(
   const press = (scale: number) => { if (c.active) scene.tweens.add({ targets: c, scale, duration: 90, ease: 'Sine.out' }); };
   fitLabel();
   draw();
-  c.setSize(w, h).setInteractive({ useHandCursor: true });
+  // Container children are centred at local (0, 0). Phaser's default Container hit area
+  // starts at (0, 0), shifting the real touch target down/right and letting cards underneath
+  // steal taps on the visible button. Keep the hit area centred on the rendered control.
+  c.setSize(w, h).setInteractive(
+    new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h),
+    Phaser.Geom.Rectangle.Contains,
+  );
+  if (c.input) c.input.cursor = 'pointer';
   let pressedPointer: number | null = null;
   let pressedAt: { x: number; y: number } | null = null;
   const activate = () => {
