@@ -1861,12 +1861,12 @@ export class DuelScene extends Phaser.Scene {
     if (this.canSee(c)) items.push({ label: t('Details'), run: () => { this.closeMenu(); if (this.portrait) this.cardSheet(c); else this.hover(c); }, type: 'details' });
     items.push({ label: t('Cancel'), run: () => this.closeMenu(), type: 'cancel' });
     const titles: Record<DuelMenuMode, string> = {
-      details: 'Card details', attack: 'Attack options', position: 'Monster position',
-      tribute: 'Tribute Summon', summon: 'Summon options', extra: 'Extra Deck summon',
-      spell: 'Spell actions', trap: 'Trap actions', activation: 'Activate a set card',
-      set: 'Set card', effect: 'Card actions',
+      details: t('Card details'), attack: t('Attack options'), position: t('Monster position'),
+      tribute: t('Tribute Summon'), summon: t('Summon options'), extra: t('Extra Deck summon'),
+      spell: t('Spell actions'), trap: t('Trap actions'), activation: t('Activate a set card'),
+      set: t('Set card'), effect: t('Card actions'),
     };
-    const title = t(titles[mode]), maxWidth = 320, padding = 30;
+    const title = titles[mode], maxWidth = 320, padding = 30;
     const measure = (label: string) => {
       const probe = this.add.text(0, 0, label, { fontFamily: FONT_H, fontSize: '14px', fontStyle: 'bold' });
       const width = probe.width; probe.destroy(); return width;

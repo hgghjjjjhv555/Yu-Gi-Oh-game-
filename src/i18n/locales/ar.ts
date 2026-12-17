@@ -639,8 +639,6 @@ export const AR: Dictionary = {
   "Profile": "الملف الشخصي",
   "Sign in": "تسجيل الدخول",
   "Sign in to count your wins and join the leaderboard. Other duelists see your public name and picture.": "سجّل الدخول لاحتساب انتصاراتك والظهور في لوحة المتصدرين. سيشاهد المبارزون اسمك وصورتك العامة.",
-  "Your online wins, losses and draws appear on your account profile and the lobby leaderboard.": "تظهر انتصاراتك وهزائمك وتعادلاتك عبر الإنترنت في ملفك الشخصي ولوحة المتصدرين في الردهة.",
-  "Questions and bug reports: visit the project page.": "للأسئلة والإبلاغ عن الأخطاء، زر صفحة المشروع.",
   "Card details": "تفاصيل البطاقة",
   "Attack options": "خيارات الهجوم",
   "Monster position": "وضعية الوحش",
