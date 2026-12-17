@@ -173,7 +173,7 @@ A second live read of GitHub returned 16 branches including main, and 10 open Dr
 
 | PR | Branch | Commits vs current main | Classification |
 |---|---|---:|---|
-| #14 | feat/local-card-artwork-pack-20261217 | stacked: 99 commits ahead of its #12 base; 0 behind its declared base | Active artwork layer; keep in the #11 → #12 → #14 spine. |
+| #14 | feat/local-card-artwork-pack-20261217 | stacked: 104 commits ahead of its #12 base; 0 behind its declared base | Active artwork layer; keep in the #11 → #12 → #14 spine. |
 | #12 | perf/pinned-card-textures-20261216 | 273 ahead, 0 behind | Active combined implementation; depends on #11. |
 | #11 | test/offline-ocgcore-runtime-20261216 | 83 ahead, 0 behind | Active offline foundation. |
 | #10 | feat/offline-core-cache-20261216 | 11 ahead, 0 behind | Superseded smaller offline slice; #11 contains it. Keep open only as historical/reference until its unique diff/evidence is accounted for. |
@@ -192,3 +192,15 @@ A second live read of GitHub returned 16 branches including main, and 10 open Dr
 - #10 is an earlier offline-cache slice; #11 is 72 commits ahead of #10 with no commits missing from #10 relative to #11 at the last comparison. Keep #10 out of the active stack.
 - The current spine is the only branch chain allowed to advance this delivery until the full artwork pack is resolved. New fixes should branch from the current integration head they depend on, not from an arbitrary old source PR or main.
 
+
+
+## 17 December 2026 — source-to-destination regression trace checked against live files
+
+The following source/destination checks were performed by reading the exact branch files, not by relying only on PR descriptions:
+
+- PR #9 attack-window identity: its full regression file, `tests/engine/ocgcoreProjection.test.ts`, has the same Git blob SHA in #9 and #12 (`f4c498cd24946c428fefb3160f4e357bd646f1`). The combined #12 `src/ocgcore/duel.ts` is not byte-identical to #9's file because it also contains the later combined changes, but it retains the monotonic `attackSequence` increment and uses that sequence in the optional attack-window identity key. Keep #9's test; do not merge #9 separately over #12.
+- PR #7 player feedback: `tests/integration/ocgcore-player-feedback.test.ts` is byte-identical between #7 and #12 (blob `af6e59a8d9e9e08aeff5ff0e5ca2adc2c78a12a1`). The combined #12 OCGCore adapter also contains HAND_RES and PLAYER_HINT handling. Do not re-merge #5/#7 on top of #12.
+- PR #6 SELECT_SUM: its `tests/integration/ocgcore-select-sum-response-validation.test.ts` is present in #12 as `tests/engine/ocgcoreSelectSumResponse.test.ts` with the exact same blob SHA (`a9a12479b891e9d8e88e9cfc9d52fa9e6126b583`). The path was moved, not dropped. Do not merge #6 separately.
+- PR #10 offline-cache slice: #11 is 72 commits ahead of #10 with no commits missing from #10 relative to #11. The corresponding offline-precache source/test files in #11 have evolved and are not byte-identical to the smaller #10 versions. Treat #11 as the maintained integration candidate; preserve #10 only as a historical source reference.
+
+The active #14 head is now 104 commits ahead of its declared #12 base and 0 behind it. This is the exact Git comparison, not a hand-count. Current main remains `e7ecd47924abd2d71ef61b1ba823856528bdbc03`.
