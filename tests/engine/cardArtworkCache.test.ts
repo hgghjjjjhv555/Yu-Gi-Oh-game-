@@ -11,7 +11,7 @@ import {
   getCardArtworkBlob,
   downloadNextCardArtworkBatch,
   hasCardArtwork,
-  CARD_ARTWORK_PACK_CACHE_NAME,
+  CARD_ARTWORK_PACK_CACHE_NAME,\n  CARD_HOLOGRAM_CACHE_NAME,
 } from '../../src/ui/cardArtworkCache';
 
 class MemoryCache {
@@ -214,6 +214,33 @@ test('an offline cache miss and a non-image response never become cached artwork
   });
   assert.equal(invalid, null);
   assert.deepEqual(await cardArtworkCacheUsage(storage as unknown as CacheStorage), { entries: 0, bytes: 0 });
+});
+
+test('optional hologram artwork is stored separately and remains readable offline', async () => {
+  const storage = new MemoryCacheStorage();
+  const source = 'https://wsrv.nl/?url=https%3A%2F%2Fygopro.online%2Fassets%2Fholograms%2F89631139.png';
+  let requests = 0;
+  const onlineBlob = await getCardArtworkBlob(source, {
+    cacheName: CARD_HOLOGRAM_CACHE_NAME,
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => true,
+    fetcher: async () => {
+      requests++;
+      return new Response(new Blob(['hologram-pixels'], { type: 'image/png' }), {
+        status: 200, headers: { 'content-type': 'image/png' },
+      });
+    },
+  });
+  assert.equal(onlineBlob?.type, 'image/png');
+  const offlineBlob = await getCardArtworkBlob(source, {
+    cacheName: CARD_HOLOGRAM_CACHE_NAME,
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => false,
+    fetcher: async () => { throw new Error('offline cache hit must not fetch'); },
+  });
+  assert.equal(offlineBlob?.size, onlineBlob?.size);
+  assert.equal(requests, 1);
+  assert.equal(await hasCardArtwork(source, CARD_HOLOGRAM_CACHE_NAME, storage as unknown as CacheStorage), true);
 });
 
 test('pack coverage counts only the current catalog URLs, not stale extra cache entries', async () => {
