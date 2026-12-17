@@ -300,6 +300,21 @@ try {
   await waitFor(() => document.querySelector('[data-act="pick"] [data-name]')?.textContent?.includes('Offline QA Deck') === true,
     'The new offline deck was not selected');
 
+  // Verify subtype filtering against real catalog Spell and Trap records while offline.
+  await page.locator('[data-kind="spell"]').click();
+  await page.locator('[data-filter="subtype"]').selectOption('2'); // Quick-Play
+  await page.waitForFunction(() => document.querySelectorAll('[data-from="pool"]').length > 0,
+    null, { timeout: 30000 });
+  const quickPlayVisible = await page.locator('[data-from="pool"]').count();
+  assert.ok(quickPlayVisible > 0, 'Quick-Play Spell subtype must return real catalog cards.');
+  await page.locator('[data-kind="trap"]').click();
+  await page.locator('[data-filter="subtype"]').selectOption('3'); // Counter
+  await page.waitForFunction(() => document.querySelectorAll('[data-from="pool"]').length > 0,
+    null, { timeout: 30000 });
+  const counterTrapVisible = await page.locator('[data-from="pool"]').count();
+  assert.ok(counterTrapVisible > 0, 'Counter Trap subtype must return real catalog cards.');
+  await page.locator('[data-kind="all"]').click(); // Return to all cards before editing the deck.
+
   const search = page.locator('[data-q]');
   await search.fill('Dark Magician');
   const card = page.locator('[data-pool] [data-from="pool"][title="Dark Magician"]').first();

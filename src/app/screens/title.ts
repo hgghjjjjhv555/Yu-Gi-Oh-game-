@@ -7,67 +7,7 @@ import { debugModeEnabled, toggleDebugMode } from '../../ui/debugMode';
 import { cardHtml, esc, setCardImage, go, html, sheet, type Screen } from '../dom';
 import { settingsRows, volumeControls } from '../settings';
 
-const GITHUB = 'https://github.com/Ademking/YGODuelOrigins';
 const flag = (code: string) => `<img src="/flags/${code}.png" alt="" class="h-[15px] w-5 rounded-[2px] object-cover ring-1 ring-black/30">`;
-
-const about = (): [string, string][] => [
-  [t('YGO Duel Origins is an unofficial fan game, made by Adem Kouki.'), 'text-brass-txt'],
-  [t('It is about old-school Yu-Gi-Oh!, from the days when dueling was simple: the classic 2004 rules, Normal and Tribute Summons, Fusions and Rituals, Spells and Traps. No Synchro, Xyz, Pendulum or Link monsters, and no turns that take ten minutes.'), ''],
-  [t('It is a fan project and is not associated with Konami.'), ''],
-  [t('The literal and graphical information presented in this game about Yu-Gi-Oh!, including card images, the attribute, level/rank and type symbols, and card text, is copyright 4K Media Inc, a subsidiary of Konami Digital Entertainment, Inc. This game is not produced by, endorsed by, supported by, or affiliated with 4K Media or Konami Digital Entertainment.'), 'text-dim text-xs'],
-  ...(locale() === 'ar' ? [['نصوص البطاقات العربية من ترجمة مجتمع المبارزين العرب (arab-duelists.com).', 'text-dim text-xs'] as [string, string]] : []),
-  [t('Questions and bug reports: visit the project page.'), ''],
-  [t('Version {v}', { v: __APP_VERSION__ }), 'text-dim text-xs'],
-];
-
-const changelog = (): [string, string[]][] => [
-  [t('Version {v}', { v: __APP_VERSION__ }), [
-    t('Your online wins, losses and draws appear on your account profile and the lobby leaderboard.'),
-    t('Pick a dorm, Slifer Red, Ra Yellow or Obelisk Blue: its colours frame your avatar in the lobby and in duels.'),
-    t('Leaving an online duel loses it. Guests can still duel online; their duels are not counted.'),
-  ]],
-  [t('Version {v}', { v: '1.4.4' }), [
-    t('A new banlist for online duels: YGO Duel Origins - Custom GX v1.0. The starter decks follow it.'),
-    t('Duels play better on phones: card details behind a Details button, and a card picker for choosing from your Deck.'),
-  ]],
-  [t('Version {v}', { v: '1.4.3' }), [
-    t('Import and export decks with deck codes, .ydk files and share links.'),
-    t('Online duels follow the GOAT banlist, and the game plays better on phones.'),
-    t('Card rulings and bug fixes.'),
-  ]],
-  [t('Version {v}', { v: '1.4.2' }), [
-    t('Online duels connect on more networks: when a direct connection is blocked, the duel goes through a relay.'),
-    t('Fixes for crashes on older phones and browsers, and in the Deck Builder.'),
-  ]],
-  [t('Version {v}', { v: '1.4.1' }), [
-    t('A new look for every menu, on phones and desktops alike.'),
-    t('Anime card style: turn it on in Settings to see cards drawn like the show.'),
-    t('Sharper close-ups for every CPU duelist.'),
-    t('Background music: pick, pause or mute songs with the music button in the corner.'),
-  ]],
-  [t('Version {v}', { v: '1.4.0' }), [
-    t('The game speaks your language: Brazilian Portuguese, French, Spanish, German, Italian, Russian, Arabic and Indonesian. Pick one with the flag button on the title screen.'),
-    t("Card names and text are translated too: Konami's official text in French, German, Italian, Portuguese and Spanish, and the Arab Duelists community's in Arabic."),
-  ]],
-  [t('Version {v}', { v: '1.3.0' }), [
-    t('Play on your phone held upright: every screen has a portrait layout, with the duel board at full width and larger prompts.'),
-    t('Duels load much faster: the engine data is about 7x smaller and loads in the background on the title screen.'),
-    t('CPU opponents now use their traps, put curses like Mask of the Accursed on your monsters, and stop wasting cards (a second Toon World, Exodia pieces on the field).'),
-    t('Ring of Destruction plays by its 2004 text, and The Seal of Orichalcos shows its full text.'),
-  ]],
-  [t('Version {v}', { v: '1.2.0' }), [
-    t('New: Online Duel. Join the live lobby, challenge anyone online, or invite a friend with a room link.'),
-    t('Pick an avatar from 346 portraits; your country flag shows beside your name.'),
-    t('Lobby and duel chat with emoji, GIFs and one-click emotes, plus 10-minute duel clocks and rematches.'),
-    t('The menu is reorganised: Online Duel, Solo Duel, Deck Builder, Replays.'),
-  ]],
-  [t('Version {v}', { v: '1.1.0' }), [
-    t('Dueling moved to OCGCore WebAssembly with Project Ignis Lua card scripts; improved CPU decisions and expanded to 41 opponents.'),
-    t('Better card choices and field controls: direct field selection, clearer prompts, zone targeting, and corrected God summon labels/values.'),
-    t('Egyptian God summon reveals with bundled art, effects, and audio respecting settings.'),
-    t('Presentation/performance polish and build/compatibility improvements.'),
-  ]],
-];
 
 /** A subtitle only where it reads in the player's language: a new line without a translation stays out. */
 
@@ -100,10 +40,8 @@ const title: Screen = (root) => {
             <span class="min-w-0 flex-1"><b class="block font-display text-base tracking-wide lg:text-lg">${esc(label)}</b><small class="block truncate text-xs text-dim">${esc(sub)}</small></span></button>`).join('')}
         <button data-go="Debug" class="mp-btn" hidden>${esc(t('Debug Duel'))}</button>
       </nav>
-      <div class="mt-[min(20px,2svh)] grid w-full grid-cols-2 gap-2 sm:grid-cols-4 lg:mt-6 lg:flex lg:w-auto lg:justify-center">
+      <div class="mt-[min(20px,2svh)] grid w-full grid-cols-2 gap-2 sm:grid-cols-2 lg:mt-6 lg:flex lg:w-auto lg:justify-center">
         <button class="mp-btn small gap-2" data-profile>${icon('solo', 'size-4')}${esc(t('Profile'))}</button>
-        <button class="mp-btn small gap-2" data-about>${icon('info', 'size-4')}${esc(t('About'))}</button>
-        <button class="mp-btn small gap-2" data-news>${icon('news', 'size-4')}${esc(t('What’s New'))}</button>
         <button class="mp-btn small gap-2" data-settings>${icon('settings', 'size-4')}${esc(t('Settings'))}</button>
       </div>
       <p class="mt-[min(24px,2svh)] text-center text-[11px] text-faint">${esc(t('Fan-made duel simulator'))} · ${esc(t('2004 Expert Rules'))} · v${__APP_VERSION__}</p>
@@ -122,13 +60,6 @@ const title: Screen = (root) => {
   debug.hidden = !debugModeEnabled();
   root.querySelectorAll<HTMLButtonElement>('[data-go]').forEach((button) => { button.onclick = () => void go(button.dataset.go as 'Setup'); });
   root.querySelector<HTMLButtonElement>('[data-profile]')!.onclick = () => void go('Multiplayer');
-  root.querySelector<HTMLButtonElement>('[data-about]')!.onclick = () => {
-    const dialog = sheet(t('About'), `<div class="grid gap-3">${about().map(([text, cls]) => `<p class="${cls}">${esc(text)}</p>`).join('')}</div>
-      <div class="mt-6 flex flex-wrap gap-2"><a class="mp-btn primary" href="${GITHUB}" target="_blank" rel="noopener">GitHub</a></div>`);
-    dialog.querySelector('a')?.blur();
-  };
-  root.querySelector<HTMLButtonElement>('[data-news]')!.onclick = () => sheet(t('What’s New'), changelog().map(([version, notes], index) =>
-    `<section class="${index ? 'mt-5 border-t border-white/10 pt-5' : ''}"><h3 class="eyebrow mb-2">${esc(version)}</h3><ul class="grid list-disc gap-2 pl-5 text-ink/90 marker:text-brass">${notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul></section>`).join(''));
   root.querySelector<HTMLButtonElement>('[data-settings]')!.onclick = () => {
     const dialog = sheet(t('Settings'), '<div data-body class="grid gap-5"></div>', 'w-[min(440px,calc(100vw-24px))]');
     dialog.querySelector('[data-body]')!.append(volumeControls(), settingsRows());

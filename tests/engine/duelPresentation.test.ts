@@ -8,7 +8,7 @@ test('contextual menus follow the current OCGCore action set', () => {
   assert.equal(duelMenuMode(card('monster', 'hand'), [{ a: 'mset' }]), 'set');
   assert.equal(duelMenuMode(card('monster', 'extra'), [{ a: 'ss' }]), 'extra');
   assert.equal(duelMenuMode(card('monster', 'mzone'), [{ a: 'pos' }]), 'position');
-  assert.equal(duelMenuMode(card('monster', 'mzone'), [{ a: 'attack', target: 10 }, { a: 'pos' }]), 'attack');
+  assert.equal(duelMenuMode(card('monster', 'mzone'), [{ a: 'attack' }, { a: 'pos' }]), 'attack');
   assert.equal(duelMenuMode(card('spell', 'hand'), [{ a: 'act' }, { a: 'sset' }]), 'spell');
   assert.equal(duelMenuMode(card('trap', 'hand'), [{ a: 'act' }, { a: 'sset' }]), 'trap');
   assert.equal(duelMenuMode(card('spell', 'szone', false), [{ a: 'act' }]), 'activation');
