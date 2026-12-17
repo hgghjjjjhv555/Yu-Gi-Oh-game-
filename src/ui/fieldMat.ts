@@ -1,4 +1,4 @@
-import { getCardArtworkBlob } from './cardArtworkCache';
+import { CARD_ARTWORK_PACK_CACHE_NAME, CARD_ARTWORK_PACK_MAX_BYTES, CARD_ARTWORK_PACK_MAX_ENTRIES, getCardArtworkBlob } from './cardArtworkCache';
 
 // Most Field Spell playmats are the card's own artwork (cropped art, fetched on demand) run through one cheap shader:
 // fit, slow pan/zoom, a soft light sweep, plus one per-card motion effect. A few use a hand-written procedural scene
@@ -149,7 +149,7 @@ export async function loadFieldArt(textures: Phaser.Textures.TextureManager, nam
   const key = fieldArtKey(name);
   const passcode = passcodeOf(name);
   if (!key || !passcode || textures.exists(key)) return true;
-  const blob = await getCardArtworkBlob(fieldArtworkUrl(passcode));
+  const blob = await getCardArtworkBlob(fieldArtworkUrl(passcode), { cacheName: CARD_ARTWORK_PACK_CACHE_NAME, maxBytes: CARD_ARTWORK_PACK_MAX_BYTES, maxEntries: CARD_ARTWORK_PACK_MAX_ENTRIES });
   if (!blob) return false;
   return new Promise((resolve) => {
     const img = new Image();
