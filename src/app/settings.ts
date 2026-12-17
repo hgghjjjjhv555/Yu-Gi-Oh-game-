@@ -2,7 +2,7 @@
 import { t } from '../i18n';
 import { sfx } from '../ui/sfx';
 import { cardArtworkUrl } from '../ui/animeCard';
-import { cardArtworkCacheUsage, cardArtworkPackBudget, cardArtworkPackUsage, clearCardArtworkCache, downloadNextCardArtworkBatch, removeLegacyCroppedCardArtwork } from '../ui/cardArtworkCache';
+import { cardArtworkCacheUsage, cardArtworkPackBudget, cardArtworkPackCoverage, clearCardArtworkCache, downloadNextCardArtworkBatch, removeLegacyCroppedCardArtwork } from '../ui/cardArtworkCache';
 import { coarsePointer, esc, html } from './dom';
 
 const read = (key: string) => { try { return localStorage.getItem(`arcana-duel.${key}`); } catch { return null; } };
@@ -83,13 +83,13 @@ export function settingsRows() {
   let downloadController: AbortController | undefined;
   let downloadTask: Promise<{ capacityReached: boolean; stopped: boolean; failed: number }> | undefined;
   const refreshUsage = async () => {
-    const [saved, pack, sources] = await Promise.all([cardArtworkCacheUsage(), cardArtworkPackUsage(), getSources()]);
+    const [saved, pack, sources] = await Promise.all([cardArtworkCacheUsage(), getSources().then(cardArtworkPackCoverage), getSources()]);
     const size = `${(saved.bytes / 1048576).toFixed(1)} MiB`;
     const packSize = `${(pack.bytes / 1048576).toFixed(1)} MiB`;
     usage.textContent = t('Card images saved: {count} ({size})', { count: saved.entries, size });
-    packUsageText.textContent = t('Offline card pack: {count}/{total} ({size})', { count: pack.entries, total: sources.length, size: packSize });
-    progress.value = sources.length ? Math.round(pack.entries / sources.length * 100) : 0;
-    download.disabled = !!downloadController || pack.entries >= sources.length;
+    packUsageText.textContent = t('Offline card pack: {count}/{total} ({size})', { count: pack.entries, total: pack.total, size: packSize });
+    progress.value = pack.total ? Math.round(pack.entries / pack.total * 100) : 0;
+    download.disabled = !!downloadController || pack.entries >= pack.total;
     return pack;
   };
   download.onclick = async () => {
@@ -111,7 +111,7 @@ export function settingsRows() {
     progress.hidden = false;
     status.textContent = t('Downloading card images…');
     try {
-      let packCount = (await cardArtworkPackUsage()).entries;
+      let packCount = (await cardArtworkPackCoverage(sources)).entries;
       let totalFailed = 0;
       downloadTask = (async () => {
         let capacityReached = false;
@@ -121,7 +121,7 @@ export function settingsRows() {
             batchSize: 20,
             intervalMs: 1000,
             maxBytes: budget.maxBytes,
-            maxEntries: sources.length,
+            maxEntries: budget.maxEntries,
             signal: downloadController.signal,
             onProgress: state => {
               progress.value = sources.length ? Math.round((packCount + state.saved) / sources.length * 100) : 0;
@@ -132,7 +132,7 @@ export function settingsRows() {
             },
           });
           totalFailed += batch.failed;
-          packCount = Math.min(sources.length, packCount + batch.saved);
+          packCount = (await cardArtworkPackCoverage(sources)).entries;
           if (batch.capacityReached) { capacityReached = true; break; }
           if (batch.stopped || downloadController?.signal.aborted) { stopped = true; break; }
           if (batch.saved === 0 && batch.cached === 0) { stopped = true; break; }
@@ -150,8 +150,8 @@ export function settingsRows() {
       downloadTask = undefined;
       stop.hidden = true;
       const pack = await refreshUsage();
-      if (pack.entries >= sources.length) status.textContent = t('Card image download complete.');
-      download.disabled = pack.entries >= sources.length;
+      if (pack.entries >= pack.total) status.textContent = t('Card image download complete.');
+      download.disabled = pack.entries >= pack.total;
     }
   };
   stop.onclick = () => downloadController?.abort();
