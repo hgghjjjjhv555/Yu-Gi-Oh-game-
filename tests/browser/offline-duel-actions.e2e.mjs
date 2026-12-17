@@ -88,6 +88,34 @@ async function declinePendingOptionalChain() {
   return pending.chainIndex;
 }
 
+async function waitForNextPlayerMainPhase(currentTurn, afterEventCount) {
+  let cursor = afterEventCount;
+  while (true) {
+    const result = await page.waitForFunction(({ cursor, currentTurn }) => {
+      const events = window.__ygoDuelActions.events;
+      let chainIndex = -1;
+      let responseIndex = -1;
+      events.forEach((event, index) => {
+        if (index >= cursor && event.kind === 'dialog-prompt' && event.title === 'Chain?') chainIndex = index;
+        if (event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN') responseIndex = index;
+      });
+      if (chainIndex > responseIndex) return { kind: 'chain', index: chainIndex, event: events[chainIndex] };
+      const nextTurn = events.find((event, index) => index >= cursor
+        && event.kind === 'main-prompt' && event.phase === 'M1' && event.turn > currentTurn);
+      return nextTurn ? { kind: 'main', turn: nextTurn.turn } : null;
+    }, { cursor, currentTurn }, { timeout: 180000 });
+    const outcome = await result.jsonValue();
+    if (outcome.kind === 'main') return outcome.turn;
+    const decline = outcome.event.buttons.find(button => button.label === 'No');
+    assert.ok(decline, 'A real optional Chain? response during the CPU turn must expose its No button.');
+    await clickWorld(decline.x, decline.y);
+    await page.waitForFunction(({ chainIndex }) => window.__ygoDuelActions.events.slice(chainIndex + 1)
+      .some(event => event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN'),
+    { chainIndex: outcome.index }, { timeout: 30000 });
+    cursor = outcome.index + 1;
+  }
+}
+
 async function waitForMainPromptCountResolvingChains(targetCount, afterEventCount) {
   let cursor = afterEventCount;
   while (true) {
@@ -437,11 +465,14 @@ try {
     .phaseActions.find(action => action.to === 'EP'));
   assert.ok(Number.isFinite(endPhase.x) && Number.isFinite(endPhase.y), 'End Phase button coordinates must be available.');
   const beforeEndPhaseEvents = await page.evaluate(() => window.__ygoDuelActions.events.length);
+  const currentTurn = await page.evaluate(() => window.__ygoDuelActions.events
+    .filter(event => event.kind === 'main-prompt' && event.phase === 'M1').at(-1)?.turn ?? 0);
   await clickWorld(endPhase.x, endPhase.y);
 
-  // The CPU may make a real summon while taking its turn. Resolve optional Chain? windows
-  // with their real No button while waiting for the player's next Main Phase.
-  await waitForMainPromptCountResolvingChains(mainPromptCountBeforePot + 2, beforeEndPhaseEvents);
+  // A Main Phase prompt can be reported more than once while the same turn is refreshed.
+  // Wait for the actual next turn number, resolving each real optional chain through its No button.
+  const nextTurn = await waitForNextPlayerMainPhase(currentTurn, beforeEndPhaseEvents);
+  assert.ok(nextTurn > currentTurn, 'The next player Main Phase must belong to a later real OCGCore turn.');
 
   // The player makes the actual Normal Summon from the hand. Torrential Tribute responds
   // to this real summon, avoiding any dependency on CPU strategy or random draws.
