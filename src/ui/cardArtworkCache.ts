@@ -498,7 +498,7 @@ export async function cardArtworkPackCoverage(sources: Iterable<string>, cacheSt
   }
 }
 
-/** Remove only obsolete cropped Anime artwork from the two card-art caches. */
+/** Remove obsolete cropped Anime artwork from the progressive view cache only; the full pack retains intentional cropped field art. */
 export async function removeLegacyCroppedCardArtwork(cacheStorage?: CacheStorage): Promise<number> {
   try {
     const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
