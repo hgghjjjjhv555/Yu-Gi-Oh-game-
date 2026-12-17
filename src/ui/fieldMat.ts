@@ -1,4 +1,5 @@
 import { CARD_ARTWORK_PACK_CACHE_NAME, CARD_ARTWORK_PACK_MAX_BYTES, CARD_ARTWORK_PACK_MAX_ENTRIES, getCardArtworkBlob } from './cardArtworkCache';
+import { fieldArtworkUrl } from './fieldArtworkCatalog';
 
 // Most Field Spell playmats are the card's own artwork (cropped art, fetched on demand) run through one cheap shader:
 // fit, slow pan/zoom, a soft light sweep, plus one per-card motion effect. A few use a hand-written procedural scene
