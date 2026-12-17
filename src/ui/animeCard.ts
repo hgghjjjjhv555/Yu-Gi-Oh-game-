@@ -15,3 +15,8 @@ export function cardArtworkUrl(passcode: string): string {
   const resize = CARD_BASE.includes('wsrv.nl') ? '&w=320&output=webp' : '';
   return `${CARD_BASE}${passcode}.jpg${resize}`;
 }
+
+/** Optional hologram overlay artwork; kept separate from the base card-face catalog. */
+export function cardHologramUrl(passcode: string): string {
+  return `https://wsrv.nl/?url=${encodeURIComponent(`https://ygopro.online/assets/holograms/${passcode}.png`)}`;
+}
