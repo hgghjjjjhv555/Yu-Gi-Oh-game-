@@ -47,7 +47,7 @@ async function waitFor(condition, message, timeout = 60000, argument = null) {
 async function openDeckEditor() {
   await page.locator('[data-go="DeckEditor"]').click();
   await waitFor(() => document.body.dataset.screen === 'DeckEditor', 'Deck Editor did not open offline');
-  await page.locator('[data-name]').waitFor({ state: 'visible' });
+  await page.locator('[data-act="pick"] [data-name]').waitFor({ state: 'visible' });
 }
 
 async function submitName(name) {
@@ -86,7 +86,7 @@ try {
   await openDeckEditor();
   await page.locator('[data-act="new"]').click();
   await submitName('Offline QA Deck');
-  await waitFor(() => document.querySelector('[data-name]')?.textContent?.includes('Offline QA Deck') === true,
+  await waitFor(() => document.querySelector('[data-act="pick"] [data-name]')?.textContent?.includes('Offline QA Deck') === true,
     'The new offline deck was not selected');
 
   const search = page.locator('[data-q]');
@@ -139,7 +139,7 @@ try {
   await waitFor(() => window.__ygoDeckOffline.ready === true && document.body.dataset.screen === 'Title',
     'The app did not restart after offline deck persistence');
   await openDeckEditor();
-  assert.equal((await page.locator('[data-name]').textContent())?.trim(), 'Imported Offline Deck',
+  assert.equal((await page.locator('[data-act="pick"] [data-name]').textContent())?.trim(), 'Imported Offline Deck',
     'The last selected imported deck must be restored after reload.');
   const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('arcana-duel.ygo.decks.premade-v2') ?? '{}'));
   assert.ok(restored['Offline QA Deck']?.main?.length === 1);
