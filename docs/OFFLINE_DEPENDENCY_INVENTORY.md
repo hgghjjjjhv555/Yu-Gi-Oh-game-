@@ -243,3 +243,11 @@ No changes were made to protected Multiplayer, Workers, APIs, accounts, rooms, r
 - The repository is currently about 110,531 KB on GitHub. No 3,187-image binary pack has been committed into Git history; the full pack's actual total bytes have not yet been measured. Prefer measuring/building a separate generated asset archive or release/build artifact before deciding whether to bundle binaries into the repository or an APK.
 - No native Android/Cordova/Capacitor project was found in the inspected tree. Android WebView, APK packaging, first-install airplane mode, and physical-device quota remain NOT_DONE.
 - PR #14 remains Draft/open on `feat/local-card-artwork-pack-20261217`. `main` remains unchanged at `e7ecd47924abd2d71ef61b1ba823856528bdbc03`; no merge or deployment.
+
+
+### 17 December 2026 — reproducible full-catalog artwork archive builder
+
+- Added `scripts/build-card-artwork-pack.mjs` and `.github/workflows/card-artwork-pack.yml` in commit `de457be0fd9ee1193fa3d4ac49ba28e530a2e422`; corrected the source-URL filename parser in `0737f67ffb5f48e71529a5ffb29eee334c7c6e04`.
+- The dedicated push workflow opens the project through Vite, imports the real `cardArtworkCache.ts` downloader, uses the exact `cardArtworkPackSources()` catalog, downloads in batches with the app's one-request-per-second throttle, validates each response by browser image decode, retries missing catalog entries, and exports a ZIP plus a SHA-256 manifest. The workflow uploads the generated files as a 30-day GitHub Actions artifact; it does not add thousands of binaries to Git history.
+- Full pack build [#49976716237](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49976716237) is **IN_PROGRESS** at the `Download, decode, and export the complete artwork catalog` step. No final saved count, archive size, or full-pack PASS is claimed yet. If the runner reaches its 1 GiB Cache Storage budget or the upstream source rejects entries, the workflow exports a partial manifest and marks the job failed rather than calling it complete.
+- This is a build/export artifact only. The current app still uses the user-started Cache Storage downloader; the archive has not yet been wired into a production static-assets path or APK. That integration decision waits for the measured archive size and complete verification result.
