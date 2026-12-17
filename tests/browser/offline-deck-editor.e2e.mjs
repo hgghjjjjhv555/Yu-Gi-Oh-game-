@@ -159,6 +159,38 @@ try {
     'The real downloader must replace an invalid pre-existing Cache Storage entry with decodable artwork. '
       + JSON.stringify({ seededCorruptArtwork, repairedArtwork }));
 
+  // A response can claim image/jpeg while containing HTML or arbitrary bytes.
+  // This must also be repaired; MIME and byte count alone do not prove decodability.
+  await page.evaluate(async source => {
+    const cache = await caches.open('ygo-card-art-pack-v1');
+    await cache.put(source, new Response('<html>not actually a jpeg</html>', {
+      status: 200, headers: { 'content-type': 'image/jpeg' },
+    }));
+    localStorage.setItem('arcana-duel.card-art-pack-cursor-v1', '0');
+  }, seededCorruptArtwork);
+  await page.locator('[data-download-artwork]').click();
+  await page.locator('[data-stop-artwork]').waitFor({ state: 'visible' });
+  await page.waitForTimeout(3500);
+  const repairedMimeSpoofedArtwork = await page.evaluate(async source => {
+    const cache = await caches.open('ygo-card-art-pack-v1');
+    const response = await cache.match(source);
+    if (!response) return { exists: false, contentType: '', bytes: 0, decodes: false };
+    const blob = await response.blob();
+    let decodes = false;
+    try {
+      const bitmap = await createImageBitmap(blob);
+      decodes = bitmap.width > 0 && bitmap.height > 0;
+      bitmap.close();
+    } catch { /* Report malformed image bytes through the assertion below. */ }
+    return { exists: true, contentType: response.headers.get('content-type') ?? '', bytes: blob.size, decodes };
+  }, seededCorruptArtwork);
+  await page.locator('[data-stop-artwork]').click();
+  await page.waitForFunction(() => document.querySelector('[data-stop-artwork]')?.hidden === true,
+    null, { timeout: 60000 });
+  assert.equal(repairedMimeSpoofedArtwork.decodes, true,
+    'The downloader must repair malformed bytes even when the cached response falsely claims image/jpeg. '
+      + JSON.stringify({ seededCorruptArtwork, repairedMimeSpoofedArtwork }));
+
   // The next real catalog URL receives a successful response with no Content-Type.
   // The downloader must reject it instead of persisting or counting it as artwork.
   await page.evaluate(() => localStorage.setItem('arcana-duel.card-art-pack-cursor-v1', '1'));
