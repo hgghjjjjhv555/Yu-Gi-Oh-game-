@@ -220,7 +220,7 @@ test('an offline cache miss and a non-image response never become cached artwork
   assert.deepEqual(await cardArtworkCacheUsage(storage as unknown as CacheStorage), { entries: 0, bytes: 0 });
 });
 
-test('cropped field-art catalog is unique and points at the project's cropped image source', () => {
+test('cropped field-art catalog is unique and points at the configured source', () => {
   const sources = fieldArtworkSources();
   assert.ok(sources.length >= 10);
   assert.equal(new Set(sources).size, sources.length);
