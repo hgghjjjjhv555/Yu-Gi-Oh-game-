@@ -2440,8 +2440,8 @@ export class DuelScene extends Phaser.Scene {
     layer.add(blocker);
     // Landscape pile browsing docks to the far right; portrait remains a centred scrollable sheet.
     const big = this.portrait, view = viewOf(this);
-    const cs = big ? 0.62 : 0.46, cellW = big ? 150 : 94, cellH = big ? 196 : 126;
-    const cols = 5, w = big ? Math.min(790, view.width - 32) : Math.min(520, view.width - 32);
+    const cs = big ? 0.62 : 0.46, cellW = big ? 150 : 96, cellH = big ? 196 : 126;
+    const cols = 5, cardW = 82 * (cs / 0.38), w = big ? Math.min(790, view.width - 32) : Math.min(520, view.width - 32);
     const rows = Math.ceil(cards.length / cols), h = Math.min(view.height - 40, 90 + rows * cellH);
     const x0 = big ? view.cx - w / 2 : view.right - w - 16, y0 = big ? view.cy - h / 2 : view.top + 20;
     const centreX = x0 + w / 2;
@@ -2462,7 +2462,7 @@ export class DuelScene extends Phaser.Scene {
     const grid = this.add.container(0, 0), viewTop = y0 + 42, viewBot = y0 + h - 26;
     grid.setMask(this.make.graphics({}, false).fillRect(x0, viewTop, w, viewBot - viewTop).createGeometryMask());
     [...cards].reverse().forEach((c, i) => {
-      const x = x0 + (big ? (w - 4 * cellW) / 2 : 48) + (i % cols) * cellW, y = y0 + (big ? 150 : 104) + Math.floor(i / cols) * cellH;
+      const x = x0 + (w - (cols - 1) * cellW - cardW) / 2 + (i % cols) * cellW, y = y0 + (big ? 150 : 104) + Math.floor(i / cols) * cellH;
       const actions = pileActions(c);
       if (actions.length) {
         const highlight = this.add.graphics(), r = cs / 0.38;
