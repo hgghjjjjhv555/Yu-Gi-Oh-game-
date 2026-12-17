@@ -852,6 +852,9 @@ export class DuelScene extends Phaser.Scene {
       const b = button(this, railX, railTop + i * railGap, railW, railH, ph, () => this.clickPhase(ph),
         { size: this.portrait ? 16 : 12, tab: true });
       b.setDepth(1200).setVisible(this.phaseRailEnabled);
+      b.on('pointerdown', () => this.acceptanceEvent({ kind: 'phase-control-pointerdown', phase: ph,
+        enabled: b.enabled, visible: b.visible, interactive: b.input?.enabled ?? false }));
+      b.on('pointerup', () => this.acceptanceEvent({ kind: 'phase-control-pointerup', phase: ph }));
       this.phaseBtns[ph] = b;
     });
   }
@@ -1979,7 +1982,13 @@ export class DuelScene extends Phaser.Scene {
             zone: action.card.zone, label: this.label(action),
             tributes: action.a === 'summon' || action.a === 'mset' ? action.tributes : 0 }));
         const phaseActions = p.actions.filter((action): action is Extract<Action, { a: 'phase' }> => action.a === 'phase')
-          .map(action => ({ to: action.to, x: this.phaseBtns[action.to]?.x ?? null, y: this.phaseBtns[action.to]?.y ?? null }));
+          .map(action => {
+            const control = this.phaseBtns[action.to];
+            return { to: action.to, x: control?.x ?? null, y: control?.y ?? null,
+              enabled: control?.enabled ?? false, visible: control?.visible ?? false,
+              interactive: control?.input?.enabled ?? false,
+              bounds: control?.getBounds().toJSON() ?? null };
+          });
         this.acceptanceEvent({ kind: 'main-prompt', turn: duel.turn, phase: p.phase, hand,
           monsters: mine.m.map(card => card ? { name: card.def.name, faceUp: card.faceUp, position: card.pos } : null),
           spellsTraps: mine.s.map(card => card ? { name: card.def.name, faceUp: card.faceUp, zone: card.zone } : null),
