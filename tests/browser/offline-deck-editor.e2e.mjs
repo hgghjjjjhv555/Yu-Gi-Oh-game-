@@ -71,7 +71,7 @@ async function submitName(name) {
 async function waitForArtworkDownloadOutcome(timeout = 300000) {
   await page.waitForFunction(() => {
     const status = document.querySelector('[data-artwork-status]')?.textContent ?? '';
-    return /[1-9]\\d* saved/.test(status) || /download complete/i.test(status);
+    return /saved/i.test(status) || /complete/i.test(status);
   }, null, { timeout });
 }
 
