@@ -90,10 +90,10 @@ test('full-pack byte budget remains stable when a saved pack is resumed', () => 
     'existing pack bytes must be added back because storage usage already includes them');
 });
 
-test('full-pack byte budget respects device caps and a conservative no-estimate fallback', () => {
+test('full-pack byte budget follows storage quota rather than device RAM and keeps a hard ceiling', () => {
   const mib = 1024 * 1024;
-  assert.equal(cardArtworkPackTotalLimit(1024 * mib, 100 * mib, 0, 256 * mib), 256 * mib);
-  assert.equal(cardArtworkPackTotalLimit(0, 0, 0, 512 * mib), 128 * mib);
+  assert.equal(cardArtworkPackTotalLimit(4 * 1024 * mib, 0, 0), 1024 * mib);
+  assert.equal(cardArtworkPackTotalLimit(0, 0, 0), 128 * mib);
 });
 
 test('card artwork cache budgets stay conservative on low-memory phones', () => {
