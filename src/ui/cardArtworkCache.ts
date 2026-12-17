@@ -237,22 +237,20 @@ export async function cardArtworkCacheUsage(cacheStorage?: CacheStorage): Promis
   } catch { return { entries: 0, bytes: 0 }; }
 }
 
+const MAX_CARD_ARTWORK_PACK_BYTES = 1024 * 1024 * 1024;
+
 /** Compute a stable total pack limit. Cache Storage usage already includes the existing pack,
- * so add those bytes back before comparing against the pack's total size on a later resume. */
-export function cardArtworkPackTotalLimit(quotaBytes: number, usageBytes: number, existingPackBytes: number, deviceLimit: number): number {
-  if (!(quotaBytes > 0)) return Math.min(deviceLimit, 128 * 1024 * 1024);
+ * so add those bytes back before comparing against the pack's total size on a later resume.
+ * Compressed disk storage is governed by browser quota, not device RAM. */
+export function cardArtworkPackTotalLimit(quotaBytes: number, usageBytes: number, existingPackBytes: number, fallbackLimit = 128 * 1024 * 1024): number {
+  if (!(quotaBytes > 0)) return Math.min(MAX_CARD_ARTWORK_PACK_BYTES, fallbackLimit);
   const reserve = Math.max(64 * 1024 * 1024, quotaBytes * 0.12);
   const remaining = Math.max(0, quotaBytes - Math.max(0, usageBytes) - reserve);
-  return Math.min(deviceLimit, remaining + Math.max(0, existingPackBytes));
+  return Math.min(MAX_CARD_ARTWORK_PACK_BYTES, remaining + Math.max(0, existingPackBytes));
 }
 
 /** Estimate a safe user-approved catalog-pack budget, leaving room for the app and other browser data. */
 export async function cardArtworkPackBudget(): Promise<{ maxBytes: number; maxEntries: number; availableBytes: number; quotaBytes: number }> {
-  const device: { deviceMemory?: number; hardwareConcurrency?: number } = typeof navigator === 'undefined' ? {} : navigator as Navigator & { deviceMemory?: number };
-  const deviceLimit = device.deviceMemory !== undefined && device.deviceMemory <= 2
-    || device.deviceMemory === undefined && device.hardwareConcurrency !== undefined && device.hardwareConcurrency <= 4
-    ? 256 * 1024 * 1024
-    : device.deviceMemory === undefined || device.deviceMemory <= 4 ? 512 * 1024 * 1024 : 768 * 1024 * 1024;
   let quotaBytes = 0, usageBytes = 0, availableBytes = 128 * 1024 * 1024;
   try {
     const estimate = await navigator.storage?.estimate();
@@ -264,7 +262,7 @@ export async function cardArtworkPackBudget(): Promise<{ maxBytes: number; maxEn
     }
   } catch { /* Older browsers use a conservative fallback budget. */ }
   const existingPack = await cardArtworkPackUsage();
-  const maxBytes = cardArtworkPackTotalLimit(quotaBytes, usageBytes, existingPack.bytes, deviceLimit);
+  const maxBytes = cardArtworkPackTotalLimit(quotaBytes, usageBytes, existingPack.bytes);
   return {
     maxBytes,
     maxEntries: 8000,
