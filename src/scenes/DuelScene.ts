@@ -308,7 +308,7 @@ export class DuelScene extends Phaser.Scene {
     this.drawBoard();
     // Acceptance-only hit testing: record the Phaser objects under taps near the phase rail.
     // This identifies an input-layer obstruction without changing duel input behaviour.
-    this.input.on('pointerdown', (pointer, gameObjects) => {
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, gameObjects: Phaser.GameObjects.GameObject[]) => {
       if ((window as Window & { __YGO_DUEL_ACCEPTANCE__?: boolean }).__YGO_DUEL_ACCEPTANCE__ !== true) return;
       const view = viewOf(this);
       if (pointer.x < view.right - 110) return;
