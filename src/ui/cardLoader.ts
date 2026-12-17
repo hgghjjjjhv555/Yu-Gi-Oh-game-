@@ -70,8 +70,7 @@ export function loadCard(textures: Phaser.Textures.TextureManager, id: string): 
             if (ctx) {
               ctx.imageSmoothingEnabled = true;
               ctx.imageSmoothingQuality = 'high';
-              if (anime) paintAnimeCard(ctx, CW, CH, getCard(id), img);
-              else ctx.drawImage(img, 0, 0, CW, CH);
+              ctx.drawImage(img, 0, 0, CW, CH);
               textures.addCanvas(key, canvas);
               cacheFor(textures).touch(key, CARD_TEXTURE_BYTES);
             }
