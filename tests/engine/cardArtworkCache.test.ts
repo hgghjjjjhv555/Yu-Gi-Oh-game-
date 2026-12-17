@@ -221,6 +221,9 @@ test('pack coverage counts only the current catalog URLs, not stale extra cache 
   const pack = await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
   await pack.put(new Request('https://images.example/cards/current-a.jpg'), imageResponse('current-a'));
   await pack.put(new Request('https://images.example/cards/retired-card.jpg'), imageResponse('retired'));
+  await pack.put(new Request('https://images.example/cards/current-b.jpg'), new Response('<html>not artwork</html>', {
+    status: 200, headers: { 'content-type': 'text/html' },
+  }));
   const coverage = await cardArtworkPackCoverage([
     'https://images.example/cards/current-a.jpg',
     'https://images.example/cards/current-b.jpg',
