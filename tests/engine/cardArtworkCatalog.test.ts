@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CARDS } from '../../src/ocgcore/catalog';
+import { CARDS, NO_DUEL_DATA } from '../../src/ocgcore/catalog';
 import { cardImagePasscode } from '../../src/data/cardImages';
 import { cardArtworkUrl } from '../../src/ui/animeCard';
 import { cardArtworkPackSources, cardArtworkSources } from '../../src/ui/cardArtworkCatalog';
@@ -17,6 +17,12 @@ test('local artwork source catalog covers every unique passcode-backed playable 
   assert.equal(new Set(sources).size, sources.length);
   assert.deepEqual(sources, [...new Set(passcodes.map(cardArtworkUrl))]);
   assert.ok(sources.every(source => /^https:\/\//.test(source)));
+});
+
+test('every playable catalog card has a passcode-backed full-card artwork source', () => {
+  const missing = CARDS.filter(card => !NO_DUEL_DATA.has(card.id) && !cardImagePasscode(card.id));
+  assert.deepEqual(missing.map(card => card.id), [],
+    'Any newly playable card must have an official artwork passcode before entering the offline pack.');
 });
 
 test('full offline artwork pack includes cropped field-card art without duplicating URLs', () => {
