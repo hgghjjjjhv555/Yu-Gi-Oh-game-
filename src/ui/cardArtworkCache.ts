@@ -23,6 +23,7 @@ export function cardArtworkBudget(deviceMemory?: number, hardwareConcurrency?: n
 export const CARD_ARTWORK_CACHE_NAME = 'ygo-card-art-v1';
 export const CARD_ARTWORK_PACK_CACHE_NAME = 'ygo-card-art-pack-v1';
 export const CARD_HOLOGRAM_CACHE_NAME = 'ygo-card-hologram-v1';
+export const CARD_FIELD_ART_CACHE_NAME = 'ygo-card-field-art-v1';
 const SIZE_HEADER = 'x-ygo-card-art-size';
 const USED_HEADER = 'x-ygo-card-art-used';
 const DEFAULT_TIMEOUT_MS = 12_000;
@@ -222,7 +223,7 @@ export async function cardArtworkCacheUsage(cacheStorage?: CacheStorage): Promis
   try {
     const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
     if (!storage) return { entries: 0, bytes: 0 };
-    const names = [CARD_ARTWORK_CACHE_NAME, CARD_ARTWORK_PACK_CACHE_NAME, CARD_HOLOGRAM_CACHE_NAME];
+    const names = [CARD_ARTWORK_CACHE_NAME, CARD_ARTWORK_PACK_CACHE_NAME, CARD_HOLOGRAM_CACHE_NAME, CARD_FIELD_ART_CACHE_NAME];
     const seen = new Set<string>();
     let bytes = 0;
     for (const name of names) {
@@ -520,15 +521,16 @@ export async function clearCardArtworkCache(cacheStorage?: CacheStorage): Promis
   try {
     const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
     if (!storage) return false;
-    const [view, pack, holograms] = await Promise.all([
+    const [view, pack, holograms, fieldArt] = await Promise.all([
       storage.delete(CARD_ARTWORK_CACHE_NAME),
       storage.delete(CARD_ARTWORK_PACK_CACHE_NAME),
       storage.delete(CARD_HOLOGRAM_CACHE_NAME),
+      storage.delete(CARD_FIELD_ART_CACHE_NAME),
     ]);
     try {
       localStorage.removeItem(CARD_ARTWORK_PACK_CURSOR_KEY);
       localStorage.removeItem(CARD_ARTWORK_PACK_LAST_REQUEST_KEY);
     } catch { /* Storage cleanup remains best-effort. */ }
-    return view || pack || holograms;
+    return view || pack || holograms || fieldArt;
   } catch { return false; }
 }
