@@ -239,8 +239,21 @@ try {
   assert.ok(battleOx && Number.isFinite(battleOx.x) && Number.isFinite(battleOx.y),
     'Battle Ox must remain in the rendered hand for a real player Normal Summon.');
   await clickWorld(battleOx.x, battleOx.y);
-  await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'card-menu' && event.card === 'Battle Ox'),
-    'Battle Ox real hand action menu did not appear');
+  const battleOxMenuOpened = () => page.waitForFunction(() => window.__ygoDuelActions.events
+    .some(event => event.kind === 'card-menu' && event.card === 'Battle Ox'), null, { timeout: 12000 })
+    .then(() => true).catch(() => false);
+  if (!await battleOxMenuOpened()) {
+    // A canvas click can land during a hand-layout transition after a CPU turn.
+    // Re-read the current Core-backed prompt and retry once at the card's current position.
+    const currentBattleOx = await page.evaluate(() => window.__ygoDuelActions.events
+      .filter(event => event.kind === 'main-prompt' && event.phase === 'M1')
+      .at(-1)?.hand.find(card => card.name === 'Battle Ox'));
+    assert.ok(currentBattleOx && Number.isFinite(currentBattleOx.x) && Number.isFinite(currentBattleOx.y),
+      'Battle Ox must remain in the current real Core-backed hand prompt before retrying its click.');
+    await clickWorld(currentBattleOx.x, currentBattleOx.y);
+    await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'card-menu' && event.card === 'Battle Ox'),
+      'Battle Ox real hand action menu did not appear after one coordinate refresh'); 
+  }
   const battleOxMenu = await page.evaluate(() => window.__ygoDuelActions.events.filter(event =>
     event.kind === 'card-menu' && event.card === 'Battle Ox').at(-1));
   const normalSummon = battleOxMenu.entries.find(entry => entry.type === 'summon');
@@ -264,12 +277,19 @@ try {
     throw new Error('The real Battle Ox Monster Zone selection did not resolve: '
       + JSON.stringify({ summonPlacement, diagnostics: await diagnostics() }) + '. ' + error.message);
   });
-  await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'position-prompt' && event.card === 'Battle Ox'),
-    'OCGCore did not ask for Battle Ox Normal Summon position');
-  const position = await page.evaluate(() => window.__ygoDuelActions.events.filter(event =>
-    event.kind === 'position-prompt' && event.card === 'Battle Ox').at(-1).choices.find(choice => choice.position === 'atk'));
-  assert.ok(position, 'The real Normal Summon position prompt must offer Attack Position.');
-  await clickWorld(position.x, position.y);
+  await waitFor(() => window.__ygoDuelActions.events.some(event =>
+    (event.kind === 'position-prompt' && event.card === 'Battle Ox')
+    || (event.kind === 'duel-event' && event.event === 'summon' && event.card === 'Battle Ox')),
+  'OCGCore neither requested a Battle Ox position nor resolved its real Normal Summon', 60000);
+  const positionPrompt = await page.evaluate(() => window.__ygoDuelActions.events.filter(event =>
+    event.kind === 'position-prompt' && event.card === 'Battle Ox').at(-1) ?? null);
+  // Some legal Normal Summons use the configured/default position without a separate
+  // SELECT_POSITION prompt. Only answer a position when the real Core asks for one.
+  if (positionPrompt) {
+    const position = positionPrompt.choices.find(choice => choice.position === 'atk');
+    assert.ok(position, 'The real Normal Summon position prompt must offer Attack Position.');
+    await clickWorld(position.x, position.y);
+  }
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
     && event.event === 'summon' && event.card === 'Battle Ox'),
   'The player Battle Ox Normal Summon did not resolve', 60000);
