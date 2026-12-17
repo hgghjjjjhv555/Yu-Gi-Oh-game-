@@ -1456,9 +1456,14 @@ export class DuelScene extends Phaser.Scene {
     const title = htxt(this, CX, y0 + 26, text, 16).setOrigin(0.5);
     if (title.width > w - 30) title.setScale((w - 30) / title.width);
     layer.add(title);
-    options.forEach((o, i) => {
-      const x = x0 + 20 + (i % cols) * (bw + 10) + bw / 2, y = y0 + 64 + Math.floor(i / cols) * (bh + 6) + bh / 2;
-      layer.add(button(this, x, y, bw, bh, o, () => this.choose(i), { size: 12, wrap: long }));
+    const optionButtons = options.map((label, index) => ({
+      label,
+      x: x0 + 20 + (index % cols) * (bw + 10) + bw / 2,
+      y: y0 + 64 + Math.floor(index / cols) * (bh + 6) + bh / 2,
+    }));
+    this.acceptanceEvent({ kind: 'option-prompt', text, options: optionButtons });
+    optionButtons.forEach((option, index) => {
+      layer.add(button(this, option.x, option.y, bw, bh, option.label, () => this.choose(index), { size: 12, wrap: long }));
     });
     this.dialog = layer;
   }
