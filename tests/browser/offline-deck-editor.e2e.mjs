@@ -1,36 +1,47 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
 
 const baseUrl = process.env.OFFLINE_APP_URL ?? 'http://127.0.0.1:4173/';
-const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
-const context = await browser.newContext({
+const userDataDir = await mkdtemp(join(tmpdir(), 'ygo-offline-deck-'));
+const contextOptions = {
   viewport: { width: 1280, height: 800 },
   deviceScaleFactor: 1,
   reducedMotion: 'reduce',
   acceptDownloads: true,
-});
-const page = await context.newPage();
+  args: ['--no-sandbox'],
+};
+let context = await chromium.launchPersistentContext(userDataDir, { headless: true, ...contextOptions });
+let page = context.pages()[0] ?? await context.newPage();
 const pageErrors = [];
 const firstPartyFailures = [];
 const externalRequests = new Set();
 let offlinePhase = false;
-page.on('pageerror', error => pageErrors.push(error.message));
-page.on('request', request => {
-  if (!offlinePhase) return;
-  const url = new URL(request.url());
-  if (url.origin !== new URL(baseUrl).origin) externalRequests.add(url.origin + url.pathname);
-});
-page.on('requestfailed', request => {
-  const url = new URL(request.url());
-  if (url.origin === new URL(baseUrl).origin && !/^\/(api|auth|turn)(\/|$)/.test(url.pathname)) {
-    firstPartyFailures.push({ url: request.url(), error: request.failure()?.errorText ?? 'unknown' });
-  }
-});
 
-await page.addInitScript(() => {
-  window.__ygoDeckOffline = { ready: false };
-  document.addEventListener('duel-origins:ready', () => { window.__ygoDeckOffline.ready = true; });
-});
+function monitorPage(target) {
+  target.on('pageerror', error => pageErrors.push(error.message));
+  target.on('request', request => {
+    if (!offlinePhase) return;
+    const url = new URL(request.url());
+    if (url.origin !== new URL(baseUrl).origin) externalRequests.add(url.origin + url.pathname);
+  });
+  target.on('requestfailed', request => {
+    const url = new URL(request.url());
+    if (url.origin === new URL(baseUrl).origin && !/^\/(api|auth|turn)(\/|$)/.test(url.pathname)) {
+      firstPartyFailures.push({ url: request.url(), error: request.failure()?.errorText ?? 'unknown' });
+    }
+  });
+}
+async function installReadyMarker(target) {
+  await target.addInitScript(() => {
+    window.__ygoDeckOffline = { ready: false };
+    document.addEventListener('duel-origins:ready', () => { window.__ygoDeckOffline.ready = true; });
+  });
+}
+monitorPage(page);
+await installReadyMarker(page);
 
 async function waitFor(condition, message, timeout = 60000, argument = null) {
   await page.waitForFunction(condition, argument, { timeout }).catch(async error => {
@@ -151,6 +162,30 @@ try {
   assert.deepEqual(firstPartyFailures, [], 'Offline Deck Editor failed first-party requests: ' + JSON.stringify(firstPartyFailures));
   assert.deepEqual([...externalRequests], [], 'Offline Deck Editor attempted external requests: ' + JSON.stringify([...externalRequests]));
   assert.equal(await page.evaluate(() => navigator.onLine), false);
+
+  // Close the real Chromium process and relaunch the same persistent profile in airplane mode.
+  // This verifies that the service-worker cache and local deck data survive a process restart.
+  await context.close();
+  context = await chromium.launchPersistentContext(userDataDir, { headless: true, offline: true, ...contextOptions });
+  page = context.pages()[0] ?? await context.newPage();
+  monitorPage(page);
+  await installReadyMarker(page);
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await waitFor(() => window.__ygoDeckOffline.ready === true && document.body.dataset.screen === 'Title',
+    'The app did not cold-restart from its persistent offline cache');
+  await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 45000 });
+  await openDeckEditor();
+  assert.equal((await page.locator('[data-act="pick"] [data-name]').textContent())?.trim(), 'Imported Offline Deck',
+    'The selected imported deck must survive a full browser-process restart.');
+  const afterProcessRestart = await page.evaluate(() => ({
+    online: navigator.onLine,
+    decks: JSON.parse(localStorage.getItem('arcana-duel.ygo.decks.premade-v2') ?? '{}'),
+  }));
+  assert.equal(afterProcessRestart.online, false);
+  assert.ok(afterProcessRestart.decks['Offline QA Deck']?.main?.length === 1);
+  assert.ok(afterProcessRestart.decks['Imported Offline Deck']?.main?.length === 1);
+  assert.equal(await page.locator('[data-main] [data-from="main"]').count(), 1);
+
   process.stdout.write(JSON.stringify({
     status: 'PASS',
     cachedFiles: inventory.files,
@@ -159,11 +194,12 @@ try {
     realYdkExport: 'PASS',
     realYdkImport: 'PASS',
     reloadRestore: 'PASS',
+    browserProcessRestartOffline: 'PASS',
     savedDecks: ['Offline QA Deck', 'Imported Offline Deck'],
     externalRequests: [...externalRequests],
     browserErrors: pageErrors,
   }) + '\n');
 } finally {
-  await context.close();
-  await browser.close();
+  try { await context.close(); } catch { /* already closed during the persistent-profile restart */ }
+  await rm(userDataDir, { recursive: true, force: true });
 }
