@@ -456,6 +456,35 @@ export async function cardArtworkPackUsage(cacheStorage?: CacheStorage): Promise
   } catch { return { entries: 0, bytes: 0 }; }
 }
 
+/** Count only the current catalog's expected artwork URLs; stale/obsolete cache entries must not fake a complete pack. */
+export async function cardArtworkPackCoverage(sources: Iterable<string>, cacheStorage?: CacheStorage): Promise<{ entries: number; total: number; missing: number; bytes: number }> {
+  const expected = [...new Set([...sources].filter((source): source is string => typeof source === 'string' && source.length > 0))];
+  try {
+    const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
+    if (!storage) return { entries: 0, total: expected.length, missing: expected.length, bytes: 0 };
+    const cache = await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
+    const stored = new Set((await cache.keys()).map(request => request.url));
+    let entries = 0;
+    let bytes = 0;
+    for (const source of expected) {
+      const url = new URL(source, typeof location === 'undefined' ? 'https://localhost/' : location.href).href;
+      if (!stored.has(url)) continue;
+      const response = await cache.match(new Request(url, { mode: 'cors', credentials: 'omit' }));
+      if (!response) continue;
+      entries++;
+      const sizeHeader = response.headers.get(SIZE_HEADER);
+      const contentLength = response.headers.get('content-length');
+      const size = sizeHeader !== null ? Number(sizeHeader)
+        : contentLength !== null ? Number(contentLength)
+        : (await response.clone().blob()).size;
+      if (Number.isFinite(size) && size > 0) bytes += size;
+    }
+    return { entries, total: expected.length, missing: Math.max(0, expected.length - entries), bytes };
+  } catch {
+    return { entries: 0, total: expected.length, missing: expected.length, bytes: 0 };
+  }
+}
+
 /** Remove only obsolete cropped Anime artwork from the two card-art caches. */
 export async function removeLegacyCroppedCardArtwork(cacheStorage?: CacheStorage): Promise<number> {
   try {
