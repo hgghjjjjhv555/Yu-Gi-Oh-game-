@@ -93,6 +93,30 @@ async function evict(cache: Cache, maxBytes: number, maxEntries: number): Promis
   } catch { /* Eviction is best-effort; a browser quota error must never break the duel. */ }
 }
 
+async function makeRoomFor(cache: Cache, maxBytes: number, maxEntries: number, incomingBytes: number): Promise<void> {
+  try {
+    const requests = await cache.keys();
+    let count = 0;
+    let total = 0;
+    for (const request of requests) {
+      const response = await cache.match(request);
+      if (!response) continue;
+      count++;
+      const headerSize = Number(response.headers.get(SIZE_HEADER));
+      const size = Number.isFinite(headerSize) && headerSize >= 0
+        ? headerSize
+        : Number(response.headers.get('content-length')) || 0;
+      total += size;
+    }
+    // Avoid evicting anything when the incoming image already fits. If it does not,
+    // make room before Cache.put: browsers reject the put itself when quota is full.
+    if (count + 1 <= maxEntries && total + incomingBytes <= maxBytes) return;
+  } catch {
+    return; // Best-effort preflight; Cache.put below remains guarded as well.
+  }
+  await evict(cache, Math.max(0, maxBytes - incomingBytes), Math.max(0, maxEntries - 1));
+}
+
 async function readCached(cache: Cache, request: Request): Promise<Blob | null> {
   const cached = await cache.match(request);
   if (!cached) return null;
@@ -149,10 +173,13 @@ async function fetchAndStore(source: string, request: Request, cache: Cache | un
     if (!response.ok || response.type === 'opaque') return null;
     const blob = await response.blob();
     if (!cacheableImage(response, blob)) return null;
-    if (options.persist !== false && cache && blob.size <= (options.maxBytes ?? defaultBudget().maxBytes)) {
+    const maxBytes = options.maxBytes ?? defaultBudget().maxBytes;
+    const maxEntries = options.maxEntries ?? defaultBudget().maxEntries;
+    if (options.persist !== false && cache && maxEntries > 0 && blob.size <= maxBytes) {
       try {
+        await makeRoomFor(cache, maxBytes, maxEntries, blob.size);
         await cache.put(request, storedResponse(blob));
-        await evict(cache, options.maxBytes ?? defaultBudget().maxBytes, options.maxEntries ?? defaultBudget().maxEntries);
+        await evict(cache, maxBytes, maxEntries);
       } catch { /* A full cache only disables persistence; the image can still be used for this view. */ }
     }
     return blob;
