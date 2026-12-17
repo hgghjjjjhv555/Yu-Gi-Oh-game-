@@ -851,7 +851,7 @@ export class DuelScene extends Phaser.Scene {
     PHASES.forEach((ph, i) => {
       const b = button(this, railX, railTop + i * railGap, railW, railH, ph, () => this.clickPhase(ph),
         { size: this.portrait ? 16 : 12, tab: true });
-      b.setDepth(700).setVisible(this.phaseRailEnabled);
+      b.setDepth(1200).setVisible(this.phaseRailEnabled);
       this.phaseBtns[ph] = b;
     });
   }
@@ -1884,7 +1884,7 @@ export class DuelScene extends Phaser.Scene {
     const view = viewOf(this);
     const x = Phaser.Math.Clamp((this.playLeft() + view.right) / 2, view.left + width / 2 + 10, view.right - width / 2 - 10);
     const y = view.cy - panelH / 2;
-    const layer = this.add.container(0, 0).setDepth(900);
+    const layer = this.add.container(0, 0).setDepth(1300);
     this.enlarge(layer, width, x, view.cy, panelH, view.cy);
     layer.add(this.playfieldBlocker(0x000000, 0.32));
     layer.add(panel(this, x - width / 2, y, width, panelH, 0.98));
@@ -1936,6 +1936,7 @@ export class DuelScene extends Phaser.Scene {
   }
 
   private clickPhase(ph: Phase) {
+    this.acceptanceEvent({ kind: 'phase-control-click', phase: ph, pending: this.pending?.p.t ?? null, dialog: !!this.dialog });
     if (!this.pending || this.pending.p.t !== 'main' || this.dialog) return;
     const to = ph === 'BP' ? 'BP' : ph === 'M2' ? 'M2' : ph === 'EP' ? 'EP' : null;
     const a = this.pending.p.actions.find((x) => x.a === 'phase' && x.to === to);
