@@ -227,12 +227,23 @@ test('cropped field-art catalog is unique and points at the configured source', 
   assert.equal(fieldArtworkUrl('47355498'), 'https://wsrv.nl/?url=images.ygoprodeck.com/images/cards_cropped/47355498.jpg');
 });
 
-test('cropped field artwork stored in the full pack is readable offline', async () => {
+test('cropped field artwork is stored in the full pack and readable offline', async () => {
   const storage = new MemoryCacheStorage();
   const source = fieldArtworkUrl('47355498');
-  const pack = await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
-  await pack.put(new Request(source), imageResponse('field-art-pixels'));
+  const onlineBlob = await getCardArtworkBlob(source, {
+    cacheName: CARD_ARTWORK_PACK_CACHE_NAME,
+    maxBytes: CARD_ARTWORK_PACK_MAX_BYTES,
+    maxEntries: CARD_ARTWORK_PACK_MAX_ENTRIES,
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => true,
+    fetcher: async () => imageResponse('field-art-pixels'),
+  });
+  assert.equal(onlineBlob?.size, 16);
+  assert.equal((await cardArtworkPackUsage(storage as unknown as CacheStorage)).entries, 1);
   const offlineBlob = await getCardArtworkBlob(source, {
+    cacheName: CARD_ARTWORK_PACK_CACHE_NAME,
+    maxBytes: CARD_ARTWORK_PACK_MAX_BYTES,
+    maxEntries: CARD_ARTWORK_PACK_MAX_ENTRIES,
     cacheStorage: storage as unknown as CacheStorage,
     isOnline: () => false,
     fetcher: async () => { throw new Error('offline field-art pack hit must not fetch'); },
