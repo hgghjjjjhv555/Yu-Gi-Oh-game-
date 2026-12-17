@@ -276,3 +276,17 @@ No changes were made to protected Multiplayer, Workers, APIs, accounts, rooms, r
   - PR artwork integrity [#49978479101](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49978479101) — **PASS**.
 - The HTTP(S)-only collector change is therefore accepted by both independent workflow triggers; no first-party network failures or external offline requests were observed in the passing Offline Core run.
 - The full 3,187-source image archive build [#49976716237](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49976716237) remains in progress at download/decode/export. Its final count and byte size are still pending.
+
+
+### 17 December 2026 — documentation-only branch-topology commit revalidated
+
+- Commit `31e61b2425cf79983897a178564eba862197ab08` changes only `docs/BRANCH_INTEGRATION_MAP.md`; it adds the live PR #11 → #12 → #14 dependency chain, divergent/superseded branch classifications, and mandatory no-regression integration rules.
+- All six independent push and PR gates passed on that exact commit:
+  - Push Offline Core [#49981038147](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49981038147) — PASS.
+  - Push Card artwork cache integrity [#49981038119](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49981038119) — PASS.
+  - Push Card Regression [#49981038135](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49981038135) — PASS.
+  - PR Offline Core [#49981047677](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49981047677) — PASS.
+  - PR Card Regression [#49981047686](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49981047686) — PASS.
+  - PR Card artwork cache integrity [#49981047698](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49981047698) — PASS.
+- These results validate the documentation-only branch update against the current PR stack; they do not mean the three PRs were merged or that the full card-art pack is complete.
+- The separate full artwork pack run [#49976716237](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49976716237) remains in its download/decode/export step. It was still in progress at the latest poll; no artifact was available, and no full-catalog completion claim is made.
