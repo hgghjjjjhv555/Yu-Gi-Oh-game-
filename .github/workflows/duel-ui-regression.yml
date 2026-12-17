@@ -1,0 +1,76 @@
+name: Duel UI regression validation
+
+on:
+  push:
+    branches:
+      - feature/ui-arena-redesign-20261217
+  pull_request:
+    branches:
+      - feat/local-card-artwork-pack-20261217
+    paths:
+      - "src/scenes/DuelScene.ts"
+      - "src/ui/duelPresentation.ts"
+      - "src/app/screens/deck.ts"
+      - "src/app/screens/title.ts"
+      - "src/app/screens/lobby.ts"
+      - "src/i18n/locales/ar.ts"
+      - "tests/engine/duelPresentation.test.ts"
+      - "tests/browser/offline-duel-actions.e2e.mjs"
+      - ".github/workflows/duel-ui-regression.yml"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  duel-ui-regressions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run unit and real OCGCore integration suites
+        run: npm run test:all
+      - name: Build production app
+        run: npm run build
+      - name: Install isolated Playwright browser dependency
+        run: npm install --no-save --package-lock=false playwright@1.57.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start production preview
+        run: npm run preview -- --host 127.0.0.1 --strictPort > /tmp/ygo-preview.log 2>&1 & echo $! > /tmp/ygo-preview.pid
+      - name: Wait for production preview
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/ygo-preview.log
+          exit 1
+      - name: Verify offline cache and OCGCore assets
+        run: node tests/browser/offline-precache.e2e.mjs
+      - name: Play real Solo turns offline
+        run: node tests/browser/offline-solo.e2e.mjs
+      - name: Exercise real duel actions and contextual menus offline
+        run: node tests/browser/offline-duel-actions.e2e.mjs
+      - name: Verify offline deck editing and card artwork
+        run: node tests/browser/offline-deck-editor.e2e.mjs
+      - name: Upload browser test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: duel-ui-browser-results-${{ github.sha }}
+          path: |
+            test-results/
+            /tmp/ygo-preview.log
+          if-no-files-found: warn
+          retention-days: 7
