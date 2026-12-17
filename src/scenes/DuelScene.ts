@@ -10,7 +10,9 @@ import type { Difficulty } from '../engine/ai';
 import type { Side, Zone } from '../engine/types';
 import type { Opponent } from '../data/decks';
 import { BACK, CARD_K, CH, CW, cardKey, faceKey } from '../ui/cardArt';
-import { cardImagePasscode } from '../data/cardImages';\nimport { cardHologramUrl } from '../ui/animeCard';\nimport { CARD_HOLOGRAM_CACHE_NAME, getCardArtworkBlob } from '../ui/cardArtworkCache';
+import { cardImagePasscode } from '../data/cardImages';
+import { cardHologramUrl } from '../ui/animeCard';
+import { CARD_HOLOGRAM_CACHE_NAME, getCardArtworkBlob } from '../ui/cardArtworkCache';
 import { getCard } from '../ocgcore/catalog';
 import { loadRuntime, onRuntimeProgress, runtimeReady } from '../ocgcore/runtime';
 import { isStaleBuild } from '../staleBuild';
@@ -200,6 +202,8 @@ export class DuelScene extends Phaser.Scene {
   private skins = new Map<number, Phaser.GameObjects.Mesh>();
   private holograms = new Map<number, Phaser.GameObjects.Image>();
   private hologramRequests = new Set<string>();
+  private hologramMisses = new Set<string>();
+  private hologramWasOnline = typeof navigator === 'undefined' ? false : navigator.onLine;
   private hologramsEnabled = false;
   private hologramGeneration = 0;
   private lpPlate: Phaser.GameObjects.Graphics[] = [];
@@ -252,6 +256,8 @@ export class DuelScene extends Phaser.Scene {
     this.fieldMat = null;
     this.holograms = new Map();
     this.hologramRequests = new Set();
+    this.hologramMisses = new Set();
+    this.hologramWasOnline = navigator.onLine;
     this.hologramGeneration++;
     try { this.hologramsEnabled = localStorage.getItem('arcana-duel.holograms') === '1'; } catch { this.hologramsEnabled = false; }
     this.hlG = new Map();
