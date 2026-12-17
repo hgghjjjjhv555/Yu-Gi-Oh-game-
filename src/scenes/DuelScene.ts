@@ -313,14 +313,16 @@ export class DuelScene extends Phaser.Scene {
       const view = viewOf(this);
       if (pointer.x < view.right - 110) return;
       this.acceptanceEvent({ kind: 'phase-pointer-hit-stack', x: pointer.x, y: pointer.y,
-        targets: gameObjects.slice(0, 10).map((object: Phaser.GameObjects.GameObject & { depth?: number; x?: number; y?: number }) => ({
+        targets: gameObjects.slice(0, 10).map((object: Phaser.GameObjects.GameObject) => {
+          const display = object as Phaser.GameObjects.GameObject & { depth?: number; x?: number; y?: number };
+          return ({
           type: object.type, name: object.name, depth: object.depth, x: object.x, y: object.y,
           interactive: object.input?.enabled ?? false,
           hitArea: object.input?.hitArea ? {
             x: object.input.hitArea.x, y: object.input.hitArea.y,
             width: object.input.hitArea.width, height: object.input.hitArea.height,
           } : null,
-        })) });
+        }); }) });
     });
     this.lastZoneMask = -1;
     this.disabledZoneOverlay = this.add.graphics().setDepth(55);
