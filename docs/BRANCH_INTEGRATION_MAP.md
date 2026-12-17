@@ -44,3 +44,12 @@ The same audit ledger keeps important work open:
 - Do not merge #11 or #12 until the user explicitly approves after reviewing the final combined evidence.
 - Multiplayer, Workers, APIs, accounts, rooms, messages, relays, TURN, Replay and Spectator remain read-only/protected in this work. Keep their existing online dependencies; do not silently replace or alter those paths.
 - A PR being mergeable in GitHub does not mean its behavior is fully verified or that it should be merged.
+
+
+## 17 December 2026 — PR #12 post-fix card and player-feedback verification
+
+- Test-only commit `26af7a8053e9cfc422fd649718639cea80f07ee5` fixes the offline browser harness: its `waitFor` helper now accepts an explicit Playwright argument, and the Battle Ox `SELECT_PLACE` wait receives the captured event cursor. The previous failure on `b27498a6e2a9891a813ee4f2b19b54005eef96c3` was a Node-side closure/reference error (`beforeSummonResponseCount is not defined`), not an OCGCore rejection or production duel defect. The failed run had already observed a real OCGCore `SELECT_PLACE` prompt and four legal Monster Zone candidates.
+- [Card Regression Checks #236](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49944711130) passed on exact HEAD `26af7a8053e9cfc422fd649718639cea80f07ee5`: 65 unit/regression tests passed, 0 failed; the 2,408-card effect smoke completed without errors; production build succeeded and generated a 173-file / 30.13 MiB offline precache.
+- The same run's real Phaser player-feedback browser scenario passed on desktop (1280×800) and mobile (390×844): HAND_RES/RPS result, addressed PLAYER_HINT, opponent-hint suppression and hint removal all passed; browserErrors was empty on both viewports. Screenshots artifact: #17066601748.
+- The independent Offline Core Verification #280 (run ID `49944711123`) is still running at the time of this update. Precache/offline boot and OCGCore WASM/data checks passed; do not count the full offline-duel gate as passed until the real Solo and Spell/Trap steps complete.
+- PR #12 remains Draft/open, stacked on PR #11. No merge, main-branch change or deployment was performed.
