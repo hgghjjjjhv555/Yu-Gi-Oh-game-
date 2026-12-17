@@ -25,7 +25,12 @@ page.on('request', request => {
 });
 page.on('requestfailed', request => {
   const url = new URL(request.url());
-  if (url.origin === new URL(baseUrl).origin && !/^\/(api|auth|turn)(\/|$)/.test(url.pathname)) {
+  // blob:/data: URLs are in-memory resources, not first-party network dependencies.
+  // Chromium may report a blob as ERR_ABORTED when its object URL is revoked after
+  // the image has loaded; keep the offline network assertion scoped to HTTP(S).
+  if ((url.protocol === 'http:' || url.protocol === 'https:')
+      && url.origin === new URL(baseUrl).origin
+      && !/^\\/(api|auth|turn)(\\/|$)/.test(url.pathname)) {
     firstPartyFailures.push({ url: request.url(), error: request.failure()?.errorText ?? 'unknown' });
   }
 });
