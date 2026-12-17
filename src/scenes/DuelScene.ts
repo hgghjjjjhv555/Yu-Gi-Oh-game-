@@ -1947,8 +1947,12 @@ export class DuelScene extends Phaser.Scene {
           }
           this.updatePhaseButtons();
           this.layout();
-          // Emit after layout so the browser test receives the rendered hand coordinates.
+          // Emit immediately for prompt visibility, then again after the 240ms hand-layout tween.
+          // Acceptance clients that need clickable coordinates can use the settled snapshot.
           reportMainPrompt?.();
+          if (reportMainPrompt) this.time.delayedCall(260 * this.spd, () => {
+            if (!this.dead && this.pending?.p === p) reportMainPrompt();
+          });
           break;
         }
         case 'chain': {
