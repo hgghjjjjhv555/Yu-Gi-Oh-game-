@@ -519,9 +519,10 @@ export async function clearCardArtworkCache(cacheStorage?: CacheStorage): Promis
   try {
     const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
     if (!storage) return false;
-    const [view, pack] = await Promise.all([
+    const [view, pack, holograms] = await Promise.all([
       storage.delete(CARD_ARTWORK_CACHE_NAME),
       storage.delete(CARD_ARTWORK_PACK_CACHE_NAME),
+      storage.delete(CARD_HOLOGRAM_CACHE_NAME),
     ]);
     try {
       localStorage.removeItem(CARD_ARTWORK_PACK_CURSOR_KEY);
