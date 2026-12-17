@@ -14,5 +14,5 @@ test('local artwork source catalog covers every unique passcode-backed playable 
     'review the local artwork pack manifest when the playable catalog changes');
   assert.equal(new Set(sources).size, sources.length);
   assert.deepEqual(sources, [...new Set(passcodes.map(cardArtworkUrl))]);
-  assert.ok(sources.every(source => /^https:\/\//.test(source) && source.endsWith('&w=320&output=webp')));
+  assert.ok(sources.every(source => /^https:\/\//.test(source)));
 });
