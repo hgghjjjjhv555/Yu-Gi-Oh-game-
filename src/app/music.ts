@@ -22,6 +22,9 @@ type State = { track: number; playing: boolean; muted: boolean };
 const state: State = { track: 0, playing: false, muted: false };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* storage unavailable */ }
 state.track = Math.min(Math.max(0, state.track | 0), SONGS.length - 1);
+// A previous session's "playing" flag must not make the UI claim audio is active after reload.
+state.playing = false;
+save();
 // Do not resume a remote player automatically on page load; playback requires an explicit tap.
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage unavailable */ } };
 
