@@ -148,7 +148,14 @@ async function openRealCardMenu(cardName) {
       event.kind === 'main-prompt' && event.phase === 'M1'
         && event.actions.some(action => action.card === cardName && action.type === 'summon')),
   'The player Main Phase did not resume after resolving the optional Chain? window', 90000, { chainIndex, cardName });
-  if (alreadyPending !== null) await waitForMainAfterChain(alreadyPending);
+  if (alreadyPending !== null) {
+    // A single CPU battle can open several consecutive real SELECT_CHAIN windows
+    // (for example, more than one attacker/trigger). Resolve each through its UI
+    // No button until the next real player Main Phase prompt is observed.
+    const targetMainPromptCount = await page.evaluate(() => window.__ygoDuelActions.events
+      .filter(event => event.kind === 'main-prompt' && event.phase === 'M1').length + 1);
+    await waitForMainPromptCountResolvingChains(targetMainPromptCount, alreadyPending);
+  }
   for (let attempt = 0; attempt < 4; attempt++) {
     const prompt = await page.evaluate(name => window.__ygoDuelActions.events
       .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
