@@ -117,6 +117,48 @@ try {
   });
   assert.ok(packInventoryOnline.imageEntries > 0,
     'The user-started downloader must persist at least one non-empty real image in the full-pack cache.');
+
+  // Corrupt the first real pack entry, rewind the actual downloader cursor, and verify
+  // that the user-facing downloader repairs it from the real upstream artwork source.
+  const seededCorruptArtwork = await page.evaluate(async () => {
+    const cache = await caches.open('ygo-card-art-pack-v1');
+    const keys = await cache.keys();
+    if (!keys.length) throw new Error('The real artwork downloader did not create a cache key to test repair.');
+    const request = keys[0];
+    await cache.put(request, new Response('<html>corrupt cached artwork</html>', {
+      status: 200, headers: { 'content-type': 'text/html' },
+    }));
+    localStorage.setItem('arcana-duel.card-art-pack-cursor-v1', '0');
+    return request.url;
+  });
+  await page.locator('[data-download-artwork]').click();
+  await page.locator('[data-stop-artwork]').waitFor({ state: 'visible' });
+  await page.waitForTimeout(3500);
+  const repairedArtwork = await page.evaluate(async source => {
+    const cache = await caches.open('ygo-card-art-pack-v1');
+    const response = await cache.match(source);
+    if (!response) return { exists: false, contentType: '', bytes: 0, decodes: false };
+    const blob = await response.blob();
+    let decodes = false;
+    try {
+      const bitmap = await createImageBitmap(blob);
+      decodes = bitmap.width > 0 && bitmap.height > 0;
+      bitmap.close();
+    } catch { /* The assertion below reports the invalid cached body. */ }
+    return {
+      exists: true,
+      contentType: response.headers.get('content-type') ?? '',
+      bytes: blob.size,
+      decodes,
+    };
+  }, seededCorruptArtwork);
+  await page.locator('[data-stop-artwork]').click();
+  await page.waitForFunction(() => document.querySelector('[data-stop-artwork]')?.hidden === true,
+    null, { timeout: 60000 });
+  assert.equal(repairedArtwork.decodes, true,
+    'The real downloader must replace an invalid pre-existing Cache Storage entry with decodable artwork. '
+      + JSON.stringify({ seededCorruptArtwork, repairedArtwork }));
+
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('dialog[open]'));
 
