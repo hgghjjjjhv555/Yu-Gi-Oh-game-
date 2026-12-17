@@ -173,7 +173,7 @@ A second live read of GitHub returned 16 branches including main, and 10 open Dr
 
 | PR | Branch | Commits vs current main | Classification |
 |---|---|---:|---|
-| #14 | feat/local-card-artwork-pack-20261217 | stacked: 8 commits beyond the #12 base in the current PR head; 0 behind its declared base | Active artwork layer; keep in the #11 → #12 → #14 spine. |
+| #14 | feat/local-card-artwork-pack-20261217 | stacked: 99 commits ahead of its #12 base; 0 behind its declared base | Active artwork layer; keep in the #11 → #12 → #14 spine. |
 | #12 | perf/pinned-card-textures-20261216 | 273 ahead, 0 behind | Active combined implementation; depends on #11. |
 | #11 | test/offline-ocgcore-runtime-20261216 | 83 ahead, 0 behind | Active offline foundation. |
 | #10 | feat/offline-core-cache-20261216 | 11 ahead, 0 behind | Superseded smaller offline slice; #11 contains it. Keep open only as historical/reference until its unique diff/evidence is accounted for. |
