@@ -4,7 +4,8 @@ on:
   push:
     branches:
       - fix/flute-monster-reborn-regression-20261216
-      - perf/pinned-card-textures-20261216\n      - feat/local-card-artwork-pack-20261217
+      - perf/pinned-card-textures-20261216
+      - feat/local-card-artwork-pack-20261217
   pull_request:
     branches:
       - main
