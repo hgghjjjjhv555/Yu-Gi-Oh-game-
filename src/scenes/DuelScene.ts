@@ -2310,6 +2310,26 @@ export class DuelScene extends Phaser.Scene {
       if (pages > 1) grid.add(txt(this, CX, y0 + 282, `${page + 1} / ${pages}`, 12, COL.dim).setOrigin(0.5));
       info.setText(p.reveal ? t('Revealed cards') : single ? t(tall ? 'Tap one card to choose it.' : 'Click one card to choose it.') : t('Selected {n} (need {need})', { n: chosen.size, need: p.min === p.max ? p.min : `${p.min}–${p.max}` }));
       ok.setVisible(!single || !!p.finish).setEnabled(valid() || !!p.finish);
+      this.acceptanceEvent({
+        kind: 'select-prompt',
+        selectionKind: p.selectionKind ?? null,
+        text: p.text,
+        min: p.min,
+        max: p.max,
+        single,
+        page,
+        pages,
+        cards: slice.map((card, index) => ({
+          uid: card.uid,
+          name: card.def.name,
+          x: CX + (index - (slice.length - 1) / 2) * 98,
+          y: y0 + 176,
+          visible: !!p.reveal || !!p.showCardFaces || this.canSee(card) || (card.owner === this.me && !this.duel.onField(card)),
+        })),
+        confirm: { x: CX, y: y0 + h - (tall ? 80 : 30) },
+        confirmVisible: !single || !!p.finish,
+        confirmEnabled: valid() || !!p.finish,
+      });
     };
     render();
     layer.add(button(this, x0 + w - 100, y0 + h - 30, 160, 35, t('Inspect field'), () => this.minimizePrompt(true), { size: 12 }));
