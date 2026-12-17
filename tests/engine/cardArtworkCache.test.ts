@@ -45,6 +45,35 @@ class MemoryCacheStorage {
   async match(): Promise<Response | undefined> { return undefined; }
 }
 
+class QuotaMemoryCache extends MemoryCache {
+  constructor(private readonly maxBytes: number, private readonly maxEntries: number) { super(); }
+  async seed(request: Request, response: Response): Promise<void> {
+    await super.put(request, response);
+  }
+  override async put(request: Request | string, response: Response): Promise<void> {
+    const keys = await this.keys();
+    let currentBytes = 0;
+    for (const key of keys) {
+      const cached = await this.match(key);
+      if (cached) currentBytes += (await cached.blob()).size;
+    }
+    const existing = await this.match(request);
+    const existingBytes = existing ? (await existing.blob()).size : 0;
+    const incomingBytes = (await response.clone().blob()).size;
+    const nextEntries = keys.length + (existing ? 0 : 1);
+    const nextBytes = currentBytes - existingBytes + incomingBytes;
+    if (nextEntries > this.maxEntries || nextBytes > this.maxBytes) {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    }
+    await super.put(request, response);
+  }
+}
+
+class QuotaMemoryCacheStorage {
+  readonly cache = new QuotaMemoryCache(4, 1);
+  async open(_name: string): Promise<Cache> { return this.cache as unknown as Cache; }
+}
+
 const imageResponse = (value: string) => new Response(new Blob([value], { type: 'image/jpeg' }), {
   status: 200,
   headers: { 'content-type': 'image/jpeg' },
@@ -102,6 +131,34 @@ test('card artwork cache evicts old entries when its entry budget is reached', a
   } finally {
     Date.now = originalNow;
   }
+});
+
+test('a full Cache Storage quota evicts an older card before persisting the newly viewed card', async () => {
+  const storage = new QuotaMemoryCacheStorage();
+  const oldSource = 'https://images.example/cards/old.jpg';
+  const newSource = 'https://images.example/cards/new.jpg';
+  await storage.cache.seed(new Request(oldSource), new Response(new Blob(['old!'], { type: 'image/jpeg' }), {
+    status: 200,
+    headers: {
+      'content-type': 'image/jpeg',
+      'x-ygo-card-art-size': '4',
+      'x-ygo-card-art-used': '1',
+    },
+  }));
+
+  const blob = await getCardArtworkBlob(newSource, {
+    cacheName: CARD_ARTWORK_CACHE_NAME,
+    cacheStorage: storage as unknown as CacheStorage,
+    maxBytes: 4,
+    maxEntries: 1,
+    isOnline: () => true,
+    fetcher: async () => imageResponse('new!'),
+  });
+  assert.equal(await blob?.text(), 'new!');
+  assert.equal(await hasCardArtwork(oldSource, CARD_ARTWORK_CACHE_NAME, storage as unknown as CacheStorage), false,
+    'the least-recently-used image must be evicted before the quota-limited put');
+  assert.equal(await hasCardArtwork(newSource, CARD_ARTWORK_CACHE_NAME, storage as unknown as CacheStorage), true,
+    'the newly viewed image must persist after making room');
 });
 
 test('concurrent views of the same card share one network request', async () => {
