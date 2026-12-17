@@ -136,6 +136,8 @@ try {
   await page.locator('[data-q]').fill('Dark Magician');
   const cachedOfficialArt = page.locator('[data-add][title="Dark Magician"] img[data-card-src]').first();
   await cachedOfficialArt.waitFor({ state: 'visible' });
+  assert.equal(await page.evaluate(() => localStorage.getItem('arcana-duel.card-style')), 'official',
+    'Legacy Anime preference must be normalized to the official card style.');
   const officialSource = await cachedOfficialArt.getAttribute('data-card-src');
   assert.ok(officialSource?.includes('/cards/') && !officialSource.includes('/cards_cropped/'),
     `The official renderer must use full-card artwork even when a legacy Anime preference exists: ${officialSource}`);
