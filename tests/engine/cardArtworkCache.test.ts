@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { cardHologramUrl } from '../../src/ui/animeCard';
 import {
   CARD_ARTWORK_CACHE_NAME,
   cardArtworkBudget,
@@ -219,7 +220,8 @@ test('an offline cache miss and a non-image response never become cached artwork
 
 test('optional hologram artwork is stored separately and remains readable offline', async () => {
   const storage = new MemoryCacheStorage();
-  const source = 'https://wsrv.nl/?url=https%3A%2F%2Fygopro.online%2Fassets%2Fholograms%2F89631139.png';
+  const source = cardHologramUrl('89631139');
+  assert.equal(source, 'https://wsrv.nl/?url=https%3A%2F%2Fygopro.online%2Fassets%2Fholograms%2F89631139.png');
   let requests = 0;
   const onlineBlob = await getCardArtworkBlob(source, {
     cacheName: CARD_HOLOGRAM_CACHE_NAME,
@@ -242,6 +244,7 @@ test('optional hologram artwork is stored separately and remains readable offlin
   assert.equal(offlineBlob?.size, onlineBlob?.size);
   assert.equal(requests, 1);
   assert.equal(await hasCardArtwork(source, CARD_HOLOGRAM_CACHE_NAME, storage as unknown as CacheStorage), true);
+  assert.deepEqual(await cardArtworkCacheUsage(storage as unknown as CacheStorage), { entries: 1, bytes: 15 });
 });
 
 test('pack coverage counts only the current catalog URLs, not stale extra cache entries', async () => {
@@ -262,9 +265,13 @@ test('pack coverage counts only the current catalog URLs, not stale extra cache 
 test('the artwork cleanup removes only its own persistent cache', async () => {
   const storage = new MemoryCacheStorage();
   await storage.open(CARD_ARTWORK_CACHE_NAME);
+  await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
+  await storage.open(CARD_HOLOGRAM_CACHE_NAME);
   await storage.open('other-app-cache');
   assert.equal(await clearCardArtworkCache(storage as unknown as CacheStorage), true);
   assert.equal(await storage.has(CARD_ARTWORK_CACHE_NAME), false);
+  assert.equal(await storage.has(CARD_ARTWORK_PACK_CACHE_NAME), false);
+  assert.equal(await storage.has(CARD_HOLOGRAM_CACHE_NAME), false);
   assert.equal(await storage.has('other-app-cache'), true);
 });
 
