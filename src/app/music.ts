@@ -20,13 +20,13 @@ const SONGS = [
 const KEY = 'arcana-duel.music';
 type State = { track: number; playing: boolean; muted: boolean };
 const state: State = { track: 0, playing: false, muted: false };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage unavailable */ } };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* storage unavailable */ }
 state.track = Math.min(Math.max(0, state.track | 0), SONGS.length - 1);
 // A previous session's "playing" flag must not make the UI claim audio is active after reload.
 state.playing = false;
 save();
 // Do not resume a remote player automatically on page load; playback requires an explicit tap.
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage unavailable */ } };
 
 // The subset of the YouTube IFrame API used here.
 interface YTPlayer {
@@ -236,7 +236,7 @@ document.addEventListener('pointerdown', (event) => {
 });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') open(false); });
 
-/** Put the music button on the page; the music itself starts with the player's first click or key press. */
+/** Put the music button on the page; playback starts only from an explicit music control action. */
 export function mountMusic() {
   draw();
   document.body.append(shieldFromCanvas(sheet), shieldFromCanvas(button));
