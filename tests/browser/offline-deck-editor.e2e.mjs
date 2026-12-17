@@ -95,7 +95,7 @@ try {
   await page.locator('[data-stop-artwork]').waitFor({ state: 'visible' });
   await page.waitForFunction(() => {
     const status = document.querySelector('[data-artwork-status]')?.textContent ?? '';
-    return /[1-9]\\d* saved/.test(status);
+    return /[1-9]\d* saved/.test(status);
   }, null, { timeout: 120000 });
   await page.locator('[data-stop-artwork]').click();
   await page.waitForFunction(() => document.querySelector('[data-stop-artwork]')?.hidden === true,
