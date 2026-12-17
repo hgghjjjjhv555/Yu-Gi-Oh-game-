@@ -1,7 +1,7 @@
 // Every language must translate every interface string, with the same {placeholders} as the English.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DICTIONARIES, t } from '../src/i18n';
+import { DICTIONARIES, locale, num, setLocale, t } from '../src/i18n';
 import { allKeys } from '../scripts/i18n-keys';
 
 const keys = allKeys();
@@ -25,6 +25,20 @@ for (const [locale, dictionary] of Object.entries(DICTIONARIES)) {
 test('t fills placeholders and falls back to English', () => {
   assert.equal(t('Turn {n}', { n: 3 }), 'Turn 3');
   assert.equal(t('Not a translated string'), 'Not a translated string');
+});
+
+test('duel counters use the active locale number format', () => {
+  const previous = locale();
+  try {
+    setLocale('en');
+    assert.equal(num(1234567), '1,234,567');
+    setLocale('de');
+    assert.equal(num(1234567), '1.234.567');
+    setLocale('fr');
+    assert.equal(num(1234567), '1\u202f234\u202f567');
+  } finally {
+    setLocale(previous);
+  }
 });
 
 test('Official card text feeds names, card text, effect labels and engine prompts', async () => {
