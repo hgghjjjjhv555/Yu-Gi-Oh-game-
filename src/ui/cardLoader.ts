@@ -62,7 +62,6 @@ export function loadCard(textures: Phaser.Textures.TextureManager, id: string): 
           objectUrl = URL.createObjectURL(blob);
           const status = await waitForCardImage(img, objectUrl, 8000);
           if (status !== 'loaded') return;
-          if (anime) await animeAssets();
           if (!textures.exists(key)) {
             const canvas = document.createElement('canvas');
             canvas.width = CW;
