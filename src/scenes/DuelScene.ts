@@ -316,7 +316,7 @@ export class DuelScene extends Phaser.Scene {
         targets: gameObjects.slice(0, 10).map((object: Phaser.GameObjects.GameObject) => {
           const display = object as Phaser.GameObjects.GameObject & { depth?: number; x?: number; y?: number };
           return ({
-          type: object.type, name: object.name, depth: object.depth, x: object.x, y: object.y,
+          type: object.type, name: object.name, depth: display.depth, x: display.x, y: display.y,
           interactive: object.input?.enabled ?? false,
           hitArea: object.input?.hitArea ? {
             x: object.input.hitArea.x, y: object.input.hitArea.y,
