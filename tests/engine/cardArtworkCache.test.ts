@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cardHologramUrl } from '../../src/ui/animeCard';
-import { fieldArtworkUrl } from '../../src/ui/fieldArtworkCatalog';
+import { fieldArtworkSources, fieldArtworkUrl } from '../../src/ui/fieldArtworkCatalog';
 import {
   CARD_ARTWORK_CACHE_NAME,
   cardArtworkBudget,
