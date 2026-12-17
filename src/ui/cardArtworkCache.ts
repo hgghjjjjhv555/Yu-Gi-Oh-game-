@@ -25,6 +25,7 @@ export const CARD_ARTWORK_PACK_CACHE_NAME = 'ygo-card-art-pack-v1';
 export const CARD_HOLOGRAM_CACHE_NAME = 'ygo-card-hologram-v1';
 const SIZE_HEADER = 'x-ygo-card-art-size';
 const USED_HEADER = 'x-ygo-card-art-used';
+const DECODED_HEADER = 'x-ygo-card-art-decoded';
 const DEFAULT_TIMEOUT_MS = 12_000;
 const MAX_CACHEABLE_IMAGE_BYTES = 4 * 1024 * 1024;
 
@@ -58,11 +59,49 @@ function cacheableImage(response: Response, blob: Blob): boolean {
   return type.startsWith('image/');
 }
 
+async function decodableImage(blob: Blob): Promise<boolean> {
+  // Browser acceptance and production clients must validate actual image bytes, not
+  // merely trust a server-provided image/* MIME type. Node unit tests have no decoder;
+  // in that environment the MIME/size checks remain the available contract.
+  if (typeof createImageBitmap === 'function') {
+    let bitmap: ImageBitmap | undefined;
+    try {
+      bitmap = await createImageBitmap(blob);
+      return bitmap.width > 0 && bitmap.height > 0;
+    } catch {
+      return false;
+    } finally {
+      bitmap?.close();
+    }
+  }
+  if (typeof Image === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+      const image = new Image();
+      image.src = objectUrl;
+      if (typeof image.decode === 'function') {
+        await image.decode();
+        return image.naturalWidth > 0 && image.naturalHeight > 0;
+      }
+      return await new Promise<boolean>(resolve => {
+        image.onload = () => resolve(image.naturalWidth > 0 && image.naturalHeight > 0);
+        image.onerror = () => resolve(false);
+      });
+    } catch {
+      return false;
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+  return true;
+}
+
 function storedResponse(blob: Blob, used = Date.now()): Response {
   const headers = new Headers({
     'content-type': blob.type || 'image/jpeg',
     [SIZE_HEADER]: String(blob.size),
     [USED_HEADER]: String(used),
+    [DECODED_HEADER]: '1',
   });
   return new Response(blob, { status: 200, headers });
 }
@@ -122,8 +161,12 @@ async function readCached(cache: Cache, request: Request): Promise<Blob | null> 
   const cached = await cache.match(request);
   if (!cached) return null;
   const blob = await cached.blob();
-  if (blob.size > 0) {
-    await touch(cache, request, blob);
+  const mime = (blob.type || cached.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase();
+  if (cacheableImage(cached, blob)
+      && (cached.headers.get(DECODED_HEADER) === '1' || await decodableImage(blob))) {
+    // Upgrade older valid cache entries with the verified marker after their first decode.
+    if (cached.headers.get(DECODED_HEADER) !== '1') await touch(cache, request, blob);
+    else await touch(cache, request, blob);
     return blob;
   }
   await cache.delete(request);
@@ -173,7 +216,7 @@ async function fetchAndStore(source: string, request: Request, cache: Cache | un
     const response = await fetcher(source, { mode: 'cors', credentials: 'omit', signal: controller.signal });
     if (!response.ok || response.type === 'opaque') return null;
     const blob = await response.blob();
-    if (!cacheableImage(response, blob)) return null;
+    if (!cacheableImage(response, blob) || !await decodableImage(blob)) return null;
     const maxBytes = options.maxBytes ?? defaultBudget().maxBytes;
     const maxEntries = options.maxEntries ?? defaultBudget().maxEntries;
     if (options.persist !== false && cache && maxEntries > 0 && blob.size <= maxBytes) {
@@ -228,7 +271,8 @@ async function checkCachedArtwork(source: string, cacheName: string, cacheStorag
     const response = await cache.match(request);
     if (!response) return 'missing';
     const blob = await response.clone().blob();
-    if (cacheableImage(response, blob)) return 'valid';
+    if (cacheableImage(response, blob)
+        && (response.headers.get(DECODED_HEADER) === '1' || await decodableImage(blob))) return 'valid';
     await cache.delete(request);
     return 'invalid';
   } catch { return 'missing'; }
