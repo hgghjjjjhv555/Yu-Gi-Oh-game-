@@ -14,6 +14,8 @@ import {
   downloadNextCardArtworkBatch,
   hasCardArtwork,
   CARD_ARTWORK_PACK_CACHE_NAME,
+  CARD_ARTWORK_PACK_MAX_BYTES,
+  CARD_ARTWORK_PACK_MAX_ENTRIES,
   CARD_HOLOGRAM_CACHE_NAME,
 } from '../../src/ui/cardArtworkCache';
 
