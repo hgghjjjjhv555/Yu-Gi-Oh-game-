@@ -227,7 +227,7 @@ try {
   // The player makes the actual Normal Summon from the hand. Torrential Tribute responds
   // to this real summon, avoiding any dependency on CPU strategy or random draws.
   await page.waitForFunction(count => window.__ygoDuelActions.events.filter(event => event.kind === 'main-prompt'
-    && event.phase === 'M1' && event.actions.some(action => action.card === 'Battle Ox' && action.type === 'summon')).length > count,
+    && event.phase === 'M1' && event.actions.some(action => action.card === 'Battle Ox' && action.type === 'summon')).length >= count + 2,
   mainPromptCountBeforePot, { timeout: 60000 }).catch(async error => {
     throw new Error('The real OCGCore main prompt did not return after Pot of Greed resolved: '
       + JSON.stringify(await diagnostics()) + '. ' + error.message);
