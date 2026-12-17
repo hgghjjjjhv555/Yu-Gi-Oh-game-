@@ -163,9 +163,16 @@ async function openRealCardMenu(cardName) {
     await waitForMainPromptCountResolvingChains(targetMainPromptCount, alreadyPending);
   }
   for (let attempt = 0; attempt < 4; attempt++) {
+    // Never reuse an older Main Phase snapshot after the CPU turn: an old prompt may
+    // still show the card in hand, while the live prompt has already consumed its action.
+    await waitFor(name => {
+      const prompts = window.__ygoDuelActions.events
+        .filter(event => event.kind === 'main-prompt' && event.phase === 'M1');
+      const latest = prompts.at(-1);
+      return !!latest?.actions.some(action => action.card === name && action.type === 'summon');
+    }, 'The latest real Main Phase prompt does not offer the expected legal summon for ' + cardName, 90000, cardName);
     const prompt = await page.evaluate(name => window.__ygoDuelActions.events
-      .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
-        && event.actions.some(action => action.card === name && action.type === 'summon')).at(-1), cardName);
+      .filter(event => event.kind === 'main-prompt' && event.phase === 'M1').at(-1), cardName);
     const card = prompt?.hand.find(item => item.name === cardName);
     assert.ok(card && Number.isFinite(card.x) && Number.isFinite(card.y),
       cardName + ' must remain in the latest real Core-backed hand prompt.');
