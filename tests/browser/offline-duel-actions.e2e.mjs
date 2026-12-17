@@ -254,7 +254,7 @@ try {
       + JSON.stringify(await diagnostics()) + '. ' + error.message);
   });
   const handledChainIndex = await declinePendingOptionalChain();
-  await waitFor(() => {
+  await waitFor(({ handledChainIndex }) => {
     const events = window.__ygoDuelActions.events;
     const latestChain = events.map((event, index) => event.kind === 'dialog-prompt' && event.title === 'Chain?' ? index : -1)
       .filter(index => index >= 0).at(-1) ?? -1;
@@ -264,7 +264,7 @@ try {
       && event.actions.some(action => action.card === 'Battle Ox' && action.type === 'summon')).at(-1);
     return latestChain <= latestResponse && !!main
       && (handledChainIndex === null || events.slice(handledChainIndex + 1).some(event => event.kind === 'main-prompt'));
-  }, 'The player Main Phase did not resume after resolving any earlier optional Chain? window');
+  }, 'The player Main Phase did not resume after resolving any earlier optional Chain? window', 90000, { handledChainIndex });
   const mainAfterPot = await page.evaluate(() => window.__ygoDuelActions.events
     .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
       && event.actions.some(action => action.card === 'Battle Ox' && action.type === 'summon')).at(-1));
