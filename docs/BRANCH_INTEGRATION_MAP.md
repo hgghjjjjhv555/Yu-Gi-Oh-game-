@@ -163,3 +163,32 @@ All three PRs are open and Draft in this snapshot. This is an intentional depend
 7. Keep stale, duplicate, divergent and evidence-only branches explicitly classified. Do not delete or force-update them as part of routine cleanup; archive/close only after their unique changes and evidence have been accounted for.
 8. No branch cleanup, PR retargeting, merging, or main update is authorized by this map. User approval remains required for any merge to main.
 
+
+
+## 17 December 2026 — complete live branch and open-PR inventory
+
+A second live read of GitHub returned 16 branches including main, and 10 open Draft PRs. This inventory supersedes any earlier assumption that only #11/#12/#14 are open.
+
+### Open Draft PR inventory
+
+| PR | Branch | Commits vs current main | Classification |
+|---|---|---:|---|
+| #14 | feat/local-card-artwork-pack-20261217 | stacked: 8 commits beyond the #12 base in the current PR head; 0 behind its declared base | Active artwork layer; keep in the #11 → #12 → #14 spine. |
+| #12 | perf/pinned-card-textures-20261216 | 273 ahead, 0 behind | Active combined implementation; depends on #11. |
+| #11 | test/offline-ocgcore-runtime-20261216 | 83 ahead, 0 behind | Active offline foundation. |
+| #10 | feat/offline-core-cache-20261216 | 11 ahead, 0 behind | Superseded smaller offline slice; #11 contains it. Keep open only as historical/reference until its unique diff/evidence is accounted for. |
+| #9 | fix/chain-window-attack-identity-20261216 | 4 ahead, 0 behind | Narrow fix already ported into #12; keep its independent test/evidence trace, do not merge separately on top of #12. |
+| #7 | integration/player-feedback-select-sum-20261216 | 3 ahead, 0 behind | Combined player-feedback + SELECT_SUM source; ported into #12. Reference only, not a second merge candidate. |
+| #6 | fix/select-sum-response-validation-20261216 | 3 ahead, 0 behind | Smaller SELECT_SUM slice overlapping #7/#12; do not merge separately. |
+| #5 | fix/ocgcore-player-feedback-20261216 | 22 ahead, 0 behind | Player-feedback source slice overlapping #7/#12; do not merge separately. |
+| #4 | audit/pr2-extraction-review-20261216 | 1 ahead, 0 behind | Documentation-only extraction review; reference checklist. |
+| #2 | audit/engine-quality-roadmap-20261123 | 1,583 ahead, 3 behind | Large forensic/audit branch; its PR base SHA is stale (dea523b07dc69c222358606f8c5887d98094d956) while current main is e7ecd47924abd2d71ef61b1ba823856528bdbc03. Do not merge or retarget wholesale. |
+
+### What this means for branch cleanup
+
+- There are 7 open Draft PRs outside the active #11 → #12 → #14 delivery spine. Several represent changes already ported into #12, so the repository currently has multiple PRs that can accidentally reintroduce duplicate or stale versions of the same work.
+- The correct cleanup is not to merge all open PRs, nor to delete branches blindly. First reconcile each source PR against the exact integrated destination commit, record the source commit → destination commit mapping and the destination regression test/CI evidence, then decide whether a PR can be closed as superseded. No PR was closed, retargeted, rebased, or merged during this audit.
+- #5 and #6 are independent from one another in commit ancestry (their comparison diverges), even though their changes are combined by #7. A branch merge graph alone is therefore insufficient to identify duplicate patches.
+- #10 is an earlier offline-cache slice; #11 is 72 commits ahead of #10 with no commits missing from #10 relative to #11 at the last comparison. Keep #10 out of the active stack.
+- The current spine is the only branch chain allowed to advance this delivery until the full artwork pack is resolved. New fixes should branch from the current integration head they depend on, not from an arbitrary old source PR or main.
+
