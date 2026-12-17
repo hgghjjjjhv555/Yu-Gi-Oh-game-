@@ -317,6 +317,8 @@ export class DuelScene extends Phaser.Scene {
           const display = object as Phaser.GameObjects.GameObject & { depth?: number; x?: number; y?: number };
           return ({
           type: object.type, name: object.name, depth: display.depth, x: display.x, y: display.y,
+          parentDepth: object.parentContainer?.depth ?? null,
+          parentName: object.parentContainer?.name ?? null,
           interactive: object.input?.enabled ?? false,
           hitArea: object.input?.hitArea ? {
             x: object.input.hitArea.x, y: object.input.hitArea.y,
@@ -869,7 +871,8 @@ export class DuelScene extends Phaser.Scene {
     PHASES.forEach((ph, i) => {
       const b = button(this, railX, railTop + i * railGap, railW, railH, ph, () => this.clickPhase(ph),
         { size: this.portrait ? 16 : 12, tab: true });
-      b.setDepth(1200).setVisible(this.phaseRailEnabled);
+      b.setDepth(1600).setVisible(this.phaseRailEnabled);
+      if (b.input) b.input.priorityID = 1000;
       b.on('pointerdown', () => this.acceptanceEvent({ kind: 'phase-control-pointerdown', phase: ph,
         enabled: b.enabled, visible: b.visible, interactive: b.input?.enabled ?? false }));
       b.on('pointerup', () => this.acceptanceEvent({ kind: 'phase-control-pointerup', phase: ph }));
