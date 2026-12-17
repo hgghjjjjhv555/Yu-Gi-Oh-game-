@@ -161,12 +161,10 @@ async function readCached(cache: Cache, request: Request): Promise<Blob | null> 
   const cached = await cache.match(request);
   if (!cached) return null;
   const blob = await cached.blob();
-  const mime = (blob.type || cached.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase();
   if (cacheableImage(cached, blob)
       && (cached.headers.get(DECODED_HEADER) === '1' || await decodableImage(blob))) {
-    // Upgrade older valid cache entries with the verified marker after their first decode.
-    if (cached.headers.get(DECODED_HEADER) !== '1') await touch(cache, request, blob);
-    else await touch(cache, request, blob);
+    // Refresh usage metadata; touch also upgrades older valid entries with the verified marker.
+    await touch(cache, request, blob);
     return blob;
   }
   await cache.delete(request);
