@@ -207,7 +207,15 @@ try {
 
   // The next local catalog URL receives a successful response with no Content-Type.
   // The downloader must reject it instead of persisting or counting it as artwork.
-  await page.evaluate(() => localStorage.setItem('arcana-duel.card-art-pack-cursor-v1', '1'));
+  // Keep only the repaired first catalog image so the next catalog request is guaranteed to be missing.
+  // This remains deterministic even if the fast local pack downloader completed more than one batch.
+  await page.evaluate(async source => {
+    const cache = await caches.open('ygo-card-art-pack-v1');
+    for (const key of await cache.keys()) {
+      if (key.url !== source) await cache.delete(key);
+    }
+    localStorage.setItem('arcana-duel.card-art-pack-cursor-v1', '1');
+  }, seededCorruptArtwork);
   let mimeLessArtworkUrl = '';
   let mimeLessResponseContentType = 'not-observed';
   let resolveMimeLessRequest;
