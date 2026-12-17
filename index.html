@@ -2,22 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <script>
-    // Analytics and hosted fonts are optional presentation/telemetry services.
-    // Do not even initiate them when the installed app is running without a network.
-    if (navigator.onLine) {
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push(['js', new Date()]);
-      const tag = document.createElement('script');
-      tag.async = true;
-      tag.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-KL7JFWZN';
-      document.head.append(tag);
-      const fonts = document.createElement('link');
-      fonts.rel = 'stylesheet';
-      fonts.href = 'https://fonts.googleapis.com/css2?family=Tektur:wght@400..700&family=Cairo:wght@400;700&display=swap';
-      document.head.append(fonts);
-    }
-  </script>
+  <!-- The installed game does not load remote analytics or hosted fonts. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>YGO Duel Origins</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
