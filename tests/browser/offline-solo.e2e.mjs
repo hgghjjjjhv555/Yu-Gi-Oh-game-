@@ -11,8 +11,15 @@ const context = await browser.newContext({
 const page = await context.newPage();
 const pageErrors = [];
 const firstPartyFailures = [];
+const externalOfflineRequests = new Set();
+let offlinePhase = false;
 
 page.on('pageerror', error => pageErrors.push(error.message));
+page.on('request', request => {
+  if (!offlinePhase) return;
+  const url = new URL(request.url());
+  if (url.origin !== new URL(baseUrl).origin) externalOfflineRequests.add(url.origin + url.pathname);
+});
 page.on('requestfailed', request => {
   const url = new URL(request.url());
   if (url.origin === new URL(baseUrl).origin && !/^\/(api|auth|turn)(\/|$)/.test(url.pathname)) {
@@ -56,6 +63,40 @@ async function clickWorld(x, y) {
   const bounds = await canvas.boundingBox();
   assert.ok(bounds, 'The actual Phaser duel canvas must be visible.');
   await page.mouse.click(bounds.x + (x / 1280) * bounds.width, bounds.y + (y / 720) * bounds.height);
+}
+
+async function waitForMainPromptCountResolvingChains(targetCount, afterEventCount) {
+  let cursor = afterEventCount;
+  const deadline = Date.now() + 180000;
+  while (Date.now() < deadline) {
+    const result = await page.waitForFunction(({ cursor, targetCount }) => {
+      const events = window.__ygoOfflineSolo.events;
+      let chainIndex = -1;
+      let responseIndex = -1;
+      events.forEach((event, index) => {
+        if (index >= cursor && event.kind === 'dialog-prompt' && event.title === 'Chain?') chainIndex = index;
+        if (event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN') responseIndex = index;
+      });
+      if (chainIndex > responseIndex) return { kind: 'chain', index: chainIndex, event: events[chainIndex] };
+      const mainCount = events.filter(event => event.kind === 'main-prompt' && event.phase === 'M1').length;
+      if (mainCount >= targetCount) return { kind: 'main' };
+      return null;
+    }, { cursor, targetCount }, { timeout: 60000 }).catch(async error => {
+      throw new Error('The next real player Main Phase did not arrive while resolving optional CPU chains: '
+        + JSON.stringify(await diagnostics()) + '. ' + error.message);
+    });
+    const outcome = await result.jsonValue();
+    if (outcome.kind === 'main') return;
+    const decline = outcome.event.buttons.find(button => button.label === 'No');
+    assert.ok(decline, 'An optional CPU Chain? prompt must expose its real No response.');
+    await clickWorld(decline.x, decline.y);
+    await page.waitForFunction(({ chainIndex }) => window.__ygoOfflineSolo.events.slice(chainIndex + 1)
+      .some(event => event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN'),
+    { chainIndex: outcome.index }, { timeout: 30000 });
+    cursor = outcome.index + 1;
+  }
+  throw new Error('The expected player Main Phase did not arrive after bounded CPU turns: '
+    + JSON.stringify(await diagnostics()));
 }
 
 async function waitForMainPromptAfterAction({ count, uid, zone, cardName }, timeout = 90000) {
@@ -112,6 +153,7 @@ try {
 
   // The same browser context remains offline for every step of the real Solo duel.
   await context.setOffline(true);
+  offlinePhase = true;
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitFor(() => window.__ygoOfflineSolo?.ready === true
     && window.__ygoOfflineSolo?.runtimeReady === true
@@ -241,6 +283,26 @@ try {
       'The Set Spell/Trap must leave the player hand after OCGCore confirms placement.');
   }
 
+  // Continue through two complete CPU turns using real End Phase controls. Any optional
+  // Chain? prompts are answered with the actual No button before waiting for the next
+  // player Main Phase; no Core messages or turn state are injected.
+  const mainPhaseSnapshots = [finalPrompt];
+  for (let cycle = 0; cycle < 2; cycle++) {
+    const currentCount = await page.evaluate(() => window.__ygoOfflineSolo.events
+      .filter(event => event.kind === 'main-prompt' && event.phase === 'M1').length);
+    const beforeTurnEvents = await page.evaluate(() => window.__ygoOfflineSolo.events.length);
+    const currentPrompt = mainPhaseSnapshots.at(-1);
+    const endPhase = currentPrompt.phaseActions?.find(action => action.to === 'EP');
+    assert.ok(endPhase && Number.isFinite(endPhase.x) && Number.isFinite(endPhase.y),
+      'The real Main Phase prompt must expose an End Phase control for the next turn cycle.');
+    await clickWorld(endPhase.x, endPhase.y);
+    await waitForMainPromptCountResolvingChains(currentCount + 1, beforeTurnEvents);
+    const nextPrompt = await page.evaluate(() => window.__ygoOfflineSolo.events
+      .filter(event => event.kind === 'main-prompt' && event.phase === 'M1').at(-1));
+    assert.ok(nextPrompt, 'The next real OCGCore Main Phase snapshot is missing.');
+    mainPhaseSnapshots.push(nextPrompt);
+  }
+
   const stillOffline = await page.evaluate(() => navigator.onLine === false);
   assert.equal(stillOffline, true, 'The browser must still report offline after the completed Solo move.');
 
@@ -256,13 +318,19 @@ try {
     legalAction: candidate.type,
     card: candidate.card,
     fieldProjection: 'PASS',
+    multiTurnMainPhases: mainPhaseSnapshots.length,
+    cpuTurnCycles: mainPhaseSnapshots.length - 1,
     stillOffline,
+    externalOfflineRequests: [...externalOfflineRequests],
     browserErrors: pageErrors,
     failedFirstPartyRequests: firstPartyFailures,
   };
   assert.deepEqual(pageErrors, [], 'The offline Solo route produced uncaught browser errors: ' + JSON.stringify(pageErrors));
   assert.deepEqual(firstPartyFailures, [],
     'First-party app resources failed while offline: ' + JSON.stringify(firstPartyFailures));
+  assert.deepEqual([...externalOfflineRequests], [],
+    'The multi-turn offline Solo duel attempted external requests: ' + JSON.stringify([...externalOfflineRequests]));
+  assert.ok(mainPhaseSnapshots.length >= 3, 'The offline Solo duel must complete at least two CPU turn cycles.');
   process.stdout.write(JSON.stringify(summary) + '\n');
 } finally {
   await context.close();
