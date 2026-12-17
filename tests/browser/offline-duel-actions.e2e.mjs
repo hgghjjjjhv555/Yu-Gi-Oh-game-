@@ -110,6 +110,37 @@ async function waitForMainPromptCountResolvingChains(targetCount, afterEventCoun
   }
 }
 
+async function waitForDrawsResolvingOptionalChains(drawsBefore, afterEventCount) {
+  let cursor = afterEventCount;
+  const deadline = Date.now() + 180000;
+  while (Date.now() < deadline) {
+    const result = await page.waitForFunction(({ cursor, drawsBefore }) => {
+      const events = window.__ygoDuelActions.events;
+      let chainIndex = -1;
+      let responseIndex = -1;
+      events.forEach((event, index) => {
+        if (index >= cursor && event.kind === 'dialog-prompt' && event.title === 'Chain?') chainIndex = index;
+        if (event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN') responseIndex = index;
+      });
+      if (chainIndex > responseIndex) return { kind: 'chain', index: chainIndex, event: events[chainIndex] };
+      const draws = events.filter(event => event.kind === 'duel-event' && event.event === 'draw' && event.player === 0).length;
+      if (draws >= drawsBefore + 2) return { kind: 'draws' };
+      return null;
+    }, { cursor, drawsBefore }, { timeout: 60000 });
+    const outcome = await result.jsonValue();
+    if (outcome.kind === 'draws') return;
+    const decline = outcome.event.buttons.find(button => button.label === 'No');
+    assert.ok(decline, 'An optional Chain? response after Pot of Greed must expose the real No control.');
+    await clickWorld(decline.x, decline.y);
+    await page.waitForFunction(({ chainIndex }) => window.__ygoDuelActions.events.slice(chainIndex + 1)
+      .some(event => event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN'),
+    { chainIndex: outcome.index }, { timeout: 30000 });
+    cursor = outcome.index + 1;
+  }
+  throw new Error('Pot of Greed did not finish drawing two cards after resolving optional chains: '
+    + JSON.stringify(await diagnostics()));
+}
+
 async function openRealCardMenu(cardName) {
   const alreadyPending = await declinePendingOptionalChain();
   const waitForMainAfterChain = async chainIndex => waitFor(({ chainIndex, cardName }) =>
@@ -308,12 +339,7 @@ try {
   }
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
     && event.event === 'activate' && event.card === 'Pot of Greed'), 'Pot of Greed activation was not resolved');
-  await page.waitForFunction(count => window.__ygoDuelActions.events.filter(event => event.kind === 'duel-event'
-    && event.event === 'draw' && event.player === 0).length >= count + 2,
-  drawsBeforePot, { timeout: 60000 }).catch(async error => {
-    throw new Error('Pot of Greed did not produce two additional real draw events: '
-      + JSON.stringify(await diagnostics()) + '. ' + error.message);
-  });
+  await waitForDrawsResolvingOptionalChains(drawsBeforePot, beforeActivationCount);
 
   // End the player's Main Phase with the real phase control, not a synthetic OCGCore response.
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'main-prompt'
