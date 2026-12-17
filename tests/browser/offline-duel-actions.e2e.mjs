@@ -200,6 +200,70 @@ async function openRealCardMenu(cardName) {
     + JSON.stringify(await diagnostics()));
 }
 
+async function clickRealChainOption(label, afterEventCount) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const option = await page.evaluate(({ label, afterEventCount }) => {
+      const events = window.__ygoDuelActions.events;
+      let index = -1;
+      let prompt = null;
+      events.forEach((event, i) => {
+        if (i >= afterEventCount && event.kind === 'dialog-prompt' && event.title === 'Chain?'
+            && event.buttons.some(button => button.label.includes(label))) {
+          index = i;
+          prompt = event;
+        }
+      });
+      const button = prompt?.buttons.find(item => item.label.includes(label));
+      return button ? { index, button } : null;
+    }, { label, afterEventCount });
+    assert.ok(option, 'The current real Chain? window must expose ' + label + '.');
+    const before = await page.evaluate(() => window.__ygoDuelActions.events.length);
+    await clickWorld(option.button.x, option.button.y);
+    try {
+      await page.waitForFunction(count => window.__ygoDuelActions.events.slice(count)
+        .some(event => event.kind === 'prompt-choice-resolved' && event.promptType === 'chain'),
+      before, { timeout: 8000 });
+      return;
+    } catch {
+      // Re-read the live prompt and coordinates; a transient canvas transition can
+      // otherwise leave a valid real response window open without a submitted choice.
+    }
+  }
+  throw new Error('The real Chain? option did not resolve after refreshing its coordinates: '
+    + JSON.stringify(await diagnostics()));
+}
+
+async function waitForDuelEventResolvingOptionalChains(eventName, cardName, afterEventCount) {
+  let cursor = afterEventCount;
+  const deadline = Date.now() + 180000;
+  while (Date.now() < deadline) {
+    const result = await page.waitForFunction(({ cursor, eventName, cardName }) => {
+      const events = window.__ygoDuelActions.events;
+      if (events.some(event => event.kind === 'duel-event'
+          && event.event === eventName && event.card === cardName)) return { kind: 'event' };
+      let chainIndex = -1;
+      let responseIndex = -1;
+      events.forEach((event, index) => {
+        if (index >= cursor && event.kind === 'dialog-prompt' && event.title === 'Chain?') chainIndex = index;
+        if (event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN') responseIndex = index;
+      });
+      if (chainIndex > responseIndex) return { kind: 'chain', index: chainIndex, prompt: events[chainIndex] };
+      return null;
+    }, { cursor, eventName, cardName }, { timeout: 60000 });
+    const outcome = await result.jsonValue();
+    if (outcome.kind === 'event') return;
+    const decline = outcome.prompt.buttons.find(button => button.label === 'No');
+    assert.ok(decline, 'A subsequent optional Chain? window must expose its real No response.');
+    await clickWorld(decline.x, decline.y);
+    await page.waitForFunction(({ chainIndex }) => window.__ygoDuelActions.events.slice(chainIndex + 1)
+      .some(event => event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN'),
+    { chainIndex: outcome.index }, { timeout: 30000 });
+    cursor = outcome.index + 1;
+  }
+  throw new Error('The expected ' + eventName + ' event for ' + cardName + ' did not occur after resolving optional chains: '
+    + JSON.stringify(await diagnostics()));
+}
+
 async function addDebugCard(zone, name) {
   await page.locator(`[data-zone="${zone}"]`).click();
   await page.locator('[data-q]').fill(name);
@@ -412,13 +476,12 @@ try {
     && event.title === 'Chain?' && event.buttons.some(button => button.label.includes('Torrential Tribute'))).at(-1));
   const trap = chain.buttons.find(button => button.label.includes('Torrential Tribute'));
   assert.ok(trap, 'The actual chain window must offer Torrential Tribute.');
-  await clickWorld(trap.x, trap.y);
+  const beforeTrapChoice = await page.evaluate(() => window.__ygoDuelActions.events.length);
+  await clickRealChainOption('Torrential Tribute', beforeTrapChoice);
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
     && event.event === 'activate' && event.card === 'Torrential Tribute'),
   'Torrential Tribute was selected but its activation event was not produced', 60000);
-  await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
-    && event.event === 'destroy' && event.card === 'Battle Ox'),
-  'Torrential Tribute did not destroy the summoned Battle Ox', 60000);
+  await waitForDuelEventResolvingOptionalChains('destroy', 'Battle Ox', beforeSummonResponseCount);
 
   const summary = await page.evaluate(() => ({
     events: window.__ygoDuelActions.events.filter(event => event.kind === 'duel-event')
