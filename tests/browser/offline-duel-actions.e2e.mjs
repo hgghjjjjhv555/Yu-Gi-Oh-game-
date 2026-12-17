@@ -83,7 +83,13 @@ async function declinePendingOptionalChain() {
 }
 
 async function openRealCardMenu(cardName) {
-  await declinePendingOptionalChain();
+  const alreadyPending = await declinePendingOptionalChain();
+  const waitForMainAfterChain = async chainIndex => waitFor(({ chainIndex, cardName }) =>
+    window.__ygoDuelActions.events.slice(chainIndex + 1).some(event =>
+      event.kind === 'main-prompt' && event.phase === 'M1'
+        && event.actions.some(action => action.card === cardName && action.type === 'summon')),
+  'The player Main Phase did not resume after resolving the optional Chain? window', 90000, { chainIndex, cardName });
+  if (alreadyPending !== null) await waitForMainAfterChain(alreadyPending);
   for (let attempt = 0; attempt < 4; attempt++) {
     const prompt = await page.evaluate(name => window.__ygoDuelActions.events
       .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
@@ -121,10 +127,7 @@ async function openRealCardMenu(cardName) {
       await page.waitForFunction(({ chainIndex }) => window.__ygoDuelActions.events.slice(chainIndex + 1)
         .some(event => event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN'),
       { chainIndex }, { timeout: 30000 });
-      await waitFor(({ cardName }) => window.__ygoDuelActions.events.some(event =>
-        event.kind === 'main-prompt' && event.phase === 'M1'
-          && event.actions.some(action => action.card === cardName && action.type === 'summon')),
-      'The player Main Phase did not resume after declining the earlier optional Chain? window', 90000, { cardName });
+      await waitForMainAfterChain(chainIndex);
     }
   }
   throw new Error(cardName + ' action menu did not open after refreshing the real hand coordinates and resolving pending optional chains: '
