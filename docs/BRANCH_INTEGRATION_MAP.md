@@ -122,3 +122,44 @@ The same audit ledger keeps important work open:
 - The same run's Solo scenario passed three player Main Phase snapshots across two real CPU turn cycles (`multiTurnMainPhases=3`, `cpuTurnCycles=2`), and the Spell/Trap scenario passed after resolving the actual optional Mystical Space Typhoon chain.
 - **Card Regression Checks #256** (run ID `49951797582`) **PASS** on the same exact code commit, including full unit/integration suites, desktop/mobile Phaser checks and production build.
 - This proves warm-cache browser process restart, not first-ever cold install or Android process restart. Android APK/WebView, physical-device storage, full natural duel to win/loss and full card-art pack download remain unverified.
+
+
+
+## 17 December 2026 — live branch topology and integration safety audit
+
+This snapshot was read directly from GitHub branch refs, open PR metadata, and commit comparisons. It is a point-in-time map, not a merge instruction. Current `main` is `e7ecd47924abd2d71ef61b1ba823856528bdbc03`.
+
+### Current stacked delivery path
+
+| PR | Head branch / SHA | Base | Live relationship | Decision |
+|---|---|---|---|---|
+| #11 | `test/offline-ocgcore-runtime-20261216` / `b8de65ed2e48b1b5e98d9c53fc6b7335384e6357` | `main` | 83 commits ahead of main, 0 behind | Foundation layer; retain as first integration candidate. |
+| #12 | `perf/pinned-card-textures-20261216` / `de2f9ce33be97ede09b806257e8169a513c65b56` | #11 | 190 commits ahead of #11, 0 behind; 273 ahead of main | Depends on #11; do not evaluate or merge as a standalone main-based patch. |
+| #14 | `feat/local-card-artwork-pack-20261217` / `040211074dfd67782769352231ff7adf9fd9ff30` | #12 | 96 commits ahead of #12, 0 behind; 369 ahead of main | Latest artwork/cache layer; depends on #12 and #11. Keep Draft until full pack result and final combined gates are reviewed. |
+
+All three PRs are open and Draft in this snapshot. This is an intentional dependency chain: validate and integrate bottom-up (#11, then #12, then #14) only after each exact combined candidate passes. Do not retarget them all to main or merge them in arbitrary order.
+
+### Other live branches and overlap decisions
+
+- `feat/offline-core-cache-20261216` (#10, 11 commits ahead of main) is an earlier subset of #11. #11 is 72 commits ahead of #10 and contains its offline-precache implementation; do not merge both.
+- `integration/player-feedback-select-sum-20261216` (#7, 3 commits ahead of main) combines the player-feedback and SELECT_SUM work. It is not an ancestor of the smaller #5 or #6 branches; their changes overlap in OCGCore, Phaser, locale and workflow paths. The integrated implementation has already been ported into #12 and tested there. Keep #5/#6/#7 as source references; do not stack all three onto #12.
+- `fix/chain-window-attack-identity-20261216` (#9, 4 commits ahead of main) is a separate source slice. Its fix was manually ported into #12; preserve its regression test and compare behavior, not just commit ancestry, before any future extraction.
+- `fix/flute-monster-reborn-regression-20261216` is 5 commits ahead and 1 behind main (diverged), with changes in the banlist, card regression tests and workflow. It has no open PR in this snapshot. Do not merge it without rebasing/revalidating its exact diff against current main.
+- `audit/engine-quality-roadmap-20261123` (#2) is 1,583 commits ahead and 3 behind main across 250 changed files. It remains a forensic/evidence source, not a merge candidate.
+- `audit/r6-forensic-2026-11-22` is 157 ahead and 3 behind main across 50 changed files. It is also too divergent for wholesale integration.
+- `automation/project-control-render-once` is divergent from the quality-roadmap branch (2 commits unique to automation and 245 commits absent from it); do not combine whole branches. Extract and review the narrow project-control changes only.
+- `feature/ui-arena-polish-20261217` points to the exact same commit as `audit/engine-quality-roadmap-20261123` (`f071465c9c810261253947c3313e6a185e36a6a0`). It contains no distinct UI commit in this snapshot; do not treat its branch name as proof that UI work exists there.
+- `docs/offline-dependency-inventory-20261216` is a one-commit documentation branch; its inventory content is already carried in #12/#14. Do not merge the documentation branch separately without checking for duplicate or stale content.
+- `audit/pr2-extraction-review-20261216` is a one-commit documentation review branch; use it as a review reference, not as an implementation stack.
+
+### Mandatory branch coordination rules
+
+1. Keep one explicit integration spine. For this work the current spine is `main → #11 → #12 → #14`; any new branch must declare its intended base and dependency before work begins.
+2. Before integrating a branch, record its exact head SHA, base SHA, merge-base, ahead/behind counts, changed-file list and overlap with already integrated branches. A green CI on a branch does not prove that its changes are safe when combined with another branch.
+3. Never merge a source/reference branch if its fix has already been manually ported into the integration spine. Compare behavior and tests, not only commit ancestry, because a manual port may have different SHAs.
+4. Integrate one logical slice at a time. Run conflict checks and inspect the resulting diff; then run the relevant real-runtime tests and the complete required gates on the exact resulting integration SHA before proceeding.
+5. Maintain a regression ledger: each proven fix must point to its source commit, destination commit, preserved test(s), exact CI run(s), and status. This prevents a later branch from silently reverting an earlier fix.
+6. Before any PR merge, compare the final candidate with current main again, inspect all changed files and protected paths, verify no superseded implementation is being reintroduced, and confirm that all required checks refer to that exact head/base pair.
+7. Keep stale, duplicate, divergent and evidence-only branches explicitly classified. Do not delete or force-update them as part of routine cleanup; archive/close only after their unique changes and evidence have been accounted for.
+8. No branch cleanup, PR retargeting, merging, or main update is authorized by this map. User approval remains required for any merge to main.
+
