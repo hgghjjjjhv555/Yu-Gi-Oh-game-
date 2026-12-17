@@ -13,7 +13,9 @@ on:
       - "src/app/screens/deck.ts"
       - "src/app/screens/title.ts"
       - "src/app/screens/lobby.ts"
-      - "src/i18n/locales/ar.ts"
+      - "src/i18n/locales/**"
+      - "src/app/app.css"
+      - "tests/browser/offline-deck-editor.e2e.mjs"
       - "tests/engine/duelPresentation.test.ts"
       - "tests/browser/offline-duel-actions.e2e.mjs"
       - ".github/workflows/duel-ui-regression.yml"
@@ -38,6 +40,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Prepare pinned OCGCore data for catalog and translation tests
+        run: npm run prepare:ocgcore
       - name: Run unit and real OCGCore integration suites
         run: npm run test:all
       - name: Build production app
