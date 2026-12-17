@@ -851,7 +851,7 @@ export class DuelScene extends Phaser.Scene {
     PHASES.forEach((ph, i) => {
       const b = button(this, railX, railTop + i * railGap, railW, railH, ph, () => this.clickPhase(ph),
         { size: this.portrait ? 16 : 12, tab: true });
-      b.setDepth(350).setVisible(this.phaseRailEnabled);
+      b.setDepth(700).setVisible(this.phaseRailEnabled);
       this.phaseBtns[ph] = b;
     });
   }
