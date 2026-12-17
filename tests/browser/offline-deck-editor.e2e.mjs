@@ -88,6 +88,26 @@ try {
   });
   assert.deepEqual(inventory.missing, [], 'All app/core resources must be cached before going offline.');
 
+  // Exercise the actual Settings downloader online, then stop after the first real image
+  // has been persisted to the separate full-pack cache.
+  await page.locator('[data-settings]').click();
+  await page.locator('[data-download-artwork]').click();
+  await page.locator('[data-stop-artwork]').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => {
+    const status = document.querySelector('[data-artwork-status]')?.textContent ?? '';
+    return /[1-9]\\d* saved/.test(status);
+  }, null, { timeout: 120000 });
+  await page.locator('[data-stop-artwork]').click();
+  await page.waitForFunction(() => document.querySelector('[data-stop-artwork]')?.hidden === true,
+    null, { timeout: 60000 });
+  const packEntriesOnline = await page.evaluate(async () => {
+    const cache = await caches.open('ygo-card-art-pack-v1');
+    return (await cache.keys()).length;
+  });
+  assert.ok(packEntriesOnline > 0, 'The user-started downloader must persist at least one real image in the full-pack cache.');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+
   await context.setOffline(true);
   offlinePhase = true;
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -177,13 +197,19 @@ try {
   await openDeckEditor();
   assert.equal((await page.locator('[data-act="pick"] [data-name]').textContent())?.trim(), 'Imported Offline Deck',
     'The selected imported deck must survive a full browser-process restart.');
-  const afterProcessRestart = await page.evaluate(() => ({
-    online: navigator.onLine,
-    decks: JSON.parse(localStorage.getItem('arcana-duel.ygo.decks.premade-v2') ?? '{}'),
-  }));
+  const afterProcessRestart = await page.evaluate(async () => {
+    const pack = await caches.open('ygo-card-art-pack-v1');
+    return {
+      online: navigator.onLine,
+      decks: JSON.parse(localStorage.getItem('arcana-duel.ygo.decks.premade-v2') ?? '{}'),
+      packEntries: (await pack.keys()).length,
+    };
+  });
   assert.equal(afterProcessRestart.online, false);
   assert.ok(afterProcessRestart.decks['Offline QA Deck']?.main?.length === 1);
   assert.ok(afterProcessRestart.decks['Imported Offline Deck']?.main?.length === 1);
+  assert.ok(afterProcessRestart.packEntries >= packEntriesOnline && afterProcessRestart.packEntries > 0,
+    'The user-downloaded card-art pack must survive the full offline browser-process restart.');
   assert.equal(await page.locator('[data-main] [data-from="main"]').count(), 1);
 
   process.stdout.write(JSON.stringify({
@@ -195,6 +221,8 @@ try {
     realYdkImport: 'PASS',
     reloadRestore: 'PASS',
     browserProcessRestartOffline: 'PASS',
+    packArtworkEntries: packEntriesOnline,
+    packArtworkRestart: 'PASS',
     savedDecks: ['Offline QA Deck', 'Imported Offline Deck'],
     externalRequests: [...externalRequests],
     browserErrors: pageErrors,
