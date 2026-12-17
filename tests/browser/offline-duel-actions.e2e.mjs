@@ -40,8 +40,8 @@ await page.addInitScript(() => {
   document.addEventListener('duel-origins:acceptance', event => window.__ygoDuelActions.events.push(event.detail));
 });
 
-async function waitFor(condition, message, timeout = 90000) {
-  await page.waitForFunction(condition, null, { timeout }).catch(async error => {
+async function waitFor(condition, message, timeout = 90000, argument = null) {
+  await page.waitForFunction(condition, argument, { timeout }).catch(async error => {
     const state = await diagnostics();
     throw new Error(message + ': ' + JSON.stringify(state) + '. ' + error.message);
   });
@@ -249,9 +249,9 @@ try {
   await clickWorld(normalSummon.x, normalSummon.y);
   // OCGCore first asks the player to choose a legal Monster Zone (SELECT_PLACE),
   // then asks for the monster's battle position (SELECT_POSITION).
-  await waitFor(() => window.__ygoDuelActions.events.slice(beforeSummonResponseCount)
+  await waitFor(count => window.__ygoDuelActions.events.slice(count)
     .some(event => event.kind === 'zone-prompt' && event.purpose === 'place'),
-  'OCGCore did not ask for a legal Battle Ox Monster Zone');
+  'OCGCore did not ask for a legal Battle Ox Monster Zone', 90000, beforeSummonResponseCount);
   const summonPlacement = await page.evaluate(count => window.__ygoDuelActions.events.slice(count)
     .filter(event => event.kind === 'zone-prompt' && event.purpose === 'place').at(-1), beforeSummonResponseCount);
   const legalMonsterZone = summonPlacement.zones.find(zone => zone.side === 0 && zone.zone === 'mzone');
