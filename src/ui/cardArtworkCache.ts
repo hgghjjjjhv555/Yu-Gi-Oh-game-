@@ -481,14 +481,17 @@ export async function cardArtworkPackCoverage(sources: Iterable<string>, cacheSt
       const url = new URL(source, typeof location === 'undefined' ? 'https://localhost/' : location.href).href;
       if (!stored.has(url)) continue;
       const response = await cache.match(new Request(url, { mode: 'cors', credentials: 'omit' }));
-      if (!response) continue;
-      entries++;
+      if (!response || !response.ok) continue;
+      const contentType = (response.headers.get('content-type') ?? '').split(';', 1)[0].trim().toLowerCase();
+      if (!contentType.startsWith('image/')) continue;
       const sizeHeader = response.headers.get(SIZE_HEADER);
       const contentLength = response.headers.get('content-length');
       const size = sizeHeader !== null ? Number(sizeHeader)
         : contentLength !== null ? Number(contentLength)
         : (await response.clone().blob()).size;
-      if (Number.isFinite(size) && size > 0) bytes += size;
+      if (!Number.isFinite(size) || size < 1 || size > MAX_CACHEABLE_IMAGE_BYTES) continue;
+      entries++;
+      bytes += size;
     }
     return { entries, total: expected.length, missing: Math.max(0, expected.length - entries), bytes };
   } catch {
