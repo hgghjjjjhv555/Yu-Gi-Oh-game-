@@ -1,0 +1,45 @@
+name: Card artwork cache integrity
+
+on:
+  push:
+    branches:
+      - feat/local-card-artwork-pack-20261217
+  pull_request:
+    branches:
+      - perf/pinned-card-textures-20261216
+    paths:
+      - "src/ui/cardArtworkCache.ts"
+      - "tests/browser/offline-deck-editor.e2e.mjs"
+      - "src/ui/cardArtworkCatalog.ts"
+      - "src/ui/fieldArtworkCatalog.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/card-artwork-cache-integrity.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  artwork-cache-integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build production app
+        run: npm run build
+      - name: Install isolated Playwright browser-test dependency
+        run: npm install --no-save --package-lock=false playwright@1.57.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start production preview
+        run: npm run preview -- --host 127.0.0.1 --strictPort > /tmp/ygo-preview.log 2>&1 & echo $! > /tmp/ygo-preview.pid
+      - name: Verify real artwork download and Cache Storage repair
+        run: node tests/browser/offline-deck-editor.e2e.mjs
