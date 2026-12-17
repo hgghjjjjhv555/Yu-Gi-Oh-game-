@@ -40,7 +40,7 @@ jobs:
       - name: Prepare native OCGCore assets
         run: npm run prepare:ocgcore
       - name: Run targeted card regression tests
-        run: npx tsx --test tests/integration/ocgcore.test.ts tests/integration/card-regressions.test.ts tests/integration/duel-action-matrix.test.ts tests/engine/cardImageLifecycle.test.ts tests/engine/cardTextureCache.test.ts tests/engine/cardArtworkCache.test.ts tests/engine/ocgcoreSelectSumResponse.test.ts tests/integration/ocgcore-player-feedback.test.ts tests/engine/ocgcoreProjection.test.ts
+        run: npx tsx --test tests/integration/ocgcore.test.ts tests/integration/card-regressions.test.ts tests/integration/duel-action-matrix.test.ts tests/engine/cardImageLifecycle.test.ts tests/engine/cardTextureCache.test.ts tests/engine/cardArtworkCache.test.ts tests/engine/cardArtworkCatalog.test.ts tests/engine/ocgcoreSelectSumResponse.test.ts tests/integration/ocgcore-player-feedback.test.ts tests/engine/ocgcoreProjection.test.ts
       - name: Run the complete unit and integration test suites
         run: npm run test:all
       - name: Install isolated Playwright browser-test dependency
