@@ -88,8 +88,22 @@ try {
   });
   assert.deepEqual(inventory.missing, [], 'All app/core resources must be cached before going offline.');
 
-  // Exercise the actual Settings downloader online, then stop after the first real image
-  // has been persisted to the separate full-pack cache.
+  // Confirm the packaged local image directory is served by the production build before exercising the downloader.
+  const bundledArtwork = await page.evaluate(async () => {
+    const response = await fetch(new URL('card-artwork/manifest.json', location.href));
+    if (!response.ok) throw new Error('The bundled artwork manifest is not served locally.');
+    const manifest = await response.json();
+    const first = manifest.files[0];
+    const image = await fetch(new URL(first.path, location.href));
+    const blob = await image.blob();
+    return { path: first.path, status: image.status, type: blob.type, bytes: blob.size };
+  });
+  assert.equal(bundledArtwork.status, 200, 'A bundled card image must be served from the app origin.');
+  assert.ok(bundledArtwork.type.startsWith('image/'));
+  assert.ok(bundledArtwork.bytes > 0);
+
+  // Exercise the actual Settings downloader against bundled same-origin assets, then stop after images
+  // have been persisted to the separate full-pack cache.
   await page.locator('[data-settings]').click();
   await page.locator('[data-download-artwork]').click();
   await page.locator('[data-stop-artwork]').waitFor({ state: 'visible' });
@@ -119,7 +133,7 @@ try {
     'The user-started downloader must persist at least one non-empty real image in the full-pack cache.');
 
   // Corrupt the first real pack entry, rewind the actual downloader cursor, and verify
-  // that the user-facing downloader repairs it from the real upstream artwork source.
+  // that the user-facing downloader repairs it from the bundled local image file.
   const seededCorruptArtwork = await page.evaluate(async () => {
     const cache = await caches.open('ygo-card-art-pack-v1');
     const keys = await cache.keys();
@@ -191,7 +205,7 @@ try {
     'The downloader must repair malformed bytes even when the cached response falsely claims image/jpeg. '
       + JSON.stringify({ seededCorruptArtwork, repairedMimeSpoofedArtwork }));
 
-  // The next real catalog URL receives a successful response with no Content-Type.
+  // The next local catalog URL receives a successful response with no Content-Type.
   // The downloader must reject it instead of persisting or counting it as artwork.
   await page.evaluate(() => localStorage.setItem('arcana-duel.card-art-pack-cursor-v1', '1'));
   let mimeLessArtworkUrl = '';
@@ -208,7 +222,7 @@ try {
     page.off('response', captureMimeLessResponse);
   };
   page.on('response', captureMimeLessResponse);
-  await page.route('https://wsrv.nl/**', async route => {
+  await page.route('**/card-artwork/cards/**', async route => {
     mimeLessArtworkUrl = route.request().url();
     await route.fulfill({
       status: 200,
@@ -228,8 +242,8 @@ try {
   await page.locator('[data-stop-artwork]').click();
   await page.waitForFunction(() => document.querySelector('[data-stop-artwork]')?.hidden === true,
     null, { timeout: 60000 });
-  await page.unroute('https://wsrv.nl/**');
-  assert.ok(mimeLessArtworkUrl, 'The real downloader must request the next catalog artwork source.');
+  await page.unroute('**/card-artwork/cards/**');
+  assert.ok(mimeLessArtworkUrl.includes('/card-artwork/cards/'), 'The downloader must request a bundled same-origin card image.');
   assert.equal(mimeLessResponseContentType, '',
     'The browser must receive the test response with no Content-Type header. '
       + JSON.stringify({ mimeLessArtworkUrl, mimeLessResponseContentType }));

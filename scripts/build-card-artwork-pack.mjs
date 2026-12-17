@@ -6,7 +6,11 @@ import { chromium } from 'playwright';
 import { cardArtworkPackSources } from '../src/ui/cardArtworkCatalog.ts';
 
 const baseUrl = process.env.ARTWORK_PACK_BASE_URL ?? 'http://127.0.0.1:4173';
-const sources = cardArtworkPackSources();
+const sources = cardArtworkPackSources().map(source => {
+  const url = new URL(source);
+  // Node's catalog uses a deterministic localhost origin; bind bundled paths to this Vite run.
+  return url.origin === 'https://localhost' ? new URL(url.pathname, baseUrl).href : source;
+});
 const expectedCount = 3187;
 if (sources.length !== expectedCount) {
   throw new Error(`Artwork manifest changed: expected ${expectedCount} unique sources, found ${sources.length}.`);
@@ -103,8 +107,8 @@ try {
       const bytes = Buffer.from(item.base64, 'base64');
       const parsed = new URL(item.url);
       const original = parsed.searchParams.get('url') ?? item.url;
-      const match = original.match(/\/(cards_cropped|cards)\/(\d+)\.jpg(?:$|[?&])/);
-      const category = match ? (match[1] === 'cards_cropped' ? 'field' : 'cards') : 'other';
+      const match = original.match(/\/card-artwork\/(cards|field)\/(\d+)\.(?:webp|jpg)(?:$|[?&])/);
+      const category = match ? match[1] : 'other';
       const passcode = match?.[2] ?? createHash('sha1').update(item.url).digest('hex');
       const ext = item.contentType.includes('webp') ? 'webp'
         : item.contentType.includes('png') ? 'png'
