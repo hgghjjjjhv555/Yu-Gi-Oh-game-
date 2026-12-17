@@ -163,20 +163,31 @@ try {
   // The downloader must reject it instead of persisting or counting it as artwork.
   await page.evaluate(() => localStorage.setItem('arcana-duel.card-art-pack-cursor-v1', '1'));
   let mimeLessArtworkUrl = '';
+  let mimeLessResponseContentType = 'not-observed';
   let resolveMimeLessRequest;
+  let resolveMimeLessResponse;
   const mimeLessRequest = new Promise(resolve => { resolveMimeLessRequest = resolve; });
+  const mimeLessResponse = new Promise(resolve => { resolveMimeLessResponse = resolve; });
+  const captureMimeLessResponse = async response => {
+    if (response.url() !== mimeLessArtworkUrl) return;
+    const headers = await response.allHeaders();
+    mimeLessResponseContentType = headers['content-type'] ?? '';
+    resolveMimeLessResponse();
+    page.off('response', captureMimeLessResponse);
+  };
+  page.on('response', captureMimeLessResponse);
   await page.route('https://wsrv.nl/**', async route => {
     mimeLessArtworkUrl = route.request().url();
     await route.fulfill({
       status: 200,
-      body: '<html>not an image and no content type</html>',
-      headers: { 'access-control-allow-origin': '*' },
+      body: Buffer.from('<html>not an image and no content type</html>'),
+      headers: { 'access-control-allow-origin': '*', 'content-type': '' },
     });
     resolveMimeLessRequest(mimeLessArtworkUrl);
   });
   await page.locator('[data-download-artwork]').click();
   await page.locator('[data-stop-artwork]').waitFor({ state: 'visible' });
-  await mimeLessRequest;
+  await Promise.all([mimeLessRequest, mimeLessResponse]);
   await page.waitForTimeout(500);
   const mimeLessWasCached = await page.evaluate(async source => {
     const cache = await caches.open('ygo-card-art-pack-v1');
@@ -187,9 +198,12 @@ try {
     null, { timeout: 60000 });
   await page.unroute('https://wsrv.nl/**');
   assert.ok(mimeLessArtworkUrl, 'The real downloader must request the next catalog artwork source.');
+  assert.equal(mimeLessResponseContentType, '',
+    'The browser must receive the test response with no Content-Type header. '
+      + JSON.stringify({ mimeLessArtworkUrl, mimeLessResponseContentType }));
   assert.equal(mimeLessWasCached, false,
     'A successful response without an image MIME type must never be stored as card artwork. '
-      + JSON.stringify({ mimeLessArtworkUrl, mimeLessWasCached }));
+      + JSON.stringify({ mimeLessArtworkUrl, mimeLessResponseContentType, mimeLessWasCached }));
 
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('dialog[open]'));
