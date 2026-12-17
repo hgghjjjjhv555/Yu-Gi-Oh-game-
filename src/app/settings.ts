@@ -1,7 +1,7 @@
 // Saved preferences (chain prompts, speed, effects) and the volume control, shared by the title screen and the duel menu.
 import { t } from '../i18n';
 import { sfx } from '../ui/sfx';
-import { animeCards, setAnimeCards, cardArtworkUrl } from '../ui/animeCard';
+import { cardArtworkUrl } from '../ui/animeCard';
 import { cardArtworkCacheUsage, cardArtworkPackBudget, cardArtworkPackUsage, clearCardArtworkCache, downloadNextCardArtworkBatch } from '../ui/cardArtworkCache';
 import { coarsePointer, esc, html } from './dom';
 
@@ -45,7 +45,6 @@ export function settingsRows() {
     [t('Chain prompts: Smart'), t('Chain prompts: Always'), () => prefs.chainAlways, (on) => { prefs.chainAlways = on; }],
     [t('Speed: Normal'), t('Speed: Fast'), () => prefs.fast, (on) => { prefs.fast = on; }],
     [t('Effects: Full'), t('Effects: Reduced'), () => prefs.reduced, (on) => { prefs.reduced = on; }],
-    [t('Cards: Official'), t('Cards: Anime'), animeCards, setAnimeCards],
   ];
   const root = html('<div class="grid gap-2"></div>');
   for (const [off, on, get, set] of rows) {
@@ -80,7 +79,7 @@ export function settingsRows() {
   ]).then(([catalog, images]) => [...new Set(catalog.CARDS
     .map(card => images.cardImagePasscode(card.id))
     .filter((passcode): passcode is string => !!passcode)
-    .flatMap(passcode => [cardArtworkUrl(passcode, false), cardArtworkUrl(passcode, true)]))]);
+    .map(passcode => cardArtworkUrl(passcode)))]);
   let downloadController: AbortController | undefined;
   let downloadTask: Promise<{ capacityReached: boolean; stopped: boolean; failed: number }> | undefined;
   const refreshUsage = async () => {
