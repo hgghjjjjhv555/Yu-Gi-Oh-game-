@@ -11,6 +11,7 @@ on:
   pull_request:
     branches:
       - main
+      - perf/pinned-card-textures-20261216
     paths:
       - "assets/**"
       - "src/**"
