@@ -476,8 +476,7 @@ try {
     && event.title === 'Chain?' && event.buttons.some(button => button.label.includes('Torrential Tribute'))).at(-1));
   const trap = chain.buttons.find(button => button.label.includes('Torrential Tribute'));
   assert.ok(trap, 'The actual chain window must offer Torrential Tribute.');
-  const beforeTrapChoice = await page.evaluate(() => window.__ygoDuelActions.events.length);
-  await clickRealChainOption('Torrential Tribute', beforeTrapChoice);
+  await clickRealChainOption('Torrential Tribute', beforeSummonResponseCount);
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'duel-event'
     && event.event === 'activate' && event.card === 'Torrential Tribute'),
   'Torrential Tribute was selected but its activation event was not produced', 60000);
