@@ -245,7 +245,25 @@ try {
     event.kind === 'card-menu' && event.card === 'Battle Ox').at(-1));
   const normalSummon = battleOxMenu.entries.find(entry => entry.type === 'summon');
   assert.ok(normalSummon, 'Battle Ox menu must offer the real Normal Summon action.');
+  const beforeSummonResponseCount = await page.evaluate(() => window.__ygoDuelActions.events.length);
   await clickWorld(normalSummon.x, normalSummon.y);
+  // OCGCore first asks the player to choose a legal Monster Zone (SELECT_PLACE),
+  // then asks for the monster's battle position (SELECT_POSITION).
+  await waitFor(() => window.__ygoDuelActions.events.slice(beforeSummonResponseCount)
+    .some(event => event.kind === 'zone-prompt' && event.purpose === 'place'),
+  'OCGCore did not ask for a legal Battle Ox Monster Zone');
+  const summonPlacement = await page.evaluate(count => window.__ygoDuelActions.events.slice(count)
+    .filter(event => event.kind === 'zone-prompt' && event.purpose === 'place').at(-1), beforeSummonResponseCount);
+  const legalMonsterZone = summonPlacement.zones.find(zone => zone.side === 0 && zone.zone === 'mzone');
+  assert.ok(legalMonsterZone, 'OCGCore must expose a legal player Monster Zone for Battle Ox.');
+  await clickWorld(legalMonsterZone.x, legalMonsterZone.y);
+  await clickWorld(summonPlacement.confirm.x, summonPlacement.confirm.y);
+  await page.waitForFunction(count => window.__ygoDuelActions.events.slice(count)
+    .some(event => event.kind === 'prompt-choice-resolved' && event.promptType === 'zones'),
+  beforeSummonResponseCount, { timeout: 30000 }).catch(async error => {
+    throw new Error('The real Battle Ox Monster Zone selection did not resolve: '
+      + JSON.stringify({ summonPlacement, diagnostics: await diagnostics() }) + '. ' + error.message);
+  });
   await waitFor(() => window.__ygoDuelActions.events.some(event => event.kind === 'position-prompt' && event.card === 'Battle Ox'),
     'OCGCore did not ask for Battle Ox Normal Summon position');
   const position = await page.evaluate(() => window.__ygoDuelActions.events.filter(event =>
