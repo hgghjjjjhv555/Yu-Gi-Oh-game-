@@ -251,12 +251,7 @@ export function getCardArtworkBlob(source: string, options: CardArtworkOptions =
 
 /** Current persistent artwork-cache usage, suitable for a Settings/status screen. */
 export async function hasCardArtwork(source: string, cacheName = CARD_ARTWORK_CACHE_NAME, cacheStorage?: CacheStorage): Promise<boolean> {
-  try {
-    const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
-    if (!storage) return false;
-    const cache = await storage.open(cacheName);
-    return !!(await cache.match(new Request(source, { mode: 'cors', credentials: 'omit' })));
-  } catch { return false; }
+  return (await checkCachedArtwork(source, cacheName, cacheStorage)) === 'valid';
 }
 
 /** A present Cache Storage key is reusable only when its body is a bounded image response. */
@@ -542,6 +537,7 @@ export async function cardArtworkPackCoverage(sources: Iterable<string>, cacheSt
     for (const source of expected) {
       const url = new URL(source, typeof location === 'undefined' ? 'https://localhost/' : location.href).href;
       if (!stored.has(url)) continue;
+      if (await checkCachedArtwork(url, CARD_ARTWORK_PACK_CACHE_NAME, storage) !== 'valid') continue;
       const response = await cache.match(new Request(url, { mode: 'cors', credentials: 'omit' }));
       if (!response || !response.ok) continue;
       const contentType = (response.headers.get('content-type') ?? '').split(';', 1)[0].trim().toLowerCase();
