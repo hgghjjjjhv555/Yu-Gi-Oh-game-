@@ -4,7 +4,7 @@ import {
   CARD_ARTWORK_CACHE_NAME,
   cardArtworkBudget,
   cardArtworkCacheUsage,
-  cardArtworkPackUsage,\n  cardArtworkPackCoverage,
+  cardArtworkPackUsage,\n  cardArtworkPackTotalLimit,\n  cardArtworkPackCoverage,
   clearCardArtworkCache,
   getCardArtworkBlob,
   downloadNextCardArtworkBatch,
@@ -77,6 +77,21 @@ class QuotaMemoryCacheStorage {
 const imageResponse = (value: string) => new Response(new Blob([value], { type: 'image/jpeg' }), {
   status: 200,
   headers: { 'content-type': 'image/jpeg' },
+});
+
+test('full-pack byte budget remains stable when a saved pack is resumed', () => {
+  const mib = 1024 * 1024;
+  const firstEstimate = cardArtworkPackTotalLimit(512 * mib, 200 * mib, 80 * mib, 768 * mib);
+  const resumedEstimate = cardArtworkPackTotalLimit(512 * mib, 220 * mib, 100 * mib, 768 * mib);
+  assert.equal(firstEstimate, 328 * mib);
+  assert.equal(resumedEstimate, firstEstimate,
+    'existing pack bytes must be added back because storage usage already includes them');
+});
+
+test('full-pack byte budget respects device caps and a conservative no-estimate fallback', () => {
+  const mib = 1024 * 1024;
+  assert.equal(cardArtworkPackTotalLimit(1024 * mib, 100 * mib, 0, 256 * mib), 256 * mib);
+  assert.equal(cardArtworkPackTotalLimit(0, 0, 0, 512 * mib), 128 * mib);
 });
 
 test('card artwork cache budgets stay conservative on low-memory phones', () => {
