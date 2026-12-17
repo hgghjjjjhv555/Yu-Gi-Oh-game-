@@ -392,6 +392,9 @@ try {
     'Pot of Greed action menu did not appear');
   const menu = await page.evaluate(() => window.__ygoDuelActions.events.filter(event =>
     event.kind === 'card-menu' && event.card === 'Pot of Greed').at(-1));
+  assert.equal(menu.menuMode, 'spell', 'A hand Spell with legal activation must use the Spell menu.');
+  assert.ok(menu.entries.some(entry => entry.type === 'details'), 'Spell menu must include independent Details.');
+  assert.ok(menu.entries.some(entry => entry.type === 'cancel'), 'Spell menu must include Cancel.');
   const activation = menu.entries.find(entry => entry.type === 'act');
   assert.ok(activation, 'The real card menu must offer the legal Spell activation.');
   const beforeActivationCount = await page.evaluate(() => window.__ygoDuelActions.events.length);
@@ -438,6 +441,9 @@ try {
   await openRealCardMenu('Battle Ox');
   const battleOxMenu = await page.evaluate(() => window.__ygoDuelActions.events.filter(event =>
     event.kind === 'card-menu' && event.card === 'Battle Ox').at(-1));
+  assert.equal(battleOxMenu.menuMode, 'summon', 'A legal Normal Summon must use the monster summon menu.');
+  assert.ok(battleOxMenu.entries.some(entry => entry.type === 'details'), 'Monster menu must include independent Details.');
+  assert.ok(battleOxMenu.entries.some(entry => entry.type === 'cancel'), 'Monster menu must include Cancel.');
   const normalSummon = battleOxMenu.entries.find(entry => entry.type === 'summon');
   assert.ok(normalSummon, 'Battle Ox menu must offer the real Normal Summon action.');
   const beforeSummonResponseCount = await page.evaluate(() => window.__ygoDuelActions.events.length);

@@ -49,6 +49,7 @@ import { sceneTween } from '../ui/sceneTween';
 import { shouldCommitZonePointer } from '../ui/zoneSelection';
 import { isPointerReleaseValid } from '../ui/pointerCommit';
 import { shouldKeepLongPress } from '../ui/longPress';
+import { duelMenuMode, fitCardToZone, type DuelMenuMode } from '../ui/duelPresentation';
 
 /** Is an HTML dialog (card sheet, notice) open over the duel? */
 const htmlDialogOpen = () => !!document.querySelector('body > dialog[open]');
@@ -67,9 +68,9 @@ export interface DuelInit { multiplayer?: Match; lobby?: Lobby; deck: DeckList; 
 const CY = 306; // screen y of the board centre (midline)
 /** Screen x of the board centre: right of the HUD column in landscape, the middle of the world in portrait. */
 let CX = 798;
-const D = 30; // camera distance in tile depths: mild perspective, the far edge is ~0.85x the near edge
-const HZ = 3150; // CY minus the horizon's screen y
-const ZW = 75, ZH = 108; // card size in px at the midline; cards nearly fill their tile
+const D = 26; // stronger ground-plane perspective, balanced with the shorter horizon distance below
+const HZ = 2600; // keep the near monster row clear of the player's hand
+const ZW = 75, ZH = ZW * CH / CW; // exact aspect ratio of the original 300x438 card texture
 const UNIT_X = 104; // tile width in px at the midline (just wide enough for a card turned to defence)
 const UNIT_Y = HZ / D; // tile depth in px at the midline (105)
 /** Scale of things at depth w (1 at the midline). */
@@ -187,6 +188,7 @@ export class DuelScene extends Phaser.Scene {
   private lpBar: Phaser.GameObjects.Graphics[] = [];
   private lpShown = [8000, 8000];
   private phaseBtns = {} as Record<Phase, Button>;
+  private phaseRailEnabled = true;
   private tiles: Phaser.GameObjects.Graphics[] = [];
   private disabledZoneOverlay!: Phaser.GameObjects.Graphics;
   private lastZoneMask = -1;
@@ -259,7 +261,10 @@ export class DuelScene extends Phaser.Scene {
     this.hologramMisses = new Set();
     this.hologramWasOnline = navigator.onLine;
     this.hologramGeneration++;
-    try { this.hologramsEnabled = localStorage.getItem('arcana-duel.holograms') === '1'; } catch { this.hologramsEnabled = false; }
+    try {
+      this.hologramsEnabled = localStorage.getItem('arcana-duel.holograms') === '1';
+      this.phaseRailEnabled = localStorage.getItem('arcana-duel.phase-rail') !== '0';
+    } catch { this.hologramsEnabled = false; this.phaseRailEnabled = true; }
     this.hlG = new Map();
     this.hlWant = new Map();
     this.hoverAny = null;
@@ -690,12 +695,18 @@ export class DuelScene extends Phaser.Scene {
     }
   }
 
-  private zonePos(side: Side, zone: Zone, slot = 0): Pos {
+  private zonePos(side: Side, zone: Zone, slot = 0, card?: Card): Pos {
     if (zone === 'hand') return { x: CX, y: side === this.me ? Y.myHand : Y.oppHand, s: 1, k: 1, w: 0 };
     const c = this.cell(side, zone, slot);
     const s = depth(c.w);
-    const tileH = rowY(c.w + c.hw) - rowY(c.w - c.hw);
-    const fit = Math.min(1, (CARD_FILL * tileH) / (ZH * c.k * s));
+    const hu = zone === 'mzone' || zone === 'szone' ? ZONE_HU : c.hu;
+    const hw = zone === 'mzone' || zone === 'szone' ? ZONE_HW : c.hw;
+    const tileH = rowY(c.w + hw) - rowY(c.w - hw);
+    const tileW = 2 * hu * UNIT_X * s;
+    const sideways = zone === 'mzone' && card?.pos === 'def';
+    const cardW = sideways ? CH : CW, cardH = sideways ? CW : CH;
+    const renderedScale = FIELD_SCALE * c.k * s;
+    const fit = fitCardToZone(tileW, tileH, cardW, cardH, renderedScale, CARD_FILL);
     return { ...proj(c.u, c.w), s, k: c.k * fit, w: c.w };
   }
 
@@ -831,12 +842,16 @@ export class DuelScene extends Phaser.Scene {
         });
       }
     }
-    // phase track on the midline
+    // Phase controls live on the right edge, leaving the mat centre open for cards and prompts.
+    const phaseView = viewOf(this);
+    const railW = this.portrait ? 54 : 46, railH = this.portrait ? 44 : 34;
+    const railX = phaseView.right - railW / 2 - (this.portrait ? 10 : 12);
+    const railGap = this.portrait ? 48 : 39;
+    const railTop = phaseView.cy - (PHASES.length - 1) * railGap / 2;
     PHASES.forEach((ph, i) => {
-      const b = this.portrait
-        ? button(this, CX + (i - 2.5) * 90, Y.phase, 86, 58, ph, () => this.clickPhase(ph), { size: 25, tab: true })
-        : button(this, CX + (i - 2.5) * 80, Y.phase, 74, 32, ph, () => this.clickPhase(ph), { size: 15, tab: true });
-      b.setDepth(350);
+      const b = button(this, railX, railTop + i * railGap, railW, railH, ph, () => this.clickPhase(ph),
+        { size: this.portrait ? 16 : 12, tab: true });
+      b.setDepth(350).setVisible(this.phaseRailEnabled);
       this.phaseBtns[ph] = b;
     });
   }
@@ -1510,7 +1525,7 @@ export class DuelScene extends Phaser.Scene {
       });
       P.m.forEach((c, i) => {
         if (!c) return;
-        const p = this.zonePos(s, 'mzone', i);
+        const p = this.zonePos(s, 'mzone', i, c);
         this.place(c, p.x, p.y, (c.pos === 'def' ? 90 : 0) + (mine ? 0 : 180), FIELD_SCALE * p.s * p.k, c.faceUp, 60, dur);
       });
       P.s.forEach((c, i) => {
@@ -1804,8 +1819,8 @@ export class DuelScene extends Phaser.Scene {
     const acts = this.actionsByCard.get(c.uid);
     if (acts?.length && this.pending?.p.t === 'main' && !this.dialog) return this.actionMenu(c, acts);
     if (['gy', 'banished'].includes(c.zone)) this.openPile(c.owner, c.zone);
-    // phones: a tap offers Details rather than covering the duel with the card sheet
-    else if (this.canSee(c)) { this.hover(c); if (this.portrait) this.actionMenu(c, []); }
+    // Every inspectable card uses the same Details entry point in both portrait and landscape.
+    else if (this.canSee(c)) { this.hover(c); this.actionMenu(c, acts ?? []); }
   }
 
   private label(a: Action): string {
@@ -1828,77 +1843,66 @@ export class DuelScene extends Phaser.Scene {
 
   private actionMenu(c: Card, acts: Action[]) {
     this.closeMenu();
+    const mode = duelMenuMode({ kind: c.def.kind, zone: c.zone, faceUp: c.faceUp }, acts);
     const attacks = acts.filter((a) => a.a === 'attack');
-    const items: { label: string; run: () => void; type: Action['a'] | 'details' }[] = acts.filter((a) => a.a !== 'attack')
-      .sort((a, b) => Number(b.a === 'act') - Number(a.a === 'act'))
+    const rank = (a: Action) => {
+      if (c.zone === 'mzone') return a.a === 'attack' ? 0 : a.a === 'pos' ? 1 : a.a === 'flip' ? 2 : a.a === 'act' ? 3 : 4;
+      if (c.zone === 'hand' && c.def.kind === 'monster') return a.a === 'summon' ? 0 : a.a === 'mset' ? 1 : a.a === 'ss' ? 2 : a.a === 'gemini' ? 3 : 4;
+      if (c.zone === 'hand' && c.def.kind !== 'monster') return a.a === 'act' ? 0 : a.a === 'sset' ? 1 : 2;
+      if (c.zone === 'extra') return a.a === 'ss' ? 0 : 1;
+      return a.a === 'act' ? 0 : a.a === 'pos' ? 1 : 2;
+    };
+    const items: { label: string; run: () => void; type: Action['a'] | 'details' | 'cancel' }[] = acts
+      .filter((a) => a.a !== 'attack')
+      .sort((a, b) => rank(a) - rank(b))
       .map((a) => ({ label: this.label(a), run: () => this.choose(a), type: a.a }));
-    if (attacks.length === 1) items.unshift({ label: this.label(attacks[0]), run: () => this.choose(attacks[0]), type: 'attack' });
+    if (attacks.length === 1) items.unshift({ label: this.label(attacks[0]!), run: () => this.choose(attacks[0]!), type: 'attack' });
     else if (attacks.length > 1) items.unshift({ label: t('Attack…'), run: () => this.startTargeting(c, attacks), type: 'attack' });
-    if (this.portrait) items.push({ label: t('Details'), run: () => this.cardSheet(c), type: 'details' });
-    const s = this.sprites.get(c.uid)!;
-    // Labels keep their full size: the menu widens to fit, and a long effect label wraps onto a second line
-    // (broken at the space nearest its middle) instead of being shrunk.
-    const MAX_W = 300, PAD = 28;
-    const widthOf = (label: string) => {
-      const probe = this.add.text(0, 0, label, { fontFamily: FONT_H, fontSize: '13px', fontStyle: 'bold' });
-      const width = probe.width;
-      probe.destroy();
-      return width;
+    if (this.canSee(c)) items.push({ label: t('Details'), run: () => { this.closeMenu(); if (this.portrait) this.cardSheet(c); else this.hover(c); }, type: 'details' });
+    items.push({ label: t('Cancel'), run: () => this.closeMenu(), type: 'cancel' });
+    const titles: Record<DuelMenuMode, string> = {
+      details: 'Card details', attack: 'Attack options', position: 'Monster position',
+      tribute: 'Tribute Summon', summon: 'Summon options', extra: 'Extra Deck summon',
+      spell: 'Spell actions', trap: 'Trap actions', activation: 'Activate a set card',
+      set: 'Set card', effect: 'Card actions',
+    };
+    const title = t(titles[mode]), maxWidth = 320, padding = 30;
+    const measure = (label: string) => {
+      const probe = this.add.text(0, 0, label, { fontFamily: FONT_H, fontSize: '14px', fontStyle: 'bold' });
+      const width = probe.width; probe.destroy(); return width;
     };
     for (const item of items) {
-      if (widthOf(item.label) <= MAX_W - PAD) continue;
+      if (measure(item.label) <= maxWidth - padding) continue;
       const spaces = [...item.label.matchAll(/ /g)].map((match) => match.index!);
       if (!spaces.length) continue;
-      const at = spaces.reduce((best, index) => (Math.abs(index - item.label.length / 2) < Math.abs(best - item.label.length / 2) ? index : best));
+      const at = spaces.reduce((best, index) => Math.abs(index - item.label.length / 2) < Math.abs(best - item.label.length / 2) ? index : best);
       item.label = `${item.label.slice(0, at)}\n${item.label.slice(at + 1)}`;
     }
-    const w = Phaser.Math.Clamp(Math.max(...items.map((item) => widthOf(item.label))) + PAD, 190, MAX_W);
-    const heights = items.map((item) => (item.label.includes('\n') ? 52 : 34));
+    const width = Phaser.Math.Clamp(Math.max(measure(title), ...items.map((item) => measure(item.label))) + padding, 210, maxWidth);
+    const heights = items.map((item) => item.label.includes('\n') ? 50 : 40);
+    const total = heights.reduce((sum, h) => sum + h + 5, 0), panelH = 60 + total + 14;
+    const view = viewOf(this);
+    const x = Phaser.Math.Clamp((this.playLeft() + view.right) / 2, view.left + width / 2 + 10, view.right - width / 2 - 10);
+    const y = view.cy - panelH / 2;
     const layer = this.add.container(0, 0).setDepth(900);
-    const blocker = this.add.rectangle(640, 360, 4000, 4000, 0, 0.001).setInteractive();
-    // only a press that starts on it closes the menu: lifting the finger of the long press that opened it does not
-    let blockerPointer: number | null = null;
-    blocker.on('pointerdown', (pointer: Phaser.Input.Pointer) => { blockerPointer = pointer.id; });
-    blocker.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      if (blockerPointer !== pointer.id) return;
-      blockerPointer = null;
-      if (!isPointerReleaseValid(pointer)) return;
-      this.closeMenu();
-    });
-    layer.add(blocker);
-    const total = heights.reduce((sum, h) => sum + h + 4, 0);
-    // portrait: drawn larger, scaled about its own centre, and kept on the screen
-    const k = this.portrait ? PORTRAIT.ui : 1;
-    let x = s.x, y = s.y - s.displayHeight / 2 - (total / 2) * k - 6;
-    // your hand: above it; the opponent's hand (a spectator taps it) runs along the top, so just below it
-    if (c.zone === 'hand' && c.owner === this.me) y = Y.myHand - (this.portrait ? 120 : 100) - (total / 2) * k;
-    else if (c.zone === 'hand') y = s.y + s.displayHeight / 2 + (total / 2) * k + 6;
-    if (this.portrait) {
-      const view = viewOf(this);
-      y = Phaser.Math.Clamp(y, view.top + (total / 2) * k + 8, view.bottom - (total / 2) * k - 8);
-      x = Phaser.Math.Clamp(x, view.left + (w / 2) * k + 8, view.right - (w / 2) * k - 8);
-      layer.setScale(k).setPosition(x * (1 - k), y * (1 - k));
-    } else {
-      y = Phaser.Math.Clamp(y, total / 2 + 8, 712 - total / 2);
-      x = Phaser.Math.Clamp(x, 300 + w / 2, 1270 - w / 2);
-    }
-    let top = y - total / 2;
-    let reportTop = top;
+    this.enlarge(layer, width, x, view.cy, panelH, view.cy);
+    layer.add(this.playfieldBlocker(0x000000, 0.32));
+    layer.add(panel(this, x - width / 2, y, width, panelH, 0.98));
+    layer.add(htxt(this, x, y + 24, title, 18).setOrigin(0.5));
+    let top = y + 48;
     const reportedEntries = items.map((item, index) => {
-      const entry = { type: item.type, label: item.label, x, y: reportTop + heights[index]! / 2 };
-      reportTop += heights[index]! + 4;
-      return entry;
+      const entry = { type: item.type, label: item.label, x, y: top + heights[index]! / 2 };
+      top += heights[index]! + 5; return entry;
     });
-    this.acceptanceEvent({ kind: 'card-menu', card: c.def.name, entries: reportedEntries });
-    items.forEach((it, i) => {
-      layer.add(button(this, x, top + heights[i] / 2, w, heights[i], it.label, () => {
-        this.acceptanceEvent({ kind: 'menu-action-selected', card: c.def.name, type: it.type, label: it.label });
-        // Engine choices close the menu inside choose(); destroying this container first can
-        // tear down the active Phaser pointer callback before the choice reaches OCGCore.
-        if (it.type === 'details') this.closeMenu();
-        it.run();
-      }, { size: 13 }));
-      top += heights[i] + 4;
+    this.acceptanceEvent({ kind: 'card-menu', card: c.def.name, menuMode: mode, entries: reportedEntries });
+    top = y + 48;
+    items.forEach((item, index) => {
+      layer.add(button(this, x, top + heights[index]! / 2, width - 22, heights[index]!, item.label, () => {
+        this.acceptanceEvent({ kind: 'menu-action-selected', card: c.def.name, type: item.type, label: item.label, menuMode: mode });
+        // The original Action object from OCGCore is preserved; Details and Cancel are presentation-only.
+        item.run();
+      }, { size: 14 }));
+      top += heights[index]! + 5;
     });
     this.overlay = layer;
   }
@@ -1911,6 +1915,16 @@ export class DuelScene extends Phaser.Scene {
         ...acts.map((a) => ({ label: a.a === 'attack' ? attackTargetLabel(a.target) : this.label(a), run: () => this.choose(a), hover: a.a === 'attack' && a.target?.faceUp ? a.target : undefined })),
         { label: t('Cancel'), run: () => this.cancelTargeting() },
       ], false);
+    } else {
+      const view = viewOf(this);
+      const x = Phaser.Math.Clamp((this.playLeft() + view.right) / 2, view.left + 190, view.right - 190), y = view.cy - 48;
+      const layer = this.add.container(0, 0).setDepth(950);
+      layer.add(panel(this, x - 180, y, 360, 96, 0.98));
+      layer.add(htxt(this, x, y + 24, t('Choose a target'), 17).setOrigin(0.5));
+      layer.add(txt(this, x, y + 48, t('Tap a highlighted monster to attack.'), 12, COL.dim).setOrigin(0.5));
+      layer.add(button(this, x, y + 76, 128, 28, t('Cancel'), () => this.cancelTargeting(), { size: 12 }));
+      this.dialog = layer;
+      this.acceptanceEvent({ kind: 'attack-targeting', card: card.def.name, cancel: { x, y: y + 76 } });
     }
     this.refreshHighlights();
   }
@@ -2083,6 +2097,7 @@ export class DuelScene extends Phaser.Scene {
       const to = ph === 'BP' || ph === 'M2' || ph === 'EP' ? ph : null;
       // The current phase is a status indicator, not an actionable transition. Only enable
       // buttons that have a legal phase action in the current Main Phase prompt.
+      b.setVisible(this.phaseRailEnabled);
       b.setEnabled(mainPrompt && to !== null && acts.some((a) => a.a === 'phase' && a.to === to));
     }
   }
@@ -2423,18 +2438,19 @@ export class DuelScene extends Phaser.Scene {
       this.closeMenu();
     });
     layer.add(blocker);
-    // portrait: five big cards a row in a taller window
-    const big = this.portrait, cs = big ? 0.62 : 0.38, cellW = big ? 150 : 87, cellH = big ? 196 : 120;
-    const cols = big ? 5 : 10, w = big ? 790 : 900, rows = Math.ceil(cards.length / cols);
-    const h = Math.min(big ? Math.min(1100, viewOf(this).height - 40) : 600, 90 + rows * cellH);
-    const x0 = CX - w / 2, y0 = viewOf(this).cy - h / 2;
+    // Landscape pile browsing docks to the far right; portrait remains a centred scrollable sheet.
+    const big = this.portrait, view = viewOf(this);
+    const cs = big ? 0.62 : 0.46, cellW = big ? 150 : 94, cellH = big ? 196 : 126;
+    const cols = 5, w = big ? Math.min(790, view.width - 32) : Math.min(520, view.width - 32);
+    const rows = Math.ceil(cards.length / cols), h = Math.min(view.height - 40, 90 + rows * cellH);
+    const x0 = big ? view.cx - w / 2 : view.right - w - 16, y0 = big ? view.cy - h / 2 : view.top + 20;
+    const centreX = x0 + w / 2;
     layer.add(panel(this, x0, y0, w, h));
-    // whole phrases, so each language can order owner and pile its own way
-    const pile = { gy: 'Graveyard', banished: 'Banished', extra: 'Fusion Deck' }[z as 'gy'];
+    const pileName = { gy: 'Graveyard', banished: 'Banished', extra: 'Fusion Deck' }[z as 'gy'];
     const owner = s === this.me ? 'Your' : "Opponent's";
-    const heading = this.init0.watch ? t(`{player}'s ${pile} ({n})`, { player: this.duel.name(s), n: cards.length })
-      : t(`${owner} ${pile} ({n})`, { n: cards.length });
-    layer.add(htxt(this, CX, y0 + 22, heading, 18).setOrigin(0.5));
+    const heading = this.init0.watch ? t(`{player}'s ${pileName} ({n})`, { player: this.duel.name(s), n: cards.length })
+      : t(`${owner} ${pileName} ({n})`, { n: cards.length });
+    layer.add(htxt(this, centreX, y0 + 22, heading, 18).setOrigin(0.5));
     const pileActions = (card: Card): Action[] => {
       const prompt = this.dialog ? null : this.pending?.p;
       if (z === 'gy' && s === this.me && prompt?.t === 'main') return prompt.actions.filter((action) => action.a === 'act' && action.card === card);
@@ -2443,12 +2459,10 @@ export class DuelScene extends Phaser.Scene {
     if (cards.some((card) => pileActions(card).length)) {
       layer.add(txt(this, x0 + w - 30, y0 + 23, z === 'gy' ? t('Select a highlighted card to activate') : t('Select a highlighted card to summon'), 11, COL.goldTxt).setOrigin(1, 0.5));
     }
-    // big piles scroll with the mouse wheel instead of being cut off
-    const grid = this.add.container(0, 0);
-    const viewTop = y0 + 42, viewBot = y0 + h - 26;
+    const grid = this.add.container(0, 0), viewTop = y0 + 42, viewBot = y0 + h - 26;
     grid.setMask(this.make.graphics({}, false).fillRect(x0, viewTop, w, viewBot - viewTop).createGeometryMask());
     [...cards].reverse().forEach((c, i) => {
-      const x = x0 + (big ? 95 : 60) + (i % cols) * cellW, y = y0 + (big ? 150 : 100) + Math.floor(i / cols) * cellH;
+      const x = x0 + (big ? (w - 4 * cellW) / 2 : 48) + (i % cols) * cellW, y = y0 + (big ? 150 : 104) + Math.floor(i / cols) * cellH;
       const actions = pileActions(c);
       if (actions.length) {
         const highlight = this.add.graphics(), r = cs / 0.38;
@@ -2476,7 +2490,7 @@ export class DuelScene extends Phaser.Scene {
       });
       grid.add(img);
     });
-    const contentH = (big ? 150 : 100) + (rows - 1) * cellH + (big ? 100 : 60) - 42, viewH = viewBot - viewTop;
+    const contentH = (big ? 150 : 104) + (rows - 1) * cellH + (big ? 100 : 66) - 42, viewH = viewBot - viewTop;
     let scrollPosition = 0;
     const to = (v: number) => { const s = Phaser.Math.Clamp(v, 0, Math.max(0, contentH - viewH)); scrollPosition = s; grid.y = -s; bar.set(s, contentH, viewH); };
     const bar = new ScrollBar(this, x0 + w - 12, viewTop, viewH, to);
@@ -2486,8 +2500,8 @@ export class DuelScene extends Phaser.Scene {
     onTouchScrollIn(this, { x: x0, y: viewTop, w: Math.max(0, w - 30), h: viewH }, (dy) => to(scrollPosition - dy), layer);
     to(0);
     layer.add(big
-      ? button(this, CX, y0 + h - 4, 220, 52, t('Close'), () => this.closeMenu(), { size: 22 })
-      : button(this, CX, y0 + h - 4, 140, 34, t('Close'), () => this.closeMenu(), { size: 14 }));
+      ? button(this, centreX, y0 + h - 4, 220, 52, t('Close'), () => this.closeMenu(), { size: 22 })
+      : button(this, centreX, y0 + h - 4, 140, 34, t('Close'), () => this.closeMenu(), { size: 14 }));
     this.overlay = layer;
   }
 
@@ -2524,11 +2538,17 @@ export class DuelScene extends Phaser.Scene {
         try { localStorage.setItem('arcana-duel.reduced-effects', this.reducedEffects ? '1' : '0'); } catch { /* ignore */ }
         this.closeMenu(); this.showMenu();
       }, 'settings'],
+      [t(this.phaseRailEnabled ? 'Phase rail: On' : 'Phase rail: Off'), () => {
+        this.phaseRailEnabled = !this.phaseRailEnabled;
+        try { localStorage.setItem('arcana-duel.phase-rail', this.phaseRailEnabled ? '1' : '0'); } catch { /* ignore */ }
+        for (const ph of PHASES) this.phaseBtns[ph]?.setVisible(this.phaseRailEnabled);
+        this.closeMenu(); this.showMenu();
+      }, 'settings'],
       [t('Surrender'), () => { this.closeMenu(); this.surrender(); }, 'flag'],
       [t('Quit to Home'), () => { this.closeMenu(); this.surrender(true); void go('Title'); }, 'home'],
     ];
-    // a spectator has no chains to answer and nothing to surrender
-    const items = this.init0.watch ? all.filter((_, index) => index !== 2 && index !== 7) : all;
+    // Spectators cannot answer chains or surrender; filter by meaning rather than fragile array positions.
+    const items = this.init0.watch ? all.filter(([, , name]) => name !== 'chain' && name !== 'flag') : all;
     // centred on the visible screen, whatever its height
     const height = 94 + items.length * 48, top = viewOf(this).cy - height / 2;
     layer.add(panel(this, CX - 190, top, 380, height));

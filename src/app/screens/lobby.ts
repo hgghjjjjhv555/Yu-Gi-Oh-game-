@@ -77,10 +77,6 @@ const lobbyScreen: Screen<{ rejoin?: boolean } | undefined> = (app, data = {}) =
             <ol class="flex flex-col gap-1 px-3 pb-4 text-sm empty:hidden sm:px-4" id="mp-top"></ol>
             <p class="px-5 pb-5 text-[13px] text-dim" id="mp-top-empty" hidden>${h('No online duels won yet. Be the first.')}</p>
           </section>
-          <a class="flex flex-none items-center gap-3.5 rounded-2xl border border-discord/60 bg-[linear-gradient(135deg,#2a2b6b,#191a45)] p-4 text-ink no-underline transition hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glow" href="https://discord.gg/VYfWyXyRuf" target="_blank" rel="noopener noreferrer">
-            <svg class="flex-none text-[#b9bfff]" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="currentColor"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
-            <span><b class="block font-semibold text-white">${h('Find duelists on Discord')}</b><small class="mt-0.5 block text-xs text-[#b9bfff]">${h('The lobby is quiet? Post your room link on our Discord and someone will join.')}</small></span>
-          </a>
         </aside>
         <section class="mp-panel" data-pane>
           <h2>${icon('solo', 'size-4 text-brass')}${h('Duelists online')} <span class="min-w-6 rounded-full border border-white/10 bg-raised px-2 text-center font-sans text-xs leading-5 text-ink" id="mp-count">0</span></h2>
@@ -124,7 +120,7 @@ const lobbyScreen: Screen<{ rejoin?: boolean } | undefined> = (app, data = {}) =
     const select = picker(Object.entries(decks).filter(([, deck]) => !validateDeck(deck).length)
       .map(([title, deck]) => ({ value: title, label: title, detail: t('{n} cards', { n: deck.main.length }) })), selectedDeck(), t('Deck'));
     q('lic-deck').replaceWith(select.el);
-    /** Your Discord picture and dorm, once the account has loaded; a guest gets a portrait picked from their name. */
+    /** Your profile picture and dorm, once the account has loaded; a guest gets a portrait picked from their name. */
     let seed = '', country: string | undefined, team: Team | undefined, guest = false;
     /** Avatar framed in its dorm colour, with an optional flag badge. */
     const portrait = (avatar: string, flag?: string, label = '', small = false, dorm?: Team) => {
@@ -491,15 +487,15 @@ const lobbyScreen: Screen<{ rejoin?: boolean } | undefined> = (app, data = {}) =
     };
     codeInput.onkeydown = e => { if (e.key === 'Enter') q<HTMLButtonElement>('join').click(); };
     /**
-     * Online play needs a Discord account (worker/accounts.js): its name and picture are what other duelists see, its
-     * stats count your online duels. On first sign-in the player picks a dorm, for good.
+     * Online account identity supplies the public name, picture and duel statistics; the provider remains an
+     * implementation detail. On first sign-in the player picks a dorm, for good.
      */
     let account: Account | null = null;
     const renderAccount = () => {
       q('lic-out').replaceChildren();
       if (!account) {
         // a guest's duels aren't counted: say so, with the way to change that
-        const login = el('a', t('Sign in with Discord'), 'font-semibold text-[#b9bfff] underline underline-offset-2 hover:text-white ' + RING); login.href = '/auth/discord';
+        const login = el('a', t('Sign in'), 'font-semibold text-brass-txt underline underline-offset-2 hover:text-white ' + RING); login.href = '/auth/discord';
         q('account').replaceChildren(...(guest ? [el('p', t('Guest duels are not counted and guests are not on the leaderboard.'), 'mb-1 text-xs text-dim'), login] : []));
         return;
       }
@@ -529,13 +525,11 @@ const lobbyScreen: Screen<{ rejoin?: boolean } | undefined> = (app, data = {}) =
       const title = q('entry-title'), text = q('entry-text'), entry = q('entry');
       if (!account) {
         title.textContent = t('Join the online lobby');
-        text.textContent = t('Sign in with Discord to count your wins and join the leaderboard. Other duelists see your Discord name and picture.');
-        // Discord's own blurple and logo, so the button says where it goes
-        const login = el('a', '', 'mt-5 flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-[#5865f2] font-display text-sm text-white no-underline shadow-lg shadow-[#5865f2]/25 transition hover:bg-[#4752c4] ' + RING); login.href = '/auth/discord';
-        login.innerHTML = '<svg viewBox="0 0 24 24" class="size-5 fill-current" aria-hidden="true"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52l-.62 1.29a18.3 18.3 0 0 0-5.62 0l-.63-1.29a19.7 19.7 0 0 0-4.88 1.52C.53 9.05-.32 13.58.1 18.06a19.9 19.9 0 0 0 6.02 3.06c.48-.66.9-1.36 1.27-2.1a13 13 0 0 1-2-.97l.48-.37a14.2 14.2 0 0 0 12.26 0l.48.37c-.64.38-1.31.7-2 .97.36.74.79 1.44 1.27 2.1a19.8 19.8 0 0 0 6.02-3.06c.5-5.18-.84-9.68-3.55-13.69ZM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42 2.18 1.1 2.16 2.42c0 1.33-.96 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.15-1.09-2.15-2.42s.95-2.42 2.15-2.42 2.18 1.1 2.16 2.42c0 1.33-.95 2.42-2.16 2.42Z"/></svg>';
-        // an invite link survives the trip to Discord and back (main.ts)
+        text.textContent = t('Sign in to count your wins and join the leaderboard. Other duelists see your public name and picture.');
+        const login = el('a', t('Sign in'), 'mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-brass/50 bg-panel font-display text-sm text-brass-txt no-underline shadow-lg shadow-black/25 transition hover:border-brass hover:bg-raised ' + RING);
+        login.href = '/auth/discord';
+        // Preserve a shared room invite while the external identity provider handles authentication.
         login.onclick = () => { if (location.hash.startsWith('#duel=')) try { sessionStorage.setItem(RETURN_KEY, location.hash); } catch {} };
-        login.append(el('span', t('Sign in with Discord')));
         // or a guest: just a name, nothing counted
         const or = el('div', t('or'), 'my-4 flex items-center gap-3 text-xs text-faint before:h-px before:flex-1 before:bg-white/10 after:h-px after:flex-1 after:bg-white/10');
         const name = el('input', '', 'mp-field min-w-0 flex-1'); name.maxLength = 16; name.placeholder = t('Your name'); name.setAttribute('autocomplete', 'nickname'); name.setAttribute('aria-label', t('Your name'));
@@ -581,7 +575,7 @@ const lobbyScreen: Screen<{ rejoin?: boolean } | undefined> = (app, data = {}) =
       if (!window.RTCPeerConnection || !crypto.subtle) { status(t('Multiplayer needs a browser with WebRTC over HTTPS.')); return; }
       try { connect(name); } catch (x) { lobby = undefined; error(x); }
     };
-    /** Into the lobby as your Discord account; the entry dialog only shows to sign in (or play as a guest) or pick a dorm. */
+    /** Enter after account setup; guests may still join without public statistics. */
     const enterLobby = () => {
       if (lobby || !account?.team) return;
       join(cleanName(account.name) || 'Duelist');

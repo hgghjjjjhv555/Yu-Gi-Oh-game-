@@ -14,6 +14,8 @@ const ATTRS: (Attr | 'Any')[] = ['Any', 'DARK', 'LIGHT', 'EARTH', 'WATER', 'FIRE
 const RACES: (Race | 'Any')[] = ['Any', ...[...new Set(CARDS.filter((c) => c.race).map((c) => c.race!))].sort()];
 const LEVELS = ['Any', '1-4', '5-6', '7+'];
 const MTYPES = ['Any', 'Normal', 'Effect', 'Ritual', 'Fusion'];
+const SPELL_TYPES = ['Any', 'Normal', 'Quick-Play', 'Continuous', 'Equip', 'Field', 'Ritual'];
+const TRAP_TYPES = ['Any', 'Normal', 'Continuous', 'Counter'];
 const SORTS = ['Name', 'ATK', 'DEF', 'Level', 'Type'];
 const KIND_ORDER = { monster: 0, spell: 1, trap: 2 };
 /** Heavy condensed digits drawn as shapes, so the badge looks the same with any font: [path, width], 10.6 high. */
@@ -96,10 +98,10 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
   let dirty = false;
   let alive = true;
   const returnTo = data.returnTo === 'Setup' ? 'Setup' : 'Title';
-  const filter = { kind: 'all', mtype: 0, attr: 0, race: 0, level: 0, sort: 0, q: '' };
+  const filter = { kind: 'all', subtype: 0, attr: 0, race: 0, level: 0, sort: 0, q: '' };
   let tab: 'deck' | 'pool' = data.createNew ? 'pool' : 'deck';
 
-  const select = (label: string, values: readonly string[], key: 'mtype' | 'attr' | 'race' | 'level' | 'sort', show = (v: string) => t(v)) =>
+  const select = (label: string, values: readonly string[], key: 'subtype' | 'attr' | 'race' | 'level' | 'sort', show = (v: string) => t(v)) =>
     `<label class="relative min-w-0"><span class="sr-only">${esc(label)}</span>
       <select data-filter="${key}" class="h-9 w-full cursor-pointer appearance-none truncate rounded-lg border border-white/10 bg-field/80 pr-6 pl-2.5 text-xs text-ink outline-none focus:border-glow/70">
         ${values.map((value, index) => `<option value="${index}">${esc(index ? show(value) : `${label}: ${t('Any')}`)}</option>`).join('')}</select>
@@ -137,7 +139,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
           <label class="relative block"><span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-dim">${icon('search', 'size-4')}</span>
             <input class="mp-field !h-10 !pl-9" type="search" placeholder="${esc(t('Search name or text…'))}" aria-label="${esc(t('Search name or text…'))}" data-q></label>
           <div class="grid grid-cols-4 gap-1">${['all', 'monster', 'spell', 'trap'].map((kind) => `<button class="mp-btn small !h-8 !px-1" data-kind="${kind}">${esc(t(kind === 'all' ? 'All' : kind[0].toUpperCase() + kind.slice(1)))}</button>`).join('')}</div>
-          <div class="grid grid-cols-3 gap-1 @lg:grid-cols-5">${select(t('Card'), MTYPES, 'mtype')}${select(t('Attr'), ATTRS, 'attr', (v) => v)}${select(t('Lv'), LEVELS, 'level')}${select(t('Type'), RACES, 'race')}${select(t('Sort'), SORTS, 'sort')}</div>
+          <div class="grid grid-cols-3 gap-1 @lg:grid-cols-5">${select(t('Card'), MTYPES, 'subtype')}${select(t('Attr'), ATTRS, 'attr', (v) => v)}${select(t('Lv'), LEVELS, 'level')}${select(t('Type'), RACES, 'race')}${select(t('Sort'), SORTS, 'sort')}</div>
         </div>
         <div class="min-h-0 flex-1 touch-pan-y p-2" data-pool-box><div class="grid content-start justify-center gap-1.5" data-grid></div></div>
         <footer class="flex flex-none items-center gap-2 border-t border-white/[.07] px-2 py-1.5">
@@ -212,12 +214,28 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     refreshStatus();
   };
 
+  const subtypeOptions = () => filter.kind === 'spell' ? SPELL_TYPES : filter.kind === 'trap' ? TRAP_TYPES : MTYPES;
+  const syncSubtypeFilter = () => {
+    const subtype = q<HTMLSelectElement>('[data-filter="subtype"]');
+    const options = subtypeOptions();
+    subtype.innerHTML = options.map((value, index) => `<option value="${index}">${esc(index ? t(value) : `${t('Card')}: ${t('Any')}`)}</option>`).join('');
+    subtype.value = String(filter.subtype);
+    const monsterOnly = filter.kind === 'all' || filter.kind === 'monster';
+    for (const key of ['attr', 'level', 'race']) q<HTMLSelectElement>(`[data-filter="${key}"]`).parentElement!.hidden = !monsterOnly;
+  };
+
   const poolCards = (): CardDef[] => {
     const level = LEVELS[filter.level];
     const list = CARDS.filter((c) => {
       if (NO_DUEL_DATA.has(c.id)) return false;
       if (filter.kind !== 'all' && c.kind !== filter.kind) return false;
-      if (filter.mtype && (c.kind !== 'monster' || c.mtype !== MTYPES[filter.mtype].toLowerCase())) return false;
+      if (filter.subtype) {
+        if (filter.kind === 'spell' || filter.kind === 'trap') {
+          const selected = subtypeOptions()[filter.subtype];
+          const subtype = selected === 'Quick-Play' ? 'quick' : selected?.toLowerCase();
+          if (c.stype !== subtype) return false;
+        } else if (c.kind !== 'monster' || c.mtype !== MTYPES[filter.subtype]!.toLowerCase()) return false;
+      }
       if (filter.attr && c.attr !== ATTRS[filter.attr]) return false;
       if (filter.race && c.race !== RACES[filter.race]) return false;
       if (level !== 'Any') {
@@ -278,6 +296,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     page = 0;
     q('[data-total]').textContent = pool.length === 1 ? t('1 card') : t('{n} cards', { n: num(pool.length) });
     root.querySelectorAll<HTMLElement>('[data-kind]').forEach((button) => button.classList.toggle('on', button.dataset.kind === filter.kind));
+    syncSubtypeFilter();
     drawPage();
   };
   root.querySelectorAll<HTMLButtonElement>('[data-page]').forEach((button) => { button.onclick = () => turn(Number(button.dataset.page)); });
@@ -410,6 +429,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
   }
 
   // filters
+  syncSubtypeFilter();
   const search = q<HTMLInputElement>('[data-q]');
   search.oninput = () => {
     if (searchTimer !== undefined) clearTimeout(searchTimer);
@@ -420,10 +440,12 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
       renderPool();
     }, 120);
   };
-  root.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((button) => { button.onclick = () => { filter.kind = button.dataset.kind!; renderPool(); }; });
+  root.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((button) => { button.onclick = () => {
+    filter.kind = button.dataset.kind!; filter.subtype = filter.attr = filter.race = filter.level = 0; renderPool();
+  }; });
   root.querySelectorAll<HTMLSelectElement>('[data-filter]').forEach((input) => {
     input.onchange = () => {
-      const key = input.dataset.filter as 'mtype' | 'attr' | 'race' | 'level' | 'sort';
+      const key = input.dataset.filter as 'subtype' | 'attr' | 'race' | 'level' | 'sort';
       filter[key] = Number(input.value);
       input.classList.toggle('!border-brass', input.value !== '0' && input.dataset.filter !== 'sort');
       renderPool();
