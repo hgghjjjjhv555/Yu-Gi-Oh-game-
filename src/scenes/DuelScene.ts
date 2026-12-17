@@ -306,6 +306,22 @@ export class DuelScene extends Phaser.Scene {
     duelBackground(this, !this.reducedMotion);
     this.events.once('shutdown', () => { this.dead = true; sfx.stopGodSummon(); this.pending?.resolve(SURRENDER); });
     this.drawBoard();
+    // Acceptance-only hit testing: record the Phaser objects under taps near the phase rail.
+    // This identifies an input-layer obstruction without changing duel input behaviour.
+    this.input.on('pointerdown', (pointer, gameObjects) => {
+      if ((window as Window & { __YGO_DUEL_ACCEPTANCE__?: boolean }).__YGO_DUEL_ACCEPTANCE__ !== true) return;
+      const view = viewOf(this);
+      if (pointer.x < view.right - 110) return;
+      this.acceptanceEvent({ kind: 'phase-pointer-hit-stack', x: pointer.x, y: pointer.y,
+        targets: gameObjects.slice(0, 10).map(object => ({
+          type: object.type, name: object.name, depth: object.depth, x: object.x, y: object.y,
+          interactive: object.input?.enabled ?? false,
+          hitArea: object.input?.hitArea ? {
+            x: object.input.hitArea.x, y: object.input.hitArea.y,
+            width: object.input.hitArea.width, height: object.input.hitArea.height,
+          } : null,
+        })) });
+    });
     this.lastZoneMask = -1;
     this.disabledZoneOverlay = this.add.graphics().setDepth(55);
     this.attackMarker = this.add.graphics().setDepth(340);
@@ -1987,6 +2003,10 @@ export class DuelScene extends Phaser.Scene {
             return { to: action.to, x: control?.x ?? null, y: control?.y ?? null,
               enabled: control?.enabled ?? false, visible: control?.visible ?? false,
               interactive: control?.input?.enabled ?? false,
+              hitArea: control?.input?.hitArea ? {
+                x: control.input.hitArea.x, y: control.input.hitArea.y,
+                width: control.input.hitArea.width, height: control.input.hitArea.height,
+              } : null,
               bounds: control ? (() => { const bounds = control.getBounds(); return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }; })() : null };
           });
         this.acceptanceEvent({ kind: 'main-prompt', turn: duel.turn, phase: p.phase, hand,
