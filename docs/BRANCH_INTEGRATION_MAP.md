@@ -112,3 +112,13 @@ The same audit ledger keeps important work open:
 - Deck Editor output again recorded 178 cached resources / 30.13 MiB, `offlineDeckCreateSave=PASS`, `realYdkExport=PASS`, `realYdkImport=PASS`, `reloadRestore=PASS`, `externalRequests=[]`, and `browserErrors=[]`.
 - **Card Regression Checks #254** (run ID `49951198487`) **PASS** on the same exact code commit, including targeted card tests, full unit/integration suite, desktop/mobile Phaser checks and production build.
 - No production source or duel rules changed in this follow-up; no OCGCore, AI, Multiplayer/Worker paths or `main` were changed. PR #12 remains Draft/open and unmerged.
+
+
+## 17 December 2026 — persistent browser-process restart while offline
+
+- The Deck Editor browser acceptance was upgraded to use a real persistent Chromium profile. After creating/saving two decks, exporting/importing a real `.ydk`, and reloading offline, the test closes the Chromium process completely and relaunches the same profile with `offline: true`.
+- On the relaunched process, the service worker again serves the app shell from its persistent cache, OCGCore boots, the Deck Editor opens, the selected imported deck remains selected, and both saved decks plus Dark Magician are restored from local storage.
+- **Offline Core Verification #300** (run ID `49951797418`) **PASS** on commit `83c53165ca90d158666c898311166b7ac76ae232`. Output includes `browserProcessRestartOffline=PASS`, 178 cached resources / 30.13 MiB, `externalRequests=[]`, and `browserErrors=[]`.
+- The same run's Solo scenario passed three player Main Phase snapshots across two real CPU turn cycles (`multiTurnMainPhases=3`, `cpuTurnCycles=2`), and the Spell/Trap scenario passed after resolving the actual optional Mystical Space Typhoon chain.
+- **Card Regression Checks #256** (run ID `49951797582`) **PASS** on the same exact code commit, including full unit/integration suites, desktop/mobile Phaser checks and production build.
+- This proves warm-cache browser process restart, not first-ever cold install or Android process restart. Android APK/WebView, physical-device storage, full natural duel to win/loss and full card-art pack download remain unverified.

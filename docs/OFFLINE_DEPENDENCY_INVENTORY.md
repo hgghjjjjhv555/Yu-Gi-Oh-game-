@@ -3,8 +3,8 @@
 **Status:** browser-level warm-cache offline acceptance PASS for Solo, Spell/Trap and Deck Editor create/save/.ydk export/import/reload; Android/native acceptance NOT_RUN.  
 **Stack branch:** `perf/pinned-card-textures-20261216`  
 **Stack PR:** https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/12 (Draft; stacked on PR #11)  
-**Latest offline browser tested head:** `c5b3787b644e9aee406a038296cc9ae5af09c852` (Offline Core Verification #298; two CPU turn cycles, Spell/Trap and Deck Editor acceptance)  
-**Latest card/engine regression tested head:** `c5b3787b644e9aee406a038296cc9ae5af09c852` (Card Regression Checks #254)  
+**Latest offline browser tested head:** `83c53165ca90d158666c898311166b7ac76ae232` (Offline Core Verification #300; two CPU turn cycles, Spell/Trap, Deck Editor and browser-process restart)  
+**Latest card/engine regression tested head:** `83c53165ca90d158666c898311166b7ac76ae232` (Card Regression Checks #256)  
 **Main/base at PR creation:** `e7ecd47924abd2d71ef61b1ba823856528bdbc03`
 
 ## 1. Verified evidence
@@ -74,10 +74,10 @@ This is a browser-context test. It does not prove every device/browser implement
 ## 4. Remaining gaps — not proven
 
 - Android APK/Capacitor/WebView packaging and installation: NOT_RUN.
-- Cold first launch in airplane mode with no prior online install/cache: NOT_RUN.
+- Browser-process restart with the same persistent profile while offline: PASS in Offline Core Verification #300. First-ever cold launch in airplane mode with no prior online install/cache: NOT_RUN.
 - Full natural Solo duel to a win/loss across many cards/effects: NOT_RUN. The bounded offline acceptance now completes three player Main Phase snapshots across two real CPU turn cycles.
-- Offline Deck Editor create/save/.ydk export/import/reload: PASS in Offline Core Verification #291. Storage-corruption recovery, deck-storage low-quota behavior and concurrent-tab conflict recovery: NOT_RUN. Card-art Cache Storage quota eviction is unit-tested PASS (#250); physical-device quota pressure remains NOT_RUN.
-- Android physical-device low-storage/quota, process kill/restart, update/rollback, low-memory GPU/texture behavior and physical touch: NOT_RUN.
+- Offline Deck Editor create/save/.ydk export/import/reload and full Chromium-process restart with the persistent profile offline: PASS in Offline Core Verification #300. Storage-corruption recovery, deck-storage low-quota behavior and concurrent-tab conflict recovery: NOT_RUN. Card-art Cache Storage quota eviction is unit-tested PASS (#250); physical-device quota pressure remains NOT_RUN.
+- Android physical-device low-storage/quota, process kill/restart, update/rollback, low-memory GPU/texture behavior and physical touch: NOT_RUN. The browser-process restart result does not substitute for Android/WebView evidence.
 - Full real-source download of all 3,151 official full-card artwork URLs and validation of missing/broken upstream artwork: NOT_RUN. The Settings downloader and per-device pack cache are implemented, but the full pack has not yet been downloaded on a real device.
 - Field-art persistence beyond the local procedural fallback: NOT_IMPLEMENTED.
 - Build with no internet from locally provisioned pinned CardScripts/BabelCDB/Distribution/npm inputs: NOT_RUN. Build preparation still obtains pinned upstream inputs unless local source directories/caches are supplied.
@@ -147,3 +147,13 @@ No changes were made to protected Multiplayer, Workers, APIs, accounts, rooms, r
 - The same run passed offline Deck Editor create/save, real `.ydk` export/import and reload restoration. It measured 178 cached resources / 30.13 MiB with no external requests or browser errors.
 - Card Regression Checks #254: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49951198487 — **PASS** on the same exact code commit, including complete unit/integration suites, desktop/mobile Phaser checks and production build.
 - This remains a bounded browser acceptance, not a complete natural duel to win/loss, cold first install in airplane mode, Android APK/WebView or physical-device verification.
+
+
+### 17 December 2026 — persistent browser profile survives a full process restart offline
+
+- Offline Core Verification #300: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49951797418 — **PASS** on `83c53165ca90d158666c898311166b7ac76ae232`.
+- The Deck Editor test now uses a persistent Chromium profile. After saving/exporting/importing two decks, it closes Chromium and relaunches the same profile with the browser explicitly offline. The app shell and OCGCore boot from the existing service-worker cache; the imported deck remains selected and both decks/card data are restored.
+- Output: `browserProcessRestartOffline=PASS`, `offlineDeckCreateSave=PASS`, `realYdkExport=PASS`, `realYdkImport=PASS`, `reloadRestore=PASS`, 178 cached resources / 30.13 MiB, `externalRequests=[]`, `browserErrors=[]`.
+- Solo output: three real player Main Phase snapshots across two CPU turn cycles, with `navigator.onLine=false`, no external requests and no browser/first-party failures. Spell/Trap also passed with real optional-chain handling.
+- Card Regression Checks #256: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49951797582 — **PASS** on the same exact code commit.
+- This is a browser warm-cache process restart. First install without an online cache, Android APK/WebView and physical Android process restart remain NOT_RUN.
