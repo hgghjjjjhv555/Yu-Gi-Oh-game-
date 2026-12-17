@@ -351,6 +351,29 @@ test('the full card-art pack downloads in small resumable batches without repeat
   assert.equal(await hasCardArtwork(sources[1], CARD_ARTWORK_PACK_CACHE_NAME, storage as unknown as CacheStorage), true);
 });
 
+test('a corrupt pack entry can be repaired when the cache is at its entry limit', async () => {
+  const storage = new MemoryCacheStorage();
+  const source = 'https://images.example/cards/corrupt-at-cap.jpg';
+  const pack = await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
+  await pack.put(new Request(source), new Response('<html>corrupt</html>', {
+    status: 200, headers: { 'content-type': 'text/html' },
+  }));
+  let fetches = 0;
+  const result = await downloadNextCardArtworkBatch([source], {
+    batchSize: 1,
+    maxBytes: 1024,
+    maxEntries: 1,
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => true,
+    fetcher: async () => { fetches++; return imageResponse('repaired-image'); },
+  });
+  const repaired = await pack.match(new Request(source));
+  assert.equal(fetches, 1, 'the invalid full-cache entry must not consume the only available slot');
+  assert.equal(result.saved, 1);
+  assert.equal(result.capacityReached, false);
+  assert.equal(await repaired?.text(), 'repaired-image');
+});
+
 test('a failed missing image is reported after cached entries without pretending the pack advanced', async () => {
   const storage = new MemoryCacheStorage();
   const sources = [
