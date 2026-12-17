@@ -61,6 +61,27 @@ async function clickWorld(x, y) {
   assert.ok(bounds, 'The real Phaser duel canvas must remain visible.');
   await page.mouse.click(bounds.x + (x / 1280) * bounds.width, bounds.y + (y / 720) * bounds.height);
 }
+async function declinePendingOptionalChain() {
+  const pending = await page.evaluate(() => {
+    const events = window.__ygoDuelActions.events;
+    let chainIndex = -1;
+    let responseIndex = -1;
+    events.forEach((event, index) => {
+      if (event.kind === 'dialog-prompt' && event.title === 'Chain?') chainIndex = index;
+      if (event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN') responseIndex = index;
+    });
+    return chainIndex > responseIndex ? { chainIndex, chain: events[chainIndex] } : null;
+  });
+  if (!pending) return null;
+  const decline = pending.chain.buttons.find(button => button.label === 'No');
+  assert.ok(decline, 'A real optional Chain? window must expose its No response for this deterministic fixture.');
+  await clickWorld(decline.x, decline.y);
+  await page.waitForFunction(({ chainIndex }) => window.__ygoDuelActions.events.slice(chainIndex + 1)
+    .some(event => event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN'),
+  { chainIndex: pending.chainIndex }, { timeout: 30000 });
+  return pending.chainIndex;
+}
+
 async function addDebugCard(zone, name) {
   await page.locator(`[data-zone="${zone}"]`).click();
   await page.locator('[data-q]').fill(name);
@@ -232,6 +253,18 @@ try {
     throw new Error('The real OCGCore main prompt did not return after Pot of Greed resolved: '
       + JSON.stringify(await diagnostics()) + '. ' + error.message);
   });
+  const handledChainIndex = await declinePendingOptionalChain();
+  await waitFor(() => {
+    const events = window.__ygoDuelActions.events;
+    const latestChain = events.map((event, index) => event.kind === 'dialog-prompt' && event.title === 'Chain?' ? index : -1)
+      .filter(index => index >= 0).at(-1) ?? -1;
+    const latestResponse = events.map((event, index) => event.kind === 'ocgcore-response-submitted'
+      && event.promptType === 'SELECT_CHAIN' ? index : -1).filter(index => index >= 0).at(-1) ?? -1;
+    const main = events.filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
+      && event.actions.some(action => action.card === 'Battle Ox' && action.type === 'summon')).at(-1);
+    return latestChain <= latestResponse && !!main
+      && (handledChainIndex === null || events.slice(handledChainIndex + 1).some(event => event.kind === 'main-prompt'));
+  }, 'The player Main Phase did not resume after resolving any earlier optional Chain? window');
   const mainAfterPot = await page.evaluate(() => window.__ygoDuelActions.events
     .filter(event => event.kind === 'main-prompt' && event.phase === 'M1'
       && event.actions.some(action => action.card === 'Battle Ox' && action.type === 'summon')).at(-1));
