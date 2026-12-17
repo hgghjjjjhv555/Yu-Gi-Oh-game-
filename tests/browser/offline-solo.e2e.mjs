@@ -81,6 +81,22 @@ async function resolveRealZonePrompt(zonePrompt, afterIndex) {
   });
 }
 
+async function resolveRealOptionPrompt(optionPrompt, afterIndex) {
+  assert.ok(optionPrompt && Array.isArray(optionPrompt.options) && optionPrompt.options.length > 0,
+    'The real OCGCore option prompt did not expose its rendered legal choices: ' + JSON.stringify(optionPrompt));
+  const selected = optionPrompt.options[0];
+  assert.ok(Number.isFinite(selected.x) && Number.isFinite(selected.y),
+    'The real Phaser option button did not expose a clickable position: ' + JSON.stringify(optionPrompt));
+  // Select the first legal choice by clicking the actual Phaser button, never by answering OCGCore directly.
+  await clickWorld(selected.x, selected.y);
+  await page.waitForFunction(({ afterIndex }) => window.__ygoOfflineSolo.events
+    .slice(afterIndex + 1).some(event => event.kind === 'prompt-choice-resolved' && event.promptType === 'option'),
+  { afterIndex }, { timeout: 30000 }).catch(async error => {
+    throw new Error('The actual Phaser option button did not resolve the real OCGCore choice: '
+      + JSON.stringify({ optionPrompt, diagnostics: await diagnostics() }) + '. ' + error.message);
+  });
+}
+
 async function resolveRealSelectPrompt(selectPrompt, afterIndex) {
   assert.ok(selectPrompt && Array.isArray(selectPrompt.cards),
     'The real OCGCore selection prompt did not expose its rendered legal cards: ' + JSON.stringify(selectPrompt));
@@ -120,14 +136,17 @@ async function waitForMainPromptCountResolvingChains(targetCount, afterEventCoun
       let responseIndex = -1;
       let zoneIndex = -1;
       let selectIndex = -1;
+      let optionIndex = -1;
       events.forEach((event, index) => {
         if (index >= cursor && event.kind === 'dialog-prompt' && event.title === 'Chain?') chainIndex = index;
         if (index >= cursor && event.kind === 'zone-prompt') zoneIndex = index;
         if (index >= cursor && event.kind === 'select-prompt') selectIndex = index;
+        if (index >= cursor && event.kind === 'option-prompt') optionIndex = index;
         if (event.kind === 'ocgcore-response-submitted' && event.promptType === 'SELECT_CHAIN') responseIndex = index;
       });
       if (zoneIndex >= cursor) return { kind: 'zones', index: zoneIndex, event: events[zoneIndex] };
       if (selectIndex >= cursor) return { kind: 'select', index: selectIndex, event: events[selectIndex] };
+      if (optionIndex >= cursor) return { kind: 'option', index: optionIndex, event: events[optionIndex] };
       if (chainIndex > responseIndex) return { kind: 'chain', index: chainIndex, event: events[chainIndex] };
       const mainCount = events.filter(event => event.kind === 'main-prompt' && event.phase === 'M1').length;
       if (mainCount >= targetCount) return { kind: 'main' };
@@ -145,6 +164,11 @@ async function waitForMainPromptCountResolvingChains(targetCount, afterEventCoun
     }
     if (outcome.kind === 'select') {
       await resolveRealSelectPrompt(outcome.event, outcome.index);
+      cursor = outcome.index + 1;
+      continue;
+    }
+    if (outcome.kind === 'option') {
+      await resolveRealOptionPrompt(outcome.event, outcome.index);
       cursor = outcome.index + 1;
       continue;
     }
@@ -173,9 +197,11 @@ async function waitForMainPromptAfterAction({ count, uid, zone, cardName }, time
         .filter(item => item.event.kind === 'zone-prompt').at(-1);
       const selectPrompt = events.slice(cursor).map((event, index) => ({ event, index: index + cursor }))
         .filter(item => item.event.kind === 'select-prompt').at(-1);
+      const optionPrompt = events.slice(cursor).map((event, index) => ({ event, index: index + cursor }))
+        .filter(item => item.event.kind === 'option-prompt').at(-1);
       const complete = !!latest && !latest.hand.some(card => card.uid === uid)
         && (zone !== 'mzone' || latest.monsters?.some(monster => monster?.name === cardName));
-      return { latest, chain, zonePrompt, selectPrompt, complete, cursor: events.length };
+      return { latest, chain, zonePrompt, selectPrompt, optionPrompt, complete, cursor: events.length };
     }, { count, cursor, uid, zone, cardName });
     // Resolve actual Core zone-selection and optional Chain? prompts before accepting the board snapshot.
     if (state.zonePrompt) {
@@ -186,6 +212,11 @@ async function waitForMainPromptAfterAction({ count, uid, zone, cardName }, time
     if (state.selectPrompt) {
       await resolveRealSelectPrompt(state.selectPrompt.event, state.selectPrompt.index);
       cursor = state.selectPrompt.index + 1;
+      continue;
+    }
+    if (state.optionPrompt) {
+      await resolveRealOptionPrompt(state.optionPrompt.event, state.optionPrompt.index);
+      cursor = state.optionPrompt.index + 1;
       continue;
     }
     if (state.chain) {
