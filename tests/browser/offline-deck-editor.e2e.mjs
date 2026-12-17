@@ -84,6 +84,17 @@ async function stopArtworkDownload() {
   }, null, { timeout: 60000 });
 }
 
+async function reopenArtworkSettings() {
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  await page.locator('[data-settings]').click();
+  await page.locator('[data-download-artwork]').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => {
+    const button = document.querySelector('[data-download-artwork]');
+    return !!button && !button.disabled;
+  }, null, { timeout: 60000 });
+}
+
 try {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await waitFor(() => window.__ygoDeckOffline.ready === true, 'The app did not boot online');
@@ -155,6 +166,7 @@ try {
     localStorage.setItem('arcana-duel.card-art-pack-cursor-v1', '0');
     return request.url;
   });
+  await reopenArtworkSettings();
   await page.locator('[data-download-artwork]').click();
   await waitForArtworkDownloadOutcome(60000);
   const repairedArtwork = await page.evaluate(async source => {
@@ -189,6 +201,7 @@ try {
     }));
     localStorage.setItem('arcana-duel.card-art-pack-cursor-v1', '0');
   }, seededCorruptArtwork);
+  await reopenArtworkSettings();
   await page.locator('[data-download-artwork]').click();
   await page.locator('[data-stop-artwork]').waitFor({ state: 'visible' });
   await page.waitForTimeout(3500);
@@ -246,6 +259,7 @@ try {
     });
     resolveMimeLessRequest(mimeLessArtworkUrl);
   });
+  await reopenArtworkSettings();
   await page.locator('[data-download-artwork]').click();
   await Promise.all([mimeLessRequest, mimeLessResponse]);
   await page.waitForTimeout(500);
