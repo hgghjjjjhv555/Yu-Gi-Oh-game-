@@ -21,7 +21,8 @@ export function cardArtworkBudget(deviceMemory?: number, hardwareConcurrency?: n
 }
 
 export const CARD_ARTWORK_CACHE_NAME = 'ygo-card-art-v1';
-export const CARD_ARTWORK_PACK_CACHE_NAME = 'ygo-card-art-pack-v1';\nexport const CARD_HOLOGRAM_CACHE_NAME = 'ygo-card-hologram-v1';
+export const CARD_ARTWORK_PACK_CACHE_NAME = 'ygo-card-art-pack-v1';
+export const CARD_HOLOGRAM_CACHE_NAME = 'ygo-card-hologram-v1';
 const SIZE_HEADER = 'x-ygo-card-art-size';
 const USED_HEADER = 'x-ygo-card-art-used';
 const DEFAULT_TIMEOUT_MS = 12_000;
