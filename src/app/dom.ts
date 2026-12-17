@@ -1,12 +1,10 @@
 import { dismissDialog } from './dialogLifecycle';
-import { LruCache } from './lruCache';
 // Small DOM toolkit shared by every screen: HTML building, the screen router, dialogs, and card images.
 import { cardImagePasscode } from '../data/cardImages';
 import { getCardArtworkBlob } from '../ui/cardArtworkCache';
 import { t } from '../i18n';
 import { sfx } from '../ui/sfx';
-import { animeAssets, animeCards, cardArtworkUrl, paintAnimeCard } from '../ui/animeCard';
-import { getCard } from '../ocgcore/catalog';
+import { cardArtworkUrl } from '../ui/animeCard';
 import { BackRequestGate, readAppRouteState, RouteStack, withAppRouteState, type AppRouteState } from './navigation';
 
 export const esc = (value: unknown) => String(value).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -306,20 +304,15 @@ export function sheet(title: string, body: string, width = 'w-[min(640px,calc(10
 // ---------------------------------------------------------------- cards
 // Card faces are loaded into persistent Cache Storage on first view and reused after reloads/offline.
 
-/** A card's frameless artwork (square), or '' for cards without one. */
+/** URL of a card's official full-card artwork, or '' when no passcode exists. */
 export function artSrc(id: string) {
   const pass = cardImagePasscode(id);
-  return pass ? cardArtworkUrl(pass, true) : '';
+  return pass ? cardArtworkUrl(pass) : '';
 }
 
-/** Anime-style faces, cached with a bounded memory budget (Data URLs are UTF-16 strings). */
-const painted = new LruCache<string, string>(72, 12 * 1024 * 1024, url => url.length * 2);
-
-/** URL of a card's face in the chosen card style, or '' for cards without one (they show the card back). */
+/** Every card renderer uses the official full-card artwork. */
 export function cardSrc(id: string) {
-  if (animeCards()) return painted.get(id) ?? artSrc(id);
-  const pass = cardImagePasscode(id);
-  return pass ? cardArtworkUrl(pass, false) : '';
+  return artSrc(id);
 }
 
 function releaseCardObjectUrl(img: HTMLImageElement) {
@@ -387,8 +380,7 @@ if (typeof document !== 'undefined') {
 /** A card face (local card back while art is loading or unavailable). */
 export function cardHtml(id: string | null, className = '', eager = false) {
   const src = id ? cardSrc(id) : '';
-  const paint = id && animeCards() && !painted.has(id) ? ` data-paint="${esc(id)}" crossorigin="anonymous"` : '';
-  return `<div class="card ${className}">${src ? `<img data-card-src="${esc(src)}" alt="" draggable="false" decoding="async"${paint}${eager ? '' : ' loading="lazy"'}>` : ''}</div>`;
+  return `<div class="card ${className}">${src ? `<img data-card-src="${esc(src)}" alt="" draggable="false" decoding="async"${eager ? '' : ' loading="lazy"'}>` : ''}</div>`;
 }
 
 /** Point an existing card image at another card. */
@@ -397,29 +389,13 @@ export function setCardImage(img: HTMLImageElement, id: string) {
   img.removeAttribute('src');
   img.dataset.cardSrc = cardSrc(id);
   delete img.dataset.cardAttemptedSource;
-  if (animeCards() && !painted.has(id)) { img.crossOrigin = 'anonymous'; img.dataset.paint = id; }
-  else delete img.dataset.paint;
+  delete img.dataset.paint;
   watchCardImage(img);
 }
 
 document.addEventListener('load', (event) => {
   const img = event.target;
-  if (!(img instanceof HTMLImageElement)) return;
-  if (!img.dataset.paint) { releaseCardObjectUrl(img); return; }
-  const id = img.dataset.paint;
-  void animeAssets().then(() => {
-    if (img.dataset.paint !== id) return;
-    delete img.dataset.paint;
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = 300;
-      canvas.height = 438;
-      paintAnimeCard(canvas.getContext('2d')!, 300, 438, getCard(id), img);
-      const url = canvas.toDataURL('image/webp', 0.9);
-      painted.set(id, url);
-      img.src = url;
-    } catch { /* the art could not be read back (no CORS): leave the bare art */ }
-  }).finally(() => releaseCardObjectUrl(img));
+  if (img instanceof HTMLImageElement) releaseCardObjectUrl(img);
 }, true);
 
 /** Warm the persistent cache for explicitly requested cards. */
