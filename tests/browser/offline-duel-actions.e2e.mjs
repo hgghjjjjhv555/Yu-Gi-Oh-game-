@@ -28,9 +28,10 @@ page.on('requestfailed', request => {
   // blob:/data: URLs are in-memory resources, not first-party network dependencies.
   // Chromium may report a blob as ERR_ABORTED when its object URL is revoked after
   // the image has loaded; keep the offline network assertion scoped to HTTP(S).
+  const ignoredApiPath = ['/api', '/auth', '/turn'].some(prefix =>
+    url.pathname === prefix || url.pathname.startsWith(prefix + '/'));
   if ((url.protocol === 'http:' || url.protocol === 'https:')
-      && url.origin === new URL(baseUrl).origin
-      && !/^\\/(api|auth|turn)(\\/|$)/.test(url.pathname)) {
+      && url.origin === new URL(baseUrl).origin && !ignoredApiPath) {
     firstPartyFailures.push({ url: request.url(), error: request.failure()?.errorText ?? 'unknown' });
   }
 });
