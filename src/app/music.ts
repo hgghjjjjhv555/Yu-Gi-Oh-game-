@@ -27,18 +27,20 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } c
 // The subset of the YouTube IFrame API used here.
 interface YTPlayer {
   loadVideoById(id: string): void; cueVideoById(id: string): void; playVideo(): void; pauseVideo(): void;
-  mute(): void; unMute(): void; setVolume(v: number): void; getVideoData(): { video_id?: string };
+  mute(): void; unMute(): void; setVolume(v: number): void; getVideoData(): { video_id?: string }; destroy(): void;
 }
 declare global { interface Window { YT?: { Player: new (el: HTMLElement, o: object) => YTPlayer }; onYouTubeIframeAPIReady?: () => void } }
 
 let player: YTPlayer | undefined;
 let loading: Promise<YTPlayer> | undefined;
+let playerGeneration = 0;
 const playbackIntent = new PlaybackIntent();
 
 /** Load the IFrame API and make the off-screen player (only once the player has interacted, so it may play sound). */
 function ready() {
   if (player) return Promise.resolve(player);
   if (!loading) {
+    const generation = playerGeneration;
     const pending = new Promise<YTPlayer>((resolve, reject) => {
       const host = html('<div aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:200px;height:200px;pointer-events:none;opacity:0"><div></div></div>');
       document.body.append(host);
@@ -62,6 +64,9 @@ function ready() {
       const onApiReady = () => {
         try { previousReady?.(); } catch { /* another integration must not block this player */ }
         if (settled) return;
+        if (generation !== playerGeneration || !navigator.onLine) {
+          return fail(new Error('Background music was cancelled because the connection is offline.'));
+        }
         if (!window.YT?.Player) return fail(new Error('YouTube IFrame API did not expose its player constructor.'));
         try {
           let made: YTPlayer;
@@ -71,6 +76,10 @@ function ready() {
             events: {
               onReady: () => {
                 if (settled) return;
+                if (generation !== playerGeneration || !navigator.onLine) {
+                  try { made.destroy(); } catch { /* the player may not have finished attaching its iframe */ }
+                  return fail(new Error('Background music was cancelled because the connection is offline.'));
+                }
                 settled = true;
                 cleanup();
                 player = made;
@@ -171,6 +180,20 @@ function play(track = state.track) {
   });
   draw();
 }
+function stopForOffline() {
+  // The YouTube iframe continues sending telemetry after an offline transition unless it is
+  // destroyed. Invalidate an in-flight API/player setup as well as any ready player.
+  playerGeneration++;
+  playbackIntent.issue();
+  state.playing = false;
+  save();
+  try { player?.destroy(); } catch { /* the iframe may already be detached */ }
+  player = undefined;
+  loading = undefined;
+  draw();
+}
+window.addEventListener('offline', stopForOffline);
+
 function pause() { playbackIntent.issue(); state.playing = false; save(); player?.pauseVideo(); draw(); }
 function setMuted(muted: boolean) { state.muted = muted; save(); if (muted) player?.mute(); else player?.unMute(); draw(); }
 
