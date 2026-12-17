@@ -219,19 +219,19 @@ export async function hasCardArtwork(source: string, cacheName = CARD_ARTWORK_CA
 }
 
 /** A present Cache Storage key is reusable only when its body is a bounded image response. */
-async function hasValidCachedArtwork(source: string, cacheName: string, cacheStorage?: CacheStorage): Promise<boolean> {
+async function checkCachedArtwork(source: string, cacheName: string, cacheStorage?: CacheStorage): Promise<'valid' | 'missing' | 'invalid'> {
   try {
     const storage = cacheStorage ?? (typeof caches === 'undefined' ? undefined : caches);
-    if (!storage) return false;
+    if (!storage) return 'missing';
     const cache = await storage.open(cacheName);
     const request = new Request(source, { mode: 'cors', credentials: 'omit' });
     const response = await cache.match(request);
-    if (!response) return false;
+    if (!response) return 'missing';
     const blob = await response.clone().blob();
-    if (cacheableImage(response, blob)) return true;
+    if (cacheableImage(response, blob)) return 'valid';
     await cache.delete(request);
-    return false;
-  } catch { return false; }
+    return 'invalid';
+  } catch { return 'missing'; }
 }
 
 export async function cardArtworkCacheUsage(cacheStorage?: CacheStorage): Promise<{ entries: number; bytes: number }> {
@@ -375,7 +375,8 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
   for (let scanned = 0; scanned < unique.length; scanned++) {
     if (signal?.aborted || !(options.isOnline?.() ?? online({ signal }))) { result.stopped = true; break; }
     const source = unique[cursor];
-    if (await hasValidCachedArtwork(source, CARD_ARTWORK_PACK_CACHE_NAME, cacheStorage)) {
+    const packCacheStatus = await checkCachedArtwork(source, CARD_ARTWORK_PACK_CACHE_NAME, cacheStorage);
+    if (packCacheStatus === 'valid') {
       result.cached++;
       result.processed++;
       cursor = (cursor + 1) % unique.length;
@@ -383,6 +384,9 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
       progress();
       continue;
     }
+    // If an invalid entry was removed, refresh usage before checking the cap; otherwise
+    // its stale bytes/slot would still block the replacement we just made room for.
+    if (packCacheStatus === 'invalid') packUsage = await cardArtworkPackUsage(cacheStorage);
 
     // Never download an extra image if the selected storage budget is already full.
     if (packUsage.entries >= options.maxEntries || packUsage.bytes >= options.maxBytes) {
@@ -392,7 +396,7 @@ export async function downloadNextCardArtworkBatch(sources: Iterable<string>, op
     }
 
     attempts++;
-    const existsInViewCache = await hasValidCachedArtwork(source, CARD_ARTWORK_CACHE_NAME, cacheStorage);
+    const existsInViewCache = (await checkCachedArtwork(source, CARD_ARTWORK_CACHE_NAME, cacheStorage)) === 'valid';
     if (!existsInViewCache && lastNetworkAt > 0) await sleep(Math.max(0, intervalMs - (Date.now() - lastNetworkAt)));
     if (signal?.aborted) { result.stopped = true; break; }
     if (!existsInViewCache) {
