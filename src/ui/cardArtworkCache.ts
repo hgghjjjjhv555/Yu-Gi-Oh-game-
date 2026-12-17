@@ -265,7 +265,10 @@ async function checkCachedArtwork(source: string, cacheName: string, cacheStorag
     if (!response) return 'missing';
     const blob = await response.clone().blob();
     if (cacheableImage(response, blob)
-        && (response.headers.get(DECODED_HEADER) === '1' || await decodableImage(blob))) return 'valid';
+        && (response.headers.get(DECODED_HEADER) === '1' || await decodableImage(blob))) {
+      if (response.headers.get(DECODED_HEADER) !== '1') await touch(cache, request, blob);
+      return 'valid';
+    }
     await cache.delete(request);
     return 'invalid';
   } catch { return 'missing'; }
