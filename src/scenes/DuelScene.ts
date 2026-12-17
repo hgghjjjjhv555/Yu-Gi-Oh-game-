@@ -1987,7 +1987,7 @@ export class DuelScene extends Phaser.Scene {
             return { to: action.to, x: control?.x ?? null, y: control?.y ?? null,
               enabled: control?.enabled ?? false, visible: control?.visible ?? false,
               interactive: control?.input?.enabled ?? false,
-              bounds: control?.getBounds().toJSON() ?? null };
+              bounds: control ? (() => { const bounds = control.getBounds(); return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }; })() : null };
           });
         this.acceptanceEvent({ kind: 'main-prompt', turn: duel.turn, phase: p.phase, hand,
           monsters: mine.m.map(card => card ? { name: card.def.name, faceUp: card.faceUp, position: card.pos } : null),
