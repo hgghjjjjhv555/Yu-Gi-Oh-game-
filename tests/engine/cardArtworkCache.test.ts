@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cardHologramUrl } from '../../src/ui/animeCard';
+import { fieldArtworkSources, fieldArtworkUrl } from '../../src/ui/fieldMat';
 import {
   CARD_ARTWORK_CACHE_NAME,
   cardArtworkBudget,
@@ -14,6 +15,7 @@ import {
   hasCardArtwork,
   CARD_ARTWORK_PACK_CACHE_NAME,
   CARD_HOLOGRAM_CACHE_NAME,
+  CARD_FIELD_ART_CACHE_NAME,
 } from '../../src/ui/cardArtworkCache';
 
 class MemoryCache {
@@ -218,6 +220,40 @@ test('an offline cache miss and a non-image response never become cached artwork
   assert.deepEqual(await cardArtworkCacheUsage(storage as unknown as CacheStorage), { entries: 0, bytes: 0 });
 });
 
+test('cropped field-art catalog is unique and points at the project's cropped image source', () => {
+  const sources = fieldArtworkSources();
+  assert.ok(sources.length >= 10);
+  assert.equal(new Set(sources).size, sources.length);
+  assert.ok(sources.every(source => source.includes('/cards_cropped/')));
+  assert.equal(fieldArtworkUrl('47355498'), 'https://wsrv.nl/?url=images.ygoprodeck.com/images/cards_cropped/47355498.jpg');
+});
+
+test('field artwork is persisted separately and can be read offline after its first load', async () => {
+  const storage = new MemoryCacheStorage();
+  const source = fieldArtworkUrl('47355498');
+  let requests = 0;
+  const onlineBlob = await getCardArtworkBlob(source, {
+    cacheName: CARD_FIELD_ART_CACHE_NAME,
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => true,
+    fetcher: async () => {
+      requests++;
+      return new Response(new Blob(['field-art-pixels'], { type: 'image/jpeg' }), {
+        status: 200, headers: { 'content-type': 'image/jpeg' },
+      });
+    },
+  });
+  assert.equal(onlineBlob?.type, 'image/jpeg');
+  const offlineBlob = await getCardArtworkBlob(source, {
+    cacheName: CARD_FIELD_ART_CACHE_NAME,
+    cacheStorage: storage as unknown as CacheStorage,
+    isOnline: () => false,
+    fetcher: async () => { throw new Error('offline field-art cache hit must not fetch'); },
+  });
+  assert.equal(offlineBlob?.size, onlineBlob?.size);
+  assert.equal(requests, 1);
+});
+
 test('optional hologram artwork is stored separately and remains readable offline', async () => {
   const storage = new MemoryCacheStorage();
   const source = cardHologramUrl('89631139');
@@ -267,11 +303,13 @@ test('the artwork cleanup removes only its own persistent cache', async () => {
   await storage.open(CARD_ARTWORK_CACHE_NAME);
   await storage.open(CARD_ARTWORK_PACK_CACHE_NAME);
   await storage.open(CARD_HOLOGRAM_CACHE_NAME);
+  await storage.open(CARD_FIELD_ART_CACHE_NAME);
   await storage.open('other-app-cache');
   assert.equal(await clearCardArtworkCache(storage as unknown as CacheStorage), true);
   assert.equal(await storage.has(CARD_ARTWORK_CACHE_NAME), false);
   assert.equal(await storage.has(CARD_ARTWORK_PACK_CACHE_NAME), false);
   assert.equal(await storage.has(CARD_HOLOGRAM_CACHE_NAME), false);
+  assert.equal(await storage.has(CARD_FIELD_ART_CACHE_NAME), false);
   assert.equal(await storage.has('other-app-cache'), true);
 });
 
