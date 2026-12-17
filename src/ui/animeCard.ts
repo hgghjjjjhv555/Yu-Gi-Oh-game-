@@ -1,5 +1,6 @@
 // Official full-card artwork URL shared by DOM menus, Phaser textures, and the offline cache.
 const KEY = 'arcana-duel.card-style';
+try { if (typeof localStorage !== 'undefined') localStorage.setItem(KEY, 'official'); } catch { /* storage unavailable */ }
 export const CARD_BASE: string = import.meta.env?.VITE_CARD_IMAGE_BASE ?? 'https://wsrv.nl/?url=images.ygoprodeck.com/images/cards/';
 
 /** Legacy compatibility: Anime card presentation is disabled; official cards are always used. */
