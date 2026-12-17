@@ -1,7 +1,6 @@
 // Saved preferences (chain prompts, speed, effects) and the volume control, shared by the title screen and the duel menu.
 import { t } from '../i18n';
 import { sfx } from '../ui/sfx';
-import { cardArtworkUrl } from '../ui/animeCard';
 import { cardArtworkCacheUsage, cardArtworkPackBudget, cardArtworkPackCoverage, clearCardArtworkCache, downloadNextCardArtworkBatch, removeLegacyCroppedCardArtwork } from '../ui/cardArtworkCache';
 import { coarsePointer, esc, html } from './dom';
 
@@ -73,13 +72,8 @@ export function settingsRows() {
   const stop = artwork.querySelector<HTMLButtonElement>('[data-stop-artwork]')!;
   const clear = artwork.querySelector<HTMLButtonElement>('[data-clear-artwork]')!;
   let sourcesPromise: Promise<string[]> | undefined;
-  const getSources = () => sourcesPromise ??= Promise.all([
-    import('../ocgcore/catalog'),
-    import('../data/cardImages'),
-  ]).then(([catalog, images]) => [...new Set(catalog.CARDS
-    .map(card => images.cardImagePasscode(card.id))
-    .filter((passcode): passcode is string => !!passcode)
-    .map(passcode => cardArtworkUrl(passcode)))]);
+  const getSources = () => sourcesPromise ??= import('../ui/cardArtworkCatalog')
+    .then(({ cardArtworkSources }) => cardArtworkSources());
   let downloadController: AbortController | undefined;
   let downloadTask: Promise<{ capacityReached: boolean; stopped: boolean; failed: number }> | undefined;
   const refreshUsage = async () => {
