@@ -83,8 +83,8 @@ const imageResponse = (value: string) => new Response(new Blob([value], { type: 
 
 test('full-pack byte budget remains stable when a saved pack is resumed', () => {
   const mib = 1024 * 1024;
-  const firstEstimate = cardArtworkPackTotalLimit(512 * mib, 200 * mib, 80 * mib, 768 * mib);
-  const resumedEstimate = cardArtworkPackTotalLimit(512 * mib, 220 * mib, 100 * mib, 768 * mib);
+  const firstEstimate = cardArtworkPackTotalLimit(512 * mib, 200 * mib, 80 * mib);
+  const resumedEstimate = cardArtworkPackTotalLimit(512 * mib, 220 * mib, 100 * mib);
   assert.equal(firstEstimate, 328 * mib);
   assert.equal(resumedEstimate, firstEstimate,
     'existing pack bytes must be added back because storage usage already includes them');
