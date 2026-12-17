@@ -93,42 +93,9 @@ try {
   });
   assert.ok(artworkOnline.entries > 0, 'Viewing a card online must persist its original artwork bytes.');
 
-  // View the same card in Anime style too; the cropped source must be persisted separately.
-  await page.evaluate(() => localStorage.setItem('arcana-duel.card-style', 'anime'));
-  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await waitFor(() => window.__ygoDuelActions.ready && document.body.dataset.screen === 'Title', 'The app did not reboot in Anime card style');
-  await page.keyboard.press('Alt+Shift+D');
-  await page.locator('[data-go="Debug"]').click();
-  await waitFor(() => document.body.dataset.screen === 'Debug', 'The online Anime card-art fixture did not open');
-  assert.equal(await page.evaluate(() => localStorage.getItem('arcana-duel.card-style')), 'anime',
-    'The Anime card style preference must survive the app reload.');
-  await page.locator('[data-q]').fill('Dark Magician');
-  const onlineAnimeArt = page.locator('[data-add][title="Dark Magician"] img[data-card-src]').first();
-  await onlineAnimeArt.waitFor({ state: 'visible' });
-  const animeSource = await onlineAnimeArt.getAttribute('data-card-src');
-  assert.ok(animeSource?.includes('/cards_cropped/'), `Anime mode must request the cropped artwork URL: ${animeSource}`);
-  await page.waitForFunction(() => {
-    const img = document.querySelector('[data-add][title="Dark Magician"] img[data-card-src]');
-    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
-  }, null, { timeout: 45000 });
-  await page.waitForFunction(async () => {
-    const cache = await caches.open('ygo-card-art-v1');
-    return (await cache.keys()).some(request => request.url.includes('/cards_cropped/'));
-  }, null, { timeout: 45000 });
-  const artworkVariants = await page.evaluate(async () => {
-    const cache = await caches.open('ygo-card-art-v1');
-    const urls = (await cache.keys()).map(request => request.url);
-    return {
-      full: urls.some(url => url.includes('/cards/')),
-      cropped: urls.some(url => url.includes('/cards_cropped/')),
-    };
-  });
-  assert.ok(artworkVariants.full && artworkVariants.cropped,
-    'Both official full-card and Anime cropped artwork must be persisted separately.');
-
   // Return to the title screen before switching this same browser context to airplane mode.
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await waitFor(() => window.__ygoDuelActions.ready && document.body.dataset.screen === 'Title', 'The app did not return to Title after saving both artwork styles');
+  await waitFor(() => window.__ygoDuelActions.ready && document.body.dataset.screen === 'Title', 'The app did not return to Title after saving official card artwork');
   await page.waitForFunction(() => !!navigator.serviceWorker?.controller, { timeout: 45000 });
   const inventory = await page.evaluate(async () => {
     const controller = navigator.serviceWorker.controller;
@@ -159,24 +126,19 @@ try {
   await debugButton.click();
   await waitFor(() => document.body.dataset.screen === 'Debug', 'The built-in Debug Duel screen did not open');
   await page.locator('[data-q]').fill('Dark Magician');
-  const cachedAnimeArt = page.locator('[data-add][title="Dark Magician"] img[data-card-src]').first();
-  await cachedAnimeArt.waitFor({ state: 'visible' });
-  await waitFor(() => {
-    const img = document.querySelector('[data-add][title="Dark Magician"] img[data-card-src]');
-    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0
-      && (img.src.startsWith('blob:') || img.src.startsWith('data:'));
-  }, 'Previously viewed Anime cropped artwork must render from persistent storage offline', 30000);
-
-  // Switch styles while offline and prove the full official face is also restored from the same local cache.
-  await page.evaluate(() => localStorage.setItem('arcana-duel.card-style', 'official'));
+  // Even a legacy saved Anime preference must not change the official card renderer.
+  await page.evaluate(() => localStorage.setItem('arcana-duel.card-style', 'anime'));
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await waitFor(() => window.__ygoDuelActions.ready && document.body.dataset.screen === 'Title', 'The app did not reboot in Official card style while offline');
+  await waitFor(() => window.__ygoDuelActions.ready && document.body.dataset.screen === 'Title', 'The app did not reboot in official card style while offline');
   await page.keyboard.press('Alt+Shift+D');
   await page.locator('[data-go="Debug"]').click();
-  await waitFor(() => document.body.dataset.screen === 'Debug', 'The offline Official card-art fixture did not open');
+  await waitFor(() => document.body.dataset.screen === 'Debug', 'The offline official card-art fixture did not open');
   await page.locator('[data-q]').fill('Dark Magician');
   const cachedOfficialArt = page.locator('[data-add][title="Dark Magician"] img[data-card-src]').first();
   await cachedOfficialArt.waitFor({ state: 'visible' });
+  const officialSource = await cachedOfficialArt.getAttribute('data-card-src');
+  assert.ok(officialSource?.includes('/cards/') && !officialSource.includes('/cards_cropped/'),
+    `The official renderer must use full-card artwork even when a legacy Anime preference exists: ${officialSource}`);
   await waitFor(() => {
     const img = document.querySelector('[data-add][title="Dark Magician"] img[data-card-src]');
     return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0 && img.src.startsWith('blob:');
