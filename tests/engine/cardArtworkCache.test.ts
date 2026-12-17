@@ -11,7 +11,8 @@ import {
   getCardArtworkBlob,
   downloadNextCardArtworkBatch,
   hasCardArtwork,
-  CARD_ARTWORK_PACK_CACHE_NAME,\n  CARD_HOLOGRAM_CACHE_NAME,
+  CARD_ARTWORK_PACK_CACHE_NAME,
+  CARD_HOLOGRAM_CACHE_NAME,
 } from '../../src/ui/cardArtworkCache';
 
 class MemoryCache {
