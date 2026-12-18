@@ -103,3 +103,14 @@ The older CI #1256 Project Control job validated the 275-record state and five g
 ## 6. Governance
 
 No branch was merged, no main commit was created, and no deployment occurred in this snapshot. The next permitted action is a full test run on #2, followed by evidence-driven repair. Main merge remains a separate decision requiring explicit user approval.
+
+
+## 7. Documentation-only advancement after the branch-list capture
+
+The branch table above records the exact branch refs at the time of the live API inventory; #2 was then at `ade0bcf...`. Subsequent commits on #2 updated the central roadmap, handoff, hub, next-steps, and historical-document pointers only. The latest #2 HEAD immediately before this addendum was `1886f8bf3c011594f860afecdf1393b65ac71f8e`.
+
+The two code/test commits remain:
+- Monster Reborn policy + unit-test repair: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`.
+- Flute + Monster Reborn pinned-Core integration tests: `f4e60f2fe6670eb38b5f0fd14aa507250280d0be`.
+
+No application source, test source, workflow, Lua, CDB, WASM, assets, network or main-branch changes occurred after those two commits. The post-repair code/test state is still **not tested by a new workflow run**. The docs-only commits do not change that evidence boundary.
