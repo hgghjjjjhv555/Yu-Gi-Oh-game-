@@ -604,3 +604,13 @@
 - أضيف مسجل شامل في اختبار app-routes لرصد كل طلب خارجي (URL/method/resource type/frame URL/mode)، وWebSocket، وطلبات `/turn` و`/relay` المحلية.
 - يميّز القياس بين مسارات التشغيل المحلي وMultiplayer، ولا يحجب الطلبات في هذه الجولة؛ الهدف التقاط القائمة الحقيقية قبل network-denial.
 - CI #1309 run `50356484543` على SHA `d13aca263539cab983ace570fad9bb6bbfdd2964` جارٍ وقت التسجيل. لا نغلق المرحلة 1 قبل تحليل تقريره وبناء سياسة الحجب.
+## 16. نتائج الاتصالات الفعلية — CI #1309
+
+- اكتمل مسجل الشبكة في CI #1309 (`50356484543`) بنجاح على SHA `d13aca263539cab983ace570fad9bb6bbfdd2964`.
+- رصد 208 طلبات cross-origin: 199 أثناء `local` و9 أثناء Multiplayer.
+- `wsrv.nl`: 197 صورة (189 local + 8 Multiplayer)؛ 165 passcodes فريدة و32 تكرار طلب ضمن جلسة الاختبار.
+- `googletagmanager.com`: طلبا script؛ `google-analytics.com`: 3 POST collect (page_view/scroll حقيقية في local)؛ `fonts.googleapis.com`: طلبا CSS؛ `fonts.gstatic.com`: 3 ملفات خطوط؛ `api.country.is`: طلب واحد عند دخول Multiplayer.
+- الحساب المحلي: `accountRequests: []`، وأخطاء الصفحة `pageErrors: []`. طلبا `/api/leaderboard` و`/api/me` ظهرا فقط في قائمة Multiplayer المنفصلة. لم تظهر طلبات `/turn` أو `/relay` من نفس الأصل في هذا السيناريو.
+- لا ننسب كل صور 189 إلى شاشة واحدة؛ المسجل الحالي يجمع Title/DeckEditor/Solo تحت `local`. ولم يختبر تشغيل YouTube حقيقياً أو إطلاق حدث Sentry، لذلك لا نصنفهما غائبين.
+
+الأولوية العملية من الدليل: حذف Analytics غير الضروري من الإقلاع المحلي؛ إضافة Tektur/Cairo محلياً؛ ثم اعتماد حزمة صور بترخيص مقبول؛ وأخيراً جعل country/avatar/flag Online-only مع بدائل محلية. المرحلة 1 ما زالت IN_PROGRESS إلى أن نضيف network-denial فعلياً ونختبر كل مسار.
