@@ -709,7 +709,7 @@ Remaining boundaries: SELECT_SUM pointer/order permutation; no bundled official 
 - CI #945 also reran DeckEditor browser E2E and Deck-top browser regression. Existing DeckEditor script covers 25 assertions; Deck-top is 12/12. This does not cover every screen route, DeckEditor delete/import/export, or Settings mutations/persistence.
 - CI #944 (run 48346974151) was CANCELLED by workflow cancel-in-progress when the follow-up documentation commit superseded its branch head. It is an operational cancellation, not a test failure. CI #945 is the complete successful run on the final documentation head at this point.
 - Latest branch head at this record: 2239b008ff3cefc5eea77d1b6a4f70ed1cc4b084; latest tested source/test head remains 70fb616ecb6a2a4380c65da0a04e5f520483b88e because subsequent commits are documentation-only.
-- PR #2 Open/Draft/Not merged; main remains dea523b07dc69c222358606f8c5887d98094d956; branch comparison 1,172 ahead / 2 behind. No merge, main edit or Production deployment.
+- Historical snapshot only: PR #2 was Open/Draft/Not merged at that recorded point; `main` SHA and ahead/behind counts in this old entry are stale. Current branch/PR status must be read from GitHub, not inferred from this historical comparison.
 
 
 ## Latest verified update — P0 browser acceptance / CI #949 (2026-12-09)
