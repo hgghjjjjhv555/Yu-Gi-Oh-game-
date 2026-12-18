@@ -13,7 +13,7 @@
 9. UI/duel-board redesign and all contextual controls.
 10. Release/security/licensing/privacy gates.
 
-Branch information and source candidates are catalogued in [BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md](AUDIT/BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md). Branches are inputs only; #2 is the single development branch. No branch deletion or main merge is authorized by this plan.
+The secondary branches and their dedicated comparison/archive records have been removed. Only `main` and #2 remain. Historical branch-derived findings may be retained as unverified leads, but no deleted branch, code, test, asset, or CI result is an active source of truth. Re-establish every required behavior on #2.
 
 ## Latest exact test result
 - Full gate: [CI #1301](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50300320638), run ID `50300320638`, completed SUCCESS on `df1a8e13d0da50ff02546d75084d32c74459e26c`.
@@ -42,7 +42,7 @@ Branch information and source candidates are catalogued in [BRANCH_INTELLIGENCE_
 - PR #3's Flute + Lord of D. + Blue-Eyes original-card regression and a stronger Monster Reborn deck-limit regression are now in `tests/integration/card-regressions.test.ts` (commit `f4e60f2...`). They are pending execution on #2; the existing `test:integration` glob includes them, so no duplicate workflow was copied. See [port report](AUDIT/RECONCILIATION_2026-12-18_PR3_CARD_REGRESSION_PORT.md).
 - Project Control canonical records and generated views remain stale. Do not hand-edit generated files; reconcile canonical JSON/JSONL and run the generator plus `--check` in the project environment.
 - Work order and all product wishes (engine, local artwork/offline, card data/Arabic, CPU, UI, multiplayer/privacy, performance/Android) are sequenced in the linked roadmap. No whole-branch merge, main update, release or deployment is authorized.
-- The live 17-branch/PR and Project Control staleness inventory is [here](AUDIT/RECONCILIATION_2026-12-18_LIVE_BRANCH_AND_PROJECT_CONTROL_SNAPSHOT.md); it supersedes older branch-count/base-SHA snapshots where they differ.
+- Repository cleanup status: only `main` and #2 remain; the old 17-branch snapshot was removed and must not be used as current status.
 
 ---
 
