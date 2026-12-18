@@ -3884,3 +3884,12 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - Expanded `scripts/test-app-routes-browser.mjs` to record every cross-origin request with mode, URL, method, resource type and frame URL; separately records WebSockets and same-origin `/turn`/`/relay` service endpoints.
 - Local request counter remains scoped to Boot/Title/DeckEditor/Solo; Multiplayer API requests go to a separate array.
 - Recorder currently observes only; it does not block traffic. CI #1309 run `50356484543` tests exact SHA `d13aca263539cab983ace570fad9bb6bbfdd2964`. Awaiting its browser output before classifying the full observed request set.
+## 18 December 2026 — CI #1309 runtime network inventory
+
+- CI #1309 run `50356484543` succeeded on exact test/code SHA `d13aca263539cab983ace570fad9bb6bbfdd2964`; Project Control and source-scope jobs also passed.
+- The Chromium request recorder observed **208 cross-origin requests** in the App Routes scenario: **199 mode=local** and **9 mode=multiplayer**.
+- Hosts/counts: `wsrv.nl` 197 image requests (189 local, 8 multiplayer); `www.googletagmanager.com` 2 scripts; `www.google-analytics.com` 3 POST collect requests (real page_view/scroll telemetry during local mode); `fonts.googleapis.com` 2 stylesheets; `fonts.gstatic.com` 3 font files; `api.country.is` 1 request only in Multiplayer.
+- Local art requests contained 165 unique passcodes with 32 duplicate requests within the tested multi-screen browser session. The current recorder only distinguishes local vs Multiplayer, not each individual local screen, so do not attribute all 189 to one screen.
+- `accountRequests: []`, `pageErrors: []`; Multiplayer's same-origin API recorder separately shows `/api/leaderboard` and `/api/me`. Same-origin `/turn`/`/relay` recorder empty. WebSockets seen were local Vite HMR `ws://127.0.0.1:4180`, not external multiplayer sockets.
+- Sentry and YouTube were not observed in this test run; this does not prove they're absent, since no Sentry event / real YouTube streaming event was triggered. See inventory section 17 for boundaries.
+- Inventory conclusion: remove GTM/GA from local boot, bundle Tektur/Cairo locally, then solve card images subject to licensing, and isolate country/avatar/flag requests to Online-only. Stage 1 remains IN_PROGRESS pending staged request recorder and actual network-denial tests.
