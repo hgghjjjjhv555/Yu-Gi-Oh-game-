@@ -154,3 +154,38 @@ The generated OCGCore matrix has 94 message types, 21 prompts, 59 update cases, 
 **Security notice:** `npm ci` of the locked app dependencies reported 0 vulnerabilities; the later temporary Playwright/Wrangler tooling install reported 3 high severity findings without advisory IDs. Track a scoped audit of those temporary tools; no force-upgrade was applied.
 
 The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does not prove cold-start Offline, external art availability/licensing, public TURN over arbitrary NAT, or Android behavior.
+
+
+## 10. استرداد معرفة طلبات السحب المغلقة بعد حذف الفروع — 18 ديسمبر 2026
+
+هذا القسم يفرّق بين **المعرفة التي أمكن استردادها من سجلات GitHub** وبين **الكود/الأصول الموجودة فعلياً في #2**. لا تعني حالة Closed أن التغييرات دُمجت.
+
+### حالة refs وطلبات السحب
+
+- فحص قائمة الفروع أعاد فرعين فقط: `main` و`audit/engine-quality-roadmap-20261123`.
+- PR #3 وحده من المجموعة المفحوصة يحمل `merged_at` مؤكداً (15 ديسمبر 2026).
+- PR #4 و#5 و#6 و#7 و#9 و#10 و#11 و#12 و#13 و#14 و#15 أُغلقت دون `merged_at`؛ لذلك تصنّف **CLOSED_NOT_MERGED**، ولا تُعدّ محتوياتها موجودة في #2 لمجرد إغلاقها.
+- PR #2 ما زال Open/Draft/Not merged. لا تغيير على `main` في هذه الجولة.
+
+### ما استُرد من PRs وما ثبت على #2
+
+| PR | المعرفة المستردة من سجل PR | نتيجة فحص #2 الحالي |
+|---:|---|---|
+| #5 / #7 | أحداث HAND_RES وPLAYER_HINT، عرض RPS والتنبيه للاعب المستهدف، اختبارات Core/Phaser وتعريب | ملفات #2 الحالية تحتوي HAND_RES وPLAYER_HINT وrpsResult/playerHint في `src/ocgcore/duel.ts` و`src/engine/duel.ts` و`src/scenes/DuelScene.ts`. ملف اختبار PR المحدد `tests/integration/ocgcore-player-feedback.test.ts` غير موجود؛ يلزم إثبات تغطية مكافئة لا افتراض نقل اختبار PR. |
+| #6 / #7 | رفض مؤشرات SELECT_SUM المكررة والسالبة وغير الصحيحة والخارجة عن النطاق | `src/ocgcore/choices.ts` في #2 يحتوي `validUniqueIndices` و`Number.isInteger` و`selects_must`. ملف الاختبار المحدد في PR #6 غير موجود؛ نتحقق من اختبارات #2 المكافئة ومن صحة Core الفعلية قبل إغلاق التغطية. |
+| #9 | هوية مستقلة لكل رسالة ATTACK حتى لا تُدمج نافذتا هجوم مختلفتان للمهاجم/الهدف نفسيهما | لم تُحسم بعد مطابقة هذا الإصلاح تحديداً داخل #2. يُراجع diff وسلوك `Smart` و`shownWindows` قبل تصنيفه موجوداً أو مفقوداً. |
+| #10–#12 | PWA/Service Worker، precache للـapp shell وWASM والبيانات، Offline Solo، تخزين الصور التدريجي، texture LRU، Offline Deck Editor واختبارات المتصفح | المكوّنات الأساسية المحددة في هذه الحزمة غير موجودة في #2: `src/app/offline.ts` و`assets/site.webmanifest` و`scripts/generate-offline-precache.mjs` و`tests/browser/offline-solo.e2e.mjs` غير موجودة. توجد في #2 بعض أدوات lifecycle/texture منفصلة، لكنها لا تثبت Offline أو PWA. |
+| #13 | تجربة دمج/stack بين feedback وSELECT_SUM وOffline | PR مغلق دون دمج؛ لا يعتمد كمرجع تنفيذ مستقل ولا تُستورد نسخته كاملة. |
+| #14 | حزمة صور كاملة: 3,187 ملفاً (3,151 وجهاً افتراضياً + 36 صورة ميدان)، 93,909,673 بايت خام، وManifest يضم المصدر والمسار والحجم وSHA-256؛ سجل PR يقول 0 مفقود و0 فشل تنزيل | **الحزمة غير موجودة في #2**: `assets/card-artwork/manifest.json` وملفات `assets/card-artwork/cards/` و`assets/card-artwork/field/` غير موجودة. نتائج التنزيل تخص PR/commit آخر، وليست دليلاً على أصول محلية في #2. كما أن ترخيص إعادة التوزيع العام لم يثبت؛ لا ننسخ أو ننشر الحزمة قبل مراجعة الحقوق والمصدر. |
+| #15 | إعادة هندسة هندسة الساحة والقوائم السياقية والـlandscape والـDeck Builder filters والتعريب واختبارات هندسة العرض | ملفات PR المحددة `src/ui/duelPresentation.ts` و`tests/engine/duelPresentation.test.ts` وتقرير UI الخاص به غير موجودة في #2. لا تُنقل تعديلات `DuelScene` كاملة؛ فهي حساسة وتتداخل مع منطق المحرك والاختيارات. |
+
+### حدود الأدلة المستردة
+
+- PR #12 سجل Warm-cache Offline browser acceptance على 178 مورداً / 30.13 MiB، مع OCGCore/WASM وSolo محدود وDeck Editor offline بعد تجهيز cache. هذا لا يثبت cold first install بلا شبكة، ولا Android/WebView، ولا مبارزة طبيعية كاملة حتى الفوز/الخسارة، ولا بناءً منفصلاً كلياً عن الإنترنت.
+- PR #14 سجل نجاح تنزيل الحزمة في run #49976716237 ونجاح Card Regression في #50045230750 على رأس آخر؛ تشغيلات integrity/offline المكررة المذكورة في PR أُلغيت، فلا تُحسب نجاحاً.
+- لا تُنقل نتائج CI أو browser من PRs المغلقة إلى #2. كل ميزة نحتاجها تُعاد مراجعتها كـpatch ضيق على #2 ثم تختبر على SHA #2 نفسه.
+- استرجاع وصف PR وقائمة ملفاته لا يساوي استرجاع جميع محتويات الفرع المحذوفة أو أصوله الثنائية. قد تبقى commits/diffs قابلة للقراءة عبر PR، لكن لم تُستعد الحزمة إلى #2 ولم تُنشأ فروع بديلة.
+
+### قرار الانتقال
+
+تم استرداد **المعرفة الوصفية الأساسية** من PRs #4–#15 وتصنيفها. لا نحتاج إلى إعادة إنشاء الفروع المحذوفة. لكن توجد أعمال مفيدة غير مدمجة (خصوصاً Offline، حزمة الصور، وUI) يجب تنفيذها لاحقاً من جديد على #2 وفق خارطة المنتج. تبقى المرحلة 1 جرداً أولياً حتى اكتمال scan شامل، ثم المرحلة 2 Offline. هذا التقرير لا يغيّر ترتيب الأولويات ولا يعلن اكتمال أي ميزة.
