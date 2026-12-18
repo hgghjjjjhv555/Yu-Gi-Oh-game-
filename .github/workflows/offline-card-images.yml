@@ -7,6 +7,9 @@ on:
       - audit/engine-quality-roadmap-20261123
     paths:
       - .github/workflows/offline-card-images.yml
+      - .github/offline-card-pack-public.pem
+      - src/data/cardImages.ts
+      - scripts/verify-card-images.mjs
   workflow_dispatch:
 
 permissions:
@@ -39,7 +42,7 @@ jobs:
         run: npm ci
 
       - name: Download standard full-card faces (not Anime art)
-        run: npm run cards:images:download -- --expect-passcodes 3198 --delay-ms 300
+        run: npm run cards:images:download -- --expect-passcodes 3190 --delay-ms 300
 
       - name: Download cropped Field Mat backgrounds only
         run: npm run cards:field-mats:download -- --expect-passcodes 36 --delay-ms 300
@@ -77,7 +80,7 @@ jobs:
 
           printf '%s\n' \
             'Encrypted private card artwork pack' \
-            'Contents: 3,198 standard full card faces, 36 Field Mat background crops, SHA-256 manifests and local README.' \
+            'Contents: 3,190 unique standard full card faces covering 3,198 catalog records, 36 Field Mat background crops, SHA-256 manifests and local README.' \
             'Encryption: AES-256-CBC; envelope key: RSA-3072 OAEP SHA-256.' \
             'The plaintext image archive and the private decryption key are not uploaded.' \
             > /tmp/private-card-pack/README.txt
