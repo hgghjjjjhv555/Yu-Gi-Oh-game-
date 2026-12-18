@@ -19,6 +19,7 @@ Latest code/test status:
 - Monster Reborn source/unit fix: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`.
 - Flute + Monster Reborn real-Core integration tests: `f4e60f2fe6670eb38b5f0fd14aa507250280d0be`.
 - They are implemented but still awaiting a workflow run on #2. Do not label them PASS.
+- Test migration assertion cleanup: `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`; current #2 branch head is `ec8adac...`. No workflow run is available on this exact HEAD.
 - Current workflow entry: [Engine and Data Quality Gates](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/workflows/quality-gates.yml). The workflow's manual dispatch forces the full gate.
 
 ---
