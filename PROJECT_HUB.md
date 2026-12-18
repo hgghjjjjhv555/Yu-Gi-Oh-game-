@@ -81,3 +81,6 @@ The checker validates IDs, references, statuses, dates, SHA formats, exact teste
 - Secondary branches and their dedicated comparison/archive documents have been removed. Do not follow historical branch inventories or links from archived notes.
 - #2 is the sole development and verification branch. No merge or change to `main` without explicit approval.
 - **GitHub protection status:** the branch listing returned `protected: false` for both refs. The separate branch-protection details endpoint returned 403 to the connected integration, so no active protection rules were independently inspected. Treat the no-touch rule for `main` as a project/process guardrail, not as a confirmed GitHub-enforced lock.
+
+| Monster Reborn / Flute proof on #2 — CI #1304 | `AUDIT/RECONCILIATION_2026-12-18_MONSTER_REBORN_CI1304.md` |
+| External/local resources and branch-knowledge reconciliation | `AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md` |
