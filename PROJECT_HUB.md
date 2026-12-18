@@ -1,5 +1,7 @@
 # Project Hub
 
+> **Current status warning — 18 December 2026:** the generated `PROJECT_SNAPSHOT.md` / `PROJECT_INBOX.md` and canonical Project Control records still reflect 15 December. Their internal validation did not make them current. Until canonical JSON/JSONL is reconciled and regenerated in the project environment, use [the master product wishes and progress board](MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md) and [the latest handoff](AUDIT/HANDOFF_LATEST.md) for execution order/current test boundary. Do not read old generated task statuses as current.
+
 This is the entry point for current project navigation. **The structured records under `project-control/` are authoritative for the current active queue and verified control state.** Detailed historical evidence remains in the established audit, repair and phase ledgers; this hub does not replace them.
 
 ## Current overview
