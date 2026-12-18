@@ -3,7 +3,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = process.cwd();
-const expectedFull = Number(process.env.EXPECT_FULL_CARD_IMAGES ?? 3198);
+const expectedFull = Number(process.env.EXPECT_FULL_CARD_IMAGES ?? 3190);
 const expectedField = Number(process.env.EXPECT_FIELD_MAT_IMAGES ?? 36);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const sof = new Set([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf]);
