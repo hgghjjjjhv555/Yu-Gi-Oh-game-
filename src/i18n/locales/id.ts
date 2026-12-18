@@ -582,7 +582,6 @@ export const ID: Dictionary = {
   "Play the live lobby or a friend": "Main di lobi langsung atau melawan teman",
   "Duel a CPU opponent": "Berduel melawan lawan CPU",
   "Build and edit your decks": "Buat dan ubah deck-mu",
-  "Cards: Official": "Kartu: Resmi",
   "Music": "Musik",
   "Play music": "Putar musik",
   "Pause music": "Jeda musik",

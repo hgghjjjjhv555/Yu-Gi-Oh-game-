@@ -582,8 +582,6 @@ export const AR: Dictionary = {
   "Play the live lobby or a friend": "العب في الردهة المباشرة أو ضد صديق",
   "Duel a CPU opponent": "بارز خصمًا من الحاسوب",
   "Build and edit your decks": "أنشئ مجموعاتك وعدّلها",
-  "Cards: Official": "البطاقات: الرسمية",
-  "Cards: Anime": "البطاقات: أسلوب الأنمي",
   "Music": "الموسيقى",
   "Play music": "تشغيل الموسيقى",
   "Pause music": "إيقاف الموسيقى مؤقتًا",
