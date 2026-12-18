@@ -47,7 +47,8 @@ async function run() {
   const localFontResponses = [];
   const localFontFailures = [];
   const localFontConsoleErrors = [];
-  let requestCaptureMode = 'local';
+  let requestCaptureMode = 'boot-title';
+  let requestCaptureScope = 'local';
   const report = {
     title: 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
     status: 'running',
@@ -164,6 +165,7 @@ async function run() {
       try { frameUrl = request.frame()?.url() ?? null; } catch { /* Worker/service-worker requests have no page frame. */ }
       const entry = {
         mode: requestCaptureMode,
+        scope: requestCaptureScope,
         method: request.method(),
         url: request.url(),
         resourceType: request.resourceType(),
@@ -174,7 +176,7 @@ async function run() {
       if (requestUrl.origin === appOrigin && (
         requestUrl.pathname.startsWith('/api/') || requestUrl.pathname.startsWith('/auth/')
       )) {
-        (requestCaptureMode === 'local' ? accountRequests : multiplayerApiRequests).push({
+        (requestCaptureScope === 'local' ? accountRequests : multiplayerApiRequests).push({
           method: request.method(),
           path: requestUrl.pathname,
         });
@@ -185,6 +187,7 @@ async function run() {
     });
     page.on('websocket', socket => externalWebSockets.push({
       mode: requestCaptureMode,
+      scope: requestCaptureScope,
       url: socket.url(),
     }));
     page.on('response', response => {
@@ -267,17 +270,20 @@ async function run() {
       analyticsRequests.length === 0, analyticsRequests);
 
     // Title ↔ Setup through the actual in-app header Back control.
+    requestCaptureMode = 'setup';
     await page.locator('button[data-go="Setup"]').click();
     await waitScreen('Setup');
     check('Title → Setup renders the real Duel Setup screen', await page.locator('[data-back]').isVisible());
     await page.locator('[data-back]').click();
     await waitScreen('Title');
+    requestCaptureMode = 'title-after-setup';
     check('Setup Back returns to Title', true);
     await page.waitForFunction(() => window.__musicE2E?.onError && window.__musicE2E?.onStateChange);
     check('YouTube callbacks tolerate temporarily unavailable video metadata',
       pageErrors.length === 0);
 
     // Browser Back/Forward must restore the route whose state is already in history.
+    requestCaptureMode = 'setup-history';
     await page.locator('button[data-go="Setup"]').click();
     await waitScreen('Setup');
     await page.evaluate(() => history.back());
@@ -288,18 +294,22 @@ async function run() {
       await page.locator('[data-back]').isVisible());
     await page.locator('[data-back]').click();
     await waitScreen('Title');
+    requestCaptureMode = 'title-after-history';
 
     // Watch route and its own Back handler; do not start a replay.
+    requestCaptureMode = 'watch-selector';
     await page.locator('button[data-go="Watch"]').click();
     await waitScreen('Watch');
     check('Title → Watch renders the replay selector without starting a duel',
       await page.getByRole('button', { name: /Watch Duel/i }).isVisible());
     await page.locator('[data-back]').click();
     await waitScreen('Title');
+    requestCaptureMode = 'title-after-watch';
 
     // Multiplayer is an online-only context: record its account/leaderboard API calls separately,
     // so they are not misclassified as requests made by Boot, Deck Editor or local Solo.
-    requestCaptureMode = 'multiplayer';
+    requestCaptureMode = 'multiplayer-entry';
+    requestCaptureScope = 'online';
     await page.locator('button[data-go="Multiplayer"]').click();
     await waitScreen('Multiplayer');
     check('Title → Multiplayer renders its entry screen and visible Back control',
@@ -312,10 +322,12 @@ async function run() {
     await waitScreen('Title');
     check('Guest name modal Back removes the Multiplayer screen root and returns to Title',
       await page.locator('.mp-root').count() === 0);
-    requestCaptureMode = 'local';
+    requestCaptureMode = 'title-after-multiplayer';
+    requestCaptureScope = 'local';
     accountRequests.length = 0;
 
     // DeckEditor routing is checked from Title and Setup; CRUD and responsive layout remain in the existing test.
+    requestCaptureMode = 'deck-editor-from-title';
     await page.locator('button[data-go="DeckEditor"]').click();
     await waitScreen('DeckEditor');
     check('Title → DeckEditor exposes its save and Back actions',
@@ -323,17 +335,22 @@ async function run() {
     check('Deck Editor does not call online account or authentication APIs', accountRequests.length === 0, accountRequests);
     await page.locator('[data-act="back"]').click();
     await waitScreen('Title');
+    requestCaptureMode = 'setup-edit-entry';
     await page.locator('button[data-go="Setup"]').click();
     await waitScreen('Setup');
     await page.locator('[data-edit]').click();
+    requestCaptureMode = 'deck-editor-from-setup';
     await waitScreen('DeckEditor');
     await page.locator('[data-act="back"]').click();
     await waitScreen('Setup');
+    requestCaptureMode = 'setup-after-edit';
     check('Setup → Edit Deck → Back restores Setup as the caller', true);
     await page.locator('[data-back]').click();
     await waitScreen('Title');
+    requestCaptureMode = 'title-after-edit';
 
     // Debug is deliberately hidden until the documented keyboard shortcut enables it.
+    requestCaptureMode = 'debug-screen';
     check('Debug route is hidden before Alt+Shift+D', await page.locator('button[data-go="Debug"]').evaluate(button => button.hidden));
     await page.keyboard.press('Alt+Shift+D');
     await page.waitForFunction(() => !document.querySelector('button[data-go="Debug"]')?.hidden);
@@ -343,6 +360,7 @@ async function run() {
       await page.locator('[data-start]').isVisible());
     await page.locator('[data-back]').click();
     await waitScreen('Title');
+    requestCaptureMode = 'settings-before-reload';
 
     // Settings: mutate all four preferences, volume and mute, then reload and verify restoration.
     let settings = await openSettings();
@@ -373,8 +391,10 @@ async function run() {
     check('Volume slider and Mute persist to their production storage keys',
       Number(storedAudio.volume) === 0.37 && storedAudio.muted === '1', storedAudio);
     await closeDialog(settings);
+    requestCaptureMode = 'boot-after-reload';
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
     await waitScreen('Title');
+    requestCaptureMode = 'settings-after-reload';
     settings = await openSettings();
     rows = settings.locator(':scope [data-body] > .grid.gap-2 > button');
     const restoredRows = await rows.allTextContents();
@@ -387,9 +407,11 @@ async function run() {
     await closeDialog(settings);
 
     // Start a real Phaser duel, pause with Escape, resume, quit, then enter a second duel.
+    requestCaptureMode = 'solo-setup-first';
     await page.locator('button[data-go="Setup"]').click();
     await waitScreen('Setup');
     await page.getByRole('button', { name: /Begin Duel/i }).click();
+    requestCaptureMode = 'solo-duel-first';
     await waitForDuel();
     check('Setup → Begin Duel creates an active Phaser DuelScene and OCG duel', true);
     check('Starting a local Solo duel does not call online account or authentication APIs', accountRequests.length === 0, accountRequests);
@@ -400,18 +422,22 @@ async function run() {
     await openDuelMenu();
     await clickDuelButton('Quit to Home');
     await waitScreen('Title');
+    requestCaptureMode = 'title-after-solo-first';
     check('Quit to Home shuts down the first duel and returns to Title',
       await page.locator('#app canvas').count() === 0);
 
+    requestCaptureMode = 'solo-setup-second';
     await page.locator('button[data-go="Setup"]').click();
     await waitScreen('Setup');
     await page.getByRole('button', { name: /Begin Duel/i }).click();
+    requestCaptureMode = 'solo-duel-second';
     await waitForDuel();
     check('A second duel can be entered after the first duel was quit',
       await page.locator('#app canvas').count() === 1);
     await openDuelMenu();
     await clickDuelButton('Quit to Home');
     await waitScreen('Title');
+    requestCaptureMode = 'title-after-solo-second';
     check('Second duel also quits cleanly to Title', await page.locator('#app canvas').count() === 0);
     check('Boot, Deck Editor and repeated local Solo duels remain account-API-free', accountRequests.length === 0, accountRequests);
 
@@ -424,6 +450,21 @@ async function run() {
     report.multiplayerApiRequests = multiplayerApiRequests;
     report.externalRequests = externalRequests;
     report.externalWebSockets = externalWebSockets;
+    const externalByMode = {};
+    const externalByModeHostType = {};
+    for (const item of externalRequests) {
+      const host = new URL(item.url).hostname;
+      externalByMode[item.mode] = (externalByMode[item.mode] ?? 0) + 1;
+      const key = `${item.mode} | ${host} | ${item.resourceType}`;
+      externalByModeHostType[key] = (externalByModeHostType[key] ?? 0) + 1;
+    }
+    report.externalRequestSummary = {
+      total: externalRequests.length,
+      byMode: externalByMode,
+      byModeHostAndResourceType: externalByModeHostType,
+      distinctHosts: [...new Set(externalRequests.map(item => new URL(item.url).hostname))].sort(),
+    };
+    report.networkCapture = { policy: 'observe-only', requestsBlocked: false, perScreenModes: true };
     report.sameOriginServiceRequests = sameOriginServiceRequests;
     report.localFontRequests = localFontRequests;
     report.localFontResponses = localFontResponses;
@@ -443,6 +484,21 @@ async function run() {
     report.multiplayerApiRequests = multiplayerApiRequests;
     report.externalRequests = externalRequests;
     report.externalWebSockets = externalWebSockets;
+    const externalByMode = {};
+    const externalByModeHostType = {};
+    for (const item of externalRequests) {
+      const host = new URL(item.url).hostname;
+      externalByMode[item.mode] = (externalByMode[item.mode] ?? 0) + 1;
+      const key = `${item.mode} | ${host} | ${item.resourceType}`;
+      externalByModeHostType[key] = (externalByModeHostType[key] ?? 0) + 1;
+    }
+    report.externalRequestSummary = {
+      total: externalRequests.length,
+      byMode: externalByMode,
+      byModeHostAndResourceType: externalByModeHostType,
+      distinctHosts: [...new Set(externalRequests.map(item => new URL(item.url).hostname))].sort(),
+    };
+    report.networkCapture = { policy: 'observe-only', requestsBlocked: false, perScreenModes: true };
     report.sameOriginServiceRequests = sameOriginServiceRequests;
     report.localFontRequests = localFontRequests;
     try { if (page) await page.screenshot({ path: screenshotPath, fullPage: true, timeout: 10000 }); } catch { /* Preserve the original failure. */ }
