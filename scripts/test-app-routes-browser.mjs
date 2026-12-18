@@ -6,9 +6,16 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = process.cwd();
 const url = 'http://127.0.0.1:4180/';
+const appOrigin = new URL(url).origin;
 const reports = resolve(root, 'reports');
-const screenshotPath = resolve(reports, 'app-routes-browser-e2e.png');
-const reportPath = resolve(reports, 'app-routes-browser-e2e.json');
+const networkPolicy = process.env.APP_NETWORK_POLICY === 'deny-external-http'
+  ? 'deny-external-http'
+  : 'observe-only';
+const reportStem = networkPolicy === 'deny-external-http'
+  ? 'app-routes-network-denied'
+  : 'app-routes-browser-e2e';
+const screenshotPath = resolve(reports, reportStem + '.png');
+const reportPath = resolve(reports, reportStem + '.json');
 const vite = resolve(root, 'node_modules/vite/bin/vite.js');
 
 async function waitForServer(server, output) {
@@ -41,6 +48,8 @@ async function run() {
   const analyticsRequests = [];
   const multiplayerApiRequests = [];
   const externalRequests = [];
+  const blockedExternalRequests = [];
+  const externalResponses = [];
   const externalWebSockets = [];
   const sameOriginServiceRequests = [];
   const localFontRequests = [];
@@ -50,7 +59,9 @@ async function run() {
   let requestCaptureMode = 'boot-title';
   let requestCaptureScope = 'local';
   const report = {
-    title: 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
+    title: networkPolicy === 'deny-external-http'
+      ? 'Diagnostic: app routes, Settings and Solo duel with off-origin HTTP(S) blocked'
+      : 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
     status: 'running',
     browser: 'Chromium',
     playwright: '1.65.1',
@@ -62,7 +73,9 @@ async function run() {
       'Phaser menu callbacks are driven through pointerdown/pointerup on the actual interactive Phaser button containers. This validates their registered handlers but does not replace physical mouse/touch hit-testing on a device.',
       'Chromium desktop/mobile emulation is not Android WebView or physical-device acceptance.',
       'The YouTube IFrame API is stubbed in this route test; callback guards are tested with unavailable video metadata, not real streaming playback.',
-      'Network recording is observational in this run: external requests are logged by usage mode but not blocked yet. A later network-denial acceptance must prove local flows without those requests.',
+      networkPolicy === 'observe-only'
+        ? 'Network recording is observational: external HTTP(S) requests are logged but not blocked.'
+        : 'Diagnostic mode aborts off-origin HTTP(S) requests before response and records each attempt. WebSocket connections are observed but are not blocked by this HTTP diagnostic.',
     ],
   };
   const check = (name, condition, details = undefined) => {
@@ -118,6 +131,24 @@ async function run() {
       locale: 'en-US',
       reducedMotion: 'reduce',
     });
+    if (networkPolicy === 'deny-external-http') {
+      await context.route('**/*', async route => {
+        const requestUrl = new URL(route.request().url());
+        if ((requestUrl.protocol === 'http:' || requestUrl.protocol === 'https:')
+          && requestUrl.origin !== appOrigin) {
+          blockedExternalRequests.push({
+            mode: requestCaptureMode,
+            scope: requestCaptureScope,
+            method: route.request().method(),
+            url: route.request().url(),
+            resourceType: route.request().resourceType(),
+          });
+          await route.abort('internetdisconnected');
+          return;
+        }
+        await route.continue();
+      });
+    }
     await context.addInitScript(() => {
       // Initialize only once; a later reload must prove that the chosen preferences survive.
       if (sessionStorage.getItem('__appRoutesE2EInitialized') !== '1') {
@@ -159,7 +190,6 @@ async function run() {
     page.setDefaultTimeout(30000);
     page.on('request', request => {
       const requestUrl = new URL(request.url());
-      const appOrigin = new URL(url).origin;
       if (requestUrl.origin === appOrigin && requestUrl.pathname.startsWith('/fonts/')) localFontRequests.push({ path: requestUrl.pathname, resourceType: request.resourceType() });
       let frameUrl = null;
       try { frameUrl = request.frame()?.url() ?? null; } catch { /* Worker/service-worker requests have no page frame. */ }
@@ -191,6 +221,15 @@ async function run() {
       url: socket.url(),
     }));
     page.on('response', response => {
+      if (new URL(response.url()).origin !== appOrigin) {
+        externalResponses.push({
+          mode: requestCaptureMode,
+          scope: requestCaptureScope,
+          url: response.url(),
+          status: response.status(),
+          resourceType: response.request().resourceType(),
+        });
+      }
       if (new URL(response.url()).pathname.startsWith('/fonts/')) {
         const headers = response.headers();
         localFontResponses.push({
@@ -441,6 +480,13 @@ async function run() {
     check('Second duel also quits cleanly to Title', await page.locator('#app canvas').count() === 0);
     check('Boot, Deck Editor and repeated local Solo duels remain account-API-free', accountRequests.length === 0, accountRequests);
 
+    if (networkPolicy === 'deny-external-http') {
+      check('Network-denial diagnostic intercepted every off-origin HTTP(S) attempt',
+        externalRequests.length > 0 && blockedExternalRequests.length === externalRequests.length,
+        { attempted: externalRequests.length, blocked: blockedExternalRequests.length });
+      check('Network-denial diagnostic received no off-origin HTTP(S) responses',
+        externalResponses.length === 0, externalResponses);
+    }
     const noNavigationError = await page.evaluate(() => document.body.dataset.screen !== 'NavigationError');
     check('Final route state is not NavigationError', noNavigationError);
     check('No uncaught browser page errors', pageErrors.length === 0, pageErrors);
@@ -449,6 +495,8 @@ async function run() {
     report.analyticsRequests = analyticsRequests;
     report.multiplayerApiRequests = multiplayerApiRequests;
     report.externalRequests = externalRequests;
+    report.blockedExternalRequests = blockedExternalRequests;
+    report.externalResponses = externalResponses;
     report.externalWebSockets = externalWebSockets;
     const externalByMode = {};
     const externalByModeHostType = {};
@@ -464,7 +512,14 @@ async function run() {
       byModeHostAndResourceType: externalByModeHostType,
       distinctHosts: [...new Set(externalRequests.map(item => new URL(item.url).hostname))].sort(),
     };
-    report.networkCapture = { policy: 'observe-only', requestsBlocked: false, perScreenModes: true };
+    report.networkCapture = {
+      policy: networkPolicy,
+      requestsBlocked: networkPolicy === 'deny-external-http',
+      blockedProtocolScope: 'off-origin HTTP(S)',
+      websocketConnectionsBlocked: false,
+      blockedExternalRequestCount: blockedExternalRequests.length,
+      perScreenModes: true,
+    };
     report.sameOriginServiceRequests = sameOriginServiceRequests;
     report.localFontRequests = localFontRequests;
     report.localFontResponses = localFontResponses;
@@ -483,6 +538,8 @@ async function run() {
     report.analyticsRequests = analyticsRequests;
     report.multiplayerApiRequests = multiplayerApiRequests;
     report.externalRequests = externalRequests;
+    report.blockedExternalRequests = blockedExternalRequests;
+    report.externalResponses = externalResponses;
     report.externalWebSockets = externalWebSockets;
     const externalByMode = {};
     const externalByModeHostType = {};
@@ -498,7 +555,14 @@ async function run() {
       byModeHostAndResourceType: externalByModeHostType,
       distinctHosts: [...new Set(externalRequests.map(item => new URL(item.url).hostname))].sort(),
     };
-    report.networkCapture = { policy: 'observe-only', requestsBlocked: false, perScreenModes: true };
+    report.networkCapture = {
+      policy: networkPolicy,
+      requestsBlocked: networkPolicy === 'deny-external-http',
+      blockedProtocolScope: 'off-origin HTTP(S)',
+      websocketConnectionsBlocked: false,
+      blockedExternalRequestCount: blockedExternalRequests.length,
+      perScreenModes: true,
+    };
     report.sameOriginServiceRequests = sameOriginServiceRequests;
     report.localFontRequests = localFontRequests;
     try { if (page) await page.screenshot({ path: screenshotPath, fullPage: true, timeout: 10000 }); } catch { /* Preserve the original failure. */ }
