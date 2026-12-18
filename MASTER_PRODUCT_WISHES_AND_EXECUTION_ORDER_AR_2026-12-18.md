@@ -621,3 +621,9 @@
 - `src/app/app.css` يعرّف `@font-face` محلياً؛ `src/ui/theme.ts` يحدث وصف التحميل في Phaser.
 - أضيفت assertions إلى متصفح Chromium لتحميل Tektur/Cairo للعربية واللاتينية والتأكد من غياب GTM/GA/Google Fonts requests. CI #1319 run `50359126297`, SHA `4f7a8cd388093fa0ba4ab65894b555347cd79b6a`, قيد التنفيذ؛ لم نسجل PASS قبل قراءة النتيجة.
 - تبقى صور البطاقات/الميادين، Sentry، YouTube، الصور الشخصية والأعلام وGeo وNetwork-denial الشامل مفتوحة. المرحلة 1 لا تزال IN_PROGRESS.
+## 18. جرد الصور المحلي — لا توجد حزمة صور بطاقات بعد
+
+- أظهر جرد #2 وجود 145 صورة محلية في `assets/` (14,760,175 bytes): 20 من عناصر Anime card style، 79 portrait، 18 flags، 18 UI، 4 zone icons، و3 God art. لا توجد حزمة full-card passcodes ولا cropped card art محلية.
+- مصدر صور البطاقات الحالي هو `wsrv.nl` proxy أمام `images.ygoprodeck.com`; مسار Field Mat يطلب `cards_cropped` بصورة منفصلة. كلا المسارين يحتاجان إلى تحويل محلي.
+- وثائق YGOPRODeck تشجع تنزيل الصور وتخزينها محلياً، لكن لا تمنح وحدها ترخيصاً عاماً لإعادة توزيع الصور؛ ممثل YGOPRODeck أوضح أن الصور مملوكة لـKonami. لذلك لا نضيف حزمة صور ضخمة إلى المستودع العام قبل إثبات إذن إعادة التوزيع. نجهز manifest وأداة تنزيل قابلة للاستئناف للحزمة المصرح بها أو الملفات التي يزودنا بها المستخدم.
+- لا نعتبر Offline Solo مكتملاً قبل اختبار Network offline على cold start وفتح الصور وField Mats دون أي طلب خارجي. التفاصيل في `AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md` §20.
