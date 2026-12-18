@@ -34,6 +34,8 @@ type AssetRecord = {
   status: AssetStatus;
   bytes?: number;
   sha256?: string;
+  width?: number;
+  height?: number;
   fetchedAt?: string;
   httpStatus?: number;
   error?: string;
@@ -65,6 +67,44 @@ const validJpeg = (bytes: Uint8Array) => bytes.length >= 3
   && bytes[0] === JPEG_SIGNATURE[0]
   && bytes[1] === JPEG_SIGNATURE[1]
   && bytes[2] === JPEG_SIGNATURE[2];
+const SOF_MARKERS = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+
+function jpegDimensions(bytes: Buffer): { width: number; height: number } | null {
+  if (!validJpeg(bytes)) return null;
+  let offset = 2;
+  while (offset + 4 < bytes.length) {
+    if (bytes[offset++] !== 0xff) continue;
+    while (offset < bytes.length && bytes[offset] === 0xff) offset++;
+    const marker = bytes[offset++];
+    if (marker === undefined) return null;
+    if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (marker === 0xd9 || marker === 0xda) break;
+    if (offset + 2 > bytes.length) return null;
+    const length = bytes.readUInt16BE(offset);
+    if (length < 2 || offset + length > bytes.length) return null;
+    if (SOF_MARKERS.has(marker)) {
+      if (length < 7) return null;
+      const height = bytes.readUInt16BE(offset + 3);
+      const width = bytes.readUInt16BE(offset + 5);
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    offset += length;
+  }
+  return null;
+}
+
+function validateImage(bytes: Buffer, variant: Variant): { width: number; height: number } {
+  const size = jpegDimensions(bytes);
+  if (!size) throw new Error('Response is not a decodable JPEG with valid dimensions.');
+  const ratio = size.width / size.height;
+  if (variant === 'full' && (bytes.length < 8_000 || size.width < 300 || size.height < 450 || ratio < 0.52 || ratio > 0.82)) {
+    throw new Error(`Unexpected full-card image dimensions or size: ${size.width}x${size.height}, ${bytes.length} bytes.`);
+  }
+  if (variant === 'cropped' && (bytes.length < 5_000 || size.width < 240 || size.height < 240 || ratio < 0.65 || ratio > 1.45)) {
+    throw new Error(`Unexpected cropped-art dimensions or size: ${size.width}x${size.height}, ${bytes.length} bytes.`);
+  }
+  return size;
+}
 
 function identitiesByPasscode(): Map<string, CardIdentity> {
   const byPasscode = new Map<string, CardIdentity>();
@@ -96,18 +136,19 @@ function relativePath(absolute: string): string {
   return path.relative(ROOT, absolute).split(path.sep).join('/');
 }
 
-async function readExistingJpeg(file: string): Promise<Buffer | undefined> {
+async function readExistingJpeg(file: string, variant: Variant): Promise<{ bytes: Buffer; size: { width: number; height: number } } | undefined> {
   try {
     const info = await stat(file);
     if (!info.isFile() || info.size < 3) return undefined;
     const bytes = await readFile(file);
-    return validJpeg(bytes) ? bytes : undefined;
+    const size = validateImage(bytes, variant);
+    return { bytes, size };
   } catch {
     return undefined;
   }
 }
 
-async function fetchImage(url: string, delayMs: number): Promise<{ bytes: Buffer; status: number }> {
+async function fetchImage(url: string, delayMs: number, variant: Variant): Promise<{ bytes: Buffer; status: number; size?: { width: number; height: number } }> {
   await sleep(delayMs);
   const response = await fetch(url, {
     headers: { accept: 'image/jpeg' },
@@ -116,8 +157,8 @@ async function fetchImage(url: string, delayMs: number): Promise<{ bytes: Buffer
   if (response.status === 404 || response.status === 410) return { bytes: Buffer.alloc(0), status: response.status };
   if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
   const bytes = Buffer.from(await response.arrayBuffer());
-  if (!validJpeg(bytes)) throw new Error(`Response is not a JPEG image (content-type: ${response.headers.get('content-type') ?? 'unknown'}, bytes: ${bytes.length})`);
-  return { bytes, status: response.status };
+  const size = validateImage(bytes, variant);
+  return { bytes, status: response.status, size };
 }
 
 async function saveOne(passcode: string, identity: CardIdentity, variant: Variant, delayMs: number, force: boolean): Promise<AssetRecord> {
@@ -129,12 +170,14 @@ async function saveOne(passcode: string, identity: CardIdentity, variant: Varian
   };
 
   if (!force) {
-    const existing = await readExistingJpeg(file);
+    const existing = await readExistingJpeg(file, variant);
     if (existing) return {
       ...base,
       status: 'skipped_existing',
-      bytes: existing.length,
-      sha256: sha256(existing),
+      bytes: existing.bytes.length,
+      sha256: sha256(existing.bytes),
+      width: existing.size.width,
+      height: existing.size.height,
     };
   }
 
@@ -144,7 +187,7 @@ async function saveOne(passcode: string, identity: CardIdentity, variant: Varian
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
-      const result = await fetchImage(url, delayMs);
+      const result = await fetchImage(url, delayMs, variant);
       if (result.status === 404 || result.status === 410) {
         return { ...base, status: 'not_found', httpStatus: result.status };
       }
@@ -156,6 +199,8 @@ async function saveOne(passcode: string, identity: CardIdentity, variant: Varian
         httpStatus: result.status,
         bytes: result.bytes.length,
         sha256: sha256(result.bytes),
+        width: result.size!.width,
+        height: result.size!.height,
         fetchedAt: new Date().toISOString(),
       };
     } catch (error) {
