@@ -161,7 +161,7 @@ jobs:
           set -euo pipefail
           trap 'rm -rf assets/offline-private dist-offline-pack-diagnostic' EXIT
           mkdir -p assets/offline-private/images/cards assets/offline-private/images/cards_cropped
-          printf '\\377\\330\\377\\340OFFLINE-PACK-FIXTURE' > assets/offline-private/images/cards/12345678.jpg
+          printf '%s' 'OFFLINE-PACK-FIXTURE' > assets/offline-private/images/cards/12345678.jpg
           cp assets/offline-private/images/cards/12345678.jpg assets/offline-private/images/cards_cropped/12345678.jpg
           VITE_CARD_IMAGE_BASE=/offline-private/images/cards/ ./node_modules/.bin/vite build --outDir dist-offline-pack-diagnostic
           cmp assets/offline-private/images/cards/12345678.jpg dist-offline-pack-diagnostic/offline-private/images/cards/12345678.jpg
