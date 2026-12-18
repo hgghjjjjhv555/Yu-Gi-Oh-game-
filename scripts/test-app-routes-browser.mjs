@@ -156,7 +156,6 @@ async function run() {
         localStorage.setItem('arcana-duel.chain', 'auto');
         localStorage.setItem('arcana-duel.fast', '0');
         localStorage.setItem('arcana-duel.reduced-effects', '0');
-        localStorage.setItem('arcana-duel.card-style', 'official');
         localStorage.setItem('arcana-duel.volume', '0.62');
         localStorage.setItem('arcana-duel.muted', '0');
         sessionStorage.setItem('__appRoutesE2EInitialized', '1');
@@ -401,22 +400,20 @@ async function run() {
     await waitScreen('Title');
     requestCaptureMode = 'settings-before-reload';
 
-    // Settings: mutate all four preferences, volume and mute, then reload and verify restoration.
+    // Settings: mutate the three remaining preferences, volume and mute, then reload and verify restoration.
     let settings = await openSettings();
     let rows = settings.locator(':scope [data-body] > .grid.gap-2 > button');
-    check('Settings shows the four saved preference controls', await rows.count() === 4);
+    check('Settings shows only the three supported saved preferences', await rows.count() === 3);
     await rows.nth(0).click();
     await rows.nth(1).click();
     await rows.nth(2).click();
-    await rows.nth(3).click();
     const storedPrefs = await page.evaluate(() => ({
       chain: localStorage.getItem('arcana-duel.chain'),
       fast: localStorage.getItem('arcana-duel.fast'),
       reduced: localStorage.getItem('arcana-duel.reduced-effects'),
-      cards: localStorage.getItem('arcana-duel.card-style'),
     }));
-    check('Chain, Speed, Effects and Cards controls write their production storage keys',
-      storedPrefs.chain === 'always' && storedPrefs.fast === '1' && storedPrefs.reduced === '1' && storedPrefs.cards === 'anime', storedPrefs);
+    check('Chain, Speed and Effects controls write their production storage keys',
+      storedPrefs.chain === 'always' && storedPrefs.fast === '1' && storedPrefs.reduced === '1', storedPrefs);
     const volume = settings.locator('input.volume');
     await volume.evaluate(input => {
       input.value = '37';
@@ -439,8 +436,8 @@ async function run() {
     const restoredRows = await rows.allTextContents();
     const restoredVolume = await settings.locator('input.volume').inputValue();
     const restoredMute = await settings.locator('button[data-mute]').textContent();
-    check('Full reload restores all four Settings preferences',
-      /Always/i.test(restoredRows[0]) && /Fast/i.test(restoredRows[1]) && /Reduced/i.test(restoredRows[2]) && /Anime/i.test(restoredRows[3]), restoredRows);
+    check('Full reload restores the three remaining Settings preferences',
+      restoredRows.length === 3 && /Always/i.test(restoredRows[0]) && /Fast/i.test(restoredRows[1]) && /Reduced/i.test(restoredRows[2]), restoredRows);
     check('Full reload restores volume 37 and the muted state',
       restoredVolume === '37' && /Unmute/i.test(restoredMute ?? ''), { volume: restoredVolume, mute: restoredMute });
     await closeDialog(settings);

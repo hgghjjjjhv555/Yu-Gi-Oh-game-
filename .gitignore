@@ -35,8 +35,5 @@ game-data/
 
 # Generated Project Ignis data for the OCGCore browser runtime
 /assets/ocgcore/
-
-# Personal offline artwork and other private assets; never commit these to the public repository
-/assets/offline-private/
 .wrangler/
 .dev.vars

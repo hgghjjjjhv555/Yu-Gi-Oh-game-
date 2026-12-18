@@ -152,22 +152,27 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Plan personal offline card image pack without downloading
-        run: npm run offline:images:plan -- --expect-passcodes 3198
+      - name: Plan official full-card image set without downloading
+        run: npm run cards:images:plan -- --expect-passcodes 3198
 
-      - name: Verify ignored personal offline images are copied into a local Vite build
+      - name: Plan local Field Mat background art without downloading
+        run: npm run cards:field-mats:plan -- --expect-passcodes 36
+
+      - name: Verify bundled official artwork inventory
+        run: npm run cards:images:verify
+
+      - name: Reject retired Anime style and remote card-image paths in runtime
         shell: bash
         run: |
           set -euo pipefail
-          trap 'rm -rf assets/offline-private dist-offline-pack-diagnostic' EXIT
-          mkdir -p assets/offline-private/images/cards assets/offline-private/images/cards_cropped
-          printf '%s' 'OFFLINE-PACK-FIXTURE' > assets/offline-private/images/cards/12345678.jpg
-          cp assets/offline-private/images/cards/12345678.jpg assets/offline-private/images/cards_cropped/12345678.jpg
-          VITE_CARD_IMAGE_BASE=/offline-private/images/cards/ ./node_modules/.bin/vite build --outDir dist-offline-pack-diagnostic
-          cmp assets/offline-private/images/cards/12345678.jpg dist-offline-pack-diagnostic/offline-private/images/cards/12345678.jpg
-          cmp assets/offline-private/images/cards_cropped/12345678.jpg dist-offline-pack-diagnostic/offline-private/images/cards_cropped/12345678.jpg
-          grep -R -Fq '/offline-private/images/cards/' dist-offline-pack-diagnostic/assets
-          echo 'Personal offline pack copy and VITE_CARD_IMAGE_BASE compilation: PASS'
+          if grep -R -n -E 'animeCards|animeAssets|paintAnimeCard|cards/anime|cards_cropped|wsrv\\.nl|VITE_CARD_IMAGE_BASE|offline-private' src; then
+            echo 'Retired Anime or external card-image dependency remains in runtime source.'
+            exit 1
+          fi
+          test ! -e src/ui/animeCard.ts
+          test ! -e assets/cards/anime
+          test ! -e assets/fonts/matrix-book.ttf
+          echo 'Official-only card image runtime and Anime removal: PASS'
 
       - name: Install pinned Playwright and Chromium for browser E2E
         run: |

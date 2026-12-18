@@ -1,11 +1,8 @@
 import { dismissDialog } from './dialogLifecycle';
-import { LruCache } from './lruCache';
 // Small DOM toolkit shared by every screen: HTML building, the screen router, dialogs, and card images.
-import { cardImagePasscode } from '../data/cardImages';
+import { cardImageUrl } from '../data/cardImages';
 import { t } from '../i18n';
 import { sfx } from '../ui/sfx';
-import { animeAssets, animeCards, CARD_BASE, CROPPED_BASE, paintAnimeCard } from '../ui/animeCard';
-import { getCard } from '../ocgcore/catalog';
 import { BackRequestGate, readAppRouteState, RouteStack, withAppRouteState, type AppRouteState } from './navigation';
 
 export const esc = (value: unknown) => String(value).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -303,64 +300,30 @@ export function sheet(title: string, body: string, width = 'w-[min(640px,calc(10
 }
 
 // ---------------------------------------------------------------- cards
-// ponytail: the default image proxy resizes and re-encodes; a custom base is used as is.
-const SIZED = CARD_BASE.includes('wsrv.nl') ? '&w=320&output=webp' : '';
 
-/** A card's frameless artwork (square), or '' for cards without one. */
-export function artSrc(id: string) {
-  const pass = cardImagePasscode(id);
-  return pass ? `${CROPPED_BASE}${pass}.jpg${SIZED.replace('w=320', 'w=420')}` : '';
-}
+/** Official full-card face, stored locally under assets/cards/full/. */
+export function artSrc(id: string) { return cardImageUrl(id); }
+export function cardSrc(id: string) { return cardImageUrl(id); }
 
-/** Anime-style faces, cached with a bounded memory budget (Data URLs are UTF-16 strings). */
-const painted = new LruCache<string, string>(72, 12 * 1024 * 1024, url => url.length * 2);
-
-/** URL of a card's face in the chosen card style, or '' for cards without one (they show the card back). */
-export function cardSrc(id: string) {
-  if (animeCards()) return painted.get(id) ?? artSrc(id);
-  const pass = cardImagePasscode(id);
-  return pass ? `${CARD_BASE}${pass}.jpg${SIZED}` : '';
-}
-
-/** A card face (art over the card back, which shows while it loads or if it fails). */
+/** A card face (the local card back remains visible while loading or if no image exists). */
 export function cardHtml(id: string | null, className = '', eager = false) {
-  const src = id ? cardSrc(id) : '';
-  // anime style: the bare art loads first, then is painted into a card frame (see the load listener below)
-  const paint = id && animeCards() && !painted.has(id) ? ` data-paint="${esc(id)}" crossorigin="anonymous"` : '';
-  return `<div class="card ${className}">${src ? `<img src="${esc(src)}" alt="" draggable="false" decoding="async"${paint}${eager ? '' : ' loading="lazy"'}>` : ''}</div>`;
+  const src = id ? cardImageUrl(id) : '';
+  return `<div class="card ${className}">${src ? `<img src="${esc(src)}" alt="" draggable="false" decoding="async"${eager ? '' : ' loading="lazy"'}>` : ''}</div>`;
 }
 
-/** Point an existing card image at another card. */
+/** Point an existing card image at another official card face. */
 export function setCardImage(img: HTMLImageElement, id: string) {
-  if (animeCards() && !painted.has(id)) { img.crossOrigin = 'anonymous'; img.dataset.paint = id; }
-  else delete img.dataset.paint;
-  img.src = cardSrc(id);
+  const src = cardImageUrl(id);
+  img.removeAttribute('crossorigin');
+  delete img.dataset.paint;
+  if (src) img.src = src;
+  else img.removeAttribute('src');
 }
 
-document.addEventListener('load', (event) => {
-  const img = event.target;
-  if (!(img instanceof HTMLImageElement) || !img.dataset.paint) return;
-  const id = img.dataset.paint;
-  // the image stays hidden (card back showing) until it is painted; if it cannot be, the bare art shows
-  void animeAssets().then(() => {
-    if (img.dataset.paint !== id) return;
-    delete img.dataset.paint;
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = 300;
-      canvas.height = 438;
-      paintAnimeCard(canvas.getContext('2d')!, 300, 438, getCard(id), img);
-      const url = canvas.toDataURL('image/webp', 0.9);
-      painted.set(id, url);
-      img.src = url;
-    } catch { /* the art could not be read back (no CORS): leave the bare art */ }
-  });
-}, true);
-
-/** Warm the browser cache with these cards' art. */
+/** Warm the local browser cache with the requested full-card faces. */
 export function prefetchCards(ids: Iterable<string>) {
   for (const id of new Set(ids)) {
-    const src = cardSrc(id);
+    const src = cardImageUrl(id);
     if (src) { const image = new Image(); image.decoding = 'async'; image.src = src; }
   }
 }

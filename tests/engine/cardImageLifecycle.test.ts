@@ -5,7 +5,6 @@ import * as lifecycle from '../../src/ui/cardImageLifecycle';
 
 
 class FakeImage implements CardImageElement {
-  crossOrigin: string | null = null;
   onload: ((event: Event) => void) | null = null;
   onerror: ((event: Event) => void) | null = null;
   private source = '';
@@ -19,11 +18,10 @@ class FakeImage implements CardImageElement {
   fail() { this.onerror?.(new Event('error')); }
 }
 
-test('card image request accepts a successful CORS-enabled image and clears handlers', async () => {
+test('local card image request accepts a successful image and clears handlers', async () => {
   const image = new FakeImage();
-  const pending = waitForCardImage(image, 'https://images.example/card.jpg', 1000);
-  assert.equal(image.crossOrigin, 'anonymous');
-  assert.equal(image.src, 'https://images.example/card.jpg');
+  const pending = waitForCardImage(image, '/cards/full/card.jpg', 1000);
+  assert.equal(image.src, '/cards/full/card.jpg');
   image.succeed();
   assert.equal(await pending, 'loaded');
   assert.equal(image.onload, null);
@@ -32,7 +30,7 @@ test('card image request accepts a successful CORS-enabled image and clears hand
 
 test('card image request resolves a network/decode failure without a face texture', async () => {
   const image = new FakeImage();
-  const pending = waitForCardImage(image, 'https://images.example/missing.jpg', 1000);
+  const pending = waitForCardImage(image, '/cards/full/missing.jpg', 1000);
   image.fail();
   assert.equal(await pending, 'error');
   assert.equal(image.onload, null);
@@ -41,7 +39,7 @@ test('card image request resolves a network/decode failure without a face textur
 
 test('card image request times out once and aborts the pending source', async () => {
   const image = new FakeImage();
-  assert.equal(await waitForCardImage(image, 'https://images.example/slow.jpg', 5), 'timeout');
+  assert.equal(await waitForCardImage(image, '/cards/full/slow.jpg', 5), 'timeout');
   assert.equal(image.removed, true);
   assert.equal(image.src, '');
   assert.equal(image.onload, null);
@@ -51,8 +49,8 @@ test('card image request times out once and aborts the pending source', async ()
 test('independent concurrent card image requests each settle exactly once', async () => {
   const first = new FakeImage();
   const second = new FakeImage();
-  const firstPending = waitForCardImage(first, 'https://images.example/1.jpg', 1000);
-  const secondPending = waitForCardImage(second, 'https://images.example/2.jpg', 1000);
+  const firstPending = waitForCardImage(first, '/cards/full/1.jpg', 1000);
+  const secondPending = waitForCardImage(second, '/cards/full/2.jpg', 1000);
   second.succeed();
   first.fail();
   assert.deepEqual(await Promise.all([firstPending, secondPending]), ['error', 'loaded']);

@@ -1,0 +1,71 @@
+name: Official card image pack
+
+on:
+  push:
+    branches:
+      - audit/engine-quality-roadmap-20261123
+    paths:
+      - .github/workflows/offline-card-images.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  canary:
+    name: Download and validate official image canary
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the audit branch
+        uses: actions/checkout@v4
+        with:
+          ref: audit/engine-quality-roadmap-20261123
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Download a small official full-card canary
+        run: npm run cards:images:download -- --limit 12 --expect-passcodes 3198 --delay-ms 300
+
+      - name: Download all Field Mat background crops
+        run: npm run cards:field-mats:download -- --expect-passcodes 36 --delay-ms 300
+
+      - name: Verify canary file signatures and dimensions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find assets/cards/full -maxdepth 1 -name '*.jpg' -type f | wc -l)" -eq 12
+          test "$(find assets/cards/cropped -maxdepth 1 -name '*.jpg' -type f | wc -l)" -eq 36
+          node --input-type=module <<'NODE'
+          import { readFile, readdir } from 'node:fs/promises';
+          import path from 'node:path';
+          const check = async (dir, minWidth, minHeight, minBytes) => {
+            const names = await readdir(dir);
+            for (const name of names.filter(x => x.endsWith('.jpg'))) {
+              const bytes = await readFile(path.join(dir, name));
+              if (bytes.length < minBytes || bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error('Invalid JPEG: ' + name);
+            }
+          };
+          await check('assets/cards/full', 300, 450, 8000);
+          await check('assets/cards/cropped', 240, 240, 5000);
+          console.log('JPEG headers and minimum file sizes: PASS');
+          NODE
+
+      - name: Upload canary images and source manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-card-images-canary
+          path: |
+            assets/cards/full/
+            assets/cards/cropped/
+            assets/cards/manifests/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

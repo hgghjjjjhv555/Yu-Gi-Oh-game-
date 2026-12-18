@@ -1,7 +1,6 @@
 import { iconUrl, MENU_ICONS } from '../app/icons';
 import Phaser from 'phaser';
 import { BACK, CH, CW } from '../ui/cardArt';
-import { cardBackUrl } from '../ui/animeCard';
 import { fitCamera, loadFonts, portraitScreen } from '../ui/theme';
 import { LoadingScreen } from '../ui/loading';
 import { portraitKey, portraitPath } from '../ui/portraits';
@@ -27,7 +26,7 @@ export class BootScene extends Phaser.Scene {
     this.load.on('progress', (progress: number) => this.screen.progress(progress * 0.8));
     this.load.on('filecomplete', (key: string) => { if (key === BACK) this.normalizeCard(BACK); });
     this.load.setCORS('anonymous');
-    this.load.image(BACK, cardBackUrl());
+    this.load.image(BACK, '/ui/card-back.png');
     this.load.image('game_logo', '/ui/duel-origins-logo.webp');
     for (const name of MENU_ICONS) this.load.svg(`icon_${name}`, iconUrl(name), { width: 48, height: 48 });
     this.load.image('zone_field', '/zone-icons/field.png');

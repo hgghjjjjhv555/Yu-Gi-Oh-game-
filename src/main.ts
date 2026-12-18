@@ -8,6 +8,10 @@ import { reloadForUpdate } from './staleBuild';
 import { initMonitoring } from './monitoring';
 import { restoreReturnHash } from './app/returnHash';
 
+// The card-style selector was retired: clean its persisted preference from older installations.
+try { localStorage.removeItem('arcana-duel.card-style'); } catch { /* storage unavailable */ }
+document.documentElement.classList.remove('anime-cards');
+
 initMonitoring();
 mountBackdrop();
 mountMusic();

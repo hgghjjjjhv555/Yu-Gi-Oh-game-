@@ -1,6 +1,5 @@
 /** A single bounded browser image request used by the Phaser card-art loader. */
 export interface CardImageElement {
-  crossOrigin: string | null;
   onload: ((event: Event) => void) | null;
   onerror: ((event: Event) => void) | null;
   src: string;
@@ -11,7 +10,7 @@ export type CardImageLoadStatus = 'loaded' | 'error' | 'timeout';
 
 /**
  * Resolve every terminal path exactly once. The caller owns decoding/texture creation;
- * this helper only owns the remote image element and its timeout.
+ * this helper only owns the local image element and its timeout.
  */
 export function waitForCardImage(
   image: CardImageElement,
@@ -36,7 +35,6 @@ export function waitForCardImage(
       image.removeAttribute('src');
     }, timeoutMs);
 
-    image.crossOrigin = 'anonymous';
     image.onload = (_event: Event) => finish('loaded');
     image.onerror = (_event: Event) => finish('error');
     try {

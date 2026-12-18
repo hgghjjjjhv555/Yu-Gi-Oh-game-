@@ -2,6 +2,8 @@
 // fit, slow pan/zoom, a soft light sweep, plus one per-card motion effect. A few use a hand-written procedural scene
 // instead (a GLSL body reading uv, p, t and writing col). accent is the fallback colour while art loads, if it fails,
 // or on the Canvas renderer.
+import { FIELD_ART_IMAGE_BASE } from '../data/cardImages';
+
 type Fx = 'heat' | 'wind' | 'water' | 'swirl' | 'pulse' | 'drift';
 
 export const FIELD_MATS = {
@@ -130,23 +132,21 @@ export function activeFieldMat(fields: readonly ({ faceUp: boolean; def: { name:
   return (field?.def.name as FieldMatName | undefined) ?? null;
 }
 
-// ponytail: derived from the card image base; a custom VITE_CARD_IMAGE_BASE must also serve /cards_cropped/.
-const CROPPED_BASE = (import.meta.env?.VITE_CARD_IMAGE_BASE ?? 'https://wsrv.nl/?url=images.ygoprodeck.com/images/cards/')
-  .replace('/cards/', '/cards_cropped/');
+// The blurred Field Mat source is bundled locally; no image proxy or remote fallback is used.
+const CROPPED_BASE = FIELD_ART_IMAGE_BASE;
 
 const passcodeOf = (name: FieldMatName) => (FIELD_MATS[name] as { passcode?: string }).passcode;
 
 /** Texture key of a field's artwork, or null for procedural mats. */
 export const fieldArtKey = (name: FieldMatName) => (passcodeOf(name) ? `field-art-${passcodeOf(name)}` : null);
 
-/** Load a field's cropped artwork as a softened 512×512 texture (power of two so WebGL1 can sample it). True when the mat can
+/** Load a field's locally bundled cropped artwork as a softened 512×512 texture (power of two so WebGL1 can sample it). True when the mat can
  * be drawn: art loaded, or a procedural mat that needs none. */
 export function loadFieldArt(textures: Phaser.Textures.TextureManager, name: FieldMatName): Promise<boolean> {
   const key = fieldArtKey(name);
   if (!key || textures.exists(key)) return Promise.resolve(true);
   return new Promise((resolve) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
     img.onload = () => {
       if (!textures.exists(key)) {
         const canvas = document.createElement('canvas');

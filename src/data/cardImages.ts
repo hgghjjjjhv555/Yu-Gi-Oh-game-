@@ -62,3 +62,14 @@ export function cardImagePasscode(id: string): string | null {
   const passcode = (id.startsWith('ocg_') ? id.slice(4) : undefined) || PROVENANCE[id]?.passcode || CATALOG_PASSCODES.get(id) || CARD_IMAGE_IDS[id];
   return passcode ? String(Number(passcode)) : null;
 }
+
+
+// Card-face images are bundled under assets/cards/full/ and served by Vite at /cards/full/.
+// No remote resolver or proxy fallback is allowed in the game runtime.
+export const CARD_IMAGE_BASE = '/cards/full/';
+export const FIELD_ART_IMAGE_BASE = '/cards/cropped/';
+
+export function cardImageUrl(id: string): string {
+  const passcode = cardImagePasscode(id);
+  return passcode ? `${CARD_IMAGE_BASE}${passcode}.jpg` : '';
+}

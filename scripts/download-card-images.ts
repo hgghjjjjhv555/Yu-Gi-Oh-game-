@@ -1,14 +1,14 @@
 /**
- * Builds a personal, Git-ignored offline image pack from the card IDs the app already knows.
+ * Downloads the official full-card faces used by the game into the bundled Vite public assets.
  *
  * Safe by default:
- *   npx tsx scripts/download-offline-card-images.ts --dry-run
+ *   npx tsx scripts/download-card-images.ts --dry-run
  *
- * Explicit local download (never writes images to tracked paths):
- *   npx tsx scripts/download-offline-card-images.ts --download --variants full,cropped
- *   npx tsx scripts/download-offline-card-images.ts --download --limit 10 --variants full,cropped
+ * Explicit project asset download:
+ *   npx tsx scripts/download-card-images.ts --download --variants full,cropped
+ *   npx tsx scripts/download-card-images.ts --download --limit 10 --variants full,cropped
  *
- * The generated files and SHA-256 manifest are stored under assets/offline-private/ (Git-ignored).
+ * Full card faces go to assets/cards/full/. Cropped Field Mat background art goes to assets/cards/cropped/.
  * This tool does not establish image rights or grant permission to reuse copyrighted artwork.
  */
 import { createHash } from 'node:crypto';
@@ -19,6 +19,7 @@ import { cardImagePasscode } from '../src/data/cardImages';
 import { TOKENS } from '../src/data/cards';
 import { YGO_CATALOG } from '../src/data/ygoCatalog';
 import { PASSCODE_ALIASES } from '../src/data/passcodeAliases';
+import { FIELD_MATS } from '../src/ui/fieldMat';
 
 type Variant = 'full' | 'cropped';
 type AssetStatus = 'downloaded' | 'skipped_existing' | 'not_found' | 'failed' | 'not_attempted';
@@ -39,9 +40,8 @@ type AssetRecord = {
 };
 
 const ROOT = process.cwd();
-const PRIVATE_ROOT = path.resolve(ROOT, 'assets/offline-private');
-const IMAGE_ROOT = path.join(PRIVATE_ROOT, 'images');
-const MANIFEST_PATH = path.join(PRIVATE_ROOT, 'manifest', 'offline-image-manifest.json');
+const ASSET_ROOT = path.resolve(ROOT, 'assets/cards');
+const MANIFEST_ROOT = path.join(ASSET_ROOT, 'manifests');
 const SOURCE_BASE = 'https://images.ygoprodeck.com/images';
 const DEFAULT_DELAY_MS = 300;
 const MAX_RETRIES = 3;
@@ -90,7 +90,7 @@ function sourceUrl(passcode: string, variant: Variant): string {
   return `${SOURCE_BASE}/${variant === 'full' ? 'cards' : 'cards_cropped'}/${passcode}.jpg`;
 }
 function localPath(passcode: string, variant: Variant): string {
-  return path.join(IMAGE_ROOT, variant === 'full' ? 'cards' : 'cards_cropped', `${passcode}.jpg`);
+  return path.join(ASSET_ROOT, variant === 'full' ? 'full' : 'cropped', `${passcode}.jpg`);
 }
 function relativePath(absolute: string): string {
   return path.relative(ROOT, absolute).split(path.sep).join('/');
@@ -170,21 +170,34 @@ async function saveOne(passcode: string, identity: CardIdentity, variant: Varian
 
 async function main() {
   const download = has('--download');
+  const fieldMatsOnly = has('--field-mats-only');
   const dryRun = has('--dry-run') || !download;
   if (download && has('--dry-run')) throw new Error('Choose either --download or --dry-run, not both.');
 
-  const rawVariants = (value('--variants') ?? 'full,cropped').split(',').map(v => v.trim());
+  const rawVariants = (value('--variants') ?? (fieldMatsOnly ? 'cropped' : 'full')).split(',').map(v => v.trim());
   if (!rawVariants.length || rawVariants.some(v => v !== 'full' && v !== 'cropped')) {
     throw new Error('--variants accepts full,cropped or either variant alone.');
   }
   const variants = [...new Set(rawVariants)] as Variant[];
+  if (fieldMatsOnly && (variants.length !== 1 || variants[0] !== 'cropped')) throw new Error('--field-mats-only only supports cropped artwork.');
   const delayMs = integer(value('--delay-ms'), DEFAULT_DELAY_MS, '--delay-ms', 50);
   const limit = integer(value('--limit'), Number.MAX_SAFE_INTEGER, '--limit', 1);
   const expected = integer(value('--expect-passcodes'), -1, '--expect-passcodes', 1);
   const force = has('--force');
 
-  const byPasscode = identitiesByPasscode();
-  const passcodes = [...byPasscode.keys()].slice(0, limit);
+  const byPasscode = fieldMatsOnly ? new Map<string, CardIdentity>() : identitiesByPasscode();
+  if (fieldMatsOnly) {
+    for (const [name, definition] of Object.entries(FIELD_MATS)) {
+      const passcode = (definition as { passcode?: string }).passcode;
+      if (!passcode) continue;
+      const code = String(Number(passcode));
+      const identity = byPasscode.get(code) ?? { ids: new Set<string>(), names: new Set<string>() };
+      identity.ids.add(`field_mat:${name}`);
+      identity.names.add(name);
+      byPasscode.set(code, identity);
+    }
+  }
+  const passcodes = [...byPasscode.keys()].sort((a, b) => Number(a) - Number(b)).slice(0, limit);
   if (expected > 0 && byPasscode.size !== expected) {
     throw new Error(`Passcode inventory mismatch: expected ${expected}, found ${byPasscode.size}. Review catalog changes before downloading.`);
   }
@@ -205,19 +218,20 @@ async function main() {
     variants,
     plannedFiles: plan.length,
     alternateArtworkAliasesMappedToCanonical: Object.keys(PASSCODE_ALIASES).length,
-    outputRoot: relativePath(PRIVATE_ROOT),
-    rightsStatus: 'not_verified',
-    rightsNotice: 'Local storage does not grant permission to reuse or redistribute copyrighted artwork.',
+    outputRoot: relativePath(ASSET_ROOT),
+    rightsStatus: 'rights_holder_owned_noncommercial_fan_project',
+    rightsNotice: 'YGOPRODeck documents download-and-cache usage; underlying artwork remains owned by Konami/rights holders. This is not an open licence or permission for commercial use or redistribution.',
     provider: 'YGOPRODeck images server',
     sourceBase: SOURCE_BASE,
     delayMs,
   };
 
+  const manifestPath = path.join(MANIFEST_ROOT, fieldMatsOnly ? 'field-mats-cropped.json' : 'official-full-cards.json');
   if (dryRun) {
     console.log(JSON.stringify({
       ...header,
       sample: plan.slice(0, 8),
-      nextCommand: 'npx tsx scripts/download-offline-card-images.ts --download --variants full,cropped',
+      nextCommand: 'npx tsx scripts/download-card-images.ts --download --variants full,cropped',
       networkRequestsMade: 0,
       filesWritten: 0,
     }, null, 2));
@@ -252,7 +266,7 @@ async function main() {
     }
   }
 
-  await mkdir(path.dirname(MANIFEST_PATH), { recursive: true });
+  await mkdir(MANIFEST_ROOT, { recursive: true });
   const manifest = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
@@ -268,9 +282,9 @@ async function main() {
     },
     assets: records,
   };
-  await writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
   console.log(JSON.stringify({
-    manifest: relativePath(MANIFEST_PATH),
+    manifest: relativePath(manifestPath),
     runCompleted: manifest.runCompleted,
     allFilesAvailable: manifest.allFilesAvailable,
     counts: manifest.counts,

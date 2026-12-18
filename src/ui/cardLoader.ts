@@ -1,8 +1,6 @@
 import Phaser from 'phaser';
-import { cardImagePasscode } from '../data/cardImages';
+import { cardImagePasscode, cardImageUrl } from '../data/cardImages';
 import { BACK, CH, CW, cardKey } from './cardArt';
-import { animeAssets, animeCards, CARD_BASE, CROPPED_BASE, paintAnimeCard } from './animeCard';
-import { getCard } from '../ocgcore/catalog';
 import { ScopedInFlight } from './scopedInFlight';
 import { isCurrentCardImage, waitForCardImage } from './cardImageLifecycle';
 import { cardTexturePolicy, PinnedLruTextureCache } from './cardTextureCache';
@@ -48,16 +46,14 @@ function next() {
 export function loadCard(textures: Phaser.Textures.TextureManager, id: string): Promise<void> {
   const key = cardKey(id);
   if (textures.exists(key)) { cacheFor(textures).touch(key, CARD_TEXTURE_BYTES); return Promise.resolve(); }
-  const pass = cardImagePasscode(id);
-  if (!pass) return Promise.resolve();
-  const anime = animeCards();
+  const imageUrl = cardImageUrl(id);
+  if (!imageUrl) return Promise.resolve();
   return inflight.run(textures, key, () => new Promise<void>((resolve) => {
     waiting.push(() => {
       const img = new Image();
-      void waitForCardImage(img, `${anime ? CROPPED_BASE : CARD_BASE}${pass}.jpg`, 8000)
-        .then(async status => {
+      void waitForCardImage(img, imageUrl, 8000)
+        .then(status => {
           if (status !== 'loaded') return;
-          if (anime) await animeAssets();
           if (!textures.exists(key)) {
             const canvas = document.createElement('canvas');
             canvas.width = CW;
@@ -66,8 +62,7 @@ export function loadCard(textures: Phaser.Textures.TextureManager, id: string): 
             if (ctx) {
               ctx.imageSmoothingEnabled = true;
               ctx.imageSmoothingQuality = 'high';
-              if (anime) paintAnimeCard(ctx, CW, CH, getCard(id), img);
-              else ctx.drawImage(img, 0, 0, CW, CH);
+              ctx.drawImage(img, 0, 0, CW, CH);
               textures.addCanvas(key, canvas);
               cacheFor(textures).touch(key, CARD_TEXTURE_BYTES);
             }

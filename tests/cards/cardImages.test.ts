@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { cardImagePasscode } from '../../src/data/cardImages';
+import { cardImagePasscode, cardImageUrl } from '../../src/data/cardImages';
 import { TOKENS } from '../../src/data/cards';
 import { tokenDef, tokens } from '../../src/data/effects/lib';
 import { setup } from '../helpers';
@@ -32,4 +32,10 @@ test('every Token named by a card effect is a Token card with artwork', () => {
     assert.ok(TOKENS[name], `${name} has no Token card`);
     assert.ok(cardImagePasscode(TOKENS[name].id), `${name} has no artwork`);
   }
+});
+
+
+test('official full-card faces resolve only to local project paths', () => {
+  assert.equal(cardImageUrl('god_obelisk'), '/cards/full/10000000.jpg');
+  assert.equal(cardImageUrl('unknown-card-id'), '');
 });

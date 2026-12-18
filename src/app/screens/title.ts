@@ -43,7 +43,6 @@ const changelog = (): [string, string[]][] => [
   ]],
   [t('Version {v}', { v: '1.4.1' }), [
     t('A new look for every menu, on phones and desktops alike.'),
-    t('Anime card style: turn it on in Settings to see cards drawn like the show.'),
     t('Sharper close-ups for every CPU duelist.'),
     t('Background music: pick, pause or mute songs with the music button in the corner.'),
   ]],

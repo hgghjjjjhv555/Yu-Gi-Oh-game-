@@ -33,8 +33,11 @@
     "smoke:card-image:external": "node scripts/smoke-card-image.mjs",
     "test:browser:images": "node scripts/test-card-image-browser.mjs",
     "test:worker-relay": "node scripts/test-worker-relay.mjs",
-    "offline:images:plan": "tsx scripts/download-offline-card-images.ts --dry-run",
-    "offline:images:download": "tsx scripts/download-offline-card-images.ts --download --variants full,cropped"
+    "cards:images:plan": "tsx scripts/download-card-images.ts --dry-run --variants full",
+    "cards:images:download": "tsx scripts/download-card-images.ts --download --variants full",
+    "cards:field-mats:download": "tsx scripts/download-card-images.ts --download --field-mats-only --variants cropped",
+    "cards:field-mats:plan": "tsx scripts/download-card-images.ts --dry-run --field-mats-only --variants cropped",
+    "cards:images:verify": "node scripts/verify-card-images.mjs"
   },
   "dependencies": {
     "@sentry/browser": "11.12.0",

@@ -1,5 +1,4 @@
 import { chromium } from 'playwright';
-import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -7,7 +6,6 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = process.cwd();
 const appUrl = 'http://127.0.0.1:4179/';
-const proxyOrigin = 'http://127.0.0.1:4180';
 const reportPath = resolve(root, 'reports/card-image-browser-e2e.json');
 const vite = resolve(root, 'node_modules/vite/bin/vite.js');
 const png = Buffer.from(
@@ -31,7 +29,7 @@ async function run() {
   let serverOutput = '';
   const server = spawn(process.execPath, [vite, '--host', '127.0.0.1', '--port', '4179', '--strictPort'], {
     cwd: root,
-    env: { ...process.env, CI: '1', VITE_CARD_IMAGE_BASE: proxyOrigin + '/cards/' },
+    env: { ...process.env, CI: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   server.stdout.on('data', chunk => { serverOutput = (serverOutput + chunk.toString()).slice(-12000); });
@@ -39,44 +37,19 @@ async function run() {
 
   let browser;
   let page;
-  const proxy = createServer(async (request, response) => {
-    const code = new URL(request.url ?? '/', proxyOrigin).pathname.split('/').pop()?.replace(/\.jpg$/, '');
-    response.setHeader('cache-control', 'no-store');
-    if (code === '89631140') {
-      response.writeHead(200, { 'content-type': 'image/png' });
-      response.end(png);
-    } else if (code === '89631141') {
-      response.writeHead(404, { 'access-control-allow-origin': appUrl.slice(0, -1) });
-      response.end('not found');
-    } else if (code === '89631142') {
-      await delay(8500);
-      response.destroy();
-    } else {
-      if (code === '89631143' || code === '89631146') await delay(450);
-      response.writeHead(200, {
-        'content-type': 'image/png',
-        'access-control-allow-origin': appUrl.slice(0, -1),
-      });
-      response.end(png);
-    }
-  });
-  await new Promise((resolve, reject) => {
-    proxy.once('error', reject);
-    proxy.listen(4180, '127.0.0.1', resolve);
-  });
   const routedRequests = [];
 
   const report = {
     title: 'Real Phaser card-image loader browser regression',
     status: 'running',
     browser: 'Chromium',
-    proxy: 'Real local cross-origin HTTP server at 127.0.0.1:4180',
+    imageSource: 'Same-origin local card asset path /cards/full/',
     scenarios: [],
     routedRequests,
     limitations: [
       'Exercises the production setCardTexture/loadCard path and the real Phaser TextureManager in the running Vite application.',
-      'The controlled proxy responses verify browser CORS and image-loader semantics only; they do not establish external wsrv.nl availability, reliability, content correctness, or licensing.',
-      'The image bytes are a deterministic valid PNG fixture, not a production card artwork sample.',
+      'Playwright intercepts the same-origin /cards/full/ path with deterministic fixtures to validate the production loader lifecycle; it does not contact an external image provider.',
+      'The image bytes are a deterministic PNG fixture, not production card artwork. Production image presence and correctness are checked by the separate asset manifest verifier.',
     ],
   };
 
@@ -91,12 +64,22 @@ async function run() {
     page = await context.newPage();
     page.setDefaultTimeout(45000);
 
-    page.on('request', request => {
-      if (request.url().startsWith(proxyOrigin + '/cards/')) {
-        const requestUrl = new URL(request.url());
-        const code = requestUrl.pathname.split('/').pop()?.replace(/\.jpg$/, '');
-        routedRequests.push({ url: request.url(), pathname: requestUrl.pathname, code });
+    await page.route('**/cards/full/*.jpg', async route => {
+      const requestUrl = new URL(route.request().url());
+      const code = requestUrl.pathname.split('/').pop()?.replace(/\\.jpg$/, '');
+      routedRequests.push({ url: route.request().url(), pathname: requestUrl.pathname, code });
+      if (code === '89631140') {
+        await route.abort('failed');
+        return;
       }
+      if (code === '89631141') {
+        await route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' });
+        return;
+      }
+      if (code === '89631142' || code === '89631143' || code === '89631146') {
+        await delay(code === '89631142' ? 8500 : 450);
+      }
+      await route.fulfill({ status: 200, contentType: 'image/png', body: png });
     });
 
     await page.goto(appUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
@@ -148,13 +131,13 @@ async function run() {
 
       const successId = 'ocg_89631139';
       const successImage = addImage(successId);
-      check('CORS success: real loader adds a decoded 300×438 texture to Phaser', await textureReady(successId));
-      check('CORS success: card GameObject switches from card-back to its face texture',
+      check('Local asset: real loader adds a decoded 300×438 texture to Phaser', await textureReady(successId));
+      check('Local asset: card GameObject switches from card-back to its face texture',
         successImage.texture.key === cardKey(successId), successImage.texture.key);
 
       const corsId = 'ocg_89631140';
       const corsImage = addImage(corsId);
-      check('CORS rejection: missing Access-Control-Allow-Origin does not create a texture',
+      check('Network failure: an unavailable local asset does not create a texture',
         await waitUntil(() => corsImage.getData('cardId') === null) && !scene.textures.exists(cardKey(corsId)), `cardId=${String(corsImage.getData('cardId'))}; texture=${scene.textures.exists(cardKey(corsId))}`);
 
       const httpId = 'ocg_89631141';
@@ -203,7 +186,6 @@ async function run() {
     throw error;
   } finally {
     await browser?.close().catch(() => undefined);
-    await new Promise(resolve => proxy.close(resolve));
     if (server.exitCode === null) server.kill('SIGTERM');
   }
 }
