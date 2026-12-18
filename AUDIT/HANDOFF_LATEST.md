@@ -3763,3 +3763,13 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - Main's only three commits beyond the common merge base are the card-regression workflow, Monster Reborn banlist policy, and the Flute/Monster Reborn regression file. Their API surface is compatible with #2 by source inspection, but the test has not yet been run on #2. No whole-branch merge is approved.
 - Project Control canonical JSON/JSONL and generated views remain NOT_RECONCILED. The canonical generator was not executed and no CI was started.
 - The current #2 HEAD advanced from `f071465c9c810261253947c3313e6a185e36a6a0` to `6e4e4af4a626c6b96ff8467a544b6000be851748` through documentation-only commits; no production/test code changed. CI #1293 / Diagnostic #328 remain evidence for the earlier app/test HEAD.
+
+
+## 18 December 2026 — PR #2 integration CI regression traced
+
+- GitHub automatically ran PR workflows after documentation pushes; no manual dispatch. CI #1297 (head `6e4e4af4...`) and #1299 (head `d4c91fd3...`) both passed Project Control and source-scope checks, then failed only 3 unit assertions (870 passed): two Custom GX Monster Reborn limit expectations and one old Yugi starter migration precondition. Downstream full quality steps were skipped.
+- Diagnostic #334 passed on `d4c91fd3...`; Card regression #447 passed on the same PR head.
+- Root cause proven by blob hashes: #2 `src/data/banlist.ts` is unchanged from common merge base (blob `a8fbb7a1...`), while main and PR #2 synthetic merge commit `55ff602f...` both use main's newer blob `3b7da244...`, where Monster Reborn is LIMITED to one in Custom GX. #2's old tests still expect it FORBIDDEN.
+- Narrow fix plan: preserve main's Custom GX policy; update the legalize test to verify exactly one Monster Reborn remains after over-limit copies, expected copy limit to 1, and starter migration test to compare exact historical preset snapshots rather than assume the old deck is illegal. Keep historical GOAT banlist semantics unchanged. Then unit → targeted card regression → full CI on exact #2 head.
+- This is a proven PR merge integration conflict, not an OCGCore/duel engine defect. No code/test files were changed. PR #2 remains open/draft/not merged.
+- Full evidence and exact blob/run IDs: `AUDIT/RECONCILIATION_2026-12-18_BRANCH_RECONCILIATION_AND_ROADMAP.md` §13.
