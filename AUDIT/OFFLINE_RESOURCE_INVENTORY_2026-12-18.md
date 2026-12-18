@@ -1251,3 +1251,113 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 6. بعد اكتمال صور البطاقة، نوسع deny test إلى Holograms/Music/GIF/Lobby/Watch/PrivateRoom، ونضيف WebSocket denial مستقلاً قبل الحديث عن Offline شامل.
 
 **حالة ما بعد CI #1325:** HTTP(S) denial = PASS في المسارات المحلية المحددة؛ 282/282 محظورة و0 استجابة خارجية؛ Solo OCG routes = PASS؛ card artwork visual offline = OPEN؛ pack-copy build = NOT TESTED؛ WebSocket blocking = NOT IMPLEMENTED؛ production offline resolver = NOT IMPLEMENTED.
+
+
+### 21.23 أداة تجهيز الصور الشخصية — تحقق التخطيط والبناء في CI #1331
+
+أُضيفت أداة تنزيل محلية إلى الفرع الكبير، مع افتراض آمن يمنع التنزيل ما لم يطلبه المستخدم صراحةً:
+
+- الملف: `scripts/download-offline-card-images.ts`.
+- أوامر التشغيل:
+  - `npm run offline:images:plan` — معاينة فقط، بلا شبكة وبلا كتابة ملفات.
+  - `npm run offline:images:download` — تنزيل صريح للنسختين full وcropped إلى المجلد الشخصي.
+  - يمكن تمرير `--limit N` للتنزيل الجزئي، و`--variants full` أو `--variants cropped`، و`--delay-ms` مع حد أدنى 50ms، و`--expect-passcodes N` لتأكيد ثبات الفهرس.
+- يجمع passcodes من runtime catalog وtokens وYGO catalog، ويوحّد الهويات حسب passcode مع حفظ كل IDs/names المرتبطة بها.
+- روابط المصدر مباشرة من `images.ygoprodeck.com` ضمن `cards/` و`cards_cropped/`؛ لا يمرر طلب التنزيل عبر wsrv proxy.
+- التنزيل متسلسل، ويتحقق من استجابة JPEG، ويكتب مؤقتاً ثم rename، ويعيد المحاولة ثلاث مرات، ويسجل 404/failed/no attempt بوضوح، ويحتفظ ببايتات الملف وSHA-256 عند نجاحه.
+- الصور وmanifest المحلي يكتبان تحت `assets/offline-private/`، وهو مسار مستبعد من Git عبر `.gitignore`.
+- يسجل manifest `rightsStatus=not_verified`; التخزين الشخصي لا يساوي إذناً لإعادة النشر أو التوزيع.
+- **لم يتم تشغيل `--download`**، ولم تُنزّل أي صور فعلية ضمن هذا العمل. الوضع الافتراضي والـCI يستخدمان dry-run فقط.
+
+#### 21.23.1 نتيجة dry-run من CI #1331
+
+- [CI #1331 / run 50382998060](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50382998060).
+- Head: `cd2827f636c3c8527529a952fcb25b1d5a5a5be2`.
+- Run completed / success.
+- نتيجة `npm run offline:images:plan -- --expect-passcodes 3198`:
+  - passcodes في catalog: **3,198**.
+  - passcodes مختارة: **3,198**.
+  - variants: full + cropped.
+  - Planned files: **6,396**.
+  - alternate artwork aliases mapped to canonical: **174**.
+  - output: `assets/offline-private`.
+  - `rightsStatus=not_verified`.
+  - `networkRequestsMade=0` و`filesWritten=0`.
+- هذه النتيجة تؤكد أن الأداة تجمع نفس عدد passcodes الذي أعطاه Artifact الأصلي، ولا تبدأ التنزيل على نحو عرضي.
+
+#### 21.23.2 إثبات إدراج الحزمة في Vite build
+
+نجح CI #1331 في خطوة `Verify ignored personal offline images are copied into a local Vite build`:
+
+1. أنشأ ملف fixture نصياً مؤقتاً داخل `assets/offline-private/images/cards/12345678.jpg` ونسخة له داخل `cards_cropped/`.
+2. شغّل Vite build مع `VITE_CARD_IMAGE_BASE=/offline-private/images/cards/`.
+3. قارن الملفين المصدرين بالنسخ في `dist-offline-pack-diagnostic/offline-private/` بايتاً ببايت.
+4. تحقق أن مسار `/offline-private/images/cards/` موجود في ملفات JS المجمعة.
+5. ظهرت رسالة `Personal offline pack copy and VITE_CARD_IMAGE_BASE compilation: PASS`.
+6. أزال `trap` ملفات الاختبار والمجلدات المؤقتة عند نهاية الخطوة؛ لم تُرفع هذه fixtures إلى artifact، ولم تُحفظ في Git.
+
+هذا يثبت مسار **نسخ** مجلد الأصول الشخصية إلى Vite build وحقن قاعدة الصور في bundle، لكنه لا يثبت بعد أن ملفات صور حقيقية صحيحة أو كاملة تم تنزيلها أو عرضها.
+
+#### 21.23.3 بقية نتائج CI #1331
+
+Run #1331 / Job `155440784847` انتهى `completed / success`، وشملت النتائج:
+
+- Detect source changes وProject Control validation: PASS.
+- Node 24 و`npm ci` وتجهيز OCGCore pinned inputs: PASS.
+- Unit tests وSelf-check وOCGCore integration وseeded fuzz وCPU benchmark: PASS.
+- Production build: PASS.
+- Offline image dry-run: PASS.
+- Vite private-pack fixture copy: PASS.
+- Phaser Deck-top وDeckEditor desktop/mobile: PASS.
+- Full app routes/Settings/Solo duel: PASS.
+- HTTP denial diagnostic: PASS.
+- DeckEditor import/export/delete: PASS.
+- Phaser card-image loader regression: PASS.
+- Local Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep: PASS.
+- Card/script/image/Arabic coverage manifest + OCGCore message matrix: generated; artifact uploaded successfully.
+
+Artifact `card-coverage-manifest`:
+- ID: `17265537600`.
+- Size: `3,603,022 bytes`.
+- SHA-256: `58d22b457461a04c35d633230be23905ed1fefb5d9786e47611f814d71e860b6`.
+- [Download CI #1331 artifact](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50382998060/artifacts/17265537600).
+
+#### 21.23.4 إعادة قياس HTTP denial بعد إضافة الأداة
+
+من `app-routes-network-denied.json` داخل Artifact #1331:
+
+| القياس | النتيجة |
+|---|---:|
+| HTTP/HTTPS requests outside app origin | **281** |
+| requests blocked | **281** |
+| external responses received | **0** |
+| image requests to `wsrv.nl` | **280** |
+| fetch to `api.country.is` | **1** |
+| browser scenarios | **35 PASS / 0 FAIL** |
+| page errors | **0** |
+| account/auth requests in Boot/DeckEditor/Solo | **0** |
+
+المحاولات حسب الوضع في اختبار الحظر:
+- Debug screen: 68
+- Deck Editor from Title: 66
+- Deck Editor from Setup: 59
+- Setup history: 18
+- Multiplayer entry: 9
+- Solo duel first: 9
+- Solo duel second: 9
+- Boot/title: 8
+- Setup: 8
+- Watch selector: 8
+- Setup after edit: 8
+- Boot after reload: 8
+- Setup edit entry: 1
+- Solo setup first: 1
+- Solo setup second: 1
+
+المجموع = 281. هذه المحاولات لم تصل إلى مزود الصور أو خدمة تحديد الدولة؛ التطبيق أكمل الرحلة وفتح مبارزتي Solo الحقيقيتين رغم غياب الردود.
+
+وفي observe-only من نفس التشغيل ظهرت **197** محاولة خارجية: 196 صورة عبر wsrv.nl وطلب دولة واحد. اختلاف عدد الصور بين الرحلات سببه اختلاف محتوى/توقيت التحميل في المسار الذي زاره المتصفح، ولا يعني أن قائمة 3,198 مكتملة التحقق خارجياً.
+
+**تنبيه النطاق:** حظر الاختبار يقتصر على HTTP/HTTPS خارج origin التطبيق؛ WebSocket connections لم يتم حظرها. كما أن هذا المسار لا يدخل Lobby فعلياً ولا يشغّل YouTube الحقيقي أو Holograms أو GIF picker أو Sentry Production. النجاح يثبت استمرار المسارات المحلية ومحرك Solo تحت انقطاع HTTP، لكنه لا يثبت أن وجوه البطاقات ظاهرة؛ محاولات الصور الـ280 حُظرت عمداً، ولم يكن الاختبار يتحقق من art pixels.
+
+**الحالة بعد CI #1331:** image inventory dry-run = PASS (3,198 passcodes / 6,396 variants)؛ private asset directory ignore = PASS؛ Vite copy/compile fixture = PASS؛ regular CI = PASS؛ HTTP denial bounded routes = PASS (281/281 blocked, 0 external responses)؛ actual image download = NOT RUN؛ actual artwork verification = NOT RUN؛ personal full visual Offline pack = NOT READY؛ WebSocket denial/full Online-feature coverage = OPEN.
