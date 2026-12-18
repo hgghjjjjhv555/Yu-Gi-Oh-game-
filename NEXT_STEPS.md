@@ -15,12 +15,22 @@
 
 Branch information and source candidates are catalogued in [BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md](AUDIT/BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md). Branches are inputs only; #2 is the single development branch. No branch deletion or main merge is authorized by this plan.
 
-Latest code/test status:
+Latest code/test status (source-of-truth head when this note was written: `bfb82ed228ca42f1b775cc4ff9c68a49b40da10d`; documentation-only inventory follow-up follows):
 - Monster Reborn source/unit fix: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`.
 - Flute + Monster Reborn real-Core integration tests: `f4e60f2fe6670eb38b5f0fd14aa507250280d0be`.
 - They are implemented but still awaiting a workflow run on #2. Do not label them PASS.
-- Test migration assertion cleanup: `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`; current #2 branch head is `ec8adac...`. No workflow run is available on this exact HEAD.
+- Test migration assertion cleanup: `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`; current #2 branch head at the earlier checkpoint was `ec8adac...`; subsequent documentation and audit commits are recorded below. No workflow run is available on this exact HEAD.
 - Current workflow entry: [Engine and Data Quality Gates](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/workflows/quality-gates.yml). The workflow's manual dispatch forces the full gate.
+
+
+## Offline inventory update — 18 December 2026
+
+- Added [AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md](AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md), captured from #2 code HEAD `e05398c1817d3b9ca4bc08064a8e7f62680ee3f1`.
+- Initial asset baseline: 186 files / 33,869,041 bytes under assets; 28 local SFX; 2 fonts; 6 translated-card data files; no local complete card-face pack; no Service Worker/PWA manifest.
+- External calls classified include startup GTM/fonts/account/Sentry, user-triggered YouTube, card/field art, lobby profile/country/flags, KLIPY, Nostr/WebRTC/TURN and Discord.
+- OCGCore prep script supports pinned local inputs through OCG_*_DIR environment variables; true offline npm install/build remains untested.
+- This is a first-pass inventory only; the automatic exhaustive scan and offline browser acceptance remain TODO. Monster Reborn full CI remains first priority and unverified on the current code head.
+- CI check: no push or pull_request run was found for exact head `e05398c...`; main was not touched to force CI.
 
 ---
 

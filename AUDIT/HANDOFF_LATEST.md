@@ -1,3 +1,15 @@
+## Latest checkpoint — 18 December 2026: offline inventory first pass
+
+- Current branch head before this documentation sync: `bfb82ed228ca42f1b775cc4ff9c68a49b40da10d`; it adds the first source-backed Offline inventory document.
+- New report: [OFFLINE_RESOURCE_INVENTORY_2026-12-18.md](OFFLINE_RESOURCE_INVENTORY_2026-12-18.md). It captures exact local asset counts and the confirmed runtime/build-time external dependencies; its status is intentionally preliminary, not exhaustive.
+- Confirmed: 186 tracked `assets/` files / 33,869,041 bytes; 28 local SFX files; 2 local TTF fonts; 6 local translated-card JSON files; no complete local card-face image set, no Service Worker and no PWA manifest in #2.
+- Confirmed runtime external edges include GTM, Google Fonts, Sentry in production, early `/api/me`, YouTube music after first user interaction, remote card/field artwork, lobby avatars/flags/IP-country lookup, KLIPY/GIF, Nostr relays, WebRTC/TURN, and Discord services. Details and callsites are in the new report.
+- Build preparation has an existing offline-enabling seam: `OCG_SCRIPTS_DIR`, `OCG_DATABASE_DIR`, and `OCG_LOCALE_DIR` can supply pinned local inputs. npm provisioning and a network-disconnected build remain untested.
+- Monster Reborn and Flute regressions remain implemented but **not proven on current HEAD**. No full quality run was found for `e05398c...`; the general gate workflow is present in #2 but not in main. Old CI #1300 is not evidence for the new tests.
+- Current main remains `e7ecd479...`; PR #2 remains Open/Draft/Not merged. No branch deleted, no merge, no production deploy.
+
+---
+
 ## Latest checkpoint — 18 December 2026: product wishes order and test readiness
 
 - Current master sequence and progress board: [MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md](../MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md). Order is Monster Reborn → full local/external inventory → full runtime Offline → SELECT_SUM → OCGCore messages/engine → CPU/AI → performance → Android/APK → UI → release.

@@ -6,6 +6,9 @@ This is the entry point for current project navigation. **The structured records
 
 ## Current overview
 
+- [Offline resource/dependency inventory (18 Dec 2026)](AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md) — source-backed first-pass scan; current Solo offline readiness is not yet proven.
+
+
 - [Project Snapshot](PROJECT_SNAPSHOT.md) — generated current status. Its HEAD field is the last fully validated code/test HEAD; documentation-only commits may follow it.
 - [Project Mindmap source](project-control/generated/PROJECT_MINDMAP.mmd) · [SVG mindmap](project-control/generated/PROJECT_MINDMAP.svg) — generated visual map from the same task registry.
 - [Project Inbox](PROJECT_INBOX.md) — generated capture buffer for new issues and ideas.
