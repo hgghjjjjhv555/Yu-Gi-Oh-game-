@@ -119,7 +119,7 @@ Commit: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`
 **الأولوية: P0 — جارية**
 
 - تثبيت #2 كمركز واحد، تسجيل رؤوس الفروع والـPRs والعلاقات والـcommon base.
-- إصلاح بوابة CI الحالية دون تغيير main؛ التحقق من Monster Reborn ثم كل فشل جديد.
+- إصلاح بوابة CI الحالية دون تغيير main؛ تعديل Monster Reborn موجود، واختبارات الوحدة + Flute/Monster Reborn integration مضافة، وجميعها تنتظر full gate على HEAD الحالي.
 - جرد الإصلاحات الموجودة في #2 قبل إنشاء الفروع، وتحديد ما لم يوثق منها بمقارنة commit/file/test.
 - تحديث ملخص الفروع وقرار النقل وسجل التغييرات؛ عدم تكرار ميزات #2.
 - تسوية Project Control canonical data والـgenerated views عبر generator في بيئة المشروع.
@@ -249,7 +249,7 @@ Commit: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`
 
 ### ترتيب انتقاء المرشحين
 
-1. **PR #3 → #2:** سياسة Monster Reborn وملفات regression/workflow؛ نقل ضيق مع مقارنة diff. السياسة الأساسية أُدخلت في commit `3a3e8e8...`; لا تزال مراجعة اختبار Flute الأصلي والـworkflow منفصلة.
+1. **PR #3 → #2:** سياسة Monster Reborn دخلت في commit `3a3e8e8...`; واختبار Flute الأصلي + Lord of D. + Blue-Eyes واختبار Monster Reborn real-Core/deck-limit أضيفا في `tests/integration/card-regressions.test.ts` بالcommit `f4e60f2...`. الاختباران ينتظران التشغيل على #2. لم ننسخ workflow PR #3 لأن `test:integration` الحالي يشملهما بالفعل.
 2. **#11/#12:** offline shell وcache فقط بعد معالجة القيود، مع إبقاء build pipeline الحالي في #2.
 3. **#14:** كتالوج وصور محلية بعد إضافة Tokens وتدقيق الحقوق والتحقق من المسارات؛ لا نقل pack كامل قبل ذلك.
 4. **#9:** hold حتى يثبت attackSequence مع بطاقة أصلية وCore حقيقي.
@@ -300,3 +300,11 @@ Commit: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`
 - لا يمكن اعتبار Project Control متزامناً قبل تعديل canonical JSON/JSONL وتشغيل generator.
 - لا يوجد إذن بدمج #2 أو أي فرع إلى main.
 - كل المراحل 1–8 هي خطة مستقبلية؛ لا توصف بأنها منفذة قبل تقاريرها واختباراتها.
+
+
+## 10. تحديث 18 ديسمبر — اختبار PR #3 مضاف إلى #2
+
+- تقرير النقل: [PR #3 card regression port](../AUDIT/RECONCILIATION_2026-12-18_PR3_CARD_REGRESSION_PORT.md).
+- `tests/integration/card-regressions.test.ts` مضاف إلى مجموعة التكامل الحالية؛ اختبار Flute يستخدم pinned OCGCore وbundle الرسمي، واختبار Monster Reborn يثبت النسخة الواحدة/رفض الثانية مع ثبات حجم المجموعة.
+- لم تُنسخ workflow منفصلة؛ `npm run test:integration` يشمل الملف ضمن glob الحالي.
+- لا يوجد حتى الآن تشغيل CI جديد على الرأس الذي يتضمن إصلاح Monster Reborn واختبارات البطاقة. الحالة IMPLEMENTED / NOT_YET_TESTED.
