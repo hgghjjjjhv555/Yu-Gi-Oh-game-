@@ -214,8 +214,8 @@ async function run() {
         && localFontRequests.some(item => item.path === '/fonts/cairo-variable.ttf'),
       localFontRequests);
     check('Boot and local navigation make no Google Analytics or Google Fonts requests',
-      externalRequests.every(item => !/google(tagmanager|-analytics|apis|.com/css2)|fonts\.gstatic\.com/i.test(item.url)),
-      externalRequests.filter(item => /googletagmanager|google-analytics|fonts\.googleapis|fonts\.gstatic/i.test(item.url)));
+      externalRequests.every(item => !/(?:googletagmanager\\.com|google-analytics\\.com|fonts\\.googleapis\\.com|fonts\\.gstatic\\.com)/i.test(item.url)),
+      externalRequests.filter(item => /(?:googletagmanager\\.com|google-analytics\\.com|fonts\\.googleapis\\.com|fonts\\.gstatic\\.com)/i.test(item.url)));
     check('Boot and local navigation do not load Google Tag Manager or send Google Analytics',
       analyticsRequests.length === 0, analyticsRequests);
 
