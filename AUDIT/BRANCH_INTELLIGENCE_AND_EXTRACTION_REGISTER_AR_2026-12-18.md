@@ -309,3 +309,12 @@
 5. تقارير المرحلة المحددة فقط.
 
 ثم نتحقق حياً من #2 HEAD وmain والـCI قبل أي تغيير أو ادعاء. لا نطلب من المستخدم إعادة معلومات محفوظة في هذه الملفات، ولا نعتبر أي نتيجة على فرع آخر اختباراً على #2.
+
+
+## 9. Latest #2 advancement after this branch snapshot
+
+The branch table above captures #2 at `325c4fa...` before the product roadmap and full register were written. The latest #2 head after the test-quality cleanup is `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`. These subsequent updates were documentation except for `ec8adac...`, which only removed a tautological assertion from the legacy Yugi migration test.
+
+The product wish order is governed by `MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md`; the current status table is in its Section 8. This register remains the branch-source reference and must be refreshed from GitHub before any future branch cleanup.
+
+No new workflow result is available for `ec8adac...`. CI #1300 remains a pre-repair failure on `7389853...`; do not count it as a result for current #2.
