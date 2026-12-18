@@ -39,3 +39,21 @@ test('official full-card faces resolve only to local project paths', () => {
   assert.equal(cardImageUrl('god_obelisk'), '/cards/full/10000000.jpg');
   assert.equal(cardImageUrl('unknown-card-id'), '');
 });
+
+
+test('legacy game alternate-art passwords resolve to the standard official card face', () => {
+  const standardFaces: Record<string, string> = {
+    ygo_2037: '6368038',
+    ygo_2387: '24433920',
+    ygo_2014: '45231177',
+    ygo_2034: '46986414',
+    ygo_2063: '49791927',
+    ygo_2389: '87322377',
+    ygo_2000: '89631139',
+    ygo_2040: '91152256',
+  };
+  for (const [id, passcode] of Object.entries(standardFaces)) {
+    assert.equal(cardImagePasscode(id), passcode, id);
+    assert.equal(cardImageUrl(id), `/cards/full/${passcode}.jpg`, id);
+  }
+});
