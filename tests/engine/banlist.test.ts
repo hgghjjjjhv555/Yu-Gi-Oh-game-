@@ -5,6 +5,7 @@ import { STARTERS, validateDeck } from '../../src/data/decks';
 import { legalize } from '../../src/data/premadeDecks';
 import { CARDS, copyLimit } from '../../src/ocgcore/catalog';
 import { validDeck } from '../../src/multiplayer/protocol';
+import { BANLIST, GOAT_BANLIST } from '../../src/data/banlist';
 
 const id = (name: string) => CARDS.find((card) => card.name === name)!.id;
 
@@ -13,12 +14,12 @@ test('every starter deck follows the banlist', () => {
 });
 
 test('legalize swaps copies over the limit for similar legal cards and keeps the deck size', () => {
-  const deck = [...Array(3).fill(id('Mystical Space Typhoon')), id('Monster Reborn'), ...Array(36).fill(id('Dark Magician')).slice(0, 3)];
+  const deck = [...Array(3).fill(id('Mystical Space Typhoon')), id('Monster Reborn'), id('Monster Reborn'), ...Array(36).fill(id('Dark Magician')).slice(0, 3)];
   const legal = legalize(deck);
   assert.equal(legal.length, deck.length);
   const count = (card: string) => legal.filter((x) => x === id(card)).length;
   assert.equal(count('Mystical Space Typhoon'), 1);
-  assert.equal(count('Monster Reborn'), 0);
+  assert.equal(count('Monster Reborn'), 1);
   assert.equal(count('Premature Burial'), 1);
   assert.equal(count('Dust Tornado'), 2);
   for (const card of new Set(legal)) assert.ok(legal.filter((x) => x === card).length <= copyLimit(CARDS.find((c) => c.id === card)!));
@@ -35,7 +36,7 @@ test('online, a deck that breaks the banlist is refused', () => {
 test('the YGO Duel Origins - Custom GX v1.0 list', () => {
   const limit = (name: string) => copyLimit(CARDS.find((card) => card.name.toLowerCase() === name.toLowerCase())!);
   const expect: Record<string, number> = {
-    'Dark Hole': 0, 'Card of Safe Return': 0, 'Mind Crush': 0, 'Destiny HERO - Disk Commander': 0, 'Monster Reborn': 0, 'Ring of Destruction': 1, 'Giant Trunade': 2,
+    'Dark Hole': 0, 'Card of Safe Return': 0, 'Mind Crush': 0, 'Destiny HERO - Disk Commander': 0, 'Monster Reborn': 1, 'Ring of Destruction': 1, 'Giant Trunade': 2,
     'Black Luster Soldier - Envoy of the Beginning': 1, 'Cyber Jar': 1, 'Pot of Greed': 1, 'Crush Card': 1, 'Future Fusion': 1, 'Royal Decree': 1,
     'Last Turn': 2, 'Book of Moon': 2, 'Magician of Faith': 2, 'Jinzo': 2, 'Nobleman of Crossout': 2,
     // marked 3, or unmarked in the list
@@ -51,4 +52,10 @@ test('a starter saved under the GOAT list and never edited follows the current l
     for (const previous of PREVIOUS_PREMADE.filter((opponent) => opponent.name === name)) assert.ok(previous.deck.main.length, name);
     assert.deepEqual(validateDeck(deck), [], name);
   }
+});
+
+
+test('Monster Reborn is Limited now but remains Forbidden under the historical GOAT list', () => {
+  assert.equal(BANLIST.get('monster reborn'), 1);
+  assert.equal(GOAT_BANLIST.get('monster reborn'), 0);
 });
