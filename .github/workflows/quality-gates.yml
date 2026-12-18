@@ -153,7 +153,7 @@ jobs:
         run: npm run build
 
       - name: Plan official full-card image set without downloading
-        run: npm run cards:images:plan -- --expect-passcodes 3198
+        run: npm run cards:images:plan -- --expect-passcodes 3190
 
       - name: Plan local Field Mat background art without downloading
         run: npm run cards:field-mats:plan -- --expect-passcodes 36
