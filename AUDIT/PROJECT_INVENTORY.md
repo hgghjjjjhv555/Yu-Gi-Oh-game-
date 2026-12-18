@@ -1,7 +1,7 @@
 > **Live status and active execution queue:** use [PROJECT_HUB.md](../PROJECT_HUB.md) and [PROJECT_SNAPSHOT.md](../PROJECT_SNAPSHOT.md). These are the current navigational/status views generated from the structured project-control records.
 > This document preserves detailed and historical evidence. Sections labelled “current/latest” below refer to their own dated evidence baseline and are not automatically refreshed; consult the Snapshot before acting.
 >
-> **Branch cleanup correction — 18 December 2026 (GitHub snapshot before this documentation-only update):** only `main` (`e7ecd47924abd2d71ef61b1ba823856528bdbc03`) and `audit/engine-quality-roadmap-20261123` / #2 (`efa0fc84d3901404488729070eba0f196cb5a4a5`) were returned by the live branch listing. The historical `audit/r6-forensic-2026-11-22` ref and other secondary branches were deleted. All older branch tables/comparisons in this file are archival snapshots, not current refs or instructions to compare/checkout a deleted branch.
+> **Branch cleanup and merge-status correction — 18 December 2026:** the last live branch listing before this documentation update returned only `main` (`e7ecd47924abd2d71ef61b1ba823856528bdbc03`) and `audit/engine-quality-roadmap-20261123` / #2 (`70c74afd34bd3f0fa06b059611656fd653e4b2e4`). Secondary refs including `audit/r6-forensic-2026-11-22` were deleted. PR #3 is merged into main; PR #2 remains open/draft and GitHub reports it is not mergeable at this snapshot. All older branch tables/comparisons in this file are archival evidence, not current refs or instructions to checkout deleted branches. See [main merge review](RECONCILIATION_2026-12-18_MAIN_MERGE_REVIEW_PR3.md).
 
 ---
 
