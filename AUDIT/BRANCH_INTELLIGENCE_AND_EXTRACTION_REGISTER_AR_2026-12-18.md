@@ -380,3 +380,13 @@ No new workflow result is available for `ec8adac...`. CI #1300 remains a pre-rep
 - المرحلة 2 Offline لم تبدأ كميزة مكتملة. لا يُعلن Offline أو Android جاهزاً من warm-cache أو فرع آخر.
 - هذا السجل يظل دفتر التجارب المرجعي. بعد كل أمنية نستخرج فقط ما يخصها، ونختبر على #2، ثم نحدث الحالة هنا وفي الخطة وسجل الأدلة.
 
+### تحديث مقارنة الشجرات وحفظ المحتوى — 18 ديسمبر 2026
+
+- رأس المقارنة الفعلي لـ#2: `bcbe7c512826977c018ccd47ea08f3469a557d13`؛ `main`: `e7ecd47924abd2d71ef61b1ba823856528bdbc03`.
+- الملف التفصيلي الجديد: `AUDIT/SECONDARY_BRANCH_ARCHIVE_AND_PRESERVATION_PLAN_2026-12-18.md`، ويحتوي مسارات المصادر والاختبارات والأصول والقرار المقترح لكل ref ثانوي.
+- #14/#15: 3,151 صورة بطاقة مشتركة ومتطابقة في SHA؛ لا تحفظ مرتين. حزمة #14 كلها 3,187 مورداً وفق Manifest، 93,909,673 بايت، لكن الترخيص/إعادة التوزيع لم يُثبت.
+- #15: المواد الفريدة بعد فصل ما ورثه من #14 هي وثيقتا UI، `src/ui/duelPresentation.ts`، اختبارها، وworkflow خاص بالساحة، إضافة إلى تغييرات screen/scene/theme التي تحفظ كpatch للمرحلة 8.
+- #11/#12: Service Worker/precache واختبارات Solo/Duel/Deck Editor offline ليست ميزة مكتملة في #2؛ تحفظ كـpatches منفصلة. #12 يضيف اختبارات player feedback وSELECT_SUM وOffline Deck Editor. لا تعتبر نجاحها في فرعها نجاحاً على #2.
+- #2 يحتوي بالفعل على `src/ui/cardTextureCache.ts` و`src/ui/cardImageLifecycle.ts`؛ لا حاجة لتكرار هذين الملفين. #9 يبقى HOLD؛ اختبارات #5/#6/#7 تحفظ فقط لاستخراج التغطية غير الموجودة.
+- الفروع المتبقية موثقة حسب وظيفة كل منها في سجل الحفظ: #4، R6، أتمتة Project Control، فرع جرد Offline، #10، #3، #5، #6، #7/#13، وفرع UI المتأخر.
+- لا يوجد حذف أو دمج أو نقل أصول في هذه الجولة. اتصال GitHub الحالي لا يوفّر create-tag أو delete-branch؛ حفظ Git كامل يتطلب git tag/git bundle من Git CLI قبل حذف المراجع.
