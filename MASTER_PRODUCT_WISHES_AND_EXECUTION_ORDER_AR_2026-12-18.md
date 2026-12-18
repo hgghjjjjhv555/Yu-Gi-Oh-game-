@@ -582,3 +582,20 @@
 - تم فصل مراقبة الطلبات إلى وضعين: `local` لمسارات Boot/Title/DeckEditor/Solo، و`multiplayer` للشاشة Online؛ ثم يُعاد قياس المسارات المحلية بعد الخروج من اللوبي.
 - التصحيح الحالي في `scripts/test-app-routes-browser.mjs` commit `ea39170...`. CI #1308 run `50354909464` على SHA `ea39170ce909ca9da512c7d2841359822d8b636a` جارٍ وقت التوثيق. الحالة **VALIDATION_PENDING** إلى أن نقرأ app-routes step والنتيجة النهائية.
 - `src/main.ts` لا يستدعي `loadAccount()` عند Boot. لا نعتبر الفصل مكتملاً قبل اجتياز الاختبار بعد هذا التصحيح.
+## 14. إثبات فصل حساب Online عن الإقلاع المحلي — CI #1308
+
+- **P0 account bootstrap isolation: PASS للنطاق المختبر.** أزيل `loadAccount()` من `src/main.ts` وبقي في شاشة Multiplayer.
+- CI #1308 run `50354909464` نجح على exact code/test SHA `ea39170ce909ca9da512c7d2841359822d8b636a`.
+- Browser report: `accountRequests: []`, `pageErrors: []` لمسارات Boot/Title/Deck Editor وSolo. أما Multiplayer فسجل `GET /api/leaderboard` و`GET /api/me` في سجل منفصل؛ أي إن اللوبي بقي Online ولم تتلوث به اختبارات الوضع المحلي.
+- كل بوابات CI #1308 الأخرى اجتازت: 874 وحدة، 194 تكامل + 3 skips، Fuzz 100/100، benchmark 100 مبارزة، build، جميع اختبارات المتصفح والـimage loader والشبكة المحلية وManifest/Message Matrix.
+- فشل #1307 السابق كان بسبب عدّاد اختبار مشترك لم يفصل مرور المستخدم في Multiplayer؛ لم يكن خطأ runtime. التصحيح mode-aware اجتاز #1308.
+
+### تحديث المرحلة 1
+
+تم إغلاق فجوة بدء اتصال الحساب عند Boot فقط. ما زالت المرحلة 1 مفتوحة بسبب GTM وGoogle Fonts وSentry، صور البطاقات/الميادين/holograms البعيدة، YouTube، avatars/flags وGeo lookup، إضافة إلى الحاجة إلى Request Recorder + Network-denial test كامل. التفاصيل في `AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md`.
+
+### استرداد مورد صور PR #14
+
+- استعيدت بيانات Manifest وحزمة GitHub Actions artifact الخاصة بـPR #14 إلى مساحة فحص مؤقتة من دون إعادة إنشاء الفرع أو نسخ الأصول إلى #2.
+- الحزمة 3,187 صورة (3,151 وجهاً + 36 ميداناً)، 93,909,673 بايت خام؛ SHA-256 للأرشيف `a402ce3f316bd173b652ec039e0907553ea020fd42f27edd4b7b24a4baac1086` مطابق لبصمة artifact.
+- المصدر عبر `wsrv.nl` إلى YGOPRODeck؛ دليل YGOPRODeck يوصي بالتخزين المحلي لتجنب hotlinking، لكنه لا يقدم وحده ترخيص إعادة توزيع. إشعار حقوق الموقع ينسب صور البطاقات إلى Konami. لذلك الحزمة **RECOVERED_FOR_REVIEW / NOT_IMPORTED** حتى يُحسم الإذن أو يتوفر مصدر مرخّص.
