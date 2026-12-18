@@ -214,8 +214,8 @@ async function run() {
         && localFontRequests.some(item => item.path === '/fonts/cairo-variable.ttf'),
       localFontRequests);
     check('Boot and local navigation make no Google Analytics or Google Fonts requests',
-      externalRequests.every(item => !/(?:googletagmanager\\.com|google-analytics\\.com|fonts\\.googleapis\\.com|fonts\\.gstatic\\.com)/i.test(item.url)),
-      externalRequests.filter(item => /(?:googletagmanager\\.com|google-analytics\\.com|fonts\\.googleapis\\.com|fonts\\.gstatic\\.com)/i.test(item.url)));
+      externalRequests.every(item => !/(?:googletagmanager\.com|google-analytics\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)/i.test(item.url)),
+      externalRequests.filter(item => /(?:googletagmanager\.com|google-analytics\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)/i.test(item.url)));
     check('Boot and local navigation do not load Google Tag Manager or send Google Analytics',
       analyticsRequests.length === 0, analyticsRequests);
 
@@ -394,6 +394,7 @@ async function run() {
     report.externalRequests = externalRequests;
     report.externalWebSockets = externalWebSockets;
     report.sameOriginServiceRequests = sameOriginServiceRequests;
+    report.localFontRequests = localFontRequests;
     try { if (page) await page.screenshot({ path: screenshotPath, fullPage: true, timeout: 10000 }); } catch { /* Preserve the original failure. */ }
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
     console.error(report.error);
