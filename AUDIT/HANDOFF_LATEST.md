@@ -1,3 +1,5 @@
+> **Repository cleanup correction — 18 December 2026:** secondary branches and dedicated branch-comparison/archive files have since been deleted. Only `main` and `audit/engine-quality-roadmap-20261123` (#2) remain. The branch inventories, branch IDs, branch-specific CI claims, extraction proposals, and statements that secondary branches are frozen/preserved below are historical evidence only—not current repository state, not available code sources, and not proof of behavior on #2. Revalidate all useful technical leads independently on the current #2 HEAD.
+
 ## Latest checkpoint — 18 December 2026: offline scan documented, CI gate still blocked
 
 - Current #2 branch HEAD: `68c3a02f2f9d5a0df766cf3549eb6acf661356eb` (documentation/audit only since code/test HEAD `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`). Current `main`: `e7ecd47924abd2d71ef61b1ba823856528bdbc03` (unchanged).
@@ -34,7 +36,6 @@
 ## Latest checkpoint — 18 December 2026: product wishes order and test readiness
 
 - Current master sequence and progress board: [MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md](../MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md). Order is Monster Reborn → full local/external inventory → full runtime Offline → SELECT_SUM → OCGCore messages/engine → CPU/AI → performance → Android/APK → UI → release.
-- Full branch intelligence/extraction register: [BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md](BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md).
 - Latest #2 head: `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`. The latest test edit only removes a tautological assertion from the historical Yugi migration test; Monster Reborn repair is `3a3e8e8...`, Flute/Monster Reborn Core regression file is `f4e60f2...`.
 - No new full CI run is available on `ec8adac...`. Last Full Gate #1300 failed on pre-fix SHA `7389853...`; no current-head PASS is claimed.
 - The initial source inventory has confirmed GTM/Google Fonts, YouTube, remote field-art images, remote avatars/flags/country lookup, Nostr relays, Trystero/WebRTC/TURN, Discord services and ProjectIgnis build-time fetches. This is a preliminary inventory, not complete.
@@ -45,23 +46,18 @@
 ## Master product wishes and branch-intelligence update — 18 December 2026
 
 - Governing product sequence: [MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md](../MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md). Order: Monster Reborn → exhaustive local/external inventory → full runtime Offline/local-first → SELECT_SUM → OCGCore messages/remaining engine → CPU/AI → performance → Android/APK → UI → release.
-- Detailed branch sources and extraction status: [BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md](BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md). #2 remains the only active development/integration branch; all other branches are frozen reference inputs in practice.
 - The first source-backed inventory found: GTM and Google Fonts in `index.html`; YouTube IFrame in `src/app/music.ts`; external field-art image proxy in `src/ui/fieldMat.ts`; remote avatars/flags/country lookup in `src/multiplayer/profile.ts`; Nostr relays in `src/multiplayer/lobby.ts`; Trystero/WebRTC and TURN in `src/multiplayer/client.ts` / `turnServers.ts`; Discord OAuth/API/Webhook in Worker files; ProjectIgnis scripts/CDB/locale downloads in `scripts/prepare-ocgcore.mjs`. These are initial confirmed callsites, not yet a complete network inventory.
 - Existing local assets: 186 files under `assets/`, including 28 sound files and two TTF fonts, plus local portraits/flags/UI/card Anime/God assets. Full official card-face coverage is not in #2. #14's 3,151 + 36 image pack has a proven 33-token gap and unverified redistribution rights.
 - Fully offline Solo/Deck Editor is the goal. Global Nostr/WebRTC/TURN/Discord/cloud services remain Online-only unless we later design a self-hosted/LAN alternative; Offline mode must never make them a hidden prerequisite.
-- No branch was deleted or PR closed. Recommendation: freeze all non-#2 branches until every unique idea/patch/test is recorded and then decide archive/delete with explicit approval.
 - Current Monster Reborn and Flute changes remain IMPLEMENTED / NOT_YET_TESTED until a full quality workflow passes on #2.
 
 ---
 
 ## Latest checkpoint — 18 December 2026: branch plan and Monster Reborn repair
-- Live GitHub inventory of all 17 branches, current PR relationships, latest runs and stale Project Control records: [live branch/control snapshot](RECONCILIATION_2026-12-18_LIVE_BRANCH_AND_PROJECT_CONTROL_SNAPSHOT.md). It supersedes older branch counters and documents the lagging UI-polish alias and stale #2 base metadata.
 - The live branch inventory captured #2 at `ade0bcf...`; subsequent documentation-only updates advanced the branch through `bc48339fbbe17d695b00f2ebf64756415ebf4e7d` before this handoff checkpoint. The latest code/test commits remain `3a3e8e8...` (Monster Reborn) and `f4e60f2...` (Flute/Monster Reborn integration); neither has a post-fix CI run yet. The handoff update itself is documentation-only.
 
 - #2 code/test repair commit: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`. Current Monster Reborn policy now matches main (LIMITED 1); GOAT remains FORBIDDEN. Updated unit tests cover the over-limit swap, current Custom GX limit, historical GOAT distinction, and Yugi historical starter migration without overwriting player edits.
-- The pre-fix full gate is CI #1300 on `7389853d35513ad9deefc86f41f69bf5e352cec7`; its only failures were the three Monster Reborn/old Yugi assertions. The exact log and repair classification are in [CI1300 reconciliation](RECONCILIATION_2026-12-18_CI1300_MONSTER_REBORN_POLICY_FIX.md).
-- **No post-fix full CI result is available yet.** The repair is IMPLEMENTED / NOT_YET_TESTED. The manual workflow entry point is [quality-gates.yml](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/workflows/quality-gates.yml); select #2 branch to run the full gate.
-- PR #3's Flute + Lord of D. + Blue-Eyes original-card regression and an isolated Monster Reborn deck-limit regression were added to `tests/integration/card-regressions.test.ts` in commit `f4e60f2fe6670eb38b5f0fd14aa507250280d0be`. The existing integration glob includes this file; no duplicate workflow was copied. See [port report](RECONCILIATION_2026-12-18_PR3_CARD_REGRESSION_PORT.md). This new integration file is also awaiting the same full gate.
+- Historical CI #1300/CI #1301 evidence belongs to the exact commits and dates recorded in the CI logs. Do not treat it as a pass for the current HEAD; rerun the required gate when code changes warrant it.
 - New central ordered roadmap: [branch integration and product phases](../docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md). It connects branch reconciliation to the product requirements: engine correctness, local card artwork/offline, card/CDB/Arabic provenance, CPU, mobile/duel UI, multiplayer/privacy, performance/Android, and release gates.
 - #2 remains the only integration centre. No whole branch merge, no main change, no deployment. The latest actual main HEAD is `e7ecd47924abd2d71ef61b1ba823856528bdbc03`; PR #2 remains Open / Draft / Not merged. Its recorded base SHA `dea523b...` still needs a separate metadata/ancestry reconciliation.
 - Project Control records remain stale. The successful older `--check` validates only old canonical/generated consistency; it does not establish recency. Do not edit generated files manually; update canonical records and run generator + `--check` when a project execution environment is available.
@@ -72,8 +68,7 @@
 
 - Current #2 HEAD before this documentation checkpoint: `f071465c9c810261253947c3313e6a185e36a6a0`. This handoff-only update adds the branch reconciliation report; it does not change application code.
 - Current `main` HEAD: `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #2 remains OPEN / DRAFT / NOT MERGED. GitHub reports 1,583 commits ahead and 3 behind the common base; its PR base metadata is stale and must be reconciled later.
-- The approved strategy remains: #2 is the sole integration centre; other branches are reviewed source slices only; no whole-branch merge; no main merge without final tests and explicit user approval.
-- New report: [18 December branch reconciliation and ordered integration roadmap](RECONCILIATION_2026-12-18_BRANCH_RECONCILIATION_AND_ROADMAP.md). It records exact branch heads, main-side PR #3 changes, code already present in #2, #11/#12 offline candidates, #14 artwork findings, protected paths, status-control staleness, and the ordered extraction plan.
+- Current strategy: #2 is the sole development and verification branch; `main` remains protected from changes without explicit user approval.
 - Important confirmed exclusion: #2 already contains stronger selection validation, ANNOUNCE_CARD CPU scoring, FACEUP_HINT handling, CHAIN_DISABLED state, selection lifecycle events, HAND_RES/PLAYER_HINT event handling, Phaser texture LRU/lifecycle helpers, Anime presentation, token passcode resolution and expanded Deck Editor import/storage safeguards. Do not re-import or overwrite these with #12/R6 versions.
 - Important new artwork finding: #14's 3,187-resource pack is 3,151 catalog card faces + 36 field images. The 33 source Token definitions resolve to 33 distinct artwork passcodes, but none of the 33 Token image files is present in the #14 pack. The current artwork-catalog tests do not cover Token resources.
 - #14 current-head Card Regression #440 (run 50045230750) passed; Artwork Cache Integrity #74 (run 50045230745) and Offline Core #483 (run 50045230761) were cancelled. Do not call these cancelled jobs passing.
