@@ -1361,3 +1361,65 @@ Artifact `card-coverage-manifest`:
 **تنبيه النطاق:** حظر الاختبار يقتصر على HTTP/HTTPS خارج origin التطبيق؛ WebSocket connections لم يتم حظرها. كما أن هذا المسار لا يدخل Lobby فعلياً ولا يشغّل YouTube الحقيقي أو Holograms أو GIF picker أو Sentry Production. النجاح يثبت استمرار المسارات المحلية ومحرك Solo تحت انقطاع HTTP، لكنه لا يثبت أن وجوه البطاقات ظاهرة؛ محاولات الصور الـ280 حُظرت عمداً، ولم يكن الاختبار يتحقق من art pixels.
 
 **الحالة بعد CI #1331:** image inventory dry-run = PASS (3,198 passcodes / 6,396 variants)؛ private asset directory ignore = PASS؛ Vite copy/compile fixture = PASS؛ regular CI = PASS؛ HTTP denial bounded routes = PASS (281/281 blocked, 0 external responses)؛ actual image download = NOT RUN؛ actual artwork verification = NOT RUN؛ personal full visual Offline pack = NOT READY؛ WebSocket denial/full Online-feature coverage = OPEN.
+
+
+### 21.24 قرار المنتج النهائي: وجوه بطاقات كاملة بالنمط القياسي فقط (2026-12-19)
+
+بناءً على طلب المستخدم، أصبح نطاق صور البطاقات في اللعبة:
+
+- **Full card face هو نمط البطاقة الوحيد المدعوم.** كل واجهات البطاقات والـDeck Editor وPhaser تستخدم cardImageUrl(id) من src/data/cardImages.ts، والذي يرجع /cards/full/<passcode>.jpg.
+- لا يوجد remote proxy ولا fallback إلى wsrv.nl أو YGOProDeck في Runtime. الصورة المحلية هي المصدر الوحيد، والبطاقة التي لا تملك passcode أو لا يتوفر ملفها تبقى على ظهر البطاقة المحلي بدلاً من استخدام صورة غير مطابقة.
+- صور /cards/cropped/<passcode>.jpg مخصصة حصراً لخلفيات Field Mat المموّهة. لا يستعملها عارض وجه البطاقة ولا محرر المجموعات.
+- 36 Field Mat ذات صور تستخدم passcodes موجودة في مجموعة الـ3,198 passcode؛ ثلاث Field Mats أخرى مشاهد GLSL إجرائية ولا تحتاج أي صورة.
+
+#### 21.24.1 إزالة نمط Anime بالكامل
+
+تمت إزالة ما يلي من رأس الفرع الكبير:
+
+- src/ui/animeCard.ts وعمليات animeAssets(), paintAnimeCard(), animeCards(), وcardBackUrl().
+- مجلد assets/cards/anime/ كاملاً: إطارات Anime، الظهر، النجوم، وملفات Attribute، والصور المكررة للآلهة.
+- assets/fonts/matrix-book.ttf لأنه كان جزءاً من رسم البطاقة بأسلوب Anime.
+- صف اختيار Cards/Anime من src/app/settings.ts، ومفتاح الإعداد القديم arcana-duel.card-style يُزال عند تشغيل النسخة الحالية.
+- CSS class .anime-cards وقواعد إخفاء الصورة أثناء الرسم على Canvas.
+- نص Anime من شاشة التحديثات، ومفاتيح Cards: Official / Cards: Anime من قواميس الترجمة.
+- الاختبارات التي كانت تفرض خيار Anime أو تتوقع أربعة صفوف إعدادات تم تحديثها إلى ثلاث تفضيلات فقط.
+
+صور assets/gods/ الثلاث محفوظة عمداً: هذه موارد مؤثر استدعاء الآلهة داخل المبارزة، وليست وجوه بطاقات Anime أو نسخاً بديلة لصور البطاقات. أما الصور المكررة داخل assets/cards/anime/gods/ فقد حُذفت.
+
+#### 21.24.2 المسارات المحلية الجديدة
+
+| الاستخدام | قاعدة URL | مصدر الملف داخل المشروع |
+|---|---|---|
+| وجه البطاقة الكاملة | /cards/full/ | assets/cards/full/ |
+| خلفية Field Mat المقصوصة | /cards/cropped/ | assets/cards/cropped/ |
+| مؤثرات استدعاء الآلهة | /gods/ | assets/gods/ (مستقلة عن صور الوجوه) |
+| ظهر البطاقة | /ui/card-back.png | assets/ui/card-back.png |
+
+تمت إزالة اعتماد CORS من تحميل صور البطاقات وخلفيات Field Mat لأنها موارد من نفس origin. اختبار Vite السابق أثبت أن مجلد الأصول داخل assets/ يُنسخ إلى dist/ عند البناء، وأن هذه الموارد تُقدّم محلياً.
+
+#### 21.24.3 المصدر والعينة المرئية
+
+- المصدر المعتمد للوجه الكامل هو مسار YGOPRODeck images/cards/<passcode>.jpg، وليس cards_cropped ولا وسيط الصور wsrv.nl.
+- مسار خلفية Field Mat هو images/cards_cropped/<passcode>.jpg فقط.
+- العينة التجريبية في CI #1322 أثبتت وجود 12 full-card images و36 cropped Field Mat images. الأبعاد المرئية في العينة: 813×1185 للوجه الكامل و624×624 لخلفية Field Mat.
+- ظهرت عبارة “Replica — Not For Use In Sanctioned Tournaments” على بعض صور المصدر التجريبية. هذا نص مطبوع ضمن صورة البطاقة من المزود، وليس نمط Anime أو اختياراً داخل اللعبة. لم نعدّل الصور أو نركّب نصوصاً عليها؛ يجب إبقاء هذه الملاحظة عند مراجعة التغطية النهائية.
+- تعليمات YGOPRODeck للتنزيل والتخزين لا تُعد رخصة لإعادة نشر الصور؛ حقوق العمل الفني تبقى للحقوق-holder/Konami. لذلك لا تضاف صور البطاقات إلى GitHub العام.
+
+#### 21.24.4 الحماية والتسليم المحلي
+
+- .gitignore يستبعد /assets/cards/full/ و/assets/cards/cropped/ و/assets/cards/manifests/ من Git.
+- assets/cards/README.md يشرح استخراج حزمة الصور المحلية إلى جذر المشروع، ثم تشغيل npm run cards:images:verify وnpm run build.
+- scripts/download-card-images.ts يحفظ manifests فيها passcode، معرفات البطاقات، المصدر، الحالة، الأبعاد، حجم الملف وSHA-256.
+- scripts/verify-card-images.mjs يتحقق من توقيع JPEG وأبعاد full/cropped، SHA-256، أحجام الملفات، عدد الملفات، ويكشف موارد Anime القديمة.
+- أداة التحقق تميّز الآن 404 من الملف الفاسد: 404 يُسجل مع passcode واسم البطاقة ومعرفاتها؛ أما فشل التنزيل أو عدم محاولة الملف أو تلفه فيوقف التحقق.
+- آلية التسليم تستخدم AES-256-CBC لمحتوى الأرشيف، وRSA-OAEP/SHA-256 لتغليف مفتاح AES. يرفع GitHub Actions الملف المشفر فقط، ولا يرفع الصور أو مفتاح فك التشفير إلى GitHub.
+- لم تُرفع الصور الأصلية إلى main أو إلى سجل Git العام. الأرشيف المفكوك يُسلّم للمستخدم لاستخراجه محلياً، وتبقى الملفات بعد الاستخراج مستبعدة من Git.
+
+#### 21.24.5 بوابة الجودة بعد إزالة Anime
+
+- CI #1346 عند head c08b8904ad59880dde376434b7f48970b005e866: completed / success.
+- شمل الاختبار وحدة، self-check، OCGCore والـfuzz والـCPU benchmark والبناء واختبارات الواجهة/Deck Editor ومسارات Solo واختبار الحظر الخارجي ومحمّل صور Phaser المحلي وWorker Relay.
+- إصلاح خطأ route fixture في scripts/test-card-image-browser.mjs غيّر regex استخراج passcode من URL حتى يتلقى اختبار الفشل طلب الصورة الصحيح ويختبر عدم إنشاء face texture بالفعل.
+- CI #1346 لا يحتوي الصور الثنائية لأن الحزمة الشخصية مستبعدة من Git؛ تحقق الملفات الفعلية يجري في workflow الحزمة الخاصة بعد تنزيلها.
+
+**حالة التنزيل الكامل:** قيد التشغيل على GitHub Actions workflow الخاص بالحزمة المحلية. سيتم إلحاق عدد الملفات النهائي، والـSHA-256، وقائمة passcodes التي لم يوفرها المصدر في القسم التالي بعد اكتمال التشغيل المصحح. لا نعلن أن كامل 3,198 وجه متاح قبل ظهور ذلك الـmanifest.
