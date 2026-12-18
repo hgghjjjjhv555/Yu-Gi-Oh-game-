@@ -709,3 +709,56 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 - لم يتم تنزيل أو استبدال أو نقل صور/خطوط/صوت/بيانات في هذه الجولة. لا يوجد أي تعديل إنتاجي أو تغيير في `main` أو دمج.
 - ترخيص صور البطاقات ليس مثبتاً؛ تراخيص/مصادر بعض الخطوط والصوت والرسوم المحلية تحتاج مراجعة قبل إعادة التوزيع.
 - **تصنيف المرحلة:** SOURCE INVENTORY — BROAD PASS / RUNTIME NETWORK PROOF AND LICENSING STILL OPEN. مرحلة الجرد لم تُغلق بالكامل، ومرحلة Provisioning لم تبدأ.
+
+
+### 21.13 تدقيق بقية أدوات الصيانة والاختبار وGitHub Actions
+
+تم فحص بقية ملفات `scripts/` ذات الامتدادات النصية وملفات Workflow الستة في `.github/workflows/`. هذه نتائج مستقلة عن اتصالات التطبيق للمستخدم:
+
+#### أدوات scripts
+
+| الأداة | ما تفعله فعلياً | التصنيف |
+|---|---|---|
+| `scripts/xlsx-to-json.py` | تحويل ملف Excel محلي إلى JSON. لا يظهر اتصال شبكة في السكربت. | **LOCAL_MAINTENANCE** |
+| `scripts/ygo/database/parse.ts` و`scripts/ygo/effects/*.ts` | تحليل/تفسير بيانات YGO محلية وتعريف تأثيرات؛ لا تظهر اتصالات HTTP أو WebSocket. | **LOCAL_SOURCE / LOCAL_MAINTENANCE** |
+| `scripts/import-ygo.ts` و`import-ygo-catalog.ts` | قراءة ملفات قاعدة بيانات وLua/قوائم محلية لإنشاء TypeScript؛ المدخلات المطلوبة لا تظهر في شجرة #2 الحالية، ولذلك لا يمكن تشغيل المسار من checkout نظيف قبل توفيرها. | **LOCAL_INPUT_REQUIRED**؛ ليس دليلاً على أنه مستقل عن الإنترنت في كل طريقة تجهيز تلك المدخلات. |
+| `scripts/card-text-supplement.ts` و`cardManifest.ts` و`coverage.ts` و`coverageEvidence.ts` و`ocgMessageMatrix.ts` و`i18n-keys.ts` و`project-control.mjs` و`passcode-aliases.ts` | قراءة/كتابة ملفات محلية وتقارير أو توليدها؛ لا يظهر اتصال خارجي مباشر في الشيفرة التي فُحصت. بعضها يحتاج ملفات OCGCore المولدة محلياً. | **LOCAL_TOOLING** |
+| `scripts/prepare-ocgcore.mjs` | يستدعي Git ويجلب CardScripts وBabelCDB وProjectIgnis Distribution من GitHub/raw عند عدم وجود مدخلات محلية. | **BUILD_TIME_EXTERNAL**؛ نفس اعتماد التحضير الموثق في 21.5. |
+| `scripts/import-card-text.ts` | يجلب YGOProDeck API ويجلب مجلداً لغوياً من MyCard Git عند تحديث النصوص. | **MAINTENANCE_EXTERNAL**؛ لا يعمل تلقائياً في المبارزة. |
+| `scripts/import-arabic-card-text.ts` | يطلب صفحات Arab Duelists عند تحديث النص العربي ويكتب JSON محلياً قابلاً للاستخدام لاحقاً. | **MAINTENANCE_EXTERNAL** |
+| `scripts/smoke-card-image.mjs` | طلب HTTP مفرد إلى صورة YGOProDeck لاختبار endpoint؛ التعليق في السكربت يوضح أنه لا ينزّل أو يخزن أو يضيف artwork. | **MANUAL_TEST_EXTERNAL** |
+| `scripts/test-external-turn.mjs` و`test-external-turn-peer.mjs` | يطلبان إعداد TURN الحي من `https://duelorigins.online/turn` ثم يختبران WebRTC/Trystero بين متصفحات/أدوار. | **LIVE_NETWORK_TEST** |
+| `scripts/test-app-routes-browser.mjs` و`test-browser-e2e.mjs` و`test-card-image-browser.mjs` و`test-deck-editor-browser.mjs` و`test-deck-editor-io-browser.mjs` | تشغل Vite محلياً على loopback وPlaywright/Chromium. اختبار صور البطاقات يوجه قاعدة الصور إلى HTTP proxy محلي مضبوط؛ لا يستخدم صورة إنتاجية حقيقية ولا يثبت Offline art. | **LOCAL_BROWSER_TEST**؛ يحتاج تنزيل أدوات المتصفح في بيئة CI/جديدة. |
+| `scripts/test-worker-relay.mjs` | يشغل Wrangler local وDurable Object محلياً وWebSocket وTrystero/WebRTC محلياً، مع اختبار OCGCore حقيقي؛ التقرير يصرح أن مسار ICE المستخدم فارغ، ولا يدعي Public STUN/TURN. | **LOCAL_INTEGRATION_TEST**؛ ليس إثباتاً للاتصال العام أو NAT عبر الإنترنت. |
+| `scripts/trim-ocgcore.ts` و`stampedOutput.mjs` و`verify-original.mjs` و`patch-select-sum-core-diagnostic.mjs` | قراءة/تحويل/مقارنة ملفات محلية وتوليد مخرجات؛ لا يظهر اتصال شبكة مباشر. | **LOCAL_BUILD/DIAGNOSTIC TOOLING** |
+
+#### GitHub Actions
+
+| Workflow | اعتماد الشبكة في CI | ما الذي يثبته وما لا يثبته |
+|---|---|---|
+| `quality-gates.yml` | Runner من GitHub، Actions مثل checkout/setup-node/upload-artifact، `npm ci`، تنزيل Playwright وChromium وحزم النظام. تحضير OCGCore يجلب ProjectIgnis إن لم تُجهز المدخلات محلياً. | بوابة جودة واسعة للتطبيق والاختبارات. ليست بيئة Offline، ولا يثبت نجاحها وحده أن runtime لا يتصل بخدمات خارجية. |
+| `external-turn-smoke.yml` | يثبت Playwright/Chromium ثم يطلب `https://duelorigins.online/turn` ويختبر اتصال WebRTC باستخدام relay-only TURN. | اختبار مزود TURN المنشور في لحظة التشغيل؛ ليس متطلب Solo ولا اختباراً بلا إنترنت. |
+| `external-turn-cross-runner.yml` | Runnerان مستقلان، تثبيت npm/Playwright/Chromium، ثم كلاهما يتصلان بخدمة TURN الحية عبر Trystero. | دليل على السيناريو الخارجي المحدد بين هذين runnerين؛ لا يثبت جميع شبكات المنازل/الهواتف/الشركات أو كل NAT. |
+| `public-nostr-relay-smoke.yml` | يتصل بخمسة Nostr relays (المشروع وأربعة عامة) وينشر حدثاً مؤقتاً بمفتاح/موضوع اختبار منفصلين. | فحص قبول ونشر/توصيل محدود للـrelays؛ ليس اعتماداً لتشغيل Solo، ولا إثبات حفظ الحدث المؤقت أو نسبة كل نسخة إلى relay محدد. |
+| `trystero-mixed-version.yml` | يجلب نسختين مختلفتين من Trystero وCore من npm ثم Playwright/Chromium، ويتصل بTURN المنشور. | اختبار توافق نسخ Trystero عبر الخدمة الحية؛ ليس Offline ولا يغير نسخة الاعتماد المثبتة في المشروع. |
+| `select-sum-core-diagnostic.yml` | `npm ci`، تجهيز OCGCore، ثم clone مستقل لـ`n1xx1/ocgcore-wasm` عند commit مثبت `21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1`، تحديث submodules، وبناء Emscripten/wasm diagnostic artifacts. | اعتماد تشخيصي/بناء إضافي منفصل عن WASM runtime المعبأ للمستخدم؛ يحتاج GitHub ومكونات build في CI، ولا يعني أن اللعبة تجلب WASM التشخيصي وقت التشغيل. |
+
+#### الاستنتاج من طبقة scripts/CI
+
+- ليست كل اتصالات GitHub/ npm / تنزيل Chromium جزءاً من تشغيل اللعبة؛ معظمها متعلق بالتثبيت أو البناء أو CI أو تحديث المحتوى.
+- ليست كل اختبارات الشبكة متشابهة: local Worker test يثبت سلوكاً محلياً محدداً؛ External TURN وPublic Nostr workflows تتصل بخدمات حية. يجب الحفاظ على هذا الفصل عند استخدام أدلة CI لاحقاً.
+- لتقليل اتصال البناء لاحقاً، نحتاج مدخلات OCGCore محلية موثقة بالبصمات والتراخيص، ومخزناً/Cache للحزم المعتمدة، وربما بيئة CI ذات cache/registry داخلي. لا نغير طريقة البناء في مرحلة الجرد.
+- فحص ملفات scripts/workflows كان قراءة ساكنة لمحتواها؛ لم نشغّل أي script أو workflow في هذه الجولة.
+
+### 21.14 معيار إغلاق الجرد قبل بدء Provisioning
+
+لا نعتبر المرحلة 1 مغلقة ولا نبدأ التنزيل/التوفير الشامل قبل إنجاز البنود الآتية:
+
+1. **Runtime recorder حسب السيناريو:** تسجيل الطلبات والـinitiator والنوع والـmode في Boot/Title، Deck Editor، Solo duel، Duel settings، Holograms ON/OFF، Anime ON/OFF، Lobby، Private Room، Watch، GIF picker، sign-in، وSentry error path.
+2. **Network-denial:** تشغيل كل سيناريو محلي مع منع الإنترنت وترك localhost/same-origin فقط، وتسجيل أي طلب محظور أو انتظار/تأخير أو fallback مكسور. لا نعتمد على grep وحده.
+3. **Manifest موحّد للأصول:** ربط Card ID/passcode/alias/token/field passcode/portrait/UI asset/engine data إلى file path أو remote source، مع الحجم والأبعاد والـSHA-256 والمصدر/Revision والترخيص والحالة. لا نولّد روابط من التخمين.
+4. **مصدر وترخيص:** لكل فئة نحدد هل يسمح الاستخدام المحلي فقط أم إعادة التوزيع داخل APK أو GitHub public repository؛ نميز بين تنزيل المستخدم لنفسه وبين نشر ملفات في مشروع عام.
+5. **جرد الحزمة الناتجة:** فحص `dist/` بعد build exact SHA لإثبات ما يُضمَّن فعلياً، لا الاكتفاء بشجرة المصدر. يلزم كذلك فحص أحجام الملفات وحالات missing assets.
+6. **خريطة القرار:** كل اتصال يصنف إلى إزالة من Offline، أو إبقائه Online-only، أو استبداله محلياً، أو جعله opt-in، مع اختبار قبول مستقل لكل قرار.
+
+**قرار هذه الجولة:** تم إكمال جرد ساكن موسع للمصادر والأصول والخدمات وطبقة scripts/CI وتوثيقه. يظل الجرد **BROAD SOURCE INVENTORY / NOT CLOSED** لأن runtime recorder الشامل وnetwork-denial وحقوق بعض الأصول وفحص dist الفعلي لم تُستكمل. لم يبدأ provisioning أو تنزيل أي مورد، ولم تتغير ملفات الإنتاج أو الاختبارات أو Workflow أو `main`.
