@@ -50,7 +50,7 @@ No branch in the current listing is protected. That does not authorize merges or
 | #14 | OPEN | Yes | local-card-artwork-pack → #12 | 3,187-file artwork pack; no whole-branch merge |
 | #15 | OPEN | Yes | UI arena redesign → #14 | Separate UI stream; frozen/deferred, based on #14 rather than main |
 
-PR #2 currently reports 1,603 commits and 257 changed files. This is commit ancestry/PR metadata, not a count of verified repairs. GitHub still reports PR #2's base SHA as `dea523b07dc69c222358606f8c5887d98094d956`, while the actual current `main` ref is `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #2 is Open/Draft/Not merged; its current `mergeable` field is false. Do not force a rebase, update the base, or merge to resolve this metadata/divergence without a separate ancestry and diff review.
+At the time of this branch snapshot, PR #2 reported 1,603 commits and 257 changed files. This is commit ancestry/PR metadata, not a count of verified repairs; later documentation-only commits advance these counters without adding application fixes. GitHub still reports PR #2's base SHA as `dea523b07dc69c222358606f8c5887d98094d956`, while the actual current `main` ref is `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #2 is Open/Draft/Not merged; its current `mergeable` field is false. Do not force a rebase, update the base, or merge to resolve this metadata/divergence without a separate ancestry and diff review.
 
 ## 3. Latest workflows on #2
 
