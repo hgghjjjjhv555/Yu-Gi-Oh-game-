@@ -3870,3 +3870,12 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - Corrected `scripts/test-app-routes-browser.mjs` with a capture mode: Boot/Title/DeckEditor/Solo requests go into `accountRequests`, while Multiplayer screen requests go into a separate `multiplayerApiRequests` array. On leaving Multiplayer, local capture resumes and the local counter resets before DeckEditor/Solo acceptance.
 - The corrected test is in CI #1308, run ID `50354909464`, exact SHA `ea39170ce909ca9da512c7d2841359822d8b636a`. Validation pending; do not report PASS until its final run and app-routes step are inspected.
 - The source change removing unconditional account bootstrap remains in `src/main.ts` commit `4e9691c...`; no account API change was made in the Multiplayer screen. Main unchanged; PR #2 remains draft/open/not merged.
+## 18 December 2026 — CI #1308: local account bootstrap isolation PASS
+
+- Removed unconditional `loadAccount()` from `src/main.ts`; account fetches remain inside Multiplayer only.
+- CI #1308 run `50354909464` succeeded on exact code/test SHA `ea39170ce909ca9da512c7d2841359822d8b636a`.
+- Full acceptance steps passed: Node 24/npm ci/pinned OCGCore preparation; unit 874/874; self-check; OCGCore/Duel 194 pass / 3 skips / 0 fail; seeded fuzz 100/100 with 0 rejected/unanswered and no chain/UID/field-state mismatches; CPU benchmark 100 duels/50 mirrored pairs; production build; all Phaser, DeckEditor, route, IO, image-loader, local Worker/Relay/Trystero/PrivateRoom/Lockstep browser/integration gates; coverage and OCGCore matrix generation.
+- The route browser report explicitly shows `accountRequests: []`, `pageErrors: []`; local Boot/Title/DeckEditor/Solo made no `/api/*` or `/auth/*` requests. Multiplayer traffic is separately recorded as `GET /api/leaderboard` and `GET /api/me`, as expected for online account UI.
+- CI #1307 was a test-scope false positive: it accumulated legitimate Lobby API calls and later misattributed them to Deck Editor. The request tracker is now mode-aware; #1308 proves the corrected scope.
+- This closes the narrow P0 finding that `/api/me` was called at application boot. It does not close GTM/Fonts/Sentry/external artwork/YouTube/flags/geo/other Offline work.
+- Stage 0 Monster Reborn/Flute remains PASS via CI #1304. Stage 1 remains IN_PROGRESS pending comprehensive external request recording/denial and asset provenance. See `AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md` sections 12–15.
