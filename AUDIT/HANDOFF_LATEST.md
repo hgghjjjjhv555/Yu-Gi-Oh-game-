@@ -3848,3 +3848,12 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - After tested code/test SHA `4da379af...`, the branch advanced to `d8c8fc6b...` only through documentation/branch-cleanup changes. GitHub compare confirms no runtime source, tests, workflow, CDB, Lua or WASM changes after the tested snapshot. Thus the application source/test state remains the passing CI #1304 state despite newer documentation HEADs.
 - Detailed proof and limits: `AUDIT/RECONCILIATION_2026-12-18_MONSTER_REBORN_CI1304.md`.
 - Classification: Monster Reborn Custom GX policy + deck validation + one real Core Graveyard-resurrection path = PASS. Exhaustive edge cases are not claimed. Main unchanged; PR #2 remains Open/Draft/Not merged.
+## 18 December 2026 — Phase 1 source inventory progress
+
+- Scanned 197 source/config/build/Worker/CI text files from #2 tree snapshot `a22cec5238ec82eb57ad7e7cbb56ee2e47270588`; all file reads in the scope succeeded. An additional 15 asset SVG/JSON text files were checked; only standard SVG namespace URLs were found.
+- `package-lock.json` contains 132 package entries and 125 resolved package tarballs from npm registry; build provisioning remains network-dependent without a local npm cache/registry.
+- Critical boot finding: `src/main.ts` invokes `loadAccount()` unconditionally, which calls `/api/me` before the user enters the Lobby. Treat as P0 for Local/Solo separation.
+- Runtime external candidates confirmed: GTM, Google Fonts, production Sentry, card/Anime/Field/Hologram art via wsrv/YGOPRODeck/ygopro.online, YouTube music, Discord images/OAuth, flag providers, api.country.is, Nostr public relays, Cloudflare TURN, KLIPY/GIPHY. Build/maintenance external sources include npm registry, ProjectIgnis Git/raw, MyCard, YGOProDeck API and Arab Duelists.
+- Local asset tree at snapshot: 186 files / 33,869,041 bytes; 28 local sound files and two TTF fonts. The #1301 card coverage Manifest reported only three exact local card-face matches and 3,201 external image resolvers.
+- Stage 1 remains IN_PROGRESS: no request-recorder/network-denial Browser acceptance yet; not all dynamic third-party library traffic or asset licensing has been proven. Next deliverable is network-mode matrix plus Boot/Solo/DeckEditor blocked-network test, then isolate account/GTM/Sentry/Fonts.
+- Full expanded record: `AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md`, sections 12–13. No runtime change, no CI started, no `main` change.
