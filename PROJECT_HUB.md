@@ -36,6 +36,7 @@ This is the entry point for current project navigation. **The structured records
 | Master product wishes and execution order | `MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md` |
 | CI #1300 Monster Reborn root cause and repair | `AUDIT/RECONCILIATION_2026-12-18_CI1300_MONSTER_REBORN_POLICY_FIX.md` |
 | PR #3 real-Core card regression port into #2 | `AUDIT/RECONCILIATION_2026-12-18_PR3_CARD_REGRESSION_PORT.md` |
+| Historical main merge review — PR #3 vs branch #2, exact files, CI and mergeability conflicts | `AUDIT/RECONCILIATION_2026-12-18_MAIN_MERGE_REVIEW_PR3.md` |
 | Purpose | Existing source of detailed evidence |
 |---|---|
 | Latest verified engine checkpoint — CI #1230 / Diagnostic #266 / Spirit Elimination MZONE SELECT_SUM | `AUDIT/RECONCILIATION_2026-12-14_CI1227_CI1230_DIAGNOSTICS262_265_SPACETIME_MZONE.md` |
