@@ -3900,3 +3900,9 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - Source is pinned to Google Fonts repository revision `f8656d9819bfc7754f09a597410c58825a5efcfc`; exact source blobs are preserved in the inventory. `src/app/app.css` now serves both with local `@font-face`; `src/ui/theme.ts` comments reflect local loading.
 - Browser test asserts fonts actually load for Latin and Arabic from same-origin `/fonts/*`, and asserts no outgoing Google Tag Manager, Analytics or Google Fonts requests. CI #1319 run `50359126297`, exact code/test SHA `4f7a8cd388093fa0ba4ab65894b555347cd79b6a`, is validating the changes; Project Control/source-scope passed at checkpoint, app job still running.
 - Sentry, remote card/field/hologram art, YouTube, avatars/flags and geo remain open. Do not mark the new change PASS until CI #1319 completes.
+## 18 December 2026 — font path root-cause correction
+
+- CI #1319/#1320 failed only in the new local-font browser assertion. Browser evidence: both `/fonts/*.ttf` returned `200 text/html` SPA fallback (2,489 bytes), so FontFace loading rejected with `NetworkError`; app route/Deck Editor checks passed and `pageErrors` remained empty.
+- Root cause verified in `vite.config.ts`: Vite is configured with `publicDir: 'assets'`, not its default `public`. The font files had been placed under the wrong directory.
+- Commit `261dc52e1016643a6eb48ae009e9c915da48a2a0` moves Tektur/Cairo TTFs and OFL notices into `assets/fonts/`, removes the misplaced `public/fonts/` copies, and keeps `/fonts/...` URLs (correct for the configured public directory).
+- CI #1321 run `50369461156` queued on that exact SHA. Await actual browser content-type/font load result before marking local font migration PASS.
