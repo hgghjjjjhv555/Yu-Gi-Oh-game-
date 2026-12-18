@@ -114,3 +114,12 @@ The two code/test commits remain:
 - Flute + Monster Reborn pinned-Core integration tests: `f4e60f2fe6670eb38b5f0fd14aa507250280d0be`.
 
 No application source, test source, workflow, Lua, CDB, WASM, assets, network or main-branch changes occurred after those two commits. The post-repair code/test state is still **not tested by a new workflow run**. The docs-only commits do not change that evidence boundary.
+
+## 9. New governing product plan and complete branch register
+
+- The project-wide product order is now centralized in `MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md`. It supersedes older phase sequencing: Monster Reborn → exhaustive local/external inventory → genuinely Offline runtime → SELECT_SUM → OCGCore messages/engine → AI → performance → APK → UI → release.
+- All branch knowledge is consolidated in `AUDIT/BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md`: exact branch heads from the snapshot, PR relationships, what #2 already implements, ideas from each source, known limitations and what to re-prove.
+- Initial confirmed external callsites are recorded in the master plan and branch register. They are preliminary, not a complete network scan.
+- Current local assets snapshot: 186 tracked `assets/` files, 28 audio files, two local TTFs, local UI/portrait/flag/Anime/God assets. #2 does not yet contain all official full-card face images locally.
+- #14 candidate pack: 3,151 card faces +36 field images; 33 Token face images missing; licensing is unverified.
+- Freeze rather than delete branches now. Archive/delete candidates are deferred until all unique knowledge and patches have been reconciled and explicit approval is given.
