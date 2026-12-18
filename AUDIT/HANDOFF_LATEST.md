@@ -1,3 +1,14 @@
+## Latest checkpoint — 18 December 2026: product wishes order and test readiness
+
+- Current master sequence and progress board: [MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md](../MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md). Order is Monster Reborn → full local/external inventory → full runtime Offline → SELECT_SUM → OCGCore messages/engine → CPU/AI → performance → Android/APK → UI → release.
+- Full branch intelligence/extraction register: [BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md](BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md).
+- Latest #2 head: `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`. The latest test edit only removes a tautological assertion from the historical Yugi migration test; Monster Reborn repair is `3a3e8e8...`, Flute/Monster Reborn Core regression file is `f4e60f2...`.
+- No new full CI run is available on `ec8adac...`. Last Full Gate #1300 failed on pre-fix SHA `7389853...`; no current-head PASS is claimed.
+- The initial source inventory has confirmed GTM/Google Fonts, YouTube, remote field-art images, remote avatars/flags/country lookup, Nostr relays, Trystero/WebRTC/TURN, Discord services and ProjectIgnis build-time fetches. This is a preliminary inventory, not complete.
+- Current main remains `e7ecd479...`; PR #2 remains Open/Draft/Not merged. No branches deleted, no merge, no deployment.
+
+---
+
 ## Master product wishes and branch-intelligence update — 18 December 2026
 
 - Governing product sequence: [MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md](../MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md). Order: Monster Reborn → exhaustive local/external inventory → full runtime Offline/local-first → SELECT_SUM → OCGCore messages/remaining engine → CPU/AI → performance → Android/APK → UI → release.
