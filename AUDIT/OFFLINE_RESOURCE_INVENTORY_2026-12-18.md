@@ -189,3 +189,48 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 ### قرار الانتقال
 
 تم استرداد **المعرفة الوصفية الأساسية** من PRs #4–#15 وتصنيفها. لا نحتاج إلى إعادة إنشاء الفروع المحذوفة. لكن توجد أعمال مفيدة غير مدمجة (خصوصاً Offline، حزمة الصور، وUI) يجب تنفيذها لاحقاً من جديد على #2 وفق خارطة المنتج. تبقى المرحلة 1 جرداً أولياً حتى اكتمال scan شامل، ثم المرحلة 2 Offline. هذا التقرير لا يغيّر ترتيب الأولويات ولا يعلن اكتمال أي ميزة.
+
+## 11. مسح مصدر موجه للمسارات الحرجة — 18 ديسمبر 2026
+
+**نطاق هذه الجولة:** فحص مباشر لملفات الإقلاع والشبكة والبطاقات والصوت والملفات الشخصية واللوبي وTURN وWorker وعمليات تجهيز البيانات. هذه عينة موجهة وليست بعد مسحاً آلياً شاملاً لكل ملفات الشجرة.
+
+### اتصالات/اعتمادات مؤكدة من النص الحالي
+
+| المسار | النتيجة المباشرة | التصنيف الأولي |
+|---|---|---|
+| `index.html` | GTM عبر `googletagmanager.com`؛ خطوط Google Fonts (Tektur/Cairo) | اتصال مبكر عند تحميل الصفحة؛ يحتاج إزالة/توطين/موافقة |
+| `src/monitoring.ts` | DSN إلى Sentry ingest | اختياري/مراقبة؛ يجب ألا يعمل تلقائياً في Solo Offline |
+| `src/main.ts` + `src/multiplayer/account.ts` | `main.ts` يستدعي `void loadAccount()` عند الإقلاع؛ الدالة تطلب `/api/me` ثم تستخدم `/api/team` و`/api/leaderboard` و`/api/start` و`/api/result` بحسب المسار | اعتماد حساب مبكر يجب فصله عن إقلاع Solo |
+| `src/app/music.ts` | تحميل YouTube IFrame API | اختياري؛ يستبدل بموسيقى محلية مرخصة/أصلية أو يعطل Offline |
+| `src/ui/animeCard.ts`, `src/ui/fieldMat.ts` | صور عبر `wsrv.nl` مع مصدر YGOPRODeck | Runtime external؛ يحتاج حزمة محلية أو fallback محلي |
+| `src/scenes/DuelScene.ts` | Hologram عبر `wsrv.nl` و`ygopro.online` | Runtime external اختياري |
+| `src/multiplayer/profile.ts` | Discord CDN وwsrv وFlagsAPI/FlagCDN؛ وطلب `api.country.is` | Online/profile-only؛ إزالة lookup التلقائي من Solo |
+| `src/multiplayer/lobby.ts`, `src/multiplayer/relays.ts` | Nostr relay محلي للمشروع وrelays عامة | Online-only |
+| `src/multiplayer/turnServers.ts`, `worker/index.js` | `/turn` ثم Cloudflare Realtime TURN API | Online-only |
+| `src/multiplayer/ui.ts`, `src/multiplayer/gifs.ts` | KLIPY API وGIPHY media | Online-only/اختياري |
+| `worker/accounts.js`, `worker/discord.js` | Discord OAuth/token/user/API | Online-only |
+| `scripts/prepare-ocgcore.mjs` | GitHub raw + GitHub clone/fetch لمصادر ProjectIgnis المثبتة عند غياب المجلدات المحلية | Build-time external |
+| `scripts/import-card-text.ts` | MyCard Git + YGOProDeck API | Maintenance/build-time external |
+| `scripts/import-arabic-card-text.ts` | Arab Duelists | Maintenance external |
+| `scripts/smoke-card-image.mjs` | طلب صورة خارجي مفرد للتحقق | Smoke-only؛ لا يثبت تنزيل/تخزين الحزمة |
+
+### نتيجة الإقلاع التي يجب أن تدخل اختبار القبول
+
+ثبت من المصدر أن تحميل `loadAccount()` يحدث مباشرة من `src/main.ts` وليس فقط بعد دخول المستخدم إلى شاشة Lobby. لذلك يجب أن يثبت اختبار Solo Offline أن `/api/me` وبقية account endpoints لا تُطلب إطلاقاً عند بدء التطبيق أو فتح Solo/Deck Editor. لا يكفي تعطيل واجهة اللوبي بعد أن يكون الطلب قد حدث.
+
+### حالة الفحص والاختبارات
+
+- شجرة #2 عند SHA `c184011fb9c312a67ecac1982df98426ef85ed99`: 750 tree entries، و505 ملفاً نصياً ضمن الامتدادات المفحوصة؛ فحص الشجرة غير مبتور.
+- هذه الجولة قرأت مجموعة منتقاة من ملفات المصدر الحرجة، ولم تفحص بعد كل 191 مسار source/config candidate ولا كل ملفات CSS/JSON/assets أو جميع مسارات URL الديناميكية.
+- لا Service Worker أو PWA أو offline precache موجود في #2؛ فحص المسارات المحددة يؤكد غياب `src/app/offline.ts` و`assets/site.webmanifest` و`scripts/generate-offline-precache.mjs`.
+- لم يُعدّل أي runtime code ولم يُشغّل CI لهذه الجولة التوثيقية.
+- آخر Actions snapshot: لا توجد Runs في حالة queued/in_progress. آخر full quality runs المعروضة #1304 و#1303 و#1302 كانت SUCCESS على SHA مختلفة وأقدم من رأس التوثيق الحالي؛ لا ننسبها إلى `c184011...`.
+- `main` ما زال عند `e7ecd47924abd2d71ef61b1ba823856528bdbc03` وPR #2 ما زال Open/Draft مع `mergeable=false`. لم يُلمس main.
+
+### الخطوة التالية لإغلاق المرحلة 1
+
+1. إكمال مسح كل ملفات source/config الـ191 وربط كل URL/تحميل ديناميكي/Worker/API بمسار استدعاء وميزة المستخدم.
+2. فحص CSS وHTML وJSON وملفات الصور/الخطوط/الصوت وmetadata وnpm lockfile، مع كشف أسماء المضيفين المولّدة ديناميكياً.
+3. بناء مصفوفة network modes: Boot / Solo / Deck Editor / Lobby / Duel Online / Build / Maintenance.
+4. إضافة اختبار Network-denial حقيقي لـBoot + Solo + Deck Editor، مع قائمة اتصالات مسموحة للميزات Online-only.
+5. بعد اعتماد الجرد، يبدأ تنفيذ Offline في المرحلة 2؛ لا نعلن الجرد مغلقاً قبل اكتمال هذه البنود.
