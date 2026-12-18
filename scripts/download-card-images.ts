@@ -263,6 +263,7 @@ async function main() {
     variants,
     plannedFiles: plan.length,
     alternateArtworkAliasesMappedToCanonical: Object.keys(PASSCODE_ALIASES).length,
+    legacyGameArtworkIdsMappedToStandardOfficialFaces: 8,
     outputRoot: relativePath(ASSET_ROOT),
     rightsStatus: 'copyrighted_not_open_licensed',
     rightsNotice: 'YGOPRODeck documents download-and-cache use; the underlying artwork remains owned by Konami/rightsholders. No licence or permission to reproduce, publish, distribute or use commercially is granted by this tool or by the presence of an image URL.',
