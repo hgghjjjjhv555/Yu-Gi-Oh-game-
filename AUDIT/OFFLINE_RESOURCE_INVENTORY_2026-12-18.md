@@ -430,3 +430,24 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 ### حالة المرحلة 1 بعد CI #1309
 
 أصبح لدينا جرد نصي ومجموعة طلبات فعلية مثبتة. هذا **لا يغلق المرحلة 1** لأننا لم نحجب الشبكة فعلياً بعد، ولا اختبرنا cold/warm Offline، ولا أطلقنا سيناريوهات الصوت والهولوغرامات وSentry التي لم تحدث في هذه الجولة. الحالة تبقى `IN_PROGRESS`.
+## 18. توطين الخطوط وإزالة Analytics من الإقلاع — CI #1319 قيد التحقق
+
+### تغييرات #2 الحالية
+
+- أزيل تحميل Google Tag Manager وكتلة `dataLayer/gtag` من `index.html`. لم يكن هناك استدعاء مطلوب من منطق المبارزة لهذه العلامة، وCI #1309 أثبت أنها كانت تطلق فعلياً Google Analytics page_view/scroll أثناء استخدام المسارات المحلية.
+- أزيلت روابط `preconnect` وstylesheet إلى Google Fonts من `index.html`.
+- أضيفت خطوط variable الأصلية إلى `public/fonts/`: `tektur-variable.ttf` و`cairo-variable.ttf`، مع ملف `OFL-Tektur.txt` و`OFL-Cairo.txt`.
+- Tektur: من `google/fonts` tree revision `f8656d9819bfc7754f09a597410c58825a5efcfc`, source blob `d1cf18b3a394808ee2a122ab0794499d8e7743bf`, حجم 163,160 bytes، نطاق الوزن 400–900.
+- Cairo: من revision نفسه، source blob `25641b1c828857698457bcd9f5a102616b4e8033`, حجم 599,548 bytes، نطاق الوزن 200–1000.
+- ملفات الرخصة محفوظة بجانب الأصول: Tektur OFL blob `3509ad01d1d0e39d386d35a774093162363f0cae` (4,385 bytes)، Cairo OFL blob `f6e87d489b3f459dde4e0f457fdd63e1f39bfe67` (4,473 bytes). كلا الخطين تحت SIL Open Font License 1.1؛ الترخيص يسمح بتضمين وتوزيع الخطوط مع البرمجيات عند إرفاق إشعار الحقوق والرخصة، مع عدم بيع الخط منفرداً.
+- أضيفت `@font-face` محلية في `src/app/app.css`; كما صُحّحت تعليقات Phaser في `src/ui/theme.ts` لتوضح أن Tektur/Cairo محليان.
+- اختبار `scripts/test-app-routes-browser.mjs` يتحقق من تحميل الخطين فعلياً (Latin + Arabic)، ومن غياب أي طلب إلى Google Tag Manager/Analytics/Google Fonts.
+
+### حالة التحقق
+
+- CI #1319، run `50359126297`, exact code/test HEAD `4f7a8cd388093fa0ba4ab65894b555347cd79b6a`, كان `IN_PROGRESS` وقت تحديث هذا القسم؛ Project Control وsource-scope jobs اجتازا. لا تسجل إزالة Analytics/توطين الخطوط PASS حتى ينتهي البناء واختبار Browser.
+- التغيير لا يحذف خدمة Sentry؛ لم يثبت بعد هل يلزم جعل تقارير أخطاء Solo اختيارية/موافقة فقط. ولا يعالج بعد صور `wsrv.nl` أو YouTube أو الصور الشخصية/الأعلام.
+
+### الخطوة التالية
+
+إذا اجتاز CI #1319، تكون أول مجموعتين مثبتتين من الاتصالات المحلية قد أزيلتا: Analytics + Google Fonts. ثم نبدأ صور البطاقات بقرار ترخيص واضح: pack PR #14 مسترد للمراجعة فقط وليس إذناً لإعادة التوزيع. بالتوازي، نصعد Request recorder من `local` إلى Boot/Title/DeckEditor/Solo حتى نعرف مصدر كل طلب صورة ونختبر حظره/استبداله بدقة.
