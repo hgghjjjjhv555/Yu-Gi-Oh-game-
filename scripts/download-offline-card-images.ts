@@ -14,7 +14,8 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { CARDS, cardImagePasscode } from '../src/ocgcore/catalog';
+import { CARDS } from '../src/ocgcore/catalog';
+import { cardImagePasscode } from '../src/data/cardImages';
 import { TOKENS } from '../src/data/cards';
 import { YGO_CATALOG } from '../src/data/ygoCatalog';
 import { PASSCODE_ALIASES } from '../src/data/passcodeAliases';
