@@ -390,3 +390,8 @@ No new workflow result is available for `ec8adac...`. CI #1300 remains a pre-rep
 - #2 يحتوي بالفعل على `src/ui/cardTextureCache.ts` و`src/ui/cardImageLifecycle.ts`؛ لا حاجة لتكرار هذين الملفين. #9 يبقى HOLD؛ اختبارات #5/#6/#7 تحفظ فقط لاستخراج التغطية غير الموجودة.
 - الفروع المتبقية موثقة حسب وظيفة كل منها في سجل الحفظ: #4، R6، أتمتة Project Control، فرع جرد Offline، #10، #3، #5، #6، #7/#13، وفرع UI المتأخر.
 - لا يوجد حذف أو دمج أو نقل أصول في هذه الجولة. اتصال GitHub الحالي لا يوفّر create-tag أو delete-branch؛ حفظ Git كامل يتطلب git tag/git bundle من Git CLI قبل حذف المراجع.
+
+### أداة الأرشفة المحروسة — 18 ديسمبر 2026
+
+- `scripts/archive-secondary-branches.sh` يحفظ SHA المثبتة للفروع الـ15 ويُنشئ tags + bundle عند تشغيل `--apply` بعد نجاح dry-run.
+- لا يحذف refs أو PRs. لم يُشغّل بعد؛ وجود السكربت ليس دليلاً على أن الأرشيف أُنشئ. توقفه عند أي SHA متحرك شرط حماية.
