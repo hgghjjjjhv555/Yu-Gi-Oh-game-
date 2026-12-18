@@ -34,7 +34,6 @@ This is the entry point for current project navigation. **The structured records
 ## Detailed evidence archive
 
 | Master product wishes and execution order | `MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md` |
-| Full branch intelligence and extraction register | `AUDIT/BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md` |
 | Current ordered integration and product roadmap | `docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md` |
 | CI #1300 Monster Reborn root cause and repair | `AUDIT/RECONCILIATION_2026-12-18_CI1300_MONSTER_REBORN_POLICY_FIX.md` |
 | PR #3 real-Core card regression port into #2 | `AUDIT/RECONCILIATION_2026-12-18_PR3_CARD_REGRESSION_PORT.md` |
@@ -78,4 +77,3 @@ The checker validates IDs, references, statuses, dates, SHA formats, exact teste
 
 ## Secondary branch preservation
 
-- [Secondary branch archival and preservation plan — 2026-12-18](AUDIT/SECONDARY_BRANCH_ARCHIVE_AND_PRESERVATION_PLAN_2026-12-18.md) — live comparison of secondary refs against #2, unique files/assets/tests, duplicates, extraction phases and deletion safeguards.
