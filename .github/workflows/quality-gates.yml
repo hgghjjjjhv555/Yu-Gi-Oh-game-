@@ -166,6 +166,14 @@ jobs:
       - name: Run complete app routes, Settings and Duel browser acceptance
         run: npm run test:browser:routes
 
+      # Characterization only: report local-route behavior with external HTTP(S) denied.
+      # A failure is retained in the step/artifact but does not invalidate the normal quality gate.
+      - name: Diagnose local app routes with external HTTP denied
+        continue-on-error: true
+        env:
+          APP_NETWORK_POLICY: deny-external-http
+        run: npm run test:browser:routes
+
       - name: Run DeckEditor import, export and delete browser acceptance
         run: npm run test:browser:deck-editor:io
 
@@ -201,6 +209,8 @@ jobs:
             reports/deck-editor-browser-e2e.png
             reports/app-routes-browser-e2e.json
             reports/app-routes-browser-e2e.png
+            reports/app-routes-network-denied.json
+            reports/app-routes-network-denied.png
             reports/deck-editor-io-browser-e2e.json
             reports/deck-editor-io-browser-e2e.png
             reports/card-image-browser-e2e.json
