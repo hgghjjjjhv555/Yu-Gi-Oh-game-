@@ -3753,3 +3753,13 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - The valid signed-event Worker Relay rate-limit test proves 150 publishes accepted/fanned out and the 151st rejected without fanout. This is test-only; no Worker production change.
 - TASK-008 remains IN_PROGRESS / FND-007 PARTIAL: household/mobile/corporate NAT, physical Android/WebView resume, repeated public relay interruptions, concurrent multi-connection Worker stress and malformed-but-valid payload behavior remain open.
 - CI #1290 / Diagnostic #325 passed on the source-code baseline `04f43e56a985bf444b8005781475e2d85c5ea0dc`. CI #1291 was cancelled after its unit, integration, fuzz, benchmark and production-build steps had passed, when the public smoke workflow was corrected to avoid overstating dedup evidence; it is not counted as a full CI pass. Diagnostic #326 passed on workflow-only commit `f1596fd36605e03a3f06f7eff7ff1cdffb6674bd`.
+
+
+## 18 December 2026 — follow-up reconciliation checkpoint
+
+- Updated `AUDIT/RECONCILIATION_2026-12-18_BRANCH_RECONCILIATION_AND_ROADMAP.md` with the exact TASK-013/FND-010 correction, later TASK-008 network evidence, #12 warm-cache offline boundary, and a three-file narrow extraction plan for the already-merged PR #3 changes.
+- #2 already contains HAND_RES/PLAYER_HINT adapter events and DuelScene handling. Keep the official-card and dedicated Phaser visual assertions separate; do not describe the implementation as absent.
+- TASK-008 remains IN_PROGRESS / FND-007 PARTIAL; TASK-010 remains OPEN. Hosted TURN/Nostr/Trystero evidence does not replace home/mobile NAT or cold-start offline/Android proof.
+- Main's only three commits beyond the common merge base are the card-regression workflow, Monster Reborn banlist policy, and the Flute/Monster Reborn regression file. Their API surface is compatible with #2 by source inspection, but the test has not yet been run on #2. No whole-branch merge is approved.
+- Project Control canonical JSON/JSONL and generated views remain NOT_RECONCILED. The canonical generator was not executed and no CI was started.
+- The current #2 HEAD advanced from `f071465c9c810261253947c3313e6a185e36a6a0` to `6e4e4af4a626c6b96ff8467a544b6000be851748` through documentation-only commits; no production/test code changed. CI #1293 / Diagnostic #328 remain evidence for the earlier app/test HEAD.
