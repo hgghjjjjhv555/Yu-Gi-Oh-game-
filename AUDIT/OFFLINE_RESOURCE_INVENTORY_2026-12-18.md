@@ -860,3 +860,22 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 5. لا نبدأ توفير ملفات الصور أو الموسيقى أو الهولوغرامات من مصادر خارجية لمجرد أن الطلب شوهد؛ يبقى إثبات الترخيص والمصدر/النسخة وحالة كل passcode شرطاً سابقاً للتوفير.
 
 **حالة الإثبات بعد هذه الإضافة:** RUNTIME OBSERVATION AVAILABLE / LOCAL FLOWS STILL EMIT EXTERNAL CARD-ART REQUESTS / NETWORK-DENIAL NOT RUN. هذا يرفع درجة اليقين في جرد صور البطاقات، لكنه لا يغلق مرحلة الجرد؛ الخطوة المتبقية هي recorder أدق حسب الشاشة ثم network-denial فعلي، وبعدها provenance/license reconciliation.
+
+
+### 21.16 مطابقة شكل روابط الصور مع دوال التحميل الفعلية
+
+تمت مطابقة URL المسجلة في Job #1321 مع مصدر تكوينها داخل الشيفرة:
+
+| شكل الطلب | دالة/ملف التنفيذ | الاستخدام |
+|---|---|---|
+| `.../images/cards/<passcode>.jpg&w=320&output=webp` | `src/app/dom.ts` → `cardSrc()`; الافتراضي `CARD_BASE` في `src/ui/animeCard.ts` | صورة البطاقة الكاملة في النمط الرسمي، مع proxy resize/re-encode. |
+| `.../images/cards_cropped/<passcode>.jpg&w=420&output=webp` | `src/app/dom.ts` → `artSrc()`، حيث `CROPPED_BASE` مشتق من `CARD_BASE` | artwork مربع/مقصوص لبطاقات Anime والعرض داخل واجهة الويب. |
+| `.../images/cards_cropped/<passcode>.jpg` دون حجم | `src/ui/cardLoader.ts` عند `animeCards() === true`؛ ويستخدم `src/ui/fieldMat.ts` الأساس cropped أيضاً | تحميل Phaser textures لنمط Anime أو صورة Field Mat بحسب initiator؛ لا يمكن فصل الحالتين من سجل #1321 الحالي وحده. |
+
+- اختبار #1321 غيّر إعداد `arcana-duel.card-style` إلى `anime`، وأعاد تحميل التطبيق، ثم شغّل مبارزة Phaser ثانية؛ لذا نمط Anime ليس احتمالاً نظرياً فقط في سياق الاختبار. لكن لأن `requestCaptureMode` بقي `local` خلال كل هذه المراحل، لا يمكن نسبة كل 26 cropped requests حصراً إلى Deck Editor أو Duel أو Field Mat من السجل الحالي.
+- `src/ui/animeCard.ts` يؤكد أن إطارات Anime وظهره ورموزه المحلية داخل `assets/cards/anime/`، بينما artwork المربع يأتي من مصدر `ygoprodeck cards_cropped` الخارجي. أي إن وجود إطارات Anime محلية لا يعني أن نمط Anime يعمل Offline.
+- `src/ui/cardLoader.ts` يختار `CROPPED_BASE` في Anime mode و`CARD_BASE` في النمط الرسمي، ثم يحول الصورة إلى Phaser Canvas texture ويحتفظ بها في LRU؛ كاش الذاكرة لا ينشئ ملفاً دائماً ولا يمنع طلباً جديداً بعد cold start.
+- `src/ui/fieldMat.ts` يشترك في مسار الصور المقصوصة مع Anime، ولذلك يجب أن يتضمن الـasset manifest حقولاً منفصلة: `full_card`, `cropped_card_art`, و`field_mat_art` حتى إن اشتركت بعض passcodes أو ملفات المصدر.
+- لا يجوز دمج full/cropped كملف واحد في Manifest: لكل مسار استخدام وأبعاد وتحويل/قص مختلف، وقد يحتاج المستخدم الاثنين معاً في نفس المبارزة.
+
+**قرار حزمة الصور:** نحتاج manifest مزدوج الوجوه للبطاقات المدعومة: full art للنمط الرسمي وcropped art لنمط Anime/Field Mat، مع passcode وalias وtoken/alt-art provenance، ولا ننزّل إلا المطلوب بعد اكتمال مصدر/ترخيص كل فئة.
