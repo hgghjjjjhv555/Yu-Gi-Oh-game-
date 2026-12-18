@@ -10,6 +10,7 @@
 - PR #3's Flute + Lord of D. + Blue-Eyes original-card regression and a stronger Monster Reborn deck-limit regression are now in `tests/integration/card-regressions.test.ts` (commit `f4e60f2...`). They are pending execution on #2; the existing `test:integration` glob includes them, so no duplicate workflow was copied. See [port report](AUDIT/RECONCILIATION_2026-12-18_PR3_CARD_REGRESSION_PORT.md).
 - Project Control canonical records and generated views remain stale. Do not hand-edit generated files; reconcile canonical JSON/JSONL and run the generator plus `--check` in the project environment.
 - Work order and all product wishes (engine, local artwork/offline, card data/Arabic, CPU, UI, multiplayer/privacy, performance/Android) are sequenced in the linked roadmap. No whole-branch merge, main update, release or deployment is authorized.
+- The live 17-branch/PR and Project Control staleness inventory is [here](AUDIT/RECONCILIATION_2026-12-18_LIVE_BRANCH_AND_PROJECT_CONTROL_SNAPSHOT.md); it supersedes older branch-count/base-SHA snapshots where they differ.
 
 ---
 
