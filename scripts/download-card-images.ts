@@ -325,6 +325,9 @@ async function main() {
       failed: records.filter(x => x.status === 'failed').length,
       notAttempted: records.filter(x => x.status === 'not_attempted').length,
     },
+    unavailableAtSource: records.filter(x => x.status === 'not_found').map(x => ({
+      passcode: x.passcode, cardIds: x.cardIds, cardNames: x.cardNames, sourceUrl: x.sourceUrl,
+    })),
     assets: records,
   };
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
@@ -333,6 +336,7 @@ async function main() {
     runCompleted: manifest.runCompleted,
     allFilesAvailable: manifest.allFilesAvailable,
     counts: manifest.counts,
+    unavailableAtSource: manifest.unavailableAtSource,
   }, null, 2));
   if (manifest.counts.failed > 0 || manifest.counts.notAttempted > 0) process.exitCode = 1;
 }

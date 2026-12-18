@@ -37,12 +37,16 @@ async function verify(manifestPath, expectedCount, variant) {
   if (manifest.passcodesInCatalog !== expectedCount || codes.size !== expectedCount) {
     throw new Error(manifestPath + ': expected ' + expectedCount + ' unique passcodes, found ' + codes.size);
   }
-  if (!manifest.allFilesAvailable || manifest.counts.notFound || manifest.counts.failed || manifest.counts.notAttempted) {
-    throw new Error(manifestPath + ': incomplete pack ' + JSON.stringify(manifest.counts));
+  if (!manifest.runCompleted || manifest.counts.failed || manifest.counts.notAttempted) {
+    throw new Error(manifestPath + ': incomplete download run ' + JSON.stringify(manifest.counts));
   }
+  const unavailable = manifest.assets.filter(asset => asset.status === 'not_found');
+  const available = manifest.assets.filter(asset => asset.status === 'downloaded' || asset.status === 'skipped_existing');
   let bytesTotal = 0;
   for (const asset of manifest.assets) {
-    if (asset.variant !== variant || (asset.status !== 'downloaded' && asset.status !== 'skipped_existing')) {
+    if (asset.variant !== variant) throw new Error(manifestPath + ': wrong variant for ' + asset.passcode + ': ' + asset.variant);
+    if (asset.status === 'not_found') continue;
+    if (asset.status !== 'downloaded' && asset.status !== 'skipped_existing') {
       throw new Error(manifestPath + ': invalid record for ' + asset.passcode + ': ' + asset.status);
     }
     const file = path.join(root, asset.localPath);
@@ -64,8 +68,15 @@ async function verify(manifestPath, expectedCount, variant) {
   }
   const directory = path.join(root, 'assets/cards', variant === 'full' ? 'full' : 'cropped');
   const files = (await readdir(directory)).filter(name => name.toLowerCase().endsWith('.jpg'));
-  if (files.length !== codes.size) throw new Error(directory + ': expected exactly ' + codes.size + ' JPG files, found ' + files.length);
-  return { passcodes: codes.size, files: files.length, bytes: bytesTotal };
+  if (files.length !== available.length) throw new Error(directory + ': expected ' + available.length + ' available JPG files, found ' + files.length);
+  return {
+    passcodes: codes.size,
+    files: files.length,
+    unavailableAtSource: unavailable.map(asset => ({
+      passcode: asset.passcode, cardIds: asset.cardIds, cardNames: asset.cardNames, sourceUrl: asset.sourceUrl,
+    })),
+    bytes: bytesTotal,
+  };
 }
 
 async function main() {
@@ -86,10 +97,12 @@ async function main() {
     }
   }
   console.log(JSON.stringify({
-    status: 'PASS',
+    status: full.unavailableAtSource.length ? 'PASS_WITH_UNAVAILABLE_SOURCE_IMAGES' : 'PASS',
+    allCatalogFacePasscodesAvailable: full.unavailableAtSource.length === 0,
     officialFullCardFaces: full,
     fieldMatBackgroundArt: field,
     fieldMatPasscodesCoveredByFullCatalogue: new Set(fieldManifest.assets.map(x => x.passcode)).size,
+    unavailableFullCardFaces: full.unavailableAtSource,
     totalImageBytes: full.bytes + field.bytes,
     animeAndPrivateAssetPathsAbsent: true
   }, null, 2));

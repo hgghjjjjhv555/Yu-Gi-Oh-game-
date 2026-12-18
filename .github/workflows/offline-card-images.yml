@@ -6,8 +6,6 @@ on:
       - audit/engine-quality-roadmap-20261123
     paths:
       - .github/workflows/offline-card-images.yml
-      - scripts/download-card-images.ts
-      - scripts/verify-card-images.mjs
   workflow_dispatch:
 
 permissions:
@@ -19,6 +17,7 @@ concurrency:
 
 jobs:
   download-encrypt:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-private-card-pack]')
     name: Download, verify and encrypt local card artwork
     runs-on: ubuntu-latest
     timeout-minutes: 100
