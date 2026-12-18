@@ -39,6 +39,9 @@ async function run() {
   const pageErrors = [];
   const accountRequests = [];
   const multiplayerApiRequests = [];
+  const externalRequests = [];
+  const externalWebSockets = [];
+  const sameOriginServiceRequests = [];
   let requestCaptureMode = 'local';
   const report = {
     title: 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
@@ -53,6 +56,7 @@ async function run() {
       'Phaser menu callbacks are driven through pointerdown/pointerup on the actual interactive Phaser button containers. This validates their registered handlers but does not replace physical mouse/touch hit-testing on a device.',
       'Chromium desktop/mobile emulation is not Android WebView or physical-device acceptance.',
       'The YouTube IFrame API is stubbed in this route test; callback guards are tested with unavailable video metadata, not real streaming playback.',
+      'Network recording is observational in this run: external requests are logged by usage mode but not blocked yet. A later network-denial acceptance must prove local flows without those requests.',
     ],
   };
   const check = (name, condition, details = undefined) => {
@@ -149,11 +153,33 @@ async function run() {
     page.setDefaultTimeout(30000);
     page.on('request', request => {
       const requestUrl = new URL(request.url());
-      if (requestUrl.origin === new URL(url).origin && (requestUrl.pathname.startsWith('/api/') || requestUrl.pathname.startsWith('/auth/'))) {
-        const entry = { method: request.method(), path: requestUrl.pathname };
-        (requestCaptureMode === 'local' ? accountRequests : multiplayerApiRequests).push(entry);
+      const appOrigin = new URL(url).origin;
+      let frameUrl = null;
+      try { frameUrl = request.frame()?.url() ?? null; } catch { /* Worker/service-worker requests have no page frame. */ }
+      const entry = {
+        mode: requestCaptureMode,
+        method: request.method(),
+        url: request.url(),
+        resourceType: request.resourceType(),
+        frameUrl,
+      };
+      if (requestUrl.origin !== appOrigin) externalRequests.push(entry);
+      if (requestUrl.origin === appOrigin && (
+        requestUrl.pathname.startsWith('/api/') || requestUrl.pathname.startsWith('/auth/')
+      )) {
+        (requestCaptureMode === 'local' ? accountRequests : multiplayerApiRequests).push({
+          method: request.method(),
+          path: requestUrl.pathname,
+        });
       }
+      if (requestUrl.origin === appOrigin && (
+        requestUrl.pathname === '/turn' || requestUrl.pathname.startsWith('/relay')
+      )) sameOriginServiceRequests.push(entry);
     });
+    page.on('websocket', socket => externalWebSockets.push({
+      mode: requestCaptureMode,
+      url: socket.url(),
+    }));
     page.on('pageerror', error => pageErrors.push({
       name: error.name,
       message: error.message,
@@ -322,6 +348,9 @@ async function run() {
     report.pageErrors = pageErrors;
     report.accountRequests = accountRequests;
     report.multiplayerApiRequests = multiplayerApiRequests;
+    report.externalRequests = externalRequests;
+    report.externalWebSockets = externalWebSockets;
+    report.sameOriginServiceRequests = sameOriginServiceRequests;
     report.status = 'passed';
     report.screenshot = 'reports/app-routes-browser-e2e.png';
     await page.screenshot({ path: screenshotPath, fullPage: true });
@@ -333,6 +362,9 @@ async function run() {
     report.pageErrors = pageErrors;
     report.accountRequests = accountRequests;
     report.multiplayerApiRequests = multiplayerApiRequests;
+    report.externalRequests = externalRequests;
+    report.externalWebSockets = externalWebSockets;
+    report.sameOriginServiceRequests = sameOriginServiceRequests;
     try { if (page) await page.screenshot({ path: screenshotPath, fullPage: true, timeout: 10000 }); } catch { /* Preserve the original failure. */ }
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
     console.error(report.error);
