@@ -58,7 +58,6 @@
 
 - #2 code/test repair commit: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`. Current Monster Reborn policy now matches main (LIMITED 1); GOAT remains FORBIDDEN. Updated unit tests cover the over-limit swap, current Custom GX limit, historical GOAT distinction, and Yugi historical starter migration without overwriting player edits.
 - Historical CI #1300/CI #1301 evidence belongs to the exact commits and dates recorded in the CI logs. Do not treat it as a pass for the current HEAD; rerun the required gate when code changes warrant it.
-- New central ordered roadmap: [branch integration and product phases](../docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md). It connects branch reconciliation to the product requirements: engine correctness, local card artwork/offline, card/CDB/Arabic provenance, CPU, mobile/duel UI, multiplayer/privacy, performance/Android, and release gates.
 - #2 remains the only integration centre. No whole branch merge, no main change, no deployment. The latest actual main HEAD is `e7ecd47924abd2d71ef61b1ba823856528bdbc03`; PR #2 remains Open / Draft / Not merged. Its recorded base SHA `dea523b...` still needs a separate metadata/ancestry reconciliation.
 - Project Control records remain stale. The successful older `--check` validates only old canonical/generated consistency; it does not establish recency. Do not edit generated files manually; update canonical records and run generator + `--check` when a project execution environment is available.
 
@@ -3822,7 +3821,6 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 
 ## 18 December 2026 — follow-up reconciliation checkpoint
 
-- Updated `AUDIT/RECONCILIATION_2026-12-18_BRANCH_RECONCILIATION_AND_ROADMAP.md` with the exact TASK-013/FND-010 correction, later TASK-008 network evidence, #12 warm-cache offline boundary, and a three-file narrow extraction plan for the already-merged PR #3 changes.
 - #2 already contains HAND_RES/PLAYER_HINT adapter events and DuelScene handling. Keep the official-card and dedicated Phaser visual assertions separate; do not describe the implementation as absent.
 - TASK-008 remains IN_PROGRESS / FND-007 PARTIAL; TASK-010 remains OPEN. Hosted TURN/Nostr/Trystero evidence does not replace home/mobile NAT or cold-start offline/Android proof.
 - Main's only three commits beyond the common merge base are the card-regression workflow, Monster Reborn banlist policy, and the Flute/Monster Reborn regression file. Their API surface is compatible with #2 by source inspection, but the test has not yet been run on #2. No whole-branch merge is approved.
