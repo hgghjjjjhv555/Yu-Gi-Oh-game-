@@ -513,3 +513,16 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 - بعد نجاح App Routes، نجح أيضاً DeckEditor import/export/delete browser acceptance، ونجح اختبار Phaser card-image loader browser regression على SHA نفسه `261dc52e1016643a6eb48ae009e9c915da48a2a0`.
 - نجاح اختبار Phaser يثبت سلوك loader/cache/CORS/404/timeout/reassignment ضمن proxy محلي مضبوط. لا يثبت أن YGOPRODeck أو wsrv.nl متاحان دائماً، ولا يمنح ترخيصاً لنسخ صور الإنتاج، ولا يثبت Offline artwork؛ حدود الاختبار نفسها تذكر أن الصور fixtures PNG وليست صور البطاقات الحقيقية.
 - بدأ Worker Relay/Trystero/PrivateRoom/Lockstep في نفس CI، وما زال قيد التنفيذ. بقية artifacts/coverage لم تُحسم بعد.
+### أرقام Manifest الفعلية من CI #1321
+
+تم تنزيل artifact `card-coverage-manifest` من run `50369461156`، artifact ID `17258409056`، SHA-256 `c298948aef2251ad25b7ec8f6b628c4be27ce1e1cb587f5098bc868246f48420`، وقراءة JSON نفسه لا الاكتفاء بملخص Markdown:
+
+- 3,208 سجلات بطاقات/مصادر؛ 3,201 منها لها passcode، مع 3,198 passcodes فريدة.
+- `local_image_match = 3` فقط: Obelisk `10000000` وRa `10000010` وSlifer `10000020`، من `assets/cards/anime/gods/`.
+- `no_local_match = 3,205` من سجلات Manifest.
+- `external_image_resolver_configured = 3,201`، لكن `external_fetch_verified = false` لكل السجلات؛ إعداد resolver لا يثبت إمكانية تنزيل أي صورة الآن.
+- `source_image_references_present = 775` لا تعني أن الصور نفسها مرفقة؛ `runtime_art_references_present = 0`.
+- `license_status = not_verified` لكل 3,208 السجلات.
+- 6 passcodes ظهرت في OCGCore fuzz ولم توجد في manifest، وثلاثة passcodes مكررة مرتين؛ يجب تسوية هذه الحالات في مولّد manifest/coverage قبل اعتماد قائمة التنزيل النهائية.
+
+هذه الأرقام هي خط أساس أدق لتقدير حزمة Offline: لا نعد 3,201 صورة على أنها نجحت في التنزيل، ولا نعتبر 775 مرجع صورة مورداً محلياً. يلزم أولاً حسم حقوق التوزيع ثم توليد قائمة passcodes/alt-art/cropped نهائية والتحقق من كل ملف.
