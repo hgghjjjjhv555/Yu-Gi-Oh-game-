@@ -1,3 +1,19 @@
+## Current checkpoint — branch reconciliation and ordered #2 update roadmap (18 December 2026)
+
+- Current #2 HEAD before this documentation checkpoint: \`f071465c9c810261253947c3313e6a185e36a6a0\`. This handoff-only update adds the branch reconciliation report; it does not change application code.
+- Current \`main\` HEAD: \`e7ecd47924abd2d71ef61b1ba823856528bdbc03\`. PR #2 remains OPEN / DRAFT / NOT MERGED. GitHub reports 1,583 commits ahead and 3 behind the common base; its PR base metadata is stale and must be reconciled later.
+- The approved strategy remains: #2 is the sole integration centre; other branches are reviewed source slices only; no whole-branch merge; no main merge without final tests and explicit user approval.
+- New report: [18 December branch reconciliation and ordered integration roadmap](RECONCILIATION_2026-12-18_BRANCH_RECONCILIATION_AND_ROADMAP.md). It records exact branch heads, main-side PR #3 changes, code already present in #2, #11/#12 offline candidates, #14 artwork findings, protected paths, status-control staleness, and the ordered extraction plan.
+- Important confirmed exclusion: #2 already contains stronger selection validation, ANNOUNCE_CARD CPU scoring, FACEUP_HINT handling, CHAIN_DISABLED state, selection lifecycle events, HAND_RES/PLAYER_HINT event handling, Phaser texture LRU/lifecycle helpers, Anime presentation, token passcode resolution and expanded Deck Editor import/storage safeguards. Do not re-import or overwrite these with #12/R6 versions.
+- Important new artwork finding: #14's 3,187-resource pack is 3,151 catalog card faces + 36 field images. The 33 source Token definitions resolve to 33 distinct artwork passcodes, but none of the 33 Token image files is present in the #14 pack. The current artwork-catalog tests do not cover Token resources.
+- #14 current-head Card Regression #440 (run 50045230750) passed; Artwork Cache Integrity #74 (run 50045230745) and Offline Core #483 (run 50045230761) were cancelled. Do not call these cancelled jobs passing.
+- #12 current-head Card Regression #267 (run 49961592414) and Offline Core #311 (run 49961592452) passed. Offline evidence is warm-cache Chromium acceptance, not cold first install or physical Android.
+- #2 current-head Engine and Data Quality Gates #1293 (run 49654947961) and Diagnostic #328 (run 49654948055) passed. Diagnostic #328's mandatory-list contract fixture is not proof of an official mandatory SELECT_SUM caller.
+- Project Control source records are stale: state still references an earlier head/CI #1252/Diagnostic #291, and runs.jsonl ends at #1256/#291. TASK-013 and FND-010 descriptions are stale versus #2's current implementation and the 16 Dec reconciliation. Do not hand-edit generated views; update canonical JSON/JSONL and regenerate via the project-control tool in a dedicated reconciliation.
+- No production source, tests, workflows, assets, main, PR state, deployment or CI was changed/run in this checkpoint. The only Git write is this handoff/documentation update and the new reconciliation report.
+
+---
+
 ## Current checkpoint — TASK-005 OCGCore message review (14 December 2026)
 
 - [CI #1231](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49367611463) passed Project Control 5/5 and source-scope 5/5 on the preceding docs-only HEAD `af8b0d9ba4ced90db1ad02a0100a3109658c31ed`; 263 ledger records and all five generated views were current. The application job was correctly skipped because no application source changed.
