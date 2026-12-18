@@ -1,4 +1,4 @@
-> **Current-state correction — 18 December 2026:** the original 27 November findings below are historical, not the live status register. Use [the live 17-branch and Project Control snapshot](AUDIT/RECONCILIATION_2026-12-18_LIVE_BRANCH_AND_PROJECT_CONTROL_SNAPSHOT.md), [the current execution roadmap](docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md), and [HANDOFF_LATEST](AUDIT/HANDOFF_LATEST.md). In particular, HAND_RES/PLAYER_HINT implementation exists in #2; the old FND-010/TASK-013 wording is stale and must not be repeated as a missing implementation. Preserve the bounded visual/official-card proof gaps.
+> **Current-state correction — 18 December 2026:** the branch-reconciliation snapshot and branch-integration roadmap referenced in earlier versions were removed after secondary branches were deleted. Only `main` and #2 remain. This document is a historical findings archive, not the live status register; verify every finding against the current #2 HEAD and its own runtime evidence before acting. Preserve bounded visual and official-card proof gaps.
 
 ---
 
