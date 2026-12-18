@@ -1,3 +1,18 @@
+# Latest execution checkpoint — 18 December 2026
+
+> This addendum supersedes the older 16 December status below where they conflict. Detailed ordered phases and branch-transfer rules now live in [the 18 December integration and product roadmap](docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md).
+
+- Current engine-quality branch: `audit/engine-quality-roadmap-20261123` (#2). `main` remains `e7ecd47924abd2d71ef61b1ba823856528bdbc03`; PR #2 remains Open / Draft / Not merged.
+- Monster Reborn policy/test repair is implemented in commit `3a3e8e84e509446c079b07ef0a711f948dbeaa49`: current Custom GX policy is Limited to one, while GOAT historical policy remains Forbidden. The Yugi historical-deck test now checks migration identity rather than assuming that one Monster Reborn copy is illegal.
+- Exact CI #1300 failure and root-cause log: [CI1300 Monster Reborn repair reconciliation](AUDIT/RECONCILIATION_2026-12-18_CI1300_MONSTER_REBORN_POLICY_FIX.md). CI #1300 failed only three unit assertions on pre-fix HEAD `7389853...`; later Core integration/fuzz/build/browser steps were skipped.
+- **The repair has not yet been tested by a new workflow run.** The latest available full gate is still #1300 on the old pre-fix SHA. Do not call the repair PASS until a full quality run finishes on the current #2 branch.
+- Manual workflow dispatch is available in [Engine and Data Quality Gates](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/workflows/quality-gates.yml). Select branch `audit/engine-quality-roadmap-20261123`; the workflow is configured to run the full gate for manual dispatch.
+- After the gate passes, review and add PR #3's Flute of Summoning Dragon + Lord of D. + Blue-Eyes original-card regression as a separate #2 patch; do not copy its workflow wholesale before checking the existing #2 integration gate.
+- Project Control canonical records and generated views remain stale. Do not hand-edit generated files; reconcile canonical JSON/JSONL and run the generator plus `--check` in the project environment.
+- Work order and all product wishes (engine, local artwork/offline, card data/Arabic, CPU, UI, multiplayer/privacy, performance/Android) are sequenced in the linked roadmap. No whole-branch merge, main update, release or deployment is authorized.
+
+---
+
 # Next Steps — 16 December 2026
 
 ## Latest verified gates
