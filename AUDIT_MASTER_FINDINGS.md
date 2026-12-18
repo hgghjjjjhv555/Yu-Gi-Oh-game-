@@ -1,3 +1,7 @@
+> **Current-state correction — 18 December 2026:** the original 27 November findings below are historical, not the live status register. Use [the live 17-branch and Project Control snapshot](AUDIT/RECONCILIATION_2026-12-18_LIVE_BRANCH_AND_PROJECT_CONTROL_SNAPSHOT.md), [the current execution roadmap](docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md), and [HANDOFF_LATEST](AUDIT/HANDOFF_LATEST.md). In particular, HAND_RES/PLAYER_HINT implementation exists in #2; the old FND-010/TASK-013 wording is stale and must not be repeated as a missing implementation. Preserve the bounded visual/official-card proof gaps.
+
+---
+
 
 
 > **Current-state correction — 2026-12-08:** this file's original header is a historical 2026-11-27 snapshot, not the current verification state. The reconstructed conversational audit-point scope #800–#1013 and exact open/closed evidence are now indexed in `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`. The latest full quality execution is CI #886 (details in `AUDIT/RECONCILIATION_2026-12-08_CI886.md`). Keep the dated findings below as history; do not assume each old finding remains open or is fixed without the current reconciliation.
