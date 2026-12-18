@@ -1423,3 +1423,40 @@ Artifact `card-coverage-manifest`:
 - CI #1346 لا يحتوي الصور الثنائية لأن الحزمة الشخصية مستبعدة من Git؛ تحقق الملفات الفعلية يجري في workflow الحزمة الخاصة بعد تنزيلها.
 
 **حالة التنزيل الكامل:** قيد التشغيل على GitHub Actions workflow الخاص بالحزمة المحلية. سيتم إلحاق عدد الملفات النهائي، والـSHA-256، وقائمة passcodes التي لم يوفرها المصدر في القسم التالي بعد اكتمال التشغيل المصحح. لا نعلن أن كامل 3,198 وجه متاح قبل ظهور ذلك الـmanifest.
+
+
+#### 21.24.6 توحيد ثمانية رموز رسومات بديلة قديمة مع وجه البطاقة القياسي
+
+كشف manifest أن الروابط الثمانية التي أعادت 404 لا تخص ثماني بطاقات مختلفة؛ بل سجلات legacy من ألعاب قديمة تستخدم password/Artwork ID للرسمة الثانية للبطاقة نفسها. المصدر المرجعي يوثق هذه الرسومات كـArtwork 2 مع password منفصل، بينما البطاقة المادية تحتفظ بالـpassword القياسي نفسه في الطبعات والرسومات الأخرى. لذلك، وبما أن اتجاه المشروع هو الوجه القياسي الأصلي، جرى توجيه معرفات legacy الثمانية إلى صور الـpasscode القياسي:
+
+| Legacy ID | Alternate artwork password (404) | Standard official face password |
+|---|---:|---:|
+| ygo_2037 — Gaia The Fierce Knight | 00603060 | 06368038 |
+| ygo_2387 — Pendulum Machine | 20404030 | 24433920 |
+| ygo_2014 — Flame Swordsman | 40502030 | 45231177 |
+| ygo_2034 — Dark Magician | 40609080 | 46986414 |
+| ygo_2063 — Tiger Axe | 40907090 | 49791927 |
+| ygo_2389 — Launcher Spider | 80703020 | 87322377 |
+| ygo_2000 — Blue-Eyes White Dragon | 80906030 | 89631139 |
+| ygo_2040 — Celtic Guardian | 90101050 | 91152256 |
+
+المراجع التي تثبت أرقام Artwork 1 / Artwork 2 والـpasswords: 
+- Gaia The Fierce Knight: https://yugipedia.com/wiki/Gaia_The_Fierce_Knight_(DM5)
+- Pendulum Machine: https://yugipedia.com/wiki/Pendulum_Machine_(SDD)
+- Flame Swordsman: https://yugipedia.com/wiki/Flame_Swordsman_(SDD)
+- Dark Magician: https://yugipedia.com/wiki/Dark_Magician_(SDD)
+- Tiger Axe: https://yugipedia.com/wiki/Tiger_Axe_(SDD)
+- Launcher Spider: https://yugipedia.com/wiki/Launcher_Spider_(SDD)
+- Blue-Eyes White Dragon: https://yugipedia.com/wiki/Blue-Eyes_White_Dragon_(EDS)
+- Celtic Guardian: https://yugipedia.com/wiki/Celtic_Guardian_(EDS)
+- شرح أن الـpassword القياسي ثابت عبر الطبعات والرسومات على البطاقات القانونية: https://yugipedia.com/wiki/Password
+
+التطبيق:
+- أضيفت هذه المطابقات إلى resolver في src/data/cardImages.ts قبل fallback إلى legacy catalog passcode.
+- اختبار tests/cards/cardImages.test.ts يتحقق من passcode وURL المحلي القياسي لكل معرف من الثمانية.
+- نتيجة ذلك: 3,190 وجهاً كاملاً فريداً تغطي 3,198 سجل بطاقة. لا تُحفظ رسومات Artwork 2 البديلة كملفات مستقلة، ولا تُستبدل بصورة Anime؛ كل تلك السجلات تعرض الوجه القياسي نفسه للبطاقة الفيزيائية.
+- أداة التحقق وworkflow الحزمة الخاصة يستخدمان expected unique full faces = 3,190، مع بقاء 36 Field Mat crops مجموعة منفصلة.
+
+#### 21.24.7 مفتاح تسليم خاص قابل للتحقق
+
+تم إنشاء RSA-3072 key pair محلي جديد. المفتاح العام في .github/offline-card-pack-public.pem يقابل المفتاح الخاص المحفوظ محلياً خارج GitHub. تم تنفيذ تجربة تشفير/فك تشفير فعلية باستخدام RSA-OAEP/SHA-256، وكانت النتيجة PASS. لا يُرفع المفتاح الخاص إلى GitHub ولا يوضع ضمن artifacts. تشغيل private image pack رقم 7 يستخدم المفتاح العام المطابق، وسيُفحص artifact الناتج بفكّه محلياً قبل التسليم.
