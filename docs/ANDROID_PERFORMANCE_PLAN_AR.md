@@ -1,3 +1,7 @@
+> **Roadmap alignment — 18 December 2026:** this document remains the detailed Android/performance measurement plan, not proof that Android or APK support is ready. Its execution is Phase 7 of [the ordered integration/product roadmap](BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md), after engine, local assets/offline and UI gates. The 2 GB / 100–300 MB target is a test target, not a measured guarantee; no physical Android/WebView or final APK acceptance is claimed.
+
+---
+
 # خطة قياس الأداء على الهواتف — Android / Chrome / WebView
 
 **الحالة:** خطة اختبار وتجهيز، وليست نتائج قياس فعلية.  
