@@ -23,6 +23,15 @@ const CARD_IMAGE_IDS: Record<string, number> = {
   ygo_216: 11901678,
   ygo_379: 23995346,
   ygo_91: 94905343,
+  // Legacy video-game IDs for the cards' alternate artwork. Resolve them to each card's standard OCG/TCG face.
+  ygo_2037: 6368038, // Gaia The Fierce Knight (00603060 -> 06368038)
+  ygo_2387: 24433920, // Pendulum Machine (20404030 -> 24433920)
+  ygo_2014: 45231177, // Flame Swordsman (40502030 -> 45231177)
+  ygo_2034: 46986414, // Dark Magician (40609080 -> 46986414)
+  ygo_2063: 49791927, // Tiger Axe (40907090 -> 49791927)
+  ygo_2389: 87322377, // Launcher Spider (80703020 -> 87322377)
+  ygo_2000: 89631139, // Blue-Eyes White Dragon (80906030 -> 89631139)
+  ygo_2040: 91152256, // Celtic Guardian (90101050 -> 91152256)
   // Token cards
   ygo_103906: 22493812, // Army Ant Token
   ygo_103921: 48115278, // Block Token
@@ -59,7 +68,7 @@ const CARD_IMAGE_IDS: Record<string, number> = {
 };
 
 export function cardImagePasscode(id: string): string | null {
-  const passcode = (id.startsWith('ocg_') ? id.slice(4) : undefined) || PROVENANCE[id]?.passcode || CATALOG_PASSCODES.get(id) || CARD_IMAGE_IDS[id];
+  const passcode = (id.startsWith('ocg_') ? id.slice(4) : undefined) || CARD_IMAGE_IDS[id] || PROVENANCE[id]?.passcode || CATALOG_PASSCODES.get(id);
   return passcode ? String(Number(passcode)) : null;
 }
 
