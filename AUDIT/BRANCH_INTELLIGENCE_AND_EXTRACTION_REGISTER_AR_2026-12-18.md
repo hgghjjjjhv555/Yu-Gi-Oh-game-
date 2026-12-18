@@ -318,3 +318,65 @@ The branch table above captures #2 at `325c4fa...` before the product roadmap an
 The product wish order is governed by `MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md`; the current status table is in its Section 8. This register remains the branch-source reference and must be refreshed from GitHub before any future branch cleanup.
 
 No new workflow result is available for `ec8adac...`. CI #1300 remains a pre-repair failure on `7389853...`; do not count it as a result for current #2.
+
+---
+
+## تحديث حوكمة الفروع والاختبارات — لقطة حية 18 ديسمبر 2026
+
+هذا التحديث يحل محل أي إشارة أقدم في هذا السجل إلى أن إصلاح Monster Reborn أو اختبار Flute لم يجتز بوابة كاملة، كما يحل محل رؤوس #2 وmain القديمة المذكورة في الأقسام التاريخية. لا تُحذف الأقسام القديمة؛ فهي توثق ما كان معروفاً في وقتها.
+
+### الحالة الحية بعد إعادة الاستعلام من GitHub
+
+- عدد refs: **17**. الهدف التنظيمي هو الإبقاء على `main` و#2 فقط بعد حفظ المصدر الفريد لكل فرع.
+- #2 هو مركز التطوير الوحيد، ورأسه عند هذا التحديث: `8316d1652e97f123fdf3973ebed3b6b0dcc07ef0`. هذا Commit توثيق/حوكمة فقط يضيف قرار المستخدم وتحديث سجل التجارب؛ لا يغير كود التشغيل.
+- رأس الكود/الاختبارات الذي اجتاز آخر بوابة كاملة: `3d139b63ff7f0b1ec3531f7c5420f791cc828bc5`.
+- `main` ما زال `e7ecd47924abd2d71ef61b1ba823856528bdbc03` ولم يتغير.
+- CI #1302، run ID `50302615482`: **SUCCESS** على رأس #2 `3d139b63ff7f0b1ec3531f7c5420f791cc828bc5`. اكتملت وظائف Change-scope discovery وProject Control validation وNode 24/OCGCore/CPU/build/browser/manifest بنجاح. لا توجد عمليات Actions جارية في لقطة إعادة الفحص.
+- CI #1301، run ID `50300320638`: **SUCCESS** على السلف `df1a8e13d0da50ff02546d75084d32c74459e26c`، وأثبت Monster Reborn Limited/GOAT Forbidden، واختبارات Flute الأصلية على pinned OCGCore، و874 Unit و194 Integration مع 3 skips، وFuzz 100/100 مع 72,151 استجابة مقبولة.
+- لذلك **Phase 0 = PASS**. أي وصف قديم لها بعبارة IMPLEMENTED / NOT_YET_TESTED أو "لا يوجد تشغيل جديد" أصبح SUPERSEDED.
+
+### خريطة الفروع الحية — 17 ref
+
+| الفرع | القرار الحالي |
+|---|---|
+| `audit/engine-quality-roadmap-20261123` (#2) | مركز التطوير والتكامل الوحيد؛ يحتفظ به |
+| `main` | الفرع الافتراضي؛ يحتفظ به دون تعديل |
+| `audit/pr2-extraction-review-20261216` (#4) | مرجع حدود الحماية والاستخراج؛ لا يوجه التطوير |
+| `audit/r6-forensic-2026-11-22` | تاريخ R6 وتقارير forensic؛ لا يُستبدل به #2 |
+| `automation/project-control-render-once` | فرع أتمتة قديم؛ generator الحالي في #2 هو المرجع |
+| `docs/offline-dependency-inventory-20261216` | مصدر جرد Offline؛ يُراجع مقابل الجرد الأحدث في #2 |
+| `feat/local-card-artwork-pack-20261217` (#14) | مصدر حزمة 3,187 صورة وأدوات الاستئناف/التحقق؛ الكود والأصول غير منقولة إلى #2 |
+| `feat/offline-core-cache-20261216` (#10) | محاولة Offline أقدم؛ #11 أوسع، لا يجمعان عشوائياً |
+| `feature/ui-arena-polish-20261217` | رأس تاريخي سابق لـ#2 ومتأخر عنه؛ ليس فرع UI مستقل فعال |
+| `feature/ui-arena-redesign-20261217` (#15) | مصدر UI مؤجل للمرحلة 8؛ تغييرات الساحة والقوائم ليست في #2 |
+| `fix/chain-window-attack-identity-20261216` (#9) | مصدر attack identity؛ HOLD حتى official-card/real-Core proof |
+| `fix/flute-monster-reborn-regression-20261216` (#3) | PR #3 مغلق ومندمج في main؛ مصدره وتاريخه يمكن حفظهما بعد التحقق من كل الاختبارات |
+| `fix/ocgcore-player-feedback-20261216` (#5) | مصدر feedback أصبح مكرراً بالنسبة إلى تنفيذ #2؛ لا ينقل wholesale |
+| `fix/select-sum-response-validation-20261216` (#6) | مصدر validation أصغر؛ #2 لديه تحقق أوسع |
+| `integration/player-feedback-select-sum-20261216` (#7/#13) | تجميع مقارن؛ لا ينقل wholesale |
+| `perf/pinned-card-textures-20261216` (#12) | مصدر Offline/texture/cache/player-feedback؛ توجد تغييرات فريدة غير منقولة إلى #2 |
+| `test/offline-ocgcore-runtime-20261216` (#11) | أساس Offline runtime حقيقي؛ التغييرات غير منقولة إلى #2 |
+
+### علاقة الفروع بطلبات الدمج
+
+- PR #2: Open / Draft / Not merged.
+- PR #4/#5/#6/#7/#9/#10/#11/#12/#14/#15: Open / Draft، ورؤوسها ما زالت فروعاً منفصلة.
+- PR #3: Closed / Merged إلى main.
+- PR #13: Closed / Not merged.
+- حذف رؤوس PR المفتوحة لا يغلق PRs تلقائياً بالضرورة، لكنه يتركها بلا فرع مصدر صالح لمتابعة التطوير؛ يلزم قرار مستقل حول إغلاق PRs التجريبية بعد أرشفة الأدلة.
+- GitHub يعرض PR #2 على أنه `mergeable=false` / `dirty`; كما أن base SHA في بياناته ما زال `dea523b...` رغم أن main الحالي `e7ecd47...`. لا Rebase ولا تعديل base ولا merge في هذه الخطوة.
+
+### ما تم تضمينه كخطوات، وما لم يُنقل ككود
+
+- رُبطت مصادر #3 و#11/#12/#10 و#14 و#5/#6/#7 و#9 و#15 وR6 و#4 وفروع الوثائق/Project Control بمراحل الخطة الرئيسية، في `MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md`.
+- وجود بند في الخطة لا يعني أن كود الفرع نُقل. #11/#12/#14 ما زالت تحمل تنفيذ Offline وحزمة artwork وأدواتاً ليست ضمن #2؛ #15 يحمل UI مؤجلاً؛ #9 يحمل patch غير مثبت. يجب حفظ هذه المصادر أو أرشفة patches/الأصول الفريدة قبل حذف refs.
+- ما هو موجود أصلاً في #2، مثل التحقق الأوسع من الاختيارات وبعض مسارات HAND_RES/PLAYER_HINT وTexture LRU، لا يعاد استيراده من نسخ أضعف أو مكررة.
+- #3/Monster Reborn/Flute أصبح جزء المرحلة 0 على #2 ومثبتاً ببوابة CI #1301 ثم #1302.
+
+### مشروع التحكم والمرحلة التالية
+
+- لا تزال سجلات `project-control/state.json` و`runs.jsonl` و`tasks.json` و`findings.json` قديمة بالنسبة إلى CI #1301/#1302 والرؤوس الجديدة. يجب تصالح السجلات canonical وإعادة توليد views من generator في بيئة Node 24؛ لا تعدّل الملفات المولدة يدوياً.
+- المرحلة 1 ما زالت IN PROGRESS: يلزم إكمال scan آلي شامل للاتصالات/الأصول/dependencies، توحيد provenance/license/hash، ومعالجة Token/passcode/Arabic/CDB/duplicate gaps، ثم اختبارات Network-denial.
+- المرحلة 2 Offline لم تبدأ كميزة مكتملة. لا يُعلن Offline أو Android جاهزاً من warm-cache أو فرع آخر.
+- هذا السجل يظل دفتر التجارب المرجعي. بعد كل أمنية نستخرج فقط ما يخصها، ونختبر على #2، ثم نحدث الحالة هنا وفي الخطة وسجل الأدلة.
+
