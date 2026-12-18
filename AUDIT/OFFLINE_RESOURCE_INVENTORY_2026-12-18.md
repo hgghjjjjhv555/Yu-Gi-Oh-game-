@@ -619,7 +619,7 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 - أعلام اللاعبين تستخدم `flagsapi.com` في Lobby و`flagcdn.com` في Canvas/DuelScene.
 - بعض الصور المحلية/المحددة للشخصيات والأعلام موجودة، لكنها لا تغطي كل Avatar Discord ولا كل أعلام البلدان. هذه الخدمات تخص واجهة اللاعبين الأونلاين؛ يجب ألا تعتمد عليها شاشة Solo المحلية.
 
-**الحكم للصور:** UI/الظهر/إطارات Anime/صور الشخصيات المختارة محلية؛ وجوه معظم البطاقات وAnime art و33 Field Mat ذات passcode والهولوغرام وأفاتارات/أعلام Multiplayer تعتمد على الخارج أو تحتاج جرداً إضافياً. لا يبدأ تنزيل جماعي قبل إثبات الترخيص والمصدر.
+**الحكم للصور:** UI/الظهر/إطارات Anime/صور الشخصيات المختارة محلية؛ وجوه معظم البطاقات وAnime art و36 Field Mat ذات passcode والهولوغرام وأفاتارات/أعلام Multiplayer تعتمد على الخارج أو تحتاج جرداً إضافياً. لا يبدأ تنزيل جماعي قبل إثبات الترخيص والمصدر.
 
 ### 21.5 المحرك وبيانات البطاقات وOCGCore
 
@@ -1127,7 +1127,7 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 
 **تصحيح عددي:** `src/ui/fieldMat.ts` يحتوي إجمالاً **39 Field Mat**: 36 تعريفاً ذا passcode وثلاثة مشاهد procedural. بعض الفقرات الأقدم في هذا التقرير ذكرت 36 إجمالاً/33 ذات passcode؛ كانت أرقاماً غير صحيحة وتم تصحيحها هنا وفي المواضع السابقة.
 
-- يمكن أن تتشارك `field_mat_art` ملفات `cropped_card_art` إذا كان passcode متطابقاً، لكن قائمة Field Mat يجب أن تبقى منفصلة حتى لا نفقد أسماء الـ33 Field Mats أو حالات passcode غير الموجودة في بطاقة playable catalog.
+- يمكن أن تتشارك `field_mat_art` ملفات `cropped_card_art` إذا كان passcode متطابقاً، لكن قائمة Field Mat يجب أن تبقى منفصلة حتى لا نفقد أسماء الـ36 Field Mats أو حالات passcode غير الموجودة في بطاقة playable catalog.
 - اختبار #1322 الخاص بـ`cardLoader` يثبت CORS/404/timeout/reassignment/destroy lifecycle باستخدام PNG fixture حتمية؛ لا يثبت أن 3,198 صورة إنتاجية متاحة من المزود الخارجي أو أنها تحمل المحتوى الصحيح.
 - 6 fuzz-observed passcodes خارج manifest (`29843092`, `29843093`, `29843094`, `73915053`, `73915054`, `73915055`) تبقى **unmapped**؛ لا نضيفها إلى حزمة الوجوه قبل ربطها بسجلات CDB/runtime card مع إثبات أنها بطاقات مرئية للاعب وليست حالات مخفية في snapshots أو aliases غير ممثلة.
 
