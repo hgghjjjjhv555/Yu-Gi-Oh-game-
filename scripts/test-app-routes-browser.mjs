@@ -147,7 +147,7 @@ async function run() {
     page.setDefaultTimeout(30000);
     page.on('request', request => {
       const requestUrl = new URL(request.url());
-      if (requestUrl.origin === new URL(url).origin && (/^\\/api\\//.test(requestUrl.pathname) || /^\\/auth\\//.test(requestUrl.pathname))) {
+      if (requestUrl.origin === new URL(url).origin && (requestUrl.pathname.startsWith('/api/') || requestUrl.pathname.startsWith('/auth/'))) {
         accountRequests.push({ method: request.method(), path: requestUrl.pathname });
       }
     });
