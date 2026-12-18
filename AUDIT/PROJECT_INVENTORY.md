@@ -1,5 +1,7 @@
 > **Live status and active execution queue:** use [PROJECT_HUB.md](../PROJECT_HUB.md) and [PROJECT_SNAPSHOT.md](../PROJECT_SNAPSHOT.md). These are the current navigational/status views generated from the structured project-control records.
 > This document preserves detailed and historical evidence. Sections labelled “current/latest” below refer to their own dated evidence baseline and are not automatically refreshed; consult the Snapshot before acting.
+>
+> **Branch cleanup correction — 18 December 2026 (GitHub snapshot before this documentation-only update):** only `main` (`e7ecd47924abd2d71ef61b1ba823856528bdbc03`) and `audit/engine-quality-roadmap-20261123` / #2 (`efa0fc84d3901404488729070eba0f196cb5a4a5`) were returned by the live branch listing. The historical `audit/r6-forensic-2026-11-22` ref and other secondary branches were deleted. All older branch tables/comparisons in this file are archival snapshots, not current refs or instructions to compare/checkout a deleted branch.
 
 ---
 
@@ -107,7 +109,7 @@
 |---|---|---|
 | Visibility | Private | بيانات GitHub المباشرة |
 | Default branch | `main` | لا يعني أن فرع التدقيق مدمج |
-| الفروع الظاهرة | `main`، `audit/engine-quality-roadmap-20261123`، `audit/r6-forensic-2026-11-22` | يلزم جلب HEAD لكل فرع ومقارنته |
+| الفروع الظاهرة في لقطة 26 نوفمبر 2026 | `main`، `audit/engine-quality-roadmap-20261123`، `audit/r6-forensic-2026-11-22` | سجل تاريخي فقط؛ حُذفت الفروع الثانوية في 18 ديسمبر، ولا تمثل هذه القائمة الفروع الحالية |
 | main الموثق سابقاً | `dea523b07dc69c222358606f8c5887d98094d956` | يجب إعادة تثبيت HEAD الحالي عند استكمال الجرد |
 | PR #2 | Draft / Open / Not merged | Engine Quality, CPU Strategy, and OCGCore Coverage |
 | أحدث مرحلة موثقة في ملفات الحالة | 76 | لا تعني أن كل المراحل السابقة أعيد تدقيقها |
@@ -133,7 +135,7 @@
 ### الفروع
 1. `main` — الافتراضي.
 2. `audit/engine-quality-roadmap-20261123` — فرع التقارير والمراحل الهندسية.
-3. `audit/r6-forensic-2026-11-22` — فرع تدقيق R6؛ يحتاج مقارنة مستقلة.
+3. `audit/r6-forensic-2026-11-22` — كان فرع تدقيق R6 في لقطة 26 نوفمبر؛ حُذف في 18 ديسمبر 2026. الإشارات اللاحقة إليه محفوظة للتاريخ فقط، ولا يُعد فرعاً موجوداً أو مصدراً تنفيذياً.
 
 ### PR #2
 - العنوان: **Draft: Engine Quality, CPU Strategy, and OCGCore Coverage**.
