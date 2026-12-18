@@ -457,3 +457,48 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 - السبب الجذري: `vite.config.ts` يحدد `publicDir: 'assets'`، وليس `public`. كانت الخطوط محفوظة في `public/fonts/` ولذلك لم ينسخها Vite إلى مخرجات التطبيق.
 - الإصلاح في commit `261dc52e1016643a6eb48ae009e9c915da48a2a0`: نقل ملفات TTF وملفات OFL إلى `assets/fonts/` (المجلد العام الفعلي في هذا المشروع)، مع حذف النسخ الخاطئة من `public/fonts/`. بقيت روابط CSS `/fonts/...` صحيحة لأن Vite يخدم `assets/` على جذر الموقع.
 - CI #1321 run `50369461156` بدأ على SHA `261dc52e1016643a6eb48ae009e9c915da48a2a0` للتحقق من استجابة الملفات كـ`font/ttf` وتحميل الخطين؛ الحالة `QUEUED` عند كتابة هذا السجل. لا تسجل PASS قبل اكتماله.
+## 20. جرد الأصول المرئية المحلية ومسار صور البطاقات — 18 ديسمبر
+
+### الأصول الموجودة فعلياً في شجرة #2
+
+جرد Git recursive tree على #2 بعد نقل الخطوط (لا يشمل الصور التي تُحمّل أثناء التشغيل):
+
+| المجموعة | الملفات | الحجم الإجمالي |
+|---|---:|---:|
+| `assets/cards/anime/` | 20 | ضمن مجموعة cards أدناه |
+| `assets/cards/` إجمالاً | 20 | 1,036,141 bytes |
+| `assets/portraits/` | 79 | 6,162,863 bytes |
+| `assets/flags/` | 18 | 113,234 bytes |
+| `assets/ui/` | 18 | 5,165,978 bytes |
+| `assets/zone-icons/` | 4 | 875,013 bytes |
+| `assets/gods/` | 3 | 830,034 bytes |
+| أيقونات/صور عامة (`apple-touch-icon`, `icon-512`, `og-image`) | 3 | 576,912 bytes |
+| **كل صور `assets/`** | **145** | **14,760,175 bytes** |
+
+يوجد ملف صورة إضافي واحد في `project-control/generated/` خارج `assets/`؛ لذلك عدد ملفات الصور في الشجرة كلها 146 بإجمالي 14,771,085 bytes.
+
+### النقص المثبت
+
+- لا توجد ملفات صور بطاقات OCG/TCG كاملة محلية من نمط `assets/cards/<passcode>.jpg` أو حزمة `cards_cropped`. الـ20 ملفاً في `assets/cards/` هي عناصر Anime style (إطارات/رموز/ظهر/Gods)، وليست مكتبة صور البطاقات العادية.
+- `src/ui/animeCard.ts` يضبط `CARD_BASE` افتراضياً إلى `https://wsrv.nl/?url=images.ygoprodeck.com/images/cards/` ويشتق `CROPPED_BASE` لـ`cards_cropped`.
+- `src/ui/cardLoader.ts` يستخدم `CARD_BASE` لجلب وجه البطاقة عند الطلب، و`src/ui/fieldMat.ts` ينفذ طلباً مباشراً منفصلاً إلى `CROPPED_BASE` لصور Field Spell. إذن Offline card art يتطلب تغطية المسارين معاً، لا تعديل `cardLoader` وحده.
+- `src/data/cardImages.ts` يربط IDs/passcodes من provenance/catalog وبعض Token/God overrides. أي manifest محلي يجب أن يُشتق من تغطية البطاقة الفعلية + overrides + alt-art IDs، لا من عدد البطاقات النظري فقط.
+- `assets/portraits/` و`assets/flags/` و`assets/ui/` موجودة بالفعل محلياً؛ لا نعيد تنزيلها قبل مقارنة الكتالوجات والروابط التي يستخدمها Multiplayer.
+
+### المصدر الخارجي وحدود إعادة الاستخدام
+
+- وثائق YGOPRODeck تذكر صراحةً أن صورها على `images.ygoprodeck.com`، وتوصي/تطلب تنزيلها وتخزينها محلياً بدلاً من hotlinking، وتذكر مسارات full/small/cropped. هذا يثبت طريقة التخزين التي يوصون بها تقنياً، لكنه ليس بمفرده ترخيصاً شاملاً لإعادة توزيع ملفات الصور داخل مستودع عام.
+- في نقاش المنتدى، أوضح ممثل YGOPRODeck أن الصور والبيانات نفسها مملوكة لـKonami، وأن YGOPRODeck لا يملك حقوقها. لذلك لا نُنشئ حزمة عامة ضخمة من الصور ولا ننقل محتوى فرع قديم قبل وجود إذن/ترخيص قابل للتحقق. وثّق المصدرين في تقرير التنفيذ؛ القرار الآمن هو جعل مستورد الصور يدعم مصدراً مصرحاً به أو حزمة محلية يزوّدنا بها المستخدم، مع بقاء صور YGOPRODeck خارج Git إلى أن تتضح حقوق إعادة التوزيع.
+
+### تصميم التنفيذ بعد حسم مصدر الأصول
+
+1. إنشاء passcode manifest ثابت يربط cardId → full image / cropped art / alt artwork، مع حالة `present/missing/unsupported` وchecksum وحجم.
+2. بناء أداة تنزيل/تحقق قابلة للاستئناف ومحدودة المعدل (تنزيل كل passcode مرة واحدة، retry/backoff، عدم تخطي أخطاء 404، تحقق JPEG decode + dimensions + hash).
+3. دعم مخزن محلي في `assets/cards/` و`assets/cards_cropped/`، وتغيير `CARD_BASE`/`CROPPED_BASE` إلى same-origin paths عند تفعيل حزمة Offline؛ منع fallback الشبكي الصامت في Offline.
+4. إضافة اختبارات Chromium حقيقية: Boot/DeckEditor/Solo مع Network offline، وفتح صور full/cropped، Field Mats، Anime mode، Token/God cards، alt art، صور ناقصة، وcold cache بعد مسح Cache Storage.
+5. فصل Multiplayer avatars/flags وGeo وTURN/relay/YouTube/Sentry عن Offline Solo، مع بدائل محلية صريحة.
+
+### حالة التنفيذ
+
+- هذه الجولة **جرد وتصميم فقط**؛ لم يتم تنزيل أو إعادة توزيع أي صورة بطاقة جديدة.
+- لا نعلن أن اللعبة Offline حتى تثبت network-denial في cold start، ثم Solo end-to-end دون أي اتصال خارجي.
