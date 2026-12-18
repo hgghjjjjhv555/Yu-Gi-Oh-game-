@@ -609,7 +609,7 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 #### بطاقات Tokens وField Mats والهولوغرام
 
 - توجد بيانات Tokens داخل المصدر، لكن لا توجد حزمة كاملة لصور وجوه Tokens في شجرة #2. يظل ربط passcode لكل Token وصورته المطلوبة بنداً مستقلاً يجب مطابقته مع Manifest؛ لا ننشئ أسماء/روابط بالتخمين.
-- `src/ui/fieldMat.ts` يحتوي 36 Field Mat: **33 لها passcode** وتحمّل artwork cropped من نفس مصدر الصور الخارجي؛ و**3 تستخدم مشاهد GLSL إجرائية** ولا تحتاج صورة بطاقة خارجية. عند تعذر تحميل الصورة يوجد لون accent/Shader fallback، لكنه ليس دليلاً على اكتمال الفن المحلي.
+- `src/ui/fieldMat.ts` يحتوي 39 Field Mat: **36 لها passcode** وتحمّل artwork cropped من نفس مصدر الصور الخارجي؛ و**3 تستخدم مشاهد GLSL إجرائية** ولا تحتاج صورة بطاقة خارجية. عند تعذر تحميل الصورة يوجد لون accent/Shader fallback، لكنه ليس دليلاً على اكتمال الفن المحلي.
 - `src/scenes/DuelScene.ts` يحمّل hologram من `ygopro.online/assets/holograms/<passcode>.png` عبر wsrv.nl عند تفعيل إعداد Holograms وظهور وحش مكشوف. هذا اتصال اختياري، لكنه لا يملك حالياً بديلاً محلياً مكافئاً لكل كود.
 - `assets/portraits/` يوفّر صور Duelists المحليين التي يستخدمها وضع AI/الشخصيات. هذه ليست بدائل تلقائية لصور Avatar لاعبي Multiplayer.
 
@@ -693,7 +693,7 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 
 1. **حزمة الإقلاع المحلية:** CSS، الخطوط المرخصة، أيقونات UI، الخلفيات، الصور المحلية، نصوص UI، ملفات ترجمة البطاقات الستة. هذه موجودة في معظمها؛ نحتاج فحص licenses/paths والحزمة النهائية لا إعادة تنزيلها.
 2. **وجوه البطاقات:** الأولوية الأكبر. لا توجد حزمة full/cropped cards. يجب حسم ترخيص/مصدر مسموح ثم مطابقة كل passcode وalias وToken وalternate art وcropped art في Manifest قبل تنزيل أي شيء.
-3. **صور Field Mats والهولوغرام:** إعداد بدائل محلية للـ33 Field Mat ذات passcode والهولوغرامات التي يطلبها المستخدم؛ إبقاء 3 procedural Field Mats كحل محلي جاهز.
+3. **صور Field Mats والهولوغرام:** إعداد بدائل محلية للـ36 Field Mat ذات passcode والهولوغرامات التي يطلبها المستخدم؛ إبقاء 3 procedural Field Mats كحل محلي جاهز.
 4. **الشخصيات والأفاتار والأعلام:** الاستفادة من 79 صورة portrait و9 أعلام محلية؛ فصل Discord avatars وgeo والـcountry flags عن Solo، وعدم تكرار تخزين ما هو موجود.
 5. **البيانات والمحرك:** توفير CDB/Lua/strings وWASM و`duel.json.gz` ضمن حزمة إصدار ثابتة؛ تثبيت revisions والـlicenses والـhashes، ودراسة cache/registry محلي للحزم حتى لا يتطلب build اتصالاً.
 6. **الصوت والموسيقى:** الاحتفاظ بالمؤثرات الـ28 بعد إثبات مصدرها وحقوقها؛ لا ننسخ موسيقى YouTube المحمية. يجب أن يكون Offline صامتاً أو يستخدم موسيقى أصلية/مرخصة محلية، وأن يتوقف بدء YouTube التلقائي عند أول تفاعل في وضع Solo.
@@ -1116,13 +1116,16 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 
 #### 21.20.6 قائمة الصور التي ينبغي توفيرها
 
-| Variant | عدد المرشحين | الاستخدام |
+| Variant | العدد | الاستخدام |
 |---|---:|---|
-| `full_card` | 3,198 passcode فريداً | Official card style في القوائم وPhaser |
-| `cropped_card_art` | 3,198 passcode فريداً | Anime style وواجهة رسم البطاقة |
-| `field_mat_art` | 33 تعريف Field Mat passcode | خلفية Field Mat المتحركة؛ قد تتشارك passcodes مع مجموعة cropped لكن يجب تدقيقها كاستخدام مستقل |
+| `full_card` | 3,198 passcodes فريدة | Official card style في القوائم وPhaser |
+| `cropped_card_art` | 3,198 passcodes فريدة | Anime style وواجهة رسم البطاقة |
+| `field_mat_art` | 36 Field Mat passcodes | خلفية Field Mat المتحركة؛ قد تتشارك صوراً مع cropped card art لكن يجب تدقيقها كاستخدام مستقل |
+| `procedural_field_mat` | 3 Field Mats | مشاهد GLSL محلية لا تحتاج إلى صورة بطاقة |
 | `anime_god_card` | 3 ملفات موجودة | ملفات God المحلية الحالية، مع إصلاح المسار قبل احتسابها Offline |
 | `no_passcode` | 7 سجلات | لا تنزيل تلقائي؛ fallback/مراجعة يدوية |
+
+**تصحيح عددي:** `src/ui/fieldMat.ts` يحتوي إجمالاً **39 Field Mat**: 36 تعريفاً ذا passcode وثلاثة مشاهد procedural. بعض الفقرات الأقدم في هذا التقرير ذكرت 36 إجمالاً/33 ذات passcode؛ كانت أرقاماً غير صحيحة وتم تصحيحها هنا وفي المواضع السابقة.
 
 - يمكن أن تتشارك `field_mat_art` ملفات `cropped_card_art` إذا كان passcode متطابقاً، لكن قائمة Field Mat يجب أن تبقى منفصلة حتى لا نفقد أسماء الـ33 Field Mats أو حالات passcode غير الموجودة في بطاقة playable catalog.
 - اختبار #1322 الخاص بـ`cardLoader` يثبت CORS/404/timeout/reassignment/destroy lifecycle باستخدام PNG fixture حتمية؛ لا يثبت أن 3,198 صورة إنتاجية متاحة من المزود الخارجي أو أنها تحمل المحتوى الصحيح.
