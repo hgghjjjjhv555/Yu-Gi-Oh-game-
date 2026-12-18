@@ -66,7 +66,7 @@ async function run() {
 
     await page.route('**/cards/full/*.jpg', async route => {
       const requestUrl = new URL(route.request().url());
-      const code = requestUrl.pathname.split('/').pop()?.replace(/\\.jpg$/, '');
+      const code = requestUrl.pathname.split('/').pop()?.replace(/\.jpg$/, '');
       routedRequests.push({ url: route.request().url(), pathname: requestUrl.pathname, code });
       if (code === '89631140') {
         await route.abort('failed');
@@ -135,10 +135,10 @@ async function run() {
       check('Local asset: card GameObject switches from card-back to its face texture',
         successImage.texture.key === cardKey(successId), successImage.texture.key);
 
-      const corsId = 'ocg_89631140';
-      const corsImage = addImage(corsId);
+      const failedId = 'ocg_89631140';
+      const failedImage = addImage(failedId);
       check('Network failure: an unavailable local asset does not create a texture',
-        await waitUntil(() => corsImage.getData('cardId') === null) && !scene.textures.exists(cardKey(corsId)), `cardId=${String(corsImage.getData('cardId'))}; texture=${scene.textures.exists(cardKey(corsId))}`);
+        await waitUntil(() => failedImage.getData('cardId') === null) && !scene.textures.exists(cardKey(failedId)), `cardId=${String(failedImage.getData('cardId'))}; texture=${scene.textures.exists(cardKey(failedId))}`);
 
       const httpId = 'ocg_89631141';
       const httpImage = addImage(httpId);
@@ -171,7 +171,7 @@ async function run() {
       check('Destroy pending image: late completion does not mutate the destroyed GameObject',
         destroyedImage.active === destroyedState.active && (destroyedImage.texture?.key ?? null) === destroyedState.texture);
 
-      for (const image of [successImage, corsImage, httpImage, timeoutImage, reassignedImage]) image.destroy();
+      for (const image of [successImage, failedImage, httpImage, timeoutImage, reassignedImage]) image.destroy();
       return checks;
     });
 
