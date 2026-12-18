@@ -300,3 +300,63 @@ Also:
 | PR #2 → main merge | **NOT_APPROVED; requires final exact-head gate and explicit user approval** |
 
 **End state:** the audit now identifies what #2 already has, what #11/#12/#14 can contribute, a confirmed Token artwork omission in #14, the main-side PR #3 changes to preserve, and the ordered prerequisites for a safe integration. No production change has yet been transferred.
+
+
+## 12. Follow-up verification — Project Control dispositions and exact main-side delta (18 December 2026)
+
+### 12.1 TASK-013 / FND-010 — correct the description without overstating visual proof
+
+The registry currently says TASK-013 is OPEN because HAND_RES and PLAYER_HINT have no adapter/UI handling. That is stale.
+
+Current #2 source inspection confirms:
+- `src/ocgcore/duel.ts` maps `HAND_RES` to a typed `rpsResult` event with both player sides and both choices.
+- The same adapter maps PLAYER_HINT ADD/REMOVE to a `playerHint` event, preserving the target side and the full BigInt description ID.
+- `src/engine/duel.ts` declares both event shapes.
+- `src/scenes/DuelScene.ts` renders RPS feedback from the local player's perspective and routes player hints only to the addressed local side.
+- The pinned-Core fixtures and adapter-to-UI assertions are documented in `AUDIT/RECONCILIATION_2026-12-16_TASK013_OCGCORE_PLAYER_FEEDBACK.md`. CI #1289 and Diagnostic #324 passed on exact HEAD `65399d34f31bab5f7ef5d268de26edc30d6fd8f6`; later #2 full gate #1293 and Diagnostic #328 passed on tested code HEAD `f071465c9c810261253947c3313e6a185e36a6a0`.
+
+**Correct disposition:** do not keep FND-010 as “no player-facing UI.” Reclassify it as PARTIAL / bounded implementation present, with residual evidence for a dedicated Phaser browser visual assertion and an original official-card source path. TASK-013 should no longer request implementation of the parser/events. Keep it IN_PROGRESS only if its acceptance still requires the dedicated visual/Lockstep proof; otherwise close the bounded implementation task and create a separate visual-acceptance task. The test-only Lua fixtures exercise real pinned Core writers, but they are not official-card-script proofs. No persistent long-lived player-hint panel is established by the current short-banner behavior.
+
+### 12.2 TASK-008 — update only the remaining network matrix
+
+The older TASK-008 next_action predates later evidence. The audit reports establish:
+- External TURN Smoke #3: deployed `/turn` returned usable credentials; forced relay-only ICE selected relay candidates at both ends and exchanged data. Run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49566467468.
+- Cross-runner Smoke #3: two separate hosted runners completed a Trystero relay-only exchange; `peerConnected`, `relayOnly` and `echoComplete` were true. Run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49582273075.
+- Mixed Trystero 0.26.0 ↔ 0.27.0 relay-only compatibility passed on separate hosted runners. Run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49613119406.
+- Public Nostr relay smoke #4 connected to all five configured relays and received acknowledgements; run: https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49654651821. Its callback does not attribute the received event to a particular relay, so do not claim per-relay delivery or public duplicate-dedup proof from that run.
+- Actual pinned `SimplePool` fake-WebSocket tests cover signature verification, cross-relay duplicate handling and reconnect replay; a lobby test covers two distinct validly signed decline messages being rate-limited.
+
+Keep TASK-008 IN_PROGRESS / FND-007 PARTIAL. Remaining work is home-to-home NAT, mobile-carrier NAT, restrictive firewall/UDP-TCP fallback, physical Android/WebView background-resume, public-relay interruption/reconnect under real network loss, and any multi-connection stress not already covered. Direct P2P remains allowed; these tests do not prove IP privacy.
+
+### 12.3 TASK-010 — warm-cache offline proof is a partial milestone
+
+The #12 Offline Core #311 warm-cache browser acceptance passed: after the app had been cached, it booted offline, loaded OCGCore WASM/data, ran a real Solo duel, and exercised Spell/Trap and Deck Editor create/save/export/import/reload. No external requests were observed during the offline phase.
+
+Do not close TASK-010. Still unproven: cold first-install airplane-mode launch, complete card-artwork pack availability offline, fully disconnected build preparation, cache recovery/readiness behavior under partial install, and physical Android/WebView acceptance. The #14 pack's 33 Token passcode images are absent, and image redistribution rights remain unverified.
+
+### 12.4 Main / PR #3 — exact narrow extraction, not a branch merge
+
+The merge base between current main `e7ecd47924abd2d71ef61b1ba823856528bdbc03` and #2 is `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`. Comparing that base to main confirms exactly three main-side files:
+- `.github/workflows/card-regressions.yml` — new targeted workflow.
+- `src/data/banlist.ts` — Monster Reborn moves from the current custom GX FORBIDDEN list to LIMITED (one copy).
+- `tests/integration/card-regressions.test.ts` — authentic pinned-Core Flute of Summoning Dragon scenario plus Monster Reborn deck-validation/copy-limit regression.
+
+PR #3 is already merged into main at `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. This does not authorize merging main or PR #3 into #2 wholesale.
+
+A source-surface compatibility check on #2 confirms the needed exported APIs still exist: `CARDS`, `NO_DUEL_DATA`, `copyLimit`, `STARTERS`, `validateDeck`, and the `OcgDuel` constructor / `run(core, bundle, debug, first, network)` shape used by the test. This is interface-level compatibility only; the PR #3 regression has not yet been executed on #2.
+
+**Recommended extraction order:**
+1. Change only the current GX banlist membership for Monster Reborn; preserve the historical GOAT list and all #2 alias/canonical identity logic.
+2. Add the Flute + Monster Reborn regression test as a new file, then adapt only if #2's richer catalog/deck behavior requires it.
+3. Add the targeted workflow with its trigger reviewed for #2/PR #2; do not blindly copy the feature-branch-only `push.branches` trigger.
+4. Run the targeted test and full #2 quality gate on the exact resulting commit. If it fails, diagnose against #2; do not import any broad main-side code.
+
+### 12.5 Project Control write boundary
+
+The current canonical records still need a coordinated update: TASK-013/FND-010, TASK-008, TASK-010, the state baseline, and append-only run records. The known runs include #1272/#1273/#1276/#1287/#1289/#1290/#1293 and their focused diagnostics, plus the TURN, cross-runner, mixed-version and public Nostr workflows. Do not append only a subset and call the ledger current. Do not hand-edit generated views.
+
+The repository's canonical generator and `--check` have not been executed in this environment during this turn. Therefore the registry remains NOT_RECONCILED even though its older source/generated snapshots may be internally consistent. A future Project Control sync must reconcile the full exact run metadata, update canonical JSON/JSONL, run `node scripts/project-control.mjs`, then `node scripts/project-control.mjs --check`, and inspect the complete generated diff. No CI was started for this follow-up.
+
+### 12.6 Current branch checkpoint
+
+The report's original comparison snapshot used #2 app/test HEAD `f071465c9c810261253947c3313e6a185e36a6a0`. The documentation-only checkpoint advanced #2 to `6e4e4af4a626c6b96ff8467a544b6000be851748`; the four added commits changed only `AUDIT/HANDOFF_LATEST.md` and this reconciliation report. No production or test code changed. CI #1293 / Diagnostic #328 tested the earlier app/test HEAD `f071465c9c810261253947c3313e6a185e36a6a0`, not the documentation-only descendant as a new application test.
