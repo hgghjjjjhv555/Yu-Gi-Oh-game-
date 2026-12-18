@@ -614,3 +614,10 @@
 - لا ننسب كل صور 189 إلى شاشة واحدة؛ المسجل الحالي يجمع Title/DeckEditor/Solo تحت `local`. ولم يختبر تشغيل YouTube حقيقياً أو إطلاق حدث Sentry، لذلك لا نصنفهما غائبين.
 
 الأولوية العملية من الدليل: حذف Analytics غير الضروري من الإقلاع المحلي؛ إضافة Tektur/Cairo محلياً؛ ثم اعتماد حزمة صور بترخيص مقبول؛ وأخيراً جعل country/avatar/flag Online-only مع بدائل محلية. المرحلة 1 ما زالت IN_PROGRESS إلى أن نضيف network-denial فعلياً ونختبر كل مسار.
+## 17. إزالة Analytics وتوطين الخطوط — CI #1319
+
+- حُذف GTM وتهيئة `dataLayer/gtag` من `index.html` بعد أن أثبت CI #1309 إرسال Analytics فعلياً أثناء Boot/Title/Deck Editor/Solo. إزالة التتبع لا تؤثر في منطق المبارزة.
+- حُذفت Google Fonts preconnect وstylesheet؛ أضيف Tektur variable (163,160 B) وCairo variable (599,548 B) إلى `public/fonts/`، مع رخص SIL OFL 1.1 الأصلية لكل خط. المصدر مثبت إلى Google Fonts revision `f8656d9819bfc7754f09a597410c58825a5efcfc` وSHA للملفات في `AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md`.
+- `src/app/app.css` يعرّف `@font-face` محلياً؛ `src/ui/theme.ts` يحدث وصف التحميل في Phaser.
+- أضيفت assertions إلى متصفح Chromium لتحميل Tektur/Cairo للعربية واللاتينية والتأكد من غياب GTM/GA/Google Fonts requests. CI #1319 run `50359126297`, SHA `4f7a8cd388093fa0ba4ab65894b555347cd79b6a`, قيد التنفيذ؛ لم نسجل PASS قبل قراءة النتيجة.
+- تبقى صور البطاقات/الميادين، Sentry، YouTube، الصور الشخصية والأعلام وGeo وNetwork-denial الشامل مفتوحة. المرحلة 1 لا تزال IN_PROGRESS.
