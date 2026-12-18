@@ -3893,3 +3893,10 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - `accountRequests: []`, `pageErrors: []`; Multiplayer's same-origin API recorder separately shows `/api/leaderboard` and `/api/me`. Same-origin `/turn`/`/relay` recorder empty. WebSockets seen were local Vite HMR `ws://127.0.0.1:4180`, not external multiplayer sockets.
 - Sentry and YouTube were not observed in this test run; this does not prove they're absent, since no Sentry event / real YouTube streaming event was triggered. See inventory section 17 for boundaries.
 - Inventory conclusion: remove GTM/GA from local boot, bundle Tektur/Cairo locally, then solve card images subject to licensing, and isolate country/avatar/flag requests to Online-only. Stage 1 remains IN_PROGRESS pending staged request recorder and actual network-denial tests.
+## 18 December 2026 — remove startup analytics and bundle local fonts (CI #1319 pending)
+
+- Removed the GTM loader and `dataLayer/gtag` bootstrap from `index.html`; CI #1309 showed real Google Analytics page_view/scroll POSTs from local-mode sessions. This telemetry is not required by Solo or Deck Editor.
+- Removed Google Fonts preconnects and remote stylesheet. Added original variable font files to `public/fonts/`: Tektur 163,160 bytes and Cairo 599,548 bytes; preserved their SIL Open Font License 1.1 files in the same directory.
+- Source is pinned to Google Fonts repository revision `f8656d9819bfc7754f09a597410c58825a5efcfc`; exact source blobs are preserved in the inventory. `src/app/app.css` now serves both with local `@font-face`; `src/ui/theme.ts` comments reflect local loading.
+- Browser test asserts fonts actually load for Latin and Arabic from same-origin `/fonts/*`, and asserts no outgoing Google Tag Manager, Analytics or Google Fonts requests. CI #1319 run `50359126297`, exact code/test SHA `4f7a8cd388093fa0ba4ab65894b555347cd79b6a`, is validating the changes; Project Control/source-scope passed at checkpoint, app job still running.
+- Sentry, remote card/field/hologram art, YouTube, avatars/flags and geo remain open. Do not mark the new change PASS until CI #1319 completes.
