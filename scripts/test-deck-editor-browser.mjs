@@ -109,8 +109,8 @@ async function run() {
     await settings.waitFor({ state: 'visible' });
     const settingCount = await settings.locator(':scope > .grid.gap-2 > button').count();
     const volumeToggleCount = await settings.locator('button[data-mute]').count();
-    check('Title Settings opens with four saved preferences and a separate volume toggle',
-      settingCount === 4 && volumeToggleCount === 1, { settingCount, volumeToggleCount });
+    check('Title Settings opens with three saved preferences and a separate volume toggle',
+      settingCount === 3 && volumeToggleCount === 1, { settingCount, volumeToggleCount });
     await closeDialogByButton('[data-close]');
 
     // Both entry points must reach the same DeckEditor screen, and Back must return to their caller.
