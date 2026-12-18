@@ -37,7 +37,6 @@ This is the entry point for current project navigation. **The structured records
 | Current ordered integration and product roadmap | `docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md` |
 | CI #1300 Monster Reborn root cause and repair | `AUDIT/RECONCILIATION_2026-12-18_CI1300_MONSTER_REBORN_POLICY_FIX.md` |
 | PR #3 real-Core card regression port into #2 | `AUDIT/RECONCILIATION_2026-12-18_PR3_CARD_REGRESSION_PORT.md` |
-| Live 17-branch / PR / Project Control snapshot | `AUDIT/RECONCILIATION_2026-12-18_LIVE_BRANCH_AND_PROJECT_CONTROL_SNAPSHOT.md` |
 | Purpose | Existing source of detailed evidence |
 |---|---|
 | Latest verified engine checkpoint — CI #1230 / Diagnostic #266 / Spirit Elimination MZONE SELECT_SUM | `AUDIT/RECONCILIATION_2026-12-14_CI1227_CI1230_DIAGNOSTICS262_265_SPACETIME_MZONE.md` |
@@ -75,5 +74,9 @@ node scripts/project-control.mjs --check
 
 The checker validates IDs, references, statuses, dates, SHA formats, exact tested HEADs and freshness of generated views. CI runs the same check. The initial registry deliberately covers the current control state and active queue only; bulk historical migration is a separate reconciliation task and must not be guessed.
 
-## Secondary branch preservation
 
+## Repository branch policy
+
+- Current intended branches: `main` and `audit/engine-quality-roadmap-20261123` (#2) only.
+- Secondary branches and their dedicated comparison/archive documents have been removed. Do not follow historical branch inventories or links from archived notes.
+- #2 is the sole development and verification branch. `main` remains protected from changes without explicit approval.
