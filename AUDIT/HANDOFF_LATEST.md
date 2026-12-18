@@ -2,12 +2,12 @@
 
 ## Latest checkpoint — 18 December 2026: offline scan documented, CI gate still blocked
 
-- Current #2 branch HEAD: `68c3a02f2f9d5a0df766cf3549eb6acf661356eb` (documentation/audit only since code/test HEAD `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`). Current `main`: `e7ecd47924abd2d71ef61b1ba823856528bdbc03` (unchanged).
+- **Historical pointer correction — 18 December 2026:** the GitHub branch ref for #2 was rechecked at `efa0fc84d3901404488729070eba0f196cb5a4a5` immediately before the documentation-only cleanup commits recorded after it. Therefore the older `68c3a02f2f9d5a0df766cf3549eb6acf661356eb` in this checkpoint is not the branch tip at the time of this audit; it is an earlier documentation snapshot. The code/test baseline cited below remains `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`; no application quality gate was run on the documentation-only commits. `main` was `e7ecd47924abd2d71ef61b1ba823856528bdbc03` at the same branch check.
 - PR #2 remains Open / Draft / Not merged. It targets `main`; PR metadata still reports base SHA `dea523b...`, which differs from live main ref `e7ecd479...`; `mergeable=false`. Do not rebase/retarget/merge without separate review and explicit authorization.
 - Offline inventory: [AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md](OFFLINE_RESOURCE_INVENTORY_2026-12-18.md), updated through commit `68c3a02...`. It now includes DuelScene hologram and in-duel avatar/flag image calls plus optional maintenance importers (MyCard, YGOProDeck, Arab Duelists). Status remains FIRST PASS / NOT COMPLETE.
 - On code/test HEAD `ec8adac...`, neither push nor pull_request run was returned. On documentation HEAD `68c3a02...`, neither event returned a run. The gate workflow exists only on #2 (not found on main), permits push on main only, PR base filters main/audit/**, and manual workflow_dispatch; available GitHub integration exposes no dispatch action. Do not claim tests passed; CI #1300 is a different old SHA.
 - Monster Reborn policy/unit fix `3a3e8e8...` and Flute + Monster Reborn Core integration test `f4e60f2...` remain **implemented but unverified**. Latest code/test edits still require exact-head full CI.
-- No change to main, no merge, branch deletion, retarget or deployment.
+- At the time represented by this checkpoint, there had been no change to `main`, no merge, PR retarget or deployment. The later deletion of secondary branch refs is recorded in the cleanup correction at the top; it was repository-ref cleanup, not a code merge.
 
 ---
 
