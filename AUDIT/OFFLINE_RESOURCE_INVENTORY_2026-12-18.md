@@ -762,3 +762,101 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 6. **خريطة القرار:** كل اتصال يصنف إلى إزالة من Offline، أو إبقائه Online-only، أو استبداله محلياً، أو جعله opt-in، مع اختبار قبول مستقل لكل قرار.
 
 **قرار هذه الجولة:** تم إكمال جرد ساكن موسع للمصادر والأصول والخدمات وطبقة scripts/CI وتوثيقه. يظل الجرد **BROAD SOURCE INVENTORY / NOT CLOSED** لأن runtime recorder الشامل وnetwork-denial وحقوق بعض الأصول وفحص dist الفعلي لم تُستكمل. لم يبدأ provisioning أو تنزيل أي مورد، ولم تتغير ملفات الإنتاج أو الاختبارات أو Workflow أو `main`.
+
+
+### 21.15 دليل حركة الشبكة الفعلية من Playwright/Chromium — CI #1321
+
+هذه الإضافة تعتمد على **سجل التنفيذ الفعلي** للخطوة `Run complete app routes, Settings and Duel browser acceptance`، وليس استنتاجاً من grep.
+
+- Workflow: [CI #1321 / run 50369461156](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50369461156)
+- Job: `155392351729` — Node 24 · OCGCore · CPU · build · manifest.
+- الاختبار: `scripts/test-app-routes-browser.mjs`، Chromium عبر Playwright 1.65.1.
+- SHA الذي نفذ الاختبار: `261dc52e1016643a6eb48ae009e9c915da48a2a0`.
+- رأس #2 الحالي وقت هذا التوثيق: `9d60719770c28bb0f9d19a8bab5927c7245814ea`. المقارنة بينهما: **14 commit أمام / 0 خلف**، والتغييرات محصورة في ملفات Markdown الثلاثة `AUDIT/HANDOFF_LATEST.md` و`AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md` و`MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md`. لم تتغير شيفرة الاختبار أو التطبيق التي أنتجت هذا الدليل بعد SHA المختبر.
+
+#### 21.15.1 ملخص ما سجله المتصفح
+
+| مجموعة الطلبات | العدد المسجل | التفسير |
+|---|---:|---|
+| كل HTTP(S) الخارجي في سجل الاختبار | **196** | جميعها إلى مضيفين اثنين فقط |
+| `wsrv.nl` | **195** | صور بطاقات عبر Proxy خارجي |
+| `api.country.is` | **1** | lookup للبلد/IP عند دخول Multiplayer |
+| WebSocket المرصود | **2** | كلاهما `ws://127.0.0.1:4180/` (Vite HMR)، وليس relay أو WebRTC signaling خارجي |
+| same-origin `/turn` أو `/relay` | **0** | الاختبار لم ينشئ/ينضم إلى غرفة أونلاين |
+| Google Analytics / GTM / Google Fonts | **0** | assertions نجحت لهذه الجهات في المسارات المختبرة |
+
+طلبات `wsrv.nl` الـ195 كلها صور بطاقات من YGOProDeck image paths:
+
+| نطاق الاختبار | full card images | cropped card images | إجمالي الصور |
+|---|---:|---:|---:|
+| `local` (مجموعة اختبارات التطبيق المحلي: Title/Setup/Watch/Deck Editor/Settings/Solo) | 161 | 26 | **187** |
+| `multiplayer` (دخول شاشة Multiplayer/نافذة الاسم فقط) | 8 | 0 | **8** |
+| **الإجمالي** | **169** | **26** | **195** |
+
+- مجموعة `local`: 161 طلب full-card لعدد 159 passcodes فريداً، و26 طلب cropped لعدد 24 passcodes فريداً.
+- مجموعة `multiplayer`: 8 طلبات full-card لثمانية passcodes فريدة.
+- مجموع مسارات الصور الفريدة حسب نوع الصورة + passcode: 191.
+- بعض passcodes تظهر كصورة full وأخرى cropped؛ لذلك لا نخلط عدد الملفات/المسارات بعدد passcodes.
+
+أمثلة من URL المسجل:
+- Full: `https://wsrv.nl/?url=images.ygoprodeck.com/images/cards/86498013.jpg&w=320&output=webp`
+- Cropped: `https://wsrv.nl/?url=images.ygoprodeck.com/images/cards_cropped/94585852.jpg&w=420&output=webp`
+
+**الدلالة:** حتى عند تشغيل مسارات يصفها الاختبار بأنها محلية، وصلت طلبات صور بطاقات إلى خدمة خارجية. إذن Deck Editor/Solo لا يمكن إعلانها Offline artwork-ready. كما أن الـ187 طلباً لا يمكن نسبتها بدقة إلى شاشة منفردة لأن الاختبار يستخدم قيمة capture mode واحدة `local` لمجموعة الشاشات؛ يلزم تقسيم capture mode لكل شاشة/ميزة قبل إسناد الأعداد إلى Deck Editor أو Solo منفرداً.
+
+#### 21.15.2 الحسابات والبلد عند دخول Multiplayer
+
+- سجل `multiplayerApiRequests` طلبين same-origin:
+  - `GET /api/leaderboard`
+  - `GET /api/me`
+- سجل `externalRequests` طلباً واحداً إلى `api.country.is`.
+- بقي `accountRequests` الخاص بالمجموعة المحلية فارغاً؛ assertions الخاصة بعدم طلب `/api/*` أو `/auth/*` في Boot/Deck Editor/Solo نجحت.
+- هذه النتيجة تصحح أي قراءة قديمة تقول إن `/api/me` يُطلب أثناء الإقلاع: في الشيفرة الحالية لا يستدعي `main.ts` `loadAccount()` عند Boot، ويظهر `/api/me` ضمن مجموعة Multiplayer في هذا الاختبار.
+- الشاشة التي اختبرها المسار هي شاشة دخول Multiplayer/Guest name modal، وقد عاد الاختبار منها قبل دخول Lobby/فتح غرفة؛ لذلك لا نعمم هذه النتيجة على كل تدفقات الدخول أو كل الاتصال الشبكي الأونلاين.
+
+#### 21.15.3 ما أثبته هذا التشغيل وما لم يثبته
+
+**مثبت في هذا التشغيل:**
+- التطبيق وصل إلى Title ونجحت مسارات Setup وWatch وDeck Editor وSettings وSolo Phaser/OCG duel.
+- لم تُرسل account/auth API calls في مجموعة Boot/local/Deck Editor/Solo المراقبة.
+- حصلت external card-image requests في مجموعة `local`، وكذلك 8 في شاشة Multiplayer.
+- دخول Multiplayer جلب leaderboard/account وبلداً من `api.country.is`.
+- لم تُطلب Google Analytics/GTM/Google Fonts في المسارات المختبرة، وحُمّلت Tektur/Cairo من same-origin `/fonts/` بنجاح.
+- لم يُرصد WebSocket خارجي في هذا السيناريو؛ الاتصالات المسجلة كانت Vite HMR محلية.
+
+**غير مثبت / لم يُختبر فعلياً هنا:**
+- الاختبار وصف Network recording بأنه **observational**: يسجل الطلبات ولا يحظرها. لذلك لا يثبت نجاح أي مسار عند انقطاع الإنترنت.
+- YouTube IFrame API كان **stubbed** عبر `window.YT.Player` داخل test؛ الاختبار يغطي callback/error handling ولا يشغّل YouTube أو يقيس الاتصال الحقيقي.
+- تطبيق الاختبار يعمل في Vite dev، و`src/monitoring.ts` يتجاوز Sentry عندما `import.meta.env.PROD` غير مفعّل؛ لذلك هذا التشغيل لا يثبت سلوك Sentry في Production.
+- الاختبار يهيئ localStorage من الصفر ولا يفعّل خيار Holograms؛ لذا لا يغطي طلب `ygopro.online`/wsrv للهولوغرام.
+- لم يفتح GIF picker/بحث KLIPY أو يعرض مكتبة GIF في هذا المسار.
+- لم يدخل اللاعب إلى Lobby الحقيقي، ولم ينشئ/ينضم إلى Private Room، ولم يبدأ Watch/Spectator network؛ لذلك لا نستخدم WebSocket المحلي المسجل كدليل Nostr/Trystero.
+- CI #1321 شغّل `test-worker-relay` المحلي في خطوة مستقلة؛ هذا يثبت مسار Worker/relay المحلي ضمن حدود الاختبار، وليس اتصال الإنترنت العام أو TURN الحي.
+- اختبارات TURN العامة وNostr العامة موجودة في workflows منفصلة؛ نجاح Worker Relay المحلي لا يحل محلها، ولا تبرهن أي منها على Offline.
+
+#### 21.15.4 تحديث مصفوفة تغطية الشبكة
+
+| السيناريو | دليل runtime المتاح | الاعتماد الخارجي المثبت | هل جرى الحظر/اختبار Offline؟ |
+|---|---|---|---|
+| Boot / Title | CI #1321 App Routes | لا account/auth، ولا Google/GTM/Google Fonts في المسار؛ توجد طلبات صور في مجموعة local العامة لا يمكن إسنادها لهذه الشاشة وحدها | **لا** |
+| Setup / Watch selector | CI #1321 route assertions | لم يُفصل كل طلب حسب الشاشة | **لا** |
+| Deck Editor | CI #1321 route assertions + DeckEditor tests | صور بطاقات ضمن مجموعة local؛ لا account/auth API | **لا** |
+| Solo / Phaser OCG duel | CI #1321 بدأ مبارزة محلية حقيقية | صور full/cropped ضمن مجموعة local؛ لا account/auth API | **لا** |
+| Settings + reload | CI #1321 | الخطوط/المؤثرات المحلية؛ الاختبار لم يمنع الشبكة | **لا** |
+| Multiplayer entry | CI #1321 | 8 full-card images + `api.country.is` + `/api/leaderboard` و`/api/me` | **لا** |
+| Public Lobby / Nostr | source audit + public Nostr workflow منفصل | relays حية | لا ينطبق على Offline؛ لم يختبره App Routes |
+| Private Room / Spectate / TURN | source audit + External TURN workflows منفصلة + local Worker integration | TURN/relays/WebRTC | لا ينطبق على Solo؛ لم يختبره App Routes |
+| YouTube Music | مصدر + stub callback test | YouTube عند التشغيل الفعلي | **لا يوجد تشغيل حقيقي في CI #1321** |
+| Sentry Production | مصدر فقط في هذا الجرد | Sentry في production عند الأحداث المسجلة | **غير مغطى بـVite dev route test** |
+| Hologram ON | مصدر فقط | YGOPro.online عبر wsrv | **غير مغطى** |
+| GIF search/render | مصدر فقط | KLIPY/GIPHY | **غير مغطى** |
+
+#### 21.15.5 القرار العملي بعد هذا الدليل
+
+1. **صور البطاقات المحلية أول مورد يجب أن يُعالج بعد إغلاق الجرد**؛ لأن اتصالها الخارجي حدث أثناء مجموعة استخدام محلية حقيقية في CI، وليس فقط في أداة الصيانة.
+2. نحتاج تعديل أداة تسجيل الشبكة مستقبلاً لتقسيم `requestCaptureMode` إلى أسماء أدق، مثل: `boot`, `title`, `deck-editor`, `solo-duel`, `settings`, `multiplayer-entry`, `lobby`, `private-room`, `watch`, `music`, `holograms`, `gif-picker`.
+3. بعد ذلك يضاف وضعان منفصلان: **observe** لحصر الطلبات، و**deny-external** لمنع أي origin غير localhost/same-origin مع الاحتفاظ بقائمة الطلبات المحظورة والـinitiator والنتيجة.
+4. يجب ألا يفعّل deny-external السيناريو الأونلاين ويحوّله إلى PASS كاذب؛ نختبر Offline Solo/Deck Editor بشكل مستقل، ثم نتأكد أن Online screens تعرض fallback/رسالة واضحة عند منع الشبكة.
+5. لا نبدأ توفير ملفات الصور أو الموسيقى أو الهولوغرامات من مصادر خارجية لمجرد أن الطلب شوهد؛ يبقى إثبات الترخيص والمصدر/النسخة وحالة كل passcode شرطاً سابقاً للتوفير.
+
+**حالة الإثبات بعد هذه الإضافة:** RUNTIME OBSERVATION AVAILABLE / LOCAL FLOWS STILL EMIT EXTERNAL CARD-ART REQUESTS / NETWORK-DENIAL NOT RUN. هذا يرفع درجة اليقين في جرد صور البطاقات، لكنه لا يغلق مرحلة الجرد؛ الخطوة المتبقية هي recorder أدق حسب الشاشة ثم network-denial فعلي، وبعدها provenance/license reconciliation.
