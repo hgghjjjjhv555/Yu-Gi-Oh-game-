@@ -123,3 +123,12 @@ No application source, test source, workflow, Lua, CDB, WASM, assets, network or
 - Current local assets snapshot: 186 tracked `assets/` files, 28 audio files, two local TTFs, local UI/portrait/flag/Anime/God assets. #2 does not yet contain all official full-card face images locally.
 - #14 candidate pack: 3,151 card faces +36 field images; 33 Token face images missing; licensing is unverified.
 - Freeze rather than delete branches now. Archive/delete candidates are deferred until all unique knowledge and patches have been reconciled and explicit approval is given.
+
+
+## 10. Current branch/test checkpoint after roadmap creation
+
+- Current #2 HEAD is `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`; latest PR #2 metadata shows Open/Draft/Not merged. Current main remains `e7ecd47924abd2d71ef61b1ba823856528bdbc03`.
+- The product order and phase status table are now in `MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md`; the full per-branch idea/source/limitation register is in `AUDIT/BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md`.
+- A cleanup commit `ec8adac...` removed a tautological assertion in the legacy Yugi migration test. It does not alter app runtime behavior.
+- No workflow run is available on the current #2 head. CI #1300 remains the last full gate and ran on the pre-fix SHA `7389853...`; it failed only in unit tests before downstream steps.
+- Local environment check: Node `v22.16.0` is present, while project CI requires Node 24; no repository checkout is mounted. The current GitHub connection has no workflow-dispatch action, so a full Actions run cannot be launched from this session. The workflow remains active and manual dispatch is configured to force the full gate.
