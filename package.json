@@ -32,7 +32,9 @@
     "test:browser:deck-editor:io": "node scripts/test-deck-editor-io-browser.mjs",
     "smoke:card-image:external": "node scripts/smoke-card-image.mjs",
     "test:browser:images": "node scripts/test-card-image-browser.mjs",
-    "test:worker-relay": "node scripts/test-worker-relay.mjs"
+    "test:worker-relay": "node scripts/test-worker-relay.mjs",
+    "offline:images:plan": "tsx scripts/download-offline-card-images.ts --dry-run",
+    "offline:images:download": "tsx scripts/download-offline-card-images.ts --download --variants full,cropped"
   },
   "dependencies": {
     "@sentry/browser": "11.12.0",
