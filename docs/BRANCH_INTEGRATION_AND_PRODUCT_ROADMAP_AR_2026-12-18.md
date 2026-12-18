@@ -27,7 +27,7 @@
 | `main` HEAD الفعلي | `e7ecd47924abd2d71ef61b1ba823856528bdbc03` |
 | PR #2 | Open / Draft / Not merged؛ لا دمج |
 | PR #2 base SHA في بيانات GitHub | `dea523b07dc69c222358606f8c5887d98094d956`؛ يبدو قديماً مقارنةً برأس main الفعلي ويحتاج تسوية منفصلة |
-| PR #2 حجم ancestry المعروض | 1,591 commits؛ هذا عداد commits وليس عدد إصلاحات مثبتة |
+| PR #2 حجم ancestry المعروض | 1,603 commits في لقطة 18 ديسمبر؛ هذا عداد commits وليس عدد إصلاحات مثبتة |
 | آخر CI قبل إصلاح Monster Reborn | Engine/Data Quality #1300 على `7389853...`: فشل الوحدة فقط؛ فحص Project Control وتصنيف المصدر نجحا |
 | Card Regression #448 على `7389853...` | SUCCESS |
 | SELECT_SUM Diagnostic على `7389853...` | SUCCESS؛ لا يثبت إغلاق كل فجوات SELECT_SUM |
@@ -57,7 +57,7 @@ Commit: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`
 | #4 | استخراج/مراجعة PR #2 | مرجع توثيقي، لا مصدر كود |
 | R6 | تدقيق جنائي أقدم | مرجع تاريخي فقط؛ كل ادعاء يعاد ربطه بمصدر واختبار على #2 |
 | #15 UI Arena Redesign | إعادة تصميم الواجهة | مجمد/مؤجل؛ لا نخلطه بإصلاحات المحرك أو الموارد |
-| `feature/ui-arena-polish-20261217` | اسم فرع مطابق لـ#2 | Alias وليس خط تطوير مستقلاً |
+| `feature/ui-arena-polish-20261217` | alias تاريخي لرأس #2 سابق `f071465...`؛ أصبح الآن متأخراً عن #2 الحالي وليس خط تطوير مستقلاً |
 | `docs/offline-dependency-inventory-20261216` | جرد التبعيات | مرجع معلومات، لا ينسخ فوق وثائق أحدث دون مقارنة |
 
 **تنبيه:** أسماء الفروع والرؤوس أعلاه هي لقطة التدقيق الأخيرة. قبل كل عملية نقل، يعاد جلب HEAD الفعلي والـPR status والـdiff؛ لا نعتمد على SHA قديم إذا تحرك الفرع.
@@ -308,3 +308,12 @@ Commit: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`
 - `tests/integration/card-regressions.test.ts` مضاف إلى مجموعة التكامل الحالية؛ اختبار Flute يستخدم pinned OCGCore وbundle الرسمي، واختبار Monster Reborn يثبت النسخة الواحدة/رفض الثانية مع ثبات حجم المجموعة.
 - لم تُنسخ workflow منفصلة؛ `npm run test:integration` يشمل الملف ضمن glob الحالي.
 - لا يوجد حتى الآن تشغيل CI جديد على الرأس الذي يتضمن إصلاح Monster Reborn واختبارات البطاقة. الحالة IMPLEMENTED / NOT_YET_TESTED.
+
+
+## 11. تدقيق حي للفروع وسجلات التحكم — 18 ديسمبر
+
+- التقرير الحي [Live branch and Project Control snapshot](../AUDIT/RECONCILIATION_2026-12-18_LIVE_BRANCH_AND_PROJECT_CONTROL_SNAPSHOT.md) يسجل جميع الفروع الـ17 وPRs وعلاقات الاعتماد.
+- PR #2 الحالي يعرض 1,603 commits و257 changed files؛ هذه أعداد GitHub metadata وليست عدد إصلاحات مدققة. main الفعلي `e7ecd479...`، بينما PR base metadata لا يزال `dea523b...`.
+- `feature/ui-arena-polish-20261217` ليس رأساً مطابقاً لـ#2 الحالي؛ هو alias تاريخي لرأس سابق ومتأخر الآن.
+- Project Control: `state.json` وSnapshot/Inbox مؤرخة 15 ديسمبر؛ `runs.jsonl` 279 سجلاً حتى #1256/Diagnostic #291؛ TASK-013 وFND-010 وصفهما قديم؛ `fixes.json` فارغ نتيجة ترحيل تاريخي غير مكتمل.
+- لا نعدّل generated files يدوياً. المطلوب تحديث canonical records، ثم تشغيل generator و`--check` في بيئة المشروع.
