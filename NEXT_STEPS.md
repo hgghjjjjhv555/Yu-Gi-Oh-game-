@@ -1,0 +1,28 @@
+# Next Steps — 16 December 2026
+
+## Latest verified gates
+
+- Full application quality: [CI #1289](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49651173787), SUCCESS on final exact HEAD `65399d34f31bab5f7ef5d268de26edc30d6fd8f6`. Unit 873/873; integration 192 passed / 3 skipped / 0 failed; real-Core fuzz 100/100 with 71,639 accepted responses, zero rejected/unanswered, and zero UID/move, field-state or chain-snapshot mismatches. CPU benchmark, production build, all browser acceptance, local Worker Relay/Trystero/PrivateRoom/Lockstep integration, coverage manifest and OCGCore message matrix passed.
+- [Diagnostic #324](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49651173648) passed 5/5 focused pinned-Core SELECT_SUM diagnostics and built both diagnostic WASM variants. Its bounded cases include permutation traces, official Ferret Flames opponent-side SELECT_SUM and official Ritual Raven packed alternatives; mandatory official SELECT_SUM and universal parity remain unproven.
+- CI #1289 Project Control and source-scope checks passed. CI #1287 had already validated the TASK-013 code commit; #1289 repeats the full gate on the final documentation checkpoint.
+
+## Current workstream
+
+1. **TASK-008 (P1) IN_PROGRESS — relay trust and external connectivity.** Deployed TURN and cross-runner relay-only Trystero proof already exist. Public Nostr Relay Smoke #4 connected to and received publish acknowledgements from all five configured relays; two independent subscriptions each received one copy of the isolated ephemeral event (no per-relay delivery attribution). CI #1290 passed local Worker Relay, Trystero WebRTC, PrivateRoom and Lockstep integration; the 150-message per-connection valid-event cap and distinct signed-decline rate limit tests pass. Remaining: real home/mobile/corporate NAT coverage, public-relay interruption/reconnect over time, concurrent multi-connection Worker stress, malformed-but-valid payload handling and Trystero compatibility beyond the tested 0.26.0/0.27.0 pair. Hosted relay smoke is not household/mobile NAT proof.
+2. **TASK-003 (P1) remains OPEN / FND-002 PARTIAL_NOT_PROVEN.** Eight bounded authentic original-script real-Core SELECT_SUM paths pass. Diagnostic #322 adds focused permutation, Ferret Flames opponent-side and Ritual Raven packed-alternative evidence. Zero-contribution and pointer/zone-order cases remain; no mandatory official SELECT_SUM caller is proven.
+3. **TASK-010 / TASK-009 (P2) — offline and Android.** The source inventory says the app remains web-only, without an Android wrapper or service-worker cold-start path. Continue local resource packaging, remote-call gating, then airplane-mode cold-start/play tests and physical Android/WebView tests. Do not claim APK/offline readiness.
+4. **TASK-011 (P2) — privacy, performance and release gates.** Public lobby presence/chat are plaintext to public relays; private invitations are encrypted; spectator codes are public; direct P2P may expose peer IP. Decide disclosure/consent and whether relay-only IP privacy is required, then complete telemetry/data minimization, dependency/security, performance/memory and release gates.
+5. **TASK-013 (P2) — implementation validated.** HAND_RES RPS results and PLAYER_HINT ADD/REMOVE now reach typed UI events; scene presentation is implemented and CI #1287 passes the real-Core adapter event assertions. Remaining proof: dedicated Phaser browser visual scenario, official-card PLAYER_HINT provenance if one is identified, and task-registry closure after the project-control generator is run. See `AUDIT/RECONCILIATION_2026-12-16_TASK013_OCGCORE_PLAYER_FEEDBACK.md`.
+6. **TASK-006 / TASK-007 (P2) — data provenance.** Classify six fuzz-observed unmatched passcodes and three duplicate manifest rows; refresh CDB, Arabic text, script and artwork provenance.
+7. **TASK-012 (P3) remains DEFERRED** until engine correctness and prompt parity are stable.
+
+## Governance
+
+- CI #1290 and Diagnostic #325 passed on source-code baseline `04f43e56a985bf444b8005781475e2d85c5ea0dc`; Diagnostic #326 passed on workflow-only commit `f1596fd36605e03a3f06f7eff7ff1cdffb6674bd`. Public Nostr Relay Smoke #4 passed on `aa8d39f72b84d1d9983d0273dce8997efc7064c6`. CI #1291 was cancelled after all code-facing stages through production build passed, before browser steps; it is not counted as full validation. No workflows remain active at this checkpoint.
+- CI #1285 exposed missing locale keys and #1286 exposed a duplicate test-local declaration; both were corrected before #1287. Neither is treated as a pass.
+- Project-control task registry still shows TASK-013 OPEN because the generator has not been run in the project environment. Do not edit the registry or generated views by hand; synchronize them together when the generator is available.
+- Main remains `dea523b07dc69c222358606f8c5887d98094d956`; PR #2 remains OPEN / DRAFT / NOT MERGED. No main update, merge or deployment.
+
+## Detailed evidence
+
+See `AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md`, `AUDIT/RECONCILIATION_2026-12-15_TASK008_NOSTR_PUBLIC_RELAY_TRYSTERO_FOLLOWUP.md`, `AUDIT/RECONCILIATION_2026-12-16_TASK013_OCGCORE_PLAYER_FEEDBACK.md`, and `AUDIT/HANDOFF_LATEST.md`.

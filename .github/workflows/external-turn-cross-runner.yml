@@ -1,0 +1,83 @@
+name: Cross-runner TURN + Trystero Smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - audit/engine-quality-roadmap-20261123
+    paths:
+      - "tests/browser/external-turn-peer.html"
+      - "scripts/test-external-turn-peer.mjs"
+      - ".github/workflows/external-turn-cross-runner.yml"
+      - "src/multiplayer/client.ts"
+      - "src/multiplayer/turnServers.ts"
+      - "worker/index.js"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: external-turn-cross-runner-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      room_code: ${{ steps.generate.outputs.room_code }}
+    steps:
+      - name: Generate one-time private test room code
+        id: generate
+        shell: bash
+        run: |
+          ROOM_CODE="$(node - <<'NODE'
+          const { randomBytes } = require('node:crypto');
+          const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          process.stdout.write([...randomBytes(12)].map(byte => alphabet[byte % 32]).join(''));
+          NODE
+          )"
+          echo "room_code=$ROOM_CODE" >> "$GITHUB_OUTPUT"
+
+  peer-ubuntu:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ROLE: host
+      ROOM_CODE: ${{ needs.prepare.outputs.room_code }}
+      TURN_CONFIG_URL: https://duelorigins.online/turn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install pinned Playwright
+        run: npm install --no-save --package-lock=false playwright@1.65.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Join Trystero room with relay-only ICE from independent runner
+        run: node scripts/test-external-turn-peer.mjs
+
+  peer-independent-ubuntu:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      ROLE: guest
+      ROOM_CODE: ${{ needs.prepare.outputs.room_code }}
+      TURN_CONFIG_URL: https://duelorigins.online/turn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install pinned Playwright
+        run: npm install --no-save --package-lock=false playwright@1.65.1
+      - name: Install Chromium
+        run: npx playwright install chromium
+      - name: Join Trystero room with relay-only ICE
+        run: node scripts/test-external-turn-peer.mjs

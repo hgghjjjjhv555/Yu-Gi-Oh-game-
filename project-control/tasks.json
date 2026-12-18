@@ -1,0 +1,414 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "id": "TASK-001",
+      "sequence": 1,
+      "title": "Test MUST_ATTACK source and target departure through chain/replay",
+      "area": "Engine",
+      "priority": "P1",
+      "status": "DONE",
+      "finding_ids": [
+        "FND-001"
+      ],
+      "depends_on": [],
+      "next_action": "Completed on the current bounded scope: added a real pinned-Core same-chain Taunt source-departure fixture (target selected on activation; MST destroys the exact source; Taunt resolves; both CPU attacks remain restricted to the selected target). Existing real-Core fixtures cover target departure before the next BattleCmd and during attack replay. Combined source+attacker departure and natural Core-generated RETRY remain outside this task and stay tracked under FND-001/TASK-002.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md",
+        "AUDIT/HANDOFF_LATEST.md",
+        "AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md",
+        "tests/integration/ocgcore.test.ts",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029"
+      ],
+      "acceptance": "Met for the separately isolated real pinned-Core source-departure-during-chain case and the existing target-departure-before-next-BattleCmd / during-replay cases. No production engine, Lua, CDB or WASM patch was made."
+    },
+    {
+      "id": "TASK-002",
+      "sequence": 2,
+      "title": "Search for a natural Core-generated restricted-target RETRY",
+      "area": "Engine",
+      "priority": "P1",
+      "status": "DONE",
+      "finding_ids": [
+        "FND-001"
+      ],
+      "depends_on": [
+        "TASK-001"
+      ],
+      "next_action": "Completed with bounded outcome NOT_REPRODUCED. See AUDIT/TASK-002_BOUNDED_NOT_REPRODUCED_2026-12-12.md for the exact original-script/pinned-Core fixtures, CI #1142 tested HEAD, observations and limits. No natural restricted-target Core RETRY was reproduced in that bounded matrix. FND-001 remains PARTIAL; future newly identified lifecycle/timing branches require a separate evidence-backed task. No universal no-defect claim.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_2026-12-11_CI1067_MUST_ATTACK_TAUNT_SOURCE_DEPARTURE.md",
+        "AUDIT/RECONCILIATION_2026-12-11_CI1080_TAUNT_CHAIN_AND_DECKEDITOR_SCROLL.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029",
+        "AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411934",
+        "58b336940dbf34cfc59c0e8e35f7a7c6232711d9",
+        "AUDIT/RECONCILIATION_2026-12-12_CI1121_DIAGNOSTIC156_CI1122_DIAGNOSTIC157_CI1123_DIAGNOSTIC158_PROJECT_CONTROL_SYNC.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48953996987",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467374",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48954467387",
+        "0c2d156b3d4377200c265317fc4c097171317645",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583851",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48956583874",
+        "4c95dead5de9e612e651a74c0f8e938db2082545",
+        "AUDIT/RECONCILIATION_2026-12-12_CI1128_DIAGNOSTIC163_PROJECT_CONTROL_SYNC.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573410",
+        "576a7719d5e06fd23b7147dd3c0176beaf967cc1",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49004051545",
+        "e9c16b42d7b9d99899671d582dbe61b8157846df",
+        "AUDIT/TASK-002_BOUNDED_NOT_REPRODUCED_2026-12-12.md"
+      ],
+      "acceptance": "A reproducible natural Core RETRY trace, or a bounded NOT_REPRODUCED report with search scope and exact HEAD."
+    },
+    {
+      "id": "TASK-003",
+      "sequence": 3,
+      "title": "Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes",
+      "area": "OCGCore",
+      "priority": "P1",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-002"
+      ],
+      "depends_on": [],
+      "next_action": "Pinned official scan: 18 SelectWithSumEqual / 5 SelectWithSumGreater callers; no official non-empty mandatory SELECT_SUM caller. Eight bounded authentic original-script real-Core paths now pass: Ritual Raven packed [8,1]; Benghalancer Link4; Protectcode Talker Link3; Level Resist Wall Deck Level4; Jurrac Stego mixed Hand/Deck Level4; Spacetime Graveyard Level4; Spirit Elimination-enabled Spacetime MZONE Level4; and Subterror Nemesis Warrior with Soul Exchange cross-controller material. The Subterror test uses original pinned Lua/CDB/Core: Soul Exchange 68005187 grants EFFECT_EXTRA_RELEASE to opponent Battle Ox 5053103 (Level 4); own Dark Magician 46986414 (Level 7) plus Battle Ox form live SELECT_SUM amount 8 / select_max=1. Each alone is invalid; both together are valid under SelectWithSumGreater's documented >= semantics. CPU, Adapter and Lockstep accepted; Core RETRY=0; both materials were released under their original controllers and Ultramafus 92970404 was summoned. CI #1252 24/24 and Diagnostic #287 15/15 passed on exact HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710. Earlier #1249/#1250 failures came from invasive test error() probes; #1251 exposed a wrong strict-greater-than test assumption, not a production defect. Next: source-backed preflight for zero-contribution and pointer/zone-order cases; retain OPEN / FND-002 PARTIAL_NOT_PROVEN. Fafnir remains blocked by four missing original pinned CDB rows. No synthetic data/prompts/Core messages or production changes.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
+        "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
+        "AUDIT/HANDOFF_LATEST.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893",
+        "AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897",
+        "AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md",
+        "AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517",
+        "d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1",
+        "ada78f92ccce426a80951d389fa25b052435480f",
+        "3275094111c9df83c76da0f65565ee3885d6972d",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098089925",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md",
+        "https://github.com/ProjectIgnis/CardScripts/tree/9a5738639924bbbf3b86c4599f3f7e70ea8711a6",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1171_1175_DIAGNOSTICS207_210.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c1174075.lua",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1182_DIAGNOSTIC217_RITUAL_RAVEN_PACKED_SUM.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266039",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266046",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c34334692.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c8198712.lua",
+        "AUDIT/RECONCILIATION_2026-12-14_CI1199_DIAGNOSTIC234_BENGHALANCER_LINK_VALUE.md",
+        "tests/integration/ocgcore-select-sum-link-value.test.ts",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143420",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143409",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c44478599.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c93896655.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c73345237.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c53129443.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c58036229.lua",
+        "AUDIT/RECONCILIATION_2026-12-14_CI1201_DIAGNOSTIC236_PROTECTCODE_LINK_SUM.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49255284324",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49255284450",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c86133013.lua",
+        "AUDIT/RECONCILIATION_2026-12-14_CI1203_DIAGNOSTIC238_LEVEL_RESIST_WALL_DECK_SUM.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404878",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404882",
+        "AUDIT/RECONCILIATION_2026-12-14_CI1207_DIAGNOSTIC242_JURRAC_STEGO_MIXED_HAND_DECK.md",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c20568404.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c11012887.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c43332022.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c48411996.lua",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198562",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198556",
+        "AUDIT/RECONCILIATION_2026-12-14_CI1212_CI1218_DIAGNOSTICS247_253_SPACETIME_TRANSCENDENCE.md",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c39041729.lua",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310834165",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310834252",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49307307796",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49307307786",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49308124398",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49308124034",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49309143869",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49309144002",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49309668393",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49309668311",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310210815",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310210764",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310745353",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310745137",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817549",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817558",
+        "project-control/generated/OPEN_ITEMS.md",
+        "AUDIT/RECONCILIATION_2026-12-14_CI1227_CI1230_DIAGNOSTICS262_265_SPACETIME_MZONE.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865753",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865751",
+        "AUDIT/RECONCILIATION_2026-12-15_CI1249_1252_DIAGNOSTICS284_287_SUBTERROR_CROSS_CONTROLLER_SELECT_SUM.md",
+        "tests/integration/ocgcore-ritual-forced-material.test.ts",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49556530588",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49557294171",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49557675504",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49556530369",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49557294196",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49557675468",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326754",
+        "https://github.com/ProjectIgnis/scrapiyard/blob/681aacca04afd1b2dcaaf207d764fce6e50b3794/api/functions/Group/SelectWithSumGreater.yml",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c16719140.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c68005187.lua",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561435381",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561436188",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49562437351",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49562656349"
+      ],
+      "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
+    },
+    {
+      "id": "TASK-004",
+      "sequence": 4,
+      "title": "Complete ANNOUNCE_CARD opcode parity and identify Terra Firma prompt origin",
+      "area": "OCGCore",
+      "priority": "P1",
+      "status": "DONE",
+      "finding_ids": [
+        "FND-003"
+      ],
+      "depends_on": [],
+      "next_action": "DONE within the reviewed pinned official-script scope. Real pinned-Core coverage now includes D.D. Designator (human and CPU), Prohibition (CPU, unfiltered), Mind Crush (human compound TYPE_EXTRA AND TYPE_MONSTER NOT), Question (opponent-side TYPE_MONSTER with CPU), and Lockstep's shape-valid but illegal ANNOUNCE_CARD response followed by genuine Core RETRY and legal recovery. Pure evaluator tests cover arithmetic, logical/bitwise/shift operations, metadata predicates, getters, setcode subtype, alias/token flags and special-card exceptions. Terra Firma's 14 hint-501 prompts are proven hand-limit discards, not attack targets. No production change was needed. Any new script pattern or regression must open a new bounded evidence task.",
+      "evidence": [
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/HANDOFF_LATEST.md",
+        "AUDIT/RECONCILIATION_2026-12-13_TERRAFIRMA_HINT501_AND_SYNC_1157_1158_192_193.md",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp#L522-L546",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/constant.lua#L806",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1159_APP_PASS_CONTROL_STALE_DIAGNOSTIC194.md",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1160_APP_PASS_CONTROL_STALE_DIAGNOSTIC195.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49097589710",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c33423043.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c15800838.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c38723936.lua",
+        "https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c64964750.lua",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546786",
+        "tests/integration/ocgcore.test.ts"
+      ],
+      "acceptance": "Every supported opcode/alias is traced through source and appropriate pinned-Core tests; Terra Firma origin is established or remains explicitly NOT_PROVEN."
+    },
+    {
+      "id": "TASK-005",
+      "sequence": 5,
+      "title": "Review all 15 OCGCore message-handler review_required flags",
+      "area": "OCGCore",
+      "priority": "P2",
+      "status": "DONE",
+      "finding_ids": [
+        "FND-004"
+      ],
+      "depends_on": [],
+      "next_action": "DONE within the reviewed pinned Core/WASM and current one-duel app scope. All 15 flags have individual dispositions in the TASK-005 reconciliation: two indirectly covered; two intentional debug no-ops; seven deprecated/process-layer/no-writer-found in reviewed pinned source; two not applicable to current mode; and two UI gaps moved to TASK-013/FND-010. Tests invoke real pinned WASM/Core APIs through test-only Lua fixtures; they do not inject Core messages but are not original official-card-script proofs. No production change.",
+      "evidence": [
+        "PROJECT_TEST_RESULTS.md",
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/RECONCILIATION_2026-12-14_TASK005_OCGCORE_MESSAGE_REVIEW.md",
+        "tests/integration/ocgcore-runtime-gaps.test.ts",
+        "https://github.com/n1xx1/ocgcore-wasm/blob/21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1/src/type_message.ts",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/operations.cpp",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/processor.cpp"
+      ],
+      "acceptance": "Met: all 15 review_required flags have individual writer/parser/UI/current-mode dispositions, pinned source references and explicit follow-up for each actual UI gap. This closes the review task only; HAND_RES and PLAYER_HINT implementation remains separate."
+    },
+    {
+      "id": "TASK-006",
+      "sequence": 6,
+      "title": "Reconcile OCGCore fuzz passcode provenance and manifest exceptions",
+      "area": "Data",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-005"
+      ],
+      "depends_on": [],
+      "next_action": "Classify the six observed-but-unmatched passcodes (29843092, 29843093, 29843094, 73915053, 73915054, 73915055) against their authoritative catalogue/CDB/script source and explain the three duplicate manifest rows; do not silently merge duplicate or external identities.",
+      "evidence": [
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
+        "PROJECT_TEST_RESULTS.md",
+        "AUDIT/PROJECT_INVENTORY.md"
+      ],
+      "acceptance": "Every discrepancy has an identity/source classification; counts and hashes cite the exact artifact and tested HEAD."
+    },
+    {
+      "id": "TASK-007",
+      "sequence": 7,
+      "title": "Reconcile card CDB, Arabic text and artwork provenance",
+      "area": "Data",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-006"
+      ],
+      "depends_on": [
+        "TASK-006"
+      ],
+      "next_action": "Recompute the catalogue/CDB/Arabic/art inventory from the latest manifest. Include the pinned-bundle gap: original CDB rows are absent for Drytron Mu Beta Fafnir, Drytron Zeta Aldhibah, Prediction Ritual and Prediction Princess Tarotrei, blocking the proposed real overlay-material ritual fixture. Classify name-only matches, missing rows, Arabic gaps, source-only art references, local file matches, remote fetchability and licensing as separate evidence categories; do not synthesize CDB rows.",
+      "evidence": [
+        "AUDIT/PROJECT_INVENTORY.md",
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/RECONCILIATION_2026-12-13_CI1171_1175_DIAGNOSTICS207_210.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906"
+      ],
+      "acceptance": "A reproducible provenance table with no assumption that a configured resolver proves image fetchability, local bundling, content correctness or licensing."
+    },
+    {
+      "id": "TASK-008",
+      "sequence": 8,
+      "title": "Audit relay trust boundaries and external NAT/STUN/TURN behavior",
+      "area": "Network",
+      "priority": "P1",
+      "status": "IN_PROGRESS",
+      "finding_ids": [
+        "FND-007"
+      ],
+      "depends_on": [],
+      "next_action": "Build an external TURN smoke test against the deployed /turn endpoint without logging credentials; force relay-only ICE in the test, confirm a real TURN candidate pair/data-channel exchange, then run two peers on independent egress/NAT paths. Also test multi-relay replay/dedup and Trystero 0.26.x/0.27.0 compatibility. Keep TASK-008 open until public relay and cross-NAT evidence exists.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md",
+        "AUDIT/HANDOFF_LATEST.md",
+        "AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md",
+        "src/multiplayer/lobby.ts",
+        "src/multiplayer/client.ts",
+        "src/multiplayer/relays.ts",
+        "src/multiplayer/turnServers.ts",
+        "worker/index.js",
+        "worker/relay.js",
+        "wrangler.jsonc",
+        "scripts/test-worker-relay.mjs",
+        "tests/engine/turnServers.test.ts",
+        "tests/engine/lobby.test.ts",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039188",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039212"
+      ],
+      "acceptance": "Threat boundary, signature checks and external connectivity evidence are recorded separately; no production trust claim without production-like evidence."
+    },
+    {
+      "id": "TASK-009",
+      "sequence": 9,
+      "title": "Validate real Android and WebView behavior on physical devices",
+      "area": "Platform",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-008"
+      ],
+      "depends_on": [],
+      "next_action": "Define device/browser matrix, touch flows, memory constraints, lifecycle/background-resume behavior, asset loading and network transition tests; run on physical Android hardware rather than relying on desktop mobile emulation.",
+      "evidence": [
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/HANDOFF_LATEST.md"
+      ],
+      "acceptance": "Physical-device results include model/OS/WebView version, build SHA, steps, logs and known limitations. APK/release claims require a real installable build."
+    },
+    {
+      "id": "TASK-010",
+      "sequence": 10,
+      "title": "Establish offline and local-resource completeness",
+      "area": "Offline",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-009"
+      ],
+      "depends_on": [
+        "TASK-007",
+        "TASK-009"
+      ],
+      "next_action": "Inventory every runtime resource and service call, classify local versus cloud dependency, then cold-start and play representative duels offline with missing-resource instrumentation and reproducible asset provenance.",
+      "evidence": [
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/PROJECT_INVENTORY.md"
+      ],
+      "acceptance": "A resource/dependency matrix and offline acceptance results establish what works without network; no blanket offline claim from a browser build alone."
+    },
+    {
+      "id": "TASK-011",
+      "sequence": 11,
+      "title": "Define privacy, performance and release-readiness gates",
+      "area": "Release",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-009"
+      ],
+      "depends_on": [
+        "TASK-008",
+        "TASK-009",
+        "TASK-010"
+      ],
+      "next_action": "Convert the confirmed multiplayer data flows into explicit privacy disclosure/consent: public lobby presence/chat, publicly advertised spectator codes and direct-P2P IP exposure. Decide whether chat/watch discovery is intentionally public and whether relay-only IP privacy is needed; then finish telemetry/data minimization, offline, Android, performance and release gates.",
+      "evidence": [
+        "REMAINING_RISKS.md",
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md",
+        "src/multiplayer/lobby.ts",
+        "src/multiplayer/client.ts",
+        "src/multiplayer/turnServers.ts",
+        "worker/index.js"
+      ],
+      "acceptance": "Every release gate has a measurable criterion, evidence source, owner/status and a go/no-go condition."
+    },
+    {
+      "id": "TASK-012",
+      "sequence": 12,
+      "title": "Improve CPU/AI strategic quality after engine rule correctness is stable",
+      "area": "CPU",
+      "priority": "P3",
+      "status": "DEFERRED",
+      "finding_ids": [],
+      "depends_on": [
+        "TASK-001",
+        "TASK-003",
+        "TASK-004"
+      ],
+      "next_action": "After prompt/rule parity and correctness gaps are closed, establish deeper search or stronger evaluation benchmarks with paired seeds, control decks, win-rate confidence intervals and performance/memory budgets.",
+      "evidence": [
+        "NEXT_STEPS.md",
+        "PROJECT_TEST_RESULTS.md"
+      ],
+      "acceptance": "A reproducible strategic benchmark that is not limited to the current depth-1 heuristic measurement."
+    },
+    {
+      "id": "TASK-013",
+      "sequence": 13,
+      "title": "Expose HAND_RES and PLAYER_HINT feedback in the duel UI",
+      "area": "OCGCore",
+      "priority": "P2",
+      "status": "OPEN",
+      "finding_ids": [
+        "FND-010"
+      ],
+      "depends_on": [
+        "TASK-005"
+      ],
+      "next_action": "Add explicit adapter/UI events for HAND_RES and PLAYER_HINT. First trace Core player indices through local, CPU and Lockstep/network ownership; show both rock-paper-scissors outcomes without perspective errors; display player-targeted hints with the full 64-bit description and correct recipient; clear temporary hints on removal, duel end and replay reset. Add tests around the existing real pinned WASM/Core fixtures and, where an original official script can reach these messages, add that source-backed scenario. Keep test-only Lua fixtures distinct from official-card gameplay proof.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_2026-12-14_TASK005_OCGCORE_MESSAGE_REVIEW.md",
+        "tests/integration/ocgcore-runtime-gaps.test.ts",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp#L1151",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/field.cpp#L1335-L1402",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/blob/af8b0d9ba4ced90db1ad02a0100a3109658c31ed/src/ocgcore/duel.ts",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/blob/af8b0d9ba4ced90db1ad02a0100a3109658c31ed/src/engine/duel.ts"
+      ],
+      "acceptance": "A local/CPU/Lockstep duel displays HAND_RES correctly for both players; PLAYER_HINT add/remove preserves exact player scope and 64-bit description; opponent-private content cannot leak to the wrong peer; end/reset clears temporary hints; real pinned WASM/Core tests pass and any official-card path is distinguished from test-only Lua fixtures."
+    }
+  ]
+}

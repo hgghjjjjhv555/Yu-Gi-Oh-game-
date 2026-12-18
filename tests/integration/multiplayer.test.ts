@@ -1,11 +1,13 @@
 import test from 'node:test';
+import type { joinRoom, Room } from 'trystero';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import createCore, { OcgMessageType as M, OcgResponseType as R, SelectIdleCMDAction as I, SelectBattleCMDAction as B } from 'ocgcore-wasm';
 import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
 import { OcgDuel, SURRENDER } from '../../src/ocgcore/duel';
 import { CARDS } from '../../src/ocgcore/catalog';
+import { cardCatalog } from '../../src/ocgcore/data';
 import { Lockstep, DuelClock, DUEL_ENDED, validResponseFor, type DecisionPacket, type DuelNetwork } from '../../src/multiplayer/lockstep';
 import { cleanName, cleanChat, validDeck, encode, decode, parseCode, newCode, fingerprint } from '../../src/multiplayer/protocol';
 import { OPPONENTS } from '../../src/data/decks';
@@ -13,6 +15,25 @@ import type { Prompt, UIEvent } from '../../src/engine/duel';
 
 const seed: [string, string, string, string] = ['101', '202', '303', '404'];
 const prompt = { type: M.SELECT_YESNO, player: 0, description: 1n } as const;
+function testWatchRoom(send: (raw: string, targets: string[]) => Promise<void>) {
+  let receiveMessage: ((raw: string, context: { peerId: string }) => void) | undefined;
+  let peerLeave: ((context: { peerId: string }) => void) | undefined;
+  const room = {
+    makeAction: (_name: string) => ({
+      send: async (raw: string, options: { target: string | string[] }) =>
+        send(raw, Array.isArray(options.target) ? options.target : [options.target]),
+      onMessage: (handler: (raw: string, context: { peerId: string }) => void) => { receiveMessage = handler; },
+    }),
+    onPeerLeave: (handler: (context: { peerId: string }) => void) => { peerLeave = handler; },
+    leave: async () => {},
+  };
+  return {
+    factory: (() => room as unknown as Room) as typeof joinRoom,
+    config: {} as Parameters<typeof joinRoom>[0],
+    receive: (raw: string, peer: string) => receiveMessage?.(raw, { peerId: peer }),
+    peerLeave: (peer: string) => peerLeave?.({ peerId: peer }),
+  };
+}
 function testWatchIdentity() {
   const secret = generateSecretKey();
   const pubkey = getPublicKey(secret);
@@ -79,6 +100,17 @@ test('lockstep validates OCGCore prompt and response contracts across all select
   const sum = { type: M.SELECT_SUM, min: 1, max: 2, amount: 5, select_max: false, selects_must: [], selects: [{ amount: 2 }, { amount: 3 }, { amount: 4 }] };
   assert.equal(valid(sum, { type: R.SELECT_SUM, indicies: [0, 1] }), true);
   assert.equal(valid(sum, { type: R.SELECT_SUM, indicies: [0, 2] }), false);
+  const packedSum = { type: M.SELECT_SUM, min: 2, max: 2, amount: 8, select_max: false,
+    selects_must: [], selects: [{ amount: (1 << 16) | 8 }, { amount: 7 }] };
+  assert.equal(valid(packedSum, { type: R.SELECT_SUM, indicies: [0, 1] }), true);
+  assert.equal(valid(packedSum, { type: R.SELECT_SUM, indicies: [1, 0] }), true,
+    'packed exact-sum responses are valid regardless of response index order');
+  assert.equal(valid(packedSum, { type: R.SELECT_SUM, indicies: [0, 0] }), false);
+  // Synthetic contract boundary only: no current official SELECT_SUM caller sets mandatory cards.
+  const mandatoryPackedSum = { type: M.SELECT_SUM, min: 1, max: 1, amount: 8, select_max: false,
+    selects_must: [{ amount: (1 << 16) | 8 }], selects: [{ amount: 7 }] };
+  assert.equal(valid(mandatoryPackedSum, { type: R.SELECT_SUM, indicies: [0] }), true,
+    'lockstep must include mandatory packed values when validating the optional selection');
   const disfield = { type: M.SELECT_DISFIELD, player: 0, count: 1, field_mask: 0 };
   assert.equal(valid(disfield, { type: R.SELECT_DISFIELD, places: [place] }), true);
   assert.equal(valid({ ...disfield, field_mask: 1 }, { type: R.SELECT_DISFIELD, places: [place] }), false);
@@ -93,13 +125,17 @@ test('lockstep validates OCGCore prompt and response contracts across all select
   assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 5, count: 2 }, { type: R.ANNOUNCE_ATTRIB, attributes: [5, 4] }), false);
   assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 5, count: 2 }, { type: R.ANNOUNCE_ATTRIB, attributes: [1, 1] }), false);
   assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 1, count: 1 }, { type: R.ANNOUNCE_ATTRIB, attributes: [4] }), false);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3, count: 2 }, { type: R.ANNOUNCE_RACE, races: [1, 2] }), true);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3, count: 1 }, { type: R.ANNOUNCE_RACE, races: [3] }), false);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 1, count: 1 }, { type: R.ANNOUNCE_RACE, races: [2] }), false);
-  const galaxyRace = 2 ** 31; // OcgRace.GALAXY in ocgcore-wasm 0.1.6
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRace, count: 1 }, { type: R.ANNOUNCE_RACE, races: [galaxyRace] }), true);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: BigInt(galaxyRace), count: 1 }, { type: R.ANNOUNCE_RACE, races: [galaxyRace] }), true);
-  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRace + 8192, count: 2 }, { type: R.ANNOUNCE_RACE, races: [galaxyRace, 8192] }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 2 }, { type: R.ANNOUNCE_RACE, races: [1n, 2n] }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 1 }, { type: R.ANNOUNCE_RACE, races: [3n] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 1n, count: 1 }, { type: R.ANNOUNCE_RACE, races: [2n] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 1 }, { type: R.ANNOUNCE_RACE, races: [1] }), false, 'the pinned OcgRace response contract is BigInt-only');
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 2 }, { type: R.ANNOUNCE_RACE, races: [1n, 1n] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: 3n, count: 1 }, { type: R.ANNOUNCE_RACE, races: [4n] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_ATTRIB, available: 5, count: 1 }, { type: R.ANNOUNCE_ATTRIB, attributes: [1n] }), false);
+  const galaxyRaceBig = 0x80000000n; // OcgRace.GALAXY in the pinned wrapper
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRaceBig, count: 1 }, { type: R.ANNOUNCE_RACE, races: [galaxyRaceBig] }), true);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRaceBig, count: 1 }, { type: R.ANNOUNCE_RACE, races: [2 ** 31] }), false);
+  assert.equal(valid({ type: M.ANNOUNCE_RACE, available: galaxyRaceBig | 8192n, count: 2 }, { type: R.ANNOUNCE_RACE, races: [galaxyRaceBig, 8192n] }), true);
   assert.equal(valid({ type: M.ROCK_PAPER_SCISSORS }, { type: R.ROCK_PAPER_SCISSORS, value: 3 }), true);
   assert.equal(valid({ type: M.ANNOUNCE_CARD }, { type: R.ANNOUNCE_CARD, card: 89631139 }), true);
   assert.equal(valid({ type: M.ANNOUNCE_CARD }, { type: R.ANNOUNCE_CARD, card: -1 }), false);
@@ -126,6 +162,39 @@ test('lockstep validates OCGCore prompt and response contracts across all select
   assert.equal(fingerprint(prompt), fingerprint({ ...prompt }));
 });
 
+test('adapter-valid high-cardinality responses remain below the history chunk target', () => {
+  type PromptMessage = Parameters<typeof validResponseFor>[0];
+  const response = (value: unknown) => value as DecisionPacket['response'];
+  const indices = Array.from({ length: 60 }, (_, index) => index);
+  const places = indices.slice(0, 7).map(sequence => ({ player: 0, location: 4, sequence }));
+  const sortBytes = indices;
+  const fixtures: { name: string; message: PromptMessage; response: DecisionPacket['response'] }[] = [
+    { name: 'SELECT_CARD-60', message: { type: M.SELECT_CARD, min: 60, max: 60, can_cancel: false, selects: indices.map(() => ({})) } as PromptMessage, response: response({ type: R.SELECT_CARD, indicies: indices }) },
+    { name: 'SELECT_TRIBUTE-60', message: { type: M.SELECT_TRIBUTE, min: 60, max: 60, selects: indices.map(() => ({ release_param: 1 })) } as PromptMessage, response: response({ type: R.SELECT_TRIBUTE, indicies: indices }) },
+    { name: 'SELECT_SUM-60', message: { type: M.SELECT_SUM, min: 1, max: 60, amount: 60, select_max: false, selects_must: [], selects: indices.map(() => ({ amount: 1 })) } as PromptMessage, response: response({ type: R.SELECT_SUM, indicies: indices }) },
+    { name: 'SELECT_COUNTER-60', message: { type: M.SELECT_COUNTER, count: 60, cards: indices.map(() => ({ count: 1 })) } as PromptMessage, response: response({ type: R.SELECT_COUNTER, counters: indices.map(() => 1) }) },
+    { name: 'SELECT_UNSELECT_CARD-120', message: { type: M.SELECT_UNSELECT_CARD, can_finish: false, can_cancel: false, select_cards: indices.map(() => ({})), unselect_cards: indices.map(() => ({})) } as PromptMessage, response: response({ type: R.SELECT_UNSELECT_CARD, index: 119 }) },
+    { name: 'SELECT_PLACE-7', message: { type: M.SELECT_PLACE, player: 0, count: 7, field_mask: 0 } as PromptMessage, response: response({ type: R.SELECT_PLACE, places }) },
+    { name: 'SELECT_DISFIELD-7', message: { type: M.SELECT_DISFIELD, player: 0, count: 7, field_mask: 0 } as PromptMessage, response: response({ type: R.SELECT_DISFIELD, places }) },
+    { name: 'SORT_CARD-60', message: { type: M.SORT_CARD, cards: indices.map(() => ({})) } as PromptMessage, response: response({ type: R.SELECT_PLACE, places: Array.from({ length: 20 }, (_, index) => ({ player: sortBytes[index * 3], location: sortBytes[index * 3 + 1], sequence: sortBytes[index * 3 + 2] })) }) },
+    { name: 'SELECT_IDLECMD-60', message: { type: M.SELECT_IDLECMD, summons: indices.map(() => ({})), special_summons: [], pos_changes: [], monster_sets: [], spell_sets: [], activates: [], to_bp: false, to_ep: false, shuffle: false } as PromptMessage, response: response({ type: R.SELECT_IDLECMD, action: I.SELECT_SUMMON, index: 59 }) },
+    { name: 'SELECT_BATTLECMD-60', message: { type: M.SELECT_BATTLECMD, attacks: indices.map(() => ({})), chains: [], to_m2: false, to_ep: false } as PromptMessage, response: response({ type: R.SELECT_BATTLECMD, action: B.SELECT_BATTLE, index: 59 }) },
+    { name: 'SELECT_CHAIN-60', message: { type: M.SELECT_CHAIN, forced: true, selects: indices.map(() => ({})) } as PromptMessage, response: response({ type: R.SELECT_CHAIN, index: 59 }) },
+    { name: 'SELECT_OPTION-256', message: { type: M.SELECT_OPTION, options: Array.from({ length: 256 }, (_, index) => BigInt(index)) } as PromptMessage, response: response({ type: R.SELECT_OPTION, index: 255 }) },
+    { name: 'ANNOUNCE_NUMBER-256', message: { type: M.ANNOUNCE_NUMBER, options: Array.from({ length: 256 }, (_, index) => BigInt(index)) } as PromptMessage, response: response({ type: R.ANNOUNCE_NUMBER, value: 255 }) },
+    { name: 'ANNOUNCE_ATTRIB-7', message: { type: M.ANNOUNCE_ATTRIB, available: 127, count: 7 } as PromptMessage, response: response({ type: R.ANNOUNCE_ATTRIB, attributes: [1, 2, 4, 8, 16, 32, 64] }) },
+    { name: 'ANNOUNCE_RACE-8', message: { type: M.ANNOUNCE_RACE, available: 255n, count: 8 } as PromptMessage, response: response({ type: R.ANNOUNCE_RACE, races: [1n, 2n, 4n, 8n, 16n, 32n, 64n, 128n] }) },
+  ];
+  const results = fixtures.map((fixture, seq) => {
+    assert.equal(validResponseFor(fixture.message, fixture.response), true, fixture.name + ' must satisfy the adapter response contract');
+    const packet: DecisionPacket = { seq, prompt: fingerprint(fixture.message), response: fixture.response };
+    const bytes = new TextEncoder().encode(encode(packet)).byteLength;
+    assert.ok(bytes <= 8 * 1024, fixture.name + ' serialized packet must fit the 8 KiB history chunk target');
+    return { prompt: fixture.name, packet_utf8_bytes: bytes };
+  });
+  mkdirSync('reports', { recursive: true });
+  writeFileSync('reports/spectator-legal-response-boundaries.json', JSON.stringify({ schema_version: 1, scope: 'synthetic adapter-valid maximum-cardinality fixtures; not a claim that every fixture is emitted by OCGCore', fixtures: results, max_packet_utf8_bytes: Math.max(...results.map(result => result.packet_utf8_bytes)) }, null, 2) + '\n');
+});
 test('lockstep rejects an out-of-turn packet that arrives while the local prompt is still open', async () => {
   const link = new Lockstep(seed, async () => {});
   const response = { type: R.SELECT_YESNO, yes: true } as const;
@@ -191,21 +260,232 @@ test('lockstep abort and timeout release pending decisions', async () => {
   await assert.rejects(malformed.exchange(prompt, false, async () => undefined), /synchronization/);
 });
 
-test('spectator decision buffering is bounded and aborts oversized gaps', async () => {
+test('spectator fails closed when aggregate queued decision bytes exceed the byte budget', async () => {
+  const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
+  const counters = Array(1500).fill(1);
+  const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } });
+  const onePacketBytes = new TextEncoder().encode(encode(packet(0))).byteLength;
+  assert.ok(onePacketBytes < 4 * 1024 * 1024);
+  assert.ok(onePacketBytes * 1500 > 4 * 1024 * 1024, 'fixture must exceed the aggregate queued byte budget before the count cap');
+  const replay = new SpectatorNetwork(seed);
+  for (let seq = 0; seq < 1500; seq++) replay.receive(packet(seq));
+  const failed = await replay.exchange(prompt).catch((error: Error) => error);
+  assert.ok(failed instanceof Error);
+  assert.match(failed.message, /out of sync/i);
+});
+
+test('watch-host refuses late catch-up when retained history exceeds the aggregate byte budget', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const messages: Record<string, unknown>[] = [];
+  const room = testWatchRoom(async raw => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    messages.push((decode(event.content) as { message: Record<string, unknown> }).message);
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  const counters = Array(1500).fill(1);
+  for (let seq = 0; seq < 1500; seq++) network.onDecision?.({ seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } });
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'late-byte-viewer');
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(host.spectators, 0);
+  assert.equal(messages.at(-1)?.reason, 'sync-overflow');
+  host.close();
+});
+
+test('watch-host removes a syncing viewer when serialized live backlog exceeds the byte budget', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const sent: Record<string, unknown>[] = [];
+  const room = testWatchRoom(async (raw, targets) => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    sent.push(message);
+    if (targets.includes('slow-byte-viewer') && message.type === 'setup') await new Promise(resolve => setTimeout(resolve, 50));
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'slow-byte-viewer');
+  const counters = Array(1500).fill(1);
+  for (let seq = 0; seq < 800; seq++) network.onDecision?.({ seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(host.spectators, 0, 'a viewer exceeding the byte backlog budget is dropped');
+  assert.ok(sent.some(message => message.type === 'refused' && message.reason === 'sync-overflow'));
+  host.close();
+});
+
+test('watch-host isolates a slow spectator overflow from an already synchronized spectator', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const sent = new Map<string, Record<string, unknown>[]>();
+  const room = testWatchRoom(async (raw, targets) => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    for (const peer of targets) {
+      const peerMessages = sent.get(peer) ?? [];
+      peerMessages.push(message);
+      sent.set(peer, peerMessages);
+      if (peer === 'slow-byte-viewer' && message.type === 'setup') await new Promise(resolve => setTimeout(resolve, 50));
+    }
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'slow-byte-viewer');
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '10112233445566778899aabbccddeeff' }), 'healthy-viewer');
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.ok(sent.get('healthy-viewer')?.some(message => message.type === 'setup'), 'the healthy viewer completes its initial setup');
+  const counters = Array(1500).fill(1);
+  for (let seq = 0; seq < 800; seq++) network.onDecision?.({ seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(host.spectators, 1, 'only the slow viewer is removed after its own backlog overflows');
+  assert.ok(sent.get('slow-byte-viewer')?.some(message => message.type === 'refused' && message.reason === 'sync-overflow'));
+  assert.equal(sent.get('healthy-viewer')?.filter(message => message.type === 'decision').length, 800,
+    'the healthy spectator receives every live decision despite the other viewer overflowing');
+  host.close();
+});
+
+
+test('watch-host keeps in-flight catch-up bytes charged while transport send is pending', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const sent: Record<string, unknown>[] = [];
+  let releaseFirstDecision!: () => void;
+  let firstDecisionStarted!: () => void;
+  const firstDecisionGate = new Promise<void>(resolve => { releaseFirstDecision = resolve; });
+  const firstDecisionEntered = new Promise<void>(resolve => { firstDecisionStarted = resolve; });
+  const room = testWatchRoom(async (raw, targets) => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    sent.push(message);
+    if (targets.includes('draining-viewer') && message.type === 'decision'
+      && (message.packet as DecisionPacket).seq === 0) {
+      firstDecisionStarted();
+      await firstDecisionGate;
+    }
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'draining-viewer');
+
+  const counters = Array(9000).fill(1);
+  const firstPacket: DecisionPacket = { seq: 0, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } };
+  const packetBytes = new TextEncoder().encode(encode({ type: 'decision', game: 1, packet: firstPacket })).byteLength;
+  assert.ok(packetBytes < 28 * 1024, 'each live signed message remains below the wire cap');
+  const initialCount = Math.floor((2 * 1024 * 1024 - packetBytes * 2) / packetBytes);
+  assert.ok(initialCount > 1);
+  for (let seq = 0; seq < initialCount; seq++) {
+    network.onDecision?.({ ...firstPacket, seq });
+  }
+
+  await firstDecisionEntered;
+  for (let offset = 0; offset < 4; offset++) {
+    const overflowPacket: DecisionPacket = { seq: initialCount + offset, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } };
+    network.onDecision?.(overflowPacket);
+  }
+  assert.ok(sent.some(message => message.type === 'refused' && message.reason === 'sync-overflow'),
+    'new live traffic must count against bytes still held by the in-flight batch');
+  releaseFirstDecision();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(host.spectators, 0);
+  host.close();
+});
+
+
+test('watch-host releases successfully delivered bytes before admitting the next live packet', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  let releaseFirst!: () => void;
+  let releaseSecond!: () => void;
+  let firstStarted!: () => void;
+  let secondStarted!: () => void;
+  let allDecisionsSent!: () => void;
+  const firstGate = new Promise<void>(resolve => { releaseFirst = resolve; });
+  const secondGate = new Promise<void>(resolve => { releaseSecond = resolve; });
+  const firstSend = new Promise<void>(resolve => { firstStarted = resolve; });
+  const secondSend = new Promise<void>(resolve => { secondStarted = resolve; });
+  const counters = Array(1000).fill(1);
+  const packetAt = (seq: number): DecisionPacket => ({
+    seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters },
+  });
+  const packetBytes = new TextEncoder().encode(encode({
+    type: 'decision', game: 1, packet: packetAt(10_000_000),
+  })).byteLength;
+  const budget = 2 * 1024 * 1024;
+  const initialCount = Math.floor(budget / packetBytes);
+  assert.ok(initialCount > 2 && initialCount < 2000,
+    'the fixture should exercise the byte budget before the independent packet-count cap');
+
+  let decisionSends = 0;
+  const drained = new Promise<void>(resolve => { allDecisionsSent = resolve; });
+  const room = testWatchRoom(async (raw, targets) => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    if (!targets.includes('drain-accounting-viewer') || message.type !== 'decision') return;
+    const seq = (message.packet as DecisionPacket).seq;
+    decisionSends++;
+    if (seq === 10_000_000) { firstStarted(); await firstGate; }
+    if (seq === 10_000_001) { secondStarted(); await secondGate; }
+    if (decisionSends === initialCount + 1) allDecisionsSent();
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'drain-accounting-viewer');
+
+  network.onDecision?.(packetAt(10_000_000));
+  await firstSend;
+  for (let offset = 1; offset < initialCount; offset++) network.onDecision?.(packetAt(10_000_000 + offset));
+
+  releaseFirst();
+  await secondSend;
+  // All packets have the same encoded size (their sequence numbers are eight digits).
+  // Once packet 10,000,000 is delivered, one replacement packet must fit exactly within
+  // the space it released. If delivered bytes remain charged, this packet is refused.
+  const replacement = packetAt(20_000_000);
+  assert.equal(new TextEncoder().encode(encode({
+    type: 'decision', game: 1, packet: replacement,
+  })).byteLength, packetBytes);
+  network.onDecision?.(replacement);
+  assert.equal(host.spectators, 1, 'successfully delivered bytes are released before new traffic is admitted');
+
+  releaseSecond();
+  await drained;
+  assert.equal(host.spectators, 1, 'the viewer remains connected after the complete backlog drains');
+  host.close();
+});
+
+test('spectator buffers the full host history cap and aborts beyond the shared bound', async () => {
   const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
   const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
   const replay = new SpectatorNetwork(seed);
   replay.receive(packet(0));
   assert.equal(await replay.exchange(prompt), undefined, 'a valid queued null decision remains replayable');
+
+  const fullHistory = new SpectatorNetwork(seed);
+  for (let seq = 0; seq < 10_000; seq++) fullHistory.receive(packet(seq));
+  assert.equal(fullHistory.backlog, 10_000,
+    'a late spectator can buffer the complete maximum history retained by WatchHost');
+  assert.equal(await fullHistory.exchange(prompt), undefined,
+    'the first historical decision remains replayable after the complete bounded snapshot is accepted');
+
   const overflow = new SpectatorNetwork(seed);
-  for (let seq = 0; seq < 2048; seq++) overflow.receive(packet(seq));
-  overflow.receive(packet(2048));
+  for (let seq = 0; seq <= 10_000; seq++) overflow.receive(packet(seq));
   const failed = await overflow.exchange(prompt).catch((error: Error) => error);
   assert.ok(failed instanceof Error);
-  assert.match(failed.message, /out of sync/i);
+  assert.match(failed.message, /out of sync/i,
+    'a sequence beyond the shared host/spectator history bound fails closed');
 });
 
-test('spectator rejects unsigned, wrong-host and wrong-challenge setup messages', async () => {
+test('spectator rejects unsigned, wrong-host, wrong-challenge and tampered signed setup messages', async () => {
   const { Spectator } = await import('../../src/multiplayer/spectate');
   const identity = testWatchIdentity();
   const attacker = testWatchIdentity();
@@ -228,6 +508,20 @@ test('spectator rejects unsigned, wrong-host and wrong-challenge setup messages'
     const challenge = (decode(requests[0]) as Record<string, unknown>).challenge as string;
     const setup = { game: 1, revision: 'test', names: ['A', 'B'], looks: [{}, {}],
       decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed };
+    // Use a future game number so an invalid event would visibly replace the setup if signature
+    // verification were bypassed; duplicate-game rejection must not mask this security assertion.
+    const futureSetup = { ...setup, game: 2 };
+    const signedFuture = identity.sign('ABCDEFGH2345', { type: 'setup', setup: futureSetup, challenge });
+    const tamperedEvents = [
+      { ...signedFuture, content: signedFuture.content + ' ' },
+      { ...signedFuture, id: '0'.repeat(64) },
+      { ...signedFuture, sig: '0'.repeat(128) },
+      { ...signedFuture, tags: signedFuture.tags.map((tag, index) => index === 0 ? ['t', 'other-topic'] : tag) },
+    ];
+    for (const event of tamperedEvents) {
+      onMessage?.(encode({ type: 'signed', event }), { peerId: 'host-peer' });
+      assert.equal(accepted, 0, 'tampered signed setup content, id, signature or tags must not be accepted');
+    }
     onMessage?.(encode({ type: 'setup', setup, challenge }), { peerId: 'attacker-peer' });
     const wrongHost = attacker.sign('ABCDEFGH2345', { type: 'setup', setup, challenge });
     onMessage?.(encode({ type: 'signed', event: wrongHost }), { peerId: 'attacker-peer' });
@@ -527,6 +821,141 @@ test('private room handshake requires both players ready and delivers decisions'
   } finally { await host.leave(); await guest.leave(); }
 });
 
+test('private-room connection and handshake timers enforce their documented lifecycle', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { PrivateRoom } = await import('../../src/multiplayer/client');
+  const { PROTOCOL } = await import('../../src/multiplayer/protocol');
+  const hello = { type: 'hello' as const, protocol: PROTOCOL, name: 'Timer Host', deck: OPPONENTS[0].deck, revision: 'timer-test', ready: false };
+
+  let waitingLeaves = 0;
+  const waitingFactory = (() => ({
+    makeAction: () => ({ send: async () => {}, onMessage: () => {} }),
+    onPeerJoin: () => {}, onPeerLeave: () => {}, onError: () => {},
+    leave: async () => { waitingLeaves++; },
+  })) as unknown as typeof joinRoom;
+  const waiting = new PrivateRoom('ABCDEFGH2350', { ...hello, host: true }, waitingFactory);
+  let waitingChanges = 0;
+  let waitingEnds = 0;
+  waiting.onChange = () => { waitingChanges++; };
+  waiting.onEnd = () => { waitingEnds++; };
+  t.mock.timers.tick(29999);
+  assert.equal(waitingChanges, 0, 'the connection warning must not fire before 30 seconds');
+  t.mock.timers.tick(1);
+  assert.match(waiting.error, /Still waiting/);
+  assert.equal(waitingChanges, 1);
+  assert.equal(waitingLeaves, 0, 'the 30-second waiting warning must not silently close the room');
+  assert.equal(waitingEnds, 0, 'the waiting warning is not a duel end');
+  await waiting.leave();
+  assert.equal(waitingLeaves, 1);
+
+  const endpoints: { message?: (raw: string, context: { peerId: string }) => void; joined?: (context: { peerId: string }) => void }[] = [{}, {}];
+  const leaves = [0, 0];
+  const pairedFactory = (side: number) => (() => ({
+    makeAction: () => ({
+      send: async (raw: string) => {
+        const message = decode(raw) as { type?: string };
+        if (message.type === 'ack') return;
+        queueMicrotask(() => endpoints[1 - side].message?.(raw, { peerId: String(side) }));
+      },
+      onMessage: (handler: typeof endpoints[number]['message']) => { endpoints[side].message = handler; },
+    }),
+    onPeerJoin: (handler: typeof endpoints[number]['joined']) => { endpoints[side].joined = handler; },
+    onPeerLeave: () => {}, onError: () => {},
+    leave: async () => { leaves[side]++; },
+  })) as unknown as typeof joinRoom;
+  const host = new PrivateRoom('ABCDEFGH2351', { ...hello, host: true }, pairedFactory(0));
+  const guest = new PrivateRoom('ABCDEFGH2351', { ...hello, name: 'Timer Guest', host: false }, pairedFactory(1));
+  let hostEnds = 0;
+  host.onEnd = () => { hostEnds++; };
+  try {
+    endpoints[0].joined?.({ peerId: '1' });
+    endpoints[1].joined?.({ peerId: '0' });
+    await Promise.resolve();
+    await Promise.resolve();
+    await guest.setReady();
+    await host.setReady();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(host.hasStarted, false, 'host must await the peer acknowledgement');
+    t.mock.timers.tick(19999);
+    assert.equal(host.error, '', 'the handshake must remain pending before its deadline');
+    t.mock.timers.tick(1);
+    assert.match(host.error, /did not acknowledge the duel/);
+    assert.equal(hostEnds, 1, 'handshake failure must notify the end once');
+    assert.equal(leaves[0], 1, 'handshake failure must close the host room');
+  } finally {
+    await host.leave();
+    await guest.leave();
+  }
+});
+
+test('private-room rematch handshake timeout closes the room exactly once', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { PrivateRoom } = await import('../../src/multiplayer/client');
+  const { PROTOCOL } = await import('../../src/multiplayer/protocol');
+  const endpoints: { message?: (raw: string, context: { peerId: string }) => void; joined?: (context: { peerId: string }) => void }[] = [{}, {}];
+  const leaves = [0, 0];
+  let suppressGuestAck = false;
+  const factory = (side: number) => (() => ({
+    makeAction: () => ({
+      send: async (raw: string) => {
+        const message = decode(raw) as { type?: string };
+        if (side === 1 && message.type === 'ack' && suppressGuestAck) return;
+        queueMicrotask(() => endpoints[1 - side].message?.(raw, { peerId: String(side) }));
+      },
+      onMessage: (handler: typeof endpoints[number]['message']) => { endpoints[side].message = handler; },
+    }),
+    onPeerJoin: (handler: typeof endpoints[number]['joined']) => { endpoints[side].joined = handler; },
+    onPeerLeave: () => {}, onError: () => {},
+    leave: async () => { leaves[side]++; },
+  })) as unknown as typeof joinRoom;
+  const hello = { type: 'hello' as const, protocol: PROTOCOL, name: 'Rematch Host', deck: OPPONENTS[0].deck, revision: 'rematch-timeout-test', ready: false };
+  const host = new PrivateRoom('ABCDEFGH2352', { ...hello, host: true }, factory(0));
+  const guest = new PrivateRoom('ABCDEFGH2352', { ...hello, name: 'Rematch Guest', host: false }, factory(1));
+  let hostStarts = 0;
+  let guestStarts = 0;
+  let hostEnds = 0;
+  host.onStart = () => { hostStarts++; };
+  guest.onStart = () => { guestStarts++; };
+  host.onEnd = () => { hostEnds++; };
+  const flushMessages = async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  };
+  try {
+    endpoints[0].joined?.({ peerId: '1' });
+    endpoints[1].joined?.({ peerId: '0' });
+    await flushMessages();
+    await guest.setReady();
+    await host.setReady();
+    await flushMessages();
+    assert.equal(hostStarts, 1, 'the initial duel handshake must complete normally');
+    assert.equal(guestStarts, 1, 'both peers must enter the initial duel');
+
+    await guest.requestRematch();
+    await flushMessages();
+    suppressGuestAck = true;
+    await host.requestRematch();
+    await flushMessages();
+    assert.equal(hostStarts, 1, 'the host must wait for the rematch acknowledgement');
+    assert.equal(guestStarts, 2, 'the guest receives the rematch start but its acknowledgement is suppressed');
+    assert.equal(host.hasStarted, false, 'the host must remain pending while the rematch acknowledgement is suppressed');
+
+    t.mock.timers.tick(19999);
+    assert.equal(host.error, '', 'the rematch handshake must remain pending before 20 seconds');
+    t.mock.timers.tick(1);
+    assert.match(host.error, /did not acknowledge the rematch/);
+    assert.equal(hostEnds, 1, 'rematch timeout must notify the end exactly once');
+    assert.equal(leaves[0], 1, 'rematch timeout must close the host room');
+    await host.leave();
+    assert.equal(leaves[0], 1, 'leave after timeout must remain idempotent');
+  } finally {
+    await host.leave();
+    await guest.leave();
+  }
+});
+
 test('private-room disconnect aborts the pending exchange and closes the room exactly once', async () => {
   const { PrivateRoom } = await import('../../src/multiplayer/client');
   const { PROTOCOL } = await import('../../src/multiplayer/protocol');
@@ -694,6 +1123,15 @@ test('spectators replay the duel exactly, live or joining after the start, and s
   const identity = testWatchIdentity();
   const host = new WatchHost('ABCDEFGH2345', factory('host'), {} as any, identity.sign);
   host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [deckA, deckB], first: 0, seed }, a);
+  const measuredPackets = { count: 0, totalUtf8Bytes: 0, maxUtf8Bytes: 0 };
+  const hostDecision = a.onDecision;
+  a.onDecision = packet => {
+    const bytes = new TextEncoder().encode(encode(packet)).byteLength;
+    measuredPackets.count++;
+    measuredPackets.totalUtf8Bytes += bytes;
+    measuredPackets.maxUtf8Bytes = Math.max(measuredPackets.maxUtf8Bytes, bytes);
+    hostDecision?.(packet);
+  };
   const ask = async (p: Prompt) => {
     if (p.t === 'main') return p.actions.find(action => action.a === 'summon' && !action.tributes)
       ?? p.actions.find(action => action.a === 'phase' && action.to === 'EP');
@@ -722,14 +1160,44 @@ test('spectators replay the duel exactly, live or joining after the start, and s
   // the players' chat reaches spectators, the guest's lines as side 1
   await new Promise(r => setTimeout(r, 20));
   host.chat(1, 'good luck!');
-  const left = new OcgDuel([deckA, deckB], ['A', 'B'], ask, () => {}, 8000, 0, 0);
+  const leftEvents: UIEvent[] = [];
+  const left = new OcgDuel([deckA, deckB], ['A', 'B'], ask, event => { leftEvents.push(event); }, 8000, 0, 0);
   const right = new OcgDuel([deckB, deckA], ['B', 'A'], ask, () => {}, 8000, 0, 0);
   await Promise.all([left.run(cores[0], bundle, undefined, 0, a), right.run(cores[1], bundle, undefined, 1, b)]);
+  assert.ok(measuredPackets.count > 0, 'the real OCGCore duel must emit measured host decisions');
+  assert.ok(measuredPackets.maxUtf8Bytes > 0, 'decision payload byte measurement must be non-zero');
+  const measurement = {
+    schema_version: 1,
+    scope: 'one deterministic real OCGCore WASM duel; in-memory transport harness, not a live network test',
+    turns: left.turn,
+    decision_packets: measuredPackets.count,
+    total_utf8_bytes: measuredPackets.totalUtf8Bytes,
+    max_packet_utf8_bytes: measuredPackets.maxUtf8Bytes,
+    mean_packet_utf8_bytes: Number((measuredPackets.totalUtf8Bytes / measuredPackets.count).toFixed(2)),
+    seed,
+  };
+  mkdirSync('reports', { recursive: true });
+  writeFileSync('reports/spectator-memory-measurement.json', JSON.stringify(measurement, null, 2) + '\n');
+  console.log('[spectator-memory-measurement]', JSON.stringify(measurement));
   // a second spectator arrives after the last decision: the history brings it to the same end
   const late = watch('late', cores[3]);
   for (const { duel, events, chat } of await Promise.all([live, late])) {
     assert.deepEqual(chat, ['B: good luck!'], 'live, or from the chat kept for late spectators');
     assert.ok(events.some(e => e.t === 'end'), 'the replay reaches the end');
+    assert.deepEqual(events.map(event => event.t), leftEvents.map(event => event.t),
+      'live and late spectators reproduce the host OCGCore event sequence through WIN');
+    const terminalTrace = (items: UIEvent[]) => items.flatMap(event => {
+      switch (event.t) {
+        case 'activate': return [[event.t, event.card.def.id, event.link, event.player]];
+        case 'resolve': return [[event.t, event.card.def.id, event.link, event.negated, event.disabled ?? false]];
+        case 'chainTargets': return [[event.t, event.cards.map(card => card.def.id)]];
+        case 'log': return [[event.t, event.text]];
+        case 'end': return [[event.t, event.winner, event.reason]];
+        default: return [];
+      }
+    });
+    assert.deepEqual(terminalTrace(events), terminalTrace(leftEvents),
+      'activation, resolution, target, log and terminal result details survive deterministic replay');
     assert.equal(duel.turn, left.turn);
     for (const side of [0, 1] as const) {
       assert.deepEqual(duel.players[side].m.map(c => c && [c.def.name, c.pos]), left.players[side].m.map(c => c && [c.def.name, c.pos]));
@@ -744,4 +1212,414 @@ test('spectators replay the duel exactly, live or joining after the start, and s
   // a long duel: the late spectator's history came in several messages
   assert.ok(left.turn > 10);
   host.close();
+});
+
+
+test('spectator replay orders out-of-order packets, ignores exact duplicates and rejects conflicting duplicates', async () => {
+  const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
+  const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
+  const replay = new SpectatorNetwork(seed);
+
+  replay.receive(packet(1));
+  replay.receive(packet(1));
+  assert.equal(replay.backlog, 2, 'an identical duplicate does not create another queued decision');
+  replay.receive(packet(0));
+  assert.equal(await replay.exchange(prompt), undefined, 'the missing earlier sequence is replayed first');
+  assert.equal(await replay.exchange(prompt), undefined, 'the later out-of-order packet is replayed second');
+  assert.equal(replay.backlog, 0);
+
+  const conflicting = new SpectatorNetwork(seed);
+  conflicting.receive(packet(0));
+  conflicting.receive({ seq: 0, prompt: '0000000000000000', response: null });
+  const failure = await conflicting.exchange(prompt).catch((error: Error) => error);
+  assert.ok(failure instanceof Error);
+  assert.match(failure.message, /conflicting decisions/i,
+    'the same sequence with different signed decision content fails closed');
+});
+
+
+test('spectator waits for a missing sequence and resumes without skipping the gap', async () => {
+  const { SpectatorNetwork } = await import('../../src/multiplayer/spectate');
+  const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
+  const replay = new SpectatorNetwork(seed);
+  const first = replay.exchange(prompt);
+  replay.receive(packet(1));
+  assert.equal(replay.backlog, 2, 'the later packet is buffered while sequence zero is still missing');
+  replay.receive(packet(0));
+  assert.equal(await first, undefined, 'arrival of the missing sequence resolves the waiting exchange');
+  assert.equal(await replay.exchange(prompt), undefined, 'the buffered later decision follows without being skipped');
+  assert.equal(replay.backlog, 0);
+});
+
+
+
+test('watch-host stops catch-up snapshot delivery when a viewer disconnects during setup', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const sentTypes: string[] = [];
+  let releaseSetup!: () => void;
+  let setupStarted!: () => void;
+  const setupEntered = new Promise<void>(resolve => { setupStarted = resolve; });
+  const room = testWatchRoom(async raw => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    sentTypes.push(String(message.type));
+    if (message.type === 'setup') {
+      setupStarted();
+      await new Promise<void>(resolve => { releaseSetup = resolve; });
+    }
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  host.chat(0, 'catch-up chat');
+  network.onDecision?.({ seq: 0, prompt: fingerprint(prompt), response: null });
+
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '30112233445566778899aabbccddeeff' }), 'departing-viewer');
+  await setupEntered;
+  assert.equal(host.spectators, 1, 'the viewer is registered while its setup send is pending');
+  room.peerLeave('departing-viewer');
+  assert.equal(host.spectators, 0, 'peer departure immediately removes the viewer and its backlog accounting');
+  releaseSetup();
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  assert.deepEqual(sentTypes, ['setup'], 'chat history, decision history, and live backlog are not sent after the viewer leaves');
+  assert.equal(host.spectators, 0);
+  host.close();
+});
+
+test('watch-host clears viewer backlog accounting immediately when closed during a pending send', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  let releaseSetup!: () => void;
+  let setupStarted!: () => void;
+  const setupGate = new Promise<void>(resolve => { releaseSetup = resolve; });
+  const setupEntered = new Promise<void>(resolve => { setupStarted = resolve; });
+  const room = testWatchRoom(async raw => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    if (message.type === 'setup') {
+      setupStarted();
+      await setupGate;
+    }
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'closing-viewer');
+  await setupEntered;
+  network.onDecision?.({ seq: 0, prompt: fingerprint(prompt), response: null });
+  assert.equal(host.spectators, 1);
+  host.close();
+  assert.equal(host.spectators, 0, 'close releases viewer membership and backlog accounting synchronously');
+  releaseSetup();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(host.spectators, 0, 'a late completion of the pending send cannot restore closed viewer state');
+});
+
+test('watch-host removes a viewer and clears accounting when catch-up transport send fails', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  let releaseSetup!: () => void;
+  let setupStarted!: () => void;
+  let refused = false;
+  const setupGate = new Promise<void>(resolve => { releaseSetup = resolve; });
+  const setupEntered = new Promise<void>(resolve => { setupStarted = resolve; });
+  const room = testWatchRoom(async raw => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    if (message.type === 'setup') {
+      setupStarted();
+      await setupGate;
+    }
+    if (message.type === 'decision') throw new Error('simulated transport send failure');
+    if (message.type === 'refused' && message.reason === 'sync-overflow') refused = true;
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'failed-send-viewer');
+  await setupEntered;
+  network.onDecision?.({ seq: 0, prompt: fingerprint(prompt), response: null });
+  releaseSetup();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(host.spectators, 0, 'a failed catch-up send removes the affected viewer and its byte counter');
+  assert.equal(refused, true, 'the failed viewer receives a fail-closed refusal when transport permits it');
+  host.close();
+});
+
+
+test('watch-host enforces the exact 2 MiB backlog boundary and stops draining after close', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const budget = 2 * 1024 * 1024;
+  const messageBytes = (packet: DecisionPacket) => new TextEncoder().encode(encode({
+    type: 'decision', game: 1, packet,
+  })).byteLength;
+  const packetOfSize = (seq: number, targetBytes: number): DecisionPacket => {
+    const empty: DecisionPacket = { seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters: [] } };
+    const emptyBytes = messageBytes(empty);
+    for (let digits = 1; digits <= 7; digits++) {
+      const count = (targetBytes - emptyBytes - digits + 2) / 2;
+      if (!Number.isInteger(count) || count < 1) continue;
+      const counters = Array(count).fill(1) as number[];
+      counters[count - 1] = 10 ** (digits - 1);
+      const packet: DecisionPacket = { seq, prompt: fingerprint(prompt), response: { type: R.SELECT_COUNTER, counters } };
+      if (messageBytes(packet) === targetBytes) return packet;
+    }
+    throw new Error(`Could not construct a DecisionPacket of exactly ${targetBytes} serialized bytes.`);
+  };
+
+  for (const target of [budget - 1, budget, budget + 1]) {
+    const identity = testWatchIdentity();
+    let releaseSetup!: () => void;
+    let releaseFirstDecision!: () => void;
+    let setupStarted!: () => void;
+    let firstDecisionStarted!: () => void;
+    const setupGate = new Promise<void>(resolve => { releaseSetup = resolve; });
+    const firstDecisionGate = new Promise<void>(resolve => { releaseFirstDecision = resolve; });
+    const setupEntered = new Promise<void>(resolve => { setupStarted = resolve; });
+    const firstDecisionEntered = new Promise<void>(resolve => { firstDecisionStarted = resolve; });
+    let decisionSends = 0;
+    const room = testWatchRoom(async raw => {
+      const envelope = decode(raw) as Record<string, unknown>;
+      const event = envelope.event as ReturnType<typeof identity.sign>;
+      const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+      if (message.type === 'setup') {
+        setupStarted();
+        await setupGate;
+      }
+      if (message.type === 'decision') {
+        decisionSends++;
+        if (decisionSends === 1) {
+          firstDecisionStarted();
+          await firstDecisionGate;
+        }
+      }
+    });
+    const network = new Lockstep(seed, async () => {});
+    const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+    host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+    room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), `boundary-${target}`);
+    await setupEntered;
+
+    const standardBytes = 2400;
+    const standardCount = Math.floor((target - 500) / standardBytes);
+    const remainder = target - standardCount * standardBytes;
+    const packets = Array.from({ length: standardCount }, (_, index) => packetOfSize(10_000_000 + index, standardBytes));
+    packets.push(packetOfSize(20_000_000, remainder));
+    assert.equal(packets.reduce((sum, packet) => sum + messageBytes(packet), 0), target,
+      'the generated backlog must have the exact requested serialized byte count');
+    assert.ok(packets.length < 2000, 'the fixture must remain below the independent message-count cap');
+    for (const packet of packets) network.onDecision?.(packet);
+
+    assert.equal(host.spectators, target <= budget ? 1 : 0,
+      target <= budget ? 'one byte below and exactly at the limit are accepted' : 'the first byte above the limit is rejected');
+    releaseSetup();
+    if (target <= budget) {
+      await firstDecisionEntered;
+      assert.equal(host.spectators, 1);
+      host.close();
+      releaseFirstDecision();
+      await new Promise(resolve => setTimeout(resolve, 10));
+      assert.equal(decisionSends, 1, 'closing during an in-flight send stops the rest of the queued batch');
+    } else {
+      await new Promise(resolve => setTimeout(resolve, 10));
+      assert.equal(decisionSends, 0, 'an overflowed viewer is not sent any queued decisions');
+      host.close();
+      releaseFirstDecision();
+    }
+    assert.equal(host.spectators, 0);
+  }
+});
+
+
+test('watch-host enforces the live catch-up message cap independently of its byte budget', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  let releaseSetup!: () => void;
+  let setupStarted!: () => void;
+  let refused = false;
+  const setupGate = new Promise<void>(resolve => { releaseSetup = resolve; });
+  const setupEntered = new Promise<void>(resolve => { setupStarted = resolve; });
+  const room = testWatchRoom(async raw => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    if (message.type === 'setup') {
+      setupStarted();
+      await setupGate;
+    }
+    if (message.type === 'refused' && message.reason === 'sync-overflow') refused = true;
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: '00112233445566778899aabbccddeeff' }), 'count-limit-viewer');
+  await setupEntered;
+
+  const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
+  const oneMessageBytes = new TextEncoder().encode(encode({
+    type: 'decision', game: 1, packet: packet(0),
+  })).byteLength;
+  assert.ok(oneMessageBytes * 2001 < 2 * 1024 * 1024,
+    'the fixture must exceed the 2,000-message cap while remaining below the 2 MiB byte cap');
+  for (let seq = 0; seq < 2000; seq++) network.onDecision?.(packet(seq));
+  assert.equal(host.spectators, 1, 'exactly 2,000 queued messages remain within the count cap');
+  network.onDecision?.(packet(2000));
+  assert.equal(host.spectators, 0, 'the 2,001st queued message is refused even though the byte budget remains available');
+  assert.equal(refused, true);
+  releaseSetup();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  host.close();
+});
+
+
+test('watch-host isolates simultaneous syncing viewers with independent catch-up backlogs', async () => {
+  const { WatchHost } = await import('../../src/multiplayer/spectate');
+  const identity = testWatchIdentity();
+  const setupGates = new Map<string, () => void>();
+  const setupEntered = new Map<string, () => void>();
+  const decisionSequences = new Map<string, number[]>();
+  const refusedTargets = new Set<string>();
+  const room = testWatchRoom(async (raw, targets) => {
+    const envelope = decode(raw) as Record<string, unknown>;
+    const event = envelope.event as ReturnType<typeof identity.sign>;
+    const message = (decode(event.content) as { message: Record<string, unknown> }).message;
+    if (message.type === 'setup') {
+      const peer = (message as { challenge?: string }).challenge;
+      const key = peer ?? 'unknown';
+      setupEntered.get(key)?.();
+      await new Promise<void>(resolve => setupGates.set(key, resolve));
+    }
+    if (message.type === 'decision') {
+      const seq = (message.packet as DecisionPacket).seq;
+      for (const peer of targets) {
+        const received = decisionSequences.get(peer) ?? [];
+        received.push(seq);
+        decisionSequences.set(peer, received);
+      }
+    }
+    if (message.type === 'refused' && message.reason === 'sync-overflow')
+      for (const peer of targets) refusedTargets.add(peer);
+  });
+  const network = new Lockstep(seed, async () => {});
+  const host = new WatchHost('ABCDEFGH2345', room.factory, room.config, identity.sign);
+  host.start({ revision: 'test', names: ['A', 'B'], looks: [{}, {}], decks: [OPPONENTS[0].deck, OPPONENTS[2].deck], first: 0, seed }, network);
+
+  const firstChallenge = '10112233445566778899aabbccddeeff';
+  const secondChallenge = '20112233445566778899aabbccddeeff';
+  const firstSetup = new Promise<void>(resolve => setupEntered.set(firstChallenge, resolve));
+  const secondSetup = new Promise<void>(resolve => setupEntered.set(secondChallenge, resolve));
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: firstChallenge }), 'slow-viewer');
+  await firstSetup;
+  const packet = (seq: number): DecisionPacket => ({ seq, prompt: fingerprint(prompt), response: null });
+  for (let seq = 0; seq < 1500; seq++) network.onDecision?.(packet(seq));
+
+  room.receive(encode({ type: 'watch', revision: 'test', challenge: secondChallenge }), 'healthy-viewer');
+  await secondSetup;
+  for (let seq = 1500; seq < 2001; seq++) network.onDecision?.(packet(seq));
+  assert.equal(host.spectators, 1, 'the first viewer exceeds its own 2,000-message backlog while the later viewer remains within its 501-message backlog');
+  assert.deepEqual([...refusedTargets], ['slow-viewer'], 'only the viewer whose own backlog overflowed is refused');
+
+  setupGates.get(firstChallenge)?.();
+  setupGates.get(secondChallenge)?.();
+  for (let attempt = 0; attempt < 100 && (decisionSequences.get('healthy-viewer')?.length ?? 0) < 501; attempt++)
+    await new Promise(resolve => setTimeout(resolve, 1));
+  assert.deepEqual(decisionSequences.get('slow-viewer') ?? [], [], 'the removed viewer receives no catch-up decisions after its setup completes');
+  assert.deepEqual(decisionSequences.get('healthy-viewer'), Array.from({ length: 501 }, (_, index) => index + 1500),
+    'the healthy viewer receives only its own queued suffix in exact sequence order');
+  assert.equal(host.spectators, 1, 'one viewer overflow does not remove the independently syncing viewer');
+  host.close();
+
+});
+
+
+test('Lockstep sends and receives BigInt ANNOUNCE_RACE responses', async () => {
+  const racePrompt: Parameters<DuelNetwork['exchange']>[0] = {
+    type: M.ANNOUNCE_RACE,
+    player: 0,
+    available: 3n,
+    count: 1,
+  };
+  const raceResponse = { type: R.ANNOUNCE_RACE, races: [1n] } as const;
+  let packet: DecisionPacket | undefined;
+  const sender = new Lockstep(seed, async value => { packet = value; });
+  const receiver = new Lockstep(seed, async () => {});
+
+  await sender.exchange(racePrompt, true, async () => raceResponse);
+  assert.ok(packet, 'local Lockstep path must accept and send the BigInt race flag');
+
+  receiver.receive(decode(encode(packet)) as DecisionPacket);
+  assert.deepEqual(
+    await receiver.exchange(racePrompt, false, async () => undefined),
+    raceResponse,
+    'remote Lockstep path must accept the same BigInt race flag after wire serialization',
+  );
+});
+
+
+test('real Tribe-Infecting Virus ANNOUNCE_RACE passes Lockstep and Core advances', { timeout: 15000 }, async () => {
+  const id = (name: string) => CARDS.find(card => card.name === name)!.id;
+  const bundle = JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString());
+  const core = await createCore({ sync: true });
+  const virusId = id('Tribe-Infecting Virus');
+  const virusCode = cardCatalog(bundle).codeFor(virusId);
+  const deck = { main: Array(40).fill(id('Blue-Eyes White Dragon')), extra: [] };
+  const duel = new OcgDuel([deck, deck], ['CPU', 'Opponent'], null, () => {}, 8000, 0, 0);
+  const internals = duel as unknown as {
+    answer: (message: Parameters<DuelNetwork['exchange']>[0]) => Promise<Awaited<ReturnType<DuelNetwork['exchange']>>>;
+  };
+  const originalAnswer = internals.answer.bind(duel);
+  internals.answer = async message => {
+    if (message.type === M.SELECT_IDLECMD) {
+      const index = message.activates.findIndex(option => option.code === virusCode);
+      if (index >= 0) return { type: R.SELECT_IDLECMD, action: I.SELECT_ACTIVATE, index };
+    }
+    return originalAnswer(message);
+  };
+
+  const packets: DecisionPacket[] = [];
+  const raceLockstep = new Lockstep(seed, async packet => { packets.push(packet); });
+  let racePrompt: Parameters<DuelNetwork['exchange']>[0] | undefined;
+  let raceResponse: Awaited<ReturnType<DuelNetwork['exchange']>> | undefined;
+  let coreAdvanced = false;
+  const rejected: string[] = [];
+  duel.onRejected = info => rejected.push(info.prompt);
+  const network: DuelNetwork = {
+    seed,
+    exchange: async (message, local, answer) => {
+      if (message.type === M.ANNOUNCE_RACE) {
+        assert.equal(local, true, 'the debug duel should submit the CPU decision from the local Lockstep side');
+        racePrompt = message;
+        raceResponse = await raceLockstep.exchange(message, local, answer);
+        return raceResponse;
+      }
+      if (raceResponse) {
+        coreAdvanced = true;
+        duel.stop();
+        return undefined;
+      }
+      return answer();
+    },
+  };
+
+  await duel.run(core, bundle, {
+    hand: [id('Battle Ox')],
+    monsters: [virusId],
+    opponentMonsters: [id('Blue-Eyes White Dragon')],
+    traps: [],
+    extra: [],
+  }, 0, network);
+
+  assert.ok(racePrompt && racePrompt.type === M.ANNOUNCE_RACE, 'the pinned Tribe-Infecting Virus Lua script must generate a real OCGCore Race prompt');
+  assert.equal(typeof racePrompt.available, 'bigint', 'OCGCore must expose the available Race mask as uint64 BigInt');
+  assert.ok(raceResponse && raceResponse.type === R.ANNOUNCE_RACE, 'the CPU must answer the real Race prompt');
+  assert.equal(raceResponse.races.length, 1);
+  assert.equal(typeof raceResponse.races[0], 'bigint', 'the Race response must preserve OcgRace BigInt values');
+  assert.equal(packets.length, 1, 'Lockstep must send the locally accepted Race decision');
+  assert.equal(coreAdvanced, true, 'OCGCore must advance beyond the Race prompt without RETRY');
+  assert.equal(rejected.includes('ANNOUNCE_RACE'), false, 'OCGCore must not reject the BigInt Race response');
 });

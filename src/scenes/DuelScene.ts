@@ -22,7 +22,7 @@ import type { DuelClock } from '../multiplayer/lockstep';
 import { spectateInit, watchEndText, type Spectator, type SpectatorNetwork, type WatchSetup } from '../multiplayer/spectate';
 import { avatarCanvasURL, avatarFor, discordAvatar, flagCanvasURL, TEAMS, type Team } from '../multiplayer/profile';
 import { reportResult, reportStart, signedIn, type Result } from '../multiplayer/account';
-import { loadCards, setCardTexture } from '../ui/cardLoader';
+import { releaseCardTexture, setCardTexture } from '../ui/cardLoader';
 import { CardPanel } from '../ui/CardPanel';
 import { cardStat } from '../ui/cardStat';
 import { button, chamfer, COL, FONT_B, FONT_H, FONT_N, H, W, htxt, modal, onWheelIn, onTouchScrollIn, panel, duelBackground, ScrollBar, txt, wait, type Button, fitCamera, portraitScreen, viewOf, type Frame } from '../ui/theme';
@@ -404,9 +404,8 @@ export class DuelScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', backAction);
     window.addEventListener('duel-origins:back', backAction);
     this.events.once('shutdown', () => window.removeEventListener('duel-origins:back', backAction));
-    // Prefetch both decks while the duel starts; the CDN cannot block play.
-    const ids = [d.deck, d.opp.deck].flatMap((x) => [...x.main, ...x.extra]).concat(d.debug ? Object.values(d.debug).flat() : []);
-    void loadCards(this.textures, ids);
+    // Do not prefetch both full decks: that can decode up to 150 card textures before they are needed.
+    // The visible hand/field/pile cards below request artwork on demand through setCardTexture().
     void (async () => {
       this.layout(true);
       // spectated duels skip Rock, Paper, Scissors: the engine tosses for the first turn
@@ -1391,8 +1390,15 @@ export class DuelScene extends Phaser.Scene {
 
   private canSee(c: Card) {
     if (c.zone === 'gy') return true;
-    // a spectator sees both players' cards, all but the Decks
-    if (this.init0.spectate) return c.zone !== 'deck';
+    if (c.zone === 'deck') {
+      // Public Core announcements are visible to both duelists and spectators; the rest of each Deck stays hidden.
+      if (c.data.deckTopPublic !== true) return false;
+      if (c.data.deckTopVisibility === 'faceup') return true;
+      const deck = this.duel.players[c.owner].deck;
+      return deck[deck.length - 1] === c;
+    }
+    // a spectator sees both players' cards, all but unannounced cards in the Decks
+    if (this.init0.spectate) return true;
     if (c.zone === 'banished') return c.faceUp;
     if (this.duel.onField(c)) return c.faceUp || c.ctrl === this.me;
     if (c.zone === 'hand') return c.owner === this.me || this.duel.handRevealed(c.owner);
@@ -1443,7 +1449,8 @@ export class DuelScene extends Phaser.Scene {
         const p = this.zonePos(s, z);
         // Only the exposed top and edges of a face-down stack contribute to the board.
         const visible = i >= arr.length - 6;
-        this.place(c, p.x, p.y - Math.min(i, 30) * 0.35 * p.s, mine ? 0 : 180, FIELD_SCALE * p.s * p.k, face, 20 + i, visible ? dur : 0, visible);
+        const showFace = face || (z === 'deck' && this.canSee(c));
+        this.place(c, p.x, p.y - Math.min(i, 30) * 0.35 * p.s, mine ? 0 : 180, FIELD_SCALE * p.s * p.k, showFace, 20 + i, visible ? dur : 0, visible);
       });
       pile(P.deck, 'deck', false);
       pile(P.extra, 'extra', false);
@@ -1486,8 +1493,10 @@ export class DuelScene extends Phaser.Scene {
     visible = visible && c.uid !== this.revealingGod;
     s.setVisible(visible);
     if (s.input) s.input.enabled = visible;
-    if (face && s.getData('cardId') !== c.def.id) setCardTexture(s, c.def.id);
-    else if (!face) {
+    if (face && visible) {
+      if (s.getData('cardId') !== c.def.id) setCardTexture(s, c.def.id);
+    } else {
+      releaseCardTexture(s);
       s.setData('cardId', null);
       if (s.texture.key !== BACK) s.setTexture(BACK);
     }
@@ -2547,6 +2556,9 @@ export class DuelScene extends Phaser.Scene {
     }
     const s = this.spd;
     switch (e.t) {
+      // The adapter publishes safe, post-sync locations only. No visual is enabled in this phase.
+      case 'selection': case 'selectionClear':
+        return;
       case 'log':
         if (this.logLayer) { this.toggleLogs(); this.toggleLogs(); }
         return;
@@ -2559,6 +2571,24 @@ export class DuelScene extends Phaser.Scene {
         return;
       case 'diceRoll':
         await this.diceRollFx(e.result, e.rerolled);
+        return;
+      case 'rpsResult': {
+        const mineIndex = e.players.indexOf(this.me);
+        if (mineIndex < 0) return;
+        const mine = RPS_CHOICES[e.choices[mineIndex] - 1];
+        const theirs = RPS_CHOICES[e.choices[1 - mineIndex] - 1];
+        if (!mine || !theirs) return;
+        const result = rpsResult(mine, theirs);
+        const headline = t(result === 'win' ? 'YOU WIN' : result === 'lose' ? 'YOU LOSE' : 'DRAW');
+        const detail = t('{player}: {choice} · {opponent}: {opponentChoice}', {
+          player: t('You'), choice: t(mine), opponent: this.duel.name(opp(this.me)), opponentChoice: t(theirs),
+        });
+        await this.banner(`${headline}\n${detail}`, 900 * s, this.portrait ? 22 : 24);
+        return;
+      }
+      case 'playerHint':
+        if (e.player !== this.me || !e.text) return;
+        await this.banner(t(e.active ? 'Hint: {text}' : 'Hint ended: {text}', { text: e.text }), 1000 * s, this.portrait ? 18 : 20);
         return;
       case 'fusion':
         await this.fusionFx(e.card, e.materials);
@@ -2611,7 +2641,10 @@ export class DuelScene extends Phaser.Scene {
       case 'activate': this.refreshHighlights(); return this.activateFx(e.card, e.link);
       case 'chainTargets': this.refreshHighlights(); return;
       case 'resolve':
-        if (e.link > 1 || e.negated) await this.banner(t(e.negated ? 'Chain {n}: negated' : 'Chain {n} resolves', { n: e.link }), 380 * s, 24);
+        if (e.link > 1 || e.negated || e.disabled) {
+          await this.banner(t(e.disabled ? 'Chain {n}: effect disabled' : e.negated ? 'Chain {n}: negated' : 'Chain {n} resolves',
+            { n: e.link }), 380 * s, 24);
+        }
         return;
       case 'attack': return this.attackFx(e.attacker, e.target);
       case 'destroy': return this.destroyFx(e.card, e.by);

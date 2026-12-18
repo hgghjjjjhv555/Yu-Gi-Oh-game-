@@ -1,0 +1,203 @@
+name: Engine and Data Quality Gates
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+      - audit/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect-scope:
+    name: Detect source changes since last full validation
+    runs-on: ubuntu-latest
+    outputs:
+      run_quality: ${{ steps.scope.outputs.run_quality }}
+    steps:
+      - name: Check out exact pull request head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Classify change scope
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "run_quality=true" >> "$GITHUB_OUTPUT"
+            echo "Manual dispatch always runs the full quality gate."
+            exit 0
+          fi
+
+          base_sha="$(node --input-type=module -e "import fs from 'node:fs'; const s=JSON.parse(fs.readFileSync('project-control/state.json','utf8')); process.stdout.write(s.latest_validation?.tested_head ?? '')")"
+          if [[ ! "$base_sha" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$base_sha^{commit}" 2>/dev/null; then
+            echo "run_quality=true" >> "$GITHUB_OUTPUT"
+            echo "No valid prior full-validation SHA is available; fail safe to the full gate."
+            exit 0
+          fi
+          if ! git merge-base --is-ancestor "$base_sha" HEAD; then
+            echo "run_quality=true" >> "$GITHUB_OUTPUT"
+            echo "Prior validation SHA is not an ancestor of this head; fail safe to the full gate."
+            exit 0
+          fi
+
+          changed_files="$(git diff --name-only "$base_sha"...HEAD)"
+          if [[ -z "$changed_files" ]]; then
+            echo "run_quality=false" >> "$GITHUB_OUTPUT"
+            echo "No changes since the last fully validated HEAD."
+            exit 0
+          fi
+
+          run_quality=false
+          while IFS= read -r file; do
+            [[ -z "$file" ]] && continue
+            case "$file" in
+              src/*|tests/*|worker/*|assets/*|public/*|package.json|package-lock.json|vite.config.*|tsconfig*.json|wrangler*|index.html|.github/workflows/*)
+                run_quality=true
+                echo "Full-gate trigger: $file"
+                break
+                ;;
+              scripts/*)
+                if [[ "$file" != "scripts/project-control.mjs" ]]; then
+                  run_quality=true
+                  echo "Full-gate trigger: $file"
+                  break
+                fi
+                ;;
+              *.md|*.mdx|project-control/*.json|project-control/*.jsonl|project-control/README.md|project-control/generated/*.mmd|project-control/generated/*.svg)
+                echo "Documentation/control-only path: $file"
+                ;;
+              *)
+                run_quality=true
+                echo "Unknown path defaults to full quality gate: $file"
+                break
+                ;;
+            esac
+          done <<< "$changed_files"
+
+          echo "run_quality=$run_quality" >> "$GITHUB_OUTPUT"
+          if [[ "$run_quality" == "true" ]]; then
+            echo "Source/test/runtime/dependency/workflow changes detected; running full gates."
+          else
+            echo "Documentation/project-control-only update; full engine/browser gates are not needed."
+          fi
+
+  project-control:
+    name: Validate project control records and generated views
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out exact pull request head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Validate structured records and generated files
+        run: node scripts/project-control.mjs --check
+
+  quality:
+    name: Node 24 · OCGCore · CPU · build · manifest
+    needs: detect-scope
+    if: needs.detect-scope.outputs.run_quality == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Prepare pinned Project Ignis OCGCore data
+        run: npm run prepare:ocgcore
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+      - name: Run project self-check
+        run: npm run check
+
+      - name: Run OCGCore and duel integration tests
+        run: npm run test:integration
+
+      - name: Run seeded OCGCore prompt and response fuzz gate
+        run: npm run fuzz:ocgcore -- 100 20261123
+
+      - name: Benchmark hard versus normal OCGCore CPU
+        run: npm run benchmark:ocgcore -- 100 20261123
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Install pinned Playwright and Chromium for browser E2E
+        run: |
+          npm install --no-save --package-lock=false playwright@1.65.1 wrangler@4.169.0
+          npx playwright install --with-deps chromium
+
+      - name: Run Phaser Deck-top browser regression
+        run: npm run test:browser
+
+      - name: Run DeckEditor desktop and mobile browser regression
+        run: npm run test:browser:deck-editor
+
+      - name: Run complete app routes, Settings and Duel browser acceptance
+        run: npm run test:browser:routes
+
+      - name: Run DeckEditor import, export and delete browser acceptance
+        run: npm run test:browser:deck-editor:io
+
+      - name: Run real Phaser card-image loader browser regression
+        run: npm run test:browser:images
+
+      - name: Run local Worker Relay, Trystero WebRTC, PrivateRoom and Lockstep integration
+        run: npm run test:worker-relay
+
+      - name: Generate card, script, image and Arabic coverage manifest
+        run: npm run audit:cards
+
+      - name: Generate OCGCore message and prompt matrix
+        run: npm run audit:ocg-messages
+
+      - name: Upload card coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: card-coverage-manifest
+          path: |
+            reports/card-coverage-manifest.json
+            reports/card-coverage-manifest.md
+            reports/ocg-message-matrix.json
+            reports/ocg-message-matrix.md
+            reports/ocgcore-fuzz.json
+            reports/ocgcore-cpu-benchmark.json
+            reports/spectator-memory-measurement.json
+            reports/spectator-legal-response-boundaries.json
+            reports/deck-top-browser-e2e.json
+            reports/deck-top-browser-e2e.png
+            reports/deck-editor-browser-e2e.json
+            reports/deck-editor-browser-e2e.png
+            reports/app-routes-browser-e2e.json
+            reports/app-routes-browser-e2e.png
+            reports/deck-editor-io-browser-e2e.json
+            reports/deck-editor-io-browser-e2e.png
+            reports/card-image-browser-e2e.json
+            reports/worker-relay-integration.json
+            reports/select-sum-ritual-raven-packed-diagnostic.json
+          if-no-files-found: warn
+          retention-days: 14

@@ -3,9 +3,14 @@
 // through their passcode (and alternate artworks through PASSCODE_ALIASES). Side decks are not used here: dropped on
 // import, empty on export.
 import type { DeckList } from '../engine/duel';
-import { CARDS, getCard, isExtraDeckCard, NO_DUEL_DATA } from '../ocgcore/catalog';
+import { CARD_ID_ALIAS_TO_CANONICAL, CARDS, getCard, isExtraDeckCard, NO_DUEL_DATA } from '../ocgcore/catalog';
 import { cardImagePasscode } from './cardImages';
 import { PASSCODE_ALIASES } from './passcodeAliases';
+
+export const MAX_DECK_IMPORT_BYTES = 200_000;
+export function isDeckImportTooLarge(text: string): boolean {
+  return text.length > MAX_DECK_IMPORT_BYTES || new TextEncoder().encode(text).byteLength > MAX_DECK_IMPORT_BYTES;
+}
 
 let byPasscode: Map<string, string> | undefined;
 /** The catalog id for a passcode (any artwork), or undefined for a card this game does not have. */
@@ -14,8 +19,10 @@ export function cardForPasscode(passcode: string | number): string | undefined {
     byPasscode = new Map();
     for (const card of CARDS) {
       const code = cardImagePasscode(card.id);
-      // three passcodes have an old video-game entry beside the real card: the real (ocg_) one wins, else the first
-      if (code && !NO_DUEL_DATA.has(card.id) && (!byPasscode.has(code) || card.id.startsWith('ocg_'))) byPasscode.set(code, card.id);
+      // Preserve old IDs in saved decks, but passcode-only imports choose the declared canonical ID.
+      const canonicalId = CARD_ID_ALIAS_TO_CANONICAL[card.id] ?? card.id;
+      if (code && !NO_DUEL_DATA.has(card.id)
+        && (!byPasscode.has(code) || canonicalId.startsWith('ocg_'))) byPasscode.set(code, canonicalId);
     }
   }
   const code = String(Number(passcode));
@@ -60,6 +67,7 @@ export interface ImportedDeck {
  * Fusion Deck wherever they were listed. Returns null when the text holds no deck at all.
  */
 export function parseDeck(text: string): ImportedDeck | null {
+  if (isDeckImportTooLarge(text)) return null;
   const input = text.trim();
   let main: number[] = [], extra: number[] = [], name: string | undefined;
   const ydke = /ydke:\/\/([A-Za-z0-9+/=]*)!([A-Za-z0-9+/=]*)!([A-Za-z0-9+/=]*)!?/.exec(input)

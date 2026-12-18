@@ -6,13 +6,14 @@ import type { CardDef, Side, Zone } from '../engine/types';
 import type { DebugSetup } from '../engine/debug';
 import { cardImagePasscode } from '../data/cardImages';
 import { CARDS, getCard } from './catalog';
-import { cardCatalog } from './data';
-import type { Bundle } from './data';
+import { cardCatalog, cardData } from './data';
+import type { Bundle, DatabaseRow } from './data';
+import { cardMatchesAnnounceOpcodes } from './announce';
 import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, isCpuMonsterResponse, selectedCpuEffect } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { t } from '../i18n';
@@ -22,6 +23,7 @@ import { createSetShuffleScope, mergeSetShuffleScopes, type SetShuffleScope } fr
 export const SURRENDER = '__surrender__';
 export interface RejectedAnswer { prompt: string; response: OcgResponse | undefined; human: boolean; attempt: number; turn: number; phase: Phase }
 type OcgTraceRecord = { event: 'prompt' | 'response'; turn: number; phase: Phase; rawMessages?: OcgMessage[]; prompt?: OcgMessage; response?: OcgResponse; board: unknown };
+type PendingSummon = { card: Card; kind: 'normal' | 'flip' | 'special'; how: 'normal' | 'flip' | 'special' | 'fusion' | 'ritual'; materials: Card[] };
 export const opp = (side: Side): Side => side === 0 ? 1 : 0;
 const hidden: CardDef = { id: '', name: 'Face-down card', kind: 'monster', mtype: 'normal', art: '', text: '' };
 const REASON_DESTROY = 0x1;
@@ -76,7 +78,7 @@ export const upkeepCost = (card: CardDef) => Number(/pay (\d+) (?:LP|Life Points
 export const UPKEEP_FLOOR = 1000;
 /** Selection hints for effects that remove or take the chosen card: aimed at the opponent's cards. */
 const REMOVAL_HINTS = new Set([502n, 503n, 505n, 507n, 520n]);
-const EQUIP_HINT = 518n, TARGET_HINT = 551n;
+const FACEUP_HINT = 514n, EQUIP_HINT = 518n, TARGET_HINT = 551n;
 
 /** Projects OCGCore state and decisions into the existing Phaser scene's view types. */
 export class OcgDuel {
@@ -94,7 +96,15 @@ export class OcgDuel {
   private cardCodes = new WeakMap<Card, number>();
   /** Per-location/controller field slots affected by set-card shuffles before the next authoritative sync. */
   private pendingSetShuffles = new Map<number, SetShuffleScope>();
+  /** Selection notifications are resolved only after the complete Core message batch has synced. */
+  private deferredUiEvents?: ({ kind: 'event'; event: UIEvent }
+    | { kind: 'selection'; player: Side | null; locations: Location[]; valid: boolean })[];
+  private selectionPresentationActive = false;
   private chain = new Map<number, Card>();
+  /** Chain links disabled while resolving (distinct from activation-negated links). */
+  private disabledChainLinks = new Set<number>();
+  /** Activation-negated links are marked before their later CHAIN_SOLVED completion message. */
+  private negatedChainLinks = new Set<number>();
   private session?: ReturnType<typeof openDuel>;
   private engineFirst: Side = 0;
   private stopped = false;
@@ -104,7 +114,14 @@ export class OcgDuel {
   private nextId = 1;
   private slot?: number;
   private cpuAttacker?: Card;
+  /** A CPU-selected attacker is committed only after the next Core advance accepts its response. */
+  private pendingCpuAttacker?: Card | null;
   private readonly cancelledCpuAttacks = new Set<number>();
+  /** Whether Core offered a legal Battle Phase exit when it accepted the current CPU attacker. */
+  private cpuAttackCanCancel = false;
+  private pendingCpuAttackCanCancel?: boolean;
+  /** A canceled attack becomes persistent only after Core accepts the final cancel response. */
+  private pendingCancelledCpuAttack?: number;
   private selectionHint?: { player: number; id: bigint };
   private cpuAttackCostPaid = false;
   private attackTarget?: Card | null;
@@ -121,11 +138,19 @@ export class OcgDuel {
   private delayedMaterials = new Map<number, Card[]>();
   /** The side that just summoned a monster, until play moves on: the CPU answers summons with its traps. */
   private lastSummon: Side | null = null;
+  /** Summon attempts are not successes; the matching *_SUMMONED marker commits the UI event. */
+  private pendingSummons = new Map<number, PendingSummon>();
   /** Chain windows already shown to the human this turn, so Smart chain prompts ask once per moment. */
   private shownWindows = new Set<string>();
-  private summons = 0;
+  private summonAttempts = 0;
   /** The card the CPU is activating, so its target choices can follow what the card does. */
   private cpuEffect?: CardDef;
+  /** An effect chosen by the CPU; it becomes active only after Core accepts the final exchanged response. */
+  private pendingCpuEffect?: CardDef;
+  /** Fusion target selected by this CPU; undefined means Core resolved a sole legal target implicitly. */
+  private cpuFusionMaterialTarget?: CardDef | null;
+  /** A Fusion target is staged from the final CPU response and committed only after Core accepts it. */
+  private pendingCpuFusionMaterialTarget?: CardDef | null;
   constructor(private decks: [DeckList, DeckList], names: [string, string], private ask: Ask | null,
     private emit: (event: UIEvent) => Promise<void> | void, readonly startingLP = 8000,
     public delay = 200, public nearDelay = 200, private refresh = () => {},
@@ -142,6 +167,68 @@ export class OcgDuel {
   }
 
   private side(player: number) { return player === 0 ? this.engineFirst : opp(this.engineFirst); }
+  private async emitUiEvent(event: UIEvent) {
+    if (this.deferredUiEvents) this.deferredUiEvents.push({ kind: 'event', event });
+    else await this.emit(event);
+  }
+  private deferSelection(player: Side | null, locations: readonly OcgLocPos[]) {
+    this.deferredUiEvents ??= [];
+    if (this.selectionPresentationActive) {
+      this.selectionPresentationActive = false;
+      this.deferredUiEvents.push({ kind: 'event', event: { t: 'selectionClear' } });
+    }
+    this.deferredUiEvents.push({
+      kind: 'selection', player,
+      locations: locations.map(({ controller, location, sequence }) => ({ controller, location, sequence })),
+      valid: true,
+    });
+  }
+  private invalidateDeferredSelections() {
+    for (const item of this.deferredUiEvents ?? []) if (item.kind === 'selection') item.valid = false;
+  }
+  private async clearSelectionPresentation(force = false) {
+    const pending = this.deferredUiEvents?.some(item => item.kind === 'selection' && item.valid) ?? false;
+    const alreadyQueued = this.deferredUiEvents?.some(item =>
+      item.kind === 'event' && item.event.t === 'selectionClear') ?? false;
+    if ((force || pending || this.selectionPresentationActive) && !alreadyQueued) {
+      await this.emitUiEvent({ t: 'selectionClear' });
+    }
+    this.selectionPresentationActive = false;
+  }
+  private async flushDeferredUiEvents() {
+    const pending = this.deferredUiEvents;
+    this.deferredUiEvents = undefined;
+    if (!pending) return;
+    for (const item of pending) {
+      if (this.stopped) return;
+      if (item.kind === 'event') {
+        await this.emit(item.event);
+        continue;
+      }
+      if (!item.valid) continue;
+      const locations = item.locations.flatMap(location => {
+        const zone = zoneOf(location);
+        const card = this.lookup(location);
+        const controller = this.side(location.controller);
+        if (!zone || !card || card.zone !== zone || card.ctrl !== controller || card.slot !== location.sequence) return [];
+        return [{ uid: card.uid, controller, zone, sequence: location.sequence }];
+      });
+      if (locations.length) {
+        this.selectionPresentationActive = true;
+        await this.emit({ t: 'selection', player: item.player, locations });
+      }
+    }
+  }
+  private selectionLocationInvalidated(type: OcgMessage['type']) {
+    switch (type) {
+      case M.MOVE: case M.REMOVE_CARDS: case M.SWAP: case M.SWAP_GRAVE_DECK:
+      case M.SHUFFLE_HAND: case M.SHUFFLE_EXTRA: case M.SHUFFLE_SET_CARD:
+      case M.REVERSE_DECK: case M.SHUFFLE_DECK: case M.DRAW: case M.RELOAD_FIELD:
+        return true;
+      default:
+        return false;
+    }
+  }
   name(side: Side) { return this.players[side].name; }
   banishedFor(side: Side) {
     return [...this.players[0].banished, ...this.players[1].banished].filter(card => card.owner === side);
@@ -176,8 +263,8 @@ export class OcgDuel {
     }
   }
   /** Add a duel-log line. `kind` picks its colour in the log (see LOG_KINDS); it rides along as an invisible first character. */
-  log(text: string, kind: LogKind = 'note') { const line = LOG_MARK[kind] + text; this.logLines.push(line); void this.emit({ t: 'log', text: line }); }
-  stop() { this.stopped = true; this.session?.close(); }
+  log(text: string, kind: LogKind = 'note') { const line = LOG_MARK[kind] + text; this.logLines.push(line); void this.emitUiEvent({ t: 'log', text: line }); }
+  stop() { this.stopped = true; this.deferredUiEvents = undefined; this.selectionPresentationActive = false; this.session?.close(); }
   /** Called when the core rejects an answer, with what was asked and answered (for error reports). */
   onRejected?: (info: RejectedAnswer) => void;
   /** Set OCGCORE_TRACE=1 to emit raw core messages, prompts, responses and projected board snapshots as JSON lines. */
@@ -193,10 +280,46 @@ export class OcgDuel {
     console.info('[OCGCore trace] ' + JSON.stringify({ ...record, board }, (_key, value) => typeof value === 'bigint' ? value.toString() : value));
   }
 
-  /** A legal CPU fallback; its difficulty policy may vary preferences but never invents an OCGCore response. */
+  /** Build legal ANNOUNCE_CARD candidates from the opponent's known deck list, never from hidden draw order. */
+  private cpuAnnounceOptions(side: Side, opcodes?: readonly bigint[]): { code: number; score: number }[] {
+    const rows = this.session?.rows;
+    if (!rows?.size) return [];
+    const matchesOpcodeFilter = (row: DatabaseRow) => !opcodes
+      || cardMatchesAnnounceOpcodes(cardData(row), opcodes);
+    const opponentDeck = this.decks[opp(side)];
+    const counts = new Map<string, number>();
+    for (const id of [...opponentDeck.main, ...opponentDeck.extra]) counts.set(id, (counts.get(id) ?? 0) + 1);
+    const candidates = new Map<number, { code: number; score: number }>();
+    for (const [id, copies] of counts) {
+      const code = Number(cardImagePasscode(id));
+      const row = rows.get(code);
+      if (!Number.isSafeInteger(code) || code <= 0 || !row || !matchesOpcodeFilter(row)) continue;
+      let card: CardDef | undefined;
+      try { card = getCard(id); } catch { /* Some imported legacy IDs have no UI definition. */ }
+      const atk = card?.atk ?? Number(row.atk);
+      const def = card?.def ?? Number(row.def);
+      const text = card?.text ?? row.desc;
+      const effectWeight = /negat|destroy|banish|draw|search|special summon|cannot/i.test(text) ? 600 : 0;
+      const score = (Number.isFinite(atk) ? atk : 0) + (Number.isFinite(def) ? def * 0.15 : 0)
+        + effectWeight + (card?.effects?.length ?? 0) * 350 + Math.min(copies, 3) * 25;
+      const previous = candidates.get(code);
+      if (!previous || score > previous.score) candidates.set(code, { code, score });
+    }
+    if (candidates.size) return [...candidates.values()];
+    // A valid fallback still exists if a legacy deck ID cannot be mapped to the imported catalog.
+    return [...rows.values()].filter(matchesOpcodeFilter).map(row => {
+      const code = Number(row.id);
+      const atk = Number(row.atk), def = Number(row.def);
+      return { code, score: (Number.isFinite(atk) ? atk : 0) + (Number.isFinite(def) ? def * 0.15 : 0) };
+    }).filter(option => Number.isSafeInteger(option.code) && option.code > 0);
+  }
+
+  /** A legal CPU fallback; its difficulty policy may vary preferences but never invents an OCGore response. */
   private fallback(message: OcgMessage & { player: number }): OcgResponse {
-    const difficulty = this.cpuDifficulty[this.side(message.player)];
-    return cpuChoice(decision(message, code => cardName(this.definition(code)), this.session?.describe), difficulty, this.cpuRandom);
+    const side = this.side(message.player);
+    const difficulty = this.cpuDifficulty[side];
+    return cpuChoice(decision(message, code => cardName(this.definition(code)), this.session?.describe,
+      this.cpuAnnounceOptions(side, message.type === M.ANNOUNCE_CARD ? message.opcodes : undefined)), difficulty, this.cpuRandom);
   }
 
   private card(owner: Side, zone: Zone, def = hidden): Card {
@@ -346,16 +469,17 @@ export class OcgDuel {
     const firstCode = code(firstLoc), secondCode = code(secondLoc);
     const firstKnown = first ? this.cardCodes.get(first) ?? 0 : 0;
     const secondKnown = second ? this.cardCodes.get(second) ?? 0 : 0;
-    if (first && second && firstCode > 0 && secondCode > 0 && firstCode !== secondCode
-      && firstCode === secondKnown && secondCode === firstKnown) {
-      // Each message location describes the card arriving there; preserve the two objects and all UID relations.
+    if (first && second && firstCode > 0 && secondCode > 0
+      && firstCode === firstKnown && secondCode === secondKnown && firstCode !== secondCode) {
+      // OCGCore serializes the original locations before changing the cards' current sequences.
+      // When the projection still reflects that pre-swap state, exchange the two Card objects.
       this.fieldSlot(firstLoc, second);
       this.fieldSlot(secondLoc, first);
       return;
     }
-    if (first && second && firstCode > 0 && secondCode > 0
-      && firstCode === firstKnown && secondCode === secondKnown && firstCode !== secondCode) {
-      // Some core actions can emit SWAP for positions that are already reflected by preceding moves.
+    if (first && second && firstCode > 0 && secondCode > 0 && firstCode !== secondCode
+      && firstCode === secondKnown && secondCode === firstKnown) {
+      // A preceding MOVE batch may already have reflected this exchange. Do not swap the objects twice.
       this.fieldSlot(firstLoc, first);
       this.fieldSlot(secondLoc, second);
       return;
@@ -371,6 +495,18 @@ export class OcgDuel {
     const pile = this.players[side][zone];
     for (const card of pile) this.ids.delete(card.uid);
     pile.splice(0, pile.length);
+  }
+  /** Drop a Deck-top identity when the physical card is no longer publicly known. */
+  private clearDeckTopIdentity(card: Card, keepFaceUp = false) {
+    if (card.data.deckTopPublic !== true) return;
+    if (keepFaceUp && card.data.deckTopVisibility === 'faceup') return;
+    delete card.data.deckTopPublic;
+    delete card.data.deckTopVisibility;
+    delete card.data.deckTopPosition;
+    this.setDefinition(card, hidden);
+  }
+  private clearDeckTopIdentities(side: Side, keepFaceUp = false) {
+    for (const card of this.players[side].deck) this.clearDeckTopIdentity(card, keepFaceUp);
   }
   private pile(side: Side, zone: Exclude<Zone, 'fzone'>): (Card | null)[] {
     const player = this.players[side];
@@ -401,9 +537,45 @@ export class OcgDuel {
     else if (zone) this.pile(side, zone).splice(loc.sequence, 1);
   }
 
+  private cancelPendingSummon(card: Card) {
+    if (!this.pendingSummons.delete(card.uid)) return;
+    if (!this.pendingSummons.size) this.lastSummon = null;
+  }
+
+  private async completeSummons(kind: PendingSummon['kind']) {
+    const completed = [...this.pendingSummons.values()].filter(pending => pending.kind === kind);
+    for (const pending of completed) {
+      this.pendingSummons.delete(pending.card.uid);
+      const { card, how, materials } = pending;
+      this.log(t(how === 'normal' ? '{player} Normal Summons {card}.'
+        : how === 'flip' ? '{player} Flip Summons {card}.'
+          : '{player} Special Summons {card}.',
+      { player: this.name(card.ctrl), card: cardName(card.def) }), 'play');
+      this.lastSummon = card.ctrl;
+      if (how === 'ritual') await this.emitUiEvent({ t: 'ritual', card });
+      if (how === 'fusion') {
+        const delayed = !materials.length && this.solving ? this.delayedMaterials.get(this.solving.uid) : undefined;
+        if (delayed) this.delayedMaterials.delete(this.solving!.uid);
+        await this.emitUiEvent({ t: 'fusion', card, materials: delayed ?? materials });
+      }
+      await this.emitUiEvent({ t: 'summon', card, how });
+    }
+  }
+
   private async update(message: OcgMessage) {
+    if (this.selectionLocationInvalidated(message.type)) {
+      const hadPendingSelection = this.deferredUiEvents?.some(item => item.kind === 'selection' && item.valid) ?? false;
+      if (hadPendingSelection) this.invalidateDeferredSelections();
+      await this.clearSelectionPresentation(hadPendingSelection);
+    }
     let event: UIEvent | undefined;
     switch (message.type) {
+      case M.CARD_SELECTED:
+        this.deferSelection(null, message.cards);
+        break;
+      case M.RANDOM_SELECTED:
+        this.deferSelection(this.side(message.player), message.cards);
+        break;
       case M.FIELD_DISABLED:
         this.disabledZones = this.engineFirst === 0 ? message.field_mask
           : (message.field_mask >>> 16) | (message.field_mask << 16);
@@ -436,6 +608,8 @@ export class OcgDuel {
         this.lastSummon = null;
         this.shownWindows.clear();
         this.cpuAttacker = undefined;
+        this.cpuAttackCanCancel = false;
+        this.pendingCpuAttackCanCancel = undefined;
         this.cancelledCpuAttacks.clear();
         this.tp = this.side(message.player);
         this.phase = 'DP';
@@ -457,13 +631,53 @@ export class OcgDuel {
         if (message.drawn.length) this.log(t(message.drawn.length === 1 ? '{player} draws 1 card.' : '{player} draws {n} cards.', { player: this.name(side), n: message.drawn.length }));
         for (const draw of message.drawn) {
           const card = p.deck.pop() ?? this.card(side, 'deck');
+          this.clearDeckTopIdentity(card);
           Object.assign(card, { zone: 'hand', ctrl: side, slot: p.hand.length, faceUp: !!(draw.position & 5) });
           // DRAW changes identity/visibility too: keep Card.token aligned with the new CardDef,
           // and never reveal an opponent's private draw merely because the message contains its code.
           const visibleCode = this.knows(side) ? draw.code : 0;
           this.setDefinition(card, this.definition(visibleCode), visibleCode);
           p.hand.push(card);
-          await this.emit({ t: 'draw', card, player: side });
+          await this.emitUiEvent({ t: 'draw', card, player: side });
+        }
+        break;
+      }
+      case M.REMOVE_CARDS: {
+        // The payload contains the cards' locations before removal. Process each pile from the
+        // highest sequence down so removing one card cannot shift the next location in the payload.
+        const seen = new Set<string>();
+        const removed = new Set<number>();
+        const locations = [...message.cards].sort((a, b) =>
+          a.controller - b.controller || a.location - b.location || b.sequence - a.sequence);
+        for (const loc of locations) {
+          const key = `${loc.controller}:${loc.location}:${loc.sequence}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const card = this.lookup(loc);
+          if (!card) continue;
+          if (zoneOf(loc) === 'deck') this.clearDeckTopIdentity(card);
+          this.cancelPendingSummon(card);
+          this.clearTargetRelations(card);
+          this.clearEquipRelations(card);
+          this.remove(loc);
+          this.ids.delete(card.uid);
+          this.cancelledCpuAttacks.delete(card.uid);
+          this.destroyed.delete(card.uid);
+          removed.add(card.uid);
+        }
+        if (removed.size) {
+          this.materials = this.materials.filter(card => !removed.has(card.uid));
+          for (const [uid, materials] of this.delayedMaterials) {
+            const remaining = materials.filter(card => !removed.has(card.uid));
+            if (remaining.length === materials.length) continue;
+            if (remaining.length) this.delayedMaterials.set(uid, remaining);
+            else this.delayedMaterials.delete(uid);
+          }
+          const targets = this.chainTargets.filter(uid => !removed.has(uid));
+          if (targets.length !== this.chainTargets.length) {
+            this.chainTargets = targets;
+            event = { t: 'chainTargets', cards: targets.map(uid => this.ids.get(uid)).filter((card): card is Card => !!card) };
+          }
         }
         break;
       }
@@ -471,6 +685,13 @@ export class OcgDuel {
         const from = zoneOf(message.from);
         const to = zoneOf(message.to);
         const card = this.lookup(message.from) ?? this.card(this.side(message.to.controller), to ?? 'deck');
+        if ((from === 'deck' && to !== 'deck') || (from !== 'deck' && to === 'deck')) this.clearDeckTopIdentity(card);
+        if (from === 'mzone' && to !== 'mzone') {
+          this.cancelPendingSummon(card);
+          // A card that leaves the Monster Zone and later returns is a fresh Core-legal
+          // attacker. Keep the cancellation marker only while this physical card stays on MZONE.
+          this.cancelledCpuAttacks.delete(card.uid);
+        }
         const battleDestroyed = this.destroyed.delete(card.uid);
         // materials leave the hand or field for the Graveyard, banishment or the deck
         const reason = from && to && from !== to && (this.onField(card) || ['gy', 'banished', 'deck', 'extra'].includes(to)) ? this.session?.moveReason(message.to, message.card) ?? 0 : 0;
@@ -483,7 +704,7 @@ export class OcgDuel {
         }
         if (this.onField(card) && from !== to) this.delayedMaterials.delete(card.uid);
         if (this.onField(card) && (battleDestroyed || (reason & REASON_DESTROY))) {
-          await this.emit({ t: 'destroy', card, by: battleDestroyed || (reason & REASON_BATTLE) ? 'battle' : 'effect' });
+          await this.emitUiEvent({ t: 'destroy', card, by: battleDestroyed || (reason & REASON_BATTLE) ? 'battle' : 'effect' });
         }
         // A location change resets OCGCore card-target relations. A control change within the same
         // location (e.g. MZONE -> MZONE) deliberately preserves them, matching MoveToField semantics.
@@ -516,6 +737,7 @@ export class OcgDuel {
           this.clearTargetRelations(card);
           this.clearEquipRelations(card);
         }
+        if (!card.faceUp && this.pendingSummons.get(card.uid)?.kind === 'flip') this.cancelPendingSummon(card);
         const visibleCode = card.faceUp || card.ctrl === 0 ? message.code : 0;
         this.setDefinition(card, this.definition(visibleCode), visibleCode);
         event = { t: card.faceUp && !wasUp ? 'flip' : 'pos', card };
@@ -527,23 +749,21 @@ export class OcgDuel {
         if (message.type === M.SET) {
           this.log(t('{player} sets a card.', { player: this.name(card.ctrl) }), 'play');
           event = { t: 'set', card };
-        }
-        else {
-          const how = message.type === M.SUMMONING ? 'normal' : message.type === M.FLIPSUMMONING ? 'flip' : card.def.mtype === 'fusion' ? 'fusion' : card.def.mtype === 'ritual' ? 'ritual' : 'special';
-          this.log(t(how === 'normal' ? '{player} Normal Summons {card}.' : how === 'flip' ? '{player} Flip Summons {card}.' : '{player} Special Summons {card}.', { player: this.name(card.ctrl), card: cardName(card.def) }), 'play');
+        } else {
+          const kind = message.type === M.SUMMONING ? 'normal' : message.type === M.FLIPSUMMONING ? 'flip' : 'special';
+          const how = kind === 'normal' ? 'normal' : kind === 'flip' ? 'flip'
+            : card.def.mtype === 'fusion' ? 'fusion' : card.def.mtype === 'ritual' ? 'ritual' : 'special';
+          this.pendingSummons.set(card.uid, { card, kind, how, materials: [...this.materials] });
+          // Keep the pending side available to CPU chain policy while the summon can still be negated.
           this.lastSummon = card.ctrl;
-          this.summons++;
-          if (how === 'ritual') await this.emit({ t: 'ritual', card });
-          if (how === 'fusion') {
-            const delayed = !this.materials.length && this.solving ? this.delayedMaterials.get(this.solving.uid) : undefined;
-            if (delayed) this.delayedMaterials.delete(this.solving!.uid);
-            await this.emit({ t: 'fusion', card, materials: delayed ?? this.materials });
-          }
+          this.summonAttempts++;
           this.materials = [];
-          event = { t: 'summon', card, how };
         }
         break;
       }
+      case M.SUMMONED: await this.completeSummons('normal'); break;
+      case M.SPSUMMONED: await this.completeSummons('special'); break;
+      case M.FLIPSUMMONED: await this.completeSummons('flip'); break;
       case M.CARD_TARGET: case M.CANCEL_TARGET: {
         // These messages mutate a persistent, directed relation: source card -> target card.
         // Keep it separate from BECOME_TARGET, which is only the temporary active-chain overlay.
@@ -581,7 +801,7 @@ export class OcgDuel {
         // The previous chain link's temporary target glow ends as the next link is announced.
         if (this.chainTargets.length) {
           this.chainTargets = [];
-          await this.emit({ t: 'chainTargets', cards: [] });
+          await this.emitUiEvent({ t: 'chainTargets', cards: [] });
         }
         const card = this.lookup(message);
         if (!card) break;
@@ -592,16 +812,39 @@ export class OcgDuel {
         break;
       }
       case M.CHAIN_SOLVING: this.solving = this.chain.get(message.chain_size); break;
-      case M.CHAIN_SOLVED: case M.CHAIN_NEGATED: {
+      case M.CHAIN_DISABLED:
+        // The effect was disabled after activation; this is not the same as negating its activation.
+        this.disabledChainLinks.add(message.chain_size);
+        break;
+      case M.CHAIN_NEGATED:
+        // OCGCore emits this as an early marker while a counter-effect is resolving.
+        // The negated link itself still receives CHAIN_SOLVED later; emit one final UI result there.
+        this.negatedChainLinks.add(message.chain_size);
+        break;
+      case M.CHAIN_SOLVED: {
         this.solving = undefined;
         const card = this.chain.get(message.chain_size);
-        if (card) event = { t: 'resolve', card, link: message.chain_size, negated: message.type === M.CHAIN_NEGATED };
+        const negated = this.negatedChainLinks.delete(message.chain_size);
+        const disabled = this.disabledChainLinks.delete(message.chain_size) && !negated;
+        if (card) event = { t: 'resolve', card, link: message.chain_size, negated, disabled };
+        break;
+      }
+      case M.WIN: {
+        await this.clearSelectionPresentation();
+        // A terminal win can preempt CHAIN_END. Clear only the transient target overlay;
+        // preserve chain history/flags while the rest of this Core message batch is consumed.
+        if (this.chainTargets.length) event = { t: 'chainTargets', cards: [] };
+        this.chainTargets = [];
         break;
       }
       case M.CHAIN_END: {
+        await this.clearSelectionPresentation();
         this.chain.clear();
+        this.disabledChainLinks.clear();
+        this.negatedChainLinks.clear();
         this.solving = undefined;
         this.cpuEffect = undefined;
+        this.cpuFusionMaterialTarget = undefined;
         if (this.chainTargets.length) event = { t: 'chainTargets', cards: [] };
         this.chainTargets = [];
         break;
@@ -645,12 +888,24 @@ export class OcgDuel {
         }
         break;
       }
-      case M.CONFIRM_CARDS: case M.CONFIRM_DECKTOP: {
-        // cards shown to one player are only seen by that player; the top of a Deck (Cyber Jar, Card Trader) is
-        // revealed to both, whoever's Deck it is
+      case M.MISSED_EFFECT: {
+        // MISSED_EFFECT can refer to a hidden opponent card. Never reveal its code/name unless
+        // the local player owns it, the card is face-up, or this is a full-information spectator.
+        const side = this.side(message.controller);
+        const card = this.lookup(message);
+        if (side === 0 || card?.faceUp || this.revealAll) {
+          const def = card?.def.id ? card.def : this.definition(message.code);
+          this.log(t('{card} missed its timing.', { card: cardName(def) }));
+        }
+        break;
+      }
+      case M.CONFIRM_CARDS: case M.CONFIRM_DECKTOP: case M.CONFIRM_EXTRATOP: {
+        // Private reveals are shown only to the addressed player. The top of a Main Deck is public
+        // for CONFIRM_DECKTOP; the top of an Extra Deck remains private for CONFIRM_EXTRATOP.
         const forYou = message.type === M.CONFIRM_DECKTOP || this.side(message.player) === 0;
         if (!forYou || !this.ask || !message.cards.length) break;
-        const cards = message.cards.map(loc => this.card(this.side(loc.controller), 'hand', this.definition(loc.code)));
+        const zone: Zone = message.type === M.CONFIRM_EXTRATOP ? 'extra' : 'hand';
+        const cards = message.cards.map(loc => this.card(this.side(loc.controller), zone, this.definition(loc.code)));
         try {
           // whose cards: the title says, the line under it says they are revealed
           const owners = new Set(cards.map(card => card.owner));
@@ -659,7 +914,12 @@ export class OcgDuel {
         } finally { cards.forEach(card => this.ids.delete(card.uid)); }
         break;
       }
-      case M.SHUFFLE_DECK: event = { t: 'shuffle', player: this.side(message.player) }; break;
+      case M.SHUFFLE_DECK: {
+        const side = this.side(message.player);
+        this.clearDeckTopIdentities(side);
+        event = { t: 'shuffle', player: side };
+        break;
+      }
       case M.SHUFFLE_HAND: {
         this.reorderPileByCodes(this.side(message.player), 'hand', message.cards);
         break;
@@ -692,23 +952,49 @@ export class OcgDuel {
         break;
       }
       case M.REVERSE_DECK:
-        // Deck order is not rendered and its entries are opaque placeholders; DRAW supplies each actual identity.
+        // Core reverses both physical Deck lists. Keep the opaque placeholders aligned with those new sequences,
+        // retaining only cards whose own face-up position makes their identity public independently of reversal.
+        for (const player of this.players) player.deck.reverse();
+        this.clearDeckTopIdentities(0, true);
+        this.clearDeckTopIdentities(1, true);
         break;
-      case M.DECK_TOP:
-        // The current UI displays only Deck count, not the face-up Deck-top identity. Do not reveal it accidentally.
+      case M.DECK_TOP: {
+        // count is an offset from the current top, not a Deck size. The announced physical placeholder
+        // becomes the visible top after the preceding Core MOVE/DRAW messages have been projected.
+        const side = this.side(message.player);
+        const deck = this.players[side].deck;
+        const index = deck.length - 1 - message.count;
+        const card = deck[index];
+        if (!card || !message.code) break;
+        card.data.deckTopPublic = true;
+        card.data.deckTopVisibility = message.position & 5 ? 'faceup' : 'reversed';
+        card.data.deckTopPosition = message.position;
+        this.setDefinition(card, this.definition(message.code), message.code);
         break;
+      }
       case M.RELOAD_FIELD:
         // This is a marker with no payload in ocgcore-wasm@0.1.6; run() calls sync() after the whole message batch.
+        break;
+      case M.HAND_RES:
+        if (message.results.length === 2 && message.results.every(value => value >= 1 && value <= 3)) {
+          event = { t: 'rpsResult', players: [this.side(0), this.side(1)], choices: [message.results[0], message.results[1]] };
+        }
+        break;
+      case M.PLAYER_HINT:
+        if (message.player_hint === 6 || message.player_hint === 7) {
+          event = { t: 'playerHint', player: this.side(message.player), descriptionId: message.description,
+            text: this.session?.describe(message.description), active: message.player_hint === 6 };
+        }
         break;
       case M.TOSS_COIN: event = { t: 'coinToss', results: message.results }; break;
       case M.TOSS_DICE:
         for (const result of message.results) {
           if (this.stopped) break;
-          await this.emit({ t: 'diceRoll', result, rerolled: false });
+          await this.emitUiEvent({ t: 'diceRoll', result, rerolled: false });
         }
         break;
     }
-    if (event && !this.stopped) await this.emit(event);
+    if (event && !this.stopped) await this.emitUiEvent(event);
   }
 
   private sync() {
@@ -807,8 +1093,19 @@ export class OcgDuel {
           const loc = message.activates[index];
           const card = this.definition(loc.code);
           choice.score = card.kind === 'spell' && card.stype !== 'quick' ? 24 : card.kind === 'monster' ? 14 : -2;
+          const lpCost = Number(/\bpay\s+(\d+)\s+LP\b/i.exec(card.text)?.[1] ?? 0);
+          if (shouldPreserveLifePointsForCost(player.lp, lpCost, UPKEEP_FLOOR)) choice.score = -1000;
           const source = this.lookup(loc);
           const newCopy = !source || !source.faceUp || !this.onField(source);
+          if (card.name === 'Time Wizard') {
+            const fieldIsKnown = monsters.every(monster => monster.faceUp) && defenders.every(monster => monster.faceUp);
+            const ownAtk = monsters.reduce((sum, monster) => sum + Math.max(0, this.atk(monster)), 0);
+            const opposingAtk = defenders.reduce((sum, monster) => sum + Math.max(0, this.atk(monster)), 0);
+            if (!fieldIsKnown || shouldPreserveTimeWizard(ownAtk, opposingAtk)) choice.score = -1000;
+          }
+          // Doom Lord temporarily banishes an opponent's monster but also locks every CPU monster out of attacks this turn.
+          // Battle first when the current field already offers a profitable attack; preserve the once-per-turn removal.
+          if (card.name === 'Destiny Hero - Doom Lord' && canPressure) choice.score = -1000;
           // a second copy of a face-up Continuous or Field Spell (Toon World) only costs a card, and often LP
           const lasting = card.kind === 'spell' && (card.stype === 'continuous' || card.stype === 'field');
           if (lasting && newCopy && [...player.s, player.f].some(other => other?.faceUp && other !== source && other.def.name === card.name)) choice.score = -1000;
@@ -832,6 +1129,16 @@ export class OcgDuel {
           const tributes = special ? 0 : normalTributes(message.summons[index].code, card.lv);
           const existingATK = Math.max(0, ...monsters.map(monster => this.atk(monster)));
           choice.score = 8 + atk / 300 + (special ? 3 : 0) - tributes * 3;
+          // Lava Golem is summoned to the opponent's field while tributing two of their monsters.
+          // Only trade two substantial threats for the 3000 ATK body; avoid gifting it for weak targets.
+          if (special && card.name === 'Lava Golem') {
+            const removedThreat = defenders
+              .map(monster => Math.max(0, this.atk(monster)))
+              .sort((a, b) => b - a)
+              .slice(0, 2)
+              .reduce((sum, value) => sum + value, 0);
+            choice.score = defenders.length >= 2 && removedThreat >= 6000 ? 30 : -1000;
+          }
           if (EXODIA_PIECES.has(card.name) && !this.playsNecross(side)) { choice.score = -20; break; }
           if (tributes && existingATK >= atk && monsters.length <= tributes + 1) choice.score = -4;
           if (!special && atk < threat && (card.def ?? 0) >= atk) choice.score -= 6;
@@ -885,18 +1192,17 @@ export class OcgDuel {
     if ((card.stype === 'continuous' || card.stype === 'field')
       && (links.some(link => link.ctrl === side && link.def.id === card.id)
         || this.players[side].s.some(c => c?.faceUp && c.def.id === card.id))) return false;
-    const negates = card.stype === 'counter' || /negate/i.test(card.text);
-    if (last) return negates;
+    const strongest = Math.max(0, ...this.players[foe].m.filter((m): m is Card => !!m?.faceUp).map(m => this.atk(m)));
+    if (last) return shouldCpuChainOnOpponentEffect(card, side, last.ctrl, strongest);
     if (this.tp !== foe) return false;
     // "damage to both players" (Ring of Destruction): only when the CPU can afford it
     if (/damage to both players/i.test(card.text)) {
-      const strongest = Math.max(0, ...this.players[foe].m.filter((m): m is Card => !!m?.faceUp).map(m => this.atk(m)));
       if (!strongest || strongest >= this.players[side].lp) return false;
     }
     if (this.activeAttack && this.activeAttack.attacker.ctrl === foe) {
       return card.kind === 'trap' || card.stype === 'quick' || isCpuMonsterResponse(card, 'attack');
     }
-    if (this.lastSummon === foe) return card.kind === 'trap' || isCpuMonsterResponse(card, 'summon');
+    if (this.lastSummon === foe) return card.kind === 'trap' || card.stype === 'quick' || isCpuMonsterResponse(card, 'summon');
     return this.phase === 'EP' && (card.kind === 'trap' && card.stype !== 'counter' || isCpuMonsterResponse(card, 'end'));
   }
 
@@ -904,13 +1210,58 @@ export class OcgDuel {
    * CPU card choices for effects whose aim is clear: removal and curses take the opponent's best cards, boosts go on
    * the CPU's own best monster. Returns the chosen indices (best first), or undefined to fall back to the default.
    */
+  /** Choose the best Fusion Monster offered by OCGCore instead of accepting the first Extra Deck entry. */
+  private cpuFusionTarget(message: Extract<OcgMessage, { type: M.SELECT_CARD }>, side: Side,
+    valid: (indices: number[]) => boolean, difficulty: Difficulty): number[] | undefined {
+    const effect = this.cpuEffect;
+    if (!effect || effect.kind !== 'spell' || !/fusion summon/i.test(effect.text)) return;
+    const powerBond = /^Power Bond$/i.test(effect.name);
+    if (message.min !== 1 || message.max !== 1 || message.selects.length < 1
+      || !message.selects.every(loc => loc.location === L.EXTRA && this.side(loc.controller) === side)) return;
+    const monsters = [...this.players[side].hand, ...this.players[side].m.filter((card): card is Card => card !== null)]
+      .filter(card => card.def.kind === 'monster');
+    const materialCount = monsters.filter(card => !powerBond || card.def.race === 'Machine').length;
+    const ranked = message.selects.map((loc, index) => ({
+      index,
+      score: cpuScore(cpuFusionTargetScore(this.definition(loc.code), powerBond, materialCount), difficulty, this.cpuRandom),
+    })).sort((a, b) => b.score - a.score);
+    for (const candidate of ranked) {
+      if (!valid([candidate.index])) continue;
+      return [candidate.index];
+    }
+    return undefined;
+  }
+
+  /** Continue an Overdragon material prompt only when the next Core-offered card adds an attack safely. */
+  private cpuOverdragonMaterialResponse(message: OcgMessage, side: Side): OcgResponse | undefined {
+    if (message.type !== M.SELECT_UNSELECT_CARD || !message.can_finish
+      || this.cpuEffect?.name !== 'Power Bond') return;
+    const implicitTarget = this.cpuFusionMaterialTarget === undefined
+      ? this.players[side].extra.filter(card => card.def.mtype === 'fusion' && card.def.race === 'Machine').length === 1
+        ? this.players[side].extra.find(card => card.def.name === 'Chimeratech Overdragon')?.def
+        : undefined
+      : this.cpuFusionMaterialTarget;
+    if (implicitTarget?.name !== 'Chimeratech Overdragon') return;
+    const opposingMonsters = this.players[opp(side)].m.filter((card): card is Card => card !== null).length;
+    const addMaterial = shouldAddOverdragonMaterial(
+      message.unselect_cards.length, message.select_cards.length, opposingMonsters,
+      this.players[side].lp, true,
+    );
+    // A safe additional attack uses the first still-legal Core candidate. Otherwise explicitly confirm:
+    // the generic Normal CPU choice adds enough noise to accidentally remove an already-selected material.
+    return { type: R.SELECT_UNSELECT_CARD, index: addMaterial ? 0 : null };
+  }
+
   private cpuTargets(message: Extract<OcgMessage, { type: M.SELECT_CARD }>, side: Side, hint: bigint | undefined,
     valid: (indices: number[]) => boolean, difficulty: Difficulty) {
     const effect = this.cpuEffect;
     const removal = hint !== undefined && REMOVAL_HINTS.has(hint);
-    const aimed = effect && (hint === EQUIP_HINT || hint === TARGET_HINT || removal);
+    // HINTMSG_FACEUP (514) is also used by target effects such as Rush Recklessly; do not treat
+    // every face-up selection as a target unless the active effect text explicitly says "Target".
+    const faceupTarget = hint === FACEUP_HINT && !!effect && /\btarget\b/i.test(effect.text);
+    const aimed = effect && (hint === EQUIP_HINT || hint === TARGET_HINT || faceupTarget || removal);
     if (!removal && !aimed) return;
-    const atOpponent = removal || (effect ? hurtsTarget(effect) : false);
+    const atOpponent = removal || (effect ? hurtsTarget(effect) || isThreatNeutralizer(effect) : false);
     const lp = this.players[side].lp;
     const bothHurt = effect && /damage to both players/i.test(effect.text);
     const value = (index: number) => {
@@ -961,7 +1312,7 @@ export class OcgDuel {
     const foe = opp(side);
     if (this.activeAttack) return this.activeAttack.attacker.ctrl === side || once(`attack:${this.activeAttack.attacker.uid}:${this.activeAttack.target?.uid ?? 0}`);
     if (this.tp !== foe) return true;
-    if (this.lastSummon === foe) return once(`summon:${this.summons}`);
+    if (this.lastSummon === foe) return once(`summon:${this.summonAttempts}`);
     if (this.phase === 'BP') return once('bp');
     if (this.phase === 'EP') return once('ep');
     return true;
@@ -973,7 +1324,8 @@ export class OcgDuel {
     const selectionHint = this.selectionHint;
     const hint = selectionHint && selectionHint.player === message.player ? selectionHint.id : undefined;
     this.selectionHint = undefined;
-    const prompt = decision(message, code => cardName(this.definition(code)), this.session?.describe);
+    const prompt = decision(message, code => cardName(this.definition(code)), this.session?.describe,
+      this.cpuAnnounceOptions(side, message.type === M.ANNOUNCE_CARD ? message.opcodes : undefined));
     if (message.type === M.SELECT_CHAIN && !message.forced && !message.selects.length) return { type: R.SELECT_CHAIN, index: null };
     if (message.type === M.SELECT_PLACE) {
       const index = this.slot === undefined ? -1 : prompt.selection!.labels.findIndex(
@@ -1010,7 +1362,6 @@ export class OcgDuel {
         await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
         if (this.stopped) return;
         if (pick === undefined) return { type: R.SELECT_CHAIN, index: null };
-        this.cpuEffect = selectedCpuEffect(pick, message.selects.map(loc => this.definition(loc.code)));
         return { type: R.SELECT_CHAIN, index: pick };
       }
       // upkeep costs (Messenger of Peace): stop paying before the LP run out
@@ -1020,20 +1371,21 @@ export class OcgDuel {
         if (cost && this.players[side].lp - cost <= UPKEEP_FLOOR) return { type: R.SELECT_YESNO, yes: false };
       }
       if (message.type === M.SELECT_BATTLECMD) {
-        this.cpuAttacker = undefined;
         this.choosingAttack = false;
         this.attackTarget = undefined;
         const opponent = this.players[opp(side)];
         const defenders = opponent.m.filter((card): card is Card => card !== null);
+        const phaseExitAvailable = message.to_m2 || message.to_ep;
         const attacks = message.attacks.flatMap((loc, index) => {
           const attacker = this.lookup(loc);
-          if (!attacker || this.cancelledCpuAttacks.has(attacker.uid)) return [];
+          if (!attacker || (phaseExitAvailable && this.cancelledCpuAttacks.has(attacker.uid))) return [];
           const atk = this.atk(attacker);
           const options: { index: number; target: Card | null; score: number }[] = [];
           if (loc.can_direct && atk > 0) options.push({ index, target: null, score: cpuScore(atk >= opponent.lp ? 1e6 : 1000 + atk, difficulty, this.cpuRandom) });
           for (const target of defenders) {
             const score = this.battleScore(atk, target);
-            if (score > 0) options.push({ index, target, score: cpuScore(score, difficulty, this.cpuRandom) });
+            // Core can require an attack even when every legal target is strategically losing.
+            if (score > 0 || !phaseExitAvailable) options.push({ index, target, score: cpuScore(score, difficulty, this.cpuRandom) });
           }
           return options;
         }).sort((a, b) => b.score - a.score);
@@ -1041,13 +1393,18 @@ export class OcgDuel {
         if (attack) {
           await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
           if (this.stopped) return;
-          this.cpuAttacker = this.lookup(message.attacks[attack.index]) ?? undefined;
-          this.cpuAttackCostPaid = false;
           this.attackTarget = attack.target;
           this.choosingAttack = true;
           return { type: R.SELECT_BATTLECMD, action: B.SELECT_BATTLE, index: attack.index };
         }
         if (message.to_m2 || message.to_ep) return { type: R.SELECT_BATTLECMD, action: message.to_m2 ? B.TO_M2 : B.TO_EP, index: null };
+      }
+      if (message.type === M.SELECT_UNSELECT_CARD) {
+        const materialResponse = this.cpuOverdragonMaterialResponse(message, side);
+        if (materialResponse) {
+          await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
+          return this.stopped ? undefined : materialResponse;
+        }
       }
       if (message.type === M.SELECT_UNSELECT_CARD && this.choosingAttack && !this.cpuAttackCostPaid
           && message.select_cards.length && !message.unselect_cards.length && message.min === 1 && message.max === 1) {
@@ -1072,13 +1429,18 @@ export class OcgDuel {
         }).sort((a, b) => b.score - a.score);
         this.choosingAttack = false;
         this.attackTarget = undefined;
-        if (ranked[0]?.score <= 0 && message.can_cancel) {
-          this.cancelledCpuAttacks.add(attacker.uid);
+        if (ranked[0]?.score <= 0 && message.can_cancel && this.cpuAttackCanCancel) {
+          this.pendingCancelledCpuAttack = attacker.uid;
           return { type: R.SELECT_CARD, indicies: null };
         }
         if (ranked.length) return { type: R.SELECT_CARD, indicies: [ranked[0].index] };
       }
       if (message.type === M.SELECT_CARD && prompt.selection) {
+        const fusionTarget = this.cpuFusionTarget(message, side, prompt.selection.valid, difficulty);
+        if (fusionTarget) {
+          await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
+          return this.stopped ? undefined : prompt.selection.response(fusionTarget);
+        }
         const picked = this.cpuTargets(message, side, hint, prompt.selection.valid, difficulty);
         if (picked) {
           await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
@@ -1088,13 +1450,6 @@ export class OcgDuel {
       await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
       if (this.stopped) return;
       const response = cpuChoice(prompt, difficulty, this.cpuRandom);
-      if (response.type === R.SELECT_IDLECMD && response.action === I.SELECT_ACTIVATE && message.type === M.SELECT_IDLECMD) {
-        this.cpuEffect = selectedCpuEffect(response.index, message.activates.map(loc => this.definition(loc.code)));
-      }
-      // Forced SELECT_CHAIN prompts use this generic path too; keep their effect context for target selection.
-      if (response.type === R.SELECT_CHAIN && message.type === M.SELECT_CHAIN) {
-        this.cpuEffect = selectedCpuEffect(response.index, message.selects.map(loc => this.definition(loc.code)));
-      }
       return response;
     }
     const ask = (p: Prompt) => this.ask!(p, this);
@@ -1242,7 +1597,10 @@ export class OcgDuel {
       }
     }
     if (prompt.announce) {
-      const code = await ask({ t: 'announce', text: prompt.title, cards: [...this.session!.rows.values()].map(row => ({ name: row.name, code: Number(row.id) })) });
+      const cards = [...this.session!.rows.values()]
+        .filter(row => message.type !== M.ANNOUNCE_CARD || cardMatchesAnnounceOpcodes(cardData(row), message.opcodes))
+        .map(row => ({ name: row.name, code: Number(row.id) }));
+      const code = await ask({ t: 'announce', text: prompt.title, cards });
       return code === SURRENDER ? undefined : prompt.announce(code as number);
     }
     if (prompt.selection) {
@@ -1306,6 +1664,40 @@ export class OcgDuel {
     try {
       while (!this.stopped) {
         const next = session.advance();
+        if (next.retry) {
+          // Rejected choices must not replace context that Core has already accepted.
+          this.pendingCpuAttacker = undefined;
+          this.pendingCpuAttackCanCancel = undefined;
+          this.pendingCpuFusionMaterialTarget = undefined;
+          this.pendingCpuEffect = undefined;
+          this.pendingCancelledCpuAttack = undefined;
+        } else {
+          if (this.pendingCancelledCpuAttack !== undefined) {
+            this.cancelledCpuAttacks.add(this.pendingCancelledCpuAttack);
+            this.pendingCancelledCpuAttack = undefined;
+          }
+          if (this.pendingCpuEffect !== undefined) {
+            this.cpuEffect = this.pendingCpuEffect;
+            this.pendingCpuEffect = undefined;
+          }
+          if (this.pendingCpuAttacker !== undefined) {
+            // Core has accepted the final response from answer()/fallback(); only now is its attacker active.
+            const attacker = this.pendingCpuAttacker;
+            this.pendingCpuAttacker = undefined;
+            this.cpuAttacker = attacker ?? undefined;
+            this.cpuAttackCanCancel = !!attacker && this.pendingCpuAttackCanCancel === true;
+            this.pendingCpuAttackCanCancel = undefined;
+            if (attacker) this.cancelledCpuAttacks.delete(attacker.uid);
+            this.cpuAttackCostPaid = false;
+            this.choosingAttack = !!attacker;
+            if (!attacker) this.attackTarget = undefined;
+          }
+          if (this.pendingCpuFusionMaterialTarget !== undefined) {
+            // Commit the target represented by the final response, not the specialized answer before exchange.
+            this.cpuFusionMaterialTarget = this.pendingCpuFusionMaterialTarget;
+            this.pendingCpuFusionMaterialTarget = undefined;
+          }
+        }
         for (const message of next.messages) {
           if (this.stopped) break;
           await this.update(message);
@@ -1313,10 +1705,11 @@ export class OcgDuel {
         if (this.stopped) break;
         this.sync();
         this.refresh();
+        await this.flushDeferredUiEvents();
         if (next.ended) {
           const player = next.win?.player;
           const winner = player === 0 || player === 1 ? this.side(player) : -1;
-          await this.emit({ t: 'end', winner, reason: next.win?.reason === 16 ? 'Exodia the Forbidden One' : winner === -1 ? 'Draw' : 'Duel complete' });
+          await this.emitUiEvent({ t: 'end', winner, reason: next.win?.reason === 16 ? 'Exodia the Forbidden One' : winner === -1 ? 'Draw' : 'Duel complete' });
           return;
         }
         if (!next.prompt || !('player' in next.prompt)) throw new Error('OCGCore did not return a player decision.');
@@ -1333,14 +1726,54 @@ export class OcgDuel {
           this.choosingAttack = false;
           this.attackTarget = undefined;
         } else rejected = 0;
-        const reply = () => rejected >= 2 || (rejected === 1 && !human) ? Promise.resolve(this.fallback(prompt)) : this.answer(prompt);
+        let cpuReplyUsed = false;
+        const reply = () => {
+          if (!human) cpuReplyUsed = true;
+          return rejected >= 2 || (rejected === 1 && !human) ? Promise.resolve(this.fallback(prompt)) : this.answer(prompt);
+        };
         const response = network ? await network.exchange(prompt, this.side(prompt.player) === 0, reply) : await reply();
+        if (cpuReplyUsed && this.pendingCancelledCpuAttack !== undefined
+          && !(prompt.type === M.SELECT_CARD && response?.type === R.SELECT_CARD && response.indicies === null)) {
+          // The local answer may have proposed a cancel that exchange() replaced with another final response.
+          this.pendingCancelledCpuAttack = undefined;
+        }
         if (!response || this.stopped) break;
+        if (cpuReplyUsed && prompt.type === M.SELECT_BATTLECMD) {
+          // Correlate the final (possibly fallback) response to Core's exact attack-list order.
+          const attackIndex = response.type === R.SELECT_BATTLECMD && response.action === B.SELECT_BATTLE
+            ? response.index : null;
+          const attacker = typeof attackIndex === 'number' && Number.isInteger(attackIndex)
+            && attackIndex >= 0 && attackIndex < prompt.attacks.length
+            ? this.lookup(prompt.attacks[attackIndex]) : undefined;
+          this.pendingCpuAttacker = attacker ?? null;
+          this.pendingCpuAttackCanCancel = attacker ? !!(prompt.to_m2 || prompt.to_ep) : undefined;
+        }
+        if (cpuReplyUsed && prompt.type === M.SELECT_IDLECMD && response.type === R.SELECT_IDLECMD
+          && response.action === I.SELECT_ACTIVATE) {
+          const effect = selectedCpuEffect(response.index, prompt.activates.map(loc => this.definition(loc.code)));
+          if (effect) this.pendingCpuEffect = effect;
+        }
+        if (cpuReplyUsed && prompt.type === M.SELECT_CHAIN && response.type === R.SELECT_CHAIN
+          && response.index !== null) {
+          const effect = selectedCpuEffect(response.index, prompt.selects.map(loc => this.definition(loc.code)));
+          if (effect) this.pendingCpuEffect = effect;
+        }
+        if (cpuReplyUsed && prompt.type === M.SELECT_CARD && this.cpuEffect?.name === 'Power Bond'
+          && prompt.min === 1 && prompt.max === 1 && prompt.selects.length > 0
+          && prompt.selects.every(loc => loc.location === L.EXTRA && this.side(loc.controller) === this.side(prompt.player))) {
+          // Stage from the response that actually leaves exchange(); a rejected specialized choice may be replaced by fallback.
+          const targetIndex = response.type === R.SELECT_CARD && response.indicies?.length === 1
+            ? response.indicies[0] : null;
+          const target = typeof targetIndex === 'number' && Number.isInteger(targetIndex)
+            && targetIndex >= 0 && targetIndex < prompt.selects.length
+            ? this.definition(prompt.selects[targetIndex]!.code) : undefined;
+          this.pendingCpuFusionMaterialTarget = target?.name === 'Chimeratech Overdragon' ? target : null;
+        }
         this.trace({ event: 'response', turn: this.turn, phase: this.phase, prompt, response, board: null });
         lastResponse = response;
         session.respond(response);
       }
-      if (!this.stopped) await this.emit({ t: 'end', winner: network && this.tp !== 0 ? 0 : 1, reason: network ? 'A player surrendered' : 'You surrendered' });
+      if (!this.stopped) await this.emitUiEvent({ t: 'end', winner: network && this.tp !== 0 ? 0 : 1, reason: network ? 'A player surrendered' : 'You surrendered' });
     } finally { session.close(); }
   }
 }

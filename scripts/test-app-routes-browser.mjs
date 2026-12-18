@@ -1,0 +1,323 @@
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const root = process.cwd();
+const url = 'http://127.0.0.1:4180/';
+const reports = resolve(root, 'reports');
+const screenshotPath = resolve(reports, 'app-routes-browser-e2e.png');
+const reportPath = resolve(reports, 'app-routes-browser-e2e.json');
+const vite = resolve(root, 'node_modules/vite/bin/vite.js');
+
+async function waitForServer(server, output) {
+  for (let attempt = 0; attempt < 90; attempt++) {
+    if (server.exitCode !== null) throw new Error('Vite exited early:\n' + output());
+    try {
+      const response = await fetch(url);
+      if (response.ok) return;
+    } catch { /* Vite is still starting. */ }
+    await delay(1000);
+  }
+  throw new Error('Vite did not become ready:\n' + output());
+}
+
+async function run() {
+  await mkdir(reports, { recursive: true });
+  let serverOutput = '';
+  const server = spawn(process.execPath, [vite, '--host', '127.0.0.1', '--port', '4180', '--strictPort'], {
+    cwd: root,
+    env: { ...process.env, CI: '1' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  server.stdout.on('data', chunk => { serverOutput = (serverOutput + chunk.toString()).slice(-12000); });
+  server.stderr.on('data', chunk => { serverOutput = (serverOutput + chunk.toString()).slice(-12000); });
+
+  let browser;
+  let page;
+  const pageErrors = [];
+  const report = {
+    title: 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
+    status: 'running',
+    browser: 'Chromium',
+    playwright: '1.65.1',
+    viewport: { width: 1440, height: 900 },
+    scenarios: [],
+    limitations: [
+      'This runs the actual Vite application and real screen modules; it does not mock the router or settings storage.',
+      'Multiplayer is opened only to its entry screen and then exited; the test never creates or joins a public room.',
+      'Phaser menu callbacks are driven through pointerdown/pointerup on the actual interactive Phaser button containers. This validates their registered handlers but does not replace physical mouse/touch hit-testing on a device.',
+      'Chromium desktop/mobile emulation is not Android WebView or physical-device acceptance.',
+      'The YouTube IFrame API is stubbed in this route test; callback guards are tested with unavailable video metadata, not real streaming playback.',
+    ],
+  };
+  const check = (name, condition, details = undefined) => {
+    const result = { name, status: condition ? 'PASS' : 'FAIL' };
+    if (details !== undefined) result.details = details;
+    report.scenarios.push(result);
+    if (!condition) throw new Error('App routes browser assertion failed: ' + name + (details ? ' — ' + JSON.stringify(details) : ''));
+  };
+  const waitScreen = screen => page.waitForFunction(expected => document.body.dataset.screen === expected, screen, { timeout: 30000 });
+  const openSettings = async () => {
+    await page.locator('[data-settings]').click();
+    const dialog = page.locator('dialog[open]').last();
+    await dialog.locator('[data-body]').waitFor({ state: 'visible' });
+    return dialog;
+  };
+  const closeDialog = async dialog => {
+    await dialog.locator('[data-close]').click();
+    await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  };
+  const waitForDuel = () => page.waitForFunction(() => {
+    const game = window.__game;
+    if (!game || !game.scene?.isActive?.('Duel')) return false;
+    try {
+      const scene = game.scene.getScene('Duel');
+      return !!scene?.duel && !!scene.sys?.isActive?.();
+    } catch { return false; }
+  }, null, { timeout: 120000 });
+  const clickDuelButton = async label => page.evaluate(expected => {
+    const game = window.__game;
+    const scene = game?.scene?.getScene?.('Duel');
+    const layer = scene?.overlay;
+    const button = layer?.list?.find(item => Array.isArray(item.list)
+      && item.list.some(child => child?.text === expected));
+    if (!button) throw new Error(`Could not find the live Phaser menu button: ${expected}`);
+    const pointer = { id: 917, x: button.x, y: button.y, wasTouch: false, wasCanceled: false };
+    button.emit('pointerdown', pointer);
+    button.emit('pointerup', pointer);
+  }, label);
+  const openDuelMenu = async () => {
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => {
+      const scene = window.__game?.scene?.getScene?.('Duel');
+      return !!scene?.overlay;
+    }, null, { timeout: 10000 });
+  };
+
+  try {
+    await waitForServer(server, () => serverOutput);
+    browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+      locale: 'en-US',
+      reducedMotion: 'reduce',
+    });
+    await context.addInitScript(() => {
+      // Initialize only once; a later reload must prove that the chosen preferences survive.
+      if (sessionStorage.getItem('__appRoutesE2EInitialized') !== '1') {
+        localStorage.clear();
+        localStorage.setItem('arcana-duel.chain', 'auto');
+        localStorage.setItem('arcana-duel.fast', '0');
+        localStorage.setItem('arcana-duel.reduced-effects', '0');
+        localStorage.setItem('arcana-duel.card-style', 'official');
+        localStorage.setItem('arcana-duel.volume', '0.62');
+        localStorage.setItem('arcana-duel.muted', '0');
+        sessionStorage.setItem('__appRoutesE2EInitialized', '1');
+      }
+      // The route gate does not validate YouTube streaming. Supply a deterministic IFrame
+      // API stub and exercise callbacks whose getVideoData() metadata is temporarily absent.
+      window.__musicE2E = { onError: false, onStateChange: false };
+      window.YT = {
+        Player: class {
+          constructor(_element, options) {
+            const events = options.events;
+            setTimeout(() => {
+              events.onReady();
+              window.__musicE2E.onError = true;
+              events.onError({ target: { getVideoData: () => undefined } });
+              window.__musicE2E.onStateChange = true;
+              events.onStateChange({ data: 0, target: { getVideoData: () => undefined } });
+            }, 0);
+          }
+          loadVideoById() {}
+          cueVideoById() {}
+          playVideo() {}
+          pauseVideo() {}
+          mute() {}
+          unMute() {}
+          setVolume() {}
+        },
+      };
+    });
+    page = await context.newPage();
+    page.setDefaultTimeout(30000);
+    page.on('pageerror', error => pageErrors.push({
+      name: error.name,
+      message: error.message,
+      stack: error.stack ?? null,
+      url: page.url(),
+    }));
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await waitScreen('Title');
+    check('Application boots to Title without the startup error panel',
+      await page.locator('#startup-status').evaluate(element => element.hidden));
+
+    // Title ↔ Setup through the actual in-app header Back control.
+    await page.locator('button[data-go="Setup"]').click();
+    await waitScreen('Setup');
+    check('Title → Setup renders the real Duel Setup screen', await page.locator('[data-back]').isVisible());
+    await page.locator('[data-back]').click();
+    await waitScreen('Title');
+    check('Setup Back returns to Title', true);
+    await page.waitForFunction(() => window.__musicE2E?.onError && window.__musicE2E?.onStateChange);
+    check('YouTube callbacks tolerate temporarily unavailable video metadata',
+      pageErrors.length === 0);
+
+    // Browser Back/Forward must restore the route whose state is already in history.
+    await page.locator('button[data-go="Setup"]').click();
+    await waitScreen('Setup');
+    await page.evaluate(() => history.back());
+    await waitScreen('Title');
+    await page.evaluate(() => history.forward());
+    await waitScreen('Setup');
+    check('Browser Back and Forward restore Title and Setup without NavigationError',
+      await page.locator('[data-back]').isVisible());
+    await page.locator('[data-back]').click();
+    await waitScreen('Title');
+
+    // Watch route and its own Back handler; do not start a replay.
+    await page.locator('button[data-go="Watch"]').click();
+    await waitScreen('Watch');
+    check('Title → Watch renders the replay selector without starting a duel',
+      await page.getByRole('button', { name: /Watch Duel/i }).isVisible());
+    await page.locator('[data-back]').click();
+    await waitScreen('Title');
+
+    // Multiplayer is intentionally limited to the entry UI. No guest name is submitted and no room is created.
+    await page.locator('button[data-go="Multiplayer"]').click();
+    await waitScreen('Multiplayer');
+    check('Title → Multiplayer renders its entry screen and visible Back control',
+      await page.locator('#mp-back').isVisible() && await page.locator('#mp-create').isVisible());
+    await page.locator('#mp-name-modal').waitFor({ state: 'visible' });
+    check('Guest entry sheet is shown without entering or creating a room',
+      await page.locator('#mp-name-modal').evaluate(dialog => dialog.open)
+        && !(await page.locator('#mp-room-modal').evaluate(dialog => dialog.open)));
+    await page.locator('#mp-name-back').click();
+    await waitScreen('Title');
+    check('Guest name modal Back removes the Multiplayer screen root and returns to Title',
+      await page.locator('.mp-root').count() === 0);
+
+    // DeckEditor routing is checked from Title and Setup; CRUD and responsive layout remain in the existing test.
+    await page.locator('button[data-go="DeckEditor"]').click();
+    await waitScreen('DeckEditor');
+    check('Title → DeckEditor exposes its save and Back actions',
+      await page.locator('[data-act="save"]').isVisible() && await page.locator('[data-act="back"]').isVisible());
+    await page.locator('[data-act="back"]').click();
+    await waitScreen('Title');
+    await page.locator('button[data-go="Setup"]').click();
+    await waitScreen('Setup');
+    await page.locator('[data-edit]').click();
+    await waitScreen('DeckEditor');
+    await page.locator('[data-act="back"]').click();
+    await waitScreen('Setup');
+    check('Setup → Edit Deck → Back restores Setup as the caller', true);
+    await page.locator('[data-back]').click();
+    await waitScreen('Title');
+
+    // Debug is deliberately hidden until the documented keyboard shortcut enables it.
+    check('Debug route is hidden before Alt+Shift+D', await page.locator('button[data-go="Debug"]').evaluate(button => button.hidden));
+    await page.keyboard.press('Alt+Shift+D');
+    await page.waitForFunction(() => !document.querySelector('button[data-go="Debug"]')?.hidden);
+    await page.locator('button[data-go="Debug"]').click();
+    await waitScreen('Debug');
+    check('Alt+Shift+D enables Title → Debug and the Debug screen renders',
+      await page.locator('[data-start]').isVisible());
+    await page.locator('[data-back]').click();
+    await waitScreen('Title');
+
+    // Settings: mutate all four preferences, volume and mute, then reload and verify restoration.
+    let settings = await openSettings();
+    let rows = settings.locator(':scope [data-body] > .grid.gap-2 > button');
+    check('Settings shows the four saved preference controls', await rows.count() === 4);
+    await rows.nth(0).click();
+    await rows.nth(1).click();
+    await rows.nth(2).click();
+    await rows.nth(3).click();
+    const storedPrefs = await page.evaluate(() => ({
+      chain: localStorage.getItem('arcana-duel.chain'),
+      fast: localStorage.getItem('arcana-duel.fast'),
+      reduced: localStorage.getItem('arcana-duel.reduced-effects'),
+      cards: localStorage.getItem('arcana-duel.card-style'),
+    }));
+    check('Chain, Speed, Effects and Cards controls write their production storage keys',
+      storedPrefs.chain === 'always' && storedPrefs.fast === '1' && storedPrefs.reduced === '1' && storedPrefs.cards === 'anime', storedPrefs);
+    const volume = settings.locator('input.volume');
+    await volume.evaluate(input => {
+      input.value = '37';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await settings.locator('button[data-mute]').click();
+    const storedAudio = await page.evaluate(() => ({
+      volume: localStorage.getItem('arcana-duel.volume'),
+      muted: localStorage.getItem('arcana-duel.muted'),
+    }));
+    check('Volume slider and Mute persist to their production storage keys',
+      Number(storedAudio.volume) === 0.37 && storedAudio.muted === '1', storedAudio);
+    await closeDialog(settings);
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
+    await waitScreen('Title');
+    settings = await openSettings();
+    rows = settings.locator(':scope [data-body] > .grid.gap-2 > button');
+    const restoredRows = await rows.allTextContents();
+    const restoredVolume = await settings.locator('input.volume').inputValue();
+    const restoredMute = await settings.locator('button[data-mute]').textContent();
+    check('Full reload restores all four Settings preferences',
+      /Always/i.test(restoredRows[0]) && /Fast/i.test(restoredRows[1]) && /Reduced/i.test(restoredRows[2]) && /Anime/i.test(restoredRows[3]), restoredRows);
+    check('Full reload restores volume 37 and the muted state',
+      restoredVolume === '37' && /Unmute/i.test(restoredMute ?? ''), { volume: restoredVolume, mute: restoredMute });
+    await closeDialog(settings);
+
+    // Start a real Phaser duel, pause with Escape, resume, quit, then enter a second duel.
+    await page.locator('button[data-go="Setup"]').click();
+    await waitScreen('Setup');
+    await page.getByRole('button', { name: /Begin Duel/i }).click();
+    await waitForDuel();
+    check('Setup → Begin Duel creates an active Phaser DuelScene and OCG duel', true);
+    await openDuelMenu();
+    await clickDuelButton('Resume');
+    await page.waitForFunction(() => !window.__game?.scene?.getScene?.('Duel')?.overlay);
+    check('Escape opens the duel menu and Resume closes it', true);
+    await openDuelMenu();
+    await clickDuelButton('Quit to Home');
+    await waitScreen('Title');
+    check('Quit to Home shuts down the first duel and returns to Title',
+      await page.locator('#app canvas').count() === 0);
+
+    await page.locator('button[data-go="Setup"]').click();
+    await waitScreen('Setup');
+    await page.getByRole('button', { name: /Begin Duel/i }).click();
+    await waitForDuel();
+    check('A second duel can be entered after the first duel was quit',
+      await page.locator('#app canvas').count() === 1);
+    await openDuelMenu();
+    await clickDuelButton('Quit to Home');
+    await waitScreen('Title');
+    check('Second duel also quits cleanly to Title', await page.locator('#app canvas').count() === 0);
+
+    const noNavigationError = await page.evaluate(() => document.body.dataset.screen !== 'NavigationError');
+    check('Final route state is not NavigationError', noNavigationError);
+    check('No uncaught browser page errors', pageErrors.length === 0, pageErrors);
+    report.pageErrors = pageErrors;
+    report.status = 'passed';
+    report.screenshot = 'reports/app-routes-browser-e2e.png';
+    await page.screenshot({ path: screenshotPath, fullPage: true });
+    await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
+    console.log(JSON.stringify(report, null, 2));
+  } catch (error) {
+    report.status = 'failed';
+    report.error = error instanceof Error ? error.stack ?? error.message : String(error);
+    report.pageErrors = pageErrors;
+    try { if (page) await page.screenshot({ path: screenshotPath, fullPage: true, timeout: 10000 }); } catch { /* Preserve the original failure. */ }
+    await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
+    console.error(report.error);
+    throw error;
+  } finally {
+    await browser?.close().catch(() => undefined);
+    if (server.exitCode === null) server.kill('SIGTERM');
+  }
+}
+
+run().catch(() => { process.exitCode = 1; });

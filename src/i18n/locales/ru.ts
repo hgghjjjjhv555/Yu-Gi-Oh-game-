@@ -662,4 +662,12 @@ export const RU: Dictionary = {
   "The opponent sent an invalid choice for this duel prompt.": "Соперник отправил недопустимый выбор для этого запроса дуэли.",
   "This duel is no longer listed, or its host identity is ambiguous. Refresh the lobby and try again.": "Эта дуэль больше не отображается в списке или личность её ведущего неоднозначна. Обновите лобби и попробуйте снова.",
   "Your opponent disconnected. Return to the lobby and create or join a room again.": "Соперник отключился. Вернитесь в лобби и создайте комнату или присоединитесь к другой.",
+  "Please try again or return to the main menu.": "Повторите попытку или вернитесь в главное меню.",
+  "This screen could not be opened.": "Не удалось открыть этот экран.",
+  "Chain {n}: effect disabled": "Цепочка {n}: эффект отключён",
+  "{card} missed its timing.": "Момент активации эффекта карты {card} был упущен.",
+  "Deck import exceeds the 200 KB limit. The full file or code was rejected.": "Импорт колоды отклонён: файл или код превышает лимит 200 КБ.",
+  "Hint: {text}": "Подсказка: {text}",
+  "Hint ended: {text}": "Подсказка завершена: {text}",
+  "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 };

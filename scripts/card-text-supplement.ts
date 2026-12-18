@@ -12,6 +12,7 @@ import { gunzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { CARDS } from '../src/ocgcore/catalog';
 import { cardImagePasscode } from '../src/data/cardImages';
+import { TOKENS } from '../src/data/cards';
 
 type Entry = [string, string];
 const SUPPLEMENT = resolve('scripts/card-text-supplement.json');
@@ -26,6 +27,13 @@ export function englishCards(): Map<string, Entry> {
     let code: string | null = null;
     try { code = cardImagePasscode(card.id); } catch { /* no artwork */ }
     english.set(code ?? card.id, [card.name, card.text]);
+  }
+  // Tokens are displayable cards too. Most are already in the OCGCore bundle;
+  // this also includes catalog-only tokens such as Fireball Token so gaps are visible.
+  for (const token of Object.values(TOKENS)) {
+    const code = cardImagePasscode(token.id);
+    if (!code) throw new Error(`Token ${token.name} (${token.id}) has no passcode for card-text lookup`);
+    english.set(code, [token.name, token.text]);
   }
   return english;
 }

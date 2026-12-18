@@ -662,4 +662,12 @@ export const ID: Dictionary = {
   "The opponent sent an invalid choice for this duel prompt.": "Lawan mengirim pilihan yang tidak valid untuk prompt duel ini.",
   "This duel is no longer listed, or its host identity is ambiguous. Refresh the lobby and try again.": "Duel ini tidak lagi tercantum, atau identitas host-nya ambigu. Segarkan lobi dan coba lagi.",
   "Your opponent disconnected. Return to the lobby and create or join a room again.": "Lawan terputus. Kembali ke lobi, lalu buat ruang atau bergabung ke ruang lain.",
+  "Please try again or return to the main menu.": "Silakan coba lagi atau kembali ke menu utama.",
+  "This screen could not be opened.": "Layar ini tidak dapat dibuka.",
+  "Chain {n}: effect disabled": "Rantai {n}: efek dinonaktifkan",
+  "{card} missed its timing.": "Waktu efek {card} terlewat.",
+  "Deck import exceeds the 200 KB limit. The full file or code was rejected.": "Impor Deck ditolak karena file atau kode melebihi batas 200 KB.",
+  "Hint: {text}": "Petunjuk: {text}",
+  "Hint ended: {text}": "Petunjuk berakhir: {text}",
+  "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 };

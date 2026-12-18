@@ -5,8 +5,12 @@ import {
 import type { DebugSetup } from '../engine/debug';
 import { cardCatalog, cardData, effectDescription, type Bundle } from './data';
 
+export interface OcgProjectionField {
+  readonly players: readonly [{ readonly deck_size: number }, { readonly deck_size: number }];
+}
+
 export function openDuel(core: OcgCoreSync, bundle: Bundle, decks: [number[], number[]], extra: [number[], number[]],
-  startingLP: number, seed: [bigint, bigint, bigint, bigint], debug?: DebugSetup & { codeFor: (id: string) => number }) {
+  startingLP: number, seed: [bigint, bigint, bigint, bigint], debug?: DebugSetup & { codeFor: (id: string) => number; grave?: string[] }) {
   const { rows } = cardCatalog(bundle);
   const team = { startingLP, startingDrawCount: debug ? 0 : 5, drawCountPerTurn: 1 };
   const errors: string[] = [];
@@ -49,15 +53,23 @@ export function openDuel(core: OcgCoreSync, bundle: Bundle, decks: [number[], nu
     if (debug) {
       for (const [controller, location, position, ids] of [
         [0, OcgLocation.HAND, OcgPosition.FACEDOWN_DEFENSE, debug.hand],
+        [1, OcgLocation.HAND, OcgPosition.FACEDOWN_DEFENSE, debug.opponentHand ?? []],
         [0, OcgLocation.MZONE, OcgPosition.FACEUP_ATTACK, debug.monsters],
         [1, OcgLocation.MZONE, OcgPosition.FACEUP_ATTACK, debug.opponentMonsters],
         [0, OcgLocation.SZONE, OcgPosition.FACEDOWN_DEFENSE, debug.traps],
+        [0, OcgLocation.GRAVE, OcgPosition.FACEUP_ATTACK, debug.grave ?? []],
         [1, OcgLocation.SZONE, OcgPosition.FACEDOWN_DEFENSE, debug.opponentTraps ?? []],
         [0, OcgLocation.EXTRA, OcgPosition.FACEDOWN_DEFENSE, debug.extra],
       ] as const) {
         ids.forEach((id, sequence) => core.duelNewCard(handle, { team: controller, duelist: 0, controller,
           code: debug.codeFor(id), location, sequence, position }));
       }
+      debug.defenseMonsters?.forEach((id, sequence) => core.duelNewCard(handle, { team: 0, duelist: 0, controller: 0,
+        code: debug.codeFor(id), location: OcgLocation.MZONE, sequence: debug.monsters.length + sequence,
+        position: OcgPosition.FACEUP_DEFENSE }));
+      debug.opponentDefenseMonsters?.forEach((id, sequence) => core.duelNewCard(handle, { team: 1, duelist: 0, controller: 1,
+        code: debug.codeFor(id), location: OcgLocation.MZONE, sequence: debug.opponentMonsters.length + sequence,
+        position: OcgPosition.FACEUP_DEFENSE }));
       debug.opponentFaceUpTraps?.forEach((id, sequence) => core.duelNewCard(handle, { team: 1, duelist: 0, controller: 1,
         code: debug.codeFor(id), location: OcgLocation.SZONE, sequence: (debug.opponentTraps?.length ?? 0) + sequence,
         position: OcgPosition.FACEUP_ATTACK }));
@@ -138,6 +150,7 @@ export function openDuel(core: OcgCoreSync, bundle: Bundle, decks: [number[], nu
         abort(error);
       }
     },
+    // Preserve the complete OCGCore field snapshot for consumers that inspect LP, hand sizes and other state.
     field: () => query(() => core.duelQueryField(handle)),
     moveReason: (loc: { controller: number; location: OcgLocation; sequence: number }, code: number) => query(() => {
       const card = core.duelQuery(handle, { controller: loc.controller as 0 | 1, location: loc.location,

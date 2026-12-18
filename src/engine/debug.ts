@@ -7,6 +7,12 @@ export interface DebugSetup {
   monsters: string[];
   traps: string[];
   opponentMonsters: string[];
+  /** Face-up Defense Position monsters on player 0's field (OCGCore fixture setup only). */
+  defenseMonsters?: string[];
+  /** Face-up Defense Position monsters on player 1's field (OCGCore fixture setup only). */
+  opponentDefenseMonsters?: string[];
+  /** Initial cards in the opponent's hand (OCGCore fixture setup only). */
+  opponentHand?: string[];
   extra: string[];
   /** Set face-down in the opponent's Spell & Trap Zones (OCGCore duels only). */
   opponentTraps?: string[];
@@ -21,6 +27,7 @@ export function prepareDebugDuel(duel: Duel, setup: DebugSetup) {
     return card;
   };
   for (const id of setup.hand) add(id, 0);
+  for (const id of setup.opponentHand ?? []) add(id, 1);
   for (const [side, ids] of [[0, setup.monsters], [1, setup.opponentMonsters]] as const) {
     for (const id of ids) {
       const card = add(id, side);

@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "id": "DEC-001",
+      "date": "2026-12-11",
+      "title": "Use JSON and JSONL as the canonical project-control data format",
+      "decision": "Use dependency-free JSON for current state and registries, and append-only JSONL for CI/test run history.",
+      "reason": "The repository uses Node.js 24 and has no YAML parser dependency. Native JSON parsing keeps validation deterministic and avoids adding a dependency only for project tracking.",
+      "alternatives": [
+        "YAML with a new parser dependency",
+        "Markdown-only manual status files"
+      ],
+      "consequences": [
+        "Canonical current data is machine-validated",
+        "Generated Markdown and diagrams are projections",
+        "Legacy evidence reports remain unchanged"
+      ]
+    },
+    {
+      "id": "DEC-002",
+      "date": "2026-12-11",
+      "title": "Preserve historical audit reports as the evidence archive",
+      "decision": "Do not bulk rewrite, delete or silently normalize historical ledgers. The new registry indexes active work and current verified state, with a clearly marked initial migration boundary.",
+      "reason": "The historical corpus is large, overlapping and contains deliberate distinctions between bounded tests, failed attempts, CI run IDs, audit-point IDs and project phases. Bulk migration without one-to-one source verification risks evidence loss and false closure.",
+      "alternatives": [
+        "Replace old files with one consolidated document",
+        "Import all historical items immediately without source-level validation"
+      ],
+      "consequences": [
+        "Current state is easier to navigate",
+        "Historical evidence remains intact",
+        "The initial registry is explicitly partial until reconciliation is completed"
+      ]
+    },
+    {
+      "id": "DEC-003",
+      "date": "2026-12-11",
+      "title": "Keep the INBOX separate from the active roadmap",
+      "decision": "Capture emerging items with stable INBOX IDs, then triage and explicitly promote them into tasks/findings/decisions. Inbox entries do not auto-preempt active work.",
+      "reason": "This preserves new ideas and discoveries without disrupting the ordered engine-correctness and quality sequence.",
+      "alternatives": [
+        "Insert all new ideas directly into NEXT_STEPS",
+        "Automatically reprioritize whenever an inbox item is created"
+      ],
+      "consequences": [
+        "Low-friction capture",
+        "Explicit triage and promotion",
+        "Only justified critical blockers may interrupt the active sequence"
+      ]
+    },
+    {
+      "id": "DEC-004",
+      "date": "2026-12-11",
+      "title": "Generate snapshot and mindmap from canonical records",
+      "decision": "Generate PROJECT_SNAPSHOT.md, PROJECT_INBOX.md, OPEN_ITEMS.md, Mermaid mindmap and SVG mindmap from JSON/JSONL; validate generated output in CI.",
+      "reason": "Manually maintained duplicated status views drifted from current GitHub evidence; generated views can carry a source digest and be checked for staleness.",
+      "alternatives": [
+        "Manually edit each visual and summary document",
+        "Use a diagram not linked to task state"
+      ],
+      "consequences": [
+        "One active source of truth",
+        "Reproducible overview",
+        "Text and visual views stay synchronized"
+      ]
+    },
+    {
+      "id": "DEC-005",
+      "date": "2026-12-12",
+      "title": "Conclude bounded MUST_ATTACK natural-RETRY search as NOT_REPRODUCED",
+      "decision": "Mark TASK-002 DONE as a completed bounded search with outcome NOT_REPRODUCED for the named original-script/pinned-Core fixtures and exact tested HEAD. Keep FND-001 PARTIAL; do not claim universal absence of restricted-target RETRY. Any newly identified source/timing/card lifecycle must be opened as a separate evidence-backed task.",
+      "reason": "CI #1142 on exact HEAD e9c16b42d7b9d99899671d582dbe61b8157846df passed the full real-Core integration suite. The named authentic source-departure cases (Volcanic Doomfire, Taunt/MST, Taunt/D.D. Crow, Malicious Fiend/Compulsory, simultaneous source+attacker departure) recorded rejected=[]; raw Core Taunt cancellation recorded naturalRetry=false. The earlier CI #1122 error was an incorrect final-state assertion. Adapter-injected invalid-response RETRY remains a negative control only.",
+      "alternatives": [
+        "Leave TASK-002 open indefinitely despite its bounded NOT_REPRODUCED acceptance criterion.",
+        "Claim a production defect or universal absence of defects without a natural Core trace."
+      ],
+      "consequences": [
+        "The active workstream advances to TASK-003 SELECT_SUM official caller reachability and edge coverage.",
+        "FND-001 remains PARTIAL with documented limits; new evidence can open a new task.",
+        "No production code, Lua, CDB, WASM or Core behavior changes."
+      ]
+    },
+    {
+      "id": "DEC-006",
+      "date": "2026-12-13",
+      "title": "Close the bounded ANNOUNCE_CARD/Terra Firma parity task after real-Core and Lockstep evidence",
+      "decision": "Mark TASK-004 DONE and FND-003 RESOLVED_WITHIN_REVIEWED_SCOPE. The pinned official script patterns for D.D. Designator, Prohibition, Mind Crush and Question have real pinned-Core human/CPU coverage, the Lockstep shape-versus-Core legality boundary has a real RETRY/recovery test, the evaluator opcode/alias matrix is covered, and Terra Firma hint-501 provenance is resolved. Do not claim exhaustive parity for every script; reopen only on a new source-backed pattern or regression.",
+      "reason": "CI #1170 passed 24/24 steps and 185 integration tests with 0 failures and 2 diagnostic-only skips. The new Mind Crush, Question and Lockstep tests passed on exact HEAD 7849d0b07bdeb2e2bf85e98283074d320de12395. Earlier failures were test-harness/assertion defects and were corrected; no production behavior change was necessary.",
+      "alternatives": [
+        "Leave TASK-004 open despite all acceptance branches in its bounded scope being tested.",
+        "Claim universal ANNOUNCE_CARD parity without source or runtime evidence."
+      ],
+      "consequences": [
+        "The active task remains TASK-003 SELECT_SUM, with TASK-005 message-matrix review next.",
+        "FND-003 is resolved only within the reviewed pinned-source/runtime scope.",
+        "No production source, Core, Lua, CDB, WASM, card data or UI behavior changed."
+      ]
+    },
+    {
+      "id": "DEC-007",
+      "date": "2026-12-14",
+      "title": "Keep Spacetime material-zone tests aligned with pinned Spirit Elimination filter",
+      "decision": "Do not model Spacetime Transcendence as an unrestricted mixed MZONE plus Graveyard selector. On pinned CardScripts, aux.SpElimFilter(c,true) selects GY monsters when Spirit Elimination effect69832741 is absent and MZONE monsters when it applies. Test these branches separately with authentic source cards and original pinned CDB rows.",
+      "reason": "The initial mixed-zone fixture contradicted the original helper. The successful real-Core fixture used two Level2 Dinosaurs in GY, emitted amount4/min2, passed CPU/Adapter/Lockstep and Core with zero RETRY, paid both materials and summoned Stego. CI #1218 and Diagnostic #253 passed.",
+      "alternatives": [
+        "Force mixed-zone fixture without checking controlling effect",
+        "Change official script or inject synthetic card data"
+      ],
+      "consequences": [
+        "Ordinary GY branch is bounded real-Core evidence",
+        "Spirit Elimination MZONE branch remains unproven",
+        "No production source, Lua, CDB, WASM or Core behavior changed"
+      ]
+    },
+    {
+      "id": "DEC-008",
+      "date": "2026-12-14",
+      "title": "Resolve the 15 OCGCore message flags by individual pinned-source dispositions",
+      "decision": "Mark TASK-005 DONE and FND-004 RESOLVED_WITHIN_REVIEWED_SCOPE after reviewing all 15 flags. Keep HAND_RES and PLAYER_HINT as separate UI work under TASK-013/FND-010; make no production behavior change in the message review.",
+      "reason": "The 15 flags are not 15 confirmed runtime defects: two are covered indirectly, two are debug-only, seven are deprecated/process-layer or have no writer found in reviewed pinned Core files, two are inapplicable to current one-duel/Tag-mode support, and two are UI feedback omissions with real pinned Core writers and parser tests.",
+      "alternatives": [
+        "Leave all flags unresolved without per-message disposition.",
+        "Treat every missing dedicated adapter switch as a game-rule failure.",
+        "Ignore player-facing HAND_RES and PLAYER_HINT feedback gaps."
+      ],
+      "consequences": [
+        "TASK-005 closes within the pinned Core/current-mode scope.",
+        "HAND_RES and PLAYER_HINT remain explicit implementation work in TASK-013.",
+        "No production Core, Lua, CDB, WASM, adapter or UI change is included."
+      ]
+    }
+  ]
+}

@@ -2,8 +2,33 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OPPONENTS, STARTERS, countDeckKind, loadDecks, saveDecks, sortDeckIds, validateDeck } from '../../src/data/decks';
 import { CARD_MAP as ENGINE_CARD_MAP, getCard, getToken } from '../../src/data/cards';
-import { CARD_MAP as OCG_CARD_MAP, getCard as getOcgCard } from '../../src/ocgcore/catalog';
+import { CARD_ID_ALIAS_TO_CANONICAL, CARD_MAP as OCG_CARD_MAP, NO_DUEL_DATA, cardIdentityKey, copyLimit, DECK_EDITOR_HIDDEN_CARD_IDS, getCard as getOcgCard } from '../../src/ocgcore/catalog';
+import { YGO_CATALOG } from '../../src/data/ygoCatalog';
 import { PREVIOUS_PREMADE } from '../../src/data/premadeDecks';
+
+test('official non-game ticket cards stay outside the playable runtime catalog', () => {
+  const source = YGO_CATALOG.find(card => card.name === "Glory of the King's Hand");
+  assert.ok(source, 'the historical source catalog should retain the non-game card');
+  const id = `ygo_${source.code}`;
+  assert.equal(ENGINE_CARD_MAP[id], undefined);
+  assert.equal(OCG_CARD_MAP[id], undefined);
+  assert.ok(validateDeck({ main: [id], extra: [] }, { enforceBanlist: false })
+    .some(error => error.includes('Unknown card')));
+});
+
+test('runtime cards without pinned OCGCore data remain blocked from duel decks', () => {
+  const expectedIds = [
+    'ygo_105925', 'ygo_105929', 'ygo_106533', 'ygo_106534',
+    'ygo_106958', 'ygo_106959', 'ygo_107374', 'ygo_107375',
+  ];
+  assert.deepEqual([...NO_DUEL_DATA].sort(), expectedIds);
+  for (const id of expectedIds) {
+    assert.ok(OCG_CARD_MAP[id], `${id} must remain in the reference catalog`);
+    const errors = validateDeck({ main: [id], extra: [] }, { enforceBanlist: false });
+    assert.ok(errors.some(error => error.includes('cannot be used in duels')),
+      `${id} must be rejected because its pinned OCGCore card data is unavailable`);
+  }
+});
 
 test('premade decks are distinct, legal, and match their opponents', () => {
   assert.equal(OPPONENTS.some(opponent => opponent.id === 'gravekeeper'), false);
@@ -254,3 +279,38 @@ test('unknown saved card IDs remain repairable and do not break deck sorting or 
     else Reflect.deleteProperty(globalThis, 'localStorage');
   }
 });
+
+
+test('legacy catalog aliases keep saved IDs but share canonical physical identity', () => {
+  for (const [alias, canonical] of Object.entries(CARD_ID_ALIAS_TO_CANONICAL)) {
+    assert.equal(cardIdentityKey(alias), cardIdentityKey(canonical), `${alias} and ${canonical} must share one OCGCore identity`);
+    assert.ok(DECK_EDITOR_HIDDEN_CARD_IDS.has(alias), `${alias} must not appear as a duplicate Deck Editor entry`);
+    assert.equal(getOcgCard(alias).id, alias, 'existing saved IDs remain valid and unchanged');
+    assert.equal(getOcgCard(canonical).id, canonical, 'canonical IDs remain unchanged');
+  }
+});
+
+test('deck validation counts legacy aliases and canonical IDs as one physical card', () => {
+  const alias = 'ygo_720', canonical = 'ygo_104727';
+  const original = STARTERS['Yugi Muto'];
+  const withoutRitual = original.main.filter(id => cardIdentityKey(id) !== cardIdentityKey(alias));
+  const threeCopies = { main: [...withoutRitual, alias, canonical, alias], extra: [...original.extra] };
+  assert.deepEqual(validateDeck(threeCopies, { enforceBanlist: false }), [],
+    'three copies split across old and canonical IDs remain legal');
+  const fourCopies = { main: [...withoutRitual, alias, canonical, alias, canonical], extra: [...original.extra] };
+  assert.ok(validateDeck(fourCopies, { enforceBanlist: false }).some(error => error.includes('copies (limit 3)')),
+    'four IDs for one passcode must breach the shared copy limit');
+});
+
+test('a passcode alias inherits the strictest per-card limit in its identity group', () => {
+  const alias = OCG_CARD_MAP['ygo_720'];
+  const previous = alias.limit;
+  alias.limit = 1;
+  try {
+    assert.equal(copyLimit(OCG_CARD_MAP['ygo_104727'], false), 1);
+  } finally {
+    if (previous === undefined) delete alias.limit;
+    else alias.limit = previous;
+  }
+});
+

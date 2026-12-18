@@ -1,4 +1,4 @@
-import { CARD_MAP, CARDS, copyLimit, getCard, isExtraDeckCard, NO_DUEL_DATA } from '../../ocgcore/catalog';
+import { CARD_MAP, CARDS, cardIdentityKey, copyLimit, DECK_EDITOR_HIDDEN_CARD_IDS, getCard, isExtraDeckCard, NO_DUEL_DATA } from '../../ocgcore/catalog';
 import { countDeckKind, loadDecks, saveDecks, selectedDeck, setSelectedDeck, sortDeckIds, validateDeck } from '../../data/decks';
 import type { DeckList } from '../../engine/duel';
 import type { Attr, CardDef, Race } from '../../engine/types';
@@ -6,7 +6,7 @@ import { sfx } from '../../ui/sfx';
 import { num, t } from '../../i18n';
 import { cardName, matchesTranslated } from '../../i18n/cards';
 import { $, backTo, cardHtml, chooseFromList, coarsePointer, esc, go, html, modal, shieldFromCanvas, type Screen } from '../dom';
-import { parseDeck, shareLink, toYdk, toYdke } from '../../data/deckCodes';
+import { isDeckImportTooLarge, MAX_DECK_IMPORT_BYTES, parseDeck, shareLink, toYdk, toYdke } from '../../data/deckCodes';
 import { cardInfo, showCardSheet } from '../cardInfo';
 import { icon, type IconName } from '../icons';
 
@@ -51,7 +51,7 @@ function fit(n: number, w: number, h: number, gap: number) {
 const sorted = sortDeckIds;
 
 /** Paste a deck code, link or .ydk text, or pick a .ydk file. Resolves with the text and file name, or null. */
-function askDeckText(): Promise<{ text: string; file?: string } | null> {
+function askDeckText(): Promise<{ text: string; file?: string; tooLarge?: boolean } | null> {
   return new Promise((resolve) => {
     const dialog = html<HTMLDialogElement>(`<dialog class="mp-modal"><form method="dialog" class="mp-sheet">
       <h2>${esc(t('Import deck'))}</h2>
@@ -64,7 +64,7 @@ function askDeckText(): Promise<{ text: string; file?: string } | null> {
         <button class="mp-btn primary">${esc(t('Import'))}</button>
       </div></form></dialog>`);
     const area = dialog.querySelector('textarea')!, picker = dialog.querySelector<HTMLInputElement>('input[type=file]')!;
-    let result: { text: string; file?: string } | null = null;
+    let result: { text: string; file?: string; tooLarge?: boolean } | null = null;
     dialog.querySelector('form')!.onsubmit = (event) => {
       if (!area.value.trim()) { event.preventDefault(); area.focus(); return; }
       result = { text: area.value };
@@ -73,7 +73,9 @@ function askDeckText(): Promise<{ text: string; file?: string } | null> {
     picker.onchange = async () => {
       const file = picker.files?.[0];
       if (!file) return;
-      result = { text: (await file.text()).slice(0, 200_000), file: file.name.replace(/\.ydk$/i, '') };
+      const fileName = file.name.replace(/\.ydk$/i, '');
+      if (file.size > MAX_DECK_IMPORT_BYTES) result = { text: '', file: fileName, tooLarge: true };
+      else result = { text: await file.text(), file: fileName };
       dialog.close();
     };
     dialog.querySelector<HTMLButtonElement>('button[value=cancel]')!.onclick = () => { result = null; dialog.close(); };
@@ -159,13 +161,13 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
   let pressTimer: ReturnType<typeof window.setTimeout> | undefined;
   let pressPointer: number | undefined;
 
-  const count = (id: string) => [...deck.main, ...deck.extra].filter((x) => x === id).length;
+  const count = (id: string) => { const identity = cardIdentityKey(id); return [...deck.main, ...deck.extra].filter((entry) => cardIdentityKey(entry) === identity).length; };
   const refreshStatus = () => {
     if (!alive) return;
     const errors = validateDeck(deck);
     status.textContent = errors.length ? `⚠ ${errors[0]}${errors.length > 1 ? ` ${t('(+{n} more)', { n: errors.length - 1 })}` : ''}` : `✔ ${t('Deck is legal')}`;
     status.className = `-mt-1 truncate text-center text-xs ${errors.length ? 'text-[#ffb070]' : 'text-ok'}`;
-    q('[data-name]').textContent = `${name}${dirty ? ' *' : ''}`;
+    q('header [data-name]').textContent = `${name}${dirty ? ' *' : ''}`;
   };
   const flash = (message: string, good = false) => {
     if (!alive) return;
@@ -195,7 +197,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
   const renderDeck = () => {
     const main = sorted(deck.main), extra = sorted(deck.extra);
     const kind = (k: CardDef['kind']) => countDeckKind(deck.main, k);
-    q('[data-stats]').textContent = t('MAIN {main}  ·  MONSTERS {monsters}  ·  SPELLS {spells}  ·  TRAPS {traps}', { main: main.length, monsters: kind('monster'), spells: kind('spell'), traps: kind('trap') });
+    q('[data-deck] [data-stats]').textContent = t('MAIN {main}  ·  MONSTERS {monsters}  ·  SPELLS {spells}  ·  TRAPS {traps}', { main: main.length, monsters: kind('monster'), spells: kind('spell'), traps: kind('trap') });
     const box = q('[data-main-box]'), gap = 4;
     const { cols, cw } = fit(Math.max(main.length, 40), box.clientWidth - 16, box.clientHeight - 16, gap);
     const grid = q('[data-main]');
@@ -215,7 +217,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
   const poolCards = (): CardDef[] => {
     const level = LEVELS[filter.level];
     const list = CARDS.filter((c) => {
-      if (NO_DUEL_DATA.has(c.id)) return false;
+      if (NO_DUEL_DATA.has(c.id) || DECK_EDITOR_HIDDEN_CARD_IDS.has(c.id)) return false;
       if (filter.kind !== 'all' && c.kind !== filter.kind) return false;
       if (filter.mtype && (c.kind !== 'monster' || c.mtype !== MTYPES[filter.mtype].toLowerCase())) return false;
       if (filter.attr && c.attr !== ATTRS[filter.attr]) return false;
@@ -237,6 +239,9 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     return list.sort((a, b) => key(a, b) || a.name.localeCompare(b.name));
   };
   let pool: CardDef[] = [], page = 0, perPage = 1;
+  let mobileMode = false;
+  let mobileRendered = 0;
+  const MOBILE_BATCH_SIZE = 48;
   const badge = (button: HTMLElement) => {
     const id = button.dataset.id!, n = count(id), limit = copyLimit(getCard(id));
     const el = button.querySelector<HTMLElement>('[data-badge]');
@@ -247,11 +252,49 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     el.style.color = n >= limit ? '#ff9a7a' : n ? '#f0d08a' : '#a39cb8';
   };
   const refreshBadges = () => q('[data-grid]').querySelectorAll<HTMLElement>('[data-id]').forEach(badge);
-  /** One page of the list: as many cards as fit the panel, about 92px wide (78px on narrow panels). */
+  /** Append only a small batch on mobile to keep the card catalogue responsive. */
+  const appendMobileBatch = () => {
+    if (!mobileMode || mobileRendered >= pool.length) return;
+    const grid = q('[data-grid]');
+    const startAt = mobileRendered;
+    const batch = pool.slice(startAt, startAt + MOBILE_BATCH_SIZE);
+    if (!batch.length) return;
+    grid.insertAdjacentHTML('beforeend', batch.map((card) => tile(card.id, 'pool')).join(''));
+    Array.from(grid.children).slice(startAt).forEach((element) => badge(element as HTMLElement));
+    mobileRendered += batch.length;
+    q('[data-pages]').textContent = `${num(mobileRendered)} / ${num(pool.length)}`;
+  };
+  /** Desktop uses fit-to-panel pages; narrow screens use six columns and incremental vertical scrolling. */
   const drawPage = () => {
     const box = q('[data-pool-box]'), grid = q('[data-grid]'), gap = 6;
     const w = box.clientWidth - 16, h = box.clientHeight - 16;
     if (w <= 0 || h <= 0) return; // hidden tab: drawn when it shows
+    if (window.innerWidth < 1024) {
+      mobileMode = true;
+      const cols = 6;
+      const cw = Math.max(1, Math.floor((w - (cols - 1) * gap) / cols));
+      grid.style.gridTemplateColumns = `repeat(${cols}, ${cw}px)`;
+      box.style.overflowY = 'auto';
+      box.style.overflowX = 'hidden';
+      box.style.overscrollBehavior = 'contain';
+      q<HTMLButtonElement>('[data-page="-1"]').hidden = true;
+      q<HTMLButtonElement>('[data-page="1"]').hidden = true;
+      page = 0;
+      perPage = Math.max(1, pool.length);
+      mobileRendered = 0;
+      grid.innerHTML = '';
+      box.scrollTop = 0;
+      if (pool.length) appendMobileBatch();
+      else grid.innerHTML = `<p class="col-span-full py-10 text-center text-dim">${esc(t('No cards match.'))}</p>`;
+      return;
+    }
+    mobileMode = false;
+    mobileRendered = 0;
+    box.style.overflowY = '';
+    box.style.overflowX = '';
+    box.style.overscrollBehavior = '';
+    q<HTMLButtonElement>('[data-page="-1"]').hidden = false;
+    q<HTMLButtonElement>('[data-page="1"]').hidden = false;
     const cols = Math.max(3, Math.floor((w + gap) / ((w < 520 ? 78 : 92) + gap)));
     const wide = (w - (cols - 1) * gap) / cols;
     // round to the nearest row count, then shrink the cards a little so those rows fill the height exactly
@@ -283,8 +326,14 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
   root.querySelectorAll<HTMLButtonElement>('[data-page]').forEach((button) => { button.onclick = () => turn(Number(button.dataset.page)); });
   // the wheel and a sideways swipe turn pages too
   const poolBox = q('[data-pool-box]');
+  poolBox.addEventListener('scroll', () => {
+    if (!mobileMode || mobileRendered >= pool.length) return;
+    const remaining = poolBox.scrollHeight - poolBox.scrollTop - poolBox.clientHeight;
+    if (remaining < 180) appendMobileBatch();
+  }, { passive: true });
   let wheelAt = 0;
   poolBox.addEventListener('wheel', (event) => {
+    if (mobileMode) return; // native vertical scrolling on the mobile card catalogue
     event.preventDefault();
     if (Math.abs(event.deltaY) < 4 || performance.now() - wheelAt < 180) return;
     wheelAt = performance.now();
@@ -303,6 +352,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     swiped = false;
   }, true);
   poolBox.addEventListener('pointerup', (event) => {
+    if (mobileMode) return; // vertical touch gestures scroll the mobile catalogue
     const start = swipeStart;
     if (!start || start.id !== event.pointerId || !start.inPool || event.pointerType === 'mouse') return;
     const dx = event.clientX - start.x, dy = event.clientY - start.y;
@@ -321,6 +371,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     q('[data-deck]').classList.toggle('max-lg:hidden', tab !== 'deck');
     q('[data-pool]').classList.toggle('max-lg:hidden', tab !== 'pool');
     root.querySelectorAll<HTMLElement>('[data-tab]').forEach((button) => { button.classList.toggle('on', button.dataset.tab === tab); button.setAttribute('aria-selected', String(button.dataset.tab === tab)); });
+    if (next === 'pool') drawPage();
   };
   const touch = () => { dirty = true; renderDeck(); refreshBadges(); };
   const add = (id: string) => {
@@ -472,7 +523,12 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     flash(t('Deck created. Add cards from the right.'), true);
   };
   /** Save an imported deck under a name the player picks, and open it. */
-  const importDeck = async (text: string, fileName?: string) => {
+  const importDeck = async (text: string, fileName?: string, tooLarge = false) => {
+    if (tooLarge || isDeckImportTooLarge(text)) {
+      sfx.deny();
+      flash(t('Deck import exceeds the 200 KB limit. The full file or code was rejected.'));
+      return;
+    }
     const imported = parseDeck(text);
     if (!imported || !imported.deck.main.length && !imported.deck.extra.length) { sfx.deny(); flash(t("That isn't a deck code or a .ydk file.")); return; }
     const typed = await askName(t('Import deck'), (imported.name ?? fileName ?? t('Imported Deck')).slice(0, 40), false);
@@ -517,7 +573,7 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
     import: async () => {
       if (!(await confirmDiscard())) return;
       const picked = await askDeckText();
-      if (picked) await importDeck(picked.text, picked.file);
+      if (picked) await importDeck(picked.text, picked.file, picked.tooLarge);
     },
     export: async () => {
       // the deck as it is on screen, unsaved changes included

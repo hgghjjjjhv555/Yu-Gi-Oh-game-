@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Local Trystero WebRTC probe</title></head>
+<body>
+<script type="module">
+  import { joinRoom } from 'trystero';
+
+  const state = { peers: [], messages: [], left: [], errors: [] };
+  const room = joinRoom({
+    appId: 'duelorigins.local/transport-integration-v1',
+    relayConfig: { urls: ['ws://127.0.0.1:8788/relay'] },
+    turnConfig: [],
+  }, 'local-trystero-webrtc-integration');
+  const action = room.makeAction('transport-probe');
+
+  room.onPeerJoin(({ peerId }) => state.peers.push(peerId));
+  room.onPeerLeave(({ peerId }) => state.left.push(peerId));
+  room.onError(error => state.errors.push(String(error?.message ?? error)));
+  action.onMessage((raw, { peerId }) => {
+    let value;
+    try { value = JSON.parse(raw); } catch { value = raw; }
+    state.messages.push({ peerId, value });
+  });
+
+  window.__relayTest = state;
+  window.__sendProbe = value => action.send(JSON.stringify(value));
+  window.__leaveProbe = () => room.leave();
+</script>
+</body>
+</html>

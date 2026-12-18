@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STARTERS } from '../../src/data/decks';
-import { CARDS } from '../../src/ocgcore/catalog';
-import { cardForPasscode, parseDeck, shareLink, toYdk, toYdke } from '../../src/data/deckCodes';
+import { CARD_ID_ALIAS_TO_CANONICAL, CARDS } from '../../src/ocgcore/catalog';
+import { cardForPasscode, isDeckImportTooLarge, MAX_DECK_IMPORT_BYTES, parseDeck, shareLink, toYdk, toYdke } from '../../src/data/deckCodes';
 import { cardImagePasscode } from '../../src/data/cardImages';
 
 const id = (name: string) => CARDS.find((card) => card.name === name)!.id;
 const sorted = (ids: string[]) => [...ids].sort();
+const canonicalId = (id: string) => CARD_ID_ALIAS_TO_CANONICAL[id] ?? id;
 
 test('a ydke:// code made by another tool imports, alternate artworks included', () => {
   // built with Python's struct.pack('<I', …): Pot of Greed x2, Dark Magician, Dark Magician's alternate art, 12345
@@ -20,8 +21,8 @@ test('every starter deck survives a round trip through ydke, YDK and a share lin
   for (const [name, deck] of Object.entries(STARTERS)) {
     for (const text of [toYdke(deck), toYdk(deck, name), shareLink(deck, 'https://duelorigins.online')]) {
       const back = parseDeck(text)!;
-      assert.deepEqual(sorted(back.deck.main), sorted(deck.main), name);
-      assert.deepEqual(sorted(back.deck.extra), sorted(deck.extra), name);
+      assert.deepEqual(sorted(back.deck.main.map(canonicalId)), sorted(deck.main.map(canonicalId)), name);
+      assert.deepEqual(sorted(back.deck.extra.map(canonicalId)), sorted(deck.extra.map(canonicalId)), name);
       assert.deepEqual(back.missing, [], name);
     }
     assert.equal(parseDeck(toYdk(deck, name))!.name, name);
@@ -42,4 +43,21 @@ test('text with no deck is not a deck', () => {
   assert.equal(parseDeck('ydke://!!!')!.deck.main.length, 0);
   assert.equal(parseDeck('ydke://@@@!!!'), null);
   assert.equal(cardForPasscode('0'), undefined);
+});
+
+test('deck imports reject oversized pasted text before parsing instead of truncating', () => {
+  const oversized = 'x'.repeat(MAX_DECK_IMPORT_BYTES + 1);
+  assert.equal(isDeckImportTooLarge(oversized), true);
+  assert.equal(parseDeck(oversized), null);
+  assert.equal(isDeckImportTooLarge('ydke://!!!'), false);
+});
+
+test('passcode-only imports normalize declared legacy aliases to canonical IDs', () => {
+  for (const [alias, canonical] of Object.entries(CARD_ID_ALIAS_TO_CANONICAL)) {
+    const code = cardImagePasscode(alias);
+    assert.ok(code, `${alias} must have an OCGCore passcode`);
+    assert.equal(cardForPasscode(code!), canonical);
+    const parsed = parseDeck(toYdke({ main: [alias], extra: [] }));
+    assert.deepEqual(parsed?.deck.main, [canonical]);
+  }
 });

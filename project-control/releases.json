@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "id": "REL-GATE-001",
+      "title": "Automated build and browser regression baseline",
+      "status": "BOUNDED_PASS",
+      "acceptance_criterion": "Exact tested HEAD passes full quality workflow including production build, app route tests, DeckEditor IO, image loader and automated browser checks.",
+      "evidence": [
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764457930",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483"
+      ],
+      "limitations": "CI #1134 passed 24/24 quality workflow steps on exact tested HEAD 3275094111c9df83c76da0f65565ee3885d6972d: 869 unit tests passed; OCGCore/Duel integration 181 passed, 0 failed, 1 diagnostic-only skip; seeded real-Core fuzz 100/100; CPU benchmark, production build, browser, DeckEditor, local networking, manifest and message matrix passed. The Project Control check on that run was before the current registry refresh and requires a new post-sync validation. This bounded automated gate does not prove public relay/NAT/STUN/TURN, physical Android/WebView or APK installation, offline completeness, licensing, exhaustive rule parity or broad CPU strategic quality."
+    },
+    {
+      "id": "REL-GATE-002",
+      "title": "Engine rule correctness and OCGCore parity",
+      "status": "OPEN",
+      "acceptance_criterion": "All prioritized engine findings have reproduced regressions, source-backed behavior, real pinned-Core evidence and explicit bounded coverage; no unresolved critical rules mismatch remains.",
+      "evidence": [
+        "NEXT_STEPS.md",
+        "AUDIT/HANDOFF_LATEST.md"
+      ],
+      "limitations": "SELECT_SUM and parts of MUST_ATTACK/ANNOUNCE_CARD remain partial or not proven."
+    },
+    {
+      "id": "REL-GATE-003",
+      "title": "External multiplayer security and connectivity",
+      "status": "NOT_VERIFIED",
+      "acceptance_criterion": "Bad-signature and trust-boundary checks pass on every public receive path, with controlled external STUN/TURN/NAT validation and documented production-like evidence.",
+      "evidence": [
+        "AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md"
+      ],
+      "limitations": "Local relay and host-candidate tests alone do not qualify."
+    },
+    {
+      "id": "REL-GATE-004",
+      "title": "Physical Android/WebView and installable package",
+      "status": "NOT_RUN",
+      "acceptance_criterion": "A reproducible installable build is tested on a documented physical Android device matrix, including touch, lifecycle, memory, assets and network transitions.",
+      "evidence": [
+        "PROJECT_FEATURE_MATRIX.md"
+      ],
+      "limitations": "Desktop mobile emulation is not physical-device acceptance."
+    },
+    {
+      "id": "REL-GATE-005",
+      "title": "Offline/local resources and cold-start",
+      "status": "NOT_RUN",
+      "acceptance_criterion": "All required runtime assets and dependencies are classified; cold start and representative duels pass without a network connection under declared offline scope.",
+      "evidence": [
+        "PROJECT_FEATURE_MATRIX.md",
+        "AUDIT/PROJECT_INVENTORY.md"
+      ],
+      "limitations": "A local resource resolver or browser build does not prove offline completeness."
+    },
+    {
+      "id": "REL-GATE-006",
+      "title": "Privacy, performance, dependency and release controls",
+      "status": "OPEN",
+      "acceptance_criterion": "Privacy/data-minimization review, dependency/security review, cold-start/memory/frame-time budgets, artifact provenance and go/no-go rules are documented and measured.",
+      "evidence": [
+        "REMAINING_RISKS.md",
+        "PROJECT_FEATURE_MATRIX.md"
+      ],
+      "limitations": "Current CPU benchmark is a depth-1 heuristic comparison and not a comprehensive strategy or device-performance certification."
+    }
+  ]
+}

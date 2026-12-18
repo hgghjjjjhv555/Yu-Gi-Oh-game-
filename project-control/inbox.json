@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "items": [],
+  "capture_fields": [
+    "id",
+    "title",
+    "captured_at",
+    "source",
+    "notes",
+    "status"
+  ],
+  "triage_dispositions": [
+    "PROMOTED",
+    "DEFERRED",
+    "DUPLICATE",
+    "REJECTED",
+    "TRIAGE_REQUIRED"
+  ],
+  "note": "This initial inbox is empty by design. Do not move existing roadmap tasks here merely to populate it."
+}

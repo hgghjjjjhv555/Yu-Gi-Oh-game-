@@ -97,6 +97,67 @@ export function chooseCpuSelection<T>(
   return undefined;
 }
 
+/**
+ * Estimates the immediate battle pressure of an available Fusion target. Power Bond doubles the
+ * summoned monster's ATK; multi-attack effects count both attacks. Cards with Fusion-Material-scaled
+ * ATK are evaluated against the number of currently available materials rather than their printed 0.
+ */
+export function cpuFusionTargetScore(
+  card: { atk?: number; text: string }, powerBond: boolean, availableMaterials: number,
+): number {
+  const materials = Math.max(1, availableMaterials);
+  const text = card.text;
+  const variableFormula = text.match(/(\d{1,4})\s*(?:times|×|x)\s*(?:the )?number of Fusion Material/i);
+  const perMaterialGain = text.match(/(\d{1,4})\s+ATK(?:\s+and\s+DEF)?\s+for each Fusion Material/i);
+  const variableAtk = variableFormula ? Number(variableFormula[1]) * materials : 0;
+  const incrementalAtk = perMaterialGain ? Number(perMaterialGain[1]) * materials : 0;
+  const atk = Math.max(0, card.atk ?? 0, variableAtk, incrementalAtk);
+  const poweredAtk = atk * (powerBond ? 2 : 1);
+  const attacksPerBattle = /second attack|attack twice|two attacks/i.test(text) ? 2 : 1;
+  return poweredAtk * attacksPerBattle;
+}
+ 
+/**
+ * Chimeratech Overdragon gains 800 ATK and one additional opponent-monster attack per Fusion Material.
+ * Under Power Bond, each additional material also adds 800 LP of End Phase damage. Take the next material
+ * only when it unlocks another distinct attack and leaves the CPU above its conservative LP floor.
+ */
+export function shouldAddOverdragonMaterial(
+  selectedMaterials: number, remainingCandidates: number, opposingMonsters: number, lifePoints: number,
+  powerBond: boolean, minimumRemainingLifePoints = 1000,
+): boolean {
+  const values = [selectedMaterials, remainingCandidates, opposingMonsters, lifePoints, minimumRemainingLifePoints];
+  if (!values.every(Number.isSafeInteger) || selectedMaterials < 0 || remainingCandidates <= 0
+    || opposingMonsters < 0 || lifePoints < 0 || minimumRemainingLifePoints < 0) return false;
+  const nextMaterials = selectedMaterials + 1;
+  if (opposingMonsters < nextMaterials) return false;
+  const projectedPowerBondDamage = powerBond ? 800 * nextMaterials : 0;
+  return lifePoints - projectedPowerBondDamage > minimumRemainingLifePoints;
+}
+
+ 
+/**
+ * Time Wizard destroys the opposing field on a correct coin call, but destroys its controller's field
+ * and inflicts half that field's ATK as LP damage on a wrong call. With a 50/50 result, preserve the
+ * once-per-turn effect unless the visible opposing ATK is greater than 1.5 times our own ATK:
+ * expected opposing value (0.5x) must exceed expected own board loss plus LP damage (0.75x).
+ */
+export function shouldPreserveTimeWizard(ownFieldAtk: number, opposingFieldAtk: number): boolean {
+  if (![ownFieldAtk, opposingFieldAtk].every(value => Number.isSafeInteger(value) && value >= 0)) return true;
+  return opposingFieldAtk <= ownFieldAtk * 1.5;
+}
+
+
+/** Preserve a conservative LP floor when an optional activation has an explicit LP cost. */
+export function shouldPreserveLifePointsForCost(
+  lifePoints: number, cost: number, minimumRemainingLifePoints = 1000,
+): boolean {
+  if (![lifePoints, cost, minimumRemainingLifePoints].every(Number.isSafeInteger)
+    || lifePoints < 0 || cost < 0 || minimumRemainingLifePoints < 0) return true;
+  return cost > 0 && lifePoints - cost <= minimumRemainingLifePoints;
+}
+
+
 /** Resolves the selected effect-card index without retaining a previous prompt's card. */
 export function selectedCpuEffect<T>(index: number | null, candidates: readonly T[]): T | undefined {
   if (index === null || !Number.isInteger(index) || index < 0 || index >= candidates.length) return undefined;
@@ -104,6 +165,24 @@ export function selectedCpuEffect<T>(index: number | null, candidates: readonly 
 }
 
 /** Monster quick/trigger effects are valid chain candidates only in relevant opponent response windows. */
+/** Book of Moon-style position changes can neutralize a face-up threat without removing it. */
+export function isThreatNeutralizer(card: { text: string }): boolean {
+  return /change\b.{0,80}\bface-down defense position/i.test(card.text);
+}
+
+/** Allows a non-negating chain response only when it removes or neutralizes a real opponent threat. */
+export function shouldCpuChainOnOpponentEffect(
+  card: { kind: string; stype?: string; text: string },
+  side: number,
+  lastController: number,
+  strongestOpponentMonster: number,
+): boolean {
+  if (lastController === side) return false;
+  if (card.stype === 'counter' || /negate/i.test(card.text)) return true;
+  const removesThreat = /destroy|banish|return\b.{0,50}\b(?:hand|deck)|send\b.{0,50}\b(?:graveyard|hand)|take control|change control/i.test(card.text) || isThreatNeutralizer(card);
+  return removesThreat && strongestOpponentMonster >= 1800;
+}
+
 export function isCpuMonsterResponse(
   card: { kind: string; text: string }, window: 'attack' | 'summon' | 'end',
 ): boolean {

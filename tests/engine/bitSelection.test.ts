@@ -18,6 +18,29 @@ test('bit selection handles BigInt masks without Number coercion', () => {
   assert.equal(validUniqueBitSelection([highFlag], 1, 1n << 40n, Number.MAX_SAFE_INTEGER), true);
 });
 
+test('bit selection accepts BigInt OcgRace flags only when explicitly enabled', () => {
+  const maxRace = 0x80000000n; // OcgRace.GALAXY in the pinned wrapper
+  assert.equal(validUniqueBitSelection([1n], 1, 3n, maxRace, true), true);
+  assert.equal(validUniqueBitSelection([2n], 1, 3n, maxRace, true), true);
+  assert.equal(validUniqueBitSelection([1n, 2n], 2, 3n, maxRace, true), true);
+  assert.equal(validUniqueBitSelection([maxRace], 1, maxRace, maxRace, true), true);
+  assert.equal(validUniqueBitSelection([1n], 1, 3n, maxRace), false);
+});
+
+test('BigInt race flags share duplicate, compound, availability, and enum-bound checks', () => {
+  const maxRace = 0x80000000n;
+  assert.equal(validUniqueBitSelection([1n, 1n], 2, 1n, maxRace, true), false);
+  assert.equal(validUniqueBitSelection([1, 1n], 2, 1n, maxRace, true), false);
+  assert.equal(validUniqueBitSelection([3n], 1, 3n, maxRace, true), false);
+  assert.equal(validUniqueBitSelection([4n], 1, 3n, maxRace, true), false);
+  assert.equal(validUniqueBitSelection([0n], 1, 1n, maxRace, true), false);
+  assert.equal(validUniqueBitSelection([-1n], 1, 1n, maxRace, true), false);
+  assert.equal(validUniqueBitSelection([maxRace], 1, maxRace, maxRace, true, false), true);
+  assert.equal(validUniqueBitSelection([1], 1, maxRace, maxRace, true, false), false);
+  assert.equal(validUniqueBitSelection([1n << 32n], 1, 1n << 32n, maxRace, true, false), false);
+  assert.equal(validUniqueBitSelection([1n << 64n], 1, 1n << 64n, maxRace, true, false), false);
+});
+
 test('bit selection rejects duplicates, compound flags, unavailable flags, and invalid masks', () => {
   assert.equal(validUniqueBitSelection([1, 1], 2, 1, 64), false);
   assert.equal(validUniqueBitSelection([3], 1, 3, 64), false);

@@ -6,7 +6,8 @@ import type { DuelInit } from './duel';
 import { $, backTo, cardHtml, esc, go, header, html, type Screen } from '../dom';
 
 // the debug screen edits the zones every duel engine supports; opponentTraps is for OCGCore tests
-type Field = Exclude<keyof DebugSetup, 'opponentTraps' | 'opponentFaceUpTraps'>;
+type Field = Exclude<keyof DebugSetup,
+  'opponentTraps' | 'opponentFaceUpTraps' | 'opponentHand' | 'defenseMonsters' | 'opponentDefenseMonsters'>;
 const ZONES: { key: Field; label: string; limit: number }[] = [
   { key: 'hand', label: 'Your hand', limit: 30 },
   { key: 'monsters', label: 'Your monsters', limit: 5 },

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from '../../src/ocgcore/cpuPolicy';
 
 test('Hard keeps the strongest legal scored response', () => {
   const result = chooseScoredCpuChoice([
@@ -69,6 +69,29 @@ test('CPU-versus-CPU watch mode preserves each duelist’s suggested difficulty'
 });
 
 
+ 
+test('Time Wizard is preserved when coin-flip self-destruction outweighs the opposing field', () => {
+  assert.equal(shouldPreserveTimeWizard(3500, 1700), true,
+    'a Blue-Eyes plus Time Wizard should not risk itself and 1750 LP to destroy one weaker Battle Ox');
+  assert.equal(shouldPreserveTimeWizard(500, 1700), false,
+    'with only Time Wizard on our side, a stronger opposing monster can justify the risk');
+  assert.equal(shouldPreserveTimeWizard(3500, 5250), true,
+    'an exactly break-even expected-value trade should preserve the once-per-turn effect');
+  assert.equal(shouldPreserveTimeWizard(3500, 5251), false,
+    'a materially stronger opposing field can justify using the effect');
+  assert.equal(shouldPreserveTimeWizard(-1, 9000), true,
+    'invalid own-field estimates must fail safe by preserving the effect');
+  assert.equal(shouldPreserveTimeWizard(3500, Number.NaN), true,
+    'unknown opposing-field estimates must fail safe by preserving the effect');
+});
+
+test('CPU preserves its LP floor when an optional activation has a life-point cost', () => {
+  assert.equal(shouldPreserveLifePointsForCost(1500, 500), true);
+  assert.equal(shouldPreserveLifePointsForCost(2000, 500), false);
+  assert.equal(shouldPreserveLifePointsForCost(1500, 0), false);
+  assert.equal(shouldPreserveLifePointsForCost(500, 1000), true);
+});
+
 test('selected CPU effect resolves the selected chain card and clears on pass', () => {
   const cards = ['first effect', 'second effect'];
   assert.equal(selectedCpuEffect(1, cards), 'second effect');
@@ -81,6 +104,34 @@ test('selected CPU effect rejects non-integer indexes', () => {
   assert.equal(selectedCpuEffect(0.5, ['effect']), undefined);
 });
 
+
+test('CPU chains non-negating removal only against a meaningful opponent threat', () => {
+  const compulsory = {
+    kind: 'trap', stype: 'normal',
+    text: 'Target 1 monster on the field; return it to the hand.',
+  };
+  assert.equal(shouldCpuChainOnOpponentEffect(compulsory, 1, 0, 3000), true);
+  assert.equal(shouldCpuChainOnOpponentEffect(compulsory, 1, 0, 1200), false);
+  assert.equal(shouldCpuChainOnOpponentEffect(compulsory, 1, 1, 3000), false);
+
+  const counter = { kind: 'trap', stype: 'counter', text: 'Negate the activation.' };
+  assert.equal(shouldCpuChainOnOpponentEffect(counter, 1, 0, 0), true);
+
+  const drawSpell = { kind: 'spell', text: 'Draw 2 cards.' };
+  assert.equal(shouldCpuChainOnOpponentEffect(drawSpell, 1, 0, 3000), false);
+  const bookOfMoon = {
+    kind: 'spell', stype: 'quick',
+    text: 'Target 1 face-up monster on the field; change it to face-down Defense Position.',
+  };
+  assert.equal(shouldCpuChainOnOpponentEffect(bookOfMoon, 1, 0, 3000), true,
+    'a position change can neutralize a high-ATK opponent threat during the chain');
+  assert.equal(isThreatNeutralizer(bookOfMoon), true,
+    'Book of Moon is recognized as a position-based threat neutralizer');
+  assert.equal(shouldCpuChainOnOpponentEffect(bookOfMoon, 1, 0, 1200), false,
+    'do not spend the Quick-Play Spell on a low-threat board');
+  assert.equal(shouldCpuChainOnOpponentEffect(bookOfMoon, 1, 1, 3000), false,
+    'never chain to the CPU own link');
+});
 
 test('CPU recognizes Kuriboh-style monster effects during an opponent attack', () => {
   assert.equal(isCpuMonsterResponse({
@@ -114,4 +165,33 @@ test('Easy selection remains validator-safe across deterministic random seeds', 
     assert.equal(new Set(result.indices).size, result.indices.length);
     assert.ok(result.indices.every(index => index >= 0 && index < selection.labels.length));
   }
+});
+
+
+test('Power Bond prefers the stronger Fusion target over a variable-ATK alternative', () => {
+  const cyberTwin = {
+    atk: 2800,
+    text: 'This card can make a second attack during each Battle Phase.',
+  };
+  const chimeratechOverdragon = {
+    atk: undefined,
+    text: "This card's ATK becomes 800 times the number of Fusion Material monsters used for its Fusion Summon.",
+  };
+  assert.equal(cpuFusionTargetScore(cyberTwin, true, 3), 11200);
+  assert.equal(cpuFusionTargetScore(chimeratechOverdragon, true, 3), 4800);
+  assert.ok(cpuFusionTargetScore(cyberTwin, true, 3) > cpuFusionTargetScore(chimeratechOverdragon, true, 3));
+});
+
+ 
+test('Overdragon adds a Fusion Material only for another attack and a safe Power Bond LP total', () => {
+  assert.equal(shouldAddOverdragonMaterial(4, 1, 5, 8000, true), true,
+    'the fifth material unlocks an attack against the fifth opposing monster');
+  assert.equal(shouldAddOverdragonMaterial(4, 1, 4, 8000, true), false,
+    'do not pay another 800 LP-equivalent burn when no additional opposing monster can be attacked');
+  assert.equal(shouldAddOverdragonMaterial(4, 1, 5, 5000, true), false,
+    'Power Bond must leave the CPU above its 1000 LP safety floor after the projected 4000 damage');
+  assert.equal(shouldAddOverdragonMaterial(4, 0, 5, 8000, true), false,
+    'never select a material Core did not offer');
+  assert.equal(shouldAddOverdragonMaterial(4, 1, 5, 8000, false), true,
+    'without Power Bond there is no incremental burn cost');
 });

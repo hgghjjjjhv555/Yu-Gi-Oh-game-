@@ -242,7 +242,9 @@ export class Lobby {
       this.onInvite(peer, code);
     } else if (m.type === 'decline' && forMe) {
       const code = this.open(peer, m.data);
-      if (CODE.test(code)) this.onDecline(peer, code);
+      // A peer may send fresh signed event IDs for the same decline; bound callbacks just like invites.
+      if (!CODE.test(code) || !this.allow(peer + ':decline', 10000)) return;
+      this.onDecline(peer, code);
     } else if (m.type === 'leave') this.drop(peer);
   }
 }

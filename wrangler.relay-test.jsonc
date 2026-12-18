@@ -1,0 +1,23 @@
+{
+  "name": "ygoduelorigins-relay-integration-test",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-10-01",
+  "vars": {
+    "SESSION_SECRET": "local-only-relay-integration-test-secret-32-bytes"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "RELAY", "class_name": "GameRelay" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["GameRelay"] }
+  ],
+  "ratelimits": [
+    {
+      "name": "RELAY_CONNECT_LIMITER",
+      "namespace_id": "284734",
+      "simple": { "limit": 120, "period": 60 }
+    }
+  ]
+}

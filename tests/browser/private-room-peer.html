@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PrivateRoom and Lockstep peer integration</title></head>
+<body>
+<script type="module">
+  import { joinRoom } from 'trystero';
+  import { OcgMessageType as M, OcgResponseType as R } from 'ocgcore-wasm';
+  import { OPPONENTS } from '../../src/data/decks';
+  import { PrivateRoom } from '../../src/multiplayer/client';
+  import { newCode, PROTOCOL } from '../../src/multiplayer/protocol';
+
+  const params = new URLSearchParams(location.search);
+  const host = params.get('host') === '1';
+  const state = { host, roomCode: params.get('code') || '', opponent: false, opponentName: null, started: false, endCount: 0, endReason: '', error: '', errors: [] };
+  const code = params.get('code') || newCode();
+  const hello = {
+    type: 'hello',
+    protocol: PROTOCOL,
+    host,
+    name: params.get('name') || (host ? 'Local Host' : 'Local Guest'),
+    deck: (host ? OPPONENTS[0] : OPPONENTS[2]).deck,
+    revision: 'local-private-room-lockstep-e2e',
+    ready: false,
+  };
+  let privateRoomErrorHandler;
+  const localRoomFactory = (config, roomId) => {
+    const joined = joinRoom({
+      ...config,
+      relayConfig: { urls: ['ws://127.0.0.1:8788/relay'] },
+      turnConfig: [],
+    }, roomId);
+    return new Proxy(joined, {
+      get(target, property) {
+        if (property === 'onError') return handler => {
+          privateRoomErrorHandler = handler;
+          return target.onError(handler);
+        };
+        const value = Reflect.get(target, property, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+  };
+  const room = new PrivateRoom(code, hello, localRoomFactory, []);
+
+  room.onChange = () => {
+    state.opponent = !!room.opponent;
+    state.opponentName = room.opponent?.name ?? null;
+    state.error = room.error ?? '';
+  };
+  room.onStart = match => {
+    state.started = true;
+    state.first = match.first;
+    state.seed = match.network.seed;
+    state.deck = match.deck;
+    state.opponentDeck = match.opponentDeck;
+    state.names = [match.name, match.opponent];
+  };
+  room.onEnd = reason => {
+    state.endCount++;
+    state.endReason = String(reason ?? '');
+  };
+
+  window.__privateRoomState = state;
+  window.__privateRoomCode = code;
+  window.__privateRoomSetReady = () => room.setReady();
+  window.__privateRoomLeave = () => room.leave();
+  window.__privateRoomInjectPeerErrorCallback = () => privateRoomErrorHandler?.({ code: 'peer-error', message: 'Simulated peer transport error.' });
+  window.__privateRoomExchange = async ({ local, yes, description }) => {
+    if (!room.network) throw new Error('PrivateRoom did not create its Lockstep network.');
+    const prompt = { type: M.SELECT_YESNO, player: 0, description: BigInt(description) };
+    const response = await room.network.exchange(prompt, local, async () => ({ type: R.SELECT_YESNO, yes }));
+    return { type: response.type, yes: response.yes };
+  };
+  const prepareOcgDuel = async () => {
+    if (!room.started || !room.network || !state.deck || !state.opponentDeck) {
+      throw new Error('PrivateRoom has not completed its real match handshake.');
+    }
+    const [{ loadRuntime }, { OcgDuel, SURRENDER }] = await Promise.all([
+      import('/src/ocgcore/runtime.ts'),
+      import('/src/ocgcore/duel.ts'),
+    ]);
+    const [core, bundle] = await loadRuntime();
+    const decisions = [];
+    room.network.onDecision = packet => {
+      decisions.push(packet);
+      state.decisionCount = decisions.length;
+    };
+    const events = [];
+    const duel = new OcgDuel(
+      [state.deck, state.opponentDeck],
+      state.names,
+      async prompt => {
+        if (prompt.t === 'main') {
+          return prompt.actions.find(action => action.a === 'summon' && !action.tributes)
+            ?? prompt.actions.find(action => action.a === 'phase' && action.to === 'EP')
+            ?? SURRENDER;
+        }
+        if (prompt.t === 'chain') return null;
+        if (prompt.t === 'select') return prompt.cards.slice(0, prompt.min);
+        if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
+        if (prompt.t === 'yesno') return false;
+        if (prompt.t === 'option') return 0;
+        if (prompt.t === 'position') return 'atk';
+        return SURRENDER;
+      },
+      event => { events.push(event); },
+      8000, 0, 0,
+    );
+    const capture = () => {
+      const winnerEvent = [...events].reverse().find(event => event.t === 'end');
+      const players = duel.players.map(player => ({
+        name: player.name,
+        lp: player.lp,
+        deck: player.deck.length,
+        handCount: player.hand.length,
+        monsters: player.m.map(card => card ? [card.def.name, card.pos, card.faceUp] : null),
+        spells: [...player.s.map(card => card ? [card.def.name, card.faceUp] : null), player.f ? [player.f.def.name, player.f.faceUp] : null],
+        graveyard: player.gy.map(card => card.def.name),
+        banished: player.banished.map(card => card.def.name),
+      })).sort((a, b) => a.name.localeCompare(b.name));
+      state.ocgDuel = {
+        done: true,
+        turn: duel.turn,
+        phase: duel.phase,
+        winner: winnerEvent && winnerEvent.winner >= 0 ? state.names[winnerEvent.winner] : 'Draw',
+        reason: winnerEvent?.reason ?? '',
+        players,
+        localHand: duel.players[0].hand.map(card => card.def.name),
+        opponentHandHidden: duel.players[1].hand.every(card => !card.def.id),
+        decisions,
+        eventTypes: events.map(event => event.t),
+        endEvents: events.filter(event => event.t === 'end').map(event => ({
+          winner: event.winner >= 0 ? state.names[event.winner] : 'Draw',
+          reason: event.reason,
+        })),
+      };
+      return state.ocgDuel;
+    };
+    return {
+      run: () => duel.run(core, bundle, undefined, state.first, room.network),
+      capture,
+    };
+  };
+
+  window.__privateRoomRunOcgDuel = async () => {
+    const prepared = await prepareOcgDuel();
+    await prepared.run();
+    return prepared.capture();
+  };
+
+  window.__privateRoomStartOcgDuel = async () => {
+    const prepared = await prepareOcgDuel();
+    state.decisionCount = 0;
+    state.ocgDuelError = '';
+    state.ocgDuelRunning = true;
+    state.ocgDuelPromise = prepared.run().then(() => prepared.capture()).catch(error => {
+      state.ocgDuelError = error instanceof Error ? error.message : String(error);
+      return null;
+    });
+    return { started: true };
+  };
+  // Leave the transport without sending PrivateRoom's application-level leave packet.
+  window.__privateRoomDisconnectTransport = () => room.room.leave();
+</script>
+</body>
+</html>

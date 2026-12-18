@@ -117,6 +117,8 @@ export type Prompt =
 export interface Controller { ask(p: Prompt, duel: Duel, side: Side): Promise<any> }
 
 export type UIEvent =
+  | { t: 'rpsResult'; players: [Side, Side]; choices: [number, number] }
+  | { t: 'playerHint'; player: Side; descriptionId: bigint; text?: string; active: boolean }
   | { t: 'coin'; first: Side }
   | { t: 'coinToss'; results: boolean[] }
   | { t: 'diceRoll'; result: number; rerolled: boolean }
@@ -132,8 +134,10 @@ export type UIEvent =
   | { t: 'flip'; card: Card }
   | { t: 'pos'; card: Card }
   | { t: 'activate'; card: Card; link: number; player: Side }
-  | { t: 'resolve'; card: Card; link: number; negated: boolean }
+  | { t: 'resolve'; card: Card; link: number; negated: boolean; disabled?: boolean }
   | { t: 'chainTargets'; cards: Card[] }
+  | { t: 'selection'; player: Side | null; locations: { uid: number; controller: Side; zone: Zone; sequence: number }[] }
+  | { t: 'selectionClear' }
   | { t: 'attack'; attacker: Card; target: Card | null }
   | { t: 'destroy'; card: Card; by: 'battle' | 'effect' }
   | { t: 'lp'; player: Side; delta: number; lp: number }

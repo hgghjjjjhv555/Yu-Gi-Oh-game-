@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { finalizeEvent, generateSecretKey, verifyEvent, type Event } from 'nostr-tools/pure';
+import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent, type Event } from 'nostr-tools/pure';
+import * as nip44 from 'nostr-tools/nip44';
 import { decode } from '../../src/multiplayer/protocol';
 import { Lobby, LOBBY_KIND, LOBBY_TAG, type LobbyTransport } from '../../src/multiplayer/lobby';
 
@@ -131,4 +132,49 @@ test('lobby close bounds relay shutdown when a leave publish stalls', async () =
   lobby.close();
   await new Promise(resolve => setTimeout(resolve, 1600));
   assert.equal(transportClosed, true);
+});
+
+
+test('lobby rate-limits distinct valid signed declines from the same peer', () => {
+  const relay = bus();
+  const receiver = new Lobby('Yugi', { avatar: '1' }, relay.transport());
+  try {
+    const senderSecret = generateSecretKey();
+    const sender = getPublicKey(senderSecret);
+    const code = 'ABCDEFGH2345';
+    const now = Math.floor(Date.now() / 1000);
+    const presence = finalizeEvent({
+      kind: LOBBY_KIND,
+      created_at: now,
+      tags: [['t', LOBBY_TAG]],
+      content: JSON.stringify({ type: 'presence', name: 'Kaiba', busy: false }),
+    }, senderSecret);
+    receiver.receive(presence);
+    assert.equal(receiver.peers.get(sender)?.name, 'Kaiba');
+
+    const decline = () => {
+      const encrypted = nip44.encrypt(code, nip44.getConversationKey(senderSecret, receiver.id));
+      return finalizeEvent({
+        kind: LOBBY_KIND,
+        created_at: now,
+        tags: [['t', LOBBY_TAG], ['p', receiver.id]],
+        content: JSON.stringify({ type: 'decline', data: encrypted }),
+      }, senderSecret);
+    };
+    const first = decline();
+    const second = decline();
+    assert.notEqual(first.id, second.id, 'fresh NIP-44 nonces produce distinct signed event IDs');
+    assert.equal(verifyEvent(first), true);
+    assert.equal(verifyEvent(second), true);
+
+    const received: string[] = [];
+    receiver.onDecline = (peer, receivedCode) => received.push(`${peer}:${receivedCode}`);
+    receiver.receive(first);
+    receiver.receive(second);
+
+    assert.deepEqual(received, [`${sender}:${code}`],
+      'the first decline is delivered and a second fresh event from the same peer is rate-limited');
+  } finally {
+    receiver.close();
+  }
 });

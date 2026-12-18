@@ -662,4 +662,12 @@ export const ES: Dictionary = {
   "The opponent sent an invalid choice for this duel prompt.": "Tu rival envió una selección no válida para esta solicitud del duelo.",
   "This duel is no longer listed, or its host identity is ambiguous. Refresh the lobby and try again.": "Este duelo ya no aparece en la lista o la identidad de su anfitrión no está clara. Actualiza la sala y vuelve a intentarlo.",
   "Your opponent disconnected. Return to the lobby and create or join a room again.": "Tu rival se desconectó. Vuelve a la sala y crea otra partida o únete a una.",
+  "Please try again or return to the main menu.": "Inténtalo de nuevo o vuelve al menú principal.",
+  "This screen could not be opened.": "No se pudo abrir esta pantalla.",
+  "Chain {n}: effect disabled": "Cadena {n}: efecto deshabilitado",
+  "{card} missed its timing.": "Se perdió el momento del efecto de {card}.",
+  "Deck import exceeds the 200 KB limit. The full file or code was rejected.": "Se rechazó la importación del Deck porque el archivo o el código supera el límite de 200 KB.",
+  "Hint: {text}": "Pista: {text}",
+  "Hint ended: {text}": "Pista finalizada: {text}",
+  "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 };
