@@ -1,3 +1,28 @@
+# Governing product sequence — updated 18 December 2026
+
+**The current user-approved order is now defined by [MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md](MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md).** It supersedes earlier ordering in this file where they conflict.
+
+1. Finish Monster Reborn policy and Flute regression by full CI on #2.
+2. Create the exhaustive local/external dependency/resource inventory.
+3. Make runtime genuinely Local-first/Offline: card art, 33 Tokens, fields, fonts, sound/music, effects, card data, CDB/Lua, OCGCore/WASM, UI assets, local storage/cache, and no hidden runtime calls.
+4. Complete real-Core SELECT_SUM coverage.
+5. Complete OCGCore message handling and remaining engine/rule gaps.
+6. Improve CPU/AI strategy.
+7. Measure and improve performance/memory.
+8. Android/WebView/APK.
+9. UI/duel-board redesign and all contextual controls.
+10. Release/security/licensing/privacy gates.
+
+Branch information and source candidates are catalogued in [BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md](AUDIT/BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md). Branches are inputs only; #2 is the single development branch. No branch deletion or main merge is authorized by this plan.
+
+Latest code/test status:
+- Monster Reborn source/unit fix: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`.
+- Flute + Monster Reborn real-Core integration tests: `f4e60f2fe6670eb38b5f0fd14aa507250280d0be`.
+- They are implemented but still awaiting a workflow run on #2. Do not label them PASS.
+- Current workflow entry: [Engine and Data Quality Gates](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/workflows/quality-gates.yml). The workflow's manual dispatch forces the full gate.
+
+---
+
 # Latest execution checkpoint — 18 December 2026
 
 > This addendum supersedes the older 16 December status below where they conflict. Detailed ordered phases and branch-transfer rules now live in [the 18 December integration and product roadmap](docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md).
