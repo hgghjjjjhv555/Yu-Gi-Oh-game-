@@ -1,6 +1,6 @@
 # Local official card artwork pack
 
-This directory is populated on the user's own device from the encrypted, private card-art pack delivered for this project.
+This directory is populated on the user's own device from the encrypted, private card-art pack delivered for this project. The pack contains 3,190 unique standard full-card images, covering 3,198 catalog records; eight legacy video-game alternate-art IDs are canonicalized to the same standard face as their physical OCG/TCG card.
 
 Extract the delivered archive at the repository root. It contains:
 
