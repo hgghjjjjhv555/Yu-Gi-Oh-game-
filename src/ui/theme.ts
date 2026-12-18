@@ -30,8 +30,8 @@ export const RES = Phaser.Math.Clamp(Math.ceil((Math.max(CANVAS_SIDE / H, CANVAS
 
 /**
  * One face everywhere (Tektur, as in the HTML screens). The three names say which role a text plays: heading, body, numerals.
- * Tektur has no Arabic letters, so Arabic falls through to Cairo, a modern Arabic face that suits it (both from Google
- * Fonts, index.html); Latin letters and digits in Arabic text stay in Tektur.
+ * Tektur has no Arabic letters, so Arabic falls through to the locally bundled Cairo face; Latin letters and digits
+ * in Arabic text stay in Tektur.
  */
 export const FONT_H = 'Tektur, Cairo, Arial, sans-serif';
 export const FONT_B = FONT_H;
@@ -39,7 +39,7 @@ export const FONT_N = FONT_H;
 
 /**
  * Load the faces the current language draws with; Boot and the language picker wait for this before text is
- * rasterized. Cairo is fetched only for Arabic (Google serves it per script, so other languages download nothing).
+ * rasterized. The font files are same-origin assets and need no third-party font service.
  */
 export function loadFonts(): Promise<unknown> {
   const loads = [document.fonts.load('16px Tektur')];
