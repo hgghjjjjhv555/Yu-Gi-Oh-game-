@@ -965,4 +965,76 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 - لا نبدأ تنزيل مجموعة الصور الكبيرة عشوائياً قبل تثبيت manifest يميّز `full_card` و`cropped_card_art` و`field_mat_art` وHolograms وavatars، ويعالج alt-art والرموز والبطاقات غير القياسية والتكرارات.
 - التصميم المستهدف يجب أن يسمح للنسخة الشخصية بقراءة حزمة الموارد المحلية غير المتتبعة، مع fallback واضح عند نقص ملف، وألا يجعل CI أو مستخدم clone نظيف يفشل بسبب ملفات خاصة غير موجودة لديه.
 
-**الحالة بعد CI #1322:** per-screen network observation = PASS؛ إجمالي 196 طلباً خارجياً في السيناريو المراقب؛ Offline/network-denial = NOT TESTED؛ full external feature coverage = OPEN؛ asset provenance/license reconciliation = OPEN. المرحلة التالية هي توسيع الرصد إلى Lobby/PrivateRoom/Watch/Music/Holograms/GIF، ثم إضافة اختبار حظر خارجي منفصل قبل تغيير سلوك الإنتاج أو تنزيل دفعة الصور.
+**الحالة بعد CI #1322:** per-screen network observation = PASS؛ إجمالي 196 طلباً خارجياً في السيناريو المراقب؛ Offline/network-denial = NOT TESTED؛ full external feature coverage = OPEN؛ asset provenance/license reconciliation = OPEN. أضيف اختبار حظر خارجي منفصل في CI #1324، لكن تشغيله لم يصل إلى الاختبار بسبب فشل اتصال GitHub runner؛ التفاصيل في 21.19.
+
+
+### 21.19 تشخيص منع الاتصالات الخارجية وخطة الحزمة الشخصية
+
+#### 21.19.1 تنفيذ الاختبار التشخيصي
+
+أُضيف وضع ثانٍ إلى `scripts/test-app-routes-browser.mjs` دون تعديل كود الإنتاج:
+
+- الوضع الاعتيادي يظل `APP_NETWORK_POLICY=observe-only`، ويحفظ `reports/app-routes-browser-e2e.json`.
+- الوضع التشخيصي يُفعّل عبر `APP_NETWORK_POLICY=deny-external-http` ويحفظ `reports/app-routes-network-denied.json`.
+- في هذا الوضع، يعترض Playwright طلبات HTTP/HTTPS التي تخرج عن origin التطبيق ويوقفها باستخدام `route.abort('internetdisconnected')`، ويسجل الشاشة الحالية وscope والطريقة والرابط ونوع المورد.
+- يضيف التقرير قائمة `blockedExternalRequests` و`externalResponses`، ويتحقق من اعتراض كل محاولة HTTP/HTTPS مرصودة ومن عدم وصول أي استجابة HTTP/HTTPS خارجية.
+- نطاق هذا الاختبار **لا يشمل حظر WebSocket**؛ التقرير يوضح ذلك صراحة، ولا يُسمح بتسميته اختبار Offline كاملاً قبل إضافة حظر/اعتراض WebSocket واختبار service-worker/cache إن أُضيف لاحقاً.
+- أضيفت خطوة CI تشخيصية باسم `Diagnose local app routes with external HTTP denied` مع `continue-on-error: true` حتى لا يصبح غياب مورد اختياري أو فشل صورة خارجية سبباً لإخفاء نتيجة بوابة المحرك الأساسية. تُرفع ملفات JSON والصورة التشخيصية كـartifact عند إنتاجها.
+
+#### 21.19.2 نتيجة CI #1324
+
+- [CI #1324 / run 50377993258](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50377993258).
+- تم تنفيذ ثلاث محاولات للوظيفة الأساسية، لكن لم يصل أي منها إلى اختبارات التطبيق:
+  1. المحاولة الأولى وصلت إلى `prepare:ocgcore` ثم فشل `git fetch` لمصدر `ProjectIgnis/CardScripts` بسبب تعذر الاتصال بـ`github.com:443`.
+  2. إعادة التشغيل الثانية فشلت عند Checkout المستودع نفسه بسبب `HTTP/2 stream ... CANCEL` و`early EOF` ثم فشل اتصال GitHub.
+  3. إعادة التشغيل الثالثة فشلت أيضاً عند Checkout بسبب `early EOF` ثم استجابات HTTP 503 من GitHub.
+- نجح Project Control validation وDetect source changes، لكن لم يبدأ Node أو `npm ci` أو إعداد OCGCore في آخر محاولتين، ولم تُنفذ خطوة `Diagnose local app routes with external HTTP denied`.
+- النتيجة: **CI INFRASTRUCTURE / NETWORK FAILURE — DENIAL DIAGNOSTIC NOT EXECUTED**. هذا ليس PASS ولا FAIL لاختبار Offline ولا دليلاً على عيب في OCGCore أو كود الحظر.
+- لا نكرر المحاولات بلا نهاية؛ يعاد التشغيل عندما تكون GitHub Actions مستقرة أو عند تشغيل مجموعة الاختبارات من بيئة محلية مجهزة ببيانات OCGCore pinned.
+
+#### 21.19.3 خريطة بقية موارد Runtime من مراجعة الشيفرة
+
+| المورد | المصدر/المسار الحالي | التصنيف | أثر انقطاع الإنترنت |
+|---|---|---|---|
+| موسيقى الخلفية | `src/app/music.ts` → YouTube IFrame API؛ 8 معرفات أغنيات | اعتماد Runtime اختياري | لا توجد مكتبة موسيقى محلية؛ يبقى زر الموسيقى بحاجة إلى مصدر محلي أو إيقاف/رسالة واضحة عند Offline. |
+| GIF chat/search | `src/multiplayer/ui.ts`, `src/multiplayer/gifs.ts`؛ KLIPY API و`static.klipy.com` وGIPHY CDN | Multiplayer / اختياري | البحث وGIFs المحادثة لا يعملان دون اتصال؛ قائمة GIF المضمنة ما زالت URLs خارجية وليست ملفات محلية. |
+| الصور الرمزية | `src/multiplayer/profile.ts`؛ YGOPro.online avatars وDiscord CDN وwsrv.nl | Multiplayer / اختياري | استخدم صورة افتراضية محلية أو الوجوه المحلية الموجودة، ولا تجعل الصورة شرطاً لدخول Solo. |
+| أعلام الدول | `flagsapi.com` و`flagcdn.com` | Multiplayer / اختياري | يمكن توفير أعلام ثابتة محلياً أو إخفاء العلم عند غياب الملف؛ لا يؤثر على المبارزة المحلية. |
+| تحديد الدولة | `api.country.is`، مع تخزين الاختيار في localStorage | Multiplayer / اختياري | الدالة تعيد undefined عند تعذر الخدمة؛ الأفضل اعتماد «غير محدد» محلياً دون إعادة محاولة مزعجة. |
+| Holograms | `src/scenes/DuelScene.ts` → wsrv.nl → `ygopro.online/assets/holograms/<passcode>.png` | تأثير اختياري داخل المبارزة | عند تفعيل الخيار يعتمد على صورة خارجية؛ في Offline يجب تحميل ملف محلي أو الرجوع لوجه البطاقة العادي بلا خطأ. |
+| مؤثرات SFX | `assets/sfx/` وتُحمّل من same-origin `/sfx/` | محلي بالفعل | لا تحتاج اتصالاً خارجياً ضمن التطبيق المعبأ. |
+| الخلفيات وShaders | `src/ui/fieldMat.ts` وملفات FX | محلي جزئياً | الـshader procedural محلي، لكن Field Mats التي تستعمل passcode تجلب cropped card art خارجياً؛ يجب إدراج هذه الصور في manifest المحلي. |
+| الخطوط | `assets/fonts/` | محلي بالفعل | Cairo/Tektur لهما OFL ضمن الأصول؛ Matrix وStone يحتاجان استكمال إثبات الترخيص/المصدر. |
+| صور البطاقات | `src/app/dom.ts`, `src/ui/animeCard.ts`, `src/ui/cardLoader.ts` | اعتماد أساسي في Solo/Deck Editor | يجب توفير full وcropped art محلياً كل على حدة؛ وهذا أول بند توفير بعد إتمام manifest. |
+| Core والبيانات | OCGCore WASM + `ocgcore/duel.json.gz` من origin التطبيق؛ مصادر البناء pinned عبر GitHub | وقت البناء/تجهيز نسخة التطبيق + Runtime local bundle | المبارزة ممكنة محلياً بعد بناء حزمة كاملة متطابقة؛ أما build جديد من clone نظيف فيحتاج المدخلات أو اتصال التنزيل. |
+| Multiplayer Relay / TURN / Account / OAuth / Leaderboard | Worker/Cloudflare وNostr relays وDiscord | خدمات أونلاين وليست assets | تبقى Online فقط؛ لا نحاول «تخزينها» كملفات، بل نعزلها عن Solo ونوفر حالة Offline مفهومة. |
+| Sentry | `src/monitoring.ts` مع PROD guard | Telemetry خارجي | ينبغي أن تكون telemetry اختيارية ولا تعطل اللعب؛ تحتاج Production network test منفصل أو تعطيلها في وضع Offline. |
+
+#### 21.19.4 تصميم حزمة Offline الشخصية المقترح — لم يُنفذ بعد
+
+أكد فحص `vite.config.ts` أن Vite يعيّن `publicDir: 'assets'`؛ أي إن أي ملفات في `assets/` تذهب إلى مسارات public في الناتج المبني. كما أن `.gitignore` الحالي لا يحتوي حتى الآن على قاعدة لحزمة صور Offline الشخصية.
+
+التصميم المقترح:
+
+- مجلد شخصي غير متعقب: `assets/offline-private/`، وتضاف قاعدة `/assets/offline-private/` إلى `.gitignore` قبل وضع ملفات فيه.
+- صور البطاقات الكاملة: `assets/offline-private/images/cards/<passcode>.jpg`.
+- صور Anime/cropped: `assets/offline-private/images/cards_cropped/<passcode>.jpg`.
+- إعداد البناء المحلي: `VITE_CARD_IMAGE_BASE=/offline-private/images/cards/`. وبما أن `CROPPED_BASE` مشتق باستبدال `/cards/` بـ`/cards_cropped/`، سيشير تلقائياً إلى مجلد الصور المقصوصة المقابل.
+- عند تشغيل `vite build` محلياً، ينسخ Vite محتويات `assets/offline-private/` إلى `dist/offline-private/`؛ يجب التحقق عملياً من هذا في اختبار build مع pack مصغر قبل اعتماد التصميم.
+- يبقى clone نظيف أو CI بلا هذه الملفات قادراً على build والاختبارات؛ الحزمة الشخصية لا تكون شرطاً لنجاح CI أو لتشغيل البنية الأساسية. لكن يجب أن يظهر fallback محلي معروف عند فقد صورة، لا placeholder مكسور أو طلباً خارجياً صامتاً.
+- يحتفظ Manifest شخصي خارج Git بمسار كل ملف ومصدره وpasscode والفئة وSHA-256 وحالته (verified / not_verified / permission_required / unavailable). لا نضع ملفات الصور الشخصية نفسها أو روابط التنزيل الخاصة غير اللازمة في مستودع عام.
+- لاحقاً يُضاف خيار يربط Offline pack بالـapp فقط عند وجوده، ويُعطّل resolver الخارجي في وضع Offline الصريح؛ هذا يحتاج تغييرات إنتاج واختبارات منفصلة، ولم يُنفذ في هذا التدقيق.
+
+هذه الطريقة تحقق هدف الاحتفاظ الشخصي بالموارد غير المحسومة دون إسقاطها من خطة الحزمة، وتحول دون رفعها إلى مستودع Public بالخطأ. إذا تغيرت رؤية المشروع وأردت حفظها على GitHub، فالقرار المنفصل هو جعل المستودع خاصاً ومراجعة شروط كل مصدر؛ الخصوصية لا تعني بحد ذاتها وجود ترخيص.
+
+#### 21.19.5 ترتيب تنفيذ مرحلة توفير الموارد بعد إغلاق الجرد
+
+1. إنهاء وتثبيت manifest passcodes/aliases، ثم توفير full-card وcropped-card art محلياً وفحص الحجم/التكرارات/الملفات المفقودة. هذا أعلى أولوية لأن CI #1322 رصد صوراً خارجية في Solo وDeck Editor وSetup وBoot.
+2. توحيد Field Mat art مع صور cropped ذاتها عندما يكون passcode نفسه؛ والإبقاء على procedural mats محلية.
+3. توفير Holograms محلياً كطبقة اختيارية مع fallback إلى البطاقة العادية؛ لا ينبغي أن تمنع المبارزة عند عدم وجودها.
+4. تثبيت OCGCore WASM وCore data وCDB/Lua/locales ضمن build pack قابل لإعادة البناء والتحقق من revisions/hashes.
+5. المحافظة على الخطوط والمؤثرات المحلية والتحقق من تراخيص Matrix/Stone؛ ثم قرار موسيقى محلية أو تعطيل YouTube افتراضياً في وضع Offline.
+6. موارد Lobby الاختيارية: avatars/flags/GIFs محلية أو fallback ثابت؛ لا تؤخر اكتمال Solo.
+7. فصل الخدمات الشبكية والأدوات telemetry في طبقة Online مستقلة مع حالات فشل واضحة.
+
+**الحالة بعد 21.19:** per-screen observation = PASS؛ HTTP(S) denial test = IMPLEMENTED BUT NOT EXECUTED بسبب GitHub runner network/503؛ WebSocket denial = NOT IMPLEMENTED؛ full Offline = NOT PROVEN؛ local-only asset pack layout = PROPOSED, NOT IMPLEMENTED؛ production code changes = NONE.
