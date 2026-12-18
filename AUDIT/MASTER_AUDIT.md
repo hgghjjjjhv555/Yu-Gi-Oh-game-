@@ -5566,3 +5566,11 @@ Tested HEAD: `14ef24853dcf4d44e778e12cd66fc861b103614e`.
 - CI #1226 failed only because generated `OPEN_ITEMS.md` carried a stale source digest; the application quality job was skipped. The projection was corrected and a clean Project Control recheck remains needed.
 - Diagnostic #261 passed 15/15 steps and five focused real-Core tests, repeating the same Spacetime Graveyard SELECT_SUM case with zero RETRY. It adds confirmation, not a new card scenario. [Run](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817558).
 - CI #1218 remains the last full application quality PASS on code/test HEAD `f028654ff1ae819d5c31f0b87eeb224b77f6e919`. Main untouched; PR #2 OPEN / DRAFT / NOT MERGED.
+
+## Current correction — Monster Reborn / Flute gate, CI #1304 (18 December 2026)
+
+- The earlier historical statement that these regressions had not yet run on #2 is superseded. Full quality gate #1304, run `50334672283`, passed on exact code/test SHA `4da379afae4f84eda1a12ec09b45f1af9c575a77`.
+- Unit 874/874 PASS; integration 194 PASS / 0 FAIL / 3 SKIP. Explicit passing coverage: Monster Reborn Custom GX Limited one / GOAT Forbidden, Deck Editor one-copy acceptance / second-copy rejection, and real OCGCore Graveyard selection and Special Summon of Battle Ox after Monster Reborn activation. Flute/Lord of D./Blue-Eyes also passed on real Core.
+- The remaining gates in #1304 passed. Later #2 commits through `d8c8fc6b...` are documentation/branch-cleanup only; compare shows no code/test/workflow/CDB/Lua/WASM change after the tested snapshot.
+- Stage 0 is PASS for the tested Monster Reborn/Flute scope. The specific Monster Reborn scenario is not exhaustive of every possible target/negation/timing edge. See `AUDIT/RECONCILIATION_2026-12-18_MONSTER_REBORN_CI1304.md`.
+- Main remains unchanged; PR #2 Open/Draft/Not merged.
