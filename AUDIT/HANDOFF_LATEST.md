@@ -1,7 +1,7 @@
 ## Current checkpoint — branch reconciliation and ordered #2 update roadmap (18 December 2026)
 
-- Current #2 HEAD before this documentation checkpoint: \`f071465c9c810261253947c3313e6a185e36a6a0\`. This handoff-only update adds the branch reconciliation report; it does not change application code.
-- Current \`main\` HEAD: \`e7ecd47924abd2d71ef61b1ba823856528bdbc03\`. PR #2 remains OPEN / DRAFT / NOT MERGED. GitHub reports 1,583 commits ahead and 3 behind the common base; its PR base metadata is stale and must be reconciled later.
+- Current #2 HEAD before this documentation checkpoint: `f071465c9c810261253947c3313e6a185e36a6a0`. This handoff-only update adds the branch reconciliation report; it does not change application code.
+- Current `main` HEAD: `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #2 remains OPEN / DRAFT / NOT MERGED. GitHub reports 1,583 commits ahead and 3 behind the common base; its PR base metadata is stale and must be reconciled later.
 - The approved strategy remains: #2 is the sole integration centre; other branches are reviewed source slices only; no whole-branch merge; no main merge without final tests and explicit user approval.
 - New report: [18 December branch reconciliation and ordered integration roadmap](RECONCILIATION_2026-12-18_BRANCH_RECONCILIATION_AND_ROADMAP.md). It records exact branch heads, main-side PR #3 changes, code already present in #2, #11/#12 offline candidates, #14 artwork findings, protected paths, status-control staleness, and the ordered extraction plan.
 - Important confirmed exclusion: #2 already contains stronger selection validation, ANNOUNCE_CARD CPU scoring, FACEUP_HINT handling, CHAIN_DISABLED state, selection lifecycle events, HAND_RES/PLAYER_HINT event handling, Phaser texture LRU/lifecycle helpers, Anime presentation, token passcode resolution and expanded Deck Editor import/storage safeguards. Do not re-import or overwrite these with #12/R6 versions.
