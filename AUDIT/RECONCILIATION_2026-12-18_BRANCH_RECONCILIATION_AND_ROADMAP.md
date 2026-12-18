@@ -360,3 +360,53 @@ The repository's canonical generator and `--check` have not been executed in thi
 ### 12.6 Current branch checkpoint
 
 The report's original comparison snapshot used #2 app/test HEAD `f071465c9c810261253947c3313e6a185e36a6a0`. The documentation-only checkpoint advanced #2 to `6e4e4af4a626c6b96ff8467a544b6000be851748`; the four added commits changed only `AUDIT/HANDOFF_LATEST.md` and this reconciliation report. No production or test code changed. CI #1293 / Diagnostic #328 tested the earlier app/test HEAD `f071465c9c810261253947c3313e6a185e36a6a0`, not the documentation-only descendant as a new application test.
+
+
+## 13. PR #2 merge-queue failure traced to the main-side Monster Reborn policy change (18 December 2026)
+
+### 13.1 Exact failing evidence
+
+GitHub automatically ran PR workflows after the documentation commits; no manual workflow dispatch was performed in this follow-up.
+
+- [CI #1297](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50278646562), tested PR head `6e4e4af4a626c6b96ff8467a544b6000be851748`: Project Control and source-scope jobs passed; unit tests reported 870 pass / 3 fail. The three failures are the same Monster Reborn expectation failures below.
+- [CI #1299](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50280543751), tested PR head `d4c91fd3bdc26becd6aeede51aa4f33c363b5c86`: Project Control and source-scope jobs passed; unit tests reported 870 pass / 3 fail. Integration, fuzz, benchmark, production build and browser/network stages were skipped after the unit-test failure.
+- [SELECT_SUM Diagnostic #334](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50280543860): SUCCESS on the same PR head `d4c91fd...`.
+- [Card regression #447](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50280543816): SUCCESS on the same PR head `d4c91fd...`.
+
+The three unit failures are:
+1. `tests/engine/banlist.test.ts:15` — `legalize swaps copies over the limit...`, line 21 expected zero Monster Reborn copies.
+2. `tests/engine/banlist.test.ts:35` — Custom GX banlist expectation at line 44 expects Monster Reborn limit 0.
+3. `tests/engine/decks.test.ts:190` — the old Yugi starter is asserted to be invalid under the current banlist.
+
+No engine, OCGCore, duel integration, or real-Core failure was reached by CI #1297/#1299. This is a unit-contract / branch-integration incompatibility.
+
+### 13.2 Root cause is proven by Git blob identity
+
+The PR #2 branch's `src/data/banlist.ts` blob is exactly the same as the common merge-base version:
+- common merge base `ce20a1ece01efeb4a4bb07bc5b9cad5f4aacf081`: blob `a8fbb7a1fded1cb1704d2afa0c6e4714054b50cd`.
+- #2 head `d4c91fd3bdc26becd6aeede51aa4f33c363b5c86`: the same blob `a8fbb7a1fded1cb1704d2afa0c6e4714054b50cd`.
+
+Main changed that file in the already-merged PR #3:
+- main HEAD `e7ecd47924abd2d71ef61b1ba823856528bdbc03`: blob `3b7da2448e6263afa765f699bd074a217a106db7`.
+- PR #2 synthetic merge commit `55ff602f42ca09d4589fa34b19d97bf7c4105161`: the same main-side blob `3b7da2448e6263afa765f699bd074a217a106db7`.
+
+The synthetic PR merge therefore correctly includes main's newer banlist: Monster Reborn is removed from Custom GX `FORBIDDEN` and added to `LIMITED` with copy limit 1. The PR #2 branch test files remain unchanged and still assert the older limit 0. This explains all three failures without attributing a defect to duel or engine behavior.
+
+### 13.3 Narrow reconciliation required before PR #2 can be considered integration-clean
+
+This is not a reason to merge main wholesale. The minimum compatibility patch should be reviewed as a narrow source slice:
+
+1. Preserve main's intended Custom GX policy: Monster Reborn is LIMITED (1), not FORBIDDEN (0). Preserve the separate historical GOAT list where Monster Reborn remains forbidden.
+2. Update `tests/engine/banlist.test.ts` so the legalize test contains an over-limit number of Monster Reborn copies and verifies that exactly one remains; update the Custom GX expected limit to 1. Keep the test that rejects a second copy.
+3. Update `tests/engine/decks.test.ts` migration coverage. It must not assume that an old Yugi starter is invalid solely under the current banlist, because one Monster Reborn is now legal. It should instead verify that the exact untouched historical starter snapshot migrates to the current STARTERS snapshot while a user-edited deck remains untouched.
+4. Re-run the unit suite first, then the targeted card regression, then the full quality gate on the exact new #2 commit. Verify Flute of Summoning Dragon / Lord of D. / Blue-Eyes and Monster Reborn single-copy / duplicate rejection. Do not treat CI #447's pass as proof that the three old #2 unit assertions have been reconciled.
+
+The additional PR #3 integration test and workflow may be transferred separately only after reviewing their exact triggers and compatibility with #2. Do not overwrite `banlist.ts`, `decks.test.ts`, or any mixed-purpose file wholesale.
+
+### 13.4 Disposition and scope
+
+- Root cause: PROVEN.
+- Production engine defect: NOT INDICATED by these runs.
+- Main-side Monster Reborn policy: already merged and active on main; do not revert it merely to satisfy stale #2 tests.
+- PR #2 integration readiness: BLOCKED until the three stale assertions/migration expectations are reconciled and tested.
+- No source or test code was changed by this investigation. No workflow was manually started; the PR event auto-triggered the listed runs.
