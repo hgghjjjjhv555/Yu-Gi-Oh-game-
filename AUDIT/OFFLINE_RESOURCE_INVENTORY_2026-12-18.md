@@ -526,3 +526,186 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 - 6 passcodes ظهرت في OCGCore fuzz ولم توجد في manifest، وثلاثة passcodes مكررة مرتين؛ يجب تسوية هذه الحالات في مولّد manifest/coverage قبل اعتماد قائمة التنزيل النهائية.
 
 هذه الأرقام هي خط أساس أدق لتقدير حزمة Offline: لا نعد 3,201 صورة على أنها نجحت في التنزيل، ولا نعتبر 775 مرجع صورة مورداً محلياً. يلزم أولاً حسم حقوق التوزيع ثم توليد قائمة passcodes/alt-art/cropped نهائية والتحقق من كل ملف.
+
+---
+
+## 21. إعادة جرد شاملة لمسارات الموارد والاتصالات — لقطة #2 الحالية (18 ديسمبر 2026)
+
+> **هذه الإضافة أحدث من الأرقام والاستنتاجات التاريخية في الأقسام السابقة، وتُقدَّم عليها عند التعارض.**
+>
+> - الفرع: `audit/engine-quality-roadmap-20261123` (#2).
+> - رأس الشيفرة الذي فُحصت عنده شجرة المشروع ومصادر التشغيل: `152d9f6101beaffac88e5b4346a0435f28875bfc`.
+> - جرى فحص الشجرة المتكررة: **755 مساراً**، منها ملفات ومجلدات المشروع.
+> - جرى مسح **147 ملف مصدر نصي** تحت `src/` (TypeScript / JavaScript / CSS / HTML) بحثاً عن URL وfetch وWebSocket وWebRTC وتحميل الصور والصوت والخطوط والتخزين المحلي، مع قراءة مباشرة لملفات الإقلاع والمحرك والبطاقات وواجهة اللوبي وWorker والبناء ومصادر البيانات.
+> - لا يعني هذا أن كل طلب runtime تم التقاطه على جهاز حقيقي، ولا أن Offline قد اجتاز اختباراً فعلياً.
+
+### 21.1 التحقق من أن لقطة المصدر لا تزال هي التي اجتازت بوابة الجودة
+
+- CI #1321: [Run 50369461156](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50369461156) — **SUCCESS** على SHA `261dc52e1016643a6eb48ae009e9c915da48a2a0`.
+- قورنت هذه اللقطة برأس #2 الحالي `152d9f6101beaffac88e5b4346a0435f28875bfc`: الحالي **12 commit أمام / 0 خلف**، والاختلاف بينهما محصور في ثلاثة ملفات توثيق Markdown: `AUDIT/HANDOFF_LATEST.md` و`AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md` و`MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md`. لم تتغير ملفات التشغيل أو الاختبارات أو البناء بعد رأس CI #1321.
+- لذلك يمكن إسناد نتائج شيفرة #1321 إلى مصدر #2 الحالي مع هذا الحد الواضح: الاختبار لم يُعَد تشغيله على commit التوثيق الحالي.
+- CI #1321 أثبت تحميل Tektur/Cairo من نفس أصل التطبيق، وغياب طلبات GTM وGoogle Analytics وGoogle Fonts في سيناريو المتصفح. وأثبت نجاح جميع خطوات البوابة، بما فيها unit / OCGCore integration / fuzz / CPU / build / browser / image loader / Worker Relay وTrystero وPrivateRoom وLockstep.
+- CI #1308 يثبت بصورة مستقلة أن Boot/Title/Deck Editor/Solo لم ترسل `/api/*` أو `/auth/*`، بينما سُجلت طلبات الحساب بعد دخول Multiplayer فقط.
+- CI #1309 هو سجل مراقبة الشبكة الأوسع السابق لإزالة GTM والخطوط: رصد 208 طلبات cross-origin في السيناريو حينها، منها 197 إلى wsrv.nl، مع طلبات GTM/GA/Google Fonts. لا نستخدم أرقامه كحالة حالية بعد إصلاح #1321؛ نحتفظ به كدليل على أن الصور الخارجية كانت موجودة وعلى سبب إضافة اختبارات إزالة الاتصالات المبكرة.
+
+### 21.2 تعريف الحالات في هذا الجرد
+
+| التصنيف | المعنى |
+|---|---|
+| `LOCAL_BUNDLED` | ملف أو كود موجود داخل الشجرة ويُحمّل من حزمة التطبيق/المسار المحلي. |
+| `SAME_ORIGIN_RUNTIME` | طلب HTTP إلى مسار التطبيق نفسه؛ ليس طرفاً ثالثاً، لكنه يحتاج أن تكون الحزمة/الخدمة متاحة محلياً. |
+| `RUNTIME_EXTERNAL` | اتصال أو مورد من مضيف خارجي أثناء تشغيل التطبيق. |
+| `ONLINE_ONLY` | ميزة لا تعمل دون الإنترنت، ويجب أن تبقى معزولة عن Solo المحلي. |
+| `BUILD_TIME_EXTERNAL` | مصدر يُطلب عند تثبيت الحزم أو تجهيز/build المشروع، لا عند كل مبارزة. |
+| `MAINTENANCE_EXTERNAL` | مصدر تتصل به أدوات استيراد/تحديث المحتوى عند تشغيلها يدوياً. |
+| `CONDITIONAL_EXTERNAL` | اتصال مشروط بميزة أو تفضيل أو حدث، وليس طلباً ثابتاً في كل تشغيل. |
+| `NOT_PRESENT / NOT_PROVEN` | لا يوجد تنفيذ/أصل مثبت في الشجرة، أو لم يجر اختبار السلوك المطلوب بعد. |
+
+### 21.3 الإقلاع والتطبيق الأساسي
+
+| الجزء | ما وجدناه في #2 الحالي | التصنيف والحكم |
+|---|---|---|
+| `index.html` | لا يحتوي حالياً على GTM أو Google Fonts. روابط Open Graph/Twitter تشير إلى صورة الموقع الخارجية، وهي metadata لمعاينات الروابط وليست دليلاً على طلب صورة أثناء إقلاع المتصفح. | **LOCAL_BUNDLED** للتطبيق؛ metadata خارجية لا تدخل مسار Solo. |
+| CSS والخطوط الرئيسية | `src/app/app.css` يستخدم `/fonts/tektur-variable.ttf` و`/fonts/cairo-variable.ttf`. الملفات موجودة تحت `assets/fonts/`، وVite مضبوط على `publicDir: assets`. | **LOCAL_BUNDLED — PASS في CI #1321**. |
+| خطوط إضافية | `matrix-book.ttf` مستخدم ديناميكياً في نمط Anime، و`stone-serif-sc-bold.ttf` موجود في الأصول. توجد ملفات ترخيص OFL لـCairo وTektur؛ لم يثبت من هذا الجرد ترخيص Matrix وStone. | الملفات محلية؛ **ترخيص/مصدر Matrix وStone يحتاج تحققاً**. |
+| نصوص واجهة التطبيق | ملفات locale موجودة في `src/i18n/locales/` وتُضمَّن مع التطبيق. | **LOCAL_BUNDLED**. |
+| نصوص البطاقات | عند اختيار ar/de/es/fr/it/pt، يطلب `src/i18n/cards.ts` ملفاً من نفس الأصل: `/i18n/cards/<language>.json`. توجد ستة JSON محلية في `assets/i18n/cards/`. اللغات التي لا يقابلها ملف نصوص بطاقات تبقى على الإنجليزية ولا تحتاج اتصالاً خارجياً لجلب النص. | **SAME_ORIGIN_RUNTIME + LOCAL_BUNDLED**؛ يجب تضمين JSON في أي حزمة Offline. |
+| تشغيل الحساب | `src/main.ts` لا يستدعي `loadAccount()` عند الإقلاع؛ تحميل الحساب موجود داخل شاشة Multiplayer. CI #1308 أثبت عدم وجود API account requests في المسارات المحلية المختبرة. | **مفصول عن Boot/Solo — PASS للنطاق المختبر**. |
+| Sentry | `src/monitoring.ts` يستورد Sentry ويهيئه عند تشغيل نسخة Production عبر `initMonitoring()` في `main.ts`. إرسال الحدث مرتبط بالأخطاء/التحذيرات التي تُسجّل. لم يُثبت أن كل إقلاع يرسل حدثاً، ولم يثبت أن كل أنواع payload آمنة للخصوصية. | **CONDITIONAL_EXTERNAL**؛ يجب أن يكون قابلاً للتعطيل في Offline/local، مع مراجعة payload والموافقة/الإفصاح. |
+| موسيقى الخلفية | `src/app/music.ts` يستخدم YouTube IFrame API. الحالة الافتراضية `playing=true`، و`mountMusic()` يثبت مستمع pointer/keyboard لمرة واحدة يبدأ التشغيل بعد أول تفاعل عام إذا ظلت الموسيقى مفعّلة؛ أي إن الاتصال قد يبدأ دون فتح قائمة الموسيقى أو اختيار مسار صراحةً. | **CONDITIONAL_EXTERNAL، لكن بدءها الحالي تلقائي بعد أول تفاعل**؛ أولوية فصلها عن الوضع المحلي. |
+| الروابط الاجتماعية | أزرار Discord وGitHub في شاشة Title تفتح مواقع خارجية عند ضغط المستخدم. | **USER_TRIGGERED_EXTERNAL**؛ لا تحتاج الشبكة لبدء Solo. |
+
+### 21.4 الصور والرسومات والبطاقات
+
+#### الأصول المحلية المثبتة
+
+في شجرة #2 الحالية توجد **190 ملفاً فعلياً** تحت `assets/` بحجم إجمالي **34,640,607 بايت** (نحو 33.0 MiB). هذا الرقم يحل محل رقم 186 ملفاً في اللقطة الأقدم.
+
+| المجلد | ما هو موجود فعلياً |
+|---|---|
+| `assets/cards/anime/` | 20 ملفاً: 6 إطارات، 9 رموز Attributes، ظهر Anime، نجمة، و3 صور God كاملة. |
+| `assets/gods/` | 3 صور God بصيغة WebP، إضافة إلى README. |
+| `assets/portraits/` | 79 صورة PNG محلية للشخصيات، منها نسخ HD، إضافة إلى README. |
+| `assets/flags/` | 9 أعلام بلد محلية بصيغتي PNG وSVG (18 صورة) مع ملف ترخيص. هذه ليست مكتبة كاملة لكل أعلام البلدان. |
+| `assets/fonts/` | 4 ملفات TTF وملفا ترخيص OFL لـCairo وTektur. |
+| `assets/sfx/` | 28 مؤثراً صوتياً: 27 WAV وملف MP3 واحد. |
+| `assets/ui/` | 19 صورة وأيقونة/مورد UI محلياً. |
+| `assets/zone-icons/` | 4 أيقونات مناطق محلية. |
+| `assets/i18n/cards/` | 6 ملفات JSON لنصوص البطاقات. |
+| ملفات أخرى في جذر assets | شعار وأيقونات التطبيق وOG image وfavicon. |
+
+هذه أصول موجودة في Git؛ لكنها لا تعني أن كل مسار runtime يستخدم نسخة محلية. كما أن المصدر والترخيص يحتاجان تدقيقاً منفصلاً لكل عائلة صور/صوت قبل إعادة توزيع حزمة كاملة.
+
+#### وجوه البطاقات العادية وAnime
+
+- `src/ui/animeCard.ts` يحدد `CARD_BASE` افتراضياً إلى `https://wsrv.nl/?url=images.ygoprodeck.com/images/cards/`.
+- `CROPPED_BASE` مشتق من العنوان نفسه باستبدال `/cards/` بـ`/cards_cropped/`.
+- `src/ui/cardLoader.ts` يجلب وجه البطاقة عند الحاجة إلى Phaser texture؛ لديه إدارة ذاكرة/طلبات متزامنة/إلغاء وإعادة إسناد، لكن هذه الإدارة لا تجعل ملف الصورة محلياً.
+- إطارات Anime والنجوم والسمات والظهر محلية، أما artwork الذي يوضع داخل الإطار فيأتي من الصور cropped الخارجية. توجد استثناءات God الثلاثة ذات الصور المحلية الكاملة.
+- تقرير Manifest الفعلي من CI #1321: 3,208 سجلات؛ 3,201 passcodes؛ 3,198 passcodes فريدة؛ **3 مطابقات صور محلية فقط** (Obelisk/Ra/Slifer)؛ 3,205 سجلات بلا مطابقة محلية؛ و3,201 سجل لها external resolver مضبوط، لكن `external_fetch_verified=false` للجميع. حالة الترخيص `not_verified` لجميع السجلات.
+- المراجع الصورية الـ775 ليست ملفات محلية، ولا يثبت إعداد resolver نجاح التنزيل. ستة passcodes رُصدت في OCGCore fuzz ولم تظهر في Manifest، وهناك ثلاث مجموعات passcode مكررة؛ يجب تسويتها قبل إعداد قائمة موارد نهائية.
+- لذلك تصنيف الوجوه: **RUNTIME_EXTERNAL / NOT_LOCAL** لمعظم البطاقات. لا توجد حزمة full card artwork عادية أو حزمة `cards_cropped` في شجرة #2.
+
+#### بطاقات Tokens وField Mats والهولوغرام
+
+- توجد بيانات Tokens داخل المصدر، لكن لا توجد حزمة كاملة لصور وجوه Tokens في شجرة #2. يظل ربط passcode لكل Token وصورته المطلوبة بنداً مستقلاً يجب مطابقته مع Manifest؛ لا ننشئ أسماء/روابط بالتخمين.
+- `src/ui/fieldMat.ts` يحتوي 36 Field Mat: **33 لها passcode** وتحمّل artwork cropped من نفس مصدر الصور الخارجي؛ و**3 تستخدم مشاهد GLSL إجرائية** ولا تحتاج صورة بطاقة خارجية. عند تعذر تحميل الصورة يوجد لون accent/Shader fallback، لكنه ليس دليلاً على اكتمال الفن المحلي.
+- `src/scenes/DuelScene.ts` يحمّل hologram من `ygopro.online/assets/holograms/<passcode>.png` عبر wsrv.nl عند تفعيل إعداد Holograms وظهور وحش مكشوف. هذا اتصال اختياري، لكنه لا يملك حالياً بديلاً محلياً مكافئاً لكل كود.
+- `assets/portraits/` يوفّر صور Duelists المحليين التي يستخدمها وضع AI/الشخصيات. هذه ليست بدائل تلقائية لصور Avatar لاعبي Multiplayer.
+
+#### صور اللاعبين والأعلام
+
+- `src/multiplayer/profile.ts` يحوّل الأفاتار الرقمي إلى `ygopro.online/assets/profile/Avatars/`، أو صورة Discord من `cdn.discordapp.com`، ويستخدم wsrv.nl في صورة Canvas داخل DuelScene.
+- أعلام اللاعبين تستخدم `flagsapi.com` في Lobby و`flagcdn.com` في Canvas/DuelScene.
+- بعض الصور المحلية/المحددة للشخصيات والأعلام موجودة، لكنها لا تغطي كل Avatar Discord ولا كل أعلام البلدان. هذه الخدمات تخص واجهة اللاعبين الأونلاين؛ يجب ألا تعتمد عليها شاشة Solo المحلية.
+
+**الحكم للصور:** UI/الظهر/إطارات Anime/صور الشخصيات المختارة محلية؛ وجوه معظم البطاقات وAnime art و33 Field Mat ذات passcode والهولوغرام وأفاتارات/أعلام Multiplayer تعتمد على الخارج أو تحتاج جرداً إضافياً. لا يبدأ تنزيل جماعي قبل إثبات الترخيص والمصدر.
+
+### 21.5 المحرك وبيانات البطاقات وOCGCore
+
+| المكوّن | موضعه الحالي | التصنيف والحكم |
+|---|---|---|
+| كتالوج البطاقات وبيانات المصدر | `src/ocgcore/catalog.ts` و`src/data/*` وملفات effects/overrides ضمن الشيفرة. | **LOCAL_BUNDLED** للبيانات والكود الموجودين في المستودع؛ يجب عدم الخلط بينها وبين صفوف CDB/scripts الكاملة التي يحتاجها Core. |
+| OCGCore WASM | `src/ocgcore/runtime.ts` يستورد `ocgcore-wasm/lib/ocgcore.sync.wasm?url` من dependency المثبتة عبر npm، ثم يستخدم `locateFile` لهذا المورد. بعد البناء يُخدم ملف WASM كجزء من أصول الحزمة. | **BUILD_TIME_EXTERNAL عبر npm، ثم LOCAL_BUNDLED/SAME_ORIGIN_RUNTIME**. يلزم تضمين ملف WASM الناتج في توزيع Offline. |
+| Duel data bundle | المتصفح يطلب `<BASE_URL>ocgcore/duel.json.gz` من نفس أصل التطبيق. هذا الملف المضغوط **غير موجود في شجرة Git الحالية**؛ يُولّد أثناء التحضير والبناء من `assets/ocgcore/data.json.gz` ثم يُقلّص إلى `duel.json.gz`. | **SAME_ORIGIN_RUNTIME بعد BUILD_TIME preparation**؛ غير مضمون في checkout نظيف دون تشغيل التحضير والبناء. |
+| تحضير CardScripts/CDB/strings | `scripts/prepare-ocgcore.mjs` يستخدم revisions مثبتة: CardScripts `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`، BabelCDB `172462f1e7405c7544cc256471d3310df6e6b7c3`، وProjectIgnis Distribution locale `54a6e2395c532648ff762540e9615319fac4f51b`. | **BUILD_TIME_EXTERNAL** إلى GitHub/raw.githubusercontent عند غياب المدخلات المحلية. |
+| بدائل مدخلات OCG المحلية | التحضير يدعم `OCG_SCRIPTS_DIR` و`OCG_DATABASE_DIR` و`OCG_LOCALE_DIR` للتحقق من مدخلات محلية مثبتة. | طريق صالح للحد من اتصال البناء؛ لم يثبت بعد أن هذه المدخلات كاملة/مخزنة في المشروع الحالي. |
+| مصدر البيانات الكامل مقابل المخفّض | `data.json.gz` يستعمله trim فقط، ثم يحذف `scripts/build.mjs` النسخة الكاملة من dist ويبقي `duel.json.gz` الذي يحتاجه المتصفح. | التصميم يقلل حجم runtime؛ لكن عملية الإنشاء الحالية تعتمد على توافر مصدر CDB/Lua/strings. |
+| توافق المبارزة أونلاين | `src/multiplayer/duelRevision.ts` يطلب `ocgcore/duel.revision` من نفس الأصل قبل إنشاء الاتصال/المشاهدة. | **SAME_ORIGIN_RUNTIME**؛ ملف صغير يجب أن يكون جزءاً من نفس الإصدار المنشور. |
+
+ملاحظة: `npm run dev` يشغّل `predev` الذي يستدعي `prepare:ocgcore`، كما أن `scripts/build.mjs` يستدعي التحضير قبل build. لذا فإن تشغيل/بناء المشروع من بيئة نظيفة قد يحتاج الإنترنت لجلب GitHub inputs، ما لم تُجهز المجلدات المحلية/البصمات المطلوبة مسبقاً. هذا اتصال build-time وليس طلباً لكل مبارزة.
+
+### 21.6 النصوص والترجمات وأدوات تحديث المحتوى
+
+- ملفات UI translations في `src/i18n/locales/` مضمنة محلياً.
+- ملفات نصوص البطاقات الستة في `assets/i18n/cards/` محلية runtime؛ لا تتصل بخدمات الترجمة أثناء اللعب.
+- `scripts/import-card-text.ts` أداة صيانة خارجية: تجلب بيانات لغات من YGOProDeck API، وتستخدم MyCard/ygopro-database عند commit مثبت `83f27ca6e9b85cf026c77e9561589d89b6e9da85` لإكمال النصوص وeffect-choice labels/system strings.
+- `scripts/import-arabic-card-text.ts` يطلب صفحات بطاقات من `arab-duelists.com` ويحتفظ بكاش مرحلي في مجلد temp ثم يكتب `assets/i18n/cards/ar.json`. هذا اتصال صيانة عند تشغيل السكربت، وليس اتصالاً في المبارزة.
+- `scripts/import-ygo.ts` يقرأ مدخلات محلية مثل `data/` و`ygopro-scripts/`؛ لا يظهر في الشجرة الحالية مجلد root باسم `data/` أو `ygopro-scripts/`، لذلك لا نفترض أن هذا مسار import قابل للتشغيل في checkout نظيف. يلزم توثيق مصدر تلك المدخلات عند الحاجة لتحديث الكتالوج.
+
+### 21.7 الصوت والمؤثرات والرسوم الإجرائية
+
+- المؤثرات الـ28 (27 WAV وMP3 واحد) موجودة تحت `assets/sfx/` وتُحمّل من `/sfx/` عبر `src/ui/sfx.ts`: **LOCAL_BUNDLED / SAME_ORIGIN**.
+- لا توجد موسيقى خلفية محلية ضمن أصول runtime الحالية. موسيقى الخلفية تعتمد على YouTube IFrame API، وتبدأ بعد أول تفاعل عام إذا كانت حالة التشغيل محفوظة/افتراضية على التشغيل.
+- Shader/FX/حركات الخلفية والساحة معرفة في TypeScript وPhaser وتُنفّذ محلياً. المشاهد الإجرائية الثلاثة للـField Mats محلية؛ لا تحتاج مصدر صورة خارجي.
+- تراخيص/مصدر ملفات المؤثرات الصوتية والأعمال الفنية المحلية غير محسومة من مجرد وجودها في Git؛ نضيفها إلى مراجعة provenance/licensing قبل حزمة إصدار Offline.
+
+### 21.8 Multiplayer وخدمات Worker والاتصالات التي تحتاج إنترنت
+
+| الميزة | نقطة الاتصال | ما يحدث | التصنيف |
+|---|---|---|---|
+| Public Lobby / Presence / Chat / Invites | Nostr عبر `wss://duelorigins.online/relay`، و`relay.primal.net` و`relay.nostr.net` و`relay.snort.social` و`offchain.pub`. | اتصالات WebSocket إلى relay الخاص وعامة relays؛ تبث أحداث الحضور والدردشة والدعوات. | **ONLINE_ONLY** |
+| غرف خاصة ومبارزات P2P والمشاهدة | Trystero/WebRTC في `src/multiplayer/client.ts` و`spectate.ts`. | signaling عبر relays، ثم اتصال Peer-to-Peer؛ لا يمكن اعتبار الخدمة محلية لمجرد أن نقل المبارزة P2P. | **ONLINE_ONLY** |
+| TURN fallback | المتصفح يطلب `/turn` من Worker؛ `worker/index.js` يطلب credentials من `rtc.live.cloudflare.com`. | إصدار ICE/TURN credentials قصيرة العمر لشبكات تمنع الاتصال المباشر. | **ONLINE_ONLY + EXTERNAL PROVIDER** |
+| Game relay | `/relay` على Worker/Cloudflare Durable Object. | Relay Nostr الخاص بالمشروع. | **ONLINE_ONLY** |
+| الحساب/الإحصاءات | same-origin `/auth/*` و`/api/*` إلى Worker ثم D1. | تسجيل دخول Discord، حساب اللاعب، leaderboard، team، duel start/result. | **ONLINE_ONLY / SAME_ORIGIN** |
+| Discord OAuth/API | `discord.com/oauth2` و`discord.com/api`. | تحويل تسجيل الدخول، تبادل token، قراءة المستخدم والانضمام/الأدوار. | **ONLINE_ONLY + EXTERNAL PROVIDER** |
+| Discord bot/webhook | `worker/discord.js` إلى Discord API وWebhook عند تهيئة الأسرار والحدث المناسب. | إضافة عضو/دور ونشر نتائج المبارزة. | **CONDITIONAL_EXTERNAL / ONLINE_ONLY** |
+| تحديد البلد | `https://api.country.is/` داخل `lookupCountry()` عند دخول Lobby إذا لم يوجد بلد مخزّن. | طلب IP-geolocation مرة ثم تخزين النتيجة محلياً. | **CONDITIONAL_EXTERNAL / ONLINE PROFILE** |
+| صور Avatar | `ygopro.online` أو Discord CDN، وأحياناً wsrv.nl كـproxy للـCanvas. | صور لاعبي Multiplayer في اللوبي ولوحة المبارزة. | **RUNTIME_EXTERNAL / ONLINE PROFILE** |
+| أعلام الدول | `flagsapi.com` و`flagcdn.com`. | صور العلم للاعبين الأونلاين؛ لا تغطي أعلام assets المحلية جميع الدول. | **RUNTIME_EXTERNAL / ONLINE PROFILE** |
+| GIF search/media | KLIPY API `api.klipy.com` وCDN `static.klipy.com`، ومكتبة GIF ثابتة من `media.giphy.com`. | بحث/Trending وتحميل صور GIF في واجهة الدردشة. | **CONDITIONAL_EXTERNAL / ONLINE CHAT** |
+
+هذه الخدمات لا ينبغي تنزيلها إلى حزمة Offline ولا محاولة جعلها تعمل دون إنترنت. المطلوب هو إبقاؤها Online-only، ومنع Solo/Deck Editor من استدعائها أو الانتظار عليها.
+
+### 21.9 التخزين المحلي وPWA وOffline
+
+- إعدادات المستخدم (الصوت، اللغة، Anime، سرعة المبارزة، التأثيرات، الموسيقى، Holograms وغيرها) تُحفظ عبر `localStorage`.
+- مجموعات المستخدم واختيار المجموعة وبعض علامات الترحيل تحفظ محلياً عبر `src/data/decks.ts`. هذا ليس مزامنة سحابية ولا دليلاً على وجود Backup خارجي.
+- `src/ui/cardLoader.ts` يستخدم WeakMap/LRU لإدارة Phaser textures في ذاكرة التطبيق؛ اسم المتغير `caches` هناك هو WeakMap، وليس واجهة Cache Storage الخاصة بالمتصفح.
+- لم تظهر في شجرة المصدر الحالية ملفات Service Worker أو Web App Manifest أو Workbox/precache؛ ولم يظهر تنفيذ IndexedDB في مسح المصدر. بالتالي لا يوجد حتى الآن دليل على PWA/Cache Storage persistent offline app shell.
+- الأصول المحلية نفسها تُخدم من نفس أصل التطبيق. وجودها في Git لا يعني أنها مثبتة على جهاز جديد عند أول تشغيل بلا إنترنت.
+- **Cold-start Offline وقطع الإنترنت أثناء التشغيل وSolo duel كامل من أول تشغيل بلا شبكة: NOT PROVEN.** لا نعلن Offline readiness حتى يوجد test يرفض/يسجل كل الاتصالات الخارجية، ويفتح app من تخزين نظيف بعد تثبيت الحزمة محلياً، ثم يخوض مبارزة Core حقيقية.
+
+### 21.10 اعتماديات التثبيت والبناء والاختبار والنشر
+
+| الاستخدام | الاعتماد الخارجي | التصنيف |
+|---|---|---|
+| تثبيت dependencies | `npm ci` من npm registry وفق `package-lock.json`، مع Node.js 24.x. | **BUILD_TIME_EXTERNAL** |
+| تحضير OCGCore | GitHub ProjectIgnis CardScripts/BabelCDB وraw Distribution revisions المذكورة أعلاه، ما لم تستخدم مجلدات OCG المحلية. | **BUILD_TIME_EXTERNAL** |
+| تحديث نصوص البطاقات | YGOProDeck API وMyCard Git وArab Duelists. | **MAINTENANCE_EXTERNAL** |
+| اختبار المتصفح في CI | Playwright/Chromium، وWrangler تثبيت مؤقت في workflow؛ تنزيل Chromium/حزم النظام يحدث في CI. | **TEST_ONLY_EXTERNAL** |
+| اختبارات TURN/Relay العامة | Cloudflare TURN وPublic Nostr Relays وTrystero peer runner. | **TEST_ONLY_EXTERNAL** |
+| نشر الإنتاج | Cloudflare Worker/Assets/D1/Durable Objects عبر Wrangler/Cloudflare. | **DEPLOYMENT_EXTERNAL**؛ لا يلزم لتشغيل نسخة محلية بعد وجود build جاهز. |
+| Smoke صورة البطاقة | `scripts/smoke-card-image.mjs` يطلب صورة واحدة من YGOProDeck فقط؛ يختبر endpoint ولا ينزّل/يخزن الحزمة. | **MANUAL_TEST_EXTERNAL** |
+
+### 21.11 قائمة ما هو محلي وما يحتاج إلى توفير/فصل — ترتيب العمل قبل التنفيذ
+
+1. **حزمة الإقلاع المحلية:** CSS، الخطوط المرخصة، أيقونات UI، الخلفيات، الصور المحلية، نصوص UI، ملفات ترجمة البطاقات الستة. هذه موجودة في معظمها؛ نحتاج فحص licenses/paths والحزمة النهائية لا إعادة تنزيلها.
+2. **وجوه البطاقات:** الأولوية الأكبر. لا توجد حزمة full/cropped cards. يجب حسم ترخيص/مصدر مسموح ثم مطابقة كل passcode وalias وToken وalternate art وcropped art في Manifest قبل تنزيل أي شيء.
+3. **صور Field Mats والهولوغرام:** إعداد بدائل محلية للـ33 Field Mat ذات passcode والهولوغرامات التي يطلبها المستخدم؛ إبقاء 3 procedural Field Mats كحل محلي جاهز.
+4. **الشخصيات والأفاتار والأعلام:** الاستفادة من 79 صورة portrait و9 أعلام محلية؛ فصل Discord avatars وgeo والـcountry flags عن Solo، وعدم تكرار تخزين ما هو موجود.
+5. **البيانات والمحرك:** توفير CDB/Lua/strings وWASM و`duel.json.gz` ضمن حزمة إصدار ثابتة؛ تثبيت revisions والـlicenses والـhashes، ودراسة cache/registry محلي للحزم حتى لا يتطلب build اتصالاً.
+6. **الصوت والموسيقى:** الاحتفاظ بالمؤثرات الـ28 بعد إثبات مصدرها وحقوقها؛ لا ننسخ موسيقى YouTube المحمية. يجب أن يكون Offline صامتاً أو يستخدم موسيقى أصلية/مرخصة محلية، وأن يتوقف بدء YouTube التلقائي عند أول تفاعل في وضع Solo.
+7. **الخدمات الأونلاين:** إبقاء Nostr/WebRTC/TURN/Discord/GIF خارج حزمة Solo، خلف بوابة Online صريحة.
+8. **التخزين وPWA:** بعد تأمين كل الملفات المسموح بها، تصميم حزمة install/cold-offline، service worker/cache versioning، rollback، وإدارة quota للهاتف؛ ثم اختبارات warm/cold offline.
+9. **اختبارات القبول:** شبكة مسموحة، شبكة ممنوعة، cache نظيف، cold start، Solo duel حقيقي، Deck Editor، صور hand/field/GY/banished/Tokens، العربية/RTL، الصوت والخطوط، ثم Android/WebView لاحقاً.
+
+### 21.12 النتائج المفتوحة وحدود الجرد
+
+- هذا الجرد يغطي جميع ملفات مصدر `src/` الـ147 بعلامات البحث المحددة، وملفات Worker والبناء الرئيسية، لكنه لا يفحص سلوك كل dependency من داخل `node_modules` ولا يسجل كل اتصال ديناميكي ناتج عنها.
+- لا بد من تشغيل Network Recorder منفصل لكل سيناريو: Boot/Title، Deck Editor، Solo، Duel، Lobby، Private Room، Watch، Settings، GIF picker، وHolograms ON/OFF؛ مع تحديد initiator وmode لكل طلب.
+- يلزم اختبار network-denial فعلي؛ فالفحص الساكن لا يكشف كل اتصالات SDK/Browser التي لا تحدث إلا عند خطأ أو تفاعل.
+- لم يتم تنزيل أو استبدال أو نقل صور/خطوط/صوت/بيانات في هذه الجولة. لا يوجد أي تعديل إنتاجي أو تغيير في `main` أو دمج.
+- ترخيص صور البطاقات ليس مثبتاً؛ تراخيص/مصادر بعض الخطوط والصوت والرسوم المحلية تحتاج مراجعة قبل إعادة التوزيع.
+- **تصنيف المرحلة:** SOURCE INVENTORY — BROAD PASS / RUNTIME NETWORK PROOF AND LICENSING STILL OPEN. مرحلة الجرد لم تُغلق بالكامل، ومرحلة Provisioning لم تبدأ.
