@@ -152,6 +152,23 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Plan personal offline card image pack without downloading
+        run: npm run offline:images:plan -- --expect-passcodes 3198
+
+      - name: Verify ignored personal offline images are copied into a local Vite build
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'rm -rf assets/offline-private dist-offline-pack-diagnostic' EXIT
+          mkdir -p assets/offline-private/images/cards assets/offline-private/images/cards_cropped
+          printf '\\377\\330\\377\\340OFFLINE-PACK-FIXTURE' > assets/offline-private/images/cards/12345678.jpg
+          cp assets/offline-private/images/cards/12345678.jpg assets/offline-private/images/cards_cropped/12345678.jpg
+          VITE_CARD_IMAGE_BASE=/offline-private/images/cards/ ./node_modules/.bin/vite build --outDir dist-offline-pack-diagnostic
+          cmp assets/offline-private/images/cards/12345678.jpg dist-offline-pack-diagnostic/offline-private/images/cards/12345678.jpg
+          cmp assets/offline-private/images/cards_cropped/12345678.jpg dist-offline-pack-diagnostic/offline-private/images/cards_cropped/12345678.jpg
+          grep -R -Fq '/offline-private/images/cards/' dist-offline-pack-diagnostic/assets
+          echo 'Personal offline pack copy and VITE_CARD_IMAGE_BASE compilation: PASS'
+
       - name: Install pinned Playwright and Chromium for browser E2E
         run: |
           npm install --no-save --package-lock=false playwright@1.65.1 wrangler@4.169.0
