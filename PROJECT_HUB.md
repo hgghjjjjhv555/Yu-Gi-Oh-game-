@@ -75,3 +75,7 @@ node scripts/project-control.mjs --check
 ```
 
 The checker validates IDs, references, statuses, dates, SHA formats, exact tested HEADs and freshness of generated views. CI runs the same check. The initial registry deliberately covers the current control state and active queue only; bulk historical migration is a separate reconciliation task and must not be guessed.
+
+## Secondary branch preservation
+
+- [Secondary branch archival and preservation plan — 2026-12-18](AUDIT/SECONDARY_BRANCH_ARCHIVE_AND_PRESERVATION_PLAN_2026-12-18.md) — live comparison of secondary refs against #2, unique files/assets/tests, duplicates, extraction phases and deletion safeguards.
