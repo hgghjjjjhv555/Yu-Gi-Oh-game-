@@ -234,3 +234,58 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 3. بناء مصفوفة network modes: Boot / Solo / Deck Editor / Lobby / Duel Online / Build / Maintenance.
 4. إضافة اختبار Network-denial حقيقي لـBoot + Solo + Deck Editor، مع قائمة اتصالات مسموحة للميزات Online-only.
 5. بعد اعتماد الجرد، يبدأ تنفيذ Offline في المرحلة 2؛ لا نعلن الجرد مغلقاً قبل اكتمال هذه البنود.
+## 12. مسح شجرة المصدر والإعدادات — 18 ديسمبر 2026
+
+### نطاق المسح والاكتمال
+
+- رأس الشجرة المرجعي: `a22cec5238ec82eb57ad7e7cbb56ee2e47270588`.
+- شجرة Git: 751 entry، `truncated=false`.
+- تم جلب وفحص **197 ملفاً** من ملفات TypeScript/JavaScript/HTML/CSS/JSON/YAML/TOML ضمن `src/`, `worker/`, `scripts/`, `.github/workflows/` وملفات الجذر المحددة. لم يفشل جلب أي ملف في هذه المجموعة.
+- تم فحص **15 ملفاً** إضافياً من SVG/JSON/HTML/XML/TXT داخل `assets/`؛ لم يظهر فيها URL خارجي وظيفي، والنتائج من SVG كانت فقط namespace القياسي `http://www.w3.org/2000/svg`.
+- أُدرج `package-lock.json` وإعدادات Wrangler الأربعة في الفحص المنفصل. ملف القفل يحتوي 132 package entries، منها 125 resolved tarball URLs وكلها من `registry.npmjs.org`؛ التثبيت النظيف يحتاج registry أو cache محلياً.
+- شجرة `assets/` ما زالت 186 ملفاً / 33,869,041 بايت. الأنواع تشمل 28 ملف صوت محلي، وخطين TTF، وصور UI/portraits/flags، لكن لا تتضمن وجوه البطاقات الكاملة المطلوبة كما أوضح Manifest #1301.
+
+### الاتصالات والتحميلات التي ثبتت
+
+| المجال | المسارات/الخدمات | متى يحدث | التصنيف والقرار المطلوب |
+|---|---|---|---|
+| Analytics + Fonts | `index.html` → Google Tag Manager (`googletagmanager.com`) وGoogle Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`) | عند تحميل الصفحة | `BOOT_EXTERNAL`; إزالة/تعطيل GTM في Solo، وتوطين Tektur/Cairo مع مراجعة الترخيص والأوزان. روابط OpenGraph في نفس الملف metadata وليست وحدها إثبات طلب runtime. |
+| Error reporting | `src/main.ts` يستدعي `initMonitoring()`؛ `src/monitoring.ts` يهيئ Sentry في production باستخدام DSN إلى `ingest.us.sentry.io` | إقلاع production / عند الأحداث | `OPTIONAL_EXTERNAL`; فصل consent/setting وOffline switch ومنع نقل بيانات Solo غير الضرورية. |
+| Account bootstrap | `src/main.ts` يستدعي `void loadAccount()` دون انتظار دخول Lobby؛ `src/multiplayer/account.ts` يطلب `/api/me` | عند كل إقلاع | `BOOT_SAME_ORIGIN_ONLINE`; هذه فجوة P0: لا ينبغي أن يعتمد Solo/Deck Editor على API الحساب، ويجب إثبات صفر طلبات account في الوضع المحلي. |
+| Card artwork | `src/ui/cardLoader.ts` + `src/ui/animeCard.ts`; `CARD_BASE` الافتراضي `wsrv.nl` فوق `images.ygoprodeck.com`; يدعم `VITE_CARD_IMAGE_BASE` | عند عرض وجه البطاقة في Deck Editor/Duel | `RUNTIME_EXTERNAL`; توطين كل صورة/Passcode مطلوب أو fallback محلي واضح، دون external fallback خفي. |
+| Anime art + Field Mat | `src/ui/animeCard.ts`, `src/ui/fieldMat.ts`; صور `cards_cropped` من نفس resolver | عند عرض Anime card أو Field Spell | `RUNTIME_EXTERNAL`; يحتاج manifest محلياً شاملاً وتغطية/حقوق. أطر Anime وبعض الرموز والخطوط محلية. |
+| Holograms | `src/scenes/DuelScene.ts` → `wsrv.nl` → `ygopro.online/assets/holograms/<passcode>.png` | عند تفعيل holograms وعرض وحش | `OPTIONAL_EXTERNAL`; local pack أو بديل/تعطيل محلي. |
+| Audio | `src/app/music.ts` → YouTube IFrame API | عند تفعيل موسيقى YouTube | `OPTIONAL_EXTERNAL`; استبدال بموسيقى أصلية/مرخصة محلية أو إيقافها Offline. لا ننزل موسيقى محمية بلا ترخيص. |
+| Player images / flags | `src/multiplayer/profile.ts`, `src/app/screens/lobby.ts`, `src/multiplayer/ui.ts`, `src/scenes/DuelScene.ts`; Discord CDN و`ygopro.online` و`wsrv.nl` وFlagsAPI/FlagCDN | Lobby/online player panels/duel avatar | `ONLINE_ONLY` في سياق الحسابات؛ وفر avatar/flag افتراضيين محليين في Solo حتى لا يحمل العرض المحلي صوراً بعيدة. |
+| Geo lookup | `src/multiplayer/profile.ts` → `api.country.is` | عند إعداد/عرض ملف اللاعب حسب مسار Lobby | `OPTIONAL_EXTERNAL`; اختيار يدوي أو عدم عرض علم، دون IP lookup في Solo. |
+| Lobby signaling | `src/multiplayer/relays.ts`, `src/multiplayer/lobby.ts`, `worker/relay.js`; `wss://duelorigins.online/relay` والـpublic Nostr relays | عند دخول Multiplayer/Lobby | `ONLINE_ONLY`; لا تفتح WebSocket في Solo/Deck Editor. |
+| WebRTC/TURN | `src/multiplayer/turnServers.ts` → `/turn`; `worker/index.js` → Cloudflare Realtime TURN API | عند إنشاء/الانضمام لمباراة Online | `ONLINE_ONLY`; اعزل فشل TURN عن Solo. |
+| Accounts / social / chat | `worker/accounts.js`, `worker/discord.js`, `src/multiplayer/ui.ts`, `src/multiplayer/gifs.ts`; Discord OAuth/API، KLIPY، GIPHY | تسجيل الدخول، إحصاءات، دردشة/GIF | `ONLINE_ONLY/OPTIONAL_EXTERNAL`; لا تشغلها في الوضع المحلي، ومراجعة مفاتيح SDK الظاهرة بالعميل. |
+| OCGCore runtime data | `src/ocgcore/runtime.ts` يستورد WASM من الحزمة ويطلب `ocgcore/duel.json.gz` من نفس أصل التطبيق؛ يستخدم HEAD retry للـWASM عند فشل التحميل | عند أول تهيئة للمبارزة | `SAME_ORIGIN_BUT_NOT_OFFLINE_READY`; يلزم حزم/Cache integrity وتخزين محلي للـWASM وduel data، لا مجرد same-origin URL. |
+| Card text | `src/i18n/cards.ts` يحمّل `/i18n/cards/<locale>.json` من أصل التطبيق | عند الإقلاع حسب اللغة | `SAME_ORIGIN_LOCAL_CANDIDATE`; يجب التأكد من تضمينه وتخزينه مسبقاً واختبار غياب الشبكة. |
+| Build / maintenance | `scripts/prepare-ocgcore.mjs` → ProjectIgnis Git/raw GitHub؛ `scripts/import-card-text.ts` → MyCard + YGOProDeck API؛ `scripts/import-arabic-card-text.ts` → Arab Duelists؛ `scripts/smoke-card-image.mjs` → YGOProDeck image | تجهيز/تحديث/Smoke لا تشغيل Solo | `BUILD_TIME_EXTERNAL/MAINTENANCE_EXTERNAL`; يجب دعم مدخلات محلية ذات revisions/hashes/LICENSE، وعدم جعل أدوات الصيانة تعمل في build العادي دون طلب. |
+| Package installation | `package-lock.json` → npm registry for 125 locked tarballs | `npm ci` / CI/build provisioning | `BUILD_TIME_EXTERNAL`; توفير npm cache/registry أو archive معتمد لإثبات build disconnected. |
+
+### نقاط مهمة كشفها المسح
+
+1. `loadAccount()` يُستدعى مباشرة في `src/main.ts` قبل توجيه المستخدم إلى Title/Deck Editor/Lobby؛ لذلك لا يكفي إخفاء اللوبي. يجب نقل استدعاء الحساب إلى سياق Online/Lobby، أو وضع حد شبكي صريح لا يطلب `/api/me` في الوضع المحلي.
+2. `loadRuntime()` يجلب `ocgcore/duel.json.gz` عند تهيئة المحرك، حتى مع كون الملف من نفس origin؛ لا يوجد Service Worker/manifest/precache في الشجرة، وبالتالي لا يوجد إثبات أن الملف يفتح بلا اتصال بعد إغلاق التبويب أو على تثبيت بارد.
+3. تحميل صور البطاقات قائم على `new Image()` و`CARD_BASE`، والتحميل عند الطلب مع LRU يحد الذاكرة فقط؛ لا ينشئ ملف صورة محلياً ولا Cache Storage دائماً. لا توجد حزمة `assets/card-artwork` في #2.
+4. YouTube API لا تساوي موسيقى محلية؛ الصورة الافتراضية/الخط/الصوت والمؤثرات التي لا تتطلب الشبكة يجب أن تبقى منفصلة عن خدمات الوسائط البعيدة.
+5. Workflows التي تتصل بـ`duelorigins.online/turn` أو Nostr relays هي اختبارات CI/Hosted connectivity، وليست بحد ذاتها طلبات Boot داخل تطبيق اللاعب. فصلناها عن Runtime في التصنيف.
+6. روابط `http://www.w3.org/2000/svg` في ملفات SVG هي namespaces وليست endpoints تحميل. وروابط OpenGraph داخل `index.html` ليست دليلاً وحدها على أن التطبيق يطلب تلك الموارد وقت التشغيل.
+
+### ما لم يُغلق بعد
+
+- هذا المسح أكمل قراءة ملفات المصدر/الإعدادات المحددة والـasset metadata النصية، لكنه لا يثبت كل المسارات الديناميكية التي تنتجها مكتبات npm أو المتصفح ولا طلبات التطبيق الفعلية في جلسة تشغيل.
+- لا يوجد اختبار Network-denial / request recorder على Boot + Solo + Deck Editor في هذه الجولة.
+- لم نختبر cold-start، أو warm offline بعد إغلاق/فتح المتصفح، أو Android/WebView، أو انقطاع التنزيل، أو امتلاء التخزين.
+- حقوق إعادة توزيع صور البطاقات والميادين والـAnime/holograms لم تُحسم؛ أرقام pack الـ3,187 من PR محذوف لا تعني وجودها أو الترخيص بها في #2.
+
+### مخرج المرحلة 1 التالي
+
+1. بناء مصفوفة Network Modes ذات حالات Boot / Title / Deck Editor / Solo Duel / Lobby / Online Duel / Chat / Build / Maintenance.
+2. إضافة تسجيل Requests/URLs/initiators في Chromium harness ومنع الشبكة فعلياً في Boot + Solo + Deck Editor مع allowlist واضحة، ثم إصلاح أي اتصال غير مصرح به.
+3. فصل `loadAccount()` وSentry/GTM/Fonts عن التشغيل المحلي قبل إغلاق الجرد.
+4. تدقيق حقوق/مصادر assets والـnpm/OCGCore inputs وإنتاج Asset/Dependency Manifest موحد.
+5. بعد اجتياز هذا المخرج فقط نعلن المرحلة 1 مكتملة ونبدأ تنفيذ Offline/Local-first في المرحلة 2.
