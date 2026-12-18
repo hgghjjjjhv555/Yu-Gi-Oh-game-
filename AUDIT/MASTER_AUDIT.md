@@ -5574,3 +5574,11 @@ Tested HEAD: `14ef24853dcf4d44e778e12cd66fc861b103614e`.
 - The remaining gates in #1304 passed. Later #2 commits through `d8c8fc6b...` are documentation/branch-cleanup only; compare shows no code/test/workflow/CDB/Lua/WASM change after the tested snapshot.
 - Stage 0 is PASS for the tested Monster Reborn/Flute scope. The specific Monster Reborn scenario is not exhaustive of every possible target/negation/timing edge. See `AUDIT/RECONCILIATION_2026-12-18_MONSTER_REBORN_CI1304.md`.
 - Main remains unchanged; PR #2 Open/Draft/Not merged.
+## Current checkpoint — CI #1308 / local account bootstrap isolation (18 December 2026)
+
+- Exact tested code/test SHA: `ea39170ce909ca9da512c7d2841359822d8b636a`; CI run `50354909464` — SUCCESS.
+- `src/main.ts` no longer invokes `loadAccount()` during application boot. The Multiplayer Lobby continues to load the account as expected.
+- Real Chromium route report: local `accountRequests` array empty and `pageErrors` empty across Boot/Title, Deck Editor and two Solo duels; separate Multiplayer recorder captured `/api/leaderboard` and `/api/me` only after entering Multiplayer.
+- CI #1307 failure was caused by an incorrect test counter lifetime that included Multiplayer requests; #1308 separated local/online scopes and passed.
+- Unit 874/874; integration 194 pass / 0 fail / 3 skip; 100 seeded OCGCore fuzz duels and CPU benchmark 100 duels/50 mirrored pairs; production build and all browser/local networking/manifest/matrix gates passed.
+- This closes only the account-startup request. GTM, Google Fonts, Sentry, remote art/media, and full network-denial/cold-offline tests remain open. Phase 1 remains IN_PROGRESS. Main unchanged; PR #2 Open/Draft/Not merged.
