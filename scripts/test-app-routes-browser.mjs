@@ -44,6 +44,9 @@ async function run() {
   const externalWebSockets = [];
   const sameOriginServiceRequests = [];
   const localFontRequests = [];
+  const localFontResponses = [];
+  const localFontFailures = [];
+  const localFontConsoleErrors = [];
   let requestCaptureMode = 'local';
   const report = {
     title: 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
@@ -184,6 +187,27 @@ async function run() {
       mode: requestCaptureMode,
       url: socket.url(),
     }));
+    page.on('response', response => {
+      if (new URL(response.url()).pathname.startsWith('/fonts/')) {
+        const headers = response.headers();
+        localFontResponses.push({
+          url: response.url(),
+          status: response.status(),
+          contentType: headers['content-type'] ?? null,
+          contentLength: headers['content-length'] ?? null,
+        });
+      }
+    });
+    page.on('requestfailed', request => {
+      if (new URL(request.url()).pathname.startsWith('/fonts/')) {
+        localFontFailures.push({ url: request.url(), failure: request.failure()?.errorText ?? 'unknown' });
+      }
+    });
+    page.on('console', message => {
+      if (message.type() === 'error' && /font|OTS|ttf|cairo|tektur/i.test(message.text())) {
+        localFontConsoleErrors.push(message.text());
+      }
+    });
     page.on('pageerror', error => pageErrors.push({
       name: error.name,
       message: error.message,
@@ -197,18 +221,41 @@ async function run() {
     check('Boot and Title do not call online account or authentication APIs',
       accountRequests.length === 0, accountRequests);
     const fontReport = await page.evaluate(async () => {
-      const [tektur, cairo] = await Promise.all([
-        document.fonts.load('400 16px Tektur', 'YGO Duel'),
-        document.fonts.load('400 16px Cairo', 'مرحبا'),
-      ]);
-      return {
-        tekturFaces: tektur.length,
-        cairoFaces: cairo.length,
-        allLoaded: [...tektur, ...cairo].every(face => face.status === 'loaded'),
+      const assets = await Promise.all([
+        '/fonts/tektur-variable.ttf',
+        '/fonts/cairo-variable.ttf',
+      ].map(async path => {
+        try {
+          const response = await fetch(path, { cache: 'no-store' });
+          const bytes = await response.arrayBuffer();
+          return {
+            path,
+            status: response.status,
+            contentType: response.headers.get('content-type'),
+            bytes: bytes.byteLength,
+          };
+        } catch (error) {
+          return { path, error: error instanceof Error ? error.message : String(error) };
+        }
+      }));
+      const load = async (family, font, sample) => {
+        try {
+          const faces = await document.fonts.load(font, sample);
+          return { family, count: faces.length, statuses: faces.map(face => face.status) };
+        } catch (error) {
+          return { family, error: error instanceof Error ? error.message : String(error) };
+        }
       };
+      const faces = await Promise.all([
+        load('Tektur', '400 16px Tektur', 'YGO Duel'),
+        load('Cairo', '400 16px Cairo', 'مرحبا'),
+      ]);
+      return { assets, faces };
     });
-    check('Local Tektur and Cairo font files load for Latin and Arabic text',
-      fontReport.tekturFaces > 0 && fontReport.cairoFaces > 0 && fontReport.allLoaded, fontReport);
+    const fontLoadsPassed = fontReport.assets.every(asset => asset.status === 200 && asset.bytes > 0)
+      && fontReport.faces.every(face => face.count > 0 && face.status ? face.status === 'loaded' : face.statuses?.every(status => status === 'loaded'));
+    check('Local Tektur and Cairo font files load for Latin and Arabic text', fontLoadsPassed,
+      { ...fontReport, requestResponses: localFontResponses, requestFailures: localFontFailures, consoleErrors: localFontConsoleErrors });
     check('Local font requests use same-origin /fonts assets',
       localFontRequests.some(item => item.path === '/fonts/tektur-variable.ttf')
         && localFontRequests.some(item => item.path === '/fonts/cairo-variable.ttf'),
@@ -379,6 +426,9 @@ async function run() {
     report.externalWebSockets = externalWebSockets;
     report.sameOriginServiceRequests = sameOriginServiceRequests;
     report.localFontRequests = localFontRequests;
+    report.localFontResponses = localFontResponses;
+    report.localFontFailures = localFontFailures;
+    report.localFontConsoleErrors = localFontConsoleErrors;
     report.status = 'passed';
     report.screenshot = 'reports/app-routes-browser-e2e.png';
     await page.screenshot({ path: screenshotPath, fullPage: true });
