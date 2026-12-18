@@ -3879,3 +3879,8 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - CI #1307 was a test-scope false positive: it accumulated legitimate Lobby API calls and later misattributed them to Deck Editor. The request tracker is now mode-aware; #1308 proves the corrected scope.
 - This closes the narrow P0 finding that `/api/me` was called at application boot. It does not close GTM/Fonts/Sentry/external artwork/YouTube/flags/geo/other Offline work.
 - Stage 0 Monster Reborn/Flute remains PASS via CI #1304. Stage 1 remains IN_PROGRESS pending comprehensive external request recording/denial and asset provenance. See `AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md` sections 12–15.
+## 18 December 2026 — full request recorder added (CI #1309 pending)
+
+- Expanded `scripts/test-app-routes-browser.mjs` to record every cross-origin request with mode, URL, method, resource type and frame URL; separately records WebSockets and same-origin `/turn`/`/relay` service endpoints.
+- Local request counter remains scoped to Boot/Title/DeckEditor/Solo; Multiplayer API requests go to a separate array.
+- Recorder currently observes only; it does not block traffic. CI #1309 run `50356484543` tests exact SHA `d13aca263539cab983ace570fad9bb6bbfdd2964`. Awaiting its browser output before classifying the full observed request set.
