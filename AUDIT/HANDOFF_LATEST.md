@@ -1,3 +1,14 @@
+## Latest checkpoint — 18 December 2026: branch plan and Monster Reborn repair
+
+- #2 code/test repair commit: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`. Current Monster Reborn policy now matches main (LIMITED 1); GOAT remains FORBIDDEN. Updated unit tests cover the over-limit swap, current Custom GX limit, historical GOAT distinction, and Yugi historical starter migration without overwriting player edits.
+- The pre-fix full gate is CI #1300 on `7389853d35513ad9deefc86f41f69bf5e352cec7`; its only failures were the three Monster Reborn/old Yugi assertions. The exact log and repair classification are in [CI1300 reconciliation](RECONCILIATION_2026-12-18_CI1300_MONSTER_REBORN_POLICY_FIX.md).
+- **No post-fix full CI result is available yet.** The repair is IMPLEMENTED / NOT_YET_TESTED. The manual workflow entry point is [quality-gates.yml](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/workflows/quality-gates.yml); select #2 branch to run the full gate.
+- New central ordered roadmap: [branch integration and product phases](../docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md). It connects branch reconciliation to the product requirements: engine correctness, local card artwork/offline, card/CDB/Arabic provenance, CPU, mobile/duel UI, multiplayer/privacy, performance/Android, and release gates.
+- #2 remains the only integration centre. No whole branch merge, no main change, no deployment. The latest actual main HEAD is `e7ecd47924abd2d71ef61b1ba823856528bdbc03`; PR #2 remains Open / Draft / Not merged. Its recorded base SHA `dea523b...` still needs a separate metadata/ancestry reconciliation.
+- Project Control records remain stale. The successful older `--check` validates only old canonical/generated consistency; it does not establish recency. Do not edit generated files manually; update canonical records and run generator + `--check` when a project execution environment is available.
+
+---
+
 ## Current checkpoint — branch reconciliation and ordered #2 update roadmap (18 December 2026)
 
 - Current #2 HEAD before this documentation checkpoint: `f071465c9c810261253947c3313e6a185e36a6a0`. This handoff-only update adds the branch reconciliation report; it does not change application code.
