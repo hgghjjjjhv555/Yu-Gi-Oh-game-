@@ -25,6 +25,8 @@ This is the entry point for current project navigation. **The structured records
 
 ## Detailed evidence archive
 
+| Current ordered integration and product roadmap | `docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md` |
+| CI #1300 Monster Reborn root cause and repair | `AUDIT/RECONCILIATION_2026-12-18_CI1300_MONSTER_REBORN_POLICY_FIX.md` |
 | Purpose | Existing source of detailed evidence |
 |---|---|
 | Latest verified engine checkpoint — CI #1230 / Diagnostic #266 / Spirit Elimination MZONE SELECT_SUM | `AUDIT/RECONCILIATION_2026-12-14_CI1227_CI1230_DIAGNOSTICS262_265_SPACETIME_MZONE.md` |
