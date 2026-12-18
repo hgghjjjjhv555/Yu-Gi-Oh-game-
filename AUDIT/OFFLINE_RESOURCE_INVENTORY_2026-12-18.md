@@ -1168,3 +1168,86 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 6. عند إنشاء manifest التنزيل، نخزن لكل مورد: source URL pattern, canonical passcode, variant, source provider, retrieval timestamp, SHA-256, byte size, verification status, rights/provenance status. ونفصل `provider_instructions=download_and_store` عن `rights_status=not_verified` كي لا يختلط الأمران.
 
 **قرار الصور الآن:** المصدر الحالي مناسب لتحديد URL structure والـvariant mapping، لكن license/provenance status ما زال `not_verified` للبطاقات. لا يبدأ أي تنزيل جماعي إلى المستودع العام. ويمكن لاحقاً تحضير pack شخصي محلي بعد تثبيت قائمة passcodes والـfallbacks مع بقاء الحقوق غير المحسومة موثقة دون ادعاء أنها مرخّصة.
+
+
+### 21.22 أول إثبات Runtime فعلي لحظر الإنترنت — CI #1325
+
+تم تشغيل وضع `APP_NETWORK_POLICY=deny-external-http` فعلياً بعد استقرار GitHub runner في CI #1325:
+
+- [CI #1325 / run 50381273052](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50381273052).
+- Job: `Node 24 · OCGCore · CPU · build · manifest`, ID `155434519624`.
+- Head المختبَر: `9bf0d8f29b5568cf1aa534d28b53ef2e9872efd7`.
+- الحالة النهائية: **completed / success**؛ كل اختبارات المحرك والبناء والـbrowser وLocal Worker Relay/Trystero integration وملفات التغطية نجحت.
+- Artifact: `card-coverage-manifest`, ID `17263353667`, الحجم `3,573,524 bytes`, SHA-256 `f126534a4fdd4835b7f4052981c4aa4af1c2dd2fe4f32dd777dedb4b4451b3cb`.
+
+#### 21.22.1 أرقام اختبار الحظر
+
+| القياس | النتيجة |
+|---|---:|
+| محاولات HTTP/HTTPS خارج origin التطبيق | **282** |
+| الطلبات التي اعترضها Playwright وأوقفها | **282** |
+| الاستجابات الخارجية التي وصلت إلى صفحة التطبيق | **0** |
+| الصور الخارجية المحظورة | **281** |
+| fetch خارجي محظور | **1** (`api.country.is`) |
+| سيناريوهات/assertions في التقرير التشخيصي | **35 PASS / 0 FAIL** |
+| uncaught page errors | **0** |
+| NavigationError في نهاية الرحلة | **غير موجود** |
+| account/auth API requests ضمن Boot/DeckEditor/Solo | **0** |
+
+كل محاولات HTTP/HTTPS الخارجية كانت إلى `wsrv.nl` للصور، باستثناء fetch واحد إلى `api.country.is`. لم يتلق التطبيق أية استجابة من هذه المضيفات. نجحت الخطوط المحلية same-origin، ونجح تشغيل OCG duel الحقيقي في السيناريوهين المحليين ثم Resume/Quit والعودة إلى Title.
+
+#### 21.22.2 التوزيع حسب الشاشة في وضع deny-external-http
+
+| شاشة/مرحلة الاختبار | المحاولات المحظورة |
+|---|---:|
+| Boot / Title | 8 |
+| Setup | 9 |
+| Setup Browser History | 18 |
+| Watch selector | 8 |
+| Multiplayer entry | 9 (8 صور + country fetch) |
+| Deck Editor من Title | 66 |
+| Setup → Edit entry | 22 |
+| Deck Editor من Setup | 38 |
+| Setup بعد الرجوع من المحرر | 8 |
+| Debug | 68 |
+| Boot بعد reload | 8 |
+| Solo setup الأول | 1 |
+| Solo duel الأول | 9 |
+| Solo setup الثاني | 1 |
+| Solo duel الثاني | 9 |
+| **الإجمالي** | **282** |
+
+لاحظ أن عدد الطلبات في وضع الحظر أكبر من 196 في observe-only؛ لأن الطلبات المحظورة لا تنتج cache responses، كما أن رحلة الحظر تضمنت مسار Deck Editor من Setup الذي أعاد فتح قوائم الصور. لا نقارن العددين كاختبار أداء أو كمجموعة طلبات متطابقة؛ كل وضع سجل رحلته الخاصة.
+
+#### 21.22.3 الحكم الدقيق — ماذا أصبح Offline فعلاً؟
+
+**مُثبت في هذا النطاق المحدد:**
+
+- تفتح الشاشات المحلية التي زارها الاختبار دون الحاجة إلى استجابة HTTP خارجية.
+- يفتح OCGCore duel حقيقياً في Solo مرتين، وتنجح أوامر Pause/Resume/Quit.
+- يستمر Deck Editor والتنقل بين Title وSetup وDebug وWatch في تنفيذ assertions.
+- لا تعتمد هذه المسارات على account/auth APIs.
+- لا يصل أي رد HTTP/HTTPS خارجي؛ ينجح الاختبار لأن التطبيق يتعامل مع فشل هذه الموارد دون تعليق المسارات أو إسقاط المبارزة.
+
+**غير مثبت بعد، ولا نسمّيه Offline مكتمل:**
+
+- **وجوه البطاقات الكاملة والمقصوصة لا تزال غير محلية في هذا التشغيل.** تم منع 281 محاولة صورة خارجية؛ اختبار المسارات يثبت استمرار التنقل والمبارزة، لكنه لا يشترط أن يكون artwork لكل بطاقة مرئياً. عند فشل التحميل قد تبقى البطاقة بظهرها أو fallback بدلاً من الوجه الحقيقي.
+- لم نختبر كل الـ3,198 صورة واحدة تلو الأخرى، ولم نتحقق من صحة/اكتمال/نسخة كل URL.
+- لم نحظر WebSocket؛ الحقل في التقرير `websocketConnectionsBlocked=false`. ما ظهر في الاختبار كان Vite HMR على `127.0.0.1` فقط، ولم يفتح Lobby أو Private Room أو Watch session حقيقي.
+- YouTube الحقيقي، KLIPY/GIPHY، Holograms، Discord avatars/flags وSentry Production لم تدخل رحلة الحظر هذه.
+- لا يوجد دليل بعد على أن نسخة build الشخصية تحتوي pack صور محلياً؛ مجلد `assets/offline-private/` محمي في Git لكن لم توضع فيه ملفات ولم يُختبر بناء fixture منه.
+
+**الحكم:** local route + OCGCore Solo execution under external HTTP(S) denial = **PASS, bounded coverage**. Full visual Offline card artwork = **NOT READY**. WebSocket/full feature offline = **NOT TESTED**.
+
+#### 21.22.4 الخطوة الإنتاجية التالية بناءً على الإثبات
+
+الأولوية أصبحت واضحة من الأدلة، لا من التخمين:
+
+1. إدخال resolver محلي يوجّه `cardSrc()`, `artSrc()`, `loadCard()` إلى `/offline-private/images/cards/` و`/offline-private/images/cards_cropped/` عند تفعيل البيئة المحلية.
+2. إضافة image-pack resolver يكتشف غياب ملف محلي ويعيد fallback صريحاً؛ لا نسمح في Offline mode بالرجوع الصامت إلى wsrv.nl.
+3. إصلاح مسار God Anime الذي ينتظر remote cropped art قبل رسم صورة God المحلية، ثم إضافة اختبار deny-external يثبت أن God card تُرسم محلياً.
+4. إضافة اختبار build صغير ينشئ fixture داخل `assets/offline-private/` في CI مؤقتاً، ويثبت أن Vite ينسخه إلى `dist/offline-private/` دون تتبع الملف أو رفعه إلى GitHub artifact.
+5. بعد مرور fixture، توفير الملفات على جهاز صاحب المشروع محلياً وفق manifest المرشحين، والتحقق من الحجم/الصيغة/hash وصحة الصورة/الـpasscode. لا يرفع أي ملف شخصي إلى مستودع Public.
+6. بعد اكتمال صور البطاقة، نوسع deny test إلى Holograms/Music/GIF/Lobby/Watch/PrivateRoom، ونضيف WebSocket denial مستقلاً قبل الحديث عن Offline شامل.
+
+**حالة ما بعد CI #1325:** HTTP(S) denial = PASS في المسارات المحلية المحددة؛ 282/282 محظورة و0 استجابة خارجية؛ Solo OCG routes = PASS؛ card artwork visual offline = OPEN؛ pack-copy build = NOT TESTED؛ WebSocket blocking = NOT IMPLEMENTED؛ production offline resolver = NOT IMPLEMENTED.
