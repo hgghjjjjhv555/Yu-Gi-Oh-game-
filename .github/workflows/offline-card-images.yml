@@ -1,4 +1,5 @@
 name: Private official card image pack
+# Owner-requested private pack run; the uploaded artifact is encrypted and never contains plaintext images.
 
 on:
   push:
