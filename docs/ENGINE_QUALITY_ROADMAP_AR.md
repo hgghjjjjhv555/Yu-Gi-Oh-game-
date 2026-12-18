@@ -1,3 +1,7 @@
+> **Current execution map — 18 December 2026:** this file remains the technical engine/AI/data design baseline dated 23 November. The current ordered phase sequence, branch-transfer rules, product requirements and acceptance gates are maintained in [BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md](BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md). Use [the live branch/Project Control snapshot](../AUDIT/RECONCILIATION_2026-12-18_LIVE_BRANCH_AND_PROJECT_CONTROL_SNAPSHOT.md) for current branch heads and state. Historical baselines below are not live verification.
+
+---
+
 # خارطة جودة المحرك والذكاء والبيانات — YGO Duel Origins
 
 **تاريخ الإعداد:** 2026-11-23  
