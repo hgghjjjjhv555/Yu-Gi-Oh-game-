@@ -158,8 +158,15 @@ jobs:
       - name: Plan local Field Mat background art without downloading
         run: npm run cards:field-mats:plan -- --expect-passcodes 36
 
-      - name: Verify bundled official artwork inventory
-        run: npm run cards:images:verify
+      - name: Verify bundled official artwork inventory when the pack exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f assets/cards/manifests/official-full-cards.json && -f assets/cards/manifests/field-mats-cropped.json ]]; then
+            npm run cards:images:verify
+          else
+            echo 'No completed official card image pack is committed yet; the asset-triggered quality run will enforce full manifest/hash validation.'
+          fi
 
       - name: Reject retired Anime style and remote card-image paths in runtime
         shell: bash
