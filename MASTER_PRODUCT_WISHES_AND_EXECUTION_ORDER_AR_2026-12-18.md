@@ -532,3 +532,24 @@
 4. ثم SELECT_SUM ورسائل المحرك، فالذكاء الاصطناعي، والأداء والذاكرة، وAndroid، ثم الواجهة، وفق ترتيب الأقسام أعلاه.
 
 هذا التحديث يحل فجوة **معرفة ما كانت تحويه PRs المغلقة** ويمنع الخلط بين وصف الميزة ووجودها. لكنه لا يعني أن كل تلك الميزات نُقلت أو أن الجرد أو Offline اكتمل.
+
+---
+
+## 10. تصحيح بوابة Monster Reborn — CI #1304 (18 ديسمبر 2026)
+
+**المرحلة 0 أصبحت PASS على #2.** كان سجل سابق يقول إن اختبار Flute/Monster Reborn لم يُشغّل على #2؛ هذا الوصف تجاوزه التشغيل الكامل اللاحق CI #1304.
+
+- Exact tested code/test SHA: `4da379afae4f84eda1a12ec09b45f1af9c575a77`; run ID `50334672283`; full result SUCCESS.
+- Unit: 874 PASS / 0 FAIL / 0 SKIP. OCGCore/Duel integration: 194 PASS / 0 FAIL / 3 SKIP.
+- Monster Reborn في Custom GX Limited إلى نسخة واحدة؛ تبقى Forbidden في GOAT التاريخية.
+- Deck Editor يقبل نسخة واحدة ويرفض الثانية مع الحفاظ على حجم المجموعة في اختبار regression.
+- اختبار OCGCore الحقيقي في `tests/integration/ocgcore.test.ts` يفعّل Raigeki ثم Monster Reborn، يعرض مرشحي المقبرة الأصليين، يختار Battle Ox عبر الـadapter، ويتحقق من انتقاله إلى Monster Zone للاعب الذي فعّل البطاقة.
+- اختبار Flute + Lord of D. + Blue-Eyes اجتاز أيضاً على Core الحقيقي.
+- بقية بوابة CI #1304 (fuzz، CPU، production build، browser، image loader، local Worker/Relay/Trystero والـcoverage matrices) PASS.
+- بعد SHA المختبر، التغييرات حتى `d8c8fc6b...` وثائقية/تنظيمية فقط. لا تغييرات source/tests/workflows/CDB/Lua/WASM بعد رأس CI #1304؛ لذلك حالة الكود/الاختبارات الحالية لم تتغير عن الحالة الناجحة.
+
+التقرير التفصيلي: `AUDIT/RECONCILIATION_2026-12-18_MONSTER_REBORN_CI1304.md`.
+
+**حدود الإثبات:** نثبت سياسة النسخ، Deck Editor، واختيار/إحياء Battle Ox من مقبرة الخصم بسيناريو Core حقيقي واحد. لا ندعي تغطية كل حالات الهدف والقيود وإبطال التأثير وكل تفرعات البطاقة. تضاف حالات إضافية عند ظهور فجوة محددة.
+
+قرار ترتيب الخطة: المرحلة 0 مغلقة PASS؛ العمل الحالي ينتقل إلى إكمال المرحلة 1 (جرد الاتصالات والموارد)، ثم المرحلة 2 Offline. لا تغيير أو دمج في `main`.
