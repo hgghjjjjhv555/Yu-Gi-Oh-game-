@@ -424,6 +424,34 @@
 - آخر handoff: `AUDIT/HANDOFF_LATEST.md`.
 - Project Hub: `PROJECT_HUB.md`.
 
+## 8. لوحة التقدم الحالية — 18 ديسمبر 2026
+
+هذه اللوحة تصف ما تم إثباته أو إضافته على #2 في هذه اللقطة، ولا تخلط بين وجود التنفيذ ونجاح الاختبار.
+
+| الترتيب | المرحلة | الحالة | ما نعرفه الآن | الخطوة التالية |
+|---:|---|---|---|---|
+| 0 | Monster Reborn + Flute regression | IMPLEMENTED / NOT_YET_TESTED | سياسة Monster Reborn والاختبارات على #2؛ اختبار Flute الحقيقي مضاف؛ أزلنا assertion شكلياً من اختبار ترحيل Yugi. لا يوجد CI جديد على الرأس الحالي | Full quality gate على #2 ثم إصلاح أي فشل حقيقي |
+| 1 | جرد كل المحلي والخارجي | PRELIMINARY / IN_PROGRESS | أول scan مصدر أكد GTM/Google Fonts/YouTube/field-art proxy/avatars/flags/country API/Nostr/Trystero/TURN/Discord/ProjectIgnis/npm | جرد آلي شامل لكل URLs/requests/assets/dependencies، مع path/consumer/status |
+| 2 | جعل التشغيل Local-first/Offline | NOT_STARTED_AS_A_COMPLETE_FEATURE | توجد أصول محلية وtexture cache في #2؛ لا توجد بعد حزمة شاملة لكل الوجوه/الخطوط/الموسيقى/البيانات وcold-start offline؛ مرشح #14 ناقص 33 Tokens والترخيص غير محسوم | تنفيذ بعد اكتمال الجرد، مع warm/cold/network-denial tests |
+| 3 | SELECT_SUM | PARTIAL / NOT_PROVEN | ثمانية سيناريوهات أصلية bounded موثقة من أعمال سابقة؛ Task-003 ما زال مفتوحاً ولا يثبت اكتمال العائلة | إعادة التشغيل على #2 ثم إضافة mandatory/zero-contribution/pointer-zone cases |
+| 4 | OCGCore messages and other engine rules | PARTIAL | HAND_RES/PLAYER_HINT موجودان في #2؛ Message Matrix/SNAPSHOT tests وvisual proof تحتاج تحديثاً وإعادة تحقق؛ بعض حالات MUST_ATTACK تبقى bounded | إعادة جرد matrix وكتابة اختبارات core/visual محددة |
+| 5 | CPU / AI strategy | BASELINE / NOT_STRATEGICALLY_PROVEN | CPU القانوني موجود؛ تحسين التقييم والبحث/الشخصيات لم يثبت بعد | قياس baseline ثم استراتيجية متعددة الطبقات |
+| 6 | Performance / memory | PARTIAL TOOLING / DEVICE_NOT_TESTED | LRU/cache helpers موجودة؛ لا توجد قياسات قبول على أجهزة Android فعلية منخفضة الذاكرة | قياس frame-time/memory/CPU p95/p99 |
+| 7 | Android / APK | NOT_STARTED / NO_PHYSICAL_ACCEPTANCE | لم يثبت wrapper/APK قبول فعلي في هذه الجولة | WebView smoke ثم تغليف واختبارات جهاز حقيقي |
+| 8 | UI / duel-board redesign | DEFERRED | #15 مصدر تصميم فقط؛ لا ندمج أعماله الآن | بعد استقرار المحرك والـOffline/APK، ننفذ القوائم والساحة واللمس |
+| 9 | Release/security/licensing/privacy | NOT_STARTED_AS_RELEASE_GATE | حقوق pack وبعض خدمات Online والخصوصية تحتاج قرارات | جمع الأدلة والمراجعة قبل RC |
+
+### رؤوس GitHub الحالية
+
+- #2 branch HEAD: `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`.
+- آخر تغيير وظيفي/اختباري: `ec8adac...`، وهو تنظيف assertion اختبار ترحيل Yugi كي لا يعتمد على مقارنة النسخة بنفسها.
+- Monster Reborn source/unit repair: `3a3e8e8...`.
+- Flute + Monster Reborn pinned-Core integration tests: `f4e60f2...`.
+- main HEAD: `e7ecd47924abd2d71ef61b1ba823856528bdbc03`.
+- PR #2: Open / Draft / Not merged؛ base metadata ما زال `dea523b...` ويحتاج مراجعة ancestry منفصلة.
+- لا يوجد تشغيل Workflow جديد على #2 HEAD الحالي. آخر Full Gate #1300 فشل على HEAD السابق `7389853...` بسبب assertions الثلاثة القديمة، وتجاوز خطوات Core/Fuzz/Build/Browser بسبب فشل الوحدة.
+- البيئة الحالية لا تحتوي نسخة المستودع أو Node 24 (المتاح Node 22.16)، واتصال GitHub المتاح يسمح بقراءة/تحديث ملفات وليس ببدء `workflow_dispatch`. لذلك لا أصف أي اختبار محلي/CI جديد بأنه تم.
+
 ## 8. نقطة الانطلاق التالية
 
 **لا نبدأ تحسيناً جديداً قبل إثبات المرحلة 0.** الخطوة التالية هي تشغيل Full Engine and Data Quality Gate على آخر HEAD في #2 الذي يتضمن تعديل Monster Reborn واختبار Flute، ثم تفحص كل الخطوات والـlogs/artifacts. بعد PASS نبدأ المرحلة 1 بجرد الموارد والاتصالات، ثم المرحلة 2 لتوطين المشروع، وبعدها SELECT_SUM ورسائل المحرك وبقية المراحل بالترتيب أعلاه.
