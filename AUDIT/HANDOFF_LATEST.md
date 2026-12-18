@@ -3857,3 +3857,9 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - Local asset tree at snapshot: 186 files / 33,869,041 bytes; 28 local sound files and two TTF fonts. The #1301 card coverage Manifest reported only three exact local card-face matches and 3,201 external image resolvers.
 - Stage 1 remains IN_PROGRESS: no request-recorder/network-denial Browser acceptance yet; not all dynamic third-party library traffic or asset licensing has been proven. Next deliverable is network-mode matrix plus Boot/Solo/DeckEditor blocked-network test, then isolate account/GTM/Sentry/Fonts.
 - Full expanded record: `AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md`, sections 12–13. No runtime change, no CI started, no `main` change.
+## 18 December 2026 — isolate account bootstrap from local routes (CI #1307 pending)
+
+- Removed the unconditional `loadAccount()` call/import from `src/main.ts`; account loading remains in the Multiplayer lobby screen. This prevents the startup `/api/me` request on Title, Deck Editor and local Solo unless the user enters the online feature.
+- Added request monitoring to `scripts/test-app-routes-browser.mjs` for same-origin `/api/*` and `/auth/*`, with assertions during Boot/Title, Deck Editor and local Solo sessions.
+- CI #1307 run `50354154768` is validating exact commit `401571eb8f7c9ade0c49f0f3c790e548b896e3b7`. Project-control validation and source-scope detection passed; unit tests passed; OCGCore integration was in progress at this checkpoint. Browser assertion has not yet executed.
+- Classification: IMPLEMENTED / VALIDATION_PENDING. Do not treat as PASS until CI #1307 completes and the app-routes browser step is inspected. This patch only isolates account bootstrap; GTM, Google Fonts, production Sentry, remote card art and other external calls remain separate inventory items.
