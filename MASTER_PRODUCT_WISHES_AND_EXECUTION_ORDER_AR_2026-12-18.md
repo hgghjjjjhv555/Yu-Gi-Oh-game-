@@ -553,3 +553,18 @@
 **حدود الإثبات:** نثبت سياسة النسخ، Deck Editor، واختيار/إحياء Battle Ox من مقبرة الخصم بسيناريو Core حقيقي واحد. لا ندعي تغطية كل حالات الهدف والقيود وإبطال التأثير وكل تفرعات البطاقة. تضاف حالات إضافية عند ظهور فجوة محددة.
 
 قرار ترتيب الخطة: المرحلة 0 مغلقة PASS؛ العمل الحالي ينتقل إلى إكمال المرحلة 1 (جرد الاتصالات والموارد)، ثم المرحلة 2 Offline. لا تغيير أو دمج في `main`.
+---
+
+## 11. تقدم المرحلة 1 — مسح 197 ملف مصدر/إعدادات (18 ديسمبر 2026)
+
+تم إكمال مسح نصي موجّه على شجرة #2 عند `a22cec5238ec82eb57ad7e7cbb56ee2e47270588`: 197 ملفاً من المصدر والبناء والـWorkers وCI، مع 15 ملف SVG/JSON إضافياً للأصول. لا توجد حالات فشل جلب ضمن النطاق. تفاصيل المضيفين والمسارات والتصنيفات في `AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md`، القسم 12.
+
+**اكتشاف P0:** `src/main.ts` يستدعي `loadAccount()` عند الإقلاع، ما يطلق `/api/me` حتى قبل اختيار Lobby. يجب فصله عن Boot المحلي قبل إعلان Solo/Deck Editor خاليين من الاتصالات.
+
+**المكتشفات الأساسية:** GTM وGoogle Fonts في صفحة الإقلاع؛ Sentry في production؛ صور البطاقات وField Mat وholograms من مصادر خارجية؛ YouTube للموسيقى؛ CDN للصور والأعلام؛ country lookup؛ Nostr/Trystero/TURN/Discord/KLIPY/GIPHY للميزات Online؛ وGitHub/ProjectIgnis وnpm registry لأعمال build/maintenance.
+
+**ما ثبت محلياً:** 186 ملف assets / 33,869,041 بايت، 28 ملف صوت محلي وخطان TTF؛ لكن Manifest #1301 وجد 3 تطابقات محلية فقط لوجوه البطاقات، و3,201 سجلاً مع external image resolver. إعدادات OCGCore runtime وcard-text تستخدم same-origin URLs لكنها غير مخزنة مسبقاً؛ لا Service Worker/PWA/precache في #2.
+
+**الحالة: المرحلة 1 ما زالت IN_PROGRESS.** مسح المصدر لا يغني عن اختبار Network-denial فعلي وRequest recorder في Boot/Solo/Deck Editor، ولا عن مراجعة الترخيص وتدقيق طلبات المكتبات الديناميكية. المخرج التالي هو Network Modes matrix + request-denial browser acceptance، ثم فصل الاتصالات التلقائية قبل إعلان الجرد مغلقاً. لا تبدأ المرحلة 2 التنفيذية قبل هذا المخرج إلا بإصلاح P0 معزول وموثق.
+
+لم يتغير ترتيب الخطة: المرحلة 0 Monster Reborn/Flute PASS حسب CI #1304؛ المرحلة 1 ما زالت مفتوحة؛ بعدها Offline/Local-first ثم SELECT_SUM ورسائل Core وبقية المراحل.
