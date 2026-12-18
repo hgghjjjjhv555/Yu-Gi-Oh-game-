@@ -432,13 +432,13 @@
 |---:|---|---|---|---|
 | 0 | Monster Reborn + Flute regression | IMPLEMENTED / NOT_YET_TESTED | سياسة Monster Reborn والاختبارات على #2؛ اختبار Flute الحقيقي مضاف؛ أزلنا assertion شكلياً من اختبار ترحيل Yugi. لا يوجد CI جديد على الرأس الحالي | Full quality gate على #2 ثم إصلاح أي فشل حقيقي |
 | 1 | جرد كل المحلي والخارجي | PRELIMINARY / IN_PROGRESS | أول scan مصدر أكد GTM/Google Fonts/YouTube/field-art proxy/avatars/flags/country API/Nostr/Trystero/TURN/Discord/ProjectIgnis/npm | جرد آلي شامل لكل URLs/requests/assets/dependencies، مع path/consumer/status |
-| 2 | جعل التشغيل Local-first/Offline | NOT_STARTED_AS_A_COMPLETE_FEATURE | توجد أصول محلية وtexture cache في #2؛ لا توجد بعد حزمة شاملة لكل الوجوه/الخطوط/الموسيقى/البيانات وcold-start offline؛ مرشح #14 ناقص 33 Tokens والترخيص غير محسوم | تنفيذ بعد اكتمال الجرد، مع warm/cold/network-denial tests |
+| 2 | جعل التشغيل Local-first/Offline | NOT_STARTED_AS_A_COMPLETE_FEATURE | توجد أصول محلية وtexture cache في #2؛ لا توجد بعد حزمة شاملة لكل الوجوه/الخطوط/الموسيقى/البيانات وcold-start offline؛ سجل تاريخي ذكر فجوة Token في حزمة لم تعد موجودة؛ يلزم جرد جديد للأصول الفعلية في #2 والترخيص | تنفيذ بعد اكتمال الجرد، مع warm/cold/network-denial tests |
 | 3 | SELECT_SUM | PARTIAL / NOT_PROVEN | ثمانية سيناريوهات أصلية bounded موثقة من أعمال سابقة؛ Task-003 ما زال مفتوحاً ولا يثبت اكتمال العائلة | إعادة التشغيل على #2 ثم إضافة mandatory/zero-contribution/pointer-zone cases |
 | 4 | OCGCore messages and other engine rules | PARTIAL | HAND_RES/PLAYER_HINT موجودان في #2؛ Message Matrix/SNAPSHOT tests وvisual proof تحتاج تحديثاً وإعادة تحقق؛ بعض حالات MUST_ATTACK تبقى bounded | إعادة جرد matrix وكتابة اختبارات core/visual محددة |
 | 5 | CPU / AI strategy | BASELINE / NOT_STRATEGICALLY_PROVEN | CPU القانوني موجود؛ تحسين التقييم والبحث/الشخصيات لم يثبت بعد | قياس baseline ثم استراتيجية متعددة الطبقات |
 | 6 | Performance / memory | PARTIAL TOOLING / DEVICE_NOT_TESTED | LRU/cache helpers موجودة؛ لا توجد قياسات قبول على أجهزة Android فعلية منخفضة الذاكرة | قياس frame-time/memory/CPU p95/p99 |
 | 7 | Android / APK | NOT_STARTED / NO_PHYSICAL_ACCEPTANCE | لم يثبت wrapper/APK قبول فعلي في هذه الجولة | WebView smoke ثم تغليف واختبارات جهاز حقيقي |
-| 8 | UI / duel-board redesign | DEFERRED | #15 مصدر تصميم فقط؛ لا ندمج أعماله الآن | بعد استقرار المحرك والـOffline/APK، ننفذ القوائم والساحة واللمس |
+| 8 | UI / duel-board redesign | DEFERRED | تؤجل إعادة تصميم الواجهة حتى استقرار المحرك وOffline/APK؛ لا توجد حزمة تصميم فرعية مرجعية | بعد استقرار المحرك والـOffline/APK، ننفذ القوائم والساحة واللمس |
 | 9 | Release/security/licensing/privacy | NOT_STARTED_AS_RELEASE_GATE | حقوق pack وبعض خدمات Online والخصوصية تحتاج قرارات | جمع الأدلة والمراجعة قبل RC |
 
 ### رؤوس GitHub الحالية
@@ -494,7 +494,7 @@
 - **المرحلة 0 — PASS:** أحدث بوابة كاملة على رأس #2 الحالي هي CI #1302، التشغيل `50302615482`، على SHA `3d139b63ff7f0b1ec3531f7c5420f791cc828bc5`. اكتملت وظائف اكتشاف نطاق التغيير والتحقق من Project Control وبوابة Node 24/OCGCore/CPU/build/browser/manifest بنجاح. CI #1301 السابق اجتاز أيضاً إصلاح Monster Reborn واختبارات Flute على السلف `df1a8e13d0da50ff02546d75084d32c74459e26c`.
 - لا تُستخدم عبارة IMPLEMENTED / NOT_YET_TESTED القديمة للمرحلة 0؛ أصبحت SUPERSEDED بنتائج #1301 و#1302.
 - **المرحلة 1 — IN PROGRESS وليست مكتملة:** جرد Offline الأولي وManifest موجودان، لكن المسح الآلي الشامل لكل الاتصالات والأصول والتبعيات والتراخيص واختبارات منع الشبكة لم يكتمل.
-- في Manifest #1301: 3,208 سجلات، 3 صور وجوه بطاقات محلية مطابقة في #2، و3,201 سجل لديه Resolver خارجي؛ هذه الأرقام لا تثبت نجاح الجلب الخارجي ولا حقوق إعادة التوزيع. يوجد 33 Token passcodes ناقصاً من حزمة #14، و6 passcodes شوهدت في fuzz خارج Manifest، و3 مجموعات رموز مكررة، و11 فجوة نص عربي، و9 حالات CDB مفقودة/غير متاحة.
+- في Manifest #1301: 3,208 سجلات، 3 صور وجوه بطاقات محلية مطابقة في #2، و3,201 سجل لديه Resolver خارجي؛ هذه الأرقام لا تثبت نجاح الجلب الخارجي ولا حقوق إعادة التوزيع. ورد تاريخياً أن 33 Token passcodes لم تكن في حزمة صور مرشحة محذوفة؛ لا يُسقط ذلك على أصول #2 الحالية دون جرد جديد، و6 passcodes شوهدت في fuzz خارج Manifest، و3 مجموعات رموز مكررة، و11 فجوة نص عربي، و9 حالات CDB مفقودة/غير متاحة.
 - **المرحلة 2 — لم تبدأ كميزة مكتملة:** لا يُعلن Offline جاهزاً، ولا يوجد إثبات cold-start بلا شبكة أو Android فعلي. يجب أولاً إكمال مخرجات المرحلة 1، ثم تنفيذ واختبار جميع موارد ومسارات Solo وDeck Editor محلياً.
 - تشغيل #1302 لم يبدأ في هذه الجلسة؛ كان موجوداً ومكتمل النجاح عند الفحص. لا توجد عمليات Actions جارية في لقطة الفحص.
 
