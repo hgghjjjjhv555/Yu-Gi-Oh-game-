@@ -19,7 +19,8 @@ Latest code/test status (source-of-truth head when this note was written: `bfb82
 - Monster Reborn source/unit fix: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`.
 - Flute + Monster Reborn real-Core integration tests: `f4e60f2fe6670eb38b5f0fd14aa507250280d0be`.
 - They are implemented but still awaiting a workflow run on #2. Do not label them PASS.
-- Test migration assertion cleanup: `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`; current #2 branch head at the earlier checkpoint was `ec8adac...`; subsequent documentation and audit commits are recorded below. No workflow run is available on this exact HEAD.
+- Test migration assertion cleanup: `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`; current #2 branch head at the earlier checkpoint was `ec8adac...`; subsequent documentation and audit commits are recorded below. No push or pull_request workflow run is available on the code/test HEAD or current documentation HEAD. The workflow is not present on main, and no connected workflow-dispatch action is available; manual dispatch must be done from GitHub Actions by a repository user.
+- Offline inventory report: [AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md](AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md), status FIRST PASS / NOT COMPLETE; detailed callsites and next inventory work are listed there.
 - Current workflow entry: [Engine and Data Quality Gates](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/workflows/quality-gates.yml). The workflow's manual dispatch forces the full gate.
 
 

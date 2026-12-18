@@ -10,6 +10,13 @@
 
 ---
 
+## آخر حالة تنفيذ — 18 ديسمبر 2026
+
+- فرع #2 الحالي: `68c3a02f2f9d5a0df766cf3549eb6acf661356eb`؛ رأس اختبارات/شيفرة المنتج: `ec8adac05619f34f5b8d78284a046b1d7a39b9ff` لأن الالتزامات الأحدث توثيقية فقط.
+- `main` لم يتغير: `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #2 لا يزال Open/Draft/Not merged، وبيانات base SHA ما زالت مختلفة عن مرجع main الحالي؛ mergeable=false.
+- إصلاح Monster Reborn واختبار Flute/Core موجودان لكن غير مختبرين على رأس الشيفرة الحالي. استعلاما push وpull_request لم يعيدا أي تشغيل للرأسين code/test أو docs. لا نعد CI #1300 القديم دليلاً.
+- أُنشئ الجرد الأولي في [AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md](AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md)، وهو FIRST PASS / NOT COMPLETE؛ لا توجد حتى الآن أدلة Offline browser acceptance أو SW/PWA implementation.
+
 ## 1. الهدف النهائي للمشروع
 
 نريد تحويل YGO Duel Origins إلى لعبة مكتملة ومستقرة، تعمل محلياً قدر الإمكان، ويستطيع المستخدم تشغيل المبارزة الفردية ومحرر المجموعات والبيانات والصور والمؤثرات دون اعتماد أساسي على خدمات خارجية أو اتصال إنترنت.
