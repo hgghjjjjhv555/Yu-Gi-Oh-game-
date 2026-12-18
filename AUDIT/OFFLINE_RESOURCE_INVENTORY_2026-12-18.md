@@ -879,3 +879,26 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 - لا يجوز دمج full/cropped كملف واحد في Manifest: لكل مسار استخدام وأبعاد وتحويل/قص مختلف، وقد يحتاج المستخدم الاثنين معاً في نفس المبارزة.
 
 **قرار حزمة الصور:** نحتاج manifest مزدوج الوجوه للبطاقات المدعومة: full art للنمط الرسمي وcropped art لنمط Anime/Field Mat، مع passcode وalias وtoken/alt-art provenance، ولا ننزّل إلا المطلوب بعد اكتمال مصدر/ترخيص كل فئة.
+
+
+### 21.17 تحسين أداة رصد الطلبات حسب الشاشة — تغيير اختباري فقط
+
+بعد كشف أن تقرير #1321 يجمع Boot/Title/Setup/Deck Editor/Solo تحت تسمية `local` واحدة، تم تحديث أداة الرصد نفسها دون تغيير التطبيق:
+
+- الملف: `scripts/test-app-routes-browser.mjs`.
+- Commit الأداة: `0f613f2c0d074f55d4452bfc7822651a83f36acc`.
+- أصبح `requestCaptureMode` يميز Boot/Title وSetup وWatch وMultiplayer entry وDeck Editor من Title/Setup وDebug وSettings وإعادة التحميل وSolo Setup/Duel الأول والثاني.
+- أضيف `requestCaptureScope` مستقلاً (`local` أو `online`) كي لا يعتمد تصنيف API على أسماء الشاشات، وتُحفظ هذه القيمة مع كل HTTP/WebSocket record.
+- أضيف `externalRequestSummary` لتلخيص العدد حسب mode والمضيف ونوع المورد، مع الاحتفاظ بالسجلات الخام وframe URL.
+- بقيت السياسة `observe-only`: لا يتم حظر الطلبات. لم نضف assertions تتوقع انعدام الصور الخارجية قبل توفير الصور محلياً، كي لا نصنع PASS/FAIL غير صحيح في هذه المرحلة.
+
+#### حالة CI #1322 وقت هذا التوثيق
+
+- [CI #1322 / run 50376159946](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50376159946)
+- Head: `0f613f2c0d074f55d4452bfc7822651a83f36acc`.
+- نجح Detect source changes وProject Control validation.
+- نجاح تهيئة Node 24 و`npm ci` وPrepare pinned Project Ignis OCGCore.
+- كان Unit Tests قيد التنفيذ عند قراءة هذه اللقطة؛ لذلك **لا نعلن CI #1322 ناجحاً بعد**. يجب فحص تشغيل `test-app-routes-browser` نفسه وقراءة `externalRequestSummary` الناتج بعد اكتمال البوابة.
+- هذا تغيير في اختبار التدقيق فقط؛ لا تغيير في ملفات الإنتاج، ولا في `main`، ولا تنزيل موارد، ولا حظر اتصالات.
+
+**الخطوة التالية بعد نجاح #1322:** استخدام التقرير المفصل لتحديد الاتصالات حسب كل شاشة على حدة، ثم تصميم network-denial diagnostic مستقل. لا نجمع مخرجات الرصد والحظر في اختبار واحد يجعل فشل اتصال اختياري يبدو كفشل في المحرك.
