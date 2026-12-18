@@ -353,3 +353,22 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 - لا نحتاج إلى إعادة إنشاء branch. عند بدء مرحلة الصور، نعيد جرد Passcodes وTokens وAlternate Art والـAnime/Field assets في #2، ونطابق Manifest #14 بوصفه مرجعاً تاريخياً فقط.
 - قبل أي commit عام لملفات الصور: نحتاج إما إذناً مكتوباً يجيز إعادة التوزيع، أو مصدراً بترخيص واضح يسمح بالتضمين والتوزيع، أو قراراً منفصلاً بتخزينها محلياً للمستخدم/التثبيت دون نشرها داخل المستودع العام.
 - ملف ZIP المؤقت الذي نُزّل في هذه الجولة ليس جزءاً من المستودع ولا يُعدّ نسخة نشر أو اعتماداً نهائياً. لم يحدث أي تغيير في main.
+## 15. إثبات فصل حساب Online عن المسارات المحلية — CI #1308
+
+**الحالة: PASS ضمن النطاق المختبر.**
+
+- التغيير المختبر: `src/main.ts` لا يستورد ولا يستدعي `loadAccount()` عند Boot؛ بقي تحميل الحساب داخل شاشة Multiplayer فقط.
+- اختبار المتصفح في `scripts/test-app-routes-browser.mjs` سجّل طلبات الحساب في الوضع المحلي بشكل منفصل عن طلبات Multiplayer.
+- CI #1308 — run `50354909464`, exact tested code/test SHA `ea39170ce909ca9da512c7d2841359822d8b636a` — completed **SUCCESS**.
+- تقرير المتصفح على نفس الرأس أظهر `accountRequests: []` و`pageErrors: []` بعد Boot/Title وDeck Editor ومباراتين Solo محليتين. هذا يثبت عدم صدور `/api/*` أو `/auth/*` من هذه المسارات في السيناريو المختبر.
+- في وضع Multiplayer سجّل العداد المنفصل طلبين متوقعين فقط: `GET /api/leaderboard` و`GET /api/me`. لم تُعطّل وظائف الحساب في اللوبي؛ فُصلت عن التشغيل المحلي كما هو مطلوب.
+- اجتازت البوابة أيضاً Unit 874/874، OCGCore/Duel 194 PASS / 0 FAIL / 3 SKIP، Fuzz 100/100 و0 rejected/0 unanswered مع 0 chain/UID/field mismatches، CPU 100 مبارزة/50 mirrored pairs، Production build، Phaser Deck-top، DeckEditor desktop/mobile + IO، app routes، card-image loader، local Worker/Relay/Trystero/PrivateRoom/Lockstep، Manifest وOCGCore Message Matrix.
+- CI #1307 السابق فشل بسبب أن عداد الاختبار ظل يجمع طلبَي Multiplayer ثم حسبهما خطأً على Deck Editor. لم تكن هناك page errors، وتم إصلاح نطاق القياس في #1308؛ لا نصنف #1307 كفشل إنتاجي.
+- بعد رأس CI #1308، المقارنة إلى docs HEAD الحالي تُظهر تغييرات توثيقية فقط؛ لا runtime source أو tests أو workflows تغيرت بعد SHA المختبر. لذلك يبقى هذا الإثبات منطبقاً على التطبيق الحالي في #2.
+
+### ما لا يغلقه هذا الإصلاح
+
+- هذا لا يوقف GTM أو Google Fonts أو Sentry في وضع Offline.
+- لا يوطن صور البطاقات/Anime/Field Mat/Hologram، ولا يحل YouTube أو صور الأفاتارات والأعلام أو geo lookup.
+- لا يثبت cold-start أو warm-cache Offline، ولا يمنع كل third-party requests التي قد تصدرها مكتبات أو موارد أخرى.
+- لذلك تظل المرحلة 1 **IN_PROGRESS** حتى ينجح اختبار شامل يسجل جميع طلبات الشبكة ويمنع الاتصالات الخارجية في Boot/Title/Deck Editor/Solo، ثم يبدأ تنفيذ Offline في المرحلة 2.
