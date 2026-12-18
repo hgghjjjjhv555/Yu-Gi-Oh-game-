@@ -3906,3 +3906,9 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - Root cause verified in `vite.config.ts`: Vite is configured with `publicDir: 'assets'`, not its default `public`. The font files had been placed under the wrong directory.
 - Commit `261dc52e1016643a6eb48ae009e9c915da48a2a0` moves Tektur/Cairo TTFs and OFL notices into `assets/fonts/`, removes the misplaced `public/fonts/` copies, and keeps `/fonts/...` URLs (correct for the configured public directory).
 - CI #1321 run `50369461156` queued on that exact SHA. Await actual browser content-type/font load result before marking local font migration PASS.
+## 18 December 2026 — local image inventory and card-art gap
+
+- #2 tree contains 145 image assets under Vite's `assets/` public directory (14,760,175 bytes) plus one generated image elsewhere in the tree. Existing assets include 20 Anime card-frame/back/god assets, 79 portraits, 18 flags, 18 UI images, 4 zone icons, and 3 God art files.
+- There is no ordinary full-card passcode image pack nor `cards_cropped` pack in the current tree. The ordinary card face loader still uses `CARD_BASE` from `src/ui/animeCard.ts` (default `wsrv.nl` proxy for `images.ygoprodeck.com/images/cards/`); `src/ui/fieldMat.ts` separately loads cropped Field Spell art. Both paths must be localized.
+- YGOPRODeck's current API guide asks users to download/store images locally rather than hotlink, but that guidance is not itself a blanket redistribution license. YGOPRODeck forum owner explicitly says the imagery/data are Konami-owned. Do not commit a mass image pack to the public repo until a redistributable license/permission is established; keep the downloader/manifest architecture ready for a permitted pack or user-supplied files.
+- Full counts, source paths, and offline acceptance design are recorded in `AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md` section 20. No card images were downloaded in this audit.
