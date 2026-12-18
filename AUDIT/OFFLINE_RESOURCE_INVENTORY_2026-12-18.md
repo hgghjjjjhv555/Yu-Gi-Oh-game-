@@ -1038,3 +1038,104 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 7. فصل الخدمات الشبكية والأدوات telemetry في طبقة Online مستقلة مع حالات فشل واضحة.
 
 **الحالة بعد 21.19:** per-screen observation = PASS؛ HTTP(S) denial test = IMPLEMENTED BUT NOT EXECUTED بسبب GitHub runner network/503؛ WebSocket denial = NOT IMPLEMENTED؛ full Offline = NOT PROVEN؛ local-only asset pack layout = PROPOSED, NOT IMPLEMENTED؛ production code changes = NONE.
+
+
+### 21.20 تدقيق تفصيلي لملف Card Coverage — هوية الصور الفعلية
+
+تم تنزيل وفتح artifact `card-coverage-manifest` من CI #1322 بدلاً من الاعتماد على مقتطفات السجل فقط:
+
+- Artifact ID: `17263505630`.
+- الحجم المضغوط: `2,634,573 bytes`.
+- SHA-256 للـartifact ZIP: `9a9493d9b7bd83e4fea85621ed2390acf070c45f0f49747714e48ac06977688d`.
+- الملف `card-coverage-manifest.json` داخل ZIP حجمه غير مضغوط `7,806,825 bytes)، ووقت التوليد `2026-12-18T19:57:58.766Z`.
+- هذا artifact هو خرج CI #1322 عند head `0f613f2c0d074f55d4452bfc7822651a83f36acc)، لا snapshot من الرأس الأحدث بعد تغييرات التوثيق.
+
+#### 21.20.1 العدد الحقيقي لهويات الصور
+
+| القياس | العدد | التفسير |
+|---|---:|---|
+| سجلات manifest | 3,208 | جميع معرفات البطاقات/الرموز من مصادر catalog |
+| سجلات البطاقات | 3,171 | غير الرموز |
+| سجلات Tokens | 37 | مفصولة عن بطاقات الـDeck العادية |
+| سجلات لديها passcode | 3,201 | تتضمن سجلات بطاقات مكررة الهوية |
+| passcodes فريدة | **3,198** | هذا هو عدد ملفات الوجه الأساسية المرشحة لكل variant |
+| سجلات بلا passcode | 7 | لا نبني لها URL تلقائياً ولا نخمن رقماً |
+| سجلات ذات تطابق ملف محلي بالاسم | 3 | كلها صور آلهة Anime أدناه، وليست مكتبة الوجوه العادية |
+| سجلات بلا تطابق ملف محلي | 3,205 | لا يوجد ملف local match في الشجرة التي فحصها CI |
+
+إذن لا ننزّل 3,201 ملفاً لأن هذا عدد سجلات passcode، بل نبني قائمة إزالة تكرار من **3,198 هوية passcode فريدة**. ولا نخلط معها 174 alternate-art passcodes حتى لا ننشئ نسخاً مكررة لا يستخدمها عارض البطاقات الحالي.
+
+#### 21.20.2 سجلات passcode المكررة — سببها معروف
+
+| passcode | السجل الأساسي | السجل القديم/البديل | قرار الهوية |
+|---|---|---|---|
+| `76792184` | `ygo_104727 — Black Magic Ritual` | `ygo_720 — Dark Magic Ritual` | معرف قديم يحوّل إلى الأساسي |
+| `29762407` | `ocg_29762407 — Temple of the Kings` | `ygo_105231 — Cathedral of Nobles` | معرف قديم يحوّل إلى الأساسي |
+| `89194033` | `ocg_89194033 — Mystical Beast of Serket` | `ygo_105242 — Mystical Beast Serket` | معرف قديم يحوّل إلى الأساسي |
+
+هذه الحالات الثلاث معروفة أصلاً في `CARD_ID_ALIAS_TO_CANONICAL` في `src/ocgcore/catalog.ts`. ليست ثلاث صور مختلفة يجب تنزيلها؛ إنها ثلاثة تكرارات للسجل/الاسم التاريخي لنفس passcode.
+
+#### 21.20.3 Alternate artwork passcodes — كيف يتعامل معها المشروع
+
+- `src/data/passcodeAliases.ts` يحتوي **174 مفتاح alternate-art passcode** تشير إلى **102 passcode canonical targets**.
+- `src/data/deckCodes.ts` هو المستهلك لـ`PASSCODE_ALIASES` عبر `cardForPasscode()` أثناء استيراد `.ydk` و`ydke://`.
+- `src/data/cardImages.ts` و`cardImagePasscode()` لا يستخدمان خريطة alternate-art مباشرة؛ بطاقة الـDeck بعد حل الاستيراد تصبح معرف catalog canonical ثم يُحمّل لها passcode الأساسي.
+- اختبار `tests/engine/deckCodes.test.ts` يثبت أن الاستيراد يقبل بعض alternate artwork passcodes ويحولها إلى بطاقة اللعبة المطابقة؛ لكنه لا يثبت أن اختيار artwork البديل نفسه يُحفظ كـvariant مستقل داخل Deck أو أن الصورة البديلة ستظهر بعد الاستيراد.
+- لذلك، في الحزمة Offline التي تطابق سلوك البرنامج الحالي، ننزّل الوجه القياسي لكل واحد من الـ3,198 passcodes الفريدة، ونحتفظ بقائمة الـ174 aliases لتفسير ملفات Deck المستوردة. لا ننزّل 174 ملفاً إضافياً ما لم ننفذ لاحقاً ميزة حفظ/عرض art variant مستقلة.
+
+#### 21.20.4 البطاقات السبعة التي لا تملك passcode — لا تخمين
+
+| ID | الاسم | سبب عدم دخولها قائمة تنزيل صور passcode |
+|---|---|---|
+| `ygo_106959` | Armament of the Lethal Lords | موجودة في runtime catalog لكنها ضمن `NO_DUEL_DATA`، وCDB row غير موجود |
+| `ygo_1903` | Glory of the King's Hand | YGO catalog فقط، غير موجودة في runtime catalog، ولا تطابق CDB |
+| `ygo_1901` | Kuriboh | سجل YGO قديم غير runtime؛ لديه name-only CDB candidate فقط ولا نملك passcode دقيقاً لهذا السجل |
+| `ygo_1910` | Obelisk the Tormentor | سجل YGO قديم غير runtime؛ هناك معرفات God خاصة قابلة للعب في runtime بمعرفات/passcodes أخرى |
+| `ygo_1911` | Slifer the Sky Dragon | سجل YGO قديم غير runtime؛ هناك معرف God runtime منفصل |
+| `ygo_1912` | The Winged Dragon of Ra | سجل YGO قديم غير runtime؛ هناك معرف God runtime منفصل |
+| `ygo_2068` | Thousand Dragon | YGO catalog فقط، غير موجودة في runtime catalog؛ name-only match لا يكفي لاشتقاق passcode |
+
+هذه السجلات ليست سبباً لإضافة أرقام تقديرية. نعالجها كـlegacy/source-only أو no-duel-data ونترك fallback البطاقة الخلفية إلى أن يظهر دليل passcode صحيح من المصدر المثبت.
+
+#### 21.20.5 لماذا لا تُعد صور Gods الثلاث Offline-ready رغم وجود ملفاتها؟
+
+الـmanifest يسجل ثلاثة filename matches:
+
+- `10000000` → `assets/cards/anime/gods/10000000.webp` (Obelisk).
+- `10000020` → `assets/cards/anime/gods/10000020.webp` (Slifer).
+- `10000010` → `assets/cards/anime/gods/10000010.webp` (Ra).
+
+لكن مطابقة اسم الملف لا تعني أن مسار التحميل الحالي يستطيع العمل عند حظر الإنترنت:
+
+1. `src/ui/cardLoader.ts` يستدعي `waitForCardImage()` على `CARD_BASE` أو `CROPPED_BASE` أولاً. في Anime mode لا يستدعي `animeAssets()` و`paintAnimeCard()` إلا بعد أن يرجع طلب cropped الخارجي `loaded`.
+2. `paintAnimeCard()` لديه بالفعل مسار خاص يرسم صورة God المحلية، لكن هذا المسار لا يُستدعى إذا فشل انتظار الصورة الخارجية السابقة.
+3. في DOM، `cardSrc()` يعيد `artSrc()` في Anime mode، ثم ينتظر حدث `load` قبل استدعاء painter؛ لذلك الواجهة أيضاً لا تستفيد من ملف God المحلي عند فشل الطلب الخارجي.
+4. في Official style، هذه ملفات Anime artwork وليست full official-card images، ولا توفر صورة الوجه المطلوبة لذلك النمط.
+
+**النتيجة:** الثلاثة موارد محلية حقيقية لستايل Anime، لكنها ليست إثباتاً على Offline support. تحتاج معالجة إنتاجية خاصة: تحميل `animeAssets()` أولاً، ثم السماح لـGod painter بإنتاج texture دون network image request، وإضافة اختبار يمنع الإنترنت ويثبت بقاء God card مرئية. لم نطبق هذا الإصلاح بعد.
+
+#### 21.20.6 قائمة الصور التي ينبغي توفيرها
+
+| Variant | عدد المرشحين | الاستخدام |
+|---|---:|---|
+| `full_card` | 3,198 passcode فريداً | Official card style في القوائم وPhaser |
+| `cropped_card_art` | 3,198 passcode فريداً | Anime style وواجهة رسم البطاقة |
+| `field_mat_art` | 33 تعريف Field Mat passcode | خلفية Field Mat المتحركة؛ قد تتشارك passcodes مع مجموعة cropped لكن يجب تدقيقها كاستخدام مستقل |
+| `anime_god_card` | 3 ملفات موجودة | ملفات God المحلية الحالية، مع إصلاح المسار قبل احتسابها Offline |
+| `no_passcode` | 7 سجلات | لا تنزيل تلقائي؛ fallback/مراجعة يدوية |
+
+- يمكن أن تتشارك `field_mat_art` ملفات `cropped_card_art` إذا كان passcode متطابقاً، لكن قائمة Field Mat يجب أن تبقى منفصلة حتى لا نفقد أسماء الـ33 Field Mats أو حالات passcode غير الموجودة في بطاقة playable catalog.
+- اختبار #1322 الخاص بـ`cardLoader` يثبت CORS/404/timeout/reassignment/destroy lifecycle باستخدام PNG fixture حتمية؛ لا يثبت أن 3,198 صورة إنتاجية متاحة من المزود الخارجي أو أنها تحمل المحتوى الصحيح.
+- 6 fuzz-observed passcodes خارج manifest (`29843092`, `29843093`, `29843094`, `73915053`, `73915054`, `73915055`) تبقى **unmapped**؛ لا نضيفها إلى حزمة الوجوه قبل ربطها بسجلات CDB/runtime card مع إثبات أنها بطاقات مرئية للاعب وليست حالات مخفية في snapshots أو aliases غير ممثلة.
+
+#### 21.20.7 حماية حزمة الاستخدام الشخصي
+
+تم تنفيذ تعديل تحضيري صغير في `.gitignore`:
+
+- Commit: `9bf0d8f29b5568cf1aa534d28b53ef2e9872efd7`.
+- تمت إضافة `/assets/offline-private/` تحت تعليق يوضح أنها أصول شخصية لا تُرفع إلى المستودع العام.
+- هذا المسار يبقى داخل `assets/` كي يراه Vite باعتباره `publicDir` ويمكن تضمينه في build المحلي، لكنه يتجاهل من Git. لا توجد ملفات شخصية موضوعة فيه الآن.
+- إعداد البيئة المقترح لنسختك الشخصية يبقى `VITE_CARD_IMAGE_BASE=/offline-private/images/cards/`؛ و`CROPPED_BASE` يُشتق آلياً إلى `/offline-private/images/cards_cropped/`. لأن `.env.local` مشمول أصلاً في `.gitignore` فلن نحتاج نشر إعدادك الشخصي داخل repository.
+- يلزم تنفيذ اختبار build بملف واحد تجريبي لاحقاً لإثبات أن Vite ينسخ `assets/offline-private/` إلى `dist/offline-private/` وأن عنوانَي full/cropped يصلان محلياً؛ لم يُنفذ هذا الاختبار بعد.
+
+**حالة 21.20:** unique passcode set = 3,198 confirmed؛ alias handling = 174 → 102 canonical targets؛ duplicate card IDs = 3 known groups؛ seven no-passcode records separated; three God art filename matches are not yet Offline-capable due current fetch-before-paint logic; image variants plan = full + cropped + field mats; no card images downloaded; public repository protected from accidental tracking of `assets/offline-private/`.
