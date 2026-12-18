@@ -6,8 +6,24 @@
 @source "./";
 @source "../multiplayer";
 
+@font-face {
+  font-family: Tektur;
+  src: url('/fonts/tektur-variable.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Cairo;
+  src: url('/fonts/cairo-variable.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
 @theme {
-  /* one family everywhere: Tektur (squared, Latin + Cyrillic); Cairo only fills in Arabic */
+  /* Local variable fonts: Tektur for Latin/Cyrillic and Cairo for Arabic. */
   --font-sans: Tektur, Cairo, system-ui, sans-serif;
   --font-display: Tektur, Cairo, system-ui, sans-serif;
   --color-brass: #e0b34f;
