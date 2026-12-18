@@ -37,6 +37,7 @@ async function run() {
   let browser;
   let page;
   const pageErrors = [];
+  const accountRequests = [];
   const report = {
     title: 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
     status: 'running',
@@ -144,6 +145,12 @@ async function run() {
     });
     page = await context.newPage();
     page.setDefaultTimeout(30000);
+    page.on('request', request => {
+      const requestUrl = new URL(request.url());
+      if (requestUrl.origin === new URL(url).origin && (/^\\/api\\//.test(requestUrl.pathname) || /^\\/auth\\//.test(requestUrl.pathname))) {
+        accountRequests.push({ method: request.method(), path: requestUrl.pathname });
+      }
+    });
     page.on('pageerror', error => pageErrors.push({
       name: error.name,
       message: error.message,
@@ -154,6 +161,8 @@ async function run() {
     await waitScreen('Title');
     check('Application boots to Title without the startup error panel',
       await page.locator('#startup-status').evaluate(element => element.hidden));
+    check('Boot and Title do not call online account or authentication APIs',
+      accountRequests.length === 0, accountRequests);
 
     // Title ↔ Setup through the actual in-app header Back control.
     await page.locator('button[data-go="Setup"]').click();
@@ -205,6 +214,7 @@ async function run() {
     await waitScreen('DeckEditor');
     check('Title → DeckEditor exposes its save and Back actions',
       await page.locator('[data-act="save"]').isVisible() && await page.locator('[data-act="back"]').isVisible());
+    check('Deck Editor does not call online account or authentication APIs', accountRequests.length === 0, accountRequests);
     await page.locator('[data-act="back"]').click();
     await waitScreen('Title');
     await page.locator('button[data-go="Setup"]').click();
@@ -276,6 +286,7 @@ async function run() {
     await page.getByRole('button', { name: /Begin Duel/i }).click();
     await waitForDuel();
     check('Setup → Begin Duel creates an active Phaser DuelScene and OCG duel', true);
+    check('Starting a local Solo duel does not call online account or authentication APIs', accountRequests.length === 0, accountRequests);
     await openDuelMenu();
     await clickDuelButton('Resume');
     await page.waitForFunction(() => !window.__game?.scene?.getScene?.('Duel')?.overlay);
@@ -296,11 +307,13 @@ async function run() {
     await clickDuelButton('Quit to Home');
     await waitScreen('Title');
     check('Second duel also quits cleanly to Title', await page.locator('#app canvas').count() === 0);
+    check('Boot, Deck Editor and repeated local Solo duels remain account-API-free', accountRequests.length === 0, accountRequests);
 
     const noNavigationError = await page.evaluate(() => document.body.dataset.screen !== 'NavigationError');
     check('Final route state is not NavigationError', noNavigationError);
     check('No uncaught browser page errors', pageErrors.length === 0, pageErrors);
     report.pageErrors = pageErrors;
+    report.accountRequests = accountRequests;
     report.status = 'passed';
     report.screenshot = 'reports/app-routes-browser-e2e.png';
     await page.screenshot({ path: screenshotPath, fullPage: true });
@@ -310,6 +323,7 @@ async function run() {
     report.status = 'failed';
     report.error = error instanceof Error ? error.stack ?? error.message : String(error);
     report.pageErrors = pageErrors;
+    report.accountRequests = accountRequests;
     try { if (page) await page.screenshot({ path: screenshotPath, fullPage: true, timeout: 10000 }); } catch { /* Preserve the original failure. */ }
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
     console.error(report.error);
