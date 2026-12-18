@@ -32,7 +32,7 @@ The secondary branches and their dedicated comparison/archive records have been 
 
 # Latest execution checkpoint — 18 December 2026
 
-> This addendum supersedes the older 16 December status below where they conflict. Detailed ordered phases and branch-transfer rules now live in [the 18 December integration and product roadmap](docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md).
+> This addendum supersedes the older 16 December status below where they conflict. The governing product priorities and execution order are maintained in `MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md`. The deleted branch-integration roadmap is not a current reference.
 
 - Current engine-quality branch: `audit/engine-quality-roadmap-20261123` (#2). `main` remains `e7ecd47924abd2d71ef61b1ba823856528bdbc03`; PR #2 remains Open / Draft / Not merged.
 - Monster Reborn policy/test repair is implemented in commit `3a3e8e84e509446c079b07ef0a711f948dbeaa49`: current Custom GX policy is Limited to one, while GOAT historical policy remains Forbidden. The Yugi historical-deck test now checks migration identity rather than assuming that one Monster Reborn copy is illegal.
