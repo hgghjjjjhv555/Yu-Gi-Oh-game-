@@ -380,3 +380,53 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 - هذه الجولة **Observational only**: تسجل الطلبات ولا تحجبها بعد. نستخدمها لبناء قائمة allowlist/denylist حقيقية قبل إضافة network denial. لا نحذف الاعتماد من التقرير لمجرد أنه اختياري.
 - CI #1309 run `50356484543` على exact test SHA `d13aca263539cab983ace570fad9bb6bbfdd2964` بدأ تلقائياً وقت هذا التحديث. الحالة `VALIDATION_PENDING`؛ ننتظر تقرير app-routes للحصول على المضيفين والموارد الفعلية.
 - الهدف التالي بعد قراءة تقرير #1309: تصنيف كل طلب إلى Boot/Title/Solo/DeckEditor/Multiplayer، ثم معالجة اتصالات الإقلاع والموارد اللازمة محلياً، ثم اختبار حجب خارجي فعلي.
+## 17. نتائج مسجل الشبكة الفعلي — CI #1309 (18 ديسمبر 2026)
+
+**CI #1309 — run `50356484543` — SUCCESS** على exact code/test SHA `d13aca263539cab983ace570fad9bb6bbfdd2964`. تقرير Chromium في سجل job `155347206577` يتضمن قائمة الطلبات الفعلية.
+
+### العدد والتصنيف
+
+| النوع | العدد | ملاحظات |
+|---|---:|---|
+| جميع الطلبات cross-origin | **208** | جُمعت خلال سيناريوهات App Routes/Title/Deck Editor/Solo/Multiplayer |
+| أثناء الوضع المحلي (mode=local) | **199** | Boot/Title/Deck Editor/Solo ضمن مجموعة الاختبار، لا تفصيل زمني مستقل لكل شاشة في هذا الإصدار من المسجل |
+| أثناء Multiplayer | **9** | طلبات خارجية داخل سياق اللوبي Online |
+| صور | **197** | 189 محلية mode=local + 8 Multiplayer، جميعها عبر wsrv.nl |
+| Scripts | **2** | GTM script مرتين عبر سياقات المتصفح/التنقل |
+| Stylesheets | **2** | Google Fonts CSS مرتين |
+| Fetch | **4** | 3 Google Analytics collect في local + 1 `api.country.is` في Multiplayer |
+| Fonts | **3** | `fonts.gstatic.com`: ملفات Tektur/Cairo |
+
+### المضيفون الفعليون
+
+| المضيف | الطلبات | الوضع | التصنيف |
+|---|---:|---|---|
+| `wsrv.nl` | **197** | 189 local / 8 Multiplayer | صور البطاقات في شاشات اللعبة المحلية، وصور خارجية للاعبين/الأعلام في Multiplayer |
+| `www.googletagmanager.com` | **2** | local | Analytics/Tag loader عند فتح التطبيق |
+| `www.google-analytics.com` | **3** | local | POST telemetry (page_view/scroll events) حتى في المسارات المحلية |
+| `fonts.googleapis.com` | **2** | local | تحميل CSS لخطّي Tektur وCairo |
+| `fonts.gstatic.com` | **3** | local | تنزيل ملفات الخطوط فعلياً |
+| `api.country.is` | **1** | Multiplayer | تحديد البلد عبر IP عند الدخول إلى اللوبي |
+
+### ما تعنيه الأرقام بدقة
+
+- 189 طلب صورة من `wsrv.nl` انطلقت في سيناريوهات الوضع المحلي؛ المسجل الحالي يصنف المجموعة كلها `local` ولا يفصل كل طلب زمنياً إلى Title أو Deck Editor أو Solo. لذلك لا ننسب العدد إلى شاشة واحدة. مصدرها الظاهر في URL هو `images.ygoprodeck.com/images/cards/<passcode>.jpg`.
+- 189 image requests المحلية تضمنت **165 passcodes فريدة و32 طلباً مكرراً فوق العدد الفريد**. هذا قياس جلسة اختبار/تحميل متعدد الشاشات؛ لا يثبت تكراراً دائماً على كل جلسة لاعب أو عدد الأصول في الكتالوج.
+- 8 صور إضافية طلبها سياق Multiplayer عبر wsrv.nl؛ لا ندخلها في مجموعة صور Solo المحلية.
+- طلبات Google الثلاثة لـAnalytics فعلية وليست مجرد URL داخل HTML: أرسل المتصفح POST collect حتى في المسارات المحلية. إذن GTM/GA ليس مجرد عنصر غير نشط، بل يجمع page_view/scroll في هذا السيناريو.
+- لم يظهر `ingest.us.sentry.io` في سجل الطلبات هذا؛ لا يعني ذلك حذف Sentry أو إثبات أنه لا يعمل في جلسات/أحداث أخرى. الكود ما زال يحتوي تهيئة Sentry في production ويحتاج اختبار event-trigger منفصل.
+- لم يظهر YouTube في هذه الجولة لأن اختبار الموسيقى يضع stub موثقاً؛ هذه الجولة لا تثبت غياب الاتصال في جلسة لاعب حقيقية عند تشغيل YouTube music.
+- WebSocket المسجل مرتين هو `ws://127.0.0.1:4180/?token=...` (Vite HMR المحلي للاختبار)، وليس اتصال Nostr/Multiplayer خارجي. `sameOriginServiceRequests` كان فارغاً في هذا التقرير؛ لم يطلب `/turn` أو `/relay` من نفس الأصل خلال هذا السيناريو.
+- تقرير المسارات أيضاً أكد `accountRequests: []` و`pageErrors: []`. منفصل عنه سجّل Multiplayer API داخلياً `GET /api/leaderboard` و`GET /api/me`؛ هما same-origin endpoints وليسا ضمن الـ208 cross-origin.
+
+### الترتيب العملي المستخلص
+
+1. **P0 — إزالة Analytics من Boot/local:** GTM/GA يرسل telemetry في لعبة Solo؛ إذا لم تكن هناك حاجة تحليلية معتمدة، تزال الشيفرة من التطبيق بدلاً من الاكتفاء بمحاولة تعطيلها أثناء Offline.
+2. **P0 — توطين Tektur/Cairo:** تنزيل/إضافة ملفات الخطوط ذات الترخيص المسموح محلياً، ثم حذف @import/Google Fonts ومنع طلبها.
+3. **P1 — صور البطاقات:** اختيار توزيع مرخّص/مصرّح به، ثم توفير manifest محلي وربط `cardHtml`, `cardSrc`, `cardLoader`, Anime وField Mat دون fallback خارجي خفي. لا ننسخ PR #14 العامة قبل حقوق إعادة التوزيع.
+4. **P1 — Online-only profile:** نقل تحديد IP البلد وطلبات صور اللاعب/الأعلام إلى ميزات Online فقط، مع avatar/flag محليين كـfallback.
+5. **P2 — Request scope refinement:** ترقية المسجل من `local` العام إلى مراحل `boot`, `title`, `deck-editor`, `solo`, `multiplayer` حتى لا تختلط طلبات الشاشات، ثم تفعيل network-denial تدريجياً.
+
+### حالة المرحلة 1 بعد CI #1309
+
+أصبح لدينا جرد نصي ومجموعة طلبات فعلية مثبتة. هذا **لا يغلق المرحلة 1** لأننا لم نحجب الشبكة فعلياً بعد، ولا اختبرنا cold/warm Offline، ولا أطلقنا سيناريوهات الصوت والهولوغرامات وSentry التي لم تحدث في هذه الجولة. الحالة تبقى `IN_PROGRESS`.
