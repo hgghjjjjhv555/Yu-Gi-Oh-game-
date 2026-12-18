@@ -451,3 +451,9 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 ### الخطوة التالية
 
 إذا اجتاز CI #1319، تكون أول مجموعتين مثبتتين من الاتصالات المحلية قد أزيلتا: Analytics + Google Fonts. ثم نبدأ صور البطاقات بقرار ترخيص واضح: pack PR #14 مسترد للمراجعة فقط وليس إذناً لإعادة التوزيع. بالتوازي، نصعد Request recorder من `local` إلى Boot/Title/DeckEditor/Solo حتى نعرف مصدر كل طلب صورة ونختبر حظره/استبداله بدقة.
+## 19. تصحيح مسار الخطوط بعد فشل Chromium — CI #1319/#1320
+
+- فشل CI #1319 ثم #1320 في assertion تحميل الخطوط، بينما بقية مسارات التطبيق نجحت. تقرير Chromium أثبت أن `/fonts/tektur-variable.ttf` و`/fonts/cairo-variable.ttf` أعادا `200 text/html` بحجم 2,489 bytes (صفحة SPA fallback)، لا ملفات TTF؛ لذلك `document.fonts.load` رمى `NetworkError`. لم تكن المشكلة في الخطين أو في محرك المبارزة.
+- السبب الجذري: `vite.config.ts` يحدد `publicDir: 'assets'`، وليس `public`. كانت الخطوط محفوظة في `public/fonts/` ولذلك لم ينسخها Vite إلى مخرجات التطبيق.
+- الإصلاح في commit `261dc52e1016643a6eb48ae009e9c915da48a2a0`: نقل ملفات TTF وملفات OFL إلى `assets/fonts/` (المجلد العام الفعلي في هذا المشروع)، مع حذف النسخ الخاطئة من `public/fonts/`. بقيت روابط CSS `/fonts/...` صحيحة لأن Vite يخدم `assets/` على جذر الموقع.
+- CI #1321 run `50369461156` بدأ على SHA `261dc52e1016643a6eb48ae009e9c915da48a2a0` للتحقق من استجابة الملفات كـ`font/ttf` وتحميل الخطين؛ الحالة `QUEUED` عند كتابة هذا السجل. لا تسجل PASS قبل اكتماله.
