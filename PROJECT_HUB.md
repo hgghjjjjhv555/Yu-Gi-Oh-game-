@@ -6,6 +6,9 @@ This is the entry point for current project navigation. **The structured records
 
 ## Current overview
 
+- [CI #1301 full-gate + card coverage reconciliation](AUDIT/RECONCILIATION_2026-12-18_CI1301_FULL_GATE_AND_CARD_COVERAGE.md) — Monster Reborn/Flute and full quality gate passed on exact #2 HEAD `df1a8e13...`.
+- [CI #1301 card coverage artifact](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50300320638/artifacts/17228521130) — 3,208 manifest records; only three local card-face matches, so Offline artwork is still open.
+
 - [Offline resource/dependency inventory (18 Dec 2026)](AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md) — source-backed first-pass scan; current Solo offline readiness is not yet proven.
 
 

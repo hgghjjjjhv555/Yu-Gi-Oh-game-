@@ -12,10 +12,13 @@
 
 ## آخر حالة تنفيذ — 18 ديسمبر 2026
 
-- فرع #2 الحالي: `68c3a02f2f9d5a0df766cf3549eb6acf661356eb`؛ رأس اختبارات/شيفرة المنتج: `ec8adac05619f34f5b8d78284a046b1d7a39b9ff` لأن الالتزامات الأحدث توثيقية فقط.
-- `main` لم يتغير: `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #2 لا يزال Open/Draft/Not merged، وبيانات base SHA ما زالت مختلفة عن مرجع main الحالي؛ mergeable=false.
-- إصلاح Monster Reborn واختبار Flute/Core موجودان لكن غير مختبرين على رأس الشيفرة الحالي. استعلاما push وpull_request لم يعيدا أي تشغيل للرأسين code/test أو docs. لا نعد CI #1300 القديم دليلاً.
-- أُنشئ الجرد الأولي في [AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md](AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md)، وهو FIRST PASS / NOT COMPLETE؛ لا توجد حتى الآن أدلة Offline browser acceptance أو SW/PWA implementation.
+- آخر رأس فرع #2 بعد جولة الاختبارات والتوثيق الجاري: سيُثبّت SHA الالتزام الناتج من هذا التحديث في سجل التسليم.
+- رأس الشيفرة/الاختبارات الذي اجتاز البوابة كاملة: `df1a8e13d0da50ff02546d75084d32c74459e26c`.
+- `main` لم يتغير: `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #2 يبقى Open/Draft/Not merged ولا دمج أو حذف لأي فرع.
+- **المرحلة 0 — Monster Reborn + Flute: PASS.** CI #1301 (run ID `50300320638`) اجتاز 874/874 وحدة، 194 تكامل مع 3 skips و0 failures، Fuzz 100/100 و72,151 استجابة بلا رفض/فقد، benchmark/build/browser/image-loader/local relay tests كلها PASS. التفاصيل في `AUDIT/RECONCILIATION_2026-12-18_CI1301_FULL_GATE_AND_CARD_COVERAGE.md`.
+- **المرحلة 1 — جرد الموارد: IN PROGRESS.** يوجد جرد أولي + manifest لـ3,208 سجلات. فقط 3 صور بطاقات لها تطابق محلي؛ resolver خارجي مضبوط لـ3,201؛ Arabic gaps 11 passcodes؛ 6 passcodes لوحظت في fuzz خارج manifest؛ 3 مجموعات duplicate passcodes؛ 9 CDB missing/unavailable. راجع تقرير CI/manifest.
+- لم يبدأ تنفيذ Offline بعد: لا Service Worker/PWA في #2، ولا اختبار cold/offline acceptance. الترخيص ومصدر صور البطاقات غير متحققين.
+- سجل Project Control يظل بحاجة إلى reconciliation للـcanonical JSON/JSONL مع نتيجة #1301؛ نجاح الـvalidator لا يعني أن run ledger صار حديثاً.
 
 ## 1. الهدف النهائي للمشروع
 
@@ -85,11 +88,10 @@
 - إصلاح أي فشل جديد يظهر في #2 فقط، ثم إعادة الاختبار على commit الإصلاح الجديد.
 
 ### الحالة الحالية
-- إصلاح السياسة واختبارات الوحدة: commit `3a3e8e84e509446c079b07ef0a711f948dbeaa49`.
-- اختبار Flute + Lord of D. + Blue-Eyes واختبار Monster Reborn integration: commit `f4e60f2fe6670eb38b5f0fd14aa507250280d0be`.
-- آخر رأس #2 الذي راجعناه بعد توثيق هذه التغييرات: `325c4fa0c8c214f16c0b8ca196e04adef2d8813f`؛ commits التوثيق اللاحقة لا تغيّر كود الاختبار.
-- لا توجد نتيجة CI جديدة على رأس الإصلاح حتى الآن. الحالة: **IMPLEMENTED / NOT_YET_TESTED**، وليست PASS.
-- تفاصيل السبب والاختبارات: `AUDIT/RECONCILIATION_2026-12-18_CI1300_MONSTER_REBORN_POLICY_FIX.md` و`AUDIT/RECONCILIATION_2026-12-18_PR3_CARD_REGRESSION_PORT.md`.
+- السياسة والإصلاحات: commits `3a3e8e84...`, `f4e60f2...`, `ec8adac...`.
+- **PASS — CI #1301** على `df1a8e13d0da50ff02546d75084d32c74459e26c`: 874 unit pass / 0 fail؛ 194 integration pass / 3 skipped / 0 fail؛ Fuzz 100/100 و72,151 accepted / 0 rejected / 0 unanswered؛ CPU benchmark 100 duels؛ production build؛ browser E2E؛ Phaser real card loader؛ local Worker/Trystero.
+- اختبارات Monster Reborn Limited الآن وForbidden في GOAT التاريخية، وFlute/Lord of D./Blue-Eyes على Core الحقيقي، ظهرت صراحة ضمن passing assertions.
+- سجل الإثبات: `AUDIT/RECONCILIATION_2026-12-18_CI1301_FULL_GATE_AND_CARD_COVERAGE.md`.
 
 ### اختبارات القبول
 1. Full quality gate على #2: Unit، Self-check، OCGCore integration، Fuzz، CPU benchmark، build، browser، image loader، Worker/relay، manifests.

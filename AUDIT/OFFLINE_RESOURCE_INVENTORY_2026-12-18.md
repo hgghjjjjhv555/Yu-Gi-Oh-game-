@@ -117,3 +117,38 @@
 - `scripts/smoke-card-image.mjs` فحص خارجي محدود لصورة واحدة، وتعليقه يوضح أنه لا ينزّل/يخزن العمل الفني.
 - جرى فحص إضافي لـ CSS وواجهات التصفح وملفات UI/scene وWorker. لم يظهر URL خارجي إضافي في مجموعة ملفات المؤثرات/الشادر التي تمت قراءتها؛ لكن هذا لا يحوّل الفحص إلى تغطية شاملة لكل سطر في المستودع.
 - لا تغيير إنتاجي ولا اختبار Offline فعلي في هذه الجولة؛ تصنيف الجرد يبقى **FIRST PASS / NOT COMPLETE**.
+
+## 9. CI #1301 and manifest-backed inventory update — 18 December 2026
+
+**Full gate result:** [CI #1301](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50300320638) completed **SUCCESS** on exact HEAD `df1a8e13d0da50ff02546d75084d32c74459e26c`. This closes the Monster Reborn-first gate for the exact code/test changes:
+
+- Unit: **874 passed / 0 failed / 0 skipped**.
+- Integration: **194 passed / 0 failed / 3 skipped**.
+- Self-check, pinned ProjectIgnis preparation, 100-duel OCGCore fuzz, 100-duel CPU benchmark, production build, browser E2E, Phaser image loader and local Worker/Trystero integration all passed.
+- Fuzz: 72,151 submitted/accepted responses, 0 rejected, 0 unanswered, 0 guard surrenders, 0 chain snapshot mismatches, 0 UID identity mismatches and 0 field-state mismatches.
+- Explicit Monster Reborn Limited/current + Forbidden/GOAT tests passed; Flute + Lord of D. + Blue-Eyes actual OCGCore tests passed.
+
+The full [manifest and message matrix artifact](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50300320638/artifacts/17228521130) supplies new facts for Phase 1:
+
+| Card/resource coverage | Manifest value |
+|---|---:|
+| Card records | 3,208 |
+| Records with passcode | 3,201 |
+| Runtime cards / token records | 3,155 / 37 |
+| Exact CDB matches | 3,183 |
+| Name-only candidates | 16 |
+| Missing/unavailable CDB | 9 |
+| Direct Lua scripts | 2,537 |
+| No per-card script required: normal monsters / tokens | 610 / 36 |
+| Local image matches | **3 only** |
+| External image resolver configured | 3,201 |
+| Arabic name + text present | 3,190 |
+| Arabic passcode gaps / no-passcode entries | 11 / 7 |
+
+All three local face-image matches are Anime God files for Obelisk, Slifer and Ra. Source image references (775) are not local files. External resolver configured does not mean images were fetched, verified or licensed. The 6 OCGCore-observed passcodes missing from manifest, 3 duplicate-code alias groups, 11 Arabic text gaps, 7 Arabic rows without passcode and 9 CDB-missing entries are detailed TODOs; do not invent mappings or bulk redistribute image content until provenance/license is checked.
+
+The generated OCGCore matrix has 94 message types, 21 prompts, 59 update cases, 13 answer branches, 67 test references and 13 review-required messages; it is a static reference baseline, not full runtime proof.
+
+**Security notice:** `npm ci` of the locked app dependencies reported 0 vulnerabilities; the later temporary Playwright/Wrangler tooling install reported 3 high severity findings without advisory IDs. Track a scoped audit of those temporary tools; no force-upgrade was applied.
+
+The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does not prove cold-start Offline, external art availability/licensing, public TURN over arbitrary NAT, or Android behavior.

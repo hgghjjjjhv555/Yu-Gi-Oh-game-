@@ -2,9 +2,9 @@
 
 **The current user-approved order is now defined by [MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md](MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md).** It supersedes earlier ordering in this file where they conflict.
 
-1. Finish Monster Reborn policy and Flute regression by full CI on #2.
-2. Create the exhaustive local/external dependency/resource inventory.
-3. Make runtime genuinely Local-first/Offline: card art, 33 Tokens, fields, fonts, sound/music, effects, card data, CDB/Lua, OCGCore/WASM, UI assets, local storage/cache, and no hidden runtime calls.
+1. **Phase 0 PASS:** Monster Reborn policy/current-vs-GOAT legality and Flute/Lord of D./Blue-Eyes Core regression — CI #1301 on exact HEAD `df1a8e13d0da50ff02546d75084d32c74459e26c`.
+2. Complete the exhaustive local/external dependency and asset inventory; reconcile card-art provenance, six observed token/passcode gaps, duplicate aliases, Arabic gaps, CDB exclusions and all network callsites.
+3. Make runtime genuinely Local-first/Offline: full local card art and 33 Tokens, fields, fonts, sound/music, effects, card data, CDB/Lua, OCGCore/WASM, UI assets, local storage/cache and no hidden Solo runtime requests.
 4. Complete real-Core SELECT_SUM coverage.
 5. Complete OCGCore message handling and remaining engine/rule gaps.
 6. Improve CPU/AI strategy.
@@ -15,23 +15,18 @@
 
 Branch information and source candidates are catalogued in [BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md](AUDIT/BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md). Branches are inputs only; #2 is the single development branch. No branch deletion or main merge is authorized by this plan.
 
-Latest code/test status (source-of-truth head when this note was written: `bfb82ed228ca42f1b775cc4ff9c68a49b40da10d`; documentation-only inventory follow-up follows):
-- Monster Reborn source/unit fix: `3a3e8e84e509446c079b07ef0a711f948dbeaa49`.
-- Flute + Monster Reborn real-Core integration tests: `f4e60f2fe6670eb38b5f0fd14aa507250280d0be`.
-- They are implemented but still awaiting a workflow run on #2. Do not label them PASS.
-- Test migration assertion cleanup: `ec8adac05619f34f5b8d78284a046b1d7a39b9ff`; current #2 branch head at the earlier checkpoint was `ec8adac...`; subsequent documentation and audit commits are recorded below. No push or pull_request workflow run is available on the code/test HEAD or current documentation HEAD. The workflow is not present on main, and no connected workflow-dispatch action is available; manual dispatch must be done from GitHub Actions by a repository user.
-- Offline inventory report: [AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md](AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md), status FIRST PASS / NOT COMPLETE; detailed callsites and next inventory work are listed there.
-- Current workflow entry: [Engine and Data Quality Gates](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/workflows/quality-gates.yml). The workflow's manual dispatch forces the full gate.
+## Latest exact test result
+- Full gate: [CI #1301](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50300320638), run ID `50300320638`, completed SUCCESS on `df1a8e13d0da50ff02546d75084d32c74459e26c`.
+- Unit 874/874; integration 194 pass, 3 skipped, 0 fail; Fuzz 100/100, 72,151 accepted, 0 rejected/unanswered; CPU benchmark 100 duels; build, browser E2E, image loader, local Worker/Trystero all pass.
+- Monster Reborn current Limited + GOAT Forbidden and Flute/Lord of D./Blue-Eyes Core tests are proven PASS.
+- Card coverage artifact: [card-coverage-manifest.zip](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50300320638/artifacts/17228521130). It reveals only 3 local card-face matches, 3,201 external image resolver entries, 11 Arabic passcode gaps, six fuzz-observed passcodes outside the manifest, three duplicate passcode groups and nine CDB missing/unavailable entries. Exact dispositions and caveats are in `AUDIT/RECONCILIATION_2026-12-18_CI1301_FULL_GATE_AND_CARD_COVERAGE.md`.
+- Phase 1 is still open. No offline runtime implementation or cold-offline acceptance has been proved.
+- Project Control canonical run ledger still needs reconciliation for #1301; the job validated the existing records but did not make stale 15-Dec data current.
+- Locked `npm ci` reported 0 vulnerabilities; temporary E2E tooling install reported 3 high-severity findings without advisory IDs. Audit those packages separately; no `--force` remediation.
 
-
-## Offline inventory update — 18 December 2026
-
-- Added [AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md](AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md), captured from #2 code HEAD `e05398c1817d3b9ca4bc08064a8e7f62680ee3f1`.
-- Initial asset baseline: 186 files / 33,869,041 bytes under assets; 28 local SFX; 2 fonts; 6 translated-card data files; no local complete card-face pack; no Service Worker/PWA manifest.
-- External calls classified include startup GTM/fonts/account/Sentry, user-triggered YouTube, card/field art, lobby profile/country/flags, KLIPY, Nostr/WebRTC/TURN and Discord.
-- OCGCore prep script supports pinned local inputs through OCG_*_DIR environment variables; true offline npm install/build remains untested.
-- This is a first-pass inventory only; the automatic exhaustive scan and offline browser acceptance remain TODO. Monster Reborn full CI remains first priority and unverified on the current code head.
-- CI check: no push or pull_request run was found for exact head `e05398c...`; main was not touched to force CI.
+## Offline inventory progress
+- [AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md](AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md) — initial network/resource scan plus CI manifest results. Status FIRST PASS / NOT COMPLETE.
+- Continue Phase 1 before starting Phase 2 Offline. Do not jump to SELECT_SUM before the agreed Offline phase.
 
 ---
 

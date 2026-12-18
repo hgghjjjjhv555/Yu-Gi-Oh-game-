@@ -5,6 +5,12 @@ on:
     branches:
       - main
       - audit/**
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'AUDIT/**'
+      - 'NEXT_STEPS.md'
+      - 'PROJECT_HUB.md'
   pull_request:
     branches:
       - main
