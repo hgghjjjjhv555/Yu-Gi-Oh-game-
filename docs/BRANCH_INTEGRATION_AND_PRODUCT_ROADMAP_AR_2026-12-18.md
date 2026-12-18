@@ -1,3 +1,7 @@
+> **Execution-order supersession — 18 December 2026:** this document remains a detailed technical roadmap and branch reconciliation record. Its earlier phase ordering is superseded by the user's current preferred sequence in [MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md](../MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md): (0) complete Monster Reborn, (1) full local/external dependency inventory, (2) make the runtime genuinely Offline/local-first, (3) SELECT_SUM, (4) OCGCore messages and remaining engine rules, (5) CPU/AI, (6) performance, (7) Android/APK, (8) UI, (9) release. Branch details and candidate extraction guidance are in [BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md](../AUDIT/BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md). This sequence is the governing order; do not use the earlier ordering below where it conflicts.
+
+---
+
 # خطة التكامل والتنفيذ المرحلي وخارطة التحسينات العامة
 
 **تاريخ المراجعة:** 18 ديسمبر 2026  
