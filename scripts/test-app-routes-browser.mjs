@@ -43,6 +43,7 @@ async function run() {
   const externalRequests = [];
   const externalWebSockets = [];
   const sameOriginServiceRequests = [];
+  const localFontRequests = [];
   let requestCaptureMode = 'local';
   const report = {
     title: 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
@@ -155,6 +156,7 @@ async function run() {
     page.on('request', request => {
       const requestUrl = new URL(request.url());
       const appOrigin = new URL(url).origin;
+      if (requestUrl.origin === appOrigin && requestUrl.pathname.startsWith('/fonts/')) localFontRequests.push({ path: requestUrl.pathname, resourceType: request.resourceType() });
       let frameUrl = null;
       try { frameUrl = request.frame()?.url() ?? null; } catch { /* Worker/service-worker requests have no page frame. */ }
       const entry = {
@@ -194,6 +196,26 @@ async function run() {
       await page.locator('#startup-status').evaluate(element => element.hidden));
     check('Boot and Title do not call online account or authentication APIs',
       accountRequests.length === 0, accountRequests);
+    const fontReport = await page.evaluate(async () => {
+      const [tektur, cairo] = await Promise.all([
+        document.fonts.load('400 16px Tektur', 'YGO Duel'),
+        document.fonts.load('400 16px Cairo', 'مرحبا'),
+      ]);
+      return {
+        tekturFaces: tektur.length,
+        cairoFaces: cairo.length,
+        allLoaded: [...tektur, ...cairo].every(face => face.status === 'loaded'),
+      };
+    });
+    check('Local Tektur and Cairo font files load for Latin and Arabic text',
+      fontReport.tekturFaces > 0 && fontReport.cairoFaces > 0 && fontReport.allLoaded, fontReport);
+    check('Local font requests use same-origin /fonts assets',
+      localFontRequests.some(item => item.path === '/fonts/tektur-variable.ttf')
+        && localFontRequests.some(item => item.path === '/fonts/cairo-variable.ttf'),
+      localFontRequests);
+    check('Boot and local navigation make no Google Analytics or Google Fonts requests',
+      externalRequests.every(item => !/google(tagmanager|-analytics|apis|.com/css2)|fonts\.gstatic\.com/i.test(item.url)),
+      externalRequests.filter(item => /googletagmanager|google-analytics|fonts\.googleapis|fonts\.gstatic/i.test(item.url)));
     check('Boot and local navigation do not load Google Tag Manager or send Google Analytics',
       analyticsRequests.length === 0, analyticsRequests);
 
@@ -356,6 +378,7 @@ async function run() {
     report.externalRequests = externalRequests;
     report.externalWebSockets = externalWebSockets;
     report.sameOriginServiceRequests = sameOriginServiceRequests;
+    report.localFontRequests = localFontRequests;
     report.status = 'passed';
     report.screenshot = 'reports/app-routes-browser-e2e.png';
     await page.screenshot({ path: screenshotPath, fullPage: true });
