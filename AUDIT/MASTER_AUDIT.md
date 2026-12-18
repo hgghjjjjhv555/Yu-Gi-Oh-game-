@@ -1,3 +1,7 @@
+> **Current-state pointer — 18 December 2026:** this file's latest dated technical checkpoint below is 14 December and is historical evidence, not the current branch state. Use [the live branch/Project Control snapshot](RECONCILIATION_2026-12-18_LIVE_BRANCH_AND_PROJECT_CONTROL_SNAPSHOT.md), [the ordered product/integration roadmap](../docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md), and [HANDOFF_LATEST](HANDOFF_LATEST.md). Current main is `e7ecd479...`; PR #2 remains Open/Draft/Not merged. Do not infer that a 14 December test validates later heads.
+
+---
+
 ## Current checkpoint — CI #1207 / Diagnostic #242 / Jurrac Stego mixed Hand/Deck SELECT_SUM (14 December 2026)
 
 - [Full CI #1207](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198562) passed 24/24 on exact code/test HEAD 7ace3252614f9e755607b3b8d26e927835d877fd. Project Control 5/5 and source-scope 5/5; unit 869/869; OCGCore/Duel integration 190 PASS / 0 FAIL / 3 SKIP (193 total).
