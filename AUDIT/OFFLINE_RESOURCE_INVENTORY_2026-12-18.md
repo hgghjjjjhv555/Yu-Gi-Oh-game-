@@ -372,3 +372,11 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 - لا يوطن صور البطاقات/Anime/Field Mat/Hologram، ولا يحل YouTube أو صور الأفاتارات والأعلام أو geo lookup.
 - لا يثبت cold-start أو warm-cache Offline، ولا يمنع كل third-party requests التي قد تصدرها مكتبات أو موارد أخرى.
 - لذلك تظل المرحلة 1 **IN_PROGRESS** حتى ينجح اختبار شامل يسجل جميع طلبات الشبكة ويمنع الاتصالات الخارجية في Boot/Title/Deck Editor/Solo، ثم يبدأ تنفيذ Offline في المرحلة 2.
+## 16. مسجل الشبكة الشامل في اختبار المتصفح — CI #1309
+
+- تم توسيع `scripts/test-app-routes-browser.mjs` إلى مسجل طلبات لا يكتفي بـ`/api` و`/auth`: يسجل URL، method، resource type، frame URL وmode (`local` أو `multiplayer`) لكل طلب خارجي.
+- يسجل كذلك WebSocket URLs التي تفتح أثناء السيناريو، وطلبات same-origin service endpoints (`/turn` و`/relay`) بصورة مستقلة.
+- يبقى `accountRequests` خاصاً بـBoot/Title/DeckEditor/Solo، بينما طلبات Multiplayer في `multiplayerApiRequests`؛ وهكذا لا تختلط الخدمات المسموحة online مع القياس المحلي.
+- هذه الجولة **Observational only**: تسجل الطلبات ولا تحجبها بعد. نستخدمها لبناء قائمة allowlist/denylist حقيقية قبل إضافة network denial. لا نحذف الاعتماد من التقرير لمجرد أنه اختياري.
+- CI #1309 run `50356484543` على exact test SHA `d13aca263539cab983ace570fad9bb6bbfdd2964` بدأ تلقائياً وقت هذا التحديث. الحالة `VALIDATION_PENDING`؛ ننتظر تقرير app-routes للحصول على المضيفين والموارد الفعلية.
+- الهدف التالي بعد قراءة تقرير #1309: تصنيف كل طلب إلى Boot/Title/Solo/DeckEditor/Multiplayer، ثم معالجة اتصالات الإقلاع والموارد اللازمة محلياً، ثم اختبار حجب خارجي فعلي.
