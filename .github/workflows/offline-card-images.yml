@@ -1,4 +1,4 @@
-name: Official card image pack
+name: Private official card image pack
 
 on:
   push:
@@ -9,15 +9,15 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: official-card-image-pack-${{ github.ref }}
+  group: private-official-card-pack-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  download-and-commit:
-    name: Download, verify and commit official card artwork
+  download-encrypt:
+    name: Download, verify and encrypt local card artwork
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: audit/engine-quality-roadmap-20261123
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
@@ -36,25 +36,62 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Download all official full-card faces
-        run: npm run cards:images:download -- --expect-passcodes 3198 --delay-ms 500
+      - name: Download standard full-card faces (not Anime art)
+        run: npm run cards:images:download -- --expect-passcodes 3198 --delay-ms 300
 
-      - name: Download Field Mat background artwork (cropped art only)
-        run: npm run cards:field-mats:download -- --expect-passcodes 36 --delay-ms 500
+      - name: Download cropped Field Mat backgrounds only
+        run: npm run cards:field-mats:download -- --expect-passcodes 36 --delay-ms 300
 
-      - name: Verify every downloaded asset and its manifest
+      - name: Verify every downloaded image and manifest
         run: npm run cards:images:verify
 
-      - name: Commit verified card artwork to the audit branch
+      - name: Build encrypted private hand-off archive
         shell: bash
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/cards/full assets/cards/cropped assets/cards/manifests
-          if git diff --cached --quiet; then
-            echo "All verified official card artwork is already committed."
-          else
-            git commit -m "assets(offline): bundle official full card faces"
-            git push origin HEAD:audit/engine-quality-roadmap-20261123
-          fi
+          umask 077
+          mkdir -p /tmp/private-card-pack
+          tar -cf /tmp/private-card-pack/official-card-artwork.tar \
+            assets/cards/full \
+            assets/cards/cropped \
+            assets/cards/manifests \
+            assets/cards/README.md
+          sha256sum /tmp/private-card-pack/official-card-artwork.tar > /tmp/private-card-pack/plaintext.sha256
+
+          PACK_KEY="$(openssl rand -hex 32)"
+          PACK_IV="$(openssl rand -hex 16)"
+          printf '%s\n%s\n' "$PACK_KEY" "$PACK_IV" > /tmp/private-card-pack/key-and-iv.txt
+
+          openssl enc -aes-256-cbc -K "$PACK_KEY" -iv "$PACK_IV" \
+            -in /tmp/private-card-pack/official-card-artwork.tar \
+            -out /tmp/private-card-pack/official-card-artwork.tar.enc
+
+          openssl pkeyutl -encrypt -pubin \
+            -inkey .github/offline-card-pack-public.pem \
+            -pkeyopt rsa_padding_mode:oaep \
+            -pkeyopt rsa_oaep_md:sha256 \
+            -in /tmp/private-card-pack/key-and-iv.txt \
+            -out /tmp/private-card-pack/key-and-iv.enc
+
+          printf '%s\n' \
+            'Encrypted private card artwork pack' \
+            'Contents: 3,198 standard full card faces, 36 Field Mat background crops, SHA-256 manifests and local README.' \
+            'Encryption: AES-256-CBC; envelope key: RSA-3072 OAEP SHA-256.' \
+            'The plaintext image archive and the private decryption key are not uploaded.' \
+            > /tmp/private-card-pack/README.txt
+
+          rm -rf assets/cards/full assets/cards/cropped assets/cards/manifests
+          rm -f /tmp/private-card-pack/official-card-artwork.tar /tmp/private-card-pack/key-and-iv.txt
+
+      - name: Upload encrypted private pack only
+        uses: actions/upload-artifact@v4
+        with:
+          name: private-official-card-artwork-encrypted
+          path: |
+            /tmp/private-card-pack/official-card-artwork.tar.enc
+            /tmp/private-card-pack/key-and-iv.enc
+            /tmp/private-card-pack/plaintext.sha256
+            /tmp/private-card-pack/README.txt
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
