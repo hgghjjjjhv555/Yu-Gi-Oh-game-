@@ -1142,3 +1142,27 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 - يلزم تنفيذ اختبار build بملف واحد تجريبي لاحقاً لإثبات أن Vite ينسخ `assets/offline-private/` إلى `dist/offline-private/` وأن عنوانَي full/cropped يصلان محلياً؛ لم يُنفذ هذا الاختبار بعد.
 
 **حالة 21.20:** unique passcode set = 3,198 confirmed؛ alias handling = 174 → 102 canonical targets؛ duplicate card IDs = 3 known groups؛ seven no-passcode records separated; three God art filename matches are not yet Offline-capable due current fetch-before-paint logic; image variants plan = full + cropped + field mats; no card images downloaded; public repository protected from accidental tracking of `assets/offline-private/`.
+
+
+### 21.21 توثيق مصدر صور البطاقات والتمييز بين التخزين والترخيص
+
+تمت مراجعة دليل YGOPRODeck الحالي مباشرة بتاريخ 18 ديسمبر 2026:
+
+- دليل API الحالي هو v7، ويعرض تاريخ تحديث API changelog بتاريخ 3 سبتمبر 2026.
+- الدليل يطلب عدم الاستمرار في hotlinking للصور، ويطلب تنزيل الصورة مرة واحدة وتخزينها محلياً؛ كما يحذر من معدل طلبات الصور العالي الذي قد يؤدي إلى حظر IP.
+- يحدد ثلاثة مسارات منفصلة: `cards/` للوجه الكامل، `cards_small/` للنسخة الصغيرة، و`cards_cropped/` للـartwork المقصوص. وتحتوي `card_images[]` في استجابة API على `id`, `image_url`, `image_url_small`, `image_url_cropped`، وقد تحتوي أكثر من صورة للـalternate artwork.
+- يمنح الدليل Credit لفريق Duelists Unite على cropped artwork.
+- تذييل الدليل يذكر أن المعلومات النصية والرسومية المعروضة، بما فيها card images، حقوقها لـ4K Media Inc. التابعة لـKonami، وأن YGOPRODeck ليس منتجاً أو معتمداً من Konami.
+
+المصدر: [YGOPRODeck API Guide — Card Images and Copyright Notice](https://ygoprodeck.com/api-guide/).
+
+**التفسير الذي نعتمده في خطة المشروع:**
+
+1. طلب YGOPRODeck تنزيل الصور وتخزينها بدلاً من hotlinking هو توجيه تشغيلي لاستخدام الـAPI/الخادم وتخفيف الحمل، وليس بحد ذاته ترخيصاً مستقلاً لإعادة توزيع صور Konami أو cropped artwork.
+2. لا نستنتج من وجود رابط صورة في API أن إعادة نشر ملف JPG في مستودع عام مسموحة.
+3. توضح صفحة دعم Konami الرسمية عن حقوق النشر أن القاعدة العامة لديها أنها لا تمنح العملاء الأفراد إذناً لاستخدام المواد المحمية، بما في ذلك الرسومات والموسيقى والمحتوى الذي تملكه أو ترخصه هي/شركاؤها. الصفحة تطلب الرجوع لموقع اللعبة/المنطقة عند التفاصيل، لذا نسجلها كتحذير عام مهم، لا كفتوى قانونية خاصة بهذا المشروع أو حكم شامل على الاستخدام الشخصي المحلي.
+4. المصدر: [KONAMI — Copyrights, Career Opportunities & Goodies](https://eu-support.konami.com/hc/en-gb/articles/9648771731479-Copyrights-Career-Opportunities-Goodies), فقرتا licenses/non-commercial use.
+5. لذلك يظل قرار المشروع العملي قائماً: لا نستبعد الملفات من خطة النسخة الشخصية؛ لكن أي ملفات حقوقها غير محسومة توضع في مجلدك المحلي `assets/offline-private/`، ولا تضاف إلى GitHub العام. هذه الحماية تخص عدم نشر الملفات بالخطأ في المستودع، ولا تعني أنها تمنح إذناً قانونياً لعمل نسخ منها أو استعمالها.
+6. عند إنشاء manifest التنزيل، نخزن لكل مورد: source URL pattern, canonical passcode, variant, source provider, retrieval timestamp, SHA-256, byte size, verification status, rights/provenance status. ونفصل `provider_instructions=download_and_store` عن `rights_status=not_verified` كي لا يختلط الأمران.
+
+**قرار الصور الآن:** المصدر الحالي مناسب لتحديد URL structure والـvariant mapping، لكن license/provenance status ما زال `not_verified` للبطاقات. لا يبدأ أي تنزيل جماعي إلى المستودع العام. ويمكن لاحقاً تحضير pack شخصي محلي بعد تثبيت قائمة passcodes والـfallbacks مع بقاء الحقوق غير المحسومة موثقة دون ادعاء أنها مرخّصة.
