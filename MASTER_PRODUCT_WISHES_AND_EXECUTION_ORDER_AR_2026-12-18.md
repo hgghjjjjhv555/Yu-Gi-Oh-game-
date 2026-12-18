@@ -568,3 +568,10 @@
 **الحالة: المرحلة 1 ما زالت IN_PROGRESS.** مسح المصدر لا يغني عن اختبار Network-denial فعلي وRequest recorder في Boot/Solo/Deck Editor، ولا عن مراجعة الترخيص وتدقيق طلبات المكتبات الديناميكية. المخرج التالي هو Network Modes matrix + request-denial browser acceptance، ثم فصل الاتصالات التلقائية قبل إعلان الجرد مغلقاً. لا تبدأ المرحلة 2 التنفيذية قبل هذا المخرج إلا بإصلاح P0 معزول وموثق.
 
 لم يتغير ترتيب الخطة: المرحلة 0 Monster Reborn/Flute PASS حسب CI #1304؛ المرحلة 1 ما زالت مفتوحة؛ بعدها Offline/Local-first ثم SELECT_SUM ورسائل Core وبقية المراحل.
+## 12. فصل حساب Online عن الإقلاع المحلي — CI #1307
+
+- التغيير: حذف `loadAccount()` من `src/main.ts`؛ تحميل الحساب يبقى داخل شاشة Multiplayer. الهدف منع `/api/me` من العمل أثناء Boot/Title/Deck Editor/Solo.
+- أضيف مراقب طلبات إلى `scripts/test-app-routes-browser.mjs` يرصد `/api/*` و`/auth/*` ويختبر عدم حدوثها في Boot/Title وDeck Editor وSolo.
+- CI #1307 run `50354154768` على SHA `401571eb8f7c9ade0c49f0f3c790e548b896e3b7`: Project Control وscope detection والوحدة PASS، تكامل OCGCore كان جارياً عند تسجيل هذا التحديث؛ اختبار المتصفح لم يصل بعد.
+- الحالة **IMPLEMENTED / VALIDATION_PENDING** وليست PASS حتى يكتمل CI ويُفحص app-routes browser step.
+- لا يحل هذا التغيير اتصالات GTM/Fonts/Sentry أو صور البطاقات البعيدة أو Offline. يظل الجرد واختبار Network-denial الكامل مطلوبين.
