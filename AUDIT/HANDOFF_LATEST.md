@@ -1,3 +1,15 @@
+## Master product wishes and branch-intelligence update — 18 December 2026
+
+- Governing product sequence: [MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md](../MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md). Order: Monster Reborn → exhaustive local/external inventory → full runtime Offline/local-first → SELECT_SUM → OCGCore messages/remaining engine → CPU/AI → performance → Android/APK → UI → release.
+- Detailed branch sources and extraction status: [BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md](BRANCH_INTELLIGENCE_AND_EXTRACTION_REGISTER_AR_2026-12-18.md). #2 remains the only active development/integration branch; all other branches are frozen reference inputs in practice.
+- The first source-backed inventory found: GTM and Google Fonts in `index.html`; YouTube IFrame in `src/app/music.ts`; external field-art image proxy in `src/ui/fieldMat.ts`; remote avatars/flags/country lookup in `src/multiplayer/profile.ts`; Nostr relays in `src/multiplayer/lobby.ts`; Trystero/WebRTC and TURN in `src/multiplayer/client.ts` / `turnServers.ts`; Discord OAuth/API/Webhook in Worker files; ProjectIgnis scripts/CDB/locale downloads in `scripts/prepare-ocgcore.mjs`. These are initial confirmed callsites, not yet a complete network inventory.
+- Existing local assets: 186 files under `assets/`, including 28 sound files and two TTF fonts, plus local portraits/flags/UI/card Anime/God assets. Full official card-face coverage is not in #2. #14's 3,151 + 36 image pack has a proven 33-token gap and unverified redistribution rights.
+- Fully offline Solo/Deck Editor is the goal. Global Nostr/WebRTC/TURN/Discord/cloud services remain Online-only unless we later design a self-hosted/LAN alternative; Offline mode must never make them a hidden prerequisite.
+- No branch was deleted or PR closed. Recommendation: freeze all non-#2 branches until every unique idea/patch/test is recorded and then decide archive/delete with explicit approval.
+- Current Monster Reborn and Flute changes remain IMPLEMENTED / NOT_YET_TESTED until a full quality workflow passes on #2.
+
+---
+
 ## Latest checkpoint — 18 December 2026: branch plan and Monster Reborn repair
 - Live GitHub inventory of all 17 branches, current PR relationships, latest runs and stale Project Control records: [live branch/control snapshot](RECONCILIATION_2026-12-18_LIVE_BRANCH_AND_PROJECT_CONTROL_SNAPSHOT.md). It supersedes older branch counters and documents the lagging UI-polish alias and stale #2 base metadata.
 - The live branch inventory captured #2 at `ade0bcf...`; subsequent documentation-only updates advanced the branch through `bc48339fbbe17d695b00f2ebf64756415ebf4e7d` before this handoff checkpoint. The latest code/test commits remain `3a3e8e8...` (Monster Reborn) and `f4e60f2...` (Flute/Monster Reborn integration); neither has a post-fix CI run yet. The handoff update itself is documentation-only.
