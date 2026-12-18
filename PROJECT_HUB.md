@@ -34,7 +34,6 @@ This is the entry point for current project navigation. **The structured records
 ## Detailed evidence archive
 
 | Master product wishes and execution order | `MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md` |
-| Current ordered integration and product roadmap | `docs/BRANCH_INTEGRATION_AND_PRODUCT_ROADMAP_AR_2026-12-18.md` |
 | CI #1300 Monster Reborn root cause and repair | `AUDIT/RECONCILIATION_2026-12-18_CI1300_MONSTER_REBORN_POLICY_FIX.md` |
 | PR #3 real-Core card regression port into #2 | `AUDIT/RECONCILIATION_2026-12-18_PR3_CARD_REGRESSION_PORT.md` |
 | Purpose | Existing source of detailed evidence |
