@@ -38,6 +38,7 @@ async function run() {
   let page;
   const pageErrors = [];
   const accountRequests = [];
+  const analyticsRequests = [];
   const multiplayerApiRequests = [];
   const externalRequests = [];
   const externalWebSockets = [];
@@ -164,6 +165,7 @@ async function run() {
         frameUrl,
       };
       if (requestUrl.origin !== appOrigin) externalRequests.push(entry);
+      if (requestUrl.hostname === 'www.googletagmanager.com' || requestUrl.hostname === 'www.google-analytics.com') analyticsRequests.push(entry);
       if (requestUrl.origin === appOrigin && (
         requestUrl.pathname.startsWith('/api/') || requestUrl.pathname.startsWith('/auth/')
       )) {
@@ -192,6 +194,8 @@ async function run() {
       await page.locator('#startup-status').evaluate(element => element.hidden));
     check('Boot and Title do not call online account or authentication APIs',
       accountRequests.length === 0, accountRequests);
+    check('Boot and local navigation do not load Google Tag Manager or send Google Analytics',
+      analyticsRequests.length === 0, analyticsRequests);
 
     // Title ↔ Setup through the actual in-app header Back control.
     await page.locator('button[data-go="Setup"]').click();
@@ -347,6 +351,7 @@ async function run() {
     check('No uncaught browser page errors', pageErrors.length === 0, pageErrors);
     report.pageErrors = pageErrors;
     report.accountRequests = accountRequests;
+    report.analyticsRequests = analyticsRequests;
     report.multiplayerApiRequests = multiplayerApiRequests;
     report.externalRequests = externalRequests;
     report.externalWebSockets = externalWebSockets;
