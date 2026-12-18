@@ -575,3 +575,10 @@
 - CI #1307 run `50354154768` على SHA `401571eb8f7c9ade0c49f0f3c790e548b896e3b7`: Project Control وscope detection والوحدة PASS، تكامل OCGCore كان جارياً عند تسجيل هذا التحديث؛ اختبار المتصفح لم يصل بعد.
 - الحالة **IMPLEMENTED / VALIDATION_PENDING** وليست PASS حتى يكتمل CI ويُفحص app-routes browser step.
 - لا يحل هذا التغيير اتصالات GTM/Fonts/Sentry أو صور البطاقات البعيدة أو Offline. يظل الجرد واختبار Network-denial الكامل مطلوبين.
+## 13. تصحيح اختبار عزل الشبكة المحلي — CI #1307 / #1308
+
+- محاولة #1307 أخفقت في assertion المتصفح بعد اجتياز unit/self-check/OCGCore/fuzz/CPU/build وPhaser + DeckEditor desktop/mobile. كان السبب اختبارياً: سجل الطلبات جمع أيضاً `/api/me` و`/api/leaderboard` من شاشة Multiplayer التي دخلها الاختبار عمداً، ثم أعاد استخدام العداد نفسه عند اختبار Deck Editor.
+- لا توجد أخطاء JavaScript غير ممسوكة في ذلك السيناريو (`pageErrors: []`). ووجود الطلبين في Multiplayer متوقع؛ لا نريد تعطيل الحساب داخل هذه الشاشة.
+- تم فصل مراقبة الطلبات إلى وضعين: `local` لمسارات Boot/Title/DeckEditor/Solo، و`multiplayer` للشاشة Online؛ ثم يُعاد قياس المسارات المحلية بعد الخروج من اللوبي.
+- التصحيح الحالي في `scripts/test-app-routes-browser.mjs` commit `ea39170...`. CI #1308 run `50354909464` على SHA `ea39170ce909ca9da512c7d2841359822d8b636a` جارٍ وقت التوثيق. الحالة **VALIDATION_PENDING** إلى أن نقرأ app-routes step والنتيجة النهائية.
+- `src/main.ts` لا يستدعي `loadAccount()` عند Boot. لا نعتبر الفصل مكتملاً قبل اجتياز الاختبار بعد هذا التصحيح.
