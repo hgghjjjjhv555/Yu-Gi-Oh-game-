@@ -24,6 +24,8 @@ type AssetStatus = 'downloaded' | 'skipped_existing' | 'not_found' | 'failed' | 
 type CardIdentity = { ids: Set<string>; names: Set<string> };
 type AssetRecord = {
   passcode: string;
+  cardIds: string[];
+  cardNames: string[];
   variant: Variant;
   sourceUrl: string;
   localPath: string;
@@ -117,11 +119,12 @@ async function fetchImage(url: string, delayMs: number): Promise<{ bytes: Buffer
   return { bytes, status: response.status };
 }
 
-async function saveOne(passcode: string, variant: Variant, delayMs: number, force: boolean): Promise<AssetRecord> {
+async function saveOne(passcode: string, identity: CardIdentity, variant: Variant, delayMs: number, force: boolean): Promise<AssetRecord> {
   const url = sourceUrl(passcode, variant);
   const file = localPath(passcode, variant);
   const base: AssetRecord = {
-    passcode, variant, sourceUrl: url, localPath: relativePath(file), status: 'failed',
+    passcode, cardIds: [...identity.ids].sort(), cardNames: [...identity.names].sort(),
+    variant, sourceUrl: url, localPath: relativePath(file), status: 'failed',
   };
 
   if (!force) {
@@ -225,7 +228,7 @@ async function main() {
   let consecutiveFailures = 0;
   for (let index = 0; index < plan.length; index++) {
     const item = plan[index];
-    const record = await saveOne(item.passcode, item.variant, delayMs, force);
+    const record = await saveOne(item.passcode, byPasscode.get(item.passcode)!, item.variant, delayMs, force);
     records.push(record);
     if (record.status === 'failed') consecutiveFailures++;
     else consecutiveFailures = 0;
@@ -236,6 +239,8 @@ async function main() {
     if (consecutiveFailures >= 5) {
       for (const remaining of plan.slice(index + 1)) records.push({
         passcode: remaining.passcode,
+        cardIds: [...byPasscode.get(remaining.passcode)!.ids].sort(),
+        cardNames: [...byPasscode.get(remaining.passcode)!.names].sort(),
         variant: remaining.variant,
         sourceUrl: remaining.sourceUrl,
         localPath: remaining.localPath,
@@ -251,7 +256,8 @@ async function main() {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
     ...header,
-    complete: records.length === plan.length && records.every(x => x.status !== 'not_attempted'),
+    runCompleted: records.length === plan.length && records.every(x => x.status !== 'not_attempted'),
+    allFilesAvailable: records.length === plan.length && records.every(x => x.status === 'downloaded' || x.status === 'skipped_existing'),
     counts: {
       downloaded: records.filter(x => x.status === 'downloaded').length,
       skippedExisting: records.filter(x => x.status === 'skipped_existing').length,
@@ -264,7 +270,8 @@ async function main() {
   await writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
   console.log(JSON.stringify({
     manifest: relativePath(MANIFEST_PATH),
-    complete: manifest.complete,
+    runCompleted: manifest.runCompleted,
+    allFilesAvailable: manifest.allFilesAvailable,
     counts: manifest.counts,
   }, null, 2));
   if (manifest.counts.failed > 0 || manifest.counts.notAttempted > 0) process.exitCode = 1;
