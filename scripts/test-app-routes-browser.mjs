@@ -38,6 +38,8 @@ async function run() {
   let page;
   const pageErrors = [];
   const accountRequests = [];
+  const multiplayerApiRequests = [];
+  let requestCaptureMode = 'local';
   const report = {
     title: 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
     status: 'running',
@@ -148,7 +150,8 @@ async function run() {
     page.on('request', request => {
       const requestUrl = new URL(request.url());
       if (requestUrl.origin === new URL(url).origin && (requestUrl.pathname.startsWith('/api/') || requestUrl.pathname.startsWith('/auth/'))) {
-        accountRequests.push({ method: request.method(), path: requestUrl.pathname });
+        const entry = { method: request.method(), path: requestUrl.pathname };
+        (requestCaptureMode === 'local' ? accountRequests : multiplayerApiRequests).push(entry);
       }
     });
     page.on('pageerror', error => pageErrors.push({
@@ -195,7 +198,9 @@ async function run() {
     await page.locator('[data-back]').click();
     await waitScreen('Title');
 
-    // Multiplayer is intentionally limited to the entry UI. No guest name is submitted and no room is created.
+    // Multiplayer is an online-only context: record its account/leaderboard API calls separately,
+    // so they are not misclassified as requests made by Boot, Deck Editor or local Solo.
+    requestCaptureMode = 'multiplayer';
     await page.locator('button[data-go="Multiplayer"]').click();
     await waitScreen('Multiplayer');
     check('Title → Multiplayer renders its entry screen and visible Back control',
@@ -208,6 +213,8 @@ async function run() {
     await waitScreen('Title');
     check('Guest name modal Back removes the Multiplayer screen root and returns to Title',
       await page.locator('.mp-root').count() === 0);
+    requestCaptureMode = 'local';
+    accountRequests.length = 0;
 
     // DeckEditor routing is checked from Title and Setup; CRUD and responsive layout remain in the existing test.
     await page.locator('button[data-go="DeckEditor"]').click();
@@ -314,6 +321,7 @@ async function run() {
     check('No uncaught browser page errors', pageErrors.length === 0, pageErrors);
     report.pageErrors = pageErrors;
     report.accountRequests = accountRequests;
+    report.multiplayerApiRequests = multiplayerApiRequests;
     report.status = 'passed';
     report.screenshot = 'reports/app-routes-browser-e2e.png';
     await page.screenshot({ path: screenshotPath, fullPage: true });
@@ -324,6 +332,7 @@ async function run() {
     report.error = error instanceof Error ? error.stack ?? error.message : String(error);
     report.pageErrors = pageErrors;
     report.accountRequests = accountRequests;
+    report.multiplayerApiRequests = multiplayerApiRequests;
     try { if (page) await page.screenshot({ path: screenshotPath, fullPage: true, timeout: 10000 }); } catch { /* Preserve the original failure. */ }
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
     console.error(report.error);
