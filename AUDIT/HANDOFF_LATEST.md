@@ -1,3 +1,13 @@
+## Latest checkpoint — 18 December 2026: Offline dependency scan extended
+
+- Current branch HEAD before this documentation checkpoint: `fc79e35ce8501c0d45fa5edffa9e37bf8bbe3f04`; main is still `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #2 is Open/Draft/Not merged; no branch merge/delete/deployment.
+- Inventory report: [OFFLINE_RESOURCE_INVENTORY_2026-12-18.md](OFFLINE_RESOURCE_INVENTORY_2026-12-18.md). The second scan added DuelScene hologram fetches via `wsrv.nl` / `ygopro.online`, confirmed player avatar/flag Canvas fetches in the duel renderer, and recorded build/maintenance importers (MyCard, YGOProDeck, Arab Duelists) separately from runtime.
+- Exact current code-head verification: no push or pull_request run was found on `fc79e35ce8501c0d45fa5edffa9e37bf8bbe3f04`; Monster Reborn and Flute fixes still do not have a current-head PASS. The general quality workflow exists on #2 but is absent from main; main was not changed to force dispatch.
+- Offline status remains preliminary: no complete local card faces, no PWA manifest/Service Worker, and no verified cold/offline browser run. Local OCGCore provisioning seam exists via `OCG_SCRIPTS_DIR`, `OCG_DATABASE_DIR`, `OCG_LOCALE_DIR`; npm/build offline remains unproven.
+- Priority order unchanged: Monster Reborn full test gate → complete resource inventory → offline runtime → SELECT_SUM → engine messages → AI → performance → Android/APK → UI → release.
+
+---
+
 ## Latest checkpoint — 18 December 2026: offline inventory first pass
 
 - Current branch head before this documentation sync: `bfb82ed228ca42f1b775cc4ff9c68a49b40da10d`; it adds the first source-backed Offline inventory document.

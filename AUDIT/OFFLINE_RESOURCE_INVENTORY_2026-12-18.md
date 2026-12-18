@@ -34,6 +34,8 @@
 | OCGCore WASM وبيانات المبارزة | `src/ocgcore/runtime.ts` | عند بدء/تسخين محرك المبارزة | عناوينها من نفس أصل التطبيق، وملف WASM مستورد من الحزمة. **LOCAL_CANDIDATE**؛ يلزم تضمين `ocgcore/duel.json.gz` وWASM والتحقق من عدم طلب الشبكة عند غياب Cache. |
 | صور البطاقات العادية وAnime | `src/ui/cardLoader.ts`, `src/ui/animeCard.ts` | عند الحاجة لوجه بطاقة | **RUNTIME_EXTERNAL**. المصدر الافتراضي مشتق من `https://wsrv.nl/?url=images.ygoprodeck.com/images/cards/`; وصور Anime تستخدم `cards_cropped`. أطر Anime وأيقوناته محلية، لكن صور وجوه البطاقات ليست محلية على #2. |
 | صور Field Mat | `src/ui/fieldMat.ts` | عند عرض بطاقة/ساحة Field ذات صورة | **RUNTIME_EXTERNAL** للماتات المعتمدة على صورة البطاقة؛ المصدر الافتراضي يمر عبر `wsrv.nl`. توجد تأثيرات Shader إجرائية محلية كبديل لبعض الحقول، لكن هذا لا يغطي كل الأعمال الفنية. |
+| صور الهولوغرام | `src/scenes/DuelScene.ts` | عند تفعيل holograms وعرض الوحوش | **RUNTIME_EXTERNAL / OPTIONAL_EXTERNAL**. الصور تأتي من `ygopro.online/assets/holograms/<passcode>.png` عبر `wsrv.nl`. يجب أن يكون لكل كود مطلوب أصل محلي أو بديل محلي، مع عدم كسر إعداد holograms عند غياب الشبكة. |
+| صور اللاعب/العلم داخل لوحة المبارزة | `src/scenes/DuelScene.ts` + `src/multiplayer/profile.ts` | عند رسم لوحات اللاعبين والأعلام | **ONLINE_ONLY** حالياً؛ `avatarCanvasURL` و`flagCanvasURL` يعيدان توجيه الصور عبر `wsrv.nl` أو `flagcdn.com` إلى Canvas. يجب تدقيق مسار DuelScene نفسه، لا شاشة اللوبي وحدها. |
 | موسيقى YouTube | `src/app/music.ts` | بعد أول pointer/keyboard interaction إذا كانت حالة الموسيقى محفوظة على التشغيل؛ ليست مجرد نقرة زر الموسيقى | **OPTIONAL_EXTERNAL**. تُحمّل YouTube IFrame API ويُشغّل البث. لا توجد موسيقى خلفية محلية في الأصول الحالية. لا ينبغي تنزيل/تضمين نسخ من أغانٍ محمية؛ البديل موسيقى أصلية أو مرخصة محلياً أو إيقاف الموسيقى في Offline. |
 | تحديد البلد من IP | `src/multiplayer/profile.ts` ويُستدعى من شاشة اللوبي | عند فتح لوبي اللعب الجماعي إذا لم توجد قيمة مخزنة | **ONLINE_ONLY / OPTIONAL_EXTERNAL**. الطلب إلى `api.country.is`; يمكن استبداله باختيار يدوي محلي أو إخفاء العلم دون تعطيل اللعبة. |
 | صور اللاعبين والأعلام | `src/multiplayer/profile.ts`, `src/multiplayer/ui.ts`, شاشة اللوبي | عند عرض لاعبي اللوبي والملفات الشخصية | **ONLINE_ONLY**. مصادر الصور تتضمن `ygopro.online`, `cdn.discordapp.com`, `wsrv.nl`, `flagsapi.com`, `flagcdn.com`. يلزم استخدام صور محلية للاعب/الشخصيات في الوضع المحلي، وعدم طلب علم IP تلقائياً. |
@@ -82,7 +84,7 @@
 
 كذلك `package.json` يفرض Node `24.x` ويعتمد على npm packages مثل Vite وPhaser وTrystero وnostr-tools وOCGCore WASM وSentry. تثبيت npm النظيف يحتاج مصدراً محلياً/مخزناً للحزم أو registry داخلياً؛ لم يُثبت بعد نجاح build كامل في بيئة مقطوعة الشبكة.
 
-عمليات تحديث المحتوى/الترجمة ليست تشغيل اللعبة، لكنها تتصل بمصادر خارجية؛ منها استيراد الترجمة العربية من Arab Duelists، ومصادر بيانات/بطاقات خارجية. يجب أن تكون أدوات تحديث اختيارية منفصلة عن build التشغيل المعتاد، وأن تحفظ نسخة المصدر والترخيص وSHA-256.
+عمليات تحديث المحتوى/الترجمة ليست تشغيل اللعبة، لكنها تتصل بمصادر خارجية؛ منها استيراد الترجمة العربية من Arab Duelists، واستيراد نصوص البطاقات عبر MyCard Git repository وYGOProDeck API في `scripts/import-card-text.ts`. كما أن `scripts/smoke-card-image.mjs` يجري طلب تحقق خارجي لصورة واحدة ولا ينزّلها ولا يخزنها. يجب أن تكون أدوات تحديث/Smoke اختيارية منفصلة عن build التشغيل المعتاد، وأن تحفظ نسخة المصدر والترخيص وSHA-256.
 
 ## 6. الترتيب الفني المقترح لإغلاق Offline دون كسر اللعب الجماعي
 
@@ -105,3 +107,13 @@
 - لا دمج للفروع الأخرى، لا حذف، لا إعادة توجيه PR، ولا نشر. الفروع الأخرى تبقى مصادر أدلة/أفكار فقط، ويعاد تنفيذ ما يثبت نفعه على #2.
 
 **الحالة العامة لهذا المستند:** ما ورد في قسمي 2–5 هو نتائج فحص ملفات وشجرة Git. أما الاكتمال الفعلي للتشغيل Offline والترخيص النهائي للأصول والاختبارات على جهاز Android فتبقى **NOT PROVEN / TODO**.
+
+
+## 8. نتائج الجولة الثانية من فحص المسارات — 18 ديسمبر 2026
+
+- ظهر مسار إضافي لصور الهولوغرام في `src/scenes/DuelScene.ts`: `https://wsrv.nl/?url=https://ygopro.online/assets/holograms/<passcode>.png` عند تفعيل holograms. أُضيف إلى جدول الاعتماديات، ويجب أن يدخل manifest الأصول المحلية مستقبلاً.
+- صور الأفاتار والعلم لا تُعرض في اللوبي فقط؛ `DuelScene.ts` يستخدم `avatarCanvasURL` و`flagCanvasURL` ليحمّلها إلى Canvas. يجب تدقيق وتوطين مسار العرض داخل المبارزة أيضاً.
+- تأكد وجود أدوات جلب محتوى اختيارية: `scripts/import-card-text.ts` يستخدم مستودع MyCard وYGOProDeck API، و`scripts/import-arabic-card-text.ts` يستخدم Arab Duelists. هذه BUILD_TIME/MAINTENANCE_EXTERNAL وليست مبرراً لطلب تلك الخدمات أثناء Solo.
+- `scripts/smoke-card-image.mjs` فحص خارجي محدود لصورة واحدة، وتعليقه يوضح أنه لا ينزّل/يخزن العمل الفني.
+- جرى فحص إضافي لـ CSS وواجهات التصفح وملفات UI/scene وWorker. لم يظهر URL خارجي إضافي في مجموعة ملفات المؤثرات/الشادر التي تمت قراءتها؛ لكن هذا لا يحوّل الفحص إلى تغطية شاملة لكل سطر في المستودع.
+- لا تغيير إنتاجي ولا اختبار Offline فعلي في هذه الجولة؛ تصنيف الجرد يبقى **FIRST PASS / NOT COMPLETE**.
