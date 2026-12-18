@@ -188,9 +188,9 @@ test('saveDecks reports quota and storage failures instead of claiming success',
 });
 
 test('an untouched starter from before the banlist is replaced with the legal one; an edited one is kept', () => {
-  const old = PREVIOUS_PREMADE.filter(opponent => opponent.name === 'Yugi Muto').at(-1)!;
-  assert.ok(PREVIOUS_PREMADE.some(opponent => opponent.name === 'Yugi Muto'
-    && JSON.stringify(opponent.deck) === JSON.stringify(old.deck)), 'the saved deck is a recognised historical Yugi snapshot');
+  const previousYugiDecks = PREVIOUS_PREMADE.filter(opponent => opponent.name === 'Yugi Muto');
+  assert.ok(previousYugiDecks.length > 0, 'the migration table must retain at least one historical Yugi snapshot');
+  const old = previousYugiDecks.at(-1)!;
   assert.notDeepEqual(old.deck, STARTERS['Yugi Muto'], 'the historical snapshot predates the current starter');
   const edited = { main: [...old.deck.main.slice(1), old.deck.main[0], old.deck.main[0]].slice(0, 41), extra: old.deck.extra };
   const values = new Map<string, string>([
