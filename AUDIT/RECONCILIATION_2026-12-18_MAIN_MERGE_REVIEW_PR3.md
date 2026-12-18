@@ -3,7 +3,7 @@
 **التاريخ:** 18 ديسمبر 2026  
 **النطاق:** قراءة مباشرة لسجل GitHub، commits، PR metadata، الملفات المتغيرة، ونتائج Actions.  
 **الفرع الذي حُفظ عليه هذا التقرير:** `audit/engine-quality-roadmap-20261123` (#2).  
-**HEAD #2 قبل إنشاء هذا التقرير:** `aaed35c011b6bb5531b06f1127589c6c34755a2e`.  
+**HEAD #2 عند إنشاء التقرير الأول:** `aaed35c011b6bb5531b06f1127589c6c34755a2e`. **آخر HEAD تم التحقق منه في تحديث 18 ديسمبر:** `70c74afd34bd3f0fa06b059611656fd653e4b2e4` (قبل تحديثات هذا التقرير والوثائق).  
 **HEAD main عند الفحص:** `e7ecd47924abd2d71ef61b1ba823856528bdbc03`.  
 **لم يتم تعديل main أو عكس أي merge أو تحديث refs أثناء هذا التدقيق.**
 
@@ -88,10 +88,12 @@
 
 - main: `e7ecd47924abd2d71ef61b1ba823856528bdbc03`.
 - #2: `aaed35c011b6bb5531b06f1127589c6c34755a2e`.
-- GitHub compare أظهر: `diverged`, #2 ahead by 1675, behind by 3، والـmerge base هو `ce20a1e...`.
+- GitHub compare أظهر: `diverged`, #2 ahead by 1677, behind by 3، والـmerge base هو `ce20a1e...`.
 - PR #2: OPEN / DRAFT / NOT MERGED؛ GitHub أعاد `mergeable=false` و`mergeable_state=dirty`. كما أن بيانات PR base SHA ما زالت تعرض `dea523b...` رغم أن main الحالي أصبح `e7ecd...`.
 
 هناك تداخل مؤكد في مساري الملفين التاليين: `src/data/banlist.ts` و`tests/integration/card-regressions.test.ts`. الملف الثاني أُضيف بشكل مستقل في كلا الخطين بتاريخين/صياغتين مختلفتين، ولذلك ينبغي توقع معالجة add/add conflict؛ كما أن ملف banlist تغير في كلا الخطين. لا يعني ذلك وجود Bug runtime الآن؛ بل يعني أن محاولة دمج PR #2 إلى main في وضعه الحالي ليست آمنة ولا جاهزة. حالة `dirty` من GitHub تؤكد أن PR غير قابل للدمج حالياً، لكن تحديد كل conflict marker يتطلب تحديث merge-base أو تجربة merge على نسخة مؤقتة معزولة، وليس على main.
+
+**تحديث المقارنة بعد إنشاء التقرير:** في 18 ديسمبر 2026 أعاد GitHub refs: #2 `70c74afd34bd3f0fa06b059611656fd653e4b2e4` و`main` `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. المقارنة الحالية عند هذا التحديث: `diverged`, #2 ahead 1,677 / behind 3، merge base `ce20a1e...`، وتعرض 258 ملفاً متغيراً في three-dot comparison. PR #2 ما زال OPEN / DRAFT / NOT MERGED و`mergeable=false`. المساران المتداخلان المؤكدان يظلان `src/data/banlist.ts` و`tests/integration/card-regressions.test.ts`. هذه أرقام لقطة قبل تحديث الوثائق الحالي؛ أي commit توثيقي جديد سيحرك HEAD مرة أخرى.
 
 ## 8. الأثر الحالي والخطة الصحيحة
 
