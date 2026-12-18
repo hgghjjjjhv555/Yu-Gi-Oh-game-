@@ -1,0 +1,276 @@
+/**
+ * Builds a personal, Git-ignored offline image pack from the card IDs the app already knows.
+ *
+ * Safe by default:
+ *   npx tsx scripts/download-offline-card-images.ts --dry-run
+ *
+ * Explicit local download (never writes images to tracked paths):
+ *   npx tsx scripts/download-offline-card-images.ts --download --variants full,cropped
+ *   npx tsx scripts/download-offline-card-images.ts --download --limit 10 --variants full,cropped
+ *
+ * The generated files and SHA-256 manifest are stored under assets/offline-private/ (Git-ignored).
+ * This tool does not establish image rights or grant permission to reuse copyrighted artwork.
+ */
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { CARDS, cardImagePasscode } from '../src/ocgcore/catalog';
+import { TOKENS } from '../src/data/cards';
+import { YGO_CATALOG } from '../src/data/ygoCatalog';
+import { PASSCODE_ALIASES } from '../src/data/passcodeAliases';
+
+type Variant = 'full' | 'cropped';
+type AssetStatus = 'downloaded' | 'skipped_existing' | 'not_found' | 'failed' | 'not_attempted';
+type CardIdentity = { ids: Set<string>; names: Set<string> };
+type AssetRecord = {
+  passcode: string;
+  variant: Variant;
+  sourceUrl: string;
+  localPath: string;
+  status: AssetStatus;
+  bytes?: number;
+  sha256?: string;
+  fetchedAt?: string;
+  httpStatus?: number;
+  error?: string;
+};
+
+const ROOT = process.cwd();
+const PRIVATE_ROOT = path.resolve(ROOT, 'assets/offline-private');
+const IMAGE_ROOT = path.join(PRIVATE_ROOT, 'images');
+const MANIFEST_PATH = path.join(PRIVATE_ROOT, 'manifest', 'offline-image-manifest.json');
+const SOURCE_BASE = 'https://images.ygoprodeck.com/images';
+const DEFAULT_DELAY_MS = 300;
+const MAX_RETRIES = 3;
+const JPEG_SIGNATURE = Buffer.from([0xff, 0xd8, 0xff]);
+
+const argv = process.argv.slice(2);
+const has = (flag: string) => argv.includes(flag);
+function value(flag: string): string | undefined {
+  const index = argv.indexOf(flag);
+  return index >= 0 ? argv[index + 1] : undefined;
+}
+function integer(value: string | undefined, fallback: number, label: string, min: number): number {
+  if (value === undefined) return fallback;
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < min) throw new Error(`Invalid ${label}: ${value}`);
+  return parsed;
+}
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+const validJpeg = (bytes: Uint8Array) => bytes.length >= 3
+  && bytes[0] === JPEG_SIGNATURE[0]
+  && bytes[1] === JPEG_SIGNATURE[1]
+  && bytes[2] === JPEG_SIGNATURE[2];
+
+function identitiesByPasscode(): Map<string, CardIdentity> {
+  const byPasscode = new Map<string, CardIdentity>();
+  const add = (id: string, name: string) => {
+    const passcode = cardImagePasscode(id);
+    if (!passcode) return;
+    const normalized = String(Number(passcode));
+    if (!/^\d+$/.test(normalized) || Number(normalized) <= 0) return;
+    const identity = byPasscode.get(normalized) ?? { ids: new Set<string>(), names: new Set<string>() };
+    identity.ids.add(id);
+    identity.names.add(name);
+    byPasscode.set(normalized, identity);
+  };
+
+  for (const card of CARDS) add(card.id, card.name);
+  for (const card of Object.values(TOKENS)) add(card.id, card.name);
+  // Legacy/source-only catalog cards are included when they have a real passcode, even if not duel-playable.
+  for (const card of YGO_CATALOG) add(`ygo_${card.code}`, card.name);
+  return new Map([...byPasscode.entries()].sort(([a], [b]) => Number(a) - Number(b)));
+}
+
+function sourceUrl(passcode: string, variant: Variant): string {
+  return `${SOURCE_BASE}/${variant === 'full' ? 'cards' : 'cards_cropped'}/${passcode}.jpg`;
+}
+function localPath(passcode: string, variant: Variant): string {
+  return path.join(IMAGE_ROOT, variant === 'full' ? 'cards' : 'cards_cropped', `${passcode}.jpg`);
+}
+function relativePath(absolute: string): string {
+  return path.relative(ROOT, absolute).split(path.sep).join('/');
+}
+
+async function readExistingJpeg(file: string): Promise<Buffer | undefined> {
+  try {
+    const info = await stat(file);
+    if (!info.isFile() || info.size < 3) return undefined;
+    const bytes = await readFile(file);
+    return validJpeg(bytes) ? bytes : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function fetchImage(url: string, delayMs: number): Promise<{ bytes: Buffer; status: number }> {
+  await sleep(delayMs);
+  const response = await fetch(url, {
+    headers: { accept: 'image/jpeg' },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (response.status === 404 || response.status === 410) return { bytes: Buffer.alloc(0), status: response.status };
+  if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (!validJpeg(bytes)) throw new Error(`Response is not a JPEG image (content-type: ${response.headers.get('content-type') ?? 'unknown'}, bytes: ${bytes.length})`);
+  return { bytes, status: response.status };
+}
+
+async function saveOne(passcode: string, variant: Variant, delayMs: number, force: boolean): Promise<AssetRecord> {
+  const url = sourceUrl(passcode, variant);
+  const file = localPath(passcode, variant);
+  const base: AssetRecord = {
+    passcode, variant, sourceUrl: url, localPath: relativePath(file), status: 'failed',
+  };
+
+  if (!force) {
+    const existing = await readExistingJpeg(file);
+    if (existing) return {
+      ...base,
+      status: 'skipped_existing',
+      bytes: existing.length,
+      sha256: sha256(existing),
+    };
+  }
+
+  await mkdir(path.dirname(file), { recursive: true });
+  const temporary = `${file}.${process.pid}.part`;
+  let lastError = 'unknown download failure';
+
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const result = await fetchImage(url, delayMs);
+      if (result.status === 404 || result.status === 410) {
+        return { ...base, status: 'not_found', httpStatus: result.status };
+      }
+      await writeFile(temporary, result.bytes);
+      await rename(temporary, file);
+      return {
+        ...base,
+        status: 'downloaded',
+        httpStatus: result.status,
+        bytes: result.bytes.length,
+        sha256: sha256(result.bytes),
+        fetchedAt: new Date().toISOString(),
+      };
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+      await rm(temporary, { force: true }).catch(() => undefined);
+      if (attempt < MAX_RETRIES) await sleep(delayMs * attempt * 2);
+    }
+  }
+
+  return { ...base, status: 'failed', error: lastError };
+}
+
+async function main() {
+  const download = has('--download');
+  const dryRun = has('--dry-run') || !download;
+  if (download && has('--dry-run')) throw new Error('Choose either --download or --dry-run, not both.');
+
+  const rawVariants = (value('--variants') ?? 'full,cropped').split(',').map(v => v.trim());
+  if (!rawVariants.length || rawVariants.some(v => v !== 'full' && v !== 'cropped')) {
+    throw new Error('--variants accepts full,cropped or either variant alone.');
+  }
+  const variants = [...new Set(rawVariants)] as Variant[];
+  const delayMs = integer(value('--delay-ms'), DEFAULT_DELAY_MS, '--delay-ms', 50);
+  const limit = integer(value('--limit'), Number.MAX_SAFE_INTEGER, '--limit', 1);
+  const expected = integer(value('--expect-passcodes'), -1, '--expect-passcodes', 1);
+  const force = has('--force');
+
+  const byPasscode = identitiesByPasscode();
+  const passcodes = [...byPasscode.keys()].slice(0, limit);
+  if (expected > 0 && byPasscode.size !== expected) {
+    throw new Error(`Passcode inventory mismatch: expected ${expected}, found ${byPasscode.size}. Review catalog changes before downloading.`);
+  }
+
+  const plan = passcodes.flatMap(passcode => variants.map(variant => ({
+    passcode,
+    variant,
+    sourceUrl: sourceUrl(passcode, variant),
+    localPath: relativePath(localPath(passcode, variant)),
+    cardIds: [...byPasscode.get(passcode)!.ids].sort(),
+    cardNames: [...byPasscode.get(passcode)!.names].sort(),
+  })));
+
+  const header = {
+    mode: dryRun ? 'dry_run' : 'download',
+    passcodesInCatalog: byPasscode.size,
+    passcodesSelected: passcodes.length,
+    variants,
+    plannedFiles: plan.length,
+    alternateArtworkAliasesMappedToCanonical: Object.keys(PASSCODE_ALIASES).length,
+    outputRoot: relativePath(PRIVATE_ROOT),
+    rightsStatus: 'not_verified',
+    rightsNotice: 'Local storage does not grant permission to reuse or redistribute copyrighted artwork.',
+    provider: 'YGOPRODeck images server',
+    sourceBase: SOURCE_BASE,
+    delayMs,
+  };
+
+  if (dryRun) {
+    console.log(JSON.stringify({
+      ...header,
+      sample: plan.slice(0, 8),
+      nextCommand: 'npx tsx scripts/download-offline-card-images.ts --download --variants full,cropped',
+      networkRequestsMade: 0,
+      filesWritten: 0,
+    }, null, 2));
+    return;
+  }
+
+  console.log(JSON.stringify({ ...header, starting: true }, null, 2));
+  const records: AssetRecord[] = [];
+  let consecutiveFailures = 0;
+  for (let index = 0; index < plan.length; index++) {
+    const item = plan[index];
+    const record = await saveOne(item.passcode, item.variant, delayMs, force);
+    records.push(record);
+    if (record.status === 'failed') consecutiveFailures++;
+    else consecutiveFailures = 0;
+
+    if ((index + 1) % 50 === 0 || index + 1 === plan.length) {
+      console.log(`Offline image pack: ${index + 1}/${plan.length}; downloaded=${records.filter(x => x.status === 'downloaded').length}; existing=${records.filter(x => x.status === 'skipped_existing').length}; missing=${records.filter(x => x.status === 'not_found').length}; failed=${records.filter(x => x.status === 'failed').length}`);
+    }
+    if (consecutiveFailures >= 5) {
+      for (const remaining of plan.slice(index + 1)) records.push({
+        passcode: remaining.passcode,
+        variant: remaining.variant,
+        sourceUrl: remaining.sourceUrl,
+        localPath: remaining.localPath,
+        status: 'not_attempted',
+        error: 'Stopped after five consecutive download failures to avoid repeated provider requests.',
+      });
+      break;
+    }
+  }
+
+  await mkdir(path.dirname(MANIFEST_PATH), { recursive: true });
+  const manifest = {
+    schemaVersion: 1,
+    generatedAt: new Date().toISOString(),
+    ...header,
+    complete: records.length === plan.length && records.every(x => x.status !== 'not_attempted'),
+    counts: {
+      downloaded: records.filter(x => x.status === 'downloaded').length,
+      skippedExisting: records.filter(x => x.status === 'skipped_existing').length,
+      notFound: records.filter(x => x.status === 'not_found').length,
+      failed: records.filter(x => x.status === 'failed').length,
+      notAttempted: records.filter(x => x.status === 'not_attempted').length,
+    },
+    assets: records,
+  };
+  await writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  console.log(JSON.stringify({
+    manifest: relativePath(MANIFEST_PATH),
+    complete: manifest.complete,
+    counts: manifest.counts,
+  }, null, 2));
+  if (manifest.counts.failed > 0 || manifest.counts.notAttempted > 0) process.exitCode = 1;
+}
+
+main().catch(error => {
+  console.error(error instanceof Error ? error.stack ?? error.message : String(error));
+  process.exitCode = 1;
+});
