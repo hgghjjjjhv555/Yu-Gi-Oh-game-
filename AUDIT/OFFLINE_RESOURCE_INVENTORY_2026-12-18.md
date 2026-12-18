@@ -289,3 +289,45 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 3. فصل `loadAccount()` وSentry/GTM/Fonts عن التشغيل المحلي قبل إغلاق الجرد.
 4. تدقيق حقوق/مصادر assets والـnpm/OCGCore inputs وإنتاج Asset/Dependency Manifest موحد.
 5. بعد اجتياز هذا المخرج فقط نعلن المرحلة 1 مكتملة ونبدأ تنفيذ Offline/Local-first في المرحلة 2.
+## 13. مصفوفة أوضاع الشبكة ومعايير القبول — 18 ديسمبر 2026
+
+### مصفوفة الوضع الحالي مقابل الوضع المطلوب
+
+| الوضع | ما يفعله #2 حالياً | ما يجب أن يُسمح به بعد الإصلاح |
+|---|---|---|
+| Boot | HTML/JS/CSS من نفس الأصل، GTM وGoogle Fonts خارجيان، Sentry مهيأ في production، `/api/me` كان يبدأ من `main.ts` (أُزيل في التغيير الجاري) | ملفات التطبيق المحلية فقط؛ لا Analytics ولا Fonts CDN ولا Account API ولا lookup خارجي. |
+| Title | يستدعي `loadCardTexts()` من نفس الأصل، ويبدأ تسخين OCGCore بعد 800ms؛ صور بطاقات واجهة Title تأتي عبر `cardHtml()` و`CARD_BASE` الخارجي؛ زر الموسيقى اختياري ويبدأ بعد تفاعل المستخدم | نصوص/محرك/صور من الحزمة المحلية؛ الموسيقى المحلية المرخصة أو متوقفة. |
+| Deck Editor | `cardHtml()` / `cardSrc()` تعرض صور الوجوه من `CARD_BASE`، و`loading=lazy` يؤخر الطلب ولا يلغيه | لا طلب صور خارجي؛ local asset أو fallback محلي لكل passcode. |
+| Solo Duel | OCGCore WASM من Vite bundle و`duel.json.gz` من نفس الأصل؛ صور البطاقات عبر `loadCard()`، Field Mat عبر `loadFieldArt()`، وHolograms خارجية عند تفعيلها؛ SFX محلي | محرك وبيانات وصور وField Mat وهولوغرام محلية؛ لا API حساب/Discord/Nostr/Trystero/TURN. |
+| Multiplayer Lobby | حساب/leaderboard/team، country lookup، صور Discord/ygopro.online/flags، وNostr relay sockets | مسموح فقط بعد دخول ميزة Online؛ لا يحمّل أي من هذه المسارات في Solo/Deck Editor. |
+| Online Duel | Trystero signaling عبر game/public relays، WebRTC، `/turn` وCloudflare TURN، و`/api/start` و`/api/result` لإحصاءات المبارزة عند انطباقها | تبقى Online-only بوضوح ولا تُخلط مع قبول Solo Offline. |
+| Lobby Chat / GIF | KLIPY search/trending وGIPHY/KLIPY image media؛ avatars/flags | Online-only/optional مع إظهار fallback إذا تعذر الاتصال. |
+| Build / provisioning | npm registry (125 tarballs في lockfile)، ProjectIgnis Git/raw GitHub عند عدم توفير المدخلات المحلية | مسار build منفصل يعمل من npm cache + ProjectIgnis snapshots محلية مثبتة بالrevision/hash/license. |
+| Maintenance / import | MyCard، YGOProDeck API، Arab Duelists، smoke card image | أدوات يدوية منفصلة لا تعمل وقت تشغيل اللعبة ولا ضمن build Offline الاعتيادي. |
+
+### متطلبات الاختبار لإغلاق المرحلة 1
+
+**A. Request recorder baseline**
+- تسجيل كل Playwright `request` و`requestfailed` منذ `page.goto` حتى إتمام Title وDeckEditor وSolo، مع URL/method/resourceType/initiator/route ووقت الطلب.
+- تصنيف كل طلب إلى same-origin app asset، account API، telemetry/analytics، external art/font/audio, Multiplayer signaling/TURN, أو build/test only.
+- التقاط الطلبات الديناميكية التي لا تظهر كـliteral URL في التطبيق، ومنها تحميلات مكتبات Nostr/Trystero.
+
+**B. منع الشبكة لمسارات Local**
+- Playwright context يسمح بأصل التطبيق فقط، ويحجب third-party origins و`/api/*` و`/auth/*` و`/turn` وWebSocket/WebRTC في حالات Boot/Title/DeckEditor/Solo.
+- يجب أن يقلع التطبيق ويفتح Title/DeckEditor ويبدأ Solo وتعمل صور محلية/بدائلها دون أخطاء Console أو failed first-party resources.
+- لا تعتبر صوراً lazy لم يطلبها المتصفح تغطية؛ يجب إجبار العرض/التمرير إلى عينات ومجموعات البطاقات وإثبات أن مسارات الصور لا تنشئ طلبات خارجية.
+
+**C. اختبار Offline حقيقي لاحقاً في المرحلة 2**
+- بعد provisioning للـapp shell والـWASM والبيانات واللغة والأصول، إغلاق المتصفح وإعادة فتحه في وضع Offline؛ لا يُستخدم نفس التبويب المفتوح كبديل عن cold-start.
+- فصل warm-cache acceptance عن cold first install؛ الأول PWA بعد زيارة/تجهيز متصل، والثاني يحتاج حزمة Android/ملفات محلية مسبقاً.
+
+### إصلاح P0 بدأ — فصل حساب Online عن الإقلاع
+
+- في commit `4e9691c...` حُذف استدعاء `loadAccount()` من `src/main.ts`؛ بقي `loadAccount()` في `src/app/screens/lobby.ts` ضمن سياق Multiplayer.
+- في commit `401571e...` أضيف تسجيل لطلبات نفس الأصل ذات المسارات `/api/*` و`/auth/*` إلى `scripts/test-app-routes-browser.mjs`، مع assertions بعد Boot/Title وDeck Editor وبداية Solo وبعد مبارزتين محليتين.
+- CI #1307 (run `50354154768`) queued على SHA `401571eb8f7c9ade0c49f0f3c790e548b896e3b7` عند إنشاء هذا القسم. الحالة **IMPLEMENTED / VALIDATION_PENDING**؛ لا نعلن أن الاختبار مرّ قبل انتهاء التشغيل وفحص التقرير.
+- هذا الإصلاح يعالج `/api/me` التلقائي فقط؛ لا يزيل GTM أو Google Fonts أو Sentry أو صور البطاقات البعيدة. تلك تبقى بنوداً منفصلة في Network Modes.
+
+### قرار المرحلة
+
+تم إنجاز **الجرد النصي للمصدر والإعدادات المحددة** وتصنيف مصادر الاتصالات الرئيسية. لكن المرحلة 1 لم تُغلق: يلزم نجاح Request Recorder + Network-denial browser acceptance على المسارات المحلية، ومعالجة النتائج، وإكمال مراجعة provenance/license. المرحلة 2 Offline لا تُعلن منجزة قبل cold/warm tests وحزم الموارد.
