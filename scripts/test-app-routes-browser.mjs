@@ -366,6 +366,7 @@ async function run() {
     report.error = error instanceof Error ? error.stack ?? error.message : String(error);
     report.pageErrors = pageErrors;
     report.accountRequests = accountRequests;
+    report.analyticsRequests = analyticsRequests;
     report.multiplayerApiRequests = multiplayerApiRequests;
     report.externalRequests = externalRequests;
     report.externalWebSockets = externalWebSockets;
