@@ -508,3 +508,8 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 - هذا الاختبار يتضمن assertions تحميل Tektur/Cairo من `/fonts/`، والتحقق من same-origin font requests، وغياب طلبات GTM/GA/Google Fonts؛ إذن تصحيح `assets/fonts/` اجتاز مسار المتصفح الفعلي بعد فشل #1319/#1320.
 - على SHA نفسه: unit tests، self-check، OCGCore integration، seeded fuzz، CPU benchmark، production build، Deck-top browser، Deck Editor desktop/mobile، وApp Routes/Settings/Duel كلها PASS.
 - بقيت في ذلك الوقت Deck Editor import/export/delete، Phaser card-image loader، Worker Relay/Trystero/PrivateRoom/Lockstep، وتوليد artifacts قيد التنفيذ. لذلك لا نعلن CI #1321 كاملاً ولا نعتبر مرحلة Offline مكتملة.
+### تحديث CI #1321 — اختبارات الصور والملفات
+
+- بعد نجاح App Routes، نجح أيضاً DeckEditor import/export/delete browser acceptance، ونجح اختبار Phaser card-image loader browser regression على SHA نفسه `261dc52e1016643a6eb48ae009e9c915da48a2a0`.
+- نجاح اختبار Phaser يثبت سلوك loader/cache/CORS/404/timeout/reassignment ضمن proxy محلي مضبوط. لا يثبت أن YGOPRODeck أو wsrv.nl متاحان دائماً، ولا يمنح ترخيصاً لنسخ صور الإنتاج، ولا يثبت Offline artwork؛ حدود الاختبار نفسها تذكر أن الصور fixtures PNG وليست صور البطاقات الحقيقية.
+- بدأ Worker Relay/Trystero/PrivateRoom/Lockstep في نفس CI، وما زال قيد التنفيذ. بقية artifacts/coverage لم تُحسم بعد.
