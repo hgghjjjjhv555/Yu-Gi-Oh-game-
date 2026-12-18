@@ -502,3 +502,9 @@ The Local Offline inventory remains **FIRST PASS / NOT COMPLETE**; CI #1301 does
 
 - هذه الجولة **جرد وتصميم فقط**؛ لم يتم تنزيل أو إعادة توزيع أي صورة بطاقة جديدة.
 - لا نعلن أن اللعبة Offline حتى تثبت network-denial في cold start، ثم Solo end-to-end دون أي اتصال خارجي.
+### تحديث تحقق الخطوط — CI #1321 (18:19 UTC)
+
+- CI #1321 وصل إلى `Run complete app routes, Settings and Duel browser acceptance` واجتازها بنجاح على SHA `261dc52e1016643a6eb48ae009e9c915da48a2a0`.
+- هذا الاختبار يتضمن assertions تحميل Tektur/Cairo من `/fonts/`، والتحقق من same-origin font requests، وغياب طلبات GTM/GA/Google Fonts؛ إذن تصحيح `assets/fonts/` اجتاز مسار المتصفح الفعلي بعد فشل #1319/#1320.
+- على SHA نفسه: unit tests، self-check، OCGCore integration، seeded fuzz، CPU benchmark، production build، Deck-top browser، Deck Editor desktop/mobile، وApp Routes/Settings/Duel كلها PASS.
+- بقيت في ذلك الوقت Deck Editor import/export/delete، Phaser card-image loader، Worker Relay/Trystero/PrivateRoom/Lockstep، وتوليد artifacts قيد التنفيذ. لذلك لا نعلن CI #1321 كاملاً ولا نعتبر مرحلة Offline مكتملة.
