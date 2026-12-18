@@ -37,3 +37,8 @@ game-data/
 /assets/ocgcore/
 .wrangler/
 .dev.vars
+
+# Private local card artwork pack (copyrighted images; never commit binaries to the public repository)
+/assets/cards/full/
+/assets/cards/cropped/
+/assets/cards/manifests/
