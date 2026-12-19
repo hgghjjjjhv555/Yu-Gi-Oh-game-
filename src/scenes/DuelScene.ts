@@ -1075,20 +1075,19 @@ export class DuelScene extends Phaser.Scene {
       && sprite.texture.key === cardKey(card.def.id) && sprite.alpha > 0;
     const existing = this.holograms.get(card.uid);
     if (!visible) { existing?.setVisible(false); return; }
-    const passcode = cardImagePasscode(card.def.id);
-    if (!passcode) { existing?.setVisible(false); return; }
-    const key = `hologram_${passcode}`;
+    // A local, original projection overlay keeps the Holograms preference usable in Solo/offline mode.
+    // The former passcode-specific wsrv.nl/ygopro.online image path was an unnecessary runtime dependency.
+    const key = 'hologram_local_overlay';
     if (!this.textures.exists(key)) {
       if (!this.hologramRequests.has(key)) {
         this.hologramRequests.add(key);
         const generation = this.hologramGeneration;
         const image = new Image();
-        image.crossOrigin = 'anonymous';
         image.onload = () => {
           if (this.dead || generation !== this.hologramGeneration) return;
           if (!this.textures.exists(key)) this.textures.addImage(key, image);
         };
-        image.src = `https://wsrv.nl/?url=${encodeURIComponent(`https://ygopro.online/assets/holograms/${passcode}.png`)}`;
+        image.src = `${import.meta.env.BASE_URL}ui/hologram-overlay.svg`;
       }
       return;
     }

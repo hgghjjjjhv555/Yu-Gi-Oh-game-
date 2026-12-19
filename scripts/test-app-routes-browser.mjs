@@ -56,6 +56,7 @@ async function run() {
   const localFontResponses = [];
   const localFontFailures = [];
   const localFontConsoleErrors = [];
+  const localHologramResponses = [];
   let requestCaptureMode = 'boot-title';
   let requestCaptureScope = 'local';
   const report = {
@@ -237,6 +238,14 @@ async function run() {
           status: response.status(),
           contentType: headers['content-type'] ?? null,
           contentLength: headers['content-length'] ?? null,
+        });
+      }
+      const responseUrl = new URL(response.url());
+      if (responseUrl.origin === appOrigin && responseUrl.pathname === '/ui/hologram-overlay.svg') {
+        localHologramResponses.push({
+          url: response.url(),
+          status: response.status(),
+          contentType: response.headers()['content-type'] ?? null,
         });
       }
     });
@@ -456,6 +465,8 @@ async function run() {
       restoredVolume === '37' && /Unmute/i.test(restoredMute ?? ''), { volume: restoredVolume, mute: restoredMute });
     await closeDialog(settings);
 
+    // Exercise the local hologram asset path under the user's enabled preference.
+    await page.evaluate(() => localStorage.setItem('arcana-duel.holograms', '1'));
     // Start a real Phaser duel, pause with Escape, resume, quit, then enter a second duel.
     requestCaptureMode = 'solo-setup-first';
     await page.locator('button[data-go="Setup"]').click();
@@ -465,6 +476,20 @@ async function run() {
     await waitForDuel();
     check('Setup → Begin Duel creates an active Phaser DuelScene and OCG duel', true);
     check('Starting a local Solo duel does not call online account or authentication APIs', accountRequests.length === 0, accountRequests);
+    const hologramAsset = await page.evaluate(async () => {
+      const image = new Image();
+      image.src = '/ui/hologram-overlay.svg';
+      await image.decode();
+      return { width: image.naturalWidth, height: image.naturalHeight, complete: image.complete };
+    });
+    check('Local hologram overlay SVG is served and decodes in the real browser',
+      hologramAsset.complete && hologramAsset.width === 512 && hologramAsset.height === 512
+        && localHologramResponses.some(item => item.status === 200 && /image\/svg\+xml/i.test(item.contentType ?? '')),
+      { hologramAsset, responses: localHologramResponses });
+    const soloDuelExternalRequests = externalRequests.filter(item =>
+      item.scope === 'local' && item.mode === 'solo-duel-first');
+    check('Solo duel with Holograms enabled makes no off-origin HTTP(S) requests',
+      soloDuelExternalRequests.length === 0, soloDuelExternalRequests);
     await openDuelMenu();
     await clickDuelButton('Resume');
     await page.waitForFunction(() => !window.__game?.scene?.getScene?.('Duel')?.overlay);
@@ -509,6 +534,7 @@ async function run() {
     report.blockedExternalRequests = blockedExternalRequests;
     report.externalResponses = externalResponses;
     report.externalWebSockets = externalWebSockets;
+    report.localHologramResponses = localHologramResponses;
     const externalByMode = {};
     const externalByModeHostType = {};
     for (const item of externalRequests) {
@@ -536,6 +562,7 @@ async function run() {
     report.localFontResponses = localFontResponses;
     report.localFontFailures = localFontFailures;
     report.localFontConsoleErrors = localFontConsoleErrors;
+    report.localHologramResponses = localHologramResponses;
     report.status = 'passed';
     report.screenshot = 'reports/app-routes-browser-e2e.png';
     await page.screenshot({ path: screenshotPath, fullPage: true });
@@ -552,6 +579,7 @@ async function run() {
     report.blockedExternalRequests = blockedExternalRequests;
     report.externalResponses = externalResponses;
     report.externalWebSockets = externalWebSockets;
+    report.localHologramResponses = localHologramResponses;
     const externalByMode = {};
     const externalByModeHostType = {};
     for (const item of externalRequests) {
