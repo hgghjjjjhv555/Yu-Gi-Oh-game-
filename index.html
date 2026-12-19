@@ -41,7 +41,7 @@
       status.textContent = 'The game could not start. Reload the page to retry. If the problem persists, update your browser or close other tabs.';
     };
     const startupFailed = () => { if (!ready) fail(); };
-    const timeout = setTimeout(startupFailed, 18000);
+    const timeout = setTimeout(startupFailed, import.meta.env.VITE_OFFLINE_ONLY === 'true' ? 300000 : 18000);
     document.addEventListener('duel-origins:ready', () => {
       ready = true;
       clearTimeout(timeout);

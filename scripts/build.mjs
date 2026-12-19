@@ -30,3 +30,6 @@ run(require.resolve('typescript/bin/tsc'), '--project', project);
 run(resolve(require.resolve('vite/package.json'), '../bin/vite.js'), 'build');
 // the full bundle only feeds trim-ocgcore.ts and is never fetched by the game
 rmSync(resolve(root, 'dist/ocgcore/data.json.gz'), { force: true });
+if (process.env.VITE_OFFLINE_ONLY === 'true') {
+  run(fileURLToPath(new URL('./generate-offline-runtime.mjs', import.meta.url)));
+}

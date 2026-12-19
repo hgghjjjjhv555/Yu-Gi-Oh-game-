@@ -7,6 +7,7 @@ import { loadCardTexts } from './i18n/cards';
 import { reloadForUpdate } from './staleBuild';
 import { initMonitoring } from './monitoring';
 import { restoreReturnHash } from './app/returnHash';
+import { prepareOfflineRuntime } from './app/offlineRuntime';
 
 // The card-style selector was retired: clean its persisted preference from older installations.
 try { localStorage.removeItem('arcana-duel.card-style'); } catch { /* storage unavailable */ }
@@ -19,14 +20,21 @@ mountMusic();
 // Vite reports a code file from an older deploy that is gone: reload once to pick up the current one.
 window.addEventListener('vite:preloadError', (event) => { if (reloadForUpdate()) event.preventDefault(); });
 
-// Card names and text in the player's language load first (English needs nothing); a slow network cannot hold the game.
-restoreReturnHash();
-// Account APIs are loaded by the Multiplayer screen, never during local application boot.
-Promise.race([loadCardTexts(), new Promise((resolve) => setTimeout(resolve, 6000))])
-  // invite links (#duel=…) and the return from Discord sign-in (#lobby) open the lobby, deck share links (#deck=…) the Deck Builder
-  .then(() => location.hash.startsWith('#duel=') || location.hash === '#lobby' ? go('Multiplayer') : location.hash.startsWith('#deck=') ? go('DeckEditor', { importCode: location.hash }) : go('Title'))
-  .then(() => document.dispatchEvent(new Event('duel-origins:ready')))
-  .catch((error: unknown) => {
+// Local-only production builds install and verify their complete same-origin asset cache before exposing the menu.
+async function boot() {
+  try {
+    await prepareOfflineRuntime();
+    restoreReturnHash();
+    await Promise.race([loadCardTexts(), new Promise((resolve) => setTimeout(resolve, 6000))]);
+    await (location.hash.startsWith('#duel=') || location.hash === '#lobby'
+      ? go('Multiplayer')
+      : location.hash.startsWith('#deck=')
+        ? go('DeckEditor', { importCode: location.hash })
+        : go('Title'));
+    document.dispatchEvent(new Event('duel-origins:ready'));
+  } catch (error) {
     console.error(error);
     document.dispatchEvent(new Event('duel-origins:boot-error'));
-  });
+  }
+}
+void boot();

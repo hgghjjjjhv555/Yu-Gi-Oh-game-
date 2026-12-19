@@ -174,21 +174,19 @@ async function run() {
       reducedMotion: 'reduce',
     });
     if (networkPolicy === 'deny-external-network') {
-      await context.route('**/*', async route => {
-        const requestUrl = new URL(route.request().url());
-        if ((requestUrl.protocol === 'http:' || requestUrl.protocol === 'https:')
-          && requestUrl.origin !== appOrigin) {
-          blockedExternalRequests.push({
-            mode: requestCaptureMode,
-            scope: requestCaptureScope,
-            method: route.request().method(),
-            url: route.request().url(),
-            resourceType: route.request().resourceType(),
-          });
-          await route.abort('internetdisconnected');
-          return;
-        }
-        await route.continue();
+      await context.route(targetUrl => {
+        const requestUrl = targetUrl instanceof URL ? targetUrl : new URL(String(targetUrl));
+        return (requestUrl.protocol === 'http:' || requestUrl.protocol === 'https:')
+          && requestUrl.origin !== appOrigin;
+      }, async route => {
+        blockedExternalRequests.push({
+          mode: requestCaptureMode,
+          scope: requestCaptureScope,
+          method: route.request().method(),
+          url: route.request().url(),
+          resourceType: route.request().resourceType(),
+        });
+        await route.abort('internetdisconnected');
       });
       const appSocketUrl = new URL(url);
       const expectedSocketProtocol = appSocketUrl.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -210,6 +208,10 @@ async function run() {
       });
     }
     await context.addInitScript(() => {
+      window.__offlinePolicyE2E = [];
+      document.addEventListener('securitypolicyviolation', event => {
+        window.__offlinePolicyE2E.push({ directive: event.effectiveDirective, blockedURI: event.blockedURI, disposition: event.disposition });
+      });
       // Initialize only once; a later reload must prove that the chosen preferences survive.
       if (sessionStorage.getItem('__appRoutesE2EInitialized') !== '1') {
         localStorage.clear();
@@ -360,8 +362,12 @@ async function run() {
       }));
       const interceptedProbe = blockedExternalWebSockets.some(item =>
         item.mode === 'network-policy-probe' && item.url === 'wss://offline-websocket-probe.invalid/should-be-intercepted');
-      check('Off-origin WebSocket probe is intercepted before network access',
-        interceptedProbe && probe.status === 'closed', { interceptedProbe, probe });
+      const cspBlockedProbe = offlineOnly && await page.evaluate(() =>
+        window.__offlinePolicyE2E.some(item => item.directive === 'connect-src'
+          && item.blockedURI.includes('offline-websocket-probe.invalid')));
+      check('Off-origin WebSocket probe is blocked before network access',
+        (interceptedProbe && probe.status === 'closed') || (cspBlockedProbe && probe.status === 'error'),
+        { interceptedProbe, cspBlockedProbe, probe });
       requestCaptureMode = 'boot-title';
       requestCaptureScope = 'local';
     }
@@ -374,6 +380,9 @@ async function run() {
         await page.locator('a[href^="https://discord.gg/"], a[href="https://github.com/Ademking/YGODuelOrigins"]').count() === 0);
       check('Offline-only build does not mount the streamed music control',
         await page.locator('.music-btn').count() === 0);
+      const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+      check('Offline-only build enforces a same-origin Content Security Policy',
+        !!csp && csp.includes("connect-src 'self'") && csp.includes("img-src 'self'") && csp.includes("object-src 'none'"), csp);
       await page.locator('[data-about]').click();
       check('Offline-only About panel contains no external links',
         await page.locator('dialog[open] a[href^="http"]').count() === 0);
@@ -671,6 +680,56 @@ async function run() {
     await waitScreen('Title');
     requestCaptureMode = 'title-after-solo-second';
     check('Second duel also quits cleanly to Title', await page.locator('#app canvas').count() === 0);
+
+    if (offlineOnly) {
+      const offlineCacheInfo = await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const cacheName = (await caches.keys()).find(name => name.startsWith('ygo-duel-offline-'));
+        const cache = cacheName ? await caches.open(cacheName) : null;
+        const requests = cache ? await cache.keys() : [];
+        const paths = requests.map(request => new URL(request.url).pathname);
+        return {
+          controlled: !!navigator.serviceWorker.controller,
+          active: !!registration?.active,
+          cacheName: cacheName ?? null,
+          cachedFiles: requests.length,
+          rootCached: paths.includes('/'),
+          indexCached: paths.includes('/index.html'),
+          csp: document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') ?? null,
+        };
+      });
+      check('Offline-only service worker controls the page and has a complete app-shell cache',
+        offlineCacheInfo.controlled && offlineCacheInfo.active && !!offlineCacheInfo.cacheName
+          && offlineCacheInfo.cachedFiles >= 2 && offlineCacheInfo.rootCached && offlineCacheInfo.indexCached,
+        offlineCacheInfo);
+      report.offlineRuntime = offlineCacheInfo;
+      requestCaptureMode = 'offline-cold-reload';
+      await context.setOffline(true);
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+      await waitScreen('Title');
+      check('Offline-only production app cold-reloads from cache with network disabled',
+        await page.locator('button[data-go="Setup"]').isVisible());
+      const cachedFont = await page.evaluate(async () => {
+        const response = await fetch('/fonts/cairo-variable.ttf', { cache: 'no-store' });
+        return { status: response.status, bytes: (await response.arrayBuffer()).byteLength };
+      });
+      check('Offline-only production app serves its Arabic font after cold reload without network',
+        cachedFont.status === 200 && cachedFont.bytes > 0, cachedFont);
+      requestCaptureMode = 'offline-cold-solo-duel';
+      await page.locator('button[data-go="Setup"]').click();
+      await waitScreen('Setup');
+      await page.getByRole('button', { name: /Begin Duel/i }).click();
+      await waitForDuel();
+      check('Offline-only production app starts a real OCGCore Solo duel after cold offline reload',
+        await page.evaluate(() => !!window.__game?.scene?.getScene?.('Duel')?.duel));
+      await openDuelMenu();
+      await clickDuelButton('Quit to Home');
+      await waitScreen('Title');
+      check('Offline-only Solo duel can quit cleanly while network remains disabled',
+        await page.locator('#app canvas').count() === 0);
+      await context.setOffline(false);
+      requestCaptureMode = 'title-after-offline-cold-start';
+    }
     check('Boot, Deck Editor and repeated local Solo duels remain account-API-free', accountRequests.length === 0, accountRequests);
 
     // Local routes must remain cross-origin silent. Permit only the explicitly user-initiated
@@ -724,6 +783,7 @@ async function run() {
     report.blockedExternalWebSockets = blockedExternalWebSockets;
     report.localHologramResponses = localHologramResponses;
     report.seededAccountResponses = seededAccountResponses;
+    report.cspViolations = page ? await page.evaluate(() => window.__offlinePolicyE2E ?? []).catch(() => []) : [];
     const externalByMode = {};
     const externalByModeHostType = {};
     for (const item of externalRequests) {
@@ -754,6 +814,7 @@ async function run() {
     report.localFontConsoleErrors = localFontConsoleErrors;
     report.localHologramResponses = localHologramResponses;
     report.seededAccountResponses = seededAccountResponses;
+    report.cspViolations = page ? await page.evaluate(() => window.__offlinePolicyE2E ?? []).catch(() => []) : [];
     report.status = 'passed';
     report.screenshot = `reports/${reportStem}.png`;
     await page.screenshot({ path: screenshotPath, fullPage: true });
@@ -773,6 +834,7 @@ async function run() {
     report.blockedExternalWebSockets = blockedExternalWebSockets;
     report.localHologramResponses = localHologramResponses;
     report.seededAccountResponses = seededAccountResponses;
+    report.cspViolations = page ? await page.evaluate(() => window.__offlinePolicyE2E ?? []).catch(() => []) : [];
     const externalByMode = {};
     const externalByModeHostType = {};
     for (const item of externalRequests) {
