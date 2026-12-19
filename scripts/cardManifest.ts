@@ -51,7 +51,7 @@ function readJson(file: string): unknown | undefined {
   }
 }
 
-function imageIndex(): Map<string, string[]> {
+function imageIndex(assetDirectory: string): Map<string, string[]> {
   const found = new Map<string, string[]>();
   const visit = (directory: string) => {
     let entries: Dirent[];
@@ -68,7 +68,7 @@ function imageIndex(): Map<string, string[]> {
       found.set(key, [...(found.get(key) ?? []), relative]);
     }
   };
-  visit(root);
+  visit(path.resolve(root, assetDirectory));
   return found;
 }
 
@@ -107,20 +107,9 @@ function localImageMetadata(files: string[]) {
   });
 }
 
-function getLocalMatches(card: CardRecord, imageFiles: Map<string, string[]>): string[] {
-  const matches = new Set<string>();
-  if (card.passcode) for (const file of imageFiles.get(card.passcode.toLowerCase()) ?? []) matches.add(file);
-  if (card.source_image_ref) {
-    const basename = path.basename(card.source_image_ref).replace(/\.[^.]+$/, '').toLowerCase();
-    for (const file of imageFiles.get(basename) ?? []) matches.add(file);
-    if (fs.existsSync(path.resolve(root, card.source_image_ref))) matches.add(card.source_image_ref);
-  }
-  if (card.runtime_art_ref && !/^https?:\/\//i.test(card.runtime_art_ref)) {
-    const basename = path.basename(card.runtime_art_ref).replace(/\.[^.]+$/, '').toLowerCase();
-    for (const file of imageFiles.get(basename) ?? []) matches.add(file);
-    if (fs.existsSync(path.resolve(root, card.runtime_art_ref))) matches.add(card.runtime_art_ref);
-  }
-  return [...matches].sort();
+function getLocalPasscodeMatches(card: CardRecord, imageFiles: Map<string, string[]>): string[] {
+  if (!card.passcode) return [];
+  return [...(imageFiles.get(card.passcode.toLowerCase()) ?? [])].sort();
 }
 
 const cards = new Map<string, CardRecord>();
@@ -176,7 +165,9 @@ const rowsByName = new Map(rows.map(row => [normalizeName(row.name), row]));
 const scripts = bundle?.scripts ?? {};
 const scriptNames = new Set(Object.keys(scripts));
 const arabicCards = readArabicCards();
-const images = imageIndex();
+// Face coverage and Field Mat crops are separate inventories: a cropped background must never count as a full card face.
+const fullCardImages = imageIndex('assets/cards/full');
+const croppedFieldArtImages = imageIndex('assets/cards/cropped');
 const smoke = readEvidence('coverage/smoke.json');
 const fuzz = readEvidence('coverage/exercised.json');
 const ocgcoreFuzz = readJson('reports/ocgcore-fuzz.json');
@@ -250,7 +241,8 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
     : [];
   const knownCardReferences = numericReferences.filter(code => rowsById.has(String(code)));
   const referencedScriptFiles = numericReferences.filter(code => scriptNames.has(`c${code}.lua`));
-  const localImages = getLocalMatches(card, images);
+  const localFullFaces = getLocalPasscodeMatches(card, fullCardImages);
+  const localFieldCrops = getLocalPasscodeMatches(card, croppedFieldArtImages);
   const arabic = card.passcode && arabicCards
     ? arabicCards[card.passcode] ?? arabicCards[String(numericPasscode).padStart(8, '0')]
     : undefined;
@@ -286,11 +278,16 @@ const manifest = [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)
     image: {
       source_reference_present: Boolean(card.source_image_ref),
       runtime_art_reference_present: Boolean(card.runtime_art_ref),
-      local_status: localImages.length ? 'local_match' : 'no_local_match',
-      local_files: localImages,
-      local_file_metadata: localImageMetadata(localImages),
-      external_resolver_available: Boolean(card.passcode),
-      external_provider: card.passcode ? 'images.ygoprodeck.com via wsrv.nl proxy' : null,
+      local_status: localFullFaces.length ? 'local_match' : 'no_local_match',
+      local_full_face_files: localFullFaces,
+      local_full_face_metadata: localImageMetadata(localFullFaces),
+      local_field_crop_files: localFieldCrops,
+      local_field_crop_metadata: localImageMetadata(localFieldCrops),
+      local_resolver_available: Boolean(card.passcode),
+      local_full_face_path: card.passcode ? `/cards/full/${card.passcode}.jpg` : null,
+      local_field_crop_path: card.passcode ? `/cards/cropped/${card.passcode}.jpg` : null,
+      external_resolver_available: false,
+      external_provider: null,
       external_fetch_verified: false,
       license_status: 'not_verified',
     },
@@ -352,7 +349,9 @@ const summary = {
     exact_cdb_script_missing_review: count(card => card.lua.status === 'script_missing_review'),
     source_image_references_present: count(card => card.image.source_reference_present),
     runtime_art_references_present: count(card => card.image.runtime_art_reference_present),
-    local_image_match: count(card => card.image.local_status === 'local_match'),
+    local_full_face_match: count(card => card.image.local_full_face_files.length > 0),
+    local_field_art_crop_match: count(card => card.image.local_field_crop_files.length > 0),
+    local_image_resolver_configured: count(card => card.image.local_resolver_available),
     external_image_resolver_configured: count(card => card.image.external_resolver_available),
     arabic_name_and_text_present: count(card => card.arabic.status === 'name_and_text_present'),
     arabic_missing_for_passcode: count(card => card.arabic.status === 'missing_for_passcode'),
@@ -370,9 +369,11 @@ const summary = {
     'Lua scripts are counted as present only when the script passcode matches an exact CDB row; name-only script matches are reported as unverified candidates.',
     'Normal monsters without effects and runtime tokens do not require a per-card Lua effect script; cards without exact CDB rows remain unresolved.',
     'The legacy YGO catalog and runtime duel catalog are different sets; source-only cards are not automatically playable. Tokens are tracked separately from deck cards.',
-    'External image resolver configured does not prove that a remote image can currently be fetched.',
+    'A configured local image path does not prove that the private image file exists on this machine; local file presence and hashes are measured separately.',
+    'Full card faces under assets/cards/full and Field Mat crops under assets/cards/cropped are inventoried separately; a crop never counts as a complete card face.',
     'Source image references (for example legacy .bmp filenames) do not mean those image files are included locally.',
-    'Local image matching is filename/reference based; local files include byte sizes and SHA-256 hashes but still require art and licensing review.',
+    'Local image matching is passcode-filename based; local files include byte sizes and SHA-256 hashes but still require art and licensing review.',
+    'The runtime card-image resolver is local-only; it has no remote image proxy or fallback.',
     'Lua numeric references are candidate references only; literals also include constants and flags, so they are not a proven dependency graph.',
     'Smoke/fuzz evidence is only as current as the coverage JSON artifacts present when this report is generated.',
     'OCGCore fuzz-observed counts come from card passcodes in actual OCGCore messages/prompts and internal queried-zone snapshots during the seeded run; queried zones can include hidden engine state unavailable to a player, so this is not a player-visible-card metric. An unobserved card is not necessarily broken, and an observed card is not thereby behaviorally validated.',
