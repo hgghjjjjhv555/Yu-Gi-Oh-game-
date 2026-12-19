@@ -84,3 +84,28 @@ Valid local JPGs are reused on later runs. The command requires internet only fo
 ## 6. Rights boundary
 
 No card was omitted from the local download inventory because of rights metadata. That is separate from permission to publish or redistribute the artwork. The repository is currently public, so the binary JPEG cache remains ignored and is not committed or uploaded as a public artifact. YGOPRODeck documents its image caching process, but that technical instruction is not a blanket copyright licence; Konami's terms state that use of its copyrightable content requires the owner's express permission. See the current references in the handoff for the source guidance and rights boundary.
+
+
+## 7. Follow-up validation — CI #1378 PASS (19 December 2026)
+
+Quality run [#1378](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50517930009) completed successfully on source/config commit `2dcb01b51bd1b136de917c3677980bde32712e79`, which introduced the `cards:images:setup` convenience script.
+
+- Unit tests: **878 PASS / 0 FAIL**.
+- OCGCore and duel integration: **194 PASS / 0 FAIL / 3 SKIP**.
+- Seeded OCGCore fuzz: **100/100 duels completed**, **72,151 prompts / 72,151 responses**, **0 rejected responses**, **0 fuzz-guard surrenders**.
+- Offline production build, CPU benchmark, application route acceptance, Deck Editor desktop/mobile and I/O, Phaser loader regression, Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep, coverage manifest and OCGCore message matrix all passed.
+- The Phaser card-image browser regression passed all nine lifecycle scenarios (success, request failure, 404, timeout, reassignment and destruction). Its report explicitly says the image bytes are a deterministic PNG fixture intercepted at `/cards/full/`; this is a test of the production Phaser loader, **not** a browser decode of the 3,190 real JPEG files.
+- The generated coverage manifest contains 3,208 catalogue records, 3,201 records with a passcode, and **3,190 distinct passcodes**. The 11 extra passcode-bearing records share already-counted canonical images (including the eight legacy IDs mapped to standard OCG/TCG faces); they are not 11 missing images.
+- In the CI runner, `local_full_face_match=0` and `local_field_art_crop_match=0`. This is expected because the ignored local JPEG folders are not checked into Git and the quality workflow does not install the private image pack. It independently confirms that CI #1378 did not install the user's local asset cache.
+- The new `cards:images:setup` composite npm command itself has not yet been executed as a single clean-machine command. Its underlying download and verifier stages were independently executed successfully in image-pack run #14. A local setup run followed by the real-file browser validation remains open.
+
+## 8. Alternate-art alias check — no runtime defect found
+
+A focused trace checked the apparent gap that `src/data/cardImages.ts` does not directly import `PASSCODE_ALIASES`. This is not a defect in the current deck-import path:
+
+- `src/data/deckCodes.ts` imports `PASSCODE_ALIASES` and `cardForPasscode()` maps an alternate artwork passcode to the canonical card ID before it enters the deck.
+- `cardImagePasscode()` then resolves that canonical ID to the selected standard face.
+- `tests/engine/deckCodes.test.ts` already covers a YDKE import containing Dark Magician's alternate artwork and asserts that it becomes the canonical Dark Magician card.
+- The generated alias table currently contains **174 alternate-art passcode aliases**. These are alternate IDs mapped to a canonical card face, not 174 extra JPEG files. The current image cache therefore provides one selected standard OCG/TCG face per unique project passcode; it does not include every official alternate-art image as a separate selectable variant.
+
+No production change was justified by this investigation. Do not add an image-resolver alias patch unless a real runtime path/test demonstrates that a non-canonical alias ID reaches the image resolver.
