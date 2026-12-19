@@ -1,3 +1,14 @@
+# Latest checkpoint — 19 December 2026: local card setup made catalogue-dynamic
+
+- Removed fixed `3190` / `36` count arguments from `npm run cards:images:setup`. The downloader derives the current unique passcode sets from the project catalogues and Field Mat list; the verifier now defaults to the counts in the newly generated manifests.
+- Existing valid JPEGs are reused, so rerunning the same command after adding cards downloads only missing/new files. No recurring manual action and no manual edit of local expected-count constants are needed.
+- GitHub Actions retains explicit pinned expected counts as a CI review gate; only maintainers need to update those pins after a reviewed catalogue expansion.
+- Updated README and audit report. New verifier commit `cdcfbfae3c8657a6aab7e4cc5500ce0fb6561f84`; setup-script commit `c401f1e18026b69aeeef6b2eaf246baa86812cc3`.
+- Exact-head validation remains pending in CI #1381; its run began before these two latest commits, so a later docs/script-only or source-scope run must confirm the new setup command commit. Do not mark this dynamic path verified until the relevant latest CI run finishes.
+- Full rationale: [OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md](OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md), §10. No change to `main`; PR #2 remains unmerged.
+
+---
+
 # Latest checkpoint — 19 December 2026: five missing legacy image mappings corrected
 
 - Found five source-only catalogue records that had no passcode fallback despite their standard official face already existing in the current 3,190-image inventory: Kuriboh (40640057), Obelisk (10000000), Slifer (10000020), Ra (10000010), and Thousand Dragon (41462083).
