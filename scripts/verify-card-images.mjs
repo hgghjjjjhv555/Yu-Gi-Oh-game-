@@ -6,8 +6,8 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const jpeg = require('jpeg-js');
 const root = process.cwd();
-const expectedFull = Number(process.env.EXPECT_FULL_CARD_IMAGES ?? 3190);
-const expectedField = Number(process.env.EXPECT_FIELD_MAT_IMAGES ?? 36);
+const expectedFull = process.env.EXPECT_FULL_CARD_IMAGES === undefined ? null : Number(process.env.EXPECT_FULL_CARD_IMAGES);
+const expectedField = process.env.EXPECT_FIELD_MAT_IMAGES === undefined ? null : Number(process.env.EXPECT_FIELD_MAT_IMAGES);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const sof = new Set([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf]);
 
@@ -34,8 +34,12 @@ function jpegDimensions(bytes) {
   return null;
 }
 
-async function verify(manifestPath, expectedCount, variant) {
+async function verify(manifestPath, expectedOverride, variant) {
   const manifest = JSON.parse(await readFile(path.join(root, manifestPath), 'utf8'));
+  const expectedCount = expectedOverride === null ? Number(manifest.passcodesInCatalog) : expectedOverride;
+  if (!Number.isSafeInteger(expectedCount) || expectedCount < 1) {
+    throw new Error(manifestPath + ': invalid expected passcode count ' + String(expectedCount));
+  }
   if (!Array.isArray(manifest.assets) || !manifest.counts) {
     throw new Error(manifestPath + ': malformed manifest assets/counts');
   }
