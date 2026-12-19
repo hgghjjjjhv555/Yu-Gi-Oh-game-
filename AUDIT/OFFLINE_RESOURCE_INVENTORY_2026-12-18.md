@@ -1565,3 +1565,27 @@ Artifact manifest للجودة #1355:
 - هذا يؤكد صحة تقسيم مخزون الخلفيات إلى 36 ملف crop منفصل و3 مشاهد مولّدة بالإجراء، ولا يضيفها إلى العدد 3,190 لوجوه البطاقات الكاملة.
 - هذا تدقيق ساكن للمصدر فقط؛ لا يثبت وجود ملفات crop على القرص قبل فك الحزمة وفحصها.
 
+
+
+#### 21.24.13 نتائج الجودة #1356 بعد تدوير المفتاح — 2026-12-19
+
+اكتمل تشغيل Engine and Data Quality Gates #1356 بنجاح على رأس `cec6d08fff29fea1c34f089c274cef7d3ab52d8e` (التغييرات اللاحقة كانت توثيقاً فقط). Artifact:
+- ID: `17278874792`
+- name: `card-coverage-manifest`
+- الحجم: 2,229,599 bytes
+- SHA-256: `f3b77d929cb34c723d496bb761602de95977de14f1d9ed4b5bfb5a8c634e76e3`
+
+تم تنزيل artifact وفحص ملفات JSON داخله محلياً. النتائج الرئيسية:
+- OCGCore Fuzz: 100/100 مبارزة مكتملة؛ 72,151 prompt و72,151 رد مرسل ومقبول؛ صفر رفض وصفر unanswered؛ 72,251 field snapshots و72,251 chain snapshot checks؛ صفر field-state mismatches وصفر UID move identity mismatches؛ 650 passcodes فريدة مرصودة.
+- ما زالت 6 passcodes من رسائل/لقطات Fuzz غير ممثلة في manifest: `29843092`، `29843093`، `29843094`، `73915053`، `73915054`، `73915055`. هذا اختلاف تغطية بيانات يحتاج تصنيفاً، وليس إثبات نقص صورة.
+- 6 chain sessions لم يظهر لها chain-session end قبل رسالة WIN النهائية؛ كل الحالات الست انتهت بانتصار نهائي. تُبقى كملاحظة lifecycle محدودة ولا تُخفى ضمن صفر mismatch.
+- CPU benchmark: 100/100 مبارزة مكتملة، 50/50 mirrored pairs صالحة، صفر ردود مرفوضة. Hard فاز 81 وNormal فاز 19 في تصميم matchup هذا. كلاهما يستخدم heuristic بعمق 1 ومن دون tree search؛ ليست النتيجة دليلاً على AI عام أو قوة تنافسية مطلقة.
+- Browser E2E: Deck-top، DeckEditor desktop/mobile، مسارات التطبيق والإعدادات والمبارزة، YDK/YDKE import/export/delete/persistence، Phaser loader lifecycle، Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep كلها PASS في هذا التشغيل.
+- Phaser loader ما زال يستخدم PNG fixture محلياً مع اعتراض Playwright لمسار `/cards/full/`; لا يختبر صور الإنتاج نفسها ولا صحة فنها.
+- شبكة Multiplayer: محاولة `GET https://api.country.is/` واحدة؛ حُجبت قبل أي response خارجي. لا توجد account/auth أو analytics requests في هذا التشخيص. كما رُصد طلبا same-origin إلى `/api/leaderboard` و`/api/me` عند دخول Multiplayer. هذا يؤكد أن إغلاق الاتصال الخارجي وحده لا يحوّل وظائف Multiplayer إلى offline.
+- local fonts: Tektur وCairo جرى تحميلهما من same-origin `/fonts/` بنجاح، دون فشل أو console errors في التقرير.
+- Worker Relay integration: الاختبارات الفعلية لتبادل WebSocket events، Trystero peers، ICE/WebRTC، PrivateRoom handshake، Lockstep، ومبارزتي OCGCore المتزامنتين اجتازت. هذا يثبت مسار الاختبار المحلي المعزول، وليس إمكانية الاتصال بالإنترنت من كل بيئة أو تشغيل Multiplayer بلا خدماته المطلوبة.
+- SELECT_SUM: التشخيص المعبأ Ritual Raven / End of the World اجتاز حالة واحدة حقيقية مع OCGCore المثبت، وجرت حركة مواد الطقس فعلياً؛ لم يحدث core retry في هذه الحالة. لا يثبت ذلك إلزام SELECT_SUM أو التطابق الشامل لكل حالات Ritual.
+
+**الاستنتاج:** #1356 يؤكد أن تغييرات المفتاح وworkflow لم تُسقط بوابات الجودة. لكنه لا يضيف إثباتاً لسلامة صور الإنتاج؛ ملف artifact الخاص بالصور #10 لم يكن موجوداً عند الفحص، واختبار Phaser ما زال fixture-only.
+
