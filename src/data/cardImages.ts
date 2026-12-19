@@ -20,6 +20,12 @@ const CARD_IMAGE_IDS: Record<string, number> = {
   god_slifer: 10000020,
   god_ra: 10000010,
   god_obelisk: 10000000,
+  // Source-only legacy reference records with no embedded passcode; resolve to their standard official faces.
+  ygo_1901: 40640057, // Kuriboh
+  ygo_1910: 10000000, // Obelisk the Tormentor
+  ygo_1911: 10000020, // Slifer the Sky Dragon
+  ygo_1912: 10000010, // The Winged Dragon of Ra
+  ygo_2068: 41462083, // Thousand Dragon
   ygo_103915: 14470846,
   ygo_705: 66516792,
   ygo_710: 38277918,
