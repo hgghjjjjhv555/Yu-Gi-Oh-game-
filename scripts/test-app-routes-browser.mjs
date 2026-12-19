@@ -200,7 +200,7 @@ async function run() {
           id: '12345678901234567',
           name: 'Offline regression account',
           avatar: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-          team: 'ra',
+          team: null,
           wins: 0,
           losses: 0,
           draws: 0,
