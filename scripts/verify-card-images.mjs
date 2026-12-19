@@ -76,7 +76,7 @@ async function verify(manifestPath, expectedCount, variant) {
   let decodedFiles = 0;
   for (const asset of assets) {
     const passcode = String(asset.passcode);
-    if (!/^\\d+$/.test(passcode)) throw new Error(manifestPath + ': invalid passcode ' + passcode);
+    if (!passcode || [...passcode].some(character => character < '0' || character > '9')) throw new Error(manifestPath + ': invalid passcode ' + passcode);
     if (asset.variant !== variant) {
       throw new Error(manifestPath + ': wrong variant for ' + passcode + ': ' + asset.variant);
     }
