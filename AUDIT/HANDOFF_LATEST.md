@@ -1,10 +1,23 @@
+# Latest checkpoint — 19 December 2026: CI #1383 PASS; five card image mappings and dynamic setup validated
+
+- [CI #1383](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50520060241) PASS on source/config SHA `c401f1e18026b69aeeef6b2eaf246baa86812cc3`. Current HEAD `c06c36c9e02f4cf6092f0ab7788b61c2657dc100` is ahead only by documentation commits.
+- Unit tests: 879 PASS / 0 FAIL, including the five source-only standard-face mappings. OCGCore integration: 194 PASS / 0 FAIL / 3 SKIP. Seeded fuzz: 100/100 duels, 72,151 prompts/responses, 0 rejected.
+- Production build, 3,190 full-card / 36 Field Mat dry-run inventory, official-only local resolver/Anime removal, Phaser, Deck Editor, full app routes, network-denial, Deck Editor I/O, Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep and coverage/matrix gates all PASS.
+- Coverage artifact #1383: 3,208 records, 3,206 passcode-bearing records, 3,190 distinct passcodes, and exactly two no-passcode records: Armament of the Lethal Lords and anime-only Glory of the King's Hand.
+- Important limitation: `local_full_face_match=0` and `local_field_art_crop_match=0` in CI because the ignored JPG folders are not checked into the public repository. The Phaser browser test used deterministic PNG fixtures, not the 3,190 production JPG files. The run does not prove the real local JPEG cache is installed.
+- Remaining local acceptance: execute `npm run cards:images:setup` in the actual local workspace, run the verifier, then test real JPG rendering in Deck Editor/details/Tokens/Solo duel/Field Mats with external HTTP denied.
+- Coverage artifact ID `17323056145`, expires 2 Jan 2027 17:59:40 UTC. Full record: [OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md](OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md), §11.
+- No change to `main`; PR #2 remains OPEN / DRAFT / NOT MERGED.
+
+---
+
 # Latest checkpoint — 19 December 2026: local card setup made catalogue-dynamic
 
 - Removed fixed `3190` / `36` count arguments from `npm run cards:images:setup`. The downloader derives the current unique passcode sets from the project catalogues and Field Mat list; the verifier now defaults to the counts in the newly generated manifests.
 - Existing valid JPEGs are reused, so rerunning the same command after adding cards downloads only missing/new files. No recurring manual action and no manual edit of local expected-count constants are needed.
 - GitHub Actions retains explicit pinned expected counts as a CI review gate; only maintainers need to update those pins after a reviewed catalogue expansion.
 - Updated README and audit report. New verifier commit `cdcfbfae3c8657a6aab7e4cc5500ce0fb6561f84`; setup-script commit `c401f1e18026b69aeeef6b2eaf246baa86812cc3`.
-- Exact-head validation is running in CI #1383 on `c401f1e18026b69aeeef6b2eaf246baa86812cc3`; unit tests and self-check passed, OCGCore integration passed, and seeded fuzz is running. The branch commits after that SHA are documentation-only. Do not mark this dynamic path verified until the CI #1383 finishes; it runs on code/config SHA `c401f1e18026b69aeeef6b2eaf246baa86812cc3`, with only documentation commits after that SHA.
+- Exact-head validation passed in CI #1383 on `c401f1e18026b69aeeef6b2eaf246baa86812cc3`; 879 unit tests, 194 integration tests, 100 fuzz duels, build, image dry-run counts, browser routes, network-denial, Phaser, and networking gates passed. The branch commits after that SHA are documentation-only. Do not mark this dynamic path verified until the CI #1383 passed on code/config SHA `c401f1e18026b69aeeef6b2eaf246baa86812cc3`; only documentation commits followed.
 - Full rationale: [OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md](OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md), §10. No change to `main`; PR #2 remains unmerged.
 
 ---
