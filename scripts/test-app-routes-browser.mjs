@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { access, mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -11,9 +11,18 @@ const reports = resolve(root, 'reports');
 const networkPolicy = process.env.APP_NETWORK_POLICY === 'deny-external-http'
   ? 'deny-external-http'
   : 'observe-only';
-const reportStem = networkPolicy === 'deny-external-http'
-  ? 'app-routes-network-denied'
-  : 'app-routes-browser-e2e';
+const serverMode = process.env.APP_SERVER_MODE ?? 'dev';
+if (serverMode !== 'dev' && serverMode !== 'preview') {
+  throw new Error(`Unsupported APP_SERVER_MODE: ${serverMode}. Use dev or preview.`);
+}
+if (serverMode === 'preview' && networkPolicy !== 'deny-external-http') {
+  throw new Error('Production preview acceptance must run with APP_NETWORK_POLICY=deny-external-http.');
+}
+const reportStem = serverMode === 'preview'
+  ? 'app-routes-production-offline'
+  : networkPolicy === 'deny-external-http'
+    ? 'app-routes-network-denied'
+    : 'app-routes-browser-e2e';
 const screenshotPath = resolve(reports, reportStem + '.png');
 const reportPath = resolve(reports, reportStem + '.json');
 const vite = resolve(root, 'node_modules/vite/bin/vite.js');
@@ -32,8 +41,18 @@ async function waitForServer(server, output) {
 
 async function run() {
   await mkdir(reports, { recursive: true });
+  if (serverMode === 'preview') {
+    try {
+      await access(resolve(root, 'dist/index.html'));
+    } catch (cause) {
+      throw new Error('Production dist is missing. Run npm run build:offline before APP_SERVER_MODE=preview.', { cause });
+    }
+  }
   let serverOutput = '';
-  const server = spawn(process.execPath, [vite, '--host', '127.0.0.1', '--port', '4180', '--strictPort'], {
+  const serverArgs = serverMode === 'preview'
+    ? ['preview', '--host', '127.0.0.1', '--port', '4180', '--strictPort']
+    : ['--host', '127.0.0.1', '--port', '4180', '--strictPort'];
+  const server = spawn(process.execPath, [vite, ...serverArgs], {
     cwd: root,
     env: { ...process.env, CI: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -61,16 +80,23 @@ async function run() {
   let requestCaptureMode = 'boot-title';
   let requestCaptureScope = 'local';
   const report = {
-    title: networkPolicy === 'deny-external-http'
-      ? 'Diagnostic: app routes, Settings and Solo duel with off-origin HTTP(S) blocked'
-      : 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
+    title: serverMode === 'preview'
+      ? 'Built production dist routes and Solo duel with off-origin HTTP(S) blocked'
+      : networkPolicy === 'deny-external-http'
+        ? 'App routes, Settings and Solo duel with off-origin HTTP(S) blocked'
+        : 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
     status: 'running',
+    serverMode,
+    networkPolicy,
+    server: serverMode === 'preview' ? 'Vite production preview (dist)' : 'Vite development server',
     browser: 'Chromium',
     playwright: '1.65.1',
     viewport: { width: 1440, height: 900 },
     scenarios: [],
     limitations: [
-      'This runs the actual Vite application and real screen modules; it does not mock the router or settings storage.',
+      serverMode === 'preview'
+        ? 'This serves the built dist directory through Vite preview; it exercises bundled production assets, not Vite development transforms.'
+        : 'This runs the actual Vite development application and real screen modules; it does not mock the router or settings storage.',
       'Multiplayer is opened only to its entry screen and then exited; the test never creates or joins a public room.',
       'Phaser menu callbacks are driven through pointerdown/pointerup on the actual interactive Phaser button containers. This validates their registered handlers but does not replace physical mouse/touch hit-testing on a device.',
       'Chromium desktop/mobile emulation is not Android WebView or physical-device acceptance.',
@@ -627,7 +653,7 @@ async function run() {
     report.localHologramResponses = localHologramResponses;
     report.seededAccountResponses = seededAccountResponses;
     report.status = 'passed';
-    report.screenshot = 'reports/app-routes-browser-e2e.png';
+    report.screenshot = `reports/${reportStem}.png`;
     await page.screenshot({ path: screenshotPath, fullPage: true });
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
     console.log(JSON.stringify(report, null, 2));

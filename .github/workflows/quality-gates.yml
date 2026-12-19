@@ -200,11 +200,16 @@ jobs:
       - name: Run complete app routes, Settings and Duel browser acceptance
         run: npm run test:browser:routes
 
-      # Characterization only: report local-route behavior with external HTTP(S) denied.
-      # A failure is retained in the step/artifact but does not invalidate the normal quality gate.
-      - name: Diagnose local app routes with external HTTP denied
-        continue-on-error: true
+      # Required acceptance: local app routes must remain usable when off-origin HTTP(S) is blocked.
+      - name: Enforce local app network isolation with external HTTP blocked
         env:
+          APP_NETWORK_POLICY: deny-external-http
+        run: npm run test:browser:routes
+
+      # Re-run the same route/duel acceptance against the production bundle, not the Vite dev server.
+      - name: Verify built production dist with external HTTP blocked
+        env:
+          APP_SERVER_MODE: preview
           APP_NETWORK_POLICY: deny-external-http
         run: npm run test:browser:routes
 
@@ -245,6 +250,8 @@ jobs:
             reports/app-routes-browser-e2e.png
             reports/app-routes-network-denied.json
             reports/app-routes-network-denied.png
+            reports/app-routes-production-offline.json
+            reports/app-routes-production-offline.png
             reports/deck-editor-io-browser-e2e.json
             reports/deck-editor-io-browser-e2e.png
             reports/card-image-browser-e2e.json
