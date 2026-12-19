@@ -1743,3 +1743,40 @@ Fuzz/CPU في #1357:
 
 **القرار:** #1360 PASS على commit المدقق الصارم، لكنه لم يشغل صور الحزمة المحلية داخل بيئة CI. يلزم تشغيل pack جديد عبر validator الصارم كما هو مقرر في §21.24.20.
 
+#### 21.24.22 جرد الحدود الفعلية للعمل دون إنترنت — ملفات محلية مقابل خدمات خارجية — 2026-12-19
+
+هذا الجرد يفرّق بين **اعتماد وقت تشغيل التطبيق** و**اعتماد وقت البناء** و**خدمات اللعب الجماعي المتصلة**؛ وجود نسخة محلية من مورد لا يعني أن كل مسارات واجهة المستخدم تستخدمها.
+
+**أولاً — الموارد المحلية المثبتة:**
+- Vite يستخدم `publicDir: 'assets'`؛ أصول الإنتاج الثابتة تُضمّن من مجلد `assets`.
+- الخطوط المحلية: Cairo وTektur وStone Serif SC؛ لا يوجد استدعاء Google Fonts في ملفات التشغيل التي راجعتها. تشخيص #1360 في المتصفح أظهر `localFontFailures=[]` و`localFontConsoleErrors=[]`.
+- مؤثرات الصوت موجودة تحت `assets/sfx` وتُقرأ من `/sfx/...`؛ ملفات الواجهة، صور الآلهة الثلاثة، وخلفية الدخان shader مولّدة داخل التطبيق.
+- ترجمة أسماء ونصوص البطاقات موجودة في `assets/i18n/cards/<locale>.json` وتُحمّل من نفس الأصل؛ ليست خدمة ترجمة خارجية.
+- `assets/portraits` يحتوي 40 ملف PNG أساسياً، ومجلد `hd` به 39 ملف PNG إضافياً (منها `custom-deck.png`). هذا مخزون صور مبارزي الذكاء الاصطناعي المحليين، وليس مخزون صور حسابات اللاعبين.
+- `assets/flags` يحتوي تسعة رموز أعلام محلية `br/de/es/fr/gb/id/it/ru/sa` بصيغتي PNG وSVG، مع ترخيص MIT. لا يغطي كل رموز الدول التي قد يرسلها اللاعبون.
+- خلفية القائمة يتم رسمها محلياً عبر WebGL shader؛ لا يلزم تنزيل صورة خلفية.
+
+**ثانياً — اتصالات خارجية وقت التشغيل ما زالت قائمة:**
+1. **موسيقى الخلفية:** `src/app/music.ts` يضمّن YouTube IFrame API من `https://www.youtube.com/iframe_api`. الحالة الافتراضية `playing=true`، و`mountMusic()` يربط أول pointer/keyboard event باستدعاء `play()`؛ لذلك قد يبدأ طلب YouTube بعد أول تفاعل مع الصفحة، حتى لو لم يفتح المستخدم قائمة الموسيقى. هذا ليس مساراً صالحاً للتشغيل دون إنترنت، والمقاطع الثمانية معرفة كـ YouTube video IDs.
+2. **Sentry:** `src/main.ts` يستدعي `initMonitoring()` عند الإقلاع؛ في نسخ الإنتاج `src/monitoring.ts` يهيئ Sentry DSN ويرسل أخطاء المبارزة ورفض إجابات Core وتعذر الوصول للـrelay وانحراف الساعة. لا يعمل هذا في وضع dev/الاختبارات، لكنه اتصال خارجي عند الإنتاج ويحتاج وضعاً صريحاً معطلاً افتراضياً للبناء المحلي الصرف أو إعداد opt-in لاحقاً.
+3. **صور حساب اللاعب والأعلام والموقع:** `src/multiplayer/profile.ts` يستخدم صور YGOPro عبر `ygopro.online`، وصور Discord عبر `cdn.discordapp.com`، وproxy `wsrv.nl` لمسار canvas؛ أعلام الدول عبر `flagsapi.com` و`flagcdn.com`. كما تستعلم `lookupCountry()` من `api.country.is` عند دخول شاشة اللوبي وتحفظ الرمز محلياً. هذه ميزات مظهر/ملف شخصي، ولا ينبغي أن تمنع اللعب المحلي؛ يلزمها fallback محلي و/أو إيقاف تحديد الموقع آلياً في وضع offline.
+4. **GIFات المحادثة:** `src/multiplayer/gifs.ts` يولّد روابط مباشرة من `media.giphy.com` و`static.klipy.com`. استخدامها محصور في ردود/رسائل اللوبي، ويمكن إبقاء اللعب الفردي مستقلاً عنها مع بديل محلي أو تعطيل الصور المتحركة في offline mode.
+
+**ثالثاً — خدمات متصلة تخص اللعب الجماعي والحسابات:**
+- Nostr lobby/signaling يستخدم `wss://duelorigins.online/relay` إضافة إلى relays عامة مثل `relay.primal.net`, `relay.nostr.net`, `relay.snort.social`, `offchain.pub`.
+- Trystero/WebRTC يستخدم signaling relays؛ وعند طلب TURN تُرسل الواجهة طلباً same-origin إلى `/turn`، ثم Worker يستدعي Cloudflare Calls API لتوليد ICE credentials.
+- حسابات Discord وإحصاءات النتائج تعتمد المسارات same-origin `/auth/*` و`/api/*` مثل `/api/me`, `/api/leaderboard`, `/api/start`, `/api/result`. يؤكد `src/main.ts` أن تحميل الحساب لا يحدث أثناء boot؛ هو داخل مسار Multiplayer.
+- هذه خدمات اتصال مقصودة لطور اللعب الجماعي عبر الإنترنت. لا نستبدلها ببدائل مزيفة؛ نفصلها خلف شاشة Online ويجب أن تفشل بوضوح دون أن تعطل المبارزة الفردية المحلية. وضع offline الصارم يعني عدم فتح هذه الشاشة/الاتصالات.
+
+**رابعاً — اعتماد وقت البناء وحدود التوزيع دون إنترنت:**
+- `npm run build` يشغّل `scripts/prepare-ocgcore.mjs` ثم `scripts/trim-ocgcore.ts`. في workspace نظيف، مرحلة التحضير تجلب CardScripts وBabelCDB وملفات locale من Project Ignis/GitHub عند عدم وجود خرج محلي صالح أو مجلدات مصادر محلية مُمررة عبر `OCG_SCRIPTS_DIR`, `OCG_DATABASE_DIR`, `OCG_LOCALE_DIR`.
+- المصادر مثبتة على revisions: CardScripts `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`، BabelCDB `172462f1e7405c7544cc256471d3310df6e6b7c3`، Distribution locale `54a6e2395c532648ff762540e9615319fac4f51b`. هذا **اعتماد build-time** لا fetch runtime من اللعبة؛ الناتج المقتطع `assets/ocgcore/duel.json.gz` يُضمّن مع الأصول.
+- المشروع الحالي لا يضم اعتماد PWA/Workbox/Service Worker أو Capacitor/Electron في `package.json`، ولا يظهر تسجيل Service Worker أو رابط web app manifest في نقطة الدخول `index.html`. لذلك لا نثبت بعد أن نسخة الويب المستضافة ستعيد تشغيل نفسها offline بعد إغلاق المتصفح أو انتهاء cache؛ يلزم لاحقاً حسم طريقة التوزيع: Service Worker/PWA أو حزمة محلية/Android WebView مع تضمين كامل `dist` والأصول.
+- روابط Open Graph/Twitter إلى `duelorigins.online/og-image.jpg` هي بيانات مشاركة اجتماعية وليست مسار تحميل صورة أثناء اللعب.
+
+**الحالة:**
+- الجزء المحلي المثبت يشمل الخطوط والمؤثرات الصوتية وخلفيات shader ونصوص البطاقات وملفات صور AI؛ لا يوجد ما يثبت أن ملف اللاعب والـGIF والموسيقى وSentry صارت offline.
+- لا نزيل الموسيقى أو صور الحسابات دون بديل مرخّص ومقبول بصرياً؛ نفصلها كقرارات موارد مستقلة، مع تفضيل عدم الاتصال افتراضياً في نسخة offline.
+- Quality Gates #1361 (run ID `50462846904`) على commit التوثيق `0626ab927bc750fb567ae6208a952ae36f3673b5` انتهى `success`، بلا فشل في الوظائف الثلاث.
+- حزمة الصور #13 (run ID `50462846918`) بدأت على نفس commit؛ تنزيل صور الوجوه القياسية لا يزال جارياً، لذلك لم تبدأ بعد خطوة JPEG full decode. سيضاف حكمها هنا بعد النتيجة الفعلية.
+
