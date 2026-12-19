@@ -1,3 +1,16 @@
+# Latest checkpoint — 19 December 2026: five missing legacy image mappings corrected
+
+- Found five source-only catalogue records that had no passcode fallback despite their standard official face already existing in the current 3,190-image inventory: Kuriboh (40640057), Obelisk (10000000), Slifer (10000020), Ra (10000010), and Thousand Dragon (41462083).
+- Added the five explicit mappings to `src/data/cardImages.ts` and a regression test to `tests/cards/cardImages.test.ts`. They reuse existing standard face files; expected unique image count remains 3,190, pending the exact-head CI dry-run confirmation.
+- Corrected the old stale catalogue wording. Coverage artifact #1378 had 3,208 records, 3,201 passcode-bearing records and 3,190 unique passcodes. With the five new fallbacks, expected coverage becomes 3,206 passcode-bearing records mapped to 3,190 unique files (16 duplicate records).
+- Two records remain without passcodes: `Glory of the King's Hand` is anime-only and outside the requested standard-card scope; `Armament of the Lethal Lords` is a special prize card with no printed password and is marked by Konami as unusable in official Duels. It is not omitted because of rights; its separate official image source/path remains unresolved.
+- `SOURCE_CARDS` (3,149 records) is included by `src/ocgcore/catalog.ts`'s `CARDS` export; the downloader loops over `CARDS`, `TOKENS` and `YGO_CATALOG`.
+- New resolver/test commits: `1099be38694623268aaf08cb69456d0382c10d2c`, `c35e8a42f1966067e3b6edf3ca512ca20a0a415a`; corrected workflow description commit: `1f41eb403afdc8551ead6236caabd6be42005ed3`.
+- CI validation is pending. Do not treat the five mappings or unchanged 3,190 unique count as proven until the exact-head unit tests and card-image plan gate pass.
+- Details: [OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md](OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md), §9. No change to `main`; PR #2 remains unmerged.
+
+---
+
 # Latest checkpoint — 19 December 2026: card image setup gate and alias audit
 
 - CI #1378 passed on `2dcb01b51bd1b136de917c3677980bde32712e79`: 878/878 unit tests; OCGCore integration 194 PASS / 0 FAIL / 3 SKIP; seeded fuzz 100/100 duels, 72,151 prompts and responses, 0 rejected; build, CPU, browser, Phaser, Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep and coverage/matrix all PASS.
