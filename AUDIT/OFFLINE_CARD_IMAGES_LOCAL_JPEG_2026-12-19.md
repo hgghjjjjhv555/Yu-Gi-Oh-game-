@@ -109,3 +109,17 @@ A focused trace checked the apparent gap that `src/data/cardImages.ts` does not 
 - The generated alias table currently contains **174 alternate-art passcode aliases**. These are alternate IDs mapped to a canonical card face, not 174 extra JPEG files. The current image cache therefore provides one selected standard OCG/TCG face per unique project passcode; it does not include every official alternate-art image as a separate selectable variant.
 
 No production change was justified by this investigation. Do not add an image-resolver alias patch unless a real runtime path/test demonstrates that a non-canonical alias ID reaches the image resolver.
+
+
+## 9. Current catalogue coverage correction and five legacy reference mappings
+
+The earlier encrypted-pack README text saying that 3,190 images covered 3,198 catalogue records was stale. The #1378 coverage artifact gives the precise distinction:
+
+- 3,208 unique catalogue records in the coverage manifest.
+- Before the follow-up mapping, 3,201 records had a resolvable passcode; those records collapsed to 3,190 distinct passcodes. Eleven records shared a canonical image passcode.
+- A focused inspection found five additional source-only records with no embedded passcode even though their standard official card face was already represented elsewhere in the 3,190-file inventory: Kuriboh, Obelisk the Tormentor, Slifer the Sky Dragon, The Winged Dragon of Ra and Thousand Dragon.
+- Added explicit standard-face passcode fallbacks for those five IDs in `src/data/cardImages.ts`, with a regression test in `tests/cards/cardImages.test.ts`. These mappings reuse existing passcodes and therefore should not increase the expected unique file count above 3,190.
+- The updated expected inventory is **3,206 passcode-bearing catalogue records → 3,190 unique standard face files**, with 16 repeated records sharing canonical face passcodes. Two records still lack a passcode: `Glory of the King's Hand` (anime-only and outside the user's requested standard-card scope) and `Armament of the Lethal Lords` (a special prize card with no printed password and marked by Konami as unusable in official Duels). Neither is omitted because of rights metadata. The prize-card image needs a separately verified source/path if it is later requested as a non-playable reference asset.
+- `SOURCE_CARDS` contains 3,149 records and is included through `CARDS` exported by `src/ocgcore/catalog.ts`; the downloader's loop over `CARDS`, `TOKENS` and `YGO_CATALOG` therefore does not omit the source-card catalogue simply because those IDs are not all present in `YGO_CATALOG`.
+
+**Verification status:** the five mappings and regression test are committed but await the next exact-head CI run. The 3,190 unique-image count is expected to remain stable because all five passcodes already appear in the existing image inventory; CI's dry-run inventory gate must confirm this before the correction is marked verified.
