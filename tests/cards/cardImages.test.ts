@@ -57,3 +57,17 @@ test('legacy game alternate-art passwords resolve to the standard official card 
     assert.equal(cardImageUrl(id), `/cards/full/${passcode}.jpg`, id);
   }
 });
+
+test('source-only legacy references resolve to their existing standard OCG/TCG card faces', () => {
+  const standardFaces: Record<string, string> = {
+    ygo_1901: '40640057', // Kuriboh
+    ygo_1910: '10000000', // Obelisk the Tormentor
+    ygo_1911: '10000020', // Slifer the Sky Dragon
+    ygo_1912: '10000010', // The Winged Dragon of Ra
+    ygo_2068: '41462083', // Thousand Dragon
+  };
+  for (const [id, passcode] of Object.entries(standardFaces)) {
+    assert.equal(cardImagePasscode(id), passcode, id);
+    assert.equal(cardImageUrl(id), `/cards/full/${passcode}.jpg`, id);
+  }
+});
