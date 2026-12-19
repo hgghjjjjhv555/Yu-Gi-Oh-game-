@@ -102,5 +102,5 @@ jobs:
             /tmp/private-card-pack/plaintext.sha256
             /tmp/private-card-pack/README.txt
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 14
           compression-level: 0
