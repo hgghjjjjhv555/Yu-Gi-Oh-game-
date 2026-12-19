@@ -1929,3 +1929,22 @@ Fuzz/CPU في #1357:
 - نطاق هذا الإثبات هو browser route المحدد. لم يُختبر تشغيل cold-start/ملف `dist` على جهاز منفصل دون شبكة ولا Android WebView. تظل صور البطاقات الرسمية غير مستخرجة محلياً والحزمة #13 مشفرة؛ ولذلك لا نعلن اكتمال Offline.
 
 **الحالة:** Discord avatar leak في Solo = PASS ضمن النطاق المختبر؛ Local Solo request isolation = PASS في Chromium. بقية مراحل offline packaging/card-image extraction وcold-offline/Android = TODO.
+
+#### 21.24.33 خط أساس الاتصالات الخارجية في مسارات التطبيق المحلي — CI #1375 — 2026-12-19
+
+**سجل الرصد observe-only من متصفح Chromium في الوظيفة الأساسية لـ#1375 (run ID `50485898201`):**
+- إجمالي طلبات HTTP(S) إلى أصل خارج التطبيق: **طلب واحد فقط**. نوعه GET لصورة Discord، والمضيف `cdn.discordapp.com`، ووضع الاختبار `multiplayer-entry` ونطاقه `online`.
+- لا توجد طلبات خارجية مسجلة في أوضاع Boot/Title/Setup/Watch/Deck Editor/Settings/Solo. وبالذات بعد تحميل حساب Discord التجريبي والرجوع إلى Solo، كان عدد طلبات HTTP(S) الخارجية صفراً.
+- اتصالات WebSocket التي سجلها Playwright كانت إلى خادم Vite المحلي `ws://127.0.0.1:4180` (HMR)، وليس إلى مضيف خارجي. لا اتصالات WebSocket خارجية في نطاق Solo.
+- `sameOriginServiceRequests` كان فارغاً: لم يستدعِ مسار التطبيق المحلي `/turn` أو `/relay`.
+- في diagnostic منفصل مع حظر off-origin HTTP(S)، تم حظر طلب Discord المتوقع في Multiplayer مرة واحدة، ولم تصل أي استجابة خارجية. لا ينبغي تفسير ذلك بأن Multiplayer أصبح offline؛ الصورة البعيدة تبقى جزءاً من عرض الحساب online.
+
+**استثناءات مقصودة يجب إبقاؤها واضحة:**
+- YouTube IFrame API يُحمّل بعد إجراء المستخدم Play صراحةً؛ اختبار قبول المسارات يضع stub للاعب، ولذلك يختبر سلوك callback/intent ولا يثبت أن بث YouTube يعمل دون اتصال.
+- Sentry لا يبدأ إلا في production عند `VITE_ENABLE_SENTRY=true`، وتحديد الدولة عبر IP لا يبدأ إلا عند `VITE_ENABLE_IP_GEOLOCATION=true`.
+- Nostr وTrystero/WebRTC/TURN وDiscord APIs وavatars/GIFs هي خدمات سياق Multiplayer/Online وليست متطلبات Solo.
+- روابط Discord/GitHub في Title لا تجلب بيانات تلقائياً؛ هي روابط يفتحها المستخدم.
+
+**حدود الإثبات:** هذا baseline لتدفقات المتصفح التي ينفذها `scripts/test-app-routes-browser.mjs` على تطبيق Vite الفعلي. لا يمثل فحصاً لكل مسارات المستخدم الممكنة أو traffic capture على Android، ولا اختباراً لنسخة `dist` مع firewall نظام التشغيل. يظل cold-start offline على جهاز مستقل وAndroid/WebView TODO.
+
+**الحالة:** LOCAL_APP_NETWORK_BASELINE = PASS ضمن مسارات Chromium المغطاة. Online-only dependencies مصنفة ولا ينبغي تعطيلها داخل Multiplayer دون تصميم بديل.

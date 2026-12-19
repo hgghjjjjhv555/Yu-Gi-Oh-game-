@@ -2,6 +2,17 @@
 
 > **Main-merge and documentation-history refresh — 18 December 2026:** live refs at the start of this refresh were #2 `70c74afd34bd3f0fa06b059611656fd653e4b2e4` and `main` `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #3 is the confirmed merge into main; PR #2 remains OPEN / DRAFT / NOT MERGED, with `mergeable=false`. The live compare reports `diverged`, #2 ahead 1,677 / behind 3, merge base `ce20a1e...`. See [MAIN MERGE REVIEW PR3](RECONCILIATION_2026-12-18_MAIN_MERGE_REVIEW_PR3.md). The old branch-specific material below remains preserved as historical evidence only; no deleted branch is an available code source.
 
+## Latest checkpoint — 19 December 2026: private card pack retention extended and refresh running
+
+- Latest branch HEAD: `d70561441bf901a28e1b2d3e65e22d8d560b9d6f` on `audit/engine-quality-roadmap-20261123`; `main` remains `e7ecd47924abd2d71ef61b1ba823856528bdbc03`.
+- Updated `.github/workflows/offline-card-images.yml` artifact retention from 1 day to 14 days. Commit message included `[run-private-card-pack]`, causing private-artwork workflow run #14 (`50487835993`) to start on this exact SHA. At the time of this checkpoint it was downloading the standard full-card faces; no new artifact exists until all steps complete and the encrypted archive is uploaded.
+- Previous run #13 artifact `17299514332` remains available, expires `2026-12-20T08:20:37Z` UTC (11:20:37 Baghdad); its encrypted ZIP was re-downloaded into the current work area. It has not been decrypted or extracted; local card image directories remain unpopulated.
+- Quality workflow #1376 (`50487836036`) also started on this exact SHA because the workflow file changed. Project Control and source-scope jobs passed; the Node 24 job was progressing through the application suite. Do not describe #1376 as completed until GitHub reports all jobs finished.
+- Network baseline from #1375: exactly one off-origin HTTP(S) request was recorded in observe-only mode, a Discord avatar GET in Multiplayer entry. Local Boot/Title/Setup/Watch/Deck Editor/Settings/Solo emitted no off-origin HTTP(S) requests; Solo emitted no external WebSockets and no `/turn` or `/relay` service requests. YouTube remains explicitly user-initiated and was stubbed during browser acceptance; Sentry/IP geolocation remain opt-in.
+- Detailed evidence: `AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md` §§21.24.30–21.24.33. No source changes are included in this checkpoint; the commit only updates documentation.
+
+---
+
 ## Latest checkpoint — 19 December 2026: local Solo network isolation verified — CI #1375 PASS
 
 - Live refs at checkpoint: #2 `audit/engine-quality-roadmap-20261123` = `2a622f1cbb6959317ee55cb43ce373baa32c667e`; `main` = `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #2 remains OPEN / DRAFT / NOT MERGED; no main update, rebase, retarget, or merge.
