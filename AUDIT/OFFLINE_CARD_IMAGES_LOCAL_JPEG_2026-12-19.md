@@ -16,7 +16,7 @@ The job log proves:
 | Field Mat cropped art | 36 passcodes | 36 | 0 | 0 | 36 |
 | **Total** | **3,226 files** | **3,226** | **0** | **0** | **3,226** |
 
-- The 3,190 full faces are the distinct passcode inventory, not a count of catalogue rows. The later #1378 coverage manifest measured 3,201 passcode-bearing records sharing 3,190 distinct passcodes; five subsequent source-only fallback mappings raise expected passcode-bearing coverage to 3,206 without adding new unique image files (pending CI #1381). Eight legacy game artwork IDs are canonicalized to the equivalent standard OCG/TCG face.
+- The 3,190 full faces are the distinct passcode inventory, not a count of catalogue rows. The later #1378 coverage manifest measured 3,201 passcode-bearing records sharing 3,190 distinct passcodes; five subsequent source-only fallback mappings raise expected passcode-bearing coverage to 3,206 without adding new unique image files (pending CI #1383). Eight legacy game artwork IDs are canonicalized to the equivalent standard OCG/TCG face.
 - The downloader includes OCGCore catalogue entries, Tokens and source-only YGO catalogue records when they resolve to a real passcode.
 - The current alias inventory reports 174 alternate-art passcode aliases. In the standard-card mode these resolve to the catalogue's canonical face; they are not Anime variants or extra duplicate files.
 - The full JPEG decoder, per-file SHA-256/size/dimensions, exact path inventory, no-extra-files check and Field Mat coverage check all passed.
@@ -135,4 +135,4 @@ The initial `cards:images:setup` command pinned `3190` and `36` in its arguments
 - Existing valid files are reused; new or invalid files are downloaded; any source 404/410, failed request, corrupt JPEG, hash mismatch, missing file or unexpected extra file still fails verification.
 - The GitHub Actions image-pack workflow retains explicit `--expect-passcodes 3190` / `36` pins as a deliberate CI review gate. A reviewed catalogue change should update those pins; ordinary local setup does not require a user to edit anything.
 
-This change is committed but awaits the exact-head CI run #1381 and its dry-run image inventory step.
+This change is committed but awaits CI #1383 (source/config SHA `c401f1e18026b69aeeef6b2eaf246baa86812cc3`); unit tests and self-check have passed, OCGCore integration has passed, and the seeded fuzz gate is currently running. The later branch commits after that SHA are documentation-only.
