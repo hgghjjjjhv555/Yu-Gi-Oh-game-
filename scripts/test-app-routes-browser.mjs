@@ -551,6 +551,32 @@ async function run() {
     check('Second duel also quits cleanly to Title', await page.locator('#app canvas').count() === 0);
     check('Boot, Deck Editor and repeated local Solo duels remain account-API-free', accountRequests.length === 0, accountRequests);
 
+    // Local routes must remain cross-origin silent. Permit only the explicitly user-initiated
+    // YouTube IFrame script (the test stub normally means it is not requested at all).
+    const unexpectedLocalExternalRequests = externalRequests.filter(item => {
+      if (item.scope !== 'local') return false;
+      const requestUrl = new URL(item.url);
+      const explicitYouTubePlay = item.mode === 'title-after-setup'
+        && requestUrl.hostname === 'www.youtube.com'
+        && requestUrl.pathname === '/iframe_api'
+        && item.method === 'GET'
+        && item.resourceType === 'script';
+      return !explicitYouTubePlay;
+    });
+    check('Boot, Title, Watch, Setup, Deck Editor, Settings and Solo have no unsolicited off-origin HTTP(S) requests',
+      unexpectedLocalExternalRequests.length === 0, unexpectedLocalExternalRequests);
+    const unexpectedLocalExternalSockets = externalWebSockets.filter(item => {
+      if (item.scope !== 'local') return false;
+      const socketUrl = new URL(item.url);
+      const appUrl = new URL(url);
+      return !(socketUrl.hostname === appUrl.hostname && socketUrl.port === appUrl.port);
+    });
+    check('Local app contexts do not open off-origin WebSockets',
+      unexpectedLocalExternalSockets.length === 0, unexpectedLocalExternalSockets);
+    const unexpectedLocalServiceRequests = sameOriginServiceRequests.filter(item => item.scope === 'local');
+    check('Local app contexts do not call TURN or relay endpoints',
+      unexpectedLocalServiceRequests.length === 0, unexpectedLocalServiceRequests);
+
     if (networkPolicy === 'deny-external-http') {
       check('Network-denial diagnostic intercepted every off-origin HTTP(S) attempt',
         externalRequests.length > 0 && blockedExternalRequests.length === externalRequests.length,
