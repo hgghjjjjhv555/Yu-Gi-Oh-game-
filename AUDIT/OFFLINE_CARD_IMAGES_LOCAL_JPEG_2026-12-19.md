@@ -63,7 +63,7 @@ It:
 3. downloads all 36 current Field Mat crops;
 4. runs `npm run cards:images:verify`.
 
-Valid local JPGs are reused on later runs. The command requires internet only for the initial asset provisioning; game runtime reads the local `assets/` paths. The explicit count gates intentionally fail if the catalogue changes, so an expansion cannot be silently omitted.
+Valid local JPGs are reused on later runs. The setup command derives the current expected counts from the manifests generated from `CARDS`, `TOKENS`, `YGO_CATALOG` and `FIELD_MATS`; it does not hard-code today's 3,190/36 counts. When new cards are added, rerunning the same command discovers their passcodes and downloads only missing files. The separate GitHub Actions image-pack workflow keeps explicit pinned counts as a review gate for catalog changes. Game runtime reads only local `assets/` paths; internet is needed only to provision new or invalid files.
 
 ## 5. Status classification
 
@@ -123,3 +123,16 @@ The earlier encrypted-pack README text saying that 3,190 images covered 3,198 ca
 - `SOURCE_CARDS` contains 3,149 records and is included through `CARDS` exported by `src/ocgcore/catalog.ts`; the downloader's loop over `CARDS`, `TOKENS` and `YGO_CATALOG` therefore does not omit the source-card catalogue simply because those IDs are not all present in `YGO_CATALOG`.
 
 **Verification status:** the five mappings and regression test are committed but await the next exact-head CI run. The 3,190 unique-image count is expected to remain stable because all five passcodes already appear in the existing image inventory; CI's dry-run inventory gate must confirm this before the correction is marked verified.
+
+
+## 10. Local setup is now catalogue-dynamic
+
+The initial `cards:images:setup` command pinned `3190` and `36` in its arguments, and the verifier defaulted to those constants. That would have forced a script edit whenever the project added a new card or Field Mat. This was unnecessary friction for the normal local method.
+
+**Correction committed:**
+- `scripts/verify-card-images.mjs` now reads the expected count from each freshly generated manifest by default; optional `EXPECT_FULL_CARD_IMAGES` / `EXPECT_FIELD_MAT_IMAGES` environment values still provide strict overrides.
+- `cards:images:setup` no longer passes fixed counts. The downloader computes current unique passcodes from the project catalogues and the current Field Mat list.
+- Existing valid files are reused; new or invalid files are downloaded; any source 404/410, failed request, corrupt JPEG, hash mismatch, missing file or unexpected extra file still fails verification.
+- The GitHub Actions image-pack workflow retains explicit `--expect-passcodes 3190` / `36` pins as a deliberate CI review gate. A reviewed catalogue change should update those pins; ordinary local setup does not require a user to edit anything.
+
+This change is committed but awaits the exact-head CI run #1381 and its dry-run image inventory step.
