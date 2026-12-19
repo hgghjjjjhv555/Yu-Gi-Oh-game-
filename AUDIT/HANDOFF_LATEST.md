@@ -4,7 +4,7 @@
 - Existing valid JPEGs are reused, so rerunning the same command after adding cards downloads only missing/new files. No recurring manual action and no manual edit of local expected-count constants are needed.
 - GitHub Actions retains explicit pinned expected counts as a CI review gate; only maintainers need to update those pins after a reviewed catalogue expansion.
 - Updated README and audit report. New verifier commit `cdcfbfae3c8657a6aab7e4cc5500ce0fb6561f84`; setup-script commit `c401f1e18026b69aeeef6b2eaf246baa86812cc3`.
-- Exact-head validation remains pending in CI #1381; its run began before these two latest commits, so a later docs/script-only or source-scope run must confirm the new setup command commit. Do not mark this dynamic path verified until the relevant latest CI run finishes.
+- Exact-head validation is running in CI #1383 on `c401f1e18026b69aeeef6b2eaf246baa86812cc3`; unit tests and self-check passed, OCGCore integration passed, and seeded fuzz is running. The branch commits after that SHA are documentation-only. Do not mark this dynamic path verified until the CI #1383 finishes; it runs on code/config SHA `c401f1e18026b69aeeef6b2eaf246baa86812cc3`, with only documentation commits after that SHA.
 - Full rationale: [OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md](OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md), §10. No change to `main`; PR #2 remains unmerged.
 
 ---
