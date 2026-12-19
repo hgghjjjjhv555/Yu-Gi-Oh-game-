@@ -1661,3 +1661,42 @@ Artifact manifest للجودة #1355:
 - لا نحسم `29843092` قبل استرجاع اسمه/type من CDB pinned revision `172462f1e7405c7544cc256471d3310df6e6b7c3`.
 - لذلك، ست passcodes خارج manifest المذكورة في #1356 لم تعد ستة مؤشرات لنقص صور بطاقات فعلية: خمسة منها مصنفة كتوكن variants بدرجة ثقة عالية، والسادس `29843092` قيد تحقق صف CDB. ولا يتغير العدد المستهدف 3,190 وجه قياسي و36 Field Mat crops.
 
+
+
+#### 21.24.17 نتيجة الجودة #1357 — نجاح جرد الوجوه المحلي وField Mats بصورة منفصلة — 2026-12-19
+
+اجتاز Engine and Data Quality Gates #1357 جميع مراحله بنجاح على commit `a61e620f3dd1f8fc2b8368014729783bfa7e0f92`، بما في ذلك Node 24، إعداد OCGCore المثبت، unit/self-check/integration، Fuzz، CPU، production build، تخطيط صور البطاقات وField Mats، اختبارات Chromium، منع Anime/remote card paths، Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep، وإنشاء manifest.
+
+Artifact:
+- run ID: `50418827627`
+- artifact ID: `17280207929`
+- name: `card-coverage-manifest`
+- size: 3,042,166 bytes
+- SHA-256: `802f836da090b57871e190083220d09bb554fe8091b98f6dcd77e888c7fdc8a7`
+
+نتيجة حقول الصور من manifest الجديد:
+- `local_image_resolver_configured`: 3,201 records تحمل passcode وتستطيع تكوين مسار محلي.
+- `external_image_resolver_configured`: 0؛ لم يعد مولّد التقرير يدّعي وجود wsrv.nl proxy.
+- `local_full_face_match`: 0 و`local_field_art_crop_match`: 0 في بيئة CI العادية لأن الحزمة الثنائية الخاصة لم تُستخرج إلى workspace. هذه الأرقام تصف وجود الملفات الفعلي، ولا تنفي وجود المسارات في resolver.
+- كل سجل passcode يعرض الآن `/cards/full/<passcode>.jpg` و`/cards/cropped/<passcode>.jpg` بشكل منفصل. لم تعد ملفات crop تحسب كوجوه بطاقة كاملة.
+
+Fuzz/CPU في #1357:
+- 100/100 مبارزة مكتملة، 72,151 prompt و72,151 response، صفر rejected، صفر unanswered، 72,251 field snapshots و72,251 chain checks، صفر field-state mismatch، صفر chain snapshot mismatch، وصفر UID identity mismatch. لوحظت 650 passcodes فريدة، بينها 6 خارج manifest ما زالت مراجعتها منفصلة في §21.24.16.
+- 6 chain sessions لم تنتهِ برسالة chain-session end قبل terminal WIN؛ كل الحالات انتهت بـWIN. هذا اختلاف lifecycle محدود يجب ألا يُخفى خلف صفر mismatch.
+- CPU: 100/100 مبارزة مكتملة، 50/50 mirrored pair صالحة، صفر draw/failed/rejected. Hard فاز 81 وNormal فاز 19 ضمن matchup محدد وheuristic بعمق 1 ومن دون tree search؛ لا يمثل قياساً عاماً لقوة AI.
+
+نتائج المتصفح والشبكة:
+- Phaser loader browser E2E: 9 سيناريوهات ناجحة عبر loader الإنتاجي وPhaser TextureManager، لكن Playwright اعترض `/cards/full/` وأعاد PNG fixture حتمياً. لا يثبت وجود أو صحة 3,190 صورة إنتاجية.
+- Local fonts: Tektur وCairo جرى تحميلهما من `/fonts/` بنفس origin، دون request failures أو console errors.
+- Network-denied route diagnostic: صفحة Multiplayer حاولت `GET https://api.country.is/`، وحُجبت قبل أي استجابة خارجية. كما رُصد طلب same-origin إلى `/api/leaderboard` و`/api/me`. لا توجد طلبات account/auth أو analytics في السيناريوهات المقاسة. لا يزال Multiplayer غير مثبت كوظيفة offline كاملة.
+- Worker Relay integration: 39 checks ناجحة، بما فيها real WebSocket subscriptions وTrystero peers وWebRTC ICE وPrivateRoom/Lockstep decision exchange ومبارزتا OCGCore متزامنتان.
+
+**الحكم:** #1357 PASS، والتقرير الجديد يصحح وصف اعتماد الصور إلى local-only ويفصل الوجوه الكاملة عن الخلفيات. لكنه لا يثبت بعد وجود ملفات الصور نفسها؛ هذا ينتظر اكتمال الحزمة #10 وفحصها بعد فك تشفيرها.
+
+#### 21.24.18 إغناء دليل passcodes خارج manifest ببيانات CDB — تشغيل #1358
+
+بعد تصنيف خمسة من أكواد Fuzz الستة كـtoken variants بدرجة ثقة عالية في §21.24.16، بقي `29843092` بحاجة إلى اسم/نوع مؤكد من قاعدة البيانات. أُضيف إلى `scripts/cardManifest.ts` حقل `observed_passcodes_outside_manifest_cdb_details` يربط كل passcode مرصود خارج manifest بصفه في CDB المثبت، إن وجد، ويعرض اسم الصف وtype flags. هذا فحص على قاعدة البيانات ذات revision `172462f1e7405c7544cc256471d3310df6e6b7c3`، وليس تخميناً من قرب الأرقام.
+
+- commit: `ad8251f51be680e30531c0e68a0de54a0fd1bde2`
+- Engine and Data Quality Gates #1358 — run ID `50419532673`: كان `in_progress` عند تسجيل الفقرة.
+- بعد إصدار artifact #1358 سنحسم الصف الخاص بـ`29843092` ونحدّث التصنيف إذا أثبتت قاعدة البيانات اسماً ونوعاً آخرين.
