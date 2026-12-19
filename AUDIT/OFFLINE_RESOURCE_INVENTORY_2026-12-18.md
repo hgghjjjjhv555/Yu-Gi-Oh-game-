@@ -1886,7 +1886,9 @@ Fuzz/CPU في #1357:
 - لا يدّعي هذا الأصل أنه رسم وحش فردياً مطابقاً لصور holograms السابقة؛ إنه بديل بصري محلي عام إلى أن تتوفر أصول محلية مسموح بها.
 - عُدّل اختبار المتصفح الحقيقي ليفعّل تفضيل Holograms، ويتحقق من استجابة SVG وفكها في Chromium، ويتأكد من عدم وجود طلبات HTTP(S) خارجية في نطاق Solo Duel الأول. الاختبار يثبت تقديم المورد وعزل الشبكة في سيناريو Solo؛ ولا يثبت بعد مطابقة بصرية لكل وحش على لوحة اللعب أو جودة العرض على Android/WebView.
 
-**الحالة:** IMPLEMENTED / BROWSER_VALIDATION_PENDING على commit التغيير. لا تغيير في OCGCore أو Lua أو قواعد بيانات البطاقات أو اللعب الجماعي. لا تغيير في `main` ولا دمج.
+**النتيجة:** PASS في CI #1372 (run ID `50484764566`) على commit `33a646dc51b6bc7cbf0049d927d2b2fe212f71df`، وأُعيد اجتياز مسار المتصفح في #1375 (run ID `50485898201`) على رأس أحدث. نجح تحميل SVG المحلي `200 image/svg+xml`، واجتاز Solo مع Holograms assertion عدم وجود طلبات HTTP(S) خارجية. لا يثبت هذا وحده المطابقة البصرية لصور hologram الفردية أو Android/WebView.
+
+**الحالة:** PASS ضمن اختبار Chromium/مسار Solo الذي جرى تغطيته. لا تغيير في OCGCore أو Lua أو قواعد بيانات البطاقات أو بروتوكول اللعب الجماعي. لا تغيير في `main` ولا دمج.
 
 
 #### 21.24.31 منع صورة Discord من الاتصال أثناء Solo بعد تسجيل دخول سابق — 2026-12-19
@@ -1904,4 +1906,26 @@ Fuzz/CPU في #1357:
 
 **حدود الإثبات:** الحساب الذي يعيده الاختبار fixture لا يستخدم بيانات اعتماد حقيقية؛ لكنه يختبر تدفق `loadAccount → signedIn → عودة إلى Solo` في التطبيق نفسه. لا يختبر Android/WebView بعد.
 
-**الحالة:** IMPLEMENTED / CI_VALIDATION_PENDING. لا تغيير في OCGCore أو قواعد بيانات البطاقات أو بروتوكول Multiplayer. لا تغيير في `main` ولا دمج.
+**نتيجة CI #1375 — PASS:**
+- run ID `50485898201`، head SHA `2a622f1cbb6959317ee55cb43ce373baa32c667e`، جميع الوظائف الثلاث انتهت `success`، ووظيفة التطبيق اجتازت 30 خطوة بما فيها الخطوتان 20 (App Routes/Settings/Duel) و21 (حظر HTTP خارجي).
+- Unit: `878/878` PASS. OCGCore/Duel integration: `194 PASS / 0 FAIL / 3 SKIP` من 197. Seeded OCGCore fuzz: 100/100 مبارزة مكتملة. CPU benchmark و`build:offline` وDeck-top وDeckEditor وPhaser card image loader وWorker Relay/Trystero/WebRTC/PrivateRoom/Lockstep وcoverage/matrix كلها PASS.
+- سجل المتصفح يؤكد أن `/api/me` التجريبي أُعيد بنجاح في Multiplayer، وأن طلب Discord CDN للصورة بقي في النطاق `online` فقط. حجب التشخيص هذا الطلب مرة واحدة (`attempted: 1`, `blocked: 1`) ولم يتلق أي استجابة خارجية.
+- في أول Solo بعد ذلك الحساب: قائمة طلبات HTTP(S) الخارجية `[]`، واتصالات WebSocket الخارجية `[]`، وطلبات TURN/Relay المحلية `[]`. اجتازت أيضاً الصورة المحلية للهولوغرام.
+- CI #1373 (commit `3c56969...`) فشل في tsc بسبب بقاء مراجع `account` بعد إزالة تعريفه؛ أصلحها `2a622f1...` مع إعادة بيانات الاسم/الإحصاءات المحلية، واجتاز #1375. CI #1374 أُلغي بواسطة التزامن بعد وصول التعديل الأحدث ولا يُحسب نجاحاً أو فشلاً وظيفياً.
+- Artifact `card-coverage-manifest` ID `17309331196`، الحجم `3,042,104` bytes، SHA-256 `db8cb4692104d92b7e457a2644e255ef0c0e391dd4eaba4709247a035d5b0572`، expiry `2027-01-02T12:18:28Z`.
+
+**حدود الإثبات:** هذا يثبت عدم اعتماد Solo في السيناريوهات المغطاة داخل Chromium مع جلسة حساب سبق تحميلها، كما يثبت عدم استجابة الطلب الخارجي في diagnostic mode. لا يثبت إغلاق كل حواف الشبكة في جميع حالات التطبيق أو Android/WebView أو cold start على جهاز مستقل. لا تغيير في OCGCore أو قواعد بيانات البطاقات أو بروتوكول Multiplayer. لا تغيير في `main` ولا دمج.
+
+#### 21.24.32 إغلاق تسرب Discord avatar في Solo والتحقق المتكامل — CI #1375 PASS — 2026-12-19
+
+هذا التحديث يحسم الحالة المفتوحة في §21.24.31، ويجمع الأدلة التي تم فحصها من سجل الوظيفة لا من حالة GitHub العامة فقط.
+
+- CI #1372 (run `50484764566`) أثبت بديل الهولوغرام المحلي في Chromium.
+- المحاولة #1373 (run `50485387294`) فشلت في TypeScript build لأن إزالة local account variable تركت بعض مراجع الاسم والإحصاءات في لوحة LP. تم الحفاظ على بيانات الحساب محلياً مع استمرار حذف فرع تحميل صورة Discord في Solo.
+- CI #1374 (run `50485729315`) أُلغي بسبب سياسة تزامن workflow بعد وصول التصحيح اللاحق؛ لا يعامل كنجاح.
+- CI #1375 (run `50485898201`) نجح على SHA `2a622f1cbb6959317ee55cb43ce373baa32c667e`: كل الوظائف الثلاث نجحت، ووظيفة التطبيق نفذت 30 خطوة بلا فشل. Unit 878/878؛ Integration 194 PASS / 0 FAIL / 3 SKIP؛ fuzz 100/100؛ production build عبر `build:offline`؛ browser وWorker/Relay/WebRTC/PrivateRoom/Lockstep كلها PASS.
+- Browser fixture أنشأ حساباً ذا Discord avatar عبر `/api/me` في Multiplayer، دون team حتى لا يدخل غرفة، ثم عاد إلى Solo وبدأ مبارزة. أثبت log أن طلب Discord CDN وقع في نطاق Multiplayer فقط؛ diagnostic حظره مرة واحدة ولم يتلق استجابة. في Solo نفسه لم توجد طلبات HTTP(S) خارجية أو WebSockets خارجية أو طلبات `/turn` و`/relay`.
+- نجح تحميل `assets/ui/hologram-overlay.svg` محلياً، واختبار خيار Holograms لم يسجل أي طلب HTTP(S) خارجي خلال Solo.
+- نطاق هذا الإثبات هو browser route المحدد. لم يُختبر تشغيل cold-start/ملف `dist` على جهاز منفصل دون شبكة ولا Android WebView. تظل صور البطاقات الرسمية غير مستخرجة محلياً والحزمة #13 مشفرة؛ ولذلك لا نعلن اكتمال Offline.
+
+**الحالة:** Discord avatar leak في Solo = PASS ضمن النطاق المختبر؛ Local Solo request isolation = PASS في Chromium. بقية مراحل offline packaging/card-image extraction وcold-offline/Android = TODO.
