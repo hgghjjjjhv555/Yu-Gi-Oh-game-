@@ -1616,3 +1616,21 @@ Artifact manifest للجودة #1355:
 تسع من هذه المجموعات ظهرت أيضاً ضمن passcodes المرصودة في Fuzz؛ مجموعتا `6368038` و`49791927` لم تكونا ضمن قائمة Fuzz المرصودة في artifact هذا التشغيل. هذه التكرارات ليست 11 صورة يجب تنزيلها زيادة، لكنها تظل aliases/سجلات كتالوج تحتاج الحفاظ على توحيد اسم البطاقة ومصدرها حسب المشروع. كما أن ست passcodes خارج manifest المذكورة في §21.24.13 تظل مراجعة مستقلة ولا تُفسّرها هذه التكرارات.
 
 **قرار العد:** معيار قبول الحزمة يبقى 3,190 full-card filenames فريدة، مع تغطية جميع السجلات ذات passcode عبر خريطة passcode موحدة، و36 crop منفصلة للـField Mats.
+
+
+#### 21.24.15 تصحيح جرد الصور: resolver محلي وفصل وجوه البطاقات عن قصاصات Field Mat — 2026-12-19
+
+مراجعة artifact #1356 كشفت أن `scripts/cardManifest.ts` لم يواكب التحول إلى resolver محلي:
+- كان يسجل `images.ygoprodeck.com via wsrv.nl proxy` كموفر خارجي، رغم أن `src/data/cardImages.ts` يحل الوجه من `/cards/full/<passcode>.jpg` محلياً ولا يحتوي fallback خارجي.
+- كان `imageIndex()` يفهرس الصور في كامل المشروع؛ وبذلك كان وجود `assets/cards/cropped/<passcode>.jpg` وحده كافياً لتسجيل `local_image_match` لبطاقة، مع أن crop خلفية لا يصلح كوجه بطاقة كامل.
+- لم يكن التقرير يميز صراحةً بين إعداد resolver محلي وبين وجود ملف الصورة الفعلي على القرص.
+
+**التصحيح في commit `a61e620f3dd1f8fc2b8368014729783bfa7e0f92`:**
+- جرد الوجوه أصبح يقرأ `assets/cards/full` فقط.
+- جرد Field Mat crops أصبح يقرأ `assets/cards/cropped` فقط.
+- لكل سجل يعرض التقرير `local_full_face_path` و`local_field_crop_path` وملفات/metadata مستقلة لكل نوع.
+- `local_image_resolver_configured` يقيس توافر passcode الذي يسمح بإنشاء مسار محلي؛ أما `local_full_face_match` و`local_field_art_crop_match` فيقيسان ملفات موجودة بالفعل.
+- `external_resolver_available` أصبح `false` و`external_image_resolver_configured` يجب أن يكون صفراً؛ لا يُسجل wsrv.nl كمصدر صور runtime.
+- بقيت مراجع الصورة القديمة في بيانات المصدر metadata فقط، ولا تُستخدم كدليل وجود صورة محلية.
+
+بدأت بوابات الجودة #1357 على هذا commit (run ID `50418827627`)؛ كانت قيد التنفيذ عند كتابة هذه الفقرة. لذلك يُعد تقرير #1356 تاريخياً بالنسبة لهذه الحقول، ويجب اعتماد تقرير #1357 بعد نجاحه للتحقق من الناتج الجديد. تشغيل حزمة الصور #10 لم يُلغَ، لأنه لا يعتمد على هذا الملف ولا زال في خطوة تنزيل الوجوه القياسية.
