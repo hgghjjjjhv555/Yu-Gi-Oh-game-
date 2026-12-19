@@ -71,6 +71,8 @@ export function avatarFor(avatar: string | undefined, name: string) {
  */
 export async function lookupCountry(): Promise<string | undefined> {
   try { const cached = cleanCountry(localStorage.getItem(COUNTRY_KEY)); if (cached) return cached; } catch { /* private mode */ }
+  // IP-based country detection is a privacy-sensitive network request; it is disabled unless the deployment opts in.
+  if (import.meta.env.VITE_ENABLE_IP_GEOLOCATION !== 'true') return undefined;
   try {
     const { response, value } = await fetchAndReadWithTimeout('https://api.country.is/', {}, 6000,
       async response => {

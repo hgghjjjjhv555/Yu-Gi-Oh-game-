@@ -364,6 +364,9 @@ async function run() {
     check('Guest entry sheet is shown without entering or creating a room',
       await page.locator('#mp-name-modal').evaluate(dialog => dialog.open)
         && !(await page.locator('#mp-room-modal').evaluate(dialog => dialog.open)));
+    check('Multiplayer entry does not perform IP geolocation by default',
+      !externalRequests.some(item => new URL(item.url).hostname === 'api.country.is'),
+      externalRequests.filter(item => new URL(item.url).hostname === 'api.country.is'));
     await page.locator('#mp-name-back').click();
     await waitScreen('Title');
     check('Guest name modal Back removes the Multiplayer screen root and returns to Title',
