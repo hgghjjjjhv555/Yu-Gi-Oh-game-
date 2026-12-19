@@ -37,6 +37,23 @@ const version = `6-${scriptsRevision}-${databaseRevision}-${localeRevision}-${ve
 const output = resolve(assets, 'data.json.gz');
 if (isStampedOutputUsable(output, resolve(assets, 'revision'), version)) process.exit(0);
 
+// Explicit offline builds must never fall through to git/fetch. A valid cache above is enough;
+// otherwise all source trees must already be supplied at the exact pinned revisions.
+if (process.env.OCGCORE_OFFLINE === 'true') {
+  const missing = [
+    !process.env.OCG_SCRIPTS_DIR && 'OCG_SCRIPTS_DIR (pinned CardScripts checkout)',
+    !process.env.OCG_DATABASE_DIR && 'OCG_DATABASE_DIR (pinned BabelCDB checkout)',
+    !process.env.OCG_LOCALE_DIR && 'OCG_LOCALE_DIR (pinned Distribution checkout)',
+  ].filter(Boolean);
+  if (missing.length) {
+    throw new Error(
+      'OCGCORE_OFFLINE=true: no matching generated cache is available and required local sources are missing: '
+      + missing.join(', ')
+      + '. Supply all three local directories at their pinned revisions; no network fallback was attempted.',
+    );
+  }
+}
+
 console.log(`Preparing OCGCore card data with Node ${process.version}`);
 const { DatabaseSync } = await import('node:sqlite').catch(error => {
   throw new Error('OCGCore card data requires Node.js 24.x with node:sqlite enabled.', { cause: error });
