@@ -9,4 +9,6 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_IP_GEOLOCATION?: string;
   /** Expose the Phaser instance only in dedicated production-browser E2E builds. */
   readonly VITE_BROWSER_E2E?: string;
+  /** Build a local-only app: no Multiplayer entry, external community links or streamed music. */
+  readonly VITE_OFFLINE_ONLY?: string;
 }

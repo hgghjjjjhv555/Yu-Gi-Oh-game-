@@ -209,10 +209,23 @@ jobs:
         run: npm run test:browser:routes
 
       # Re-run the same route/duel acceptance against the production bundle, not the Vite dev server.
-      - name: Verify built production dist with external HTTP blocked
+      - name: Verify built production dist with external HTTP and WebSocket blocked
         env:
           APP_SERVER_MODE: preview
           APP_NETWORK_POLICY: deny-external-network
+        run: npm run test:browser:routes
+
+      # Build a separate local-only variant without Online entry points, external community links or streamed music.
+      - name: Build dedicated offline-only production app
+        env:
+          VITE_BROWSER_E2E: 'true'
+        run: npm run build:offline-app
+
+      - name: Verify offline-only production app with all off-origin network blocked
+        env:
+          APP_SERVER_MODE: preview
+          APP_NETWORK_POLICY: deny-external-network
+          APP_EXPECT_OFFLINE_ONLY: 'true'
         run: npm run test:browser:routes
 
       - name: Run DeckEditor import, export and delete browser acceptance
@@ -254,6 +267,8 @@ jobs:
             reports/app-routes-network-denied.png
             reports/app-routes-production-offline.json
             reports/app-routes-production-offline.png
+            reports/app-routes-offline-only-production.json
+            reports/app-routes-offline-only-production.png
             reports/deck-editor-io-browser-e2e.json
             reports/deck-editor-io-browser-e2e.png
             reports/card-image-browser-e2e.json

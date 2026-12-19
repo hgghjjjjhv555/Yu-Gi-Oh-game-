@@ -9,6 +9,7 @@ import { settingsRows, volumeControls } from '../settings';
 
 const DISCORD = 'https://discord.gg/VYfWyXyRuf';
 const GITHUB = 'https://github.com/Ademking/YGODuelOrigins';
+const OFFLINE_ONLY = import.meta.env.VITE_OFFLINE_ONLY === 'true';
 const flag = (code: string) => `<img src="/flags/${code}.png" alt="" class="h-[15px] w-5 rounded-[2px] object-cover ring-1 ring-black/30">`;
 
 const about = (): [string, string][] => [
@@ -17,7 +18,7 @@ const about = (): [string, string][] => [
   [t('It is a fan project and is not associated with Konami.'), ''],
   [t('The literal and graphical information presented in this game about Yu-Gi-Oh!, including card images, the attribute, level/rank and type symbols, and card text, is copyright 4K Media Inc, a subsidiary of Konami Digital Entertainment, Inc. This game is not produced by, endorsed by, supported by, or affiliated with 4K Media or Konami Digital Entertainment.'), 'text-dim text-xs'],
   ...(locale() === 'ar' ? [['نصوص البطاقات العربية من ترجمة مجتمع المبارزين العرب (arab-duelists.com).', 'text-dim text-xs'] as [string, string]] : []),
-  [t('Questions, bug reports and duel partners: join the Discord server.'), ''],
+  ...(!OFFLINE_ONLY ? [[t('Questions, bug reports and duel partners: join the Discord server.'), ''] as [string, string]] : []),
   [t('Version {v}', { v: __APP_VERSION__ }), 'text-dim text-xs'],
 ];
 
@@ -86,6 +87,9 @@ const title: Screen = (root) => {
     const ms = 5000 + Math.random() * 3000;
     return `<div class="title-card" style="left:${jitter(x)}%;top:${jitter(y)}%;--r:${r}deg;--ms:${ms}ms;width:calc(${size} * ${tall ? '62vw' : 'min(15.6vw, 28vh)'});animation-delay:-${((index * 5) % spots.length) / spots.length * ms}ms" data-r="${r}" data-x="${x}" data-y="${y}">${cardHtml(randomCard(), 'shadow-2xl shadow-black', true)}</div>`;
   }).join('');
+  const menuItems = OFFLINE_ONLY
+    ? ([['Setup', 'solo', t('Solo Duel'), t('Duel a CPU opponent')], ['DeckEditor', 'deck', t('Deck Builder'), t('Build and edit your decks')], ['Watch', 'replay', t('Replays'), t('Watch two CPU duelists play each other')]] as const)
+    : ([['Multiplayer', 'online', t('Online Duel'), t('Play the live lobby or a friend')], ['Setup', 'solo', t('Solo Duel'), t('Duel a CPU opponent')], ['DeckEditor', 'deck', t('Deck Builder'), t('Build and edit your decks')], ['Watch', 'replay', t('Replays'), t('Watch two CPU duelists play each other')]] as const);
   root.className = 'app-bg fixed inset-0 overflow-hidden';
   root.innerHTML = `
     <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true" data-floats>${floats}<div class="absolute inset-0 bg-[radial-gradient(closest-side,#0d0916b0,#0d091640_75%,transparent)]"></div></div>
@@ -95,8 +99,7 @@ const title: Screen = (root) => {
       </div>
       <h1 class="flex min-h-0 w-full flex-1 items-center justify-center py-[2svh] animate-rise lg:max-h-[38svh] lg:flex-none lg:pb-[5svh]"><img src="/ui/duel-origins-logo.webp" alt="YGO Duel Origins" class="max-h-full w-[min(100%,420px)] object-contain lg:w-[min(100%,560px)] drop-shadow-[0_0_40px_#d8b25e55]"></h1>
       <nav class="flex w-full max-w-sm flex-col gap-2" aria-label="${esc(t('Main menu'))}">
-        ${([['Multiplayer', 'online', t('Online Duel'), t('Play the live lobby or a friend')], ['Setup', 'solo', t('Solo Duel'), t('Duel a CPU opponent')], ['DeckEditor', 'deck', t('Deck Builder'), t('Build and edit your decks')], ['Watch', 'replay', t('Replays'), t('Watch two CPU duelists play each other')]] as const)
-          .map(([to, key, label, sub], index) => `<button data-go="${to}" data-click style="animation-delay:${80 + index * 60}ms" class="menu-item ${index === 0 ? 'primary' : ''} flex animate-rise items-center gap-4 px-4 py-[min(12px,1.4svh)] text-start focus-visible:outline-2 focus-visible:outline-glow">
+        ${menuItems.map(([to, key, label, sub], index) => `<button data-go="${to}" data-click style="animation-delay:${80 + index * 60}ms" class="menu-item ${index === 0 ? 'primary' : ''} flex animate-rise items-center gap-4 px-4 py-[min(12px,1.4svh)] text-start focus-visible:outline-2 focus-visible:outline-glow">
             <span class="menu-icon flex-none">${icon(key, 'size-6')}</span>
             <span class="min-w-0 flex-1"><b class="block font-display text-base tracking-wide lg:text-lg">${esc(label)}</b><small class="block truncate text-xs text-dim">${esc(sub)}</small></span></button>`).join('')}
         <button data-go="Debug" class="mp-btn" hidden>${esc(t('Debug Duel'))}</button>
@@ -105,7 +108,7 @@ const title: Screen = (root) => {
         <button class="mp-btn small gap-2" data-about>${icon('info', 'size-4')}${esc(t('About'))}</button>
         <button class="mp-btn small gap-2" data-news>${icon('news', 'size-4')}${esc(t('What’s New'))}</button>
         <button class="mp-btn small gap-2" data-settings>${icon('settings', 'size-4')}${esc(t('Settings'))}</button>
-        <a class="mp-btn small gap-2 !border-discord/50 hover:!bg-discord/20" href="${DISCORD}" target="_blank" rel="noopener">${icon('chat', 'size-4')}Discord</a>
+        ${OFFLINE_ONLY ? '' : `<a class="mp-btn small gap-2 !border-discord/50 hover:!bg-discord/20" href="${DISCORD}" target="_blank" rel="noopener">${icon('chat', 'size-4')}Discord</a>`}
       </div>
       <p class="mt-[min(24px,2svh)] text-center text-[11px] text-faint">${esc(t('Fan-made duel simulator'))} · ${esc(t('2004 Expert Rules'))} · v${__APP_VERSION__}</p>
     </div>`;
@@ -123,8 +126,8 @@ const title: Screen = (root) => {
   debug.hidden = !debugModeEnabled();
   root.querySelectorAll<HTMLButtonElement>('[data-go]').forEach((button) => { button.onclick = () => void go(button.dataset.go as 'Setup'); });
   root.querySelector<HTMLButtonElement>('[data-about]')!.onclick = () => {
-    const dialog = sheet(t('About'), `<div class="grid gap-3">${about().map(([text, cls]) => `<p class="${cls}">${esc(text)}</p>`).join('')}</div>
-      <div class="mt-6 flex flex-wrap gap-2"><a class="mp-btn primary" href="${DISCORD}" target="_blank" rel="noopener">${esc(t('Join Discord'))}</a><a class="mp-btn" href="${GITHUB}" target="_blank" rel="noopener">GitHub</a></div>`);
+    const aboutLinks = OFFLINE_ONLY ? '' : `<div class="mt-6 flex flex-wrap gap-2"><a class="mp-btn primary" href="${DISCORD}" target="_blank" rel="noopener">${esc(t('Join Discord'))}</a><a class="mp-btn" href="${GITHUB}" target="_blank" rel="noopener">GitHub</a></div>`;
+    const dialog = sheet(t('About'), `<div class="grid gap-3">${about().map(([text, cls]) => `<p class="${cls}">${esc(text)}</p>`).join('')}</div>${aboutLinks}`);
     dialog.querySelector('a')?.blur();
   };
   root.querySelector<HTMLButtonElement>('[data-news]')!.onclick = () => sheet(t('What’s New'), changelog().map(([version, notes], index) =>

@@ -209,6 +209,7 @@ document.addEventListener('keydown', (event) => { if (event.key === 'Escape') op
 
 /** Put the music controls on the page. Streaming starts only after an explicit Play/track selection. */
 export function mountMusic() {
+  if (import.meta.env.VITE_OFFLINE_ONLY === 'true') return;
   draw();
   document.body.append(shieldFromCanvas(sheet), shieldFromCanvas(button));
 }

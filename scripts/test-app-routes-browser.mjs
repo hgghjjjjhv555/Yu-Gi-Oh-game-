@@ -11,6 +11,10 @@ const reports = resolve(root, 'reports');
 const networkPolicy = ['deny-external-http', 'deny-external-network'].includes(process.env.APP_NETWORK_POLICY ?? '')
   ? 'deny-external-network'
   : 'observe-only';
+const offlineOnly = process.env.APP_EXPECT_OFFLINE_ONLY === 'true';
+if (offlineOnly && networkPolicy !== 'deny-external-network') {
+  throw new Error('Offline-only app acceptance requires APP_NETWORK_POLICY=deny-external-network.');
+}
 const serverMode = process.env.APP_SERVER_MODE ?? 'dev';
 if (serverMode !== 'dev' && serverMode !== 'preview') {
   throw new Error(`Unsupported APP_SERVER_MODE: ${serverMode}. Use dev or preview.`);
@@ -18,11 +22,13 @@ if (serverMode !== 'dev' && serverMode !== 'preview') {
 if (serverMode === 'preview' && networkPolicy !== 'deny-external-network') {
   throw new Error('Production preview acceptance must run with APP_NETWORK_POLICY=deny-external-network.');
 }
-const reportStem = serverMode === 'preview'
-  ? 'app-routes-production-offline'
-  : networkPolicy === 'deny-external-network'
-    ? 'app-routes-network-denied'
-    : 'app-routes-browser-e2e';
+const reportStem = offlineOnly
+  ? 'app-routes-offline-only-production'
+  : serverMode === 'preview'
+    ? 'app-routes-production-offline'
+    : networkPolicy === 'deny-external-network'
+      ? 'app-routes-network-denied'
+      : 'app-routes-browser-e2e';
 const screenshotPath = resolve(reports, reportStem + '.png');
 const reportPath = resolve(reports, reportStem + '.json');
 const vite = resolve(root, 'node_modules/vite/bin/vite.js');
@@ -81,14 +87,17 @@ async function run() {
   let requestCaptureMode = 'boot-title';
   let requestCaptureScope = 'local';
   const report = {
-    title: serverMode === 'preview'
-      ? 'Built production dist routes and Solo duel with off-origin HTTP(S) blocked'
+    title: offlineOnly
+      ? 'Offline-only production dist with HTTP(S) and WebSocket access denied'
+      : serverMode === 'preview'
+        ? 'Built production dist routes and Solo duel with off-origin HTTP(S) blocked'
       : networkPolicy === 'deny-external-network'
         ? 'App routes, Settings and Solo duel with off-origin HTTP(S) blocked'
         : 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
     status: 'running',
     serverMode,
     networkPolicy,
+    offlineOnly,
     server: serverMode === 'preview' ? 'Vite production preview (dist)' : 'Vite development server',
     browserTestHooks: serverMode === 'preview',
     browser: 'Chromium',
@@ -358,6 +367,19 @@ async function run() {
     }
     check('Application boots to Title without the startup error panel',
       await page.locator('#startup-status').evaluate(element => element.hidden));
+    if (offlineOnly) {
+      check('Offline-only Title omits the Multiplayer navigation entry',
+        await page.locator('button[data-go="Multiplayer"]').count() === 0);
+      check('Offline-only Title omits external Discord and GitHub links',
+        await page.locator('a[href^="https://discord.gg/"], a[href="https://github.com/Ademking/YGODuelOrigins"]').count() === 0);
+      check('Offline-only build does not mount the streamed music control',
+        await page.locator('.music-btn').count() === 0);
+      await page.locator('[data-about]').click();
+      check('Offline-only About panel contains no external links',
+        await page.locator('dialog[open] a[href^="http"]').count() === 0);
+      await page.locator('dialog[open] [data-close]').click();
+      await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+    }
     check('Boot and Title do not call online account or authentication APIs',
       accountRequests.length === 0, accountRequests);
     const fontReport = await page.evaluate(async () => {
@@ -415,16 +437,21 @@ async function run() {
     await waitScreen('Title');
     requestCaptureMode = 'title-after-setup';
     check('Setup Back returns to Title', true);
-    check('Local boot and navigation do not create a YouTube player automatically',
-      !(await page.evaluate(() => window.__musicE2E?.playerCreated)));
-    await page.locator('.music-btn').click();
-    await page.locator('.music-sheet [data-toggle]').click();
-    await page.waitForFunction(() => window.__musicE2E?.playerCreated
-      && window.__musicE2E?.onError && window.__musicE2E?.onStateChange);
-    check('An explicit Play action creates the YouTube player',
-      await page.evaluate(() => window.__musicE2E?.playerCreated === true));
-    check('YouTube callbacks tolerate temporarily unavailable video metadata',
-      pageErrors.length === 0);
+    if (!offlineOnly) {
+      check('Local boot and navigation do not create a YouTube player automatically',
+        !(await page.evaluate(() => window.__musicE2E?.playerCreated)));
+      await page.locator('.music-btn').click();
+      await page.locator('.music-sheet [data-toggle]').click();
+      await page.waitForFunction(() => window.__musicE2E?.playerCreated
+        && window.__musicE2E?.onError && window.__musicE2E?.onStateChange);
+      check('An explicit Play action creates the YouTube player',
+        await page.evaluate(() => window.__musicE2E?.playerCreated === true));
+      check('YouTube callbacks tolerate temporarily unavailable video metadata',
+        pageErrors.length === 0);
+    } else {
+      check('Offline-only build never creates a YouTube player',
+        !(await page.evaluate(() => window.__musicE2E?.playerCreated)));
+    }
 
     // Browser Back/Forward must restore the route whose state is already in history.
     requestCaptureMode = 'setup-history';
@@ -450,37 +477,59 @@ async function run() {
     await waitScreen('Title');
     requestCaptureMode = 'title-after-watch';
 
-    // Multiplayer is an online-only context: record its account/leaderboard API calls separately,
-    // so they are not misclassified as requests made by Boot, Deck Editor or local Solo.
-    requestCaptureMode = 'multiplayer-entry';
-    requestCaptureScope = 'online';
-    const accountResponse = page.waitForResponse(response =>
-      new URL(response.url()).pathname === '/api/me' && response.status() === 200);
-    await page.locator('button[data-go="Multiplayer"]').click();
-    await waitScreen('Multiplayer');
-    await accountResponse;
-    check('Multiplayer route loads a valid signed-in account fixture',
-      seededAccountResponses.length === 1 && multiplayerApiRequests.some(item => item.path === '/api/me'),
-      { seededAccountResponses, multiplayerApiRequests });
-    check('Title → Multiplayer renders its entry screen and visible Back control',
-      await page.locator('#mp-back').isVisible() && await page.locator('#mp-create').isVisible());
-    await page.locator('#mp-name-modal').waitFor({ state: 'visible' });
-    check('Guest entry sheet is shown without entering or creating a room',
-      await page.locator('#mp-name-modal').evaluate(dialog => dialog.open)
-        && !(await page.locator('#mp-room-modal').evaluate(dialog => dialog.open)));
-    check('Multiplayer entry does not perform IP geolocation by default',
-      !externalRequests.some(item => new URL(item.url).hostname === 'api.country.is'),
-      externalRequests.filter(item => new URL(item.url).hostname === 'api.country.is'));
-    check('Lobby country flags do not call remote flag image services',
-      !externalRequests.some(item => ['flagsapi.com', 'flagcdn.com'].includes(new URL(item.url).hostname)),
-      externalRequests.filter(item => ['flagsapi.com', 'flagcdn.com'].includes(new URL(item.url).hostname)));
-    await page.locator('#mp-name-back').click();
-    await waitScreen('Title');
-    check('Guest name modal Back removes the Multiplayer screen root and returns to Title',
-      await page.locator('.mp-root').count() === 0);
-    requestCaptureMode = 'title-after-multiplayer';
-    requestCaptureScope = 'local';
-    accountRequests.length = 0;
+    if (offlineOnly) {
+      requestCaptureMode = 'offline-direct-lobby';
+      await page.goto(`${url}#lobby`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      await waitScreen('Title');
+      check('Offline-only build redirects a direct #lobby deep link to Title',
+        await page.locator('button[data-go="Multiplayer"]').count() === 0
+          && await page.locator('.mp-root').count() === 0);
+      requestCaptureMode = 'offline-direct-duel';
+      await page.goto(`${url}#duel=offline-probe`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      await waitScreen('Title');
+      check('Offline-only build redirects a direct duel invitation deep link to Title',
+        await page.locator('button[data-go="Multiplayer"]').count() === 0
+          && await page.locator('.mp-root').count() === 0);
+      check('Offline-only deep links make no account or multiplayer API requests',
+        seededAccountResponses.length === 0 && multiplayerApiRequests.length === 0,
+        { seededAccountResponses, multiplayerApiRequests });
+      requestCaptureMode = 'title-after-offline-link';
+      requestCaptureScope = 'local';
+    } else {
+      // Multiplayer is an online-only context: record its account/leaderboard API calls separately,
+      // so they are not misclassified as requests made by Boot, Deck Editor or local Solo.
+      requestCaptureMode = 'multiplayer-entry';
+      requestCaptureScope = 'online';
+      const accountResponse = page.waitForResponse(response =>
+        new URL(response.url()).pathname === '/api/me' && response.status() === 200);
+      await page.locator('button[data-go="Multiplayer"]').click();
+      await waitScreen('Multiplayer');
+      await accountResponse;
+      check('Multiplayer route loads a valid signed-in account fixture',
+        seededAccountResponses.length === 1 && multiplayerApiRequests.some(item => item.path === '/api/me'),
+        { seededAccountResponses, multiplayerApiRequests });
+      check('Title → Multiplayer renders its entry screen and visible Back control',
+        await page.locator('#mp-back').isVisible() && await page.locator('#mp-create').isVisible());
+      await page.locator('#mp-name-modal').waitFor({ state: 'visible' });
+      check('Guest entry sheet is shown without entering or creating a room',
+        await page.locator('#mp-name-modal').evaluate(dialog => dialog.open)
+          && !(await page.locator('#mp-room-modal').evaluate(dialog => dialog.open)));
+      check('Multiplayer entry does not perform IP geolocation by default',
+        !externalRequests.some(item => new URL(item.url).hostname === 'api.country.is'),
+        externalRequests.filter(item => new URL(item.url).hostname === 'api.country.is'));
+      check('Lobby country flags do not call remote flag image services',
+        !externalRequests.some(item => ['flagsapi.com', 'flagcdn.com'].includes(new URL(item.url).hostname)),
+        externalRequests.filter(item => ['flagsapi.com', 'flagcdn.com'].includes(new URL(item.url).hostname)));
+      await page.locator('#mp-name-back').click();
+      await waitScreen('Title');
+      check('Guest name modal Back removes the Multiplayer screen root and returns to Title',
+        await page.locator('.mp-root').count() === 0);
+      requestCaptureMode = 'title-after-multiplayer';
+      requestCaptureScope = 'local';
+      accountRequests.length = 0;
+  
+  
+    }
 
     // DeckEditor routing is checked from Title and Setup; CRUD and responsive layout remain in the existing test.
     requestCaptureMode = 'deck-editor-from-title';
@@ -651,8 +700,12 @@ async function run() {
       unexpectedLocalServiceRequests.length === 0, unexpectedLocalServiceRequests);
 
     if (networkPolicy === 'deny-external-network') {
-      check('Network-denial diagnostic intercepted every off-origin HTTP(S) attempt',
-        externalRequests.length > 0 && blockedExternalRequests.length === externalRequests.length,
+      check(offlineOnly
+        ? 'Offline-only build makes no off-origin HTTP(S) attempts'
+        : 'Network-denial diagnostic intercepted every off-origin HTTP(S) attempt',
+        offlineOnly
+          ? externalRequests.length === 0 && blockedExternalRequests.length === 0
+          : externalRequests.length > 0 && blockedExternalRequests.length === externalRequests.length,
         { attempted: externalRequests.length, blocked: blockedExternalRequests.length });
       check('Network-denial diagnostic received no off-origin HTTP(S) responses',
         externalResponses.length === 0, externalResponses);

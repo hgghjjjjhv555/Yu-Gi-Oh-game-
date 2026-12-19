@@ -132,6 +132,10 @@ export function backTo(fallback: ScreenName): boolean {
 /** Show another screen. Screens are separate chunks, so the title loads without the duel or the deck editor. */
 export async function go(name: ScreenName, data?: unknown, options: GoOptions = {}) {
   const id = ++navigation;
+  if (import.meta.env.VITE_OFFLINE_ONLY === 'true' && name === 'Multiplayer') {
+    if (document.body.dataset.screen !== 'Title') await go('Title', undefined, { history: 'replace' });
+    return;
+  }
   // A stale chunk request must not change the URL or create a duplicate history entry.
   let loaded: { default: Screen<unknown> } | undefined;
   try { loaded = await SCREENS[name]() as { default: Screen<unknown> } | undefined; }
