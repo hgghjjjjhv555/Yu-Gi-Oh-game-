@@ -16,7 +16,7 @@ The job log proves:
 | Field Mat cropped art | 36 passcodes | 36 | 0 | 0 | 36 |
 | **Total** | **3,226 files** | **3,226** | **0** | **0** | **3,226** |
 
-- The full faces cover **3,198 catalogue records**; eight legacy game artwork IDs are canonicalized to the equivalent standard OCG/TCG face.
+- The 3,190 full faces are the distinct passcode inventory, not a count of catalogue rows. The later #1378 coverage manifest measured 3,201 passcode-bearing records sharing 3,190 distinct passcodes; five subsequent source-only fallback mappings raise expected passcode-bearing coverage to 3,206 without adding new unique image files (pending CI #1381). Eight legacy game artwork IDs are canonicalized to the equivalent standard OCG/TCG face.
 - The downloader includes OCGCore catalogue entries, Tokens and source-only YGO catalogue records when they resolve to a real passcode.
 - The current alias inventory reports 174 alternate-art passcode aliases. In the standard-card mode these resolve to the catalogue's canonical face; they are not Anime variants or extra duplicate files.
 - The full JPEG decoder, per-file SHA-256/size/dimensions, exact path inventory, no-extra-files check and Field Mat coverage check all passed.
