@@ -1948,3 +1948,48 @@ Fuzz/CPU في #1357:
 **حدود الإثبات:** هذا baseline لتدفقات المتصفح التي ينفذها `scripts/test-app-routes-browser.mjs` على تطبيق Vite الفعلي. لا يمثل فحصاً لكل مسارات المستخدم الممكنة أو traffic capture على Android، ولا اختباراً لنسخة `dist` مع firewall نظام التشغيل. يظل cold-start offline على جهاز مستقل وAndroid/WebView TODO.
 
 **الحالة:** LOCAL_APP_NETWORK_BASELINE = PASS ضمن مسارات Chromium المغطاة. Online-only dependencies مصنفة ولا ينبغي تعطيلها داخل Multiplayer دون تصميم بديل.
+
+
+#### 21.24.34 إلزام عزل الشبكة والتحقق من حزمة الإنتاج dist — CI #1385 PASS — 2026-12-19
+
+**سبب إضافة البوابة:**
+- كان اختبار routes مع حظر HTTP(S) خارج التطبيق تشخيصياً مع `continue-on-error: true`؛ أي تراجع في عزل الشبكة كان يمكن أن يظل دون إسقاط بوابة الجودة.
+- كان الاختبار يجري على خادم Vite التطويري فقط، ولا يشغّل حزمة `dist` المبنية في المتصفح.
+- commit `82376e8846e05689af92b115edd00f1ccc7067c6` أزال `continue-on-error` وجعل اختبار التطوير مع الحجب إلزامياً، وأضاف اختباراً مماثلاً لحزمة الإنتاج عبر Vite Preview مع `APP_SERVER_MODE=preview` و`APP_NETWORK_POLICY=deny-external-http`. يرفض الاختبار وضع preview إن لم يكن حجب HTTP(S) مفعلاً، ويتحقق من وجود `dist/index.html` قبل التشغيل.
+
+**المحاولة الأولى وتصحيح الاختبار:**
+- CI #1384 (run ID `50528158896`) فشل فقط عند `waitForDuel` في اختبار production dist. أظهر screenshot أن Phaser دخل بالفعل إلى مشهد المبارزة وعرض اختيار Rock/Paper/Scissors، كما لم يسجل تقرير المتصفح أي page errors. سبب الفشل أن مساعد Playwright كان يعتمد على `window.__game`، بينما يعرّف التطبيق هذا المرجع في وضع DEV فقط.
+- صُحح ذلك في commit `ee46fc8b0eb346e547df9c11adaa1aa668ee4c72`: أصبح مرجع Phaser متاحاً عند DEV أو عندما تكون `VITE_BROWSER_E2E=true`. يضبط هذا المتغير في خطوة بناء CI الخاصة باختبار الإنتاج فقط؛ البناء الاعتيادي لا يمرر هذا المتغير، فلا يضيف `window.__game` إلى نسخة المستخدم الاعتيادية.
+- أضيف إلى تقرير المتصفح حقل `browserTestHooks` ونص يشرح أن production acceptance يستخدم hook خاصاً ببيئة الاختبار. لا توجد تغييرات في منطق المبارزة أو OCGCore بسبب هذا التصحيح.
+
+**نتيجة CI #1385 — PASS:**
+- Run ID `50529090261`، run #1385، exact tested HEAD `ee46fc8b0eb346e547df9c11adaa1aa668ee4c72`. اكتملت الوظائف الثلاث بنجاح، ومنها وظيفة Node 24 ذات 31 خطوة.
+- اختبارات الوحدة: 879 PASS / 0 FAIL. OCGCore/Duel integration: 194 PASS / 0 FAIL / 3 SKIP من 197. Seeded Fuzz: 100/100 مبارزة مكتملة، 72,151 prompt، و72,151 response مقبول، و0 مرفوض.
+- Build `npm run build:offline` نجح، مع `VITE_BROWSER_E2E=true` في بناء اختبار الإنتاج فقط. نجح أيضاً CPU benchmark وإعادة استخدام cache OCGCore في الوضع offline.
+- Deck-top وDeckEditor desktop/mobile واختبارات الاستيراد/التصدير/الحذف وPhaser card-image-loader وWorker Relay/Trystero/WebRTC/PrivateRoom/Lockstep كلها PASS.
+- بوابة عزل الشبكة على خادم التطوير: PASS. اختبار production `dist` على Vite Preview مع حظر off-origin HTTP(S): **48/48 سيناريو PASS**، ولا page errors.
+- تقرير production: محاولة HTTP(S) خارجية واحدة فقط في شاشة Multiplayer entry لطلب صورة Discord avatar؛ تم حجبها (1 blocked، 0 external responses). لا طلبات off-origin في Solo، ولا WebSocket خارجي، ولا TURN/relay service calls في Solo. لا account API requests أثناء مسار local Solo ولا analytics requests.
+- حمّل المتصفح الخطوط المحلية Tektur وCairo بنجاح، واستجاب SVG الهولوغرام المحلي بـ200 و`image/svg+xml`. نجحت المبارزة المحلية، وفتح القائمة واستئنافها والخروج وإعادة دخول مبارزة ثانية ضمن مسار الاختبار.
+- Artifact `card-coverage-manifest` ID `17326506495`، الحجم 4,058,812 bytes، وينتهي `2027-01-02T19:26:05Z`.
+
+**مقاييس وحدود أخرى من Manifest:**
+- 3,208 unique catalogue IDs؛ 3,206 سجلات ذات passcode؛ 3,190 passcodes قياسية فريدة.
+- `local_image_resolver_configured=3206` و`external_image_resolver_configured=0`، لكن `local_full_face_match=0` و`local_field_art_crop_match=0` لأن مجلدي JPG المحليين المستثنيين من Git غير موجودين في runner.
+- اختبار Phaser image loader يستخدم PNG fixtures حتمية؛ ليس إثباتاً لعرض صور JPG الإنتاجية الـ3,190. ولا يثبت أن أمر `npm run cards:images:setup` نُفذ في جهاز المستخدم.
+
+**حدود الإثبات:**
+- إثبات عزل Solo وحزمة dist محدد لمسارات Chromium التي يغطيها `scripts/test-app-routes-browser.mjs`. لا يمثل Android WebView أو جهازاً فعلياً أو اختبار cold-start على جهاز مستقل.
+- YouTube IFrame API مُختبر بـstub، لذلك لا يثبت البث الحقيقي بلا اتصال.
+- Multiplayer بقي Online-only: صورة Discord avatar الخارجية في سياق Multiplayer لا تزال اعتماداً شبكياً مشروعاً لهذا السياق؛ الاختبار حجب طلب الصورة ولم يدّعِ نجاح اللوبي دون إنترنت.
+- `build:offline` أعاد استخدام OCGCore cache مُعداً في نفس CI workspace؛ لا يثبت clone جديداً بلا cache ومصادر محلية.
+- تراخيص إعادة نشر الصور وBabelCDB لا تُحسم بهذا الاختبار ولا يجوز استنتاج الإذن من نجاح CI.
+
+**الحالة المحدثة:**
+- `LOCAL_SOLO_BROWSER_NETWORK_ISOLATION` = PASS ضمن المسارات المغطاة.
+- `PRODUCTION_DIST_NETWORK_DENIAL` = PASS ضمن Chromium acceptance.
+- `DEV_SERVER_NETWORK_DENIAL_GATE` = PASS وإلزامي في CI.
+- `OFFLINE_COMPLETE` = PARTIAL / NOT YET PROVEN.
+- استخراج JPG محلياً والتحقق البصري الفعلي في جهاز المستخدم، واختبار Android/WebView وcold-start offline، وتجهيز clean-clone لمصادر OCGCore، وحسم CDB licensing ما زالت TODO / OPEN.
+- `main` باقٍ على `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #2 OPEN / DRAFT / NOT MERGED. لا merge أو retarget أو deployment.
+
+**التقرير التفصيلي:** [OFFLINE_PRODUCTION_DIST_CI1385_2026-12-19.md](OFFLINE_PRODUCTION_DIST_CI1385_2026-12-19.md).

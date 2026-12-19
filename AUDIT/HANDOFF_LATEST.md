@@ -1,13 +1,15 @@
-# Latest checkpoint — 19 December 2026: CI #1383 PASS; five card image mappings and dynamic setup validated
+# Latest checkpoint — 19 December 2026: CI #1385 PASS; production dist verified with external HTTP blocked
 
-- [CI #1383](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50520060241) PASS on source/config SHA `c401f1e18026b69aeeef6b2eaf246baa86812cc3`. Current HEAD `c06c36c9e02f4cf6092f0ab7788b61c2657dc100` is ahead only by documentation commits.
-- Unit tests: 879 PASS / 0 FAIL, including the five source-only standard-face mappings. OCGCore integration: 194 PASS / 0 FAIL / 3 SKIP. Seeded fuzz: 100/100 duels, 72,151 prompts/responses, 0 rejected.
-- Production build, 3,190 full-card / 36 Field Mat dry-run inventory, official-only local resolver/Anime removal, Phaser, Deck Editor, full app routes, network-denial, Deck Editor I/O, Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep and coverage/matrix gates all PASS.
-- Coverage artifact #1383: 3,208 records, 3,206 passcode-bearing records, 3,190 distinct passcodes, and exactly two no-passcode records: Armament of the Lethal Lords and anime-only Glory of the King's Hand.
-- Important limitation: `local_full_face_match=0` and `local_field_art_crop_match=0` in CI because the ignored JPG folders are not checked into the public repository. The Phaser browser test used deterministic PNG fixtures, not the 3,190 production JPG files. The run does not prove the real local JPEG cache is installed.
-- Remaining local acceptance: execute `npm run cards:images:setup` in the actual local workspace, run the verifier, then test real JPG rendering in Deck Editor/details/Tokens/Solo duel/Field Mats with external HTTP denied.
-- Coverage artifact ID `17323056145`, expires 2 Jan 2027 17:59:40 UTC. Full record: [OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md](OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md), §11.
-- No change to `main`; PR #2 remains OPEN / DRAFT / NOT MERGED.
+- [CI #1385](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50529090261) PASS on exact head SHA `ee46fc8b0eb346e547df9c11adaa1aa668ee4c72`; all three jobs succeeded, including the full 31-step Node 24 / OCGCore / CPU / build / browser / manifest job.
+- The new mandatory network-denial gate passed on the Vite development server and on the built production `dist` served by Vite Preview. Production report: 48/48 scenarios PASS; no JavaScript page errors; local Tektur/Cairo fonts and the local hologram SVG loaded successfully.
+- The only off-origin HTTP(S) attempt in the production diagnostic was a Discord avatar image while showing the Multiplayer entry screen. It was intercepted (1 blocked, 0 external responses). Solo made no off-origin HTTP(S) requests, no external WebSocket connections, and no TURN/relay service requests. Multiplayer remains Online-only; this result does not claim the lobby is offline.
+- First attempt #1384 failed only because the test helper relied on `window.__game`, which the application intentionally exposes only in DEV. Its screenshot showed the actual Phaser Rock/Paper/Scissors first-player prompt, and the report had no page errors. Commit `ee46fc8` added `VITE_BROWSER_E2E=true` only to the dedicated CI production-test build; ordinary production builds do not set it and do not expose the test hook. The exact-head rerun #1385 then passed.
+- Unit tests: 879/879 PASS. OCGCore integration: 194 PASS / 0 FAIL / 3 SKIP (197 total). Seeded fuzz: 100/100 duels, 72,151 prompts and responses, 72,151 accepted, 0 rejected. CPU benchmark, offline-cache reuse, `build:offline`, Deck-top, DeckEditor desktop/mobile and import/export/delete, Phaser image-loader, Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep, coverage and OCGCore message matrix all PASS.
+- Card manifest: 3,208 unique catalog IDs; 3,206 passcode-bearing records; 3,190 distinct canonical passcodes. The CI has no ignored local JPEG folders: `local_full_face_match=0` and `local_field_art_crop_match=0`. The Phaser loader regression uses deterministic PNG fixtures, not the private 3,190 production JPG cache. The real local image setup is not yet verified on the user's device.
+- Artifact `card-coverage-manifest` ID `17326506495`, size 4,058,812 bytes, expires 2 January 2027 19:26:05 UTC. Full detailed result: [OFFLINE_PRODUCTION_DIST_CI1385_2026-12-19.md](OFFLINE_PRODUCTION_DIST_CI1385_2026-12-19.md).
+- Offline status remains PARTIAL: the browser acceptance proves the covered Chromium routes can run from `dist` without off-origin HTTP(S), not cold-start offline on a separate physical device, Android/WebView, real local production JPG rendering, or YouTube streaming. OCGCore clean-clone provisioning and the CDB redistribution question also remain open.
+- No change to `main`: it remains `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #2 remains OPEN / DRAFT / NOT MERGED, with base `main`.
+
 
 ---
 
