@@ -1856,10 +1856,21 @@ Fuzz/CPU في #1357:
 **الخطة المتبقية:**
 1. إبقاء الترخيص غير المحسوم لقاعدة BabelCDB مانعاً لأي نشر عام لبيانات CDB أو مشتقاتها إلى أن يتضح نطاق الإذن.
 2. إعداد حزمة محلية منفصلة تشمل المخرجات المثبتة وstamps وnotices أو مصادر git الكاملة بالـrevisions المحددة، لتجنب اتصال build في جهاز المستخدم بعد الحصول عليها بصورة مشروعة.
-3. اجتياز #1371 ببناء production عبر `build:offline`، ثم اختبار `dist` كاملة دون شبكة وعلى جهاز مستقل.
+3. بعد اجتياز `build:offline` في #1371، تبقى خطوة اختبار `dist` كاملة على جهاز/بيئة معزولة دون شبكة، بما يشمل كل الصور المحلية بعد استخراجها.
 4. حسم PWA/Service Worker أو Android WebView كتغليف توزيع لاحق، بعد ثبات موارد التشغيل.
 
 **نتيجة CI #1370:** run ID `50473146421`، conclusion `success`، على commit `c53f955f6332e0879d8533558419faf8aec301a5`. اجتاز الاختباران المتقابلان: رفض fail-closed عند غياب cache والمصادر (#1369)، وإعادة استخدام cache في وضع offline بعد تجهيزه (#1370). Artifact `card-coverage-manifest` ID `17303797075`، الحجم `3,133,830` bytes، SHA-256 `6623a6d9de92d4092866453ad31250b9b52083ab30158c5781f22bef0b38b72a`.
 
-**الحالة:** أصبح لدينا الآن دليل على منع التنزيل عند غياب المصادر، ودليل على إعادة استخدام cache محلي مُجهّز. لا نعلن offline build كامل لنسخة clone جديدة؛ ما زال ذلك يحتاج حزمة مصادر محلية git كاملة أو cache مولداً مع stamps/notices، وترخيصاً واضحاً لقاعدة BabelCDB.
+**الحالة:** ثبت منع التنزيل عند غياب المصادر، وإعادة استخدام cache محلي مُجهّز، واجتياز production build عبر `npm run build:offline` في #1371. ما زال اختبار `dist` كاملة دون شبكة على جهاز مستقل غير منفذ، كما أن clone جديداً يحتاج حزمة مصادر محلية git كاملة أو cache مولداً مع stamps/notices وترخيصاً واضحاً لقاعدة BabelCDB.
 
+#### 21.24.29 بناء الإنتاج عبر وضع OCGCore offline — #1371 PASS — 2026-12-19
+
+- أضاف commit `50679edc84915984c73ebc62e9209b629fbeebd5` الأمرين `npm run build:offline` و`npm run dev:offline` عبر مشغل cross-platform يمرر `OCGCORE_OFFLINE=true` إلى أمر npm الفرعي.
+- غيّرت بوابة الجودة خطوة Build production bundle لتشغّل `npm run build:offline` بعد خطوة التحضير online وخطوة إعادة استخدام cache offline.
+- Run #1371، ID `50473750669`: conclusion `success`; الوظائف الثلاث وكل الخطوات الأساسية الـ26 نجحت بلا failure.
+- نجحت الخطوة 6 `Verify prepared OCGCore cache is reusable in offline mode`، ثم نجحت الخطوة 12 `Build production bundle with OCGCore offline guard`.
+- جميع خطوات unit/self-check/OCGCore integration/Fuzz/CPU/browser/Worker Relay/PrivateRoom/Lockstep اكتملت بنجاح في نفس التشغيل.
+- Artifact `card-coverage-manifest` ID `17303448889`; الحجم `3,042,588` bytes; SHA-256 `c563967471d087e8896a9c7cdc057689abd0a0b804b178dec79ffcf6d419e6ae`.
+- **نطاق الإثبات:** build استعمل cache سبق تجهيزه في الـworkspace نفسه. هذا يثبت أن الإنتاج يستطيع إعادة استخدام بيانات المحرك المحلية دون جلب مصادر OCGCore خلال build، لكنه لا يثبت بعد أن clone جديد بلا assets/ocgcore يمكنه البناء offline، ولا يثبت أن كل `dist` تعمل بعد نقلها لجهاز آخر بلا اتصال.
+
+**النتيجة:** أصبح لدى المشروع مساران واضحان: `npm run build` المعتاد الذي يسمح بتجهيز المصادر عبر الإنترنت عند الحاجة، و`npm run build:offline` الذي يفشل مغلقاً إذا لم يجد cache صالحاً أو مصادر محلية مثبتة. لا يتغير الأمر العادي، ولا يتم تضمين قواعد CDB أو بيانات المحرك في Git العام.
