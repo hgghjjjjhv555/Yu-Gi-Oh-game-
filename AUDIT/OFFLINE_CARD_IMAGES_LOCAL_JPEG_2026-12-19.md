@@ -135,4 +135,24 @@ The initial `cards:images:setup` command pinned `3190` and `36` in its arguments
 - Existing valid files are reused; new or invalid files are downloaded; any source 404/410, failed request, corrupt JPEG, hash mismatch, missing file or unexpected extra file still fails verification.
 - The GitHub Actions image-pack workflow retains explicit `--expect-passcodes 3190` / `36` pins as a deliberate CI review gate. A reviewed catalogue change should update those pins; ordinary local setup does not require a user to edit anything.
 
-This change is committed but awaits CI #1383 (source/config SHA `c401f1e18026b69aeeef6b2eaf246baa86812cc3`); unit tests and self-check have passed, OCGCore integration has passed, and the seeded fuzz gate is currently running. The later branch commits after that SHA are documentation-only.
+This change is committed. CI #1383 passed on source/config SHA `c401f1e18026b69aeeef6b2eaf246baa86812cc3`; the later branch commits after that SHA are documentation-only. The local setup command itself still needs one clean end-to-end execution on a machine with the real assets.
+
+
+## 11. Exact-head quality validation — CI #1383 PASS
+
+[Quality run #1383](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50520060241) completed successfully on source/config SHA `c401f1e18026b69aeeef6b2eaf246baa86812cc3`. The current branch head is later only because of documentation commits; the code/config files in this report are the tested versions.
+
+- Unit tests: **879 PASS / 0 FAIL**. This includes the new five-record image-passcode fallback test.
+- OCGCore/duel integration: **194 PASS / 0 FAIL / 3 SKIP** (197 total).
+- Seeded OCGCore fuzz: **100/100 duels completed**, **72,151 prompts / 72,151 responses**, **0 rejected responses**, **0 fuzz-guard surrenders**.
+- Production build with the OCGCore offline guard: PASS.
+- Card-image dry-run inventory: **3,190 full-card passcodes / 3,190 planned files**; Field Mat dry-run: **36 passcodes / 36 planned files**. The five new legacy mappings reused passcodes already in the set; the expected unique full-face count did not increase.
+- Runtime guard: official-only local card-image resolver and Anime removal PASS; no remote card-image resolver is configured.
+- Browser app routes, Deck Editor desktop/mobile, deck import/export/delete, network-denied route diagnosis, Phaser loader lifecycle, and Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep integration all PASS.
+- The network-denied browser diagnostic reports no off-origin HTTP(S) responses. This proves the tested app routes did not need external HTTP in that test environment; it does not prove every app feature or every third-party service is offline-ready.
+- The Phaser loader browser test passed all nine lifecycle scenarios, but it intercepted `/cards/full/` with deterministic PNG fixtures. It validates the real Phaser loader path, not the production JPEG bytes.
+- The coverage artifact reports **3,208 catalogue records, 3,206 passcode-bearing records and 3,190 distinct passcodes**. Exactly two records have no passcode: `Armament of the Lethal Lords` and anime-only `Glory of the King's Hand`.
+- The coverage artifact reports `local_full_face_match=0` and `local_field_art_crop_match=0` because the ignored JPEG folders are not present in the CI checkout. Therefore CI #1383 did not install or render the actual 3,226 JPEG files.
+- The `card-coverage-manifest` artifact is ID `17323056145`, size 3,043,259 bytes, expires 2 January 2027 at 17:59:40 UTC.
+
+**Still open:** run `npm run cards:images:setup` once in the actual local project workspace; run `npm run cards:images:verify`; then inspect real card JPGs in Deck Editor, details, Tokens, Solo duel and Field Mats with external HTTP blocked. Do not claim local assets installed until this is done.
