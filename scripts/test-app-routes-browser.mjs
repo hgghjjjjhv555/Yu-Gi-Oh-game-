@@ -57,6 +57,7 @@ async function run() {
   const localFontFailures = [];
   const localFontConsoleErrors = [];
   const localHologramResponses = [];
+  const seededAccountResponses = [];
   let requestCaptureMode = 'boot-title';
   let requestCaptureScope = 'local';
   const report = {
@@ -189,6 +190,23 @@ async function run() {
     });
     page = await context.newPage();
     page.setDefaultTimeout(30000);
+    // Simulate a valid account that was loaded in Multiplayer and remains in module memory after returning to Solo.
+    await page.route('**/api/me', async route => {
+      seededAccountResponses.push({ method: route.request().method(), url: route.request().url() });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: '12345678901234567',
+          name: 'Offline regression account',
+          avatar: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          team: 'ra',
+          wins: 0,
+          losses: 0,
+          draws: 0,
+        }),
+      });
+    });
     page.on('request', request => {
       const requestUrl = new URL(request.url());
       if (requestUrl.origin === appOrigin && requestUrl.pathname.startsWith('/fonts/')) localFontRequests.push({ path: requestUrl.pathname, resourceType: request.resourceType() });
@@ -365,8 +383,14 @@ async function run() {
     // so they are not misclassified as requests made by Boot, Deck Editor or local Solo.
     requestCaptureMode = 'multiplayer-entry';
     requestCaptureScope = 'online';
+    const accountResponse = page.waitForResponse(response =>
+      new URL(response.url()).pathname === '/api/me' && response.status() === 200);
     await page.locator('button[data-go="Multiplayer"]').click();
     await waitScreen('Multiplayer');
+    await accountResponse;
+    check('Multiplayer route loads a valid signed-in account fixture',
+      seededAccountResponses.length === 1 && multiplayerApiRequests.some(item => item.path === '/api/me'),
+      { seededAccountResponses, multiplayerApiRequests });
     check('Title → Multiplayer renders its entry screen and visible Back control',
       await page.locator('#mp-back').isVisible() && await page.locator('#mp-create').isVisible());
     await page.locator('#mp-name-modal').waitFor({ state: 'visible' });
@@ -490,6 +514,17 @@ async function run() {
       item.scope === 'local' && item.mode === 'solo-duel-first');
     check('Solo duel with Holograms enabled makes no off-origin HTTP(S) requests',
       soloDuelExternalRequests.length === 0, soloDuelExternalRequests);
+    const localSoloExternalSockets = externalWebSockets.filter(item => {
+      if (item.scope !== 'local') return false;
+      const socketUrl = new URL(item.url);
+      const appUrl = new URL(url);
+      return !(socketUrl.hostname === appUrl.hostname && socketUrl.port === appUrl.port);
+    });
+    check('Local Solo does not open any external WebSocket connections',
+      localSoloExternalSockets.length === 0, localSoloExternalSockets);
+    const localSoloServiceRequests = sameOriginServiceRequests.filter(item => item.scope === 'local');
+    check('Local Solo does not call TURN or relay service endpoints',
+      localSoloServiceRequests.length === 0, localSoloServiceRequests);
     await openDuelMenu();
     await clickDuelButton('Resume');
     await page.waitForFunction(() => !window.__game?.scene?.getScene?.('Duel')?.overlay);
@@ -535,6 +570,7 @@ async function run() {
     report.externalResponses = externalResponses;
     report.externalWebSockets = externalWebSockets;
     report.localHologramResponses = localHologramResponses;
+    report.seededAccountResponses = seededAccountResponses;
     const externalByMode = {};
     const externalByModeHostType = {};
     for (const item of externalRequests) {
@@ -563,6 +599,7 @@ async function run() {
     report.localFontFailures = localFontFailures;
     report.localFontConsoleErrors = localFontConsoleErrors;
     report.localHologramResponses = localHologramResponses;
+    report.seededAccountResponses = seededAccountResponses;
     report.status = 'passed';
     report.screenshot = 'reports/app-routes-browser-e2e.png';
     await page.screenshot({ path: screenshotPath, fullPage: true });
@@ -580,6 +617,7 @@ async function run() {
     report.externalResponses = externalResponses;
     report.externalWebSockets = externalWebSockets;
     report.localHologramResponses = localHologramResponses;
+    report.seededAccountResponses = seededAccountResponses;
     const externalByMode = {};
     const externalByModeHostType = {};
     for (const item of externalRequests) {

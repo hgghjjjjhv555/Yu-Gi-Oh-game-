@@ -21,7 +21,7 @@ import { cardName } from '../i18n/cards';
 import type { DuelClock } from '../multiplayer/lockstep';
 import { spectateInit, watchEndText, type Spectator, type SpectatorNetwork, type WatchSetup } from '../multiplayer/spectate';
 import { avatarCanvasURL, avatarFor, discordAvatar, flagEmoji, TEAMS, type Team } from '../multiplayer/profile';
-import { reportResult, reportStart, signedIn, type Result } from '../multiplayer/account';
+import { reportResult, reportStart, type Result } from '../multiplayer/account';
 import { releaseCardTexture, setCardTexture } from '../ui/cardLoader';
 import { CardPanel } from '../ui/CardPanel';
 import { cardStat } from '../ui/cardStat';
@@ -1188,14 +1188,12 @@ export class DuelScene extends Phaser.Scene {
   /** One player's LP plate at the sidebar's coordinates (portrait wraps it in a scaled container). */
   private buildPlate(s: Side) {
     const y = this.plateY(s);
-    // online duels, played or spectated, show each player's lobby avatar and flag
+    // Online duels and spectators show lobby avatars/flags. Local Solo uses bundled deck and AI artwork only.
     const people = this.init0.multiplayer ? { looks: this.init0.multiplayer.looks, names: [this.init0.multiplayer.name, this.init0.multiplayer.opponent] }
       : this.init0.spectate ? { looks: this.init0.spectate.setup.looks, names: this.init0.spectate.setup.names } : undefined;
     const watched = s === this.me ? this.init0.watch : undefined;
-    // signed in with Discord: your own plate shows your Discord picture, name, dorm and online record in every duel
-    const account = s === this.me && !watched ? signedIn() : null;
-    const framed = people || account;
-    const team = people ? people.looks[s === this.me ? 0 : 1].team : account?.team ?? undefined;
+    const framed = people;
+    const team = people ? people.looks[s === this.me ? 0 : 1].team : undefined;
     const dorm = team ? TEAMS[team] : undefined;
     const g = this.add.graphics();
     g.fillStyle(0x121020, 1).fillPoints(chamfer(PLATE.x, y, PLATE.w, PLATE.h, 8), true);
@@ -1211,8 +1209,6 @@ export class DuelScene extends Phaser.Scene {
     if (people) {
       const index = s === this.me ? 0 : 1, look = people.looks[index];
       this.plateLook(px, py, avatarFor(look.avatar, people.names[index]), look.country, look.team);
-    } else if (account) {
-      this.plateLook(px, py, discordAvatar(account.id, account.avatar), undefined, account.team ?? undefined);
     } else if (s === this.me && !watched) {
       // your side shows the art of your deck's strongest monster
       const deck = this.init0.deck;
