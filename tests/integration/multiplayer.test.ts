@@ -1070,7 +1070,7 @@ test('chat GIF messages only resolve to the GIPHY library or static.klipy.com', 
 });
 
 test('lobby profiles only accept a known avatar and a two-letter country', async () => {
-  const { cleanSeed, cleanCountry, avatarURL, avatarFor, flagURL, AVATAR_COUNT } = await import('../../src/multiplayer/profile');
+  const { cleanSeed, cleanCountry, avatarURL, avatarFor, flagCode, flagEmoji, AVATAR_COUNT } = await import('../../src/multiplayer/profile');
   assert.equal(cleanSeed('1'), '1');
   assert.equal(cleanSeed(String(AVATAR_COUNT)), String(AVATAR_COUNT));
   for (const bad of ['', '0', '007', String(AVATAR_COUNT + 1), '12a', '../1', 'ovwm1w9s', 42]) assert.equal(cleanSeed(bad), undefined, String(bad));
@@ -1080,7 +1080,9 @@ test('lobby profiles only accept a known avatar and a two-letter country', async
   assert.equal(cleanCountry('TN'), 'TN');
   for (const bad of ['tn', 'TUN', 'T', '../', null]) assert.equal(cleanCountry(bad), undefined, String(bad));
   assert.equal(avatarURL('12'), 'https://ygopro.online/assets/profile/Avatars/12.jpg');
-  assert.equal(flagURL('TN'), 'https://flagsapi.com/TN/flat/64.png');
+  assert.equal(flagCode('IL'), 'PS');
+  assert.equal(flagEmoji('TN'), '🇹🇳');
+  assert.equal(flagEmoji('IL'), '🇵🇸');
 });
 
 test('a disconnect or surrender ends the duel without counting as a bug; a sync failure is still one', async () => {
