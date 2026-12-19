@@ -205,14 +205,14 @@ jobs:
       # Required acceptance: local app routes must remain usable when off-origin HTTP(S) is blocked.
       - name: Enforce local app network isolation with external HTTP blocked
         env:
-          APP_NETWORK_POLICY: deny-external-http
+          APP_NETWORK_POLICY: deny-external-network
         run: npm run test:browser:routes
 
       # Re-run the same route/duel acceptance against the production bundle, not the Vite dev server.
       - name: Verify built production dist with external HTTP blocked
         env:
           APP_SERVER_MODE: preview
-          APP_NETWORK_POLICY: deny-external-http
+          APP_NETWORK_POLICY: deny-external-network
         run: npm run test:browser:routes
 
       - name: Run DeckEditor import, export and delete browser acceptance

@@ -8,19 +8,19 @@ const root = process.cwd();
 const url = 'http://127.0.0.1:4180/';
 const appOrigin = new URL(url).origin;
 const reports = resolve(root, 'reports');
-const networkPolicy = process.env.APP_NETWORK_POLICY === 'deny-external-http'
-  ? 'deny-external-http'
+const networkPolicy = ['deny-external-http', 'deny-external-network'].includes(process.env.APP_NETWORK_POLICY ?? '')
+  ? 'deny-external-network'
   : 'observe-only';
 const serverMode = process.env.APP_SERVER_MODE ?? 'dev';
 if (serverMode !== 'dev' && serverMode !== 'preview') {
   throw new Error(`Unsupported APP_SERVER_MODE: ${serverMode}. Use dev or preview.`);
 }
-if (serverMode === 'preview' && networkPolicy !== 'deny-external-http') {
-  throw new Error('Production preview acceptance must run with APP_NETWORK_POLICY=deny-external-http.');
+if (serverMode === 'preview' && networkPolicy !== 'deny-external-network') {
+  throw new Error('Production preview acceptance must run with APP_NETWORK_POLICY=deny-external-network.');
 }
 const reportStem = serverMode === 'preview'
   ? 'app-routes-production-offline'
-  : networkPolicy === 'deny-external-http'
+  : networkPolicy === 'deny-external-network'
     ? 'app-routes-network-denied'
     : 'app-routes-browser-e2e';
 const screenshotPath = resolve(reports, reportStem + '.png');
@@ -70,6 +70,7 @@ async function run() {
   const blockedExternalRequests = [];
   const externalResponses = [];
   const externalWebSockets = [];
+  const blockedExternalWebSockets = [];
   const sameOriginServiceRequests = [];
   const localFontRequests = [];
   const localFontResponses = [];
@@ -82,7 +83,7 @@ async function run() {
   const report = {
     title: serverMode === 'preview'
       ? 'Built production dist routes and Solo duel with off-origin HTTP(S) blocked'
-      : networkPolicy === 'deny-external-http'
+      : networkPolicy === 'deny-external-network'
         ? 'App routes, Settings and Solo duel with off-origin HTTP(S) blocked'
         : 'P0 app route, browser history, Settings persistence and Phaser Duel acceptance',
     status: 'running',
@@ -106,8 +107,8 @@ async function run() {
       'Chromium desktop/mobile emulation is not Android WebView or physical-device acceptance.',
       'The YouTube IFrame API is stubbed in this route test; callback guards are tested with unavailable video metadata, not real streaming playback.',
       networkPolicy === 'observe-only'
-        ? 'Network recording is observational: external HTTP(S) requests are logged but not blocked.'
-        : 'Diagnostic mode aborts off-origin HTTP(S) requests before response and records each attempt. WebSocket connections are observed but are not blocked by this HTTP diagnostic.',
+        ? 'Network recording is observational: off-origin HTTP(S) and WebSocket connections are recorded but not blocked.'
+        : 'Network-denial mode aborts off-origin HTTP(S) requests and intercepts off-origin WebSockets before connecting. Same-endpoint local WebSockets remain available for the development server.',
     ],
   };
   const check = (name, condition, details = undefined) => {
@@ -163,7 +164,7 @@ async function run() {
       locale: 'en-US',
       reducedMotion: 'reduce',
     });
-    if (networkPolicy === 'deny-external-http') {
+    if (networkPolicy === 'deny-external-network') {
       await context.route('**/*', async route => {
         const requestUrl = new URL(route.request().url());
         if ((requestUrl.protocol === 'http:' || requestUrl.protocol === 'https:')
@@ -179,6 +180,24 @@ async function run() {
           return;
         }
         await route.continue();
+      });
+      const appSocketUrl = new URL(url);
+      const expectedSocketProtocol = appSocketUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+      const expectedSocketPort = appSocketUrl.port || (appSocketUrl.protocol === 'https:' ? '443' : '80');
+      await context.routeWebSocket(targetUrl => {
+        const socketUrl = targetUrl instanceof URL ? targetUrl : new URL(String(targetUrl));
+        const socketPort = socketUrl.port || (socketUrl.protocol === 'wss:' ? '443' : '80');
+        const isLocalAppSocket = socketUrl.protocol === expectedSocketProtocol
+          && socketUrl.hostname === appSocketUrl.hostname
+          && socketPort === expectedSocketPort;
+        return !isLocalAppSocket;
+      }, async socket => {
+        blockedExternalWebSockets.push({
+          mode: requestCaptureMode,
+          scope: requestCaptureScope,
+          url: socket.url(),
+        });
+        await socket.close({ code: 1001, reason: 'Off-origin WebSockets are disabled by the offline test policy.' });
       });
     }
     await context.addInitScript(() => {
@@ -315,6 +334,28 @@ async function run() {
     }));
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await waitScreen('Title');
+    if (networkPolicy === 'deny-external-network') {
+      requestCaptureMode = 'network-policy-probe';
+      requestCaptureScope = 'diagnostic';
+      const probe = await page.evaluate(() => new Promise(resolve => {
+        const socket = new WebSocket('wss://offline-websocket-probe.invalid/should-be-intercepted');
+        const timer = setTimeout(() => resolve({ status: 'timeout', readyState: socket.readyState }), 5000);
+        socket.addEventListener('close', event => {
+          clearTimeout(timer);
+          resolve({ status: 'closed', code: event.code });
+        }, { once: true });
+        socket.addEventListener('error', () => {
+          clearTimeout(timer);
+          resolve({ status: 'error' });
+        }, { once: true });
+      }));
+      const interceptedProbe = blockedExternalWebSockets.some(item =>
+        item.mode === 'network-policy-probe' && item.url === 'wss://offline-websocket-probe.invalid/should-be-intercepted');
+      check('Off-origin WebSocket probe is intercepted before network access',
+        interceptedProbe && probe.status === 'closed', { interceptedProbe, probe });
+      requestCaptureMode = 'boot-title';
+      requestCaptureScope = 'local';
+    }
     check('Application boots to Title without the startup error panel',
       await page.locator('#startup-status').evaluate(element => element.hidden));
     check('Boot and Title do not call online account or authentication APIs',
@@ -609,7 +650,7 @@ async function run() {
     check('Local app contexts do not call TURN or relay endpoints',
       unexpectedLocalServiceRequests.length === 0, unexpectedLocalServiceRequests);
 
-    if (networkPolicy === 'deny-external-http') {
+    if (networkPolicy === 'deny-external-network') {
       check('Network-denial diagnostic intercepted every off-origin HTTP(S) attempt',
         externalRequests.length > 0 && blockedExternalRequests.length === externalRequests.length,
         { attempted: externalRequests.length, blocked: blockedExternalRequests.length });
@@ -627,6 +668,7 @@ async function run() {
     report.blockedExternalRequests = blockedExternalRequests;
     report.externalResponses = externalResponses;
     report.externalWebSockets = externalWebSockets;
+    report.blockedExternalWebSockets = blockedExternalWebSockets;
     report.localHologramResponses = localHologramResponses;
     report.seededAccountResponses = seededAccountResponses;
     const externalByMode = {};
@@ -645,10 +687,11 @@ async function run() {
     };
     report.networkCapture = {
       policy: networkPolicy,
-      requestsBlocked: networkPolicy === 'deny-external-http',
-      blockedProtocolScope: 'off-origin HTTP(S)',
-      websocketConnectionsBlocked: false,
+      requestsBlocked: networkPolicy === 'deny-external-network',
+      blockedProtocolScope: 'off-origin HTTP(S) and WebSocket',
+      websocketConnectionsBlocked: networkPolicy === 'deny-external-network',
       blockedExternalRequestCount: blockedExternalRequests.length,
+      blockedExternalWebSocketCount: blockedExternalWebSockets.length,
       perScreenModes: true,
     };
     report.sameOriginServiceRequests = sameOriginServiceRequests;
@@ -674,6 +717,7 @@ async function run() {
     report.blockedExternalRequests = blockedExternalRequests;
     report.externalResponses = externalResponses;
     report.externalWebSockets = externalWebSockets;
+    report.blockedExternalWebSockets = blockedExternalWebSockets;
     report.localHologramResponses = localHologramResponses;
     report.seededAccountResponses = seededAccountResponses;
     const externalByMode = {};
@@ -692,10 +736,11 @@ async function run() {
     };
     report.networkCapture = {
       policy: networkPolicy,
-      requestsBlocked: networkPolicy === 'deny-external-http',
-      blockedProtocolScope: 'off-origin HTTP(S)',
-      websocketConnectionsBlocked: false,
+      requestsBlocked: networkPolicy === 'deny-external-network',
+      blockedProtocolScope: 'off-origin HTTP(S) and WebSocket',
+      websocketConnectionsBlocked: networkPolicy === 'deny-external-network',
       blockedExternalRequestCount: blockedExternalRequests.length,
+      blockedExternalWebSocketCount: blockedExternalWebSockets.length,
       perScreenModes: true,
     };
     report.sameOriginServiceRequests = sameOriginServiceRequests;
