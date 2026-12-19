@@ -1993,3 +1993,38 @@ Fuzz/CPU في #1357:
 - `main` باقٍ على `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #2 OPEN / DRAFT / NOT MERGED. لا merge أو retarget أو deployment.
 
 **التقرير التفصيلي:** [OFFLINE_PRODUCTION_DIST_CI1385_2026-12-19.md](OFFLINE_PRODUCTION_DIST_CI1385_2026-12-19.md).
+
+
+#### 21.24.35 حظر WebSocket الخارجي مع HTTP(S) في بوابة Offline — CI #1386 PASS — 2026-12-19
+
+**الفجوة السابقة:**
+- #1385 فرض حظر off-origin HTTP(S) على خادم التطوير وحزمة production `dist`، لكنه أبقى WebSocket في وضع الرصد فقط. لذلك `websocketConnectionsBlocked=false` في تقرير #1385 كان صحيحاً، ولم نعتبر غياب WebSocket خارجي في السيناريوهات دليلاً على وجود حظر.
+
+**التغيير على الفرع:**
+- أضيف `BrowserContext.routeWebSocket` في `scripts/test-app-routes-browser.mjs` عند وضع منع الشبكة. يسمح فقط باتصال WebSocket الذي يطابق عنوان التطبيق المحلي ومخططه؛ يمنع الاتصالات الخارجية الأخرى.
+- أضيف `blockedExternalWebSockets` إلى تقرير التشغيل، وفيه mode/scope/URL لكل محاولة محجوبة.
+- أصبحت قيمة السياسة الصريحة `APP_NETWORK_POLICY=deny-external-network`. بقيت قيمة `deny-external-http` القديمة مقبولة للتوافق، لكنها تتحول الآن إلى السياسة الموسعة نفسها.
+- أضيف probe اصطناعي إلى `wss://offline-websocket-probe.invalid/should-be-intercepted`. اعترضه Playwright وأغلقه بكود 1001. لا يستدعي handler دالة `connectToServer()`؛ في نموذج Playwright لا يتصل WebSocket الموجّه بالخادم ما لم يطلب الاختبار ذلك صراحةً. مرجع API: [BrowserContext.routeWebSocket](https://playwright.dev/docs/api/class-browsercontext#browser-context-route-web-socket) و[WebSocketRoute](https://playwright.dev/docs/api/class-websocketroute).
+- بقي WebSocket المحلي الخاص بـVite HMR مسموحاً في وضع التطوير؛ لم يحجب الاختبار اتصالي `ws://127.0.0.1:4180` اللذين رصدهما خلال الإقلاع وإعادة التحميل.
+
+**نتيجة CI #1386 — PASS:**
+- Run ID `50530298926`، run #1386، exact tested head `3e88ed2bb88cdce6da062a9b32f48c4760685be5`. الوظائف الثلاث نجحت، ووظيفة Node 24 أكملت 31/31 خطوة.
+- تقرير منع الشبكة على خادم التطوير: 49/49 سيناريو PASS. تقرير منع الشبكة على production `dist`: 49/49 PASS.
+- probe الـWebSocket الخارجي اعترض في الوضعين وأُغلق بكود 1001؛ عدد WebSockets المحجوبة = 1 في كل تقرير (probe فقط). لم يسمح الاختبار بأي off-origin WebSocket من التطبيق. في التطوير ظهر اتصالان HMR محليان إلى `127.0.0.1:4180` وسمح بهما. في production لم يُسجّل التطبيق أي WebSocket خارجي.
+- بقيت محاولة HTTP(S) الخارجية الوحيدة صورة Discord avatar في Multiplayer entry؛ حُجبت (1 blocked / 0 responses). Solo لم يرسل HTTP(S) خارجياً أو WebSocket خارجياً أو طلبات TURN/Relay. لا page errors.
+- اختبارات الوحدة 879/879؛ تكامل OCGCore 194 PASS / 0 FAIL / 3 SKIP؛ Fuzz 100/100 مبارزة، 72,151 استجابة مقبولة، 0 مرفوضة و0 غير مجابة، و0 field/chain/UID mismatch.
+- Worker Relay / Trystero / WebRTC / PrivateRoom / Lockstep = 39/39؛ DeckEditor IO = 17/17؛ Phaser image loader = 9/9؛ واختبارات Deck-top وDeckEditor desktop/mobile وبناء الإنتاج والـCPU والـmanifest كلها PASS.
+- Artifact `card-coverage-manifest` ID `17326537666`، الحجم 4,161,042 bytes، expiry `2027-01-02T19:37:04Z`.
+
+**قيود ما زالت قائمة:**
+- هذا الإثبات ضمن Chromium ومسارات `scripts/test-app-routes-browser.mjs`؛ لا يعادل firewall على مستوى النظام ولا إثبات Android WebView أو جهاز فعلي.
+- طلب Discord avatar يخص سياق Multiplayer؛ لم يُعلن أن Multiplayer أصبح Offline.
+- YouTube IFrame API ما زال stub في route tests؛ لا بث حقيقي بلا اتصال.
+- الصور المحلية الحقيقية ليست في CI؛ `local_full_face_match=0` و`local_field_art_crop_match=0`، واختبار Phaser يستخدم PNG fixtures. لم يثبت تثبيت الـ3,190 JPG على جهاز المستخدم.
+- `OFFLINE_COMPLETE` يبقى PARTIAL / NOT YET PROVEN. استخراج JPG وتحققها الفعلي، Android/WebView، cold-start offline مستقل، clean-clone OCGCore provisioning، وحسم CDB licensing ما زالت OPEN/TODO.
+
+**حالة بوابة الشبكة:**
+- `DEV_SERVER_HTTP_WEBSOCKET_DENIAL` = PASS ضمن Chromium acceptance.
+- `PRODUCTION_DIST_HTTP_WEBSOCKET_DENIAL` = PASS ضمن Chromium acceptance.
+- `LOCAL_HMR_WEBSOCKET_ALLOWLIST` = PASS ضمن اختبار التطوير.
+- `LOCAL_SOLO_EXTERNAL_NETWORK` = PASS ضمن المسارات المغطاة.
