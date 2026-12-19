@@ -2028,3 +2028,56 @@ Fuzz/CPU في #1357:
 - `PRODUCTION_DIST_HTTP_WEBSOCKET_DENIAL` = PASS ضمن Chromium acceptance.
 - `LOCAL_HMR_WEBSOCKET_ALLOWLIST` = PASS ضمن اختبار التطوير.
 - `LOCAL_SOLO_EXTERNAL_NETWORK` = PASS ضمن المسارات المغطاة.
+
+
+#### 21.24.36 بناء Offline-only منفصل والتحقق من الإنتاج مع حجب الشبكة — CI #1388 PASS — 2026-12-19
+
+**الهدف والتمييز عن build:offline القديم:**
+- كان npm run build:offline يضمن أن build يعيد استخدام cache OCGCore محلياً ولا يجلب مصادر المحرك عند تهيئة cache بصورة صحيحة؛ لكنه لا يغيّر تلقائياً خيارات/واجهات الاتصال الاختيارية في المنتج النهائي.
+- أضيف إصدار منفصل npm run build:offline-app وبيئة تطوير npm run dev:offline-app. لا يستبدل هذا البناء العادي ولا يحذف ميزات Online منه.
+- wrapper scripts/run-offline-app.mjs يضبط OCGCORE_OFFLINE=true وVITE_OFFLINE_ONLY=true وVITE_ENABLE_SENTRY=false وVITE_ENABLE_IP_GEOLOCATION=false قبل تشغيل npm build/dev.
+
+**ما يختلف في نسخة Offline-only:**
+- مدخل Multiplayer لا يظهر في Title؛ وتمنع بوابة router المركزية فتح شاشة Multiplayer حتى إذا طُلبت بـgo('Multiplayer') مباشرة.
+- رابط #lobby ورابط دعوة #duel= يعيدان إلى Title ولا يبدآن طلبات حساب أو Multiplayer.
+- روابط Discord/GitHub لا تعرض في Title أو About، كما أزيل نص الدعوة للاتصال بمجتمع Discord من صفحة About في هذه النسخة.
+- لا يُركّب مشغل الموسيقى، ولا يمكن للمستخدم بدء تحميل YouTube IFrame API من زر موسيقى.
+- تعطيل Sentry وIP geolocation في متغيرات البناء.
+- النسخة العادية تظل Online-capable كما كانت؛ اختبار الإنتاج العادي في نفس CI ما زال يرى مدخل Multiplayer ويختبر طلب صورة Discord في سياق Multiplayer بوصفه الاتصال الوحيد الخارجي الذي يُحجب.
+
+**المحاولة #1387 والسبب الجذري:**
+- #1387 (run ID 50538892830) مرت بجودة التطبيق العادية ثم فشلت في بناء نسخة Offline-only عند TypeScript build.
+- في src/app/screens/deck.ts كان المتغيران searchTimer وpressTimer معلنين عبر ReturnType<typeof window.setTimeout>. بعد تثبيت Playwright/Wrangler صار تعريف Node Timeout يؤثر في overload resolution للبناء الثاني، بينما window.setTimeout في DOM يعيد number.
+- أصلح commit a99a6b1e0200431ca62a582c6f2fad662807aaa3 التعريفين إلى number | undefined. لا تغيير لتأخير debounce (120ms) أو long-press (450ms) أو آلية الإلغاء والتنظيف.
+
+**نتيجة CI #1388 — PASS:**
+- Run ID 50539526734، exact tested HEAD a99a6b1e0200431ca62a582c6f2fad662807aaa3. كل الوظائف الثلاث انتهت SUCCESS، ووظيفة Node 24 أكملت 33/33 خطوة.
+- Unit: 879 PASS / 0 FAIL. OCGCore/Duel integration: 194 PASS / 0 FAIL / 3 SKIP من 197. Seeded Fuzz: 100/100 مبارزة، 72,151 response مقبول، 0 rejected.
+- CPU benchmark وcache reuse offline وbuild العادي وbuild Offline-only كلها PASS.
+- اختبارات Deck-top وDeckEditor desktop/mobile والمسارات الكاملة وdev/prod network-denial وDeckEditor IO (17) وPhaser card loader (9) وWorker Relay/Trystero/WebRTC/PrivateRoom/Lockstep (39/39) وcoverage/matrix كلها PASS.
+
+**قبول Chromium لنسخة Offline-only الإنتاجية:**
+- شُغّلت حزمة dist عبر Vite Preview مع APP_NETWORK_POLICY=deny-external-network وAPP_EXPECT_OFFLINE_ONLY=true.
+- 48/48 سيناريو PASS. لا محاولة HTTP(S) خارجية (0 attempted)، ولا استجابة خارجية، ولا WebSocket خارجي صادر عن التطبيق، ولا account/Multiplayer API، ولا analytics، ولا JavaScript page errors.
+- probe WebSocket الاختباري فقط يظهر في blockedExternalWebSockets واحداً، إلى wss://offline-websocket-probe.invalid/should-be-intercepted، واعترضه Playwright وأغلقه بكود 1001. لم يحاول التطبيق نفسه فتح أي WebSocket خارجي.
+- اختبارات خاصة أثبتت اختفاء زر Multiplayer وروابط Discord/GitHub، وعدم تركيب music control وعدم إنشاء YouTube player، وعدم وجود روابط خارجية في About، وإرجاع #lobby و#duel= إلى Title وعدم تنفيذ account/Multiplayer API.
+- نجحت الشاشات المحلية: Title/Setup/Watch/Deck Editor/Settings/Debug، history back/forward، إعدادات الصوت والمؤثرات، ومبارزتا Solo متتاليتان عبر OCGCore WASM مع pause/resume/quit. Tektur/Cairo والخلفية المحلية للهولوغرام تعمل.
+
+**قبول النسخة العادية بالتوازي:**
+- خادم التطوير مع منع off-origin HTTP(S)/WebSocket: 49/49 PASS. طلب Discord avatar الوحيد حُجب بلا استجابة خارجية، واتصالا HMR المحليان مسموحان.
+- الإنتاج العادي dist: 49/49 PASS. تبقى ميزة Multiplayer ظاهرة، وطلب Discord avatar الوحيد في Multiplayer entry محجوب (1 blocked / 0 external response). هذا ليس بناء Offline-only، ولا يقال إن Multiplayer أصبح بلا شبكة.
+
+**الحالة المحدثة:**
+- OFFLINE_ONLY_PRODUCTION_BUILD = PASS في CI #1388.
+- OFFLINE_ONLY_CHROMIUM_NETWORK_ISOLATION = PASS: 48/48، 0 external HTTP(S) attempts، 0 application external WebSockets، 0 account/Multiplayer API، 0 analytics، 0 page errors.
+- NORMAL_ONLINE_BUILD_REGRESSION = PASS في 49/49 production scenarios؛ ما زالت ميزات Multiplayer في البناء العادي.
+- DECK_EDITOR_TIMER_TYPESCRIPT = FIXED.
+- OFFLINE_COMPLETE = PARTIAL / NOT YET PROVEN.
+
+**ما لم يثبت بعد:**
+- هذا اختبار Chromium على Vite Preview، وليس Android WebView أو هاتفاً فعلياً أو بدء تشغيل cold-start مع إطفاء الشبكة على مستوى نظام التشغيل.
+- لا يثبت عرض صور الإنتاج JPG: مجلدات الصور متجاهلة من Git وغيائبة عن runner؛ local_full_face_match=0 وlocal_field_art_crop_match=0. Phaser loader يستخدم PNG fixtures.
+- لا يثبت clean clone لم يخزن OCGCore cache من قبل؛ build استعمل cache محضراً في الـCI workspace نفسه.
+- لا يثبت بث YouTube دون اتصال؛ النسخة Offline-only تخفي المشغل، بينما اختبار النسخة العادية يستخدم stub.
+- لا يحسم تراخيص إعادة توزيع صور البطاقات أو BabelCDB.
+- Artifact card-coverage-manifest ID 17331080371، الحجم 4,321,601 bytes، انتهاء 2027-01-02T21:10:29Z.
