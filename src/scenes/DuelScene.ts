@@ -21,7 +21,7 @@ import { cardName } from '../i18n/cards';
 import type { DuelClock } from '../multiplayer/lockstep';
 import { spectateInit, watchEndText, type Spectator, type SpectatorNetwork, type WatchSetup } from '../multiplayer/spectate';
 import { avatarCanvasURL, avatarFor, discordAvatar, flagEmoji, TEAMS, type Team } from '../multiplayer/profile';
-import { reportResult, reportStart, type Result } from '../multiplayer/account';
+import { reportResult, reportStart, signedIn, type Result } from '../multiplayer/account';
 import { releaseCardTexture, setCardTexture } from '../ui/cardLoader';
 import { CardPanel } from '../ui/CardPanel';
 import { cardStat } from '../ui/cardStat';
@@ -1192,8 +1192,10 @@ export class DuelScene extends Phaser.Scene {
     const people = this.init0.multiplayer ? { looks: this.init0.multiplayer.looks, names: [this.init0.multiplayer.name, this.init0.multiplayer.opponent] }
       : this.init0.spectate ? { looks: this.init0.spectate.setup.looks, names: this.init0.spectate.setup.names } : undefined;
     const watched = s === this.me ? this.init0.watch : undefined;
-    const framed = people;
-    const team = people ? people.looks[s === this.me ? 0 : 1].team : undefined;
+    // Keep cached local account metadata (name/record), but never use its remote Discord avatar in Solo.
+    const account = s === this.me && !watched ? signedIn() : null;
+    const framed = people || account;
+    const team = people ? people.looks[s === this.me ? 0 : 1].team : account?.team ?? undefined;
     const dorm = team ? TEAMS[team] : undefined;
     const g = this.add.graphics();
     g.fillStyle(0x121020, 1).fillPoints(chamfer(PLATE.x, y, PLATE.w, PLATE.h, 8), true);
