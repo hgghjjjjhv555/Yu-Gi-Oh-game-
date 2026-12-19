@@ -47,6 +47,9 @@ jobs:
       - name: Download cropped Field Mat backgrounds only
         run: npm run cards:field-mats:download -- --expect-passcodes 36 --delay-ms 300
 
+      - name: Install pinned JPEG decoder for full-pixel verification
+        run: npm install --no-save --ignore-scripts --package-lock=false jpeg-js@0.4.4
+
       - name: Verify every downloaded image and manifest
         run: npm run cards:images:verify
 

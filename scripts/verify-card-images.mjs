@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { lstat, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+const require = createRequire(import.meta.url);
+const jpeg = require('jpeg-js');
 const root = process.cwd();
 const expectedFull = Number(process.env.EXPECT_FULL_CARD_IMAGES ?? 3190);
 const expectedField = Number(process.env.EXPECT_FIELD_MAT_IMAGES ?? 36);
@@ -33,48 +36,120 @@ function jpegDimensions(bytes) {
 
 async function verify(manifestPath, expectedCount, variant) {
   const manifest = JSON.parse(await readFile(path.join(root, manifestPath), 'utf8'));
-  const codes = new Set(manifest.assets.map(asset => asset.passcode));
-  if (manifest.passcodesInCatalog !== expectedCount || codes.size !== expectedCount) {
-    throw new Error(manifestPath + ': expected ' + expectedCount + ' unique passcodes, found ' + codes.size);
+  if (!Array.isArray(manifest.assets) || !manifest.counts) {
+    throw new Error(manifestPath + ': malformed manifest assets/counts');
   }
-  if (!manifest.runCompleted || manifest.counts.failed || manifest.counts.notAttempted) {
-    throw new Error(manifestPath + ': incomplete download run ' + JSON.stringify(manifest.counts));
+
+  const assets = manifest.assets;
+  const codes = new Set(assets.map(asset => String(asset.passcode)));
+  if (manifest.passcodesInCatalog !== expectedCount || assets.length !== expectedCount || codes.size !== expectedCount) {
+    throw new Error(manifestPath + ': expected exactly ' + expectedCount +
+      ' unique passcodes/assets, found assets=' + assets.length + ', unique=' + codes.size);
   }
-  const unavailable = manifest.assets.filter(asset => asset.status === 'not_found');
-  const available = manifest.assets.filter(asset => asset.status === 'downloaded' || asset.status === 'skipped_existing');
+
+  const unavailable = assets.filter(asset => asset.status === 'not_found');
+  const available = assets.filter(asset => asset.status === 'downloaded' || asset.status === 'skipped_existing');
+  const counts = manifest.counts;
+  if (!manifest.runCompleted ||
+      Number(counts.failed ?? 0) !== 0 ||
+      Number(counts.notAttempted ?? 0) !== 0 ||
+      Number(counts.notFound ?? 0) !== 0 ||
+      unavailable.length !== 0 ||
+      (Array.isArray(manifest.unavailableAtSource) && manifest.unavailableAtSource.length !== 0)) {
+    throw new Error(manifestPath + ': incomplete or unavailable image set ' + JSON.stringify(counts) +
+      '; not_found passcodes=' + unavailable.map(asset => asset.passcode).join(','));
+  }
+  if (available.length !== expectedCount ||
+      Number(counts.downloaded ?? 0) + Number(counts.skippedExisting ?? 0) !== expectedCount) {
+    throw new Error(manifestPath + ': successful image count does not equal expected count');
+  }
+
+  const subdirectory = variant === 'full' ? 'full' : 'cropped';
+  const directory = path.resolve(root, 'assets/cards', subdirectory);
+  const directoryInfo = await lstat(directory);
+  if (!directoryInfo.isDirectory() || directoryInfo.isSymbolicLink()) {
+    throw new Error(directory + ' must be a real directory, not a symlink');
+  }
+
+  const expectedFiles = new Set();
   let bytesTotal = 0;
-  for (const asset of manifest.assets) {
-    if (asset.variant !== variant) throw new Error(manifestPath + ': wrong variant for ' + asset.passcode + ': ' + asset.variant);
-    if (asset.status === 'not_found') continue;
-    if (asset.status !== 'downloaded' && asset.status !== 'skipped_existing') {
-      throw new Error(manifestPath + ': invalid record for ' + asset.passcode + ': ' + asset.status);
+  let decodedFiles = 0;
+  for (const asset of assets) {
+    const passcode = String(asset.passcode);
+    if (!/^\\d+$/.test(passcode)) throw new Error(manifestPath + ': invalid passcode ' + passcode);
+    if (asset.variant !== variant) {
+      throw new Error(manifestPath + ': wrong variant for ' + passcode + ': ' + asset.variant);
     }
-    const file = path.join(root, asset.localPath);
-    const info = await stat(file);
-    if (!info.isFile()) throw new Error(asset.localPath + ' is not a regular file');
+    if (asset.status !== 'downloaded' && asset.status !== 'skipped_existing') {
+      throw new Error(manifestPath + ': invalid record for ' + passcode + ': ' + asset.status);
+    }
+
+    const expectedPath = 'assets/cards/' + subdirectory + '/' + passcode + '.jpg';
+    if (asset.localPath !== expectedPath) {
+      throw new Error(manifestPath + ': unexpected local path for ' + passcode + ': ' + asset.localPath);
+    }
+    expectedFiles.add(passcode + '.jpg');
+
+    const file = path.resolve(root, asset.localPath);
+    if (!file.startsWith(directory + path.sep)) throw new Error('Image path escapes expected directory: ' + asset.localPath);
+    const info = await lstat(file);
+    if (!info.isFile() || info.isSymbolicLink()) throw new Error(asset.localPath + ' is not a regular file');
     const bytes = await readFile(file);
-    const size = jpegDimensions(bytes);
-    if (!size) throw new Error(asset.localPath + ' is not a valid JPEG');
-    if (bytes.length !== asset.bytes || sha256(bytes) !== asset.sha256) throw new Error(asset.localPath + ' failed SHA-256/size verification');
-    if (size.width !== asset.width || size.height !== asset.height) throw new Error(asset.localPath + ' dimension mismatch');
-    const ratio = size.width / size.height;
-    if (variant === 'full' && (size.width < 300 || size.height < 450 || ratio < .52 || ratio > .82)) {
+    const markerSize = jpegDimensions(bytes);
+    if (!markerSize) throw new Error(asset.localPath + ' is not a valid JPEG header');
+    if (bytes.length !== asset.bytes || sha256(bytes) !== asset.sha256) {
+      throw new Error(asset.localPath + ' failed SHA-256/size verification');
+    }
+    if (markerSize.width !== asset.width || markerSize.height !== asset.height) {
+      throw new Error(asset.localPath + ' dimension mismatch');
+    }
+
+    let decoded;
+    try {
+      decoded = jpeg.decode(bytes, { useTArray: true, formatAsRGBA: true, tolerantDecoding: false });
+    } catch (error) {
+      throw new Error(asset.localPath + ' failed full JPEG decode: ' +
+        (error instanceof Error ? error.message : String(error)));
+    }
+    if (!decoded || decoded.width !== markerSize.width || decoded.height !== markerSize.height ||
+        !decoded.data || decoded.data.length !== decoded.width * decoded.height * 4) {
+      throw new Error(asset.localPath + ' produced invalid decoded RGBA dimensions/data');
+    }
+
+    const ratio = decoded.width / decoded.height;
+    if (variant === 'full' && (decoded.width < 300 || decoded.height < 450 || ratio < .52 || ratio > .82)) {
       throw new Error(asset.localPath + ' does not look like a full card face');
     }
-    if (variant === 'cropped' && (size.width < 240 || size.height < 240 || ratio < .65 || ratio > 1.45)) {
+    if (variant === 'cropped' && (decoded.width < 240 || decoded.height < 240 || ratio < .65 || ratio > 1.45)) {
       throw new Error(asset.localPath + ' does not look like cropped Field Mat artwork');
     }
     bytesTotal += bytes.length;
+    decodedFiles++;
   }
-  const directory = path.join(root, 'assets/cards', variant === 'full' ? 'full' : 'cropped');
-  const files = (await readdir(directory)).filter(name => name.toLowerCase().endsWith('.jpg'));
-  if (files.length !== available.length) throw new Error(directory + ': expected ' + available.length + ' available JPG files, found ' + files.length);
+
+  const entries = await readdir(directory, { withFileTypes: true });
+  if (entries.length !== expectedFiles.size) {
+    throw new Error(directory + ': expected exactly ' + expectedFiles.size + ' entries, found ' + entries.length);
+  }
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.jpg')) {
+      throw new Error(directory + ': unexpected non-JPG file or directory: ' + entry.name);
+    }
+    if (!expectedFiles.has(entry.name)) {
+      throw new Error(directory + ': unexpected image not listed in manifest: ' + entry.name);
+    }
+  }
+  for (const expectedFile of expectedFiles) {
+    if (!entries.some(entry => entry.name === expectedFile)) {
+      throw new Error(directory + ': manifest image is missing: ' + expectedFile);
+    }
+  }
+
   return {
     passcodes: codes.size,
-    files: files.length,
-    unavailableAtSource: unavailable.map(asset => ({
-      passcode: asset.passcode, cardIds: asset.cardIds, cardNames: asset.cardNames, sourceUrl: asset.sourceUrl,
-    })),
+    files: entries.length,
+    decodedFiles,
+    unavailableAtSource: [],
     bytes: bytesTotal,
   };
 }
@@ -84,26 +159,30 @@ async function main() {
   const field = await verify('assets/cards/manifests/field-mats-cropped.json', expectedField, 'cropped');
   const fullManifest = JSON.parse(await readFile(path.join(root, 'assets/cards/manifests/official-full-cards.json'), 'utf8'));
   const fieldManifest = JSON.parse(await readFile(path.join(root, 'assets/cards/manifests/field-mats-cropped.json'), 'utf8'));
-  const fullCodes = new Set(fullManifest.assets.map(x => x.passcode));
-  const missingField = [...new Set(fieldManifest.assets.map(x => x.passcode))].filter(x => !fullCodes.has(x));
-  if (missingField.length) throw new Error('Field Mat crops missing from official full-card catalogue: ' + missingField.join(', '));
+  const fullCodes = new Set(fullManifest.assets.map(x => String(x.passcode)));
+  const missingField = [...new Set(fieldManifest.assets.map(x => String(x.passcode)))].filter(x => !fullCodes.has(x));
+  if (missingField.length) {
+    throw new Error('Field Mat crops missing from official full-card catalogue: ' + missingField.join(', '));
+  }
 
   for (const retired of ['assets/cards/anime', 'assets/fonts/matrix-book.ttf', 'assets/offline-private']) {
     try {
-      await stat(path.join(root, retired));
+      await lstat(path.join(root, retired));
       throw new Error('Retired resource still exists: ' + retired);
     } catch (error) {
-      if (error instanceof Error && error.message.startsWith('Retired resource')) throw error;
+      if (error && typeof error === 'object' && error.code === 'ENOENT') continue;
+      throw error;
     }
   }
   console.log(JSON.stringify({
-    status: full.unavailableAtSource.length ? 'PASS_WITH_UNAVAILABLE_SOURCE_IMAGES' : 'PASS',
-    allCatalogFacePasscodesAvailable: full.unavailableAtSource.length === 0,
+    status: 'PASS',
+    allCatalogFacePasscodesAvailable: true,
     officialFullCardFaces: full,
     fieldMatBackgroundArt: field,
-    fieldMatPasscodesCoveredByFullCatalogue: new Set(fieldManifest.assets.map(x => x.passcode)).size,
-    unavailableFullCardFaces: full.unavailableAtSource,
+    fieldMatPasscodesCoveredByFullCatalogue: new Set(fieldManifest.assets.map(x => String(x.passcode))).size,
+    unavailableFullCardFaces: [],
     totalImageBytes: full.bytes + field.bytes,
+    totalFullyDecodedJpegs: full.decodedFiles + field.decodedFiles,
     animeAndPrivateAssetPathsAbsent: true
   }, null, 2));
 }
