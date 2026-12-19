@@ -11,13 +11,13 @@ npm ci
 npm run cards:images:setup
 ```
 
-The setup command installs the pinned JPEG verification helper locally without changing `package.json` or `package-lock.json`, downloads the full card faces and Field Mat crops, and then verifies the complete file set. It needs an internet connection only during this initial download.
+The setup command installs the pinned JPEG verification helper locally without changing `package.json` or `package-lock.json`, computes the current passcode inventory from the project catalogues, downloads all currently resolvable full card faces and Field Mat crops, and verifies the complete file set. Existing valid JPGs are reused, so rerunning after a card-catalogue update downloads only new/missing faces. It needs an internet connection only for new or invalid assets.
 
 Equivalent explicit steps:
 
 ```sh
-npm run cards:images:download -- --expect-passcodes 3190 --delay-ms 300
-npm run cards:field-mats:download -- --expect-passcodes 36 --delay-ms 300
+npm run cards:images:download -- --delay-ms 300
+npm run cards:field-mats:download -- --delay-ms 300
 npm run cards:images:verify
 ```
 
@@ -29,7 +29,7 @@ npm run cards:images:verify
 
 The collector includes all 3,149 `SOURCE_CARDS` through the OCGCore `CARDS` export, the six additional runtime special records, all runtime Tokens, and source-only YGO catalogue entries whenever they resolve to a real passcode. Eight legacy video-game artwork IDs are mapped to the corresponding standard OCG/TCG face. Five further source-only reference records with no embedded passcode are now mapped to already-cached standard faces: Kuriboh, Obelisk, Slifer, Ra and Thousand Dragon. The catalogue's 174 alternate-art passcode aliases are used by deck import to normalize imported IDs to canonical cards; this image pack stores one selected standard face per canonical passcode, not every official alternate-art printing. No card is filtered out because of rights metadata. Two catalogue records still have no passcode: `Glory of the King's Hand` (anime-only, excluded by project scope) and `Armament of the Lethal Lords` (a special prize card with no printed password, not part of the normal playable-card image set). A source-level 404/410, invalid image, or a changed unique-passcode count is reported and makes verification fail rather than being silently skipped.
 
-A valid existing JPEG is reused on later runs; the downloader records it as `skipped_existing` and only requests files that are absent or invalid. Therefore, setup is a one-time operation for this catalogue snapshot, not a periodic manual task. Rerun it only when the card catalogue or the Field Mat list is intentionally updated.
+A valid existing JPEG is reused on later runs; the downloader records it as `skipped_existing` and only requests files that are absent or invalid. Therefore, no periodic manual refresh is needed. Run setup once; rerun the same command only when the project adds cards or Field Mats. The setup discovers the new inventory automatically, so the user does not need to edit expected-count constants. The CI workflow separately pins current counts as a regression guard and must be deliberately updated when a reviewed catalogue change changes the unique inventory.
 
 ## Runtime paths
 
