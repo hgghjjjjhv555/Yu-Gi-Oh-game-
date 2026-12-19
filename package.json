@@ -22,7 +22,7 @@
     "prepare:ocgcore": "node scripts/prepare-ocgcore.mjs && tsx scripts/trim-ocgcore.ts",
     "predev": "npm run prepare:ocgcore",
     "test": "npm run test:unit",
-    "test:unit": "tsx --test \"tests/cards/**/*.test.ts\" \"tests/engine/**/*.test.ts\" \"tests/i18n.test.ts\" \"tests/scene*.test.ts\"",
+    "test:unit": "tsx --test \"tests/cards/**/*.test.ts\" \"tests/engine/**/*.test.ts\" \"tests/i18n.test.ts\" \"tests/scene*.test.ts\" \"tests/multiplayer/**/*.test.ts\"",
     "test:integration": "npm run prepare:ocgcore && tsx --test \"tests/integration/**/*.test.ts\"",
     "test:ocgcore": "npm run prepare:ocgcore && node --import tsx --test tests/integration/ocgcore.test.ts",
     "test:all": "npm run test:unit && npm run test:integration",

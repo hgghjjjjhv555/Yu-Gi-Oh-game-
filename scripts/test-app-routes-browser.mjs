@@ -367,6 +367,9 @@ async function run() {
     check('Multiplayer entry does not perform IP geolocation by default',
       !externalRequests.some(item => new URL(item.url).hostname === 'api.country.is'),
       externalRequests.filter(item => new URL(item.url).hostname === 'api.country.is'));
+    check('Lobby country flags do not call remote flag image services',
+      !externalRequests.some(item => ['flagsapi.com', 'flagcdn.com'].includes(new URL(item.url).hostname)),
+      externalRequests.filter(item => ['flagsapi.com', 'flagcdn.com'].includes(new URL(item.url).hostname)));
     await page.locator('#mp-name-back').click();
     await waitScreen('Title');
     check('Guest name modal Back removes the Multiplayer screen root and returns to Title',

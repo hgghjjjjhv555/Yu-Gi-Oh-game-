@@ -45,10 +45,16 @@ export const avatarURL = (id: string) => {
 /** ygopro.online sends no CORS header, so the game canvas (WebGL needs CORS) loads avatars through the wsrv.nl proxy the card art already uses. */
 export const avatarCanvasURL = (id: string) => `https://wsrv.nl/?url=${encodeURIComponent(avatarURL(id))}&w=128&h=128&fit=cover`;
 /** The flag shown for a country code: players located in IL show the Palestinian flag. */
-export const flagCode = (country: string) => country === 'IL' ? 'PS' : country;
-export const flagURL = (country: string) => `https://flagsapi.com/${flagCode(country)}/flat/64.png`;
-/** flagsapi.com sends no CORS header, so the game canvas draws flags from flagcdn.com instead. */
-export const flagCanvasURL = (country: string) => `https://flagcdn.com/w80/${flagCode(country).toLowerCase()}.png`;
+export const flagCode = (country: string) => {
+  const code = country.toUpperCase();
+  return code === 'IL' ? 'PS' : code;
+};
+/** Unicode regional-indicator flags are rendered locally by the device's emoji font; no remote flag image is fetched. */
+export const flagEmoji = (country: string) => {
+  const code = flagCode(country);
+  if (!/^[A-Z]{2}$/.test(code)) return '🏳️';
+  return String.fromCodePoint(...[...code].map(character => 0x1f1e6 + character.charCodeAt(0) - 65));
+};
 /** A Discord avatar id, or an avatar number from 1 to AVATAR_COUNT as a string without leading zeros. */
 export const cleanSeed = (value: unknown) => {
   if (typeof value === 'string' && DISCORD_AVATAR.test(value)) return value;
