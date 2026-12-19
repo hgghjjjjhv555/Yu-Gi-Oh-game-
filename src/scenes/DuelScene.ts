@@ -20,7 +20,7 @@ import { num, t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import type { DuelClock } from '../multiplayer/lockstep';
 import { spectateInit, watchEndText, type Spectator, type SpectatorNetwork, type WatchSetup } from '../multiplayer/spectate';
-import { avatarCanvasURL, avatarFor, discordAvatar, flagCanvasURL, TEAMS, type Team } from '../multiplayer/profile';
+import { avatarCanvasURL, avatarFor, discordAvatar, flagEmoji, TEAMS, type Team } from '../multiplayer/profile';
 import { reportResult, reportStart, signedIn, type Result } from '../multiplayer/account';
 import { releaseCardTexture, setCardTexture } from '../ui/cardLoader';
 import { CardPanel } from '../ui/CardPanel';
@@ -2458,7 +2458,12 @@ export class DuelScene extends Phaser.Scene {
       this.add.rectangle(px, py, 54, 54).setStrokeStyle(3, hexColor(dorm.color), 0.25);
       this.add.rectangle(px, py, 50, 50).setStrokeStyle(2, hexColor(dorm.color));
     }
-    if (country) show(`flag-${country}`, flagCanvasURL(country), img => img.setPosition(px - 15, py - 19).setDisplaySize(18, 12));
+    if (country) {
+      // A local Unicode flag avoids creating a remote image texture in the online duel plate.
+      this.add.text(px - 15, py - 19, flagEmoji(country), {
+        fontFamily: 'sans-serif', fontSize: '16px', align: 'center',
+      }).setOrigin(0.5).setDepth(4);
+    }
   }
 
   /** Speech bubble beside a player's plate; a newer emote replaces the old one. */
