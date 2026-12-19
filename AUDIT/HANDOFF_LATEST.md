@@ -1,3 +1,15 @@
+# Latest checkpoint — 19 December 2026: card image setup gate and alias audit
+
+- CI #1378 passed on `2dcb01b51bd1b136de917c3677980bde32712e79`: 878/878 unit tests; OCGCore integration 194 PASS / 0 FAIL / 3 SKIP; seeded fuzz 100/100 duels, 72,151 prompts and responses, 0 rejected; build, CPU, browser, Phaser, Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep and coverage/matrix all PASS.
+- The coverage artifact from #1378 contains 3,208 records, 3,201 passcode-bearing records and exactly 3,190 distinct passcodes. The 11 record duplicates share canonical image passcodes; no extra 11 images are missing.
+- CI #1378's Phaser image-loader test passed 9 lifecycle checks but used deterministic PNG fixtures intercepted at `/cards/full/`. Its coverage manifest also found zero local image files in the CI runner. Thus this run proves the loader and setup-script commit pass the general quality gate; it does not prove the real 3,190 JPG cache is installed or browser-decoded.
+- Alias review: the 174 `PASSCODE_ALIASES` are consumed by `src/data/deckCodes.ts` during YDK/YDKE import; alternate artwork passcodes map to the canonical card ID before image resolution. Existing deck-code tests cover Dark Magician's alternate art. No image resolver code change was justified.
+- The one-command `npm run cards:images:setup` is committed, but has not yet been run as one clean local setup on the user's machine. The download and full JPEG verifier stages were separately proven by image-pack run #14. The actual ignored local folders remain unpopulated in GitHub CI.
+- Remaining image acceptance: run local setup, verify all 3,226 JPGs, then exercise the actual 3,190 full faces and 36 crops from the local Vite asset paths with external network blocked. Keep binaries ignored in the public repo; do not claim they are installed until that succeeds.
+- Full detail: [OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md](OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md), §§7–8. No change to `main`, no PR merge.
+
+---
+
 # Latest checkpoint — 19 December 2026: all-card standard JPEG cache
 
 - Decision: use ordinary unencrypted JPEG files in the local working tree; do not omit any current catalogue card because of rights metadata. Do not commit those binaries to this public repository.
