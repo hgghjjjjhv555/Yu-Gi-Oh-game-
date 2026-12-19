@@ -1828,60 +1828,30 @@ Fuzz/CPU في #1357:
 
 **القرار:** المجموعة من حيث الاكتمال البنيوي وسلامة JPEG مثبتة على CI. لا نحتاج إلى إعادة تنزيلها الآن؛ الخطوة التالية هي استعادة القدرة على فك الحزمة المشفرة بشكل موثوق ثم تثبيتها محلياً دون كشفها في Git العام.
 
-#### 21.24.26 تقييم حقوق وتعبئة بيانات OCGCore اللازمة للبناء offline — 2026-12-19
+#### 21.24.26 تقييم حقوق وتعبئة بيانات OCGCore اللازمة للبناء offline — تحديث الترخيص — 2026-12-19
 
-**فحص المصادر المثبتة:**
-- `ProjectIgnis/CardScripts/COPYING` عند revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6` يبدأ بنص GNU Affero General Public License (AGPL), الإصدار 3.
-- `ProjectIgnis/Distribution/LICENSE` عند revision `54a6e2395c532648ff762540e9615319fac4f51b` كذلك نص AGPLv3. يذكر README الخاص بـDistribution أن الأصول غير الصور موزعة مع ملفات LICENSE/COPYING في مجلداتها، ويطلب مراعاة ائتمان المصدر وشروط إعادة التوزيع.
-- فُحص جذر `ProjectIgnis/BabelCDB` عند revision `172462f1e7405c7544cc256471d3310df6e6b7c3`: README وملفات CDB وعدة مجلدات مساعدة موجودة، لكن لم يظهر ملف LICENSE أو COPYING في قائمة الجذر المعروضة. هذا **لا يثبت أن قاعدة البيانات بلا حقوق أو ممنوعة التوزيع**؛ يعني فقط أن رخصتها لا يمكن تحديدها من README والجذر وحدهما.
-- لذلك لا ننقل أو نرفع `cards.cdb` أو قاعدة البيانات المشتقة إلى Git العام قبل تحديد ترخيص BabelCDB وما ينطبق على قاعدة البيانات ونصوص البطاقات بشكل مستقل. وجود رخصة AGPL في CardScripts لا يثبت تلقائياً أن كل بيانات CDB لها نفس الرخصة.
+**فحص مصادر الترخيص عند الـrevisions المثبتة:**
+- `ProjectIgnis/CardScripts/COPYING` عند revision `9a5738639924bbbf3b86c4599f3f7e70ea8711a6` هو نص GNU Affero General Public License (AGPL) v3. كما أن README الرسمي يصف المستودع بأنه canonical card-script collection ويذكر AGPLv3 ضمن حقوقه وترخيصه: https://github.com/ProjectIgnis/CardScripts.
+- `ProjectIgnis/Distribution/LICENSE` عند revision `54a6e2395c532648ff762540e9615319fac4f51b` هو AGPLv3. README يقول إن أصول اللعبة ـ باستثناء صور البطاقات ـ ترتبط بتراخيص/إشعارات المصدر في ملفات LICENSE/COPYING الخاصة بكل جزء. يجب المحافظة على notices والائتمان عند أي حزمة محلية.
+- `ocgcore-wasm@0.1.6` مثبت في `package-lock.json` بإصدار وبصمة integrity، وحقله `license` هو MIT. صفحة الحزمة المنشورة تذكر أيضاً MIT: https://jsr.io/@n1xx1/ocgcore-wasm@0.1.6.
+- `ProjectIgnis/BabelCDB` عند revision `172462f1e7405c7544cc256471d3310df6e6b7c3`: GitHub metadata ترجع `license: null`، والشجرة recursive لذلك الـcommit لا تعرض مساراً باسم LICENSE أو COPYING أو NOTICE. README يوضح أن المستودع يضم قواعد بيانات SQLite تُزامن مع خوادم EDOPro، لكنه لا يذكر ترخيصاً مستقلاً للـCDB. هذا **لا يثبت أنها بلا حقوق أو يمنع استعمالها**؛ بل يعني أن ترخيص بيانات البطاقات لا يمكن إثباته من الملفات المتاحة في الـrevision المثبت.
+- README مستودعات DeltaUtopia/DeltaPuppetOfStrings يوضح أن المحتوى مولّد من CardScripts وBabelCDB وأن تراخيص الأجزاء ترجع إلى المستودعات المصدرية؛ لذلك لا يجوز افتراض أن ترخيص CardScripts AGPL يغطي تلقائياً قاعدة CDB.
+- **قرار التوزيع:** لا ننشر `cards.cdb` ولا `data.json.gz` أو `duel.json.gz` المشتقين منه في المستودع العام ولا نضعهما في release عام قبل تأكيد ترخيص BabelCDB/بيانات النصوص على نحو مستقل. يمكن مواصلة تجهيز آلية محلية خاصة، لكن يجب فصلها عن قرار إعادة التوزيع.
 
 **حالة بناء التطبيق:**
-- `.gitignore` يستثني كامل `/assets/ocgcore/`, وهو مكان ملفات `data.json.gz` و`duel.json.gz` وrevision stamps وملفات الترخيص التي ينتجها/يستهلكها build.
-- `scripts/prepare-ocgcore.mjs` يتحقق من stamp ومحتوى المخرجات؛ إن لم يجد حزمة مطابقة ينشئ worktree مؤقتاً ويجلب CardScripts وBabelCDB عند الـrevisions المثبتة، ويجلب `config/strings.conf` من Distribution ما لم تقدّم `OCG_LOCALE_DIR` محلياً.
-- `scripts/trim-ocgcore.ts` ينتج `assets/ocgcore/duel.json.gz` مع `duel.revision` من بيانات المصدر بعد تقليمها إلى بطاقات اللعبة والسكريبتات المرتبطة بها. هذه البيانات محلية وقت تشغيل اللعبة بعد build، لكن إعادة بناء clone جديد دون شبكة لا تعمل ما لم تتوفر المدخلات أو حزمة مخرجات/stamps المطابقة محلياً.
-- جودة #1364 نجحت في خطوة `Prepare pinned Project Ignis OCGCore data` ثم build؛ لكن CI كان متصلاً بالإنترنت، فلا تُعدّ هذه نتيجة build offline.
+- `.gitignore` يستثني كامل `/assets/ocgcore/`, وهو مكان `data.json.gz` و`duel.json.gz` وrevision stamps وملفات الترخيص التي ينتجها/يستهلكها build.
+- `scripts/prepare-ocgcore.mjs` يحتاج Node 24 بسبب `node:sqlite`. يتحقق أولاً من stamp وبصمة المخرجات؛ إذا لم يجد حزمة مطابقة ينشئ worktree مؤقتاً ويجلب CardScripts وBabelCDB عند الـrevisions المثبتة، ويجلب `config/strings.conf` و`LICENSE` من Distribution.
+- يمكن تمرير مصادر موجودة محلياً عبر `OCG_SCRIPTS_DIR`, `OCG_DATABASE_DIR`, `OCG_LOCALE_DIR`. لكن مساري CardScripts وBabelCDB يتحققان حالياً عبر `git rev-parse HEAD` من أن المجلد هو checkout على الـrevision الدقيق؛ مجلد ZIP مفكوك بلا `.git` لا يكفي. locale override يُقرأ محلياً وتُحتسب بصمته.
+- `contentFingerprint.mjs` يحسب SHA-256 حتمياً لملفات المدخلات، متجاهلاً mtime؛ ويُدرج إعدادات الإصدار، وملفات Lua وCOPYING، و`cards.cdb`، وlocale strings/license في fingerprint. هذا جيد لمنع cache قديم بصمت، لكنه لا يوفّر المدخلات نفسها لنسخة clone جديدة.
+- `scripts/trim-ocgcore.ts` ينتج `assets/ocgcore/duel.json.gz` مع `duel.revision` من البيانات بعد تقليمها إلى البطاقات والسكريبتات التي يحتاجها هذا المشروع.
+- نتائج #1368 تؤكد أن build متصل بالشبكة ينجح مع بيانات Project Ignis المثبتة؛ لا تمثل هذه نتيجة build offline لأن workflow يستطيع جلب المصادر.
 
 **الخطة الآمنة المقترحة:**
-1. لا نضم قواعد البيانات/نصوص البطاقات/السكريبتات إلى المستودع العام قبل إغلاق تدقيق الترخيص، مع المحافظة على notices ومصادر upstream.
-2. نجهز حزمة تشغيل محلية مستقلة تشمل على الأقل `duel.json.gz` و`duel.revision` وملفات revision/licensing اللازمة، أو حزمة مصادر مثبتة إذا كان المطلوب إعادة build offline.
-3. نضيف اختبار CI معزولاً يبدأ بلا اتصال وبلا `assets/ocgcore/`، ويثبت أن الحزمة المحلية المثبتة تكفي لإنتاج build، وأن فقد أي stamp أو اختلاف fingerprint يرفض cache بدلاً من استعمال بيانات قديمة بصمت.
-4. نختبر لاحقاً نسخة `dist` كاملة دون شبكة، ثم نقرر Service Worker/PWA أو Android WebView بعد تجميع كل الموارد؛ لا نخلط offline runtime مع offline development build.
+1. إبقاء الترخيص غير المحسوم لقاعدة BabelCDB مانعاً لأي نشر عام لبيانات CDB أو مشتقاتها إلى أن يتضح نطاق الإذن.
+2. إعداد حزمة محلية منفصلة تشمل المخرجات المثبتة وstamps وnotices أو مصادر git الكاملة بالـrevisions المحددة، لتجنب اتصال build في جهاز المستخدم بعد الحصول عليها بصورة مشروعة.
+3. إضافة وضع بناء offline صريح يفشل برسالة مفهومة عند فقد المدخلات أو عدم تطابق البصمات، ولا يحاول الاتصال بالشبكة بصمت.
+4. اختبار build مع تعطيل الشبكة بعد توفير الحزمة المحلية، ثم اختبار `dist` كاملة دون شبكة. لا نعلن complete offline build قبل نجاح الاثنين.
+5. حسم PWA/Service Worker أو Android WebView كتغليف توزيع لاحق، بعد ثبات موارد التشغيل.
 
-**الحالة:** لم تُعدّل ملفات المحرك أو قاعدة البيانات في هذه الخطوة؛ هذا سجل حقوق وقرار حزم فقط. يجب ألا نعلن complete offline build قبل وجود حزمة مرخصة قابلة لإعادة البناء واختبار no-network ناجح.
-
-#### 21.24.27 إلغاء CDN أعلام ملفات اللاعبين واستعمال Unicode محلياً — 2026-12-19
-
-- أزيلت روابط `flagsapi.com` و`flagcdn.com` من منطق أعلام ملفات اللاعبين.
-- `flagEmoji()` يحول رمز البلد ذي الحرفين إلى زوج Regional Indicator Unicode. يبقى التحويل السابق `IL -> PS` قائماً.
-- عُدلت المواضع الثلاثة في Multiplayer UI وLobby، ثم الموضع الرابع في `DuelScene.ts`/Phaser، لتعرض الرمز عبر `flagEmoji()` بدلاً من إنشاء صورة خارجية. لوحة المبارزة تعرضه ككائن Phaser Text محلي.
-- أضيف اختبار وحدوي مستقل لرموز US/GB/IL/lowercase/invalid؛ حُدّث اختبار `tests/engine/accounts.test.ts` القديم واختبار `tests/integration/multiplayer.test.ts` الذي كان يتوقع `flagsapi.com`، ليؤكدا الرموز المحلية. يضيف اختبار browser تأكيداً مستقلاً على عدم طلب خدمات الأعلام الخارجية.
-- ملفات PNG/SVG التسعة الموجودة في `assets/flags` لم تُحذف لأنها قد تستخدم في واجهات أخرى؛ لم نضف مجموعة 257 ملفاً ولا dependency جديدة.
-- **الحد البصري:** شكل العلم الملون يعتمد على دعم نظام التشغيل/المتصفح لرموز Unicode الإقليمية. في بيئة لا تدعمها قد يظهر حرفا البلد بدلاً من الرسم الملون؛ هذا لا ينشئ أي اتصال شبكة.
-
-**تحديث بعد #1367:** اكتُشف أن `DuelScene.ts` يملك موضعاً رابعاً كان يستعمل `flagCanvasURL`؛ بعد إزالة التصدير فشل TypeScript build عنده. جرى استبدال صورة العلم داخل Phaser بكائن Text محلي يستخدم `flagEmoji()`، في commit التالي. اختبارات #1367 نجحت في 877 وحدة و193 تكامل و100 Fuzz؛ الإخفاق الوحيد كان build compile، لا اختبار تشغيل أو مبارزة. ينتظر التعديل الجديد #1368.
-
-#### 21.24.28 استكمال تحويل أعلام اللاعب المحلية وإغلاق أخطاء التوافق — #1365 إلى #1368 — 2026-12-19
-
-**سلسلة النتائج بأمانة (قبل التصحيح النهائي):**
-- #1365، run ID `50465974290`: فشل unit test بسبب بقاء `tests/engine/accounts.test.ts` مستورداً `flagCanvasURL` و`flagURL` ويتوقع روابط CDN.
-- #1366، run ID `50466343602`: اجتاز 877 unit tests، لكن فشل OCGCore integration عند اختبار حسابات اللاعب بسبب الاختبار نفسه الذي بقي يتوقع `flagURL`.
-- #1367، run ID `50466723081`: اجتاز 877 وحدة و193 حالة تكامل و100 مبارزة Fuzz؛ فشل production build بسبب موضع رابع في `src/scenes/DuelScene.ts` كان يستورد `flagCanvasURL` لرسم علم اللاعب داخل لوحة المبارزة.
-- لا تمثل هذه الإخفاقات مشكلة في OCGCore أو قواعد المبارزة؛ كانت جميعها آثار ترحيل الواجهة من صور CDN إلى الرموز المحلية.
-
-**الإصلاح النهائي:**
-- عُدلت اختبارات الحسابات والتكامل لتتحقق من `flagEmoji('TN')` و`flagEmoji('IL')` ومن استمرار التحويل `IL -> PS` بدلاً من روابط CDN.
-- عُدّل `DuelScene.plateLook()` لإظهار Unicode flag عبر Phaser Text؛ لا يحمل أي صورة علم إلى TextureManager.
-- لم تعد هناك مراجع `flagURL` أو `flagCanvasURL` في مواضع UI/scene التي كانت تعرض أعلام المستخدمين.
-- بقيت صور حسابات YGOPro وDiscord مساراً مستقلاً عبر Online؛ لم تُخلط مع أعلام الدول.
-
-**التحقق النهائي — #1368:**
-- Run ID: `50471238256`; conclusion: `success`; head SHA: `97eec542377d3ac650c92c620d355dd2ffcf9899`.
-- نجحت الوظائف الثلاث: source-change detection، Project Control validation، وNode 24 / OCGCore / CPU / production build / browser acceptance.
-- نجحت كل الخطوات الأساسية الـ26 بلا failure، بما فيها unit، self-check، OCGCore integration، seeded Fuzz، CPU benchmark، production build، local-card image path verification، app/settings/duel routes، external-HTTP-denied diagnostic، DeckEditor desktop/mobile/import/export/delete، Phaser image-loader، Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep، وإنشاء ورفع التقارير.
-- Artifact `card-coverage-manifest`: ID `17302764312`; size `3,121,592` bytes; SHA-256 `f7c1fc7c654fa5ab594025b239b133e0bdcf185a083f404ca3ac9e039f4a5a4f`; expires `2027-01-02T09:37:25Z`.
-- تقرير التغطية يواصل تأكيد `local_image_resolver_configured=3201` و`external_image_resolver_configured=0`. ويظل اختبار Phaser loader في هذا CI يستخدم fixtures حتمية من مسار same-origin، وليس فحصاً بصرياً لكل 3,190 صورة الإنتاج؛ إثبات الصور الإنتاجية هو تشغيل الحزمة #13 في §21.24.25.
-- حالة `main` عند إغلاق #1368 بقيت `e7ecd47924abd2d71ef61b1ba823856528bdbc03`؛ لا merge ولا تغيير عليه.
-
-**القرار:** تحويل أعلام ملفات اللاعبين إلى Unicode محلي مكتمل ومختبر في التطبيق ومشهد المبارزة. الحد البصري المعروف: يعتمد رسم العلم الملون على خط emoji لدى نظام التشغيل، وقد يظهر كحرفي بلد على بيئات لا تدعم flag glyphs.
+**الحالة:** لم تُعدّل ملفات المحرك أو قاعدة البيانات في هذا التدقيق. أصبحت رخصة WASM وCardScripts وDistribution معروفة، بينما بقي ترخيص BabelCDB غير مثبت؛ لذا يظل نشر قاعدة التشغيل المشتقة خارج المستودع محظوراً من ناحية القرار الاحترازي حتى الإيضاح.
 
