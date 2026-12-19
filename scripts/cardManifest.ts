@@ -199,6 +199,15 @@ const ocgcoreFuzzProvenance = ocgcoreFuzz ? {
   total_unique_observed_passcodes: ocgcoreFuzzCardCodes.size,
   unique_observed_passcodes_in_manifest: ocgcoreFuzzMatchedPasscodes.length,
   observed_passcodes_outside_manifest: ocgcoreFuzzOutsideManifestCodes,
+  observed_passcodes_outside_manifest_cdb_details: ocgcoreFuzzOutsideManifestCodes.map(passcode => {
+    const row = rowsById.get(passcode);
+    return {
+      passcode,
+      cdb_row_present: Boolean(row),
+      cdb_name: row?.name ?? null,
+      cdb_type_flags: row ? safeNumber(row.type) ?? null : null,
+    };
+  }),
   duplicate_manifest_records_for_observed_passcodes: ocgcoreFuzzDuplicateManifestCodes,
 } : null;
 const testFiles: string[] = [];
