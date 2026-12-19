@@ -1,3 +1,17 @@
+# Latest checkpoint — 19 December 2026: all-card standard JPEG cache
+
+- Decision: use ordinary unencrypted JPEG files in the local working tree; do not omit any current catalogue card because of rights metadata. Do not commit those binaries to this public repository.
+- Evidence from [image-pack run #14](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50487835993), job `155783706264`: 3,190/3,190 full-card passcodes and 36/36 Field Mat crops downloaded; 0 source-missing, 0 failed; all 3,226 JPEGs fully decoded and SHA-256/size/dimensions verified. These represent 3,198 catalogue records plus 36 separate Field Mat assets; total raw image bytes 462,106,508.
+- The downloader collects current OCGCore cards, Tokens and source-only YGO catalogue records when a real passcode exists. Eight legacy game image IDs map to standard OCG/TCG faces. Rights metadata is a notice only, not a filter.
+- Current resolver uses local Vite paths `/cards/full/` and `/cards/cropped/`; Vite `publicDir` is `assets`; `.gitignore` excludes the local binary folders. No remote image proxy fallback is allowed.
+- Added `npm run cards:images:setup`: after `npm ci`, it installs pinned `jpeg-js@0.4.4` locally without lockfile changes, downloads the current full/cropped inventories and runs the verifier. Valid local files are reused on later runs.
+- Important: run #14's uploaded artifact is encrypted and is **not** the selected standard-JPEG installation. The workflow deleted plaintext from its runner after creating the encrypted archive. This session downloaded and inspected the archive structure only; it did not decrypt or install the JPGs. No private key was available here.
+- Remaining proof: run the setup command in the user's local working copy, then test the real image set through Deck Editor, details, Tokens, Field Mats and Solo duel with external HTTP denied. Image-pack integrity PASS does not by itself prove visible browser rendering or complete app-wide offline operation.
+- Full evidence, exact counts, hash, expiry and next validations: [OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md](OFFLINE_CARD_IMAGES_LOCAL_JPEG_2026-12-19.md).
+- Rights boundary: all current cards remain in the local cache regardless of rights metadata; no binary art is uploaded to this public repository. Caching guidance does not itself grant redistribution rights.
+
+---
+
 > **Repository cleanup correction — 18 December 2026:** secondary branches and dedicated branch-comparison/archive files have since been deleted. Only `main` and `audit/engine-quality-roadmap-20261123` (#2) remain. The branch inventories, branch IDs, branch-specific CI claims, extraction proposals, and statements that secondary branches are frozen/preserved below are historical evidence only—not current repository state, not available code sources, and not proof of behavior on #2. Revalidate all useful technical leads independently on the current #2 HEAD.
 
 > **Main-merge and documentation-history refresh — 18 December 2026:** live refs at the start of this refresh were #2 `70c74afd34bd3f0fa06b059611656fd653e4b2e4` and `main` `e7ecd47924abd2d71ef61b1ba823856528bdbc03`. PR #3 is the confirmed merge into main; PR #2 remains OPEN / DRAFT / NOT MERGED, with `mergeable=false`. The live compare reports `diverged`, #2 ahead 1,677 / behind 3, merge base `ce20a1e...`. See [MAIN MERGE REVIEW PR3](RECONCILIATION_2026-12-18_MAIN_MERGE_REVIEW_PR3.md). The old branch-specific material below remains preserved as historical evidence only; no deleted branch is an available code source.
