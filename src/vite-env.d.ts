@@ -7,4 +7,6 @@ declare const __APP_VERSION__: string;
 interface ImportMetaEnv {
   readonly VITE_ENABLE_SENTRY?: string;
   readonly VITE_ENABLE_IP_GEOLOCATION?: string;
+  /** Expose the Phaser instance only in dedicated production-browser E2E builds. */
+  readonly VITE_BROWSER_E2E?: string;
 }

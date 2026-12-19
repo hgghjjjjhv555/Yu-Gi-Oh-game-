@@ -154,7 +154,9 @@ jobs:
       - name: Benchmark hard versus normal OCGCore CPU
         run: npm run benchmark:ocgcore -- 100 20261123
 
-      - name: Build production bundle with OCGCore offline guard
+      - name: Build production bundle with OCGCore offline guard and browser E2E hook
+        env:
+          VITE_BROWSER_E2E: 'true'
         run: npm run build:offline
 
       - name: Plan official full-card image set without downloading

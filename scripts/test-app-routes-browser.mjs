@@ -89,6 +89,7 @@ async function run() {
     serverMode,
     networkPolicy,
     server: serverMode === 'preview' ? 'Vite production preview (dist)' : 'Vite development server',
+    browserTestHooks: serverMode === 'preview',
     browser: 'Chromium',
     playwright: '1.65.1',
     viewport: { width: 1440, height: 900 },
@@ -97,6 +98,9 @@ async function run() {
       serverMode === 'preview'
         ? 'This serves the built dist directory through Vite preview; it exercises bundled production assets, not Vite development transforms.'
         : 'This runs the actual Vite development application and real screen modules; it does not mock the router or settings storage.',
+      serverMode === 'preview'
+        ? 'This CI-only production build sets VITE_BROWSER_E2E=true so the browser test can inspect the real Phaser instance and dispatch registered in-game controls; normal builds omit the window.__game test hook.'
+        : 'Development mode exposes the Phaser instance to the existing browser regression helpers.',
       'Multiplayer is opened only to its entry screen and then exited; the test never creates or joins a public room.',
       'Phaser menu callbacks are driven through pointerdown/pointerup on the actual interactive Phaser button containers. This validates their registered handlers but does not replace physical mouse/touch hit-testing on a device.',
       'Chromium desktop/mobile emulation is not Android WebView or physical-device acceptance.',
@@ -523,6 +527,8 @@ async function run() {
     await waitScreen('Setup');
     await page.getByRole('button', { name: /Begin Duel/i }).click();
     requestCaptureMode = 'solo-duel-first';
+    await page.waitForFunction(() => !!window.__game, null, { timeout: 15000 });
+    check('Browser E2E can inspect the live Phaser instance', true);
     await waitForDuel();
     check('Setup → Begin Duel creates an active Phaser DuelScene and OCG duel', true);
     check('Starting a local Solo duel does not call online account or authentication APIs', accountRequests.length === 0, accountRequests);

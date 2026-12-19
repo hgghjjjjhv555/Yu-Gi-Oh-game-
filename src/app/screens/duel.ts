@@ -27,7 +27,11 @@ const duelScreen: Screen<DuelInit> = (root, init) => {
     callbacks: { preBoot: (g) => g.registry.set('duelInit', init) },
     scene: [BootScene, DuelScene],
   });
-  if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;
+  // Browser E2E builds expose the real Phaser instance for scene assertions and input dispatch.
+  // Ordinary production builds omit this test-only hook entirely.
+  if (import.meta.env.DEV || import.meta.env.VITE_BROWSER_E2E === 'true') {
+    (window as unknown as { __game: Phaser.Game }).__game = game;
+  }
   return () => {
     // the scene's shutdown handlers stop the engine, leave the online room and silence the music
     const scene = game.scene.getScene('Duel');
