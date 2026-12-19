@@ -154,8 +154,8 @@ jobs:
       - name: Benchmark hard versus normal OCGCore CPU
         run: npm run benchmark:ocgcore -- 100 20261123
 
-      - name: Build production bundle
-        run: npm run build
+      - name: Build production bundle with OCGCore offline guard
+        run: npm run build:offline
 
       - name: Plan official full-card image set without downloading
         run: npm run cards:images:plan -- --expect-passcodes 3190

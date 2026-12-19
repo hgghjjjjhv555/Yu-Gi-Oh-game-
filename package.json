@@ -37,7 +37,9 @@
     "cards:images:download": "tsx scripts/download-card-images.ts --download --variants full",
     "cards:field-mats:download": "tsx scripts/download-card-images.ts --download --field-mats-only --variants cropped",
     "cards:field-mats:plan": "tsx scripts/download-card-images.ts --dry-run --field-mats-only --variants cropped",
-    "cards:images:verify": "node scripts/verify-card-images.mjs"
+    "cards:images:verify": "node scripts/verify-card-images.mjs",
+    "build:offline": "node scripts/run-offline.mjs build",
+    "dev:offline": "node scripts/run-offline.mjs dev"
   },
   "dependencies": {
     "@sentry/browser": "11.12.0",
