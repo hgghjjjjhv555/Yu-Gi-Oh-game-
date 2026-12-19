@@ -162,10 +162,11 @@ async function run() {
       }
       // The route gate does not validate YouTube streaming. Supply a deterministic IFrame
       // API stub and exercise callbacks whose getVideoData() metadata is temporarily absent.
-      window.__musicE2E = { onError: false, onStateChange: false };
+      window.__musicE2E = { playerCreated: false, onError: false, onStateChange: false };
       window.YT = {
         Player: class {
           constructor(_element, options) {
+            window.__musicE2E.playerCreated = true;
             const events = options.events;
             setTimeout(() => {
               events.onReady();
@@ -316,7 +317,14 @@ async function run() {
     await waitScreen('Title');
     requestCaptureMode = 'title-after-setup';
     check('Setup Back returns to Title', true);
-    await page.waitForFunction(() => window.__musicE2E?.onError && window.__musicE2E?.onStateChange);
+    check('Local boot and navigation do not create a YouTube player automatically',
+      !(await page.evaluate(() => window.__musicE2E?.playerCreated)));
+    await page.locator('.music-btn').click();
+    await page.locator('.music-sheet [data-toggle]').click();
+    await page.waitForFunction(() => window.__musicE2E?.playerCreated
+      && window.__musicE2E?.onError && window.__musicE2E?.onStateChange);
+    check('An explicit Play action creates the YouTube player',
+      await page.evaluate(() => window.__musicE2E?.playerCreated === true));
     check('YouTube callbacks tolerate temporarily unavailable video metadata',
       pageErrors.length === 0);
 
