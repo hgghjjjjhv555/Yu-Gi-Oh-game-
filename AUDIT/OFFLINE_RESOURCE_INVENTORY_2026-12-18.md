@@ -1854,10 +1854,34 @@ Fuzz/CPU في #1357:
 
 - أزيلت روابط `flagsapi.com` و`flagcdn.com` من منطق أعلام ملفات اللاعبين.
 - `flagEmoji()` يحول رمز البلد ذي الحرفين إلى زوج Regional Indicator Unicode. يبقى التحويل السابق `IL -> PS` قائماً.
-- عُدلت المواضع الثلاثة التي تعرض أعلام اللاعبين في Multiplayer UI وLobby لتعرض الرمز مباشرة بدلاً من إنشاء `img` خارجي.
-- أضيف اختبار وحدوي مستقل لرموز US/GB/IL/lowercase/invalid، وحُدّث اختبار `tests/engine/accounts.test.ts` القديم. كشف #1366 اختبار تكامل إضافياً في `tests/integration/multiplayer.test.ts` كان يتوقع رابط `flagsapi.com`؛ تم تحديثه أيضاً ليؤكد رموز TN/IL المحلية بدلاً من CDN. يضيف اختبار browser تأكيداً مستقلاً على عدم طلب خدمات الأعلام الخارجية.
+- عُدلت المواضع الثلاثة في Multiplayer UI وLobby، ثم الموضع الرابع في `DuelScene.ts`/Phaser، لتعرض الرمز عبر `flagEmoji()` بدلاً من إنشاء صورة خارجية. لوحة المبارزة تعرضه ككائن Phaser Text محلي.
+- أضيف اختبار وحدوي مستقل لرموز US/GB/IL/lowercase/invalid؛ حُدّث اختبار `tests/engine/accounts.test.ts` القديم واختبار `tests/integration/multiplayer.test.ts` الذي كان يتوقع `flagsapi.com`، ليؤكدا الرموز المحلية. يضيف اختبار browser تأكيداً مستقلاً على عدم طلب خدمات الأعلام الخارجية.
 - ملفات PNG/SVG التسعة الموجودة في `assets/flags` لم تُحذف لأنها قد تستخدم في واجهات أخرى؛ لم نضف مجموعة 257 ملفاً ولا dependency جديدة.
 - **الحد البصري:** شكل العلم الملون يعتمد على دعم نظام التشغيل/المتصفح لرموز Unicode الإقليمية. في بيئة لا تدعمها قد يظهر حرفا البلد بدلاً من الرسم الملون؛ هذا لا ينشئ أي اتصال شبكة.
 
 **تحديث بعد #1367:** اكتُشف أن `DuelScene.ts` يملك موضعاً رابعاً كان يستعمل `flagCanvasURL`؛ بعد إزالة التصدير فشل TypeScript build عنده. جرى استبدال صورة العلم داخل Phaser بكائن Text محلي يستخدم `flagEmoji()`، في commit التالي. اختبارات #1367 نجحت في 877 وحدة و193 تكامل و100 Fuzz؛ الإخفاق الوحيد كان build compile، لا اختبار تشغيل أو مبارزة. ينتظر التعديل الجديد #1368.
+
+#### 21.24.28 استكمال تحويل أعلام اللاعب المحلية وإغلاق أخطاء التوافق — #1365 إلى #1368 — 2026-12-19
+
+**سلسلة النتائج بأمانة (قبل التصحيح النهائي):**
+- #1365، run ID `50465974290`: فشل unit test بسبب بقاء `tests/engine/accounts.test.ts` مستورداً `flagCanvasURL` و`flagURL` ويتوقع روابط CDN.
+- #1366، run ID `50466343602`: اجتاز 877 unit tests، لكن فشل OCGCore integration عند اختبار حسابات اللاعب بسبب الاختبار نفسه الذي بقي يتوقع `flagURL`.
+- #1367، run ID `50466723081`: اجتاز 877 وحدة و193 حالة تكامل و100 مبارزة Fuzz؛ فشل production build بسبب موضع رابع في `src/scenes/DuelScene.ts` كان يستورد `flagCanvasURL` لرسم علم اللاعب داخل لوحة المبارزة.
+- لا تمثل هذه الإخفاقات مشكلة في OCGCore أو قواعد المبارزة؛ كانت جميعها آثار ترحيل الواجهة من صور CDN إلى الرموز المحلية.
+
+**الإصلاح النهائي:**
+- عُدلت اختبارات الحسابات والتكامل لتتحقق من `flagEmoji('TN')` و`flagEmoji('IL')` ومن استمرار التحويل `IL -> PS` بدلاً من روابط CDN.
+- عُدّل `DuelScene.plateLook()` لإظهار Unicode flag عبر Phaser Text؛ لا يحمل أي صورة علم إلى TextureManager.
+- لم تعد هناك مراجع `flagURL` أو `flagCanvasURL` في مواضع UI/scene التي كانت تعرض أعلام المستخدمين.
+- بقيت صور حسابات YGOPro وDiscord مساراً مستقلاً عبر Online؛ لم تُخلط مع أعلام الدول.
+
+**التحقق النهائي — #1368:**
+- Run ID: `50471238256`; conclusion: `success`; head SHA: `97eec542377d3ac650c92c620d355dd2ffcf9899`.
+- نجحت الوظائف الثلاث: source-change detection، Project Control validation، وNode 24 / OCGCore / CPU / production build / browser acceptance.
+- نجحت كل الخطوات الأساسية الـ26 بلا failure، بما فيها unit، self-check، OCGCore integration، seeded Fuzz، CPU benchmark، production build، local-card image path verification، app/settings/duel routes، external-HTTP-denied diagnostic، DeckEditor desktop/mobile/import/export/delete، Phaser image-loader، Worker Relay/Trystero/WebRTC/PrivateRoom/Lockstep، وإنشاء ورفع التقارير.
+- Artifact `card-coverage-manifest`: ID `17302764312`; size `3,121,592` bytes; SHA-256 `f7c1fc7c654fa5ab594025b239b133e0bdcf185a083f404ca3ac9e039f4a5a4f`; expires `2027-01-02T09:37:25Z`.
+- تقرير التغطية يواصل تأكيد `local_image_resolver_configured=3201` و`external_image_resolver_configured=0`. ويظل اختبار Phaser loader في هذا CI يستخدم fixtures حتمية من مسار same-origin، وليس فحصاً بصرياً لكل 3,190 صورة الإنتاج؛ إثبات الصور الإنتاجية هو تشغيل الحزمة #13 في §21.24.25.
+- حالة `main` عند إغلاق #1368 بقيت `e7ecd47924abd2d71ef61b1ba823856528bdbc03`؛ لا merge ولا تغيير عليه.
+
+**القرار:** تحويل أعلام ملفات اللاعبين إلى Unicode محلي مكتمل ومختبر في التطبيق ومشهد المبارزة. الحد البصري المعروف: يعتمد رسم العلم الملون على خط emoji لدى نظام التشغيل، وقد يظهر كحرفي بلد على بيئات لا تدعم flag glyphs.
 
