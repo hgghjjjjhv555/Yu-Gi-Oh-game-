@@ -84,7 +84,7 @@ jobs:
 
           printf '%s\n' \
             'Encrypted private card artwork pack' \
-            'Contents: 3,190 unique standard full card faces covering 3,198 catalog records, 36 Field Mat background crops, SHA-256 manifests and local README.' \
+            'Contents: 3,190 unique standard full card faces for 3,206 passcode-bearing catalogue records (16 records share canonical faces), 36 Field Mat crops, SHA-256 manifests and local README. Two records have no passcode: one anime-only record excluded by project scope and one non-game prize card without a printed password.' \
             'Encryption: AES-256-CBC; envelope key: RSA-3072 OAEP SHA-256.' \
             'The plaintext image archive and the private decryption key are not uploaded.' \
             > /tmp/private-card-pack/README.txt
