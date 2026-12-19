@@ -1,5 +1,6 @@
 name: Private official card image pack
 # Owner-requested private pack run; the uploaded artifact is encrypted and never contains plaintext images.
+# [run-private-card-pack] Run #13 with strict full-JPEG decode, exact manifest/file-set checks.
 
 on:
   push:

@@ -1722,3 +1722,24 @@ Fuzz/CPU في #1357:
 - أداة فك JPEG مثبتة على الإصدار `jpeg-js@0.4.4` داخل workflow لأغراض التحقق فقط، مع `--no-save` و`--ignore-scripts`؛ لا تضاف إلى حزم runtime ولا تصبح اعتماداً للعبة.
 - يجب اعتماد نتيجة workflow الحزمة التالية التي تشغل المدقق الصارم. وحتى نجاح ذلك وفحص الأرشيف الداخلي، تظل صور #10 غير مستخرجة إلى مجلد المشروع المحلي.
 
+#### 21.24.21 بوابات الجودة #1360 بعد تقوية validator — PASS — 2026-12-19
+
+اجتاز commit `a37dcf66bc6c9d9b59280e01340e97b2cfe0c1c3` تشغيل Engine and Data Quality Gates #1360:
+- Run ID: `50462334770`; conclusion: `success`.
+- الوظائف الثلاث نجحت: change-scope detection، Project Control validation، وNode 24 / OCGCore / CPU / build / manifest.
+- الوظيفة الأساسية أنهت جميع خطواتها الـ26 بلا failure:
+  - OCGCore pinned data، unit tests، project self-check، integration tests.
+  - Seeded OCGCore Fuzz: 100/100 مبارزة مكتملة، لا rejected responses ولا unanswered prompts.
+  - CPU benchmark وproduction build.
+  - حصر official full card faces وField Mats، والتحقق من غياب Anime والروابط الخارجية لمسارات صور البطاقات.
+  - Phaser Deck-top، DeckEditor desktop/mobile، app routes/settings/duel، external-network-denied diagnostic، DeckEditor import/export/delete، Phaser image-loader browser regression.
+  - Worker Relay + Trystero + WebRTC + PrivateRoom + Lockstep integration.
+  - إنشاء card coverage وOCGCore message/prompt reports ورفعها.
+- Artifact: `card-coverage-manifest`, ID `17299437678`, size `3,224,325` bytes, SHA-256 `8a95fbe460ec3376663d31425c8932940554152de6e30a2cf3e71176ec83ee43`, expiration `2027-01-02T07:59:24Z`.
+- أكد التقرير أن resolver محلي فقط: `local_image_resolver_configured=3201` و`external_image_resolver_configured=0`. وظهرت `local_full_face_match=0` و`local_field_art_crop_match=0` في CI لأن حزمة الصور الخاصة غير مفكوكة داخل workspace؛ لا يعني هذا أن resolver غير معد.
+- اختبار Phaser يمر عبر loader/TextureManager الحقيقيين لكنه يستعمل صور fixtures حتمية، ولا يمثل فحصاً بصرياً لكل صور الإنتاج.
+- سجّل تقرير اللغة `arabic_missing_for_passcode=3` و`arabic_records_without_passcode=7`. هذه نتيجة مستقلة تحتاج قائمة IDs وتحقيق provenance قبل أي تعديل للنصوص أو إسناد passcodes؛ لا تُفسّر تلقائياً على أنها 10 بطاقات قابلة للعب ناقصة.
+- تحذيرات Node/dependency deprecations ظهرت دون أن تفشل البوابات؛ تُترك كتحسين بنية منفصل.
+
+**القرار:** #1360 PASS على commit المدقق الصارم، لكنه لم يشغل صور الحزمة المحلية داخل بيئة CI. يلزم تشغيل pack جديد عبر validator الصارم كما هو مقرر في §21.24.20.
+
