@@ -1460,3 +1460,54 @@ Artifact `card-coverage-manifest`:
 #### 21.24.7 مفتاح تسليم خاص قابل للتحقق
 
 تم إنشاء RSA-3072 key pair محلي جديد. المفتاح العام في .github/offline-card-pack-public.pem يقابل المفتاح الخاص المحفوظ محلياً خارج GitHub. تم تنفيذ تجربة تشفير/فك تشفير فعلية باستخدام RSA-OAEP/SHA-256، وكانت النتيجة PASS. لا يُرفع المفتاح الخاص إلى GitHub ولا يوضع ضمن artifacts. تشغيل private image pack رقم 7 يستخدم المفتاح العام المطابق، وسيُفحص artifact الناتج بفكّه محلياً قبل التسليم.
+
+
+#### 21.24.8 تصحيح تسليم المفتاح وتشغيل الحزمة رقم 9 — 2026-12-19
+
+هذه الفقرة تُحدّث حالة §21.24.7: artifact الخاص بالتشغيل رقم 7 لا يُعد تسليماً صالحاً، لأن المفتاح الخاص الذي كان مطابقاً له لم يعد متاحاً في بيئة العمل. لا تستخدم artifact رقم 7 ولا تصفه بأنه قابل للفك. تم تدوير المفتاح العام في `.github/offline-card-pack-public.pem`، وحُفظ المفتاح الخاص المطابق خارج المستودع. تشغيل الحزمة رقم 9 بدأ على رأس الفرع `f518b49f225f5e4f439a724ec576dd7d23abe245`، بعد تدوير المفتاح، ولذلك هو التشغيل المعتمد للتحقق من التسليم.
+
+حالة التشغيل عند آخر فحص:
+- Private official card image pack #9 — run ID `50416102465`: `in_progress`. خطوة تنزيل الوجوه القياسية الكاملة كانت لا تزال قيد التنفيذ؛ لم تبدأ بعد خطوات Field Mat crops، والتحقق النهائي، والتشفير، والرفع. لا يوجد artifact في هذا التشغيل بعد. لم يُعلن التسليم.
+- Engine and Data Quality Gates #1355 — run ID `50416102346`: `success`.
+- `main` بقي عند `e7ecd47924abd2d71ef61b1ba823856528bdbc03`; لا دمج ولا تغيير على main.
+- رأس فرع التدقيق وقت الفحص: `f518b49f225f5e4f439a724ec576dd7d23abe245`.
+
+#### 21.24.9 نتائج الجودة #1355 والقيود المكتشفة من artifacts
+
+اكتملت بنجاح مراحل Node 24، إعداد بيانات OCGCore المثبتة، اختبارات الوحدات، self-check، تكامل OCGCore، Fuzz، CPU benchmark، بناء الإنتاج، وخطط جرد الصور. كما اكتملت اختبارات المتصفح التالية بنجاح في Chromium:
+- Phaser Deck-top browser regression.
+- DeckEditor desktop/mobile route and CRUD acceptance.
+- app routes, browser history, Settings persistence and real Solo duel entry/exit.
+- DeckEditor YDK/YDKE import, validation, export, delete and persistence.
+- real Phaser card-image loader lifecycle against same-origin `/cards/full/` fixture paths.
+- local Worker Relay + Trystero WebRTC + PrivateRoom/Lockstep integration.
+
+نتائج تشغيل Fuzz:
+- 100/100 مبارزة اكتملت؛ 72,151 prompt/response، صفر rejected responses، صفر unanswered prompts.
+- 72,251 field snapshots و72,251 chain snapshot checks؛ صفر field-state mismatches، وصفر UID move identity mismatches.
+- رُصدت 650 passcodes فريدة. هذا رصد من رسائل/لقطات المحرك، وليس إثباتاً بأن كل بطاقة خضعت لاختبار سلوكي كامل.
+- توجد 6 passcodes مرصودة خارج manifest الحالي: 29843092، 29843093، 29843094، 73915053، 73915054، 73915055. يجب مراجعة سبب غيابها من manifest بدلاً من افتراض أن التغطية مكتملة.
+- 6 جلسات chain انتهت المبارزة فيها دون رسالة chain-session end مقابلة؛ كل هذه الحالات انتهت برسالة WIN، ولم تُصنّف كـapplication failures في هذا التشغيل. تبقى ملاحظة تفسيرية وليست دليلاً على تطابق كامل لكل حالات chain lifecycle.
+
+نتائج CPU benchmark:
+- 100/100 مبارزة مكتملة، 50 زوجاً mirrored صالحاً، صفر rejected responses.
+- Hard: 81 فوزاً، Normal: 19 فوزاً في تصميم المقارنة المحدد. هذا قياس heuristic الحالي بعمق بحث 1 وليس دليلاً على قوة AI عامة أو اكتمال استراتيجية اللعب.
+
+نتائج manifest:
+- 3,208 سجلّات manifest؛ 3,201 سجل لها passcode، منها 3,155 runtime catalog cards و37 runtime token records، مع 16 source-only records.
+- 3,191 تطابق CDB passcode، و8 تطابقات بالاسم فقط غير مثبتة، و9 سجلات CDB مفقودة/غير متاحة؛ لا يوجد exact-CDB script missing review في هذا artifact.
+- 3,198 سجلّاً لها اسم/نص عربي، وثلاثة passcodes تفتقد النص العربي، و7 سجلات عربية بلا passcode.
+- 644 من 650 passcodes المرصودة في Fuzz لها سجل manifest؛ الستة المذكورة أعلاه خارج manifest.
+- الأرقام السابقة تصف catalog/runtime data coverage، ولا تُغيّر العدد المستهدف لصور الوجوه القياسية الفريدة (3,190) أو عدد Field Mat crops (36). لا تخلط بين عدد السجلات وعدد ملفات الصور الفريدة.
+
+اختبار منع الشبكة الخارجية في المتصفح نجح ضمن نطاقه، لكنه رصد محاولة واحدة من شاشة Multiplayer إلى `https://api.country.is/` وتم حجبها قبل أي response خارجي. كما سجلت بيانات الاختبار طلبات same-origin إلى `/api/leaderboard` و`/api/me` عند دخول شاشة Multiplayer. هذه نتيجة مهمة لخطة Offline الكاملة: نجاح اختبار Solo لا يعني أن Multiplayer أو كل وظائف التطبيق أصبحت بلا اعتماد خارجي. WebSocket connections كانت مراقبة وليست محجوبة في هذا التشخيص.
+
+اختبار Phaser loader استخدم fixture حتمياً محلياً عبر المسار same-origin، وليس صور البطاقات الإنتاجية الفعلية. لذلك يثبت صحة دورة تحميل texture والتعامل مع الفشل والتبديل والتدمير، لكنه لا يثبت وجود كل صورة إنتاجية أو صحة فنها؛ ذلك ينتظر تحقق الأرشيف الفعلي.
+
+Artifact manifest للجودة #1355:
+- artifact ID: `17279701397`
+- name: `card-coverage-manifest`
+- SHA-256: `7073839c9fe9ba0b75b28ec8586414bf91835076ee2aa9f9698c05846e272059`
+- يحتوي على card coverage, OCG message matrix, Fuzz/CPU reports, browser E2E reports, network-denial diagnostic, Worker Relay integration, وSELECT_SUM packed Ritual Raven diagnostic.
+
+**الحالة النهائية لهذه الفقرة:** الجودة #1355 PASS. حزمة الصور #9 ما زالت قيد التنفيذ وقت كتابة التحديث؛ لم يُفك أو يُفحص أي artifact منها بعد. لا يُعلن اكتمال offline card artwork حتى نجاح تنزيل الحزمة الجديدة والتحقق من manifest والصور وفك تشفير الأرشيف بالمفتاح المطابق.
