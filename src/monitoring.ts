@@ -1,7 +1,7 @@
 import { isStaleBuild } from './staleBuild';
 import { DUEL_ENDED } from './multiplayer/lockstep';
 
-const DSN = 'https://98c14bc0476f457aa7dce8a8afffffe8d@o467706.ingest.us.sentry.io/5494530';
+const DSN = 'https://98c14bc0476f457aa7dce8aafffffe8d@o467706.ingest.us.sentry.io/5494530';
 type SentrySdk = typeof import('@sentry/browser');
 let sentry: SentrySdk | undefined;
 
@@ -26,7 +26,7 @@ export function initMonitoring() {
         || (hint.originalException as Error | undefined)?.name === 'DownloadError' ? null : event),
       // not errors in the game: a harmless layout warning, a phone refusing to start sound, the YouTube music player
       ignoreErrors: ['ResizeObserver loop', /Failed to start the audio device/, /The AudioContext was not allowed to start/],
-      denyUrls: [/youtube\\.com\\//, /ytimg\\.com\\//, /www-widgetapi/],
+      denyUrls: [/youtube\.com\//, /ytimg\.com\//, /www-widgetapi/],
     });
     sentry = sdk;
   }).catch((error) => {
@@ -61,7 +61,7 @@ export function reportRejectedAnswer(
     scope.setLevel('warning');
     scope.setTag('area', 'duel');
     scope.setTag('prompt', info.prompt);
-    scope.setTag('answered_by', info.human ? 'player' : 'CPU');
+    scope.setTag('answered_by', info.human ? 'player' : 'cpu');
     scope.setTag('phase', info.phase);
     scope.setTag('multiplayer', String(context.multiplayer));
     scope.setFingerprint(['ocgcore-rejected-answer', info.prompt, info.human ? 'player' : 'cpu']);
