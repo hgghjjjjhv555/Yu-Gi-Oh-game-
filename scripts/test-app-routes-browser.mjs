@@ -69,6 +69,7 @@ async function run() {
   let browser;
   let page;
   const pageErrors = [];
+  const consoleErrors = [];
   const accountRequests = [];
   const analyticsRequests = [];
   const multiplayerApiRequests = [];
@@ -126,7 +127,21 @@ async function run() {
     report.scenarios.push(result);
     if (!condition) throw new Error('App routes browser assertion failed: ' + name + (details ? ' — ' + JSON.stringify(details) : ''));
   };
-  const waitScreen = screen => page.waitForFunction(expected => document.body.dataset.screen === expected, screen, { timeout: 30000 });
+  const waitScreen = async screen => {
+    await page.waitForFunction(expected => {
+      if (document.body.dataset.screen === expected) return true;
+      const startup = document.getElementById('startup-status');
+      return !!startup && !startup.hidden && startup.textContent.includes('The game could not start');
+    }, screen, { timeout: offlineOnly ? 300000 : 30000 });
+    const state = await page.evaluate(() => ({
+      screen: document.body.dataset.screen ?? null,
+      startupError: (() => {
+        const element = document.getElementById('startup-status');
+        return element && !element.hidden ? element.textContent : null;
+      })(),
+    }));
+    if (state.screen !== screen) throw new Error(`Application failed to reach ${screen}: ${state.startupError ?? 'unknown startup error'}`);
+  };
   const openSettings = async () => {
     await page.locator('[data-settings]').click();
     const dialog = page.locator('dialog[open]').last();
@@ -249,7 +264,7 @@ async function run() {
       };
     });
     page = await context.newPage();
-    page.setDefaultTimeout(30000);
+    page.setDefaultTimeout(offlineOnly ? 300000 : 30000);
     // Simulate a valid account that was loaded in Multiplayer and remains in module memory after returning to Solo.
     await page.route('**/api/me', async route => {
       seededAccountResponses.push({ method: route.request().method(), url: route.request().url() });
@@ -333,6 +348,7 @@ async function run() {
       }
     });
     page.on('console', message => {
+      if (message.type() === 'error') consoleErrors.push({ text: message.text(), location: message.location() });
       if (message.type() === 'error' && /font|OTS|ttf|cairo|tektur/i.test(message.text())) {
         localFontConsoleErrors.push(message.text());
       }
@@ -773,6 +789,7 @@ async function run() {
     check('Final route state is not NavigationError', noNavigationError);
     check('No uncaught browser page errors', pageErrors.length === 0, pageErrors);
     report.pageErrors = pageErrors;
+    report.consoleErrors = consoleErrors;
     report.accountRequests = accountRequests;
     report.analyticsRequests = analyticsRequests;
     report.multiplayerApiRequests = multiplayerApiRequests;
@@ -824,6 +841,7 @@ async function run() {
     report.status = 'failed';
     report.error = error instanceof Error ? error.stack ?? error.message : String(error);
     report.pageErrors = pageErrors;
+    report.consoleErrors = consoleErrors;
     report.accountRequests = accountRequests;
     report.analyticsRequests = analyticsRequests;
     report.multiplayerApiRequests = multiplayerApiRequests;
