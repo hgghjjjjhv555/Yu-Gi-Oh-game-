@@ -157,8 +157,8 @@ const deckEditor: Screen<{ createNew?: boolean; returnTo?: string; importCode?: 
   q('[data-info]').append(info.el);
   const status = q('[data-status]');
   let flashTimer = 0;
-  let searchTimer: ReturnType<typeof window.setTimeout> | undefined;
-  let pressTimer: ReturnType<typeof window.setTimeout> | undefined;
+  let searchTimer: number | undefined;
+  let pressTimer: number | undefined;
   let pressPointer: number | undefined;
 
   const count = (id: string) => { const identity = cardIdentityKey(id); return [...deck.main, ...deck.extra].filter((entry) => cardIdentityKey(entry) === identity).length; };
