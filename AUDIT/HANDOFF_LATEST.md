@@ -1,3 +1,14 @@
+# Latest checkpoint — 20 December 2026: classify the 15 local card-image 504s
+
+- Inspected the 15 failed passcodes in the #1392 manifest: every one is no_local_match; the manifest summary is 0 local full faces / 0 Field Mat crops for the whole CI workspace.
+- Confirmed the full, cropped, and manifests image folders are Git-ignored. The separate image-pack workflow downloads/verifies 3,190 standard full faces + 36 crops, then removes plaintext files before uploading an encrypted private artifact. CI #1392 did not provision/decrypt this private pack.
+- Corrected classification: the 15 same-origin 504s are consistent with missing ignored JPEG files in the clean CI runner. They are not external image requests and do not prove a resolver defect. Keep the 15 console/resource errors visible; do not describe #1392 as zero-error.
+- No production change is justified by this CI-only absence. The real remaining acceptance is to run the documented ordinary-JPEG setup in the working copy, verify files/hashes, then test real image rendering and production offline behavior with off-origin access blocked.
+- The encrypted hand-off artifact is not installed and is not the selected ordinary-JPEG runtime method. No image binaries were committed.
+- main remains e7ecd47924abd2d71ef61b1ba823856528bdbc03; PR #2 remains OPEN / DRAFT / NOT MERGED. Project Control reconciliation remains pending because its canonical sources and generated views must be updated through the official script, not hand-edited.
+
+---
+
 # Latest checkpoint — 20 December 2026: CI #1392 PASS; offline-only JSON reviewed
 
 - CI #1392 passed all three jobs and all 30 application-quality steps on code/test HEAD `945ee0591570d89a16e15a361ad43bdc8abb6569`.

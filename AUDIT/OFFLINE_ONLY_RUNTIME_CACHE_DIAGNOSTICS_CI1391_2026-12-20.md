@@ -107,3 +107,19 @@ This is important: the Offline-only acceptance step passed and the browser had z
 ### Updated offline conclusion
 
 For the tested Chromium production build, the app shell, Arabic font, cold reload, and real OCGCore Solo duel all worked with network disabled. This is stronger than a generic route smoke test. Still, the 15 local JPG 504 errors, zero local full-face/Field Mat matches in the manifest workspace, and absence of physical Android/WebView acceptance mean full offline artwork completeness is **not proven**. The physical-device and multiplayer boundaries above remain unchanged.
+
+
+## Root-cause classification of the 15 local card-image 504s
+
+The passcode-level coverage records and repository asset policy now narrow the cause substantially:
+
+- All 15 failed passcodes resolve to manifest records whose image.local_status is no_local_match; the manifest summary reports 0 local full-face matches and 0 local Field Mat crop matches across the entire CI manifest.
+- The local resolver is configured for these records, but that field only proves the URL is known. It does not prove a corresponding JPEG is present.
+- assets/cards/full/, assets/cards/cropped/, and assets/cards/manifests/ are explicitly Git-ignored. The standard full-JPEG pack is intentionally kept in the local working copy and is not committed to this public repository.
+- The separate private image-pack workflow downloads and verifies the 3,190 standard full faces and 36 Field Mat crops, then removes the plaintext asset directories before uploading an encrypted hand-off artifact. That workflow is separate from CI #1392's ordinary quality-gate workspace; #1392 did not provision or decrypt the private pack.
+
+**Corrected classification:** the 15 HTTP 504 responses are consistent with the expected absence of ignored local JPEG files in the clean CI runner. They are not evidence that the app is attempting to fetch card art from an external host, nor do they by themselves prove a defect in the card-image resolver. They remain 15 failed same-origin image requests in that CI environment, so the report must retain them as console/resource errors rather than call the run zero-error.
+
+This resolves the main ambiguity in the earlier wording: the strongest supported explanation is **unprovisioned local image assets in the CI workspace**, not an unexplained preview-server failure. It does not establish that the user's local copy currently contains the pack, or that the pack loads successfully after installation. That still requires running the documented one-time cards:images:setup in the actual working copy (or otherwise placing the verified plain JPEGs there), then checking the image verifier, production build, and real-image browser rendering with off-origin network blocked.
+
+The encrypted artifact is not a substitute for the chosen ordinary-JPEG method: it is not directly usable by the runtime and must not be represented as installed. No image binaries were added to the public repository, and no production code change is justified by these 15 CI-only missing-file responses.
