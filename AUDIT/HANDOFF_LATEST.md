@@ -1,3 +1,19 @@
+# Latest checkpoint — 20 December 2026: CI #1392 PASS; offline-only cache validator corrected
+
+- [CI #1392](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50566896846) PASS on exact code/test HEAD `945ee0591570d89a16e15a361ad43bdc8abb6569`. All three jobs succeeded; all 30 named steps in the Node 24 / OCGCore / browser / networking / manifest job passed.
+- The dedicated Offline-only production test with all off-origin network blocked passed in step 24. The later DeckEditor import/export/delete, real Phaser card-image loader, local Worker Relay / Trystero / PrivateRoom / Lockstep, card coverage manifest, OCGCore message matrix and artifact-upload steps also passed.
+- CI #1391's failure was a validator false-positive: expected precache entries 201, actual cache entries 361, missing URLs empty, and the service-worker controller/cache active. Exact cache-count equality incorrectly rejected valid extra runtime cache entries.
+- Commit `945ee0591570d89a16e15a361ad43bdc8abb6569` changed validation to fail on missing precache URLs, not on the presence of extra cache entries. The previously added diagnostics and same-origin fallback remain. #1392 passed the same step that failed in #1389–#1391.
+- Artifact `card-coverage-manifest` ID `17341593436`, 5,223,017 bytes, SHA-256 `bad68859f23d307e133cc4847d9313e9296f1e9ed2cc22d285ad2eab41237903`. It includes card/script/image/Arabic coverage, the OCGCore message matrix, a real local Worker Relay / WebRTC / PrivateRoom / Lockstep integration report, and a bounded official Ritual Raven packed SELECT_SUM diagnostic.
+- The local network report proves the isolated local relay and Chromium WebRTC path, not public STUN/TURN or independent-NAT connectivity. The image manifest reports zero local full-face and Field Mat matches in this quality-gate workspace; resolver configuration alone is not proof that the private image pack is installed.
+- The detailed offline-only browser JSON still requires review for its individual scenarios, cache counts, missing URL list, reload details and network counters. The passing workflow step is established; those unreviewed particulars are not claimed here.
+- Physical Android/WebView cold-start/reload with network disabled and real packaged JPG rendering remain unproven. `OFFLINE_COMPLETE` remains PARTIAL / NOT YET PROVEN.
+- Project Control is stale: state.json still reports 15 December / CI #1252 and runs.jsonl stops at 279 records (#1256 quality / #291 diagnostic). Reconcile canonical sources, append run records and regenerate the five views through the project-control script; do not hand-edit generated views.
+- [Detailed evidence and boundaries](OFFLINE_ONLY_RUNTIME_CACHE_DIAGNOSTICS_CI1391_2026-12-20.md).
+- `main` remains `e7ecd47924abd2d71ef61b1ba823856528bdbc03`; PR #2 remains OPEN / DRAFT / NOT MERGED. No merge, retarget or deployment.
+
+---
+
 # Latest checkpoint — 19 December 2026: CI #1388 PASS; dedicated Offline-only production build passes
 
 - [CI #1388](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50539526734) PASS on exact tested source head a99a6b1e0200431ca62a582c6f2fad662807aaa3; all three jobs succeeded, including all 33 steps of the Node 24 application-quality job.
