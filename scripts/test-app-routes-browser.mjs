@@ -84,6 +84,7 @@ async function run() {
   const localFontFailures = [];
   const localFontConsoleErrors = [];
   const localHologramResponses = [];
+  const sameOriginServerErrors = [];
   const seededAccountResponses = [];
   let requestCaptureMode = 'boot-title';
   let requestCaptureScope = 'local';
@@ -264,7 +265,18 @@ async function run() {
       };
     });
     page = await context.newPage();
-    page.setDefaultTimeout(offlineOnly ? 300000 : 30000);
+    page.setDefaultTimeout(offlineOnly ? 120000 : 30000);
+    page.on('response', response => {
+      const responseUrl = new URL(response.url());
+      if (responseUrl.origin !== appOrigin || response.status() < 500) return;
+      sameOriginServerErrors.push({
+        url: response.url(),
+        status: response.status(),
+        resourceType: response.request().resourceType(),
+        offlineCache: response.headers()['x-offline-cache'] ?? null,
+        offlineResource: response.headers()['x-offline-resource'] ?? null,
+      });
+    });
     // Simulate a valid account that was loaded in Multiplayer and remains in module memory after returning to Solo.
     await page.route('**/api/me', async route => {
       seededAccountResponses.push({ method: route.request().method(), url: route.request().url() });
@@ -801,6 +813,7 @@ async function run() {
     report.localHologramResponses = localHologramResponses;
     report.seededAccountResponses = seededAccountResponses;
     report.cspViolations = page ? await page.evaluate(() => window.__offlinePolicyE2E ?? []).catch(() => []) : [];
+    report.sameOriginServerErrors = sameOriginServerErrors;
     const externalByMode = {};
     const externalByModeHostType = {};
     for (const item of externalRequests) {
@@ -825,6 +838,7 @@ async function run() {
       perScreenModes: true,
     };
     report.sameOriginServiceRequests = sameOriginServiceRequests;
+    report.sameOriginServerErrors = sameOriginServerErrors;
     report.localFontRequests = localFontRequests;
     report.localFontResponses = localFontResponses;
     report.localFontFailures = localFontFailures;
@@ -853,6 +867,7 @@ async function run() {
     report.localHologramResponses = localHologramResponses;
     report.seededAccountResponses = seededAccountResponses;
     report.cspViolations = page ? await page.evaluate(() => window.__offlinePolicyE2E ?? []).catch(() => []) : [];
+    report.sameOriginServerErrors = sameOriginServerErrors;
     const externalByMode = {};
     const externalByModeHostType = {};
     for (const item of externalRequests) {
@@ -877,7 +892,28 @@ async function run() {
       perScreenModes: true,
     };
     report.sameOriginServiceRequests = sameOriginServiceRequests;
-    report.localFontRequests = localFontRequests;
+    report.sameOriginServerErrors = sameOriginServerErrors;
+    if (page) {
+      report.offlineRuntimeDiagnostics = await page.evaluate(async () => {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        const names = await caches.keys();
+        const cacheDetails = await Promise.all(names.map(async name => {
+          const cache = await caches.open(name);
+          const keys = await cache.keys();
+          return { name, count: keys.length, urls: keys.map(request => new URL(request.url).pathname).slice(0, 24) };
+        }));
+        return {
+          controller: navigator.serviceWorker.controller?.scriptURL ?? null,
+          registrations: registrations.map(item => ({
+            scope: item.scope,
+            active: item.active?.state ?? null,
+            installing: item.installing?.state ?? null,
+            waiting: item.waiting?.state ?? null,
+          })),
+          cacheDetails,
+        };
+      }).catch(error => ({ error: String(error) }));
+    }
     try { if (page) await page.screenshot({ path: screenshotPath, fullPage: true, timeout: 10000 }); } catch { /* Preserve the original failure. */ }
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
     console.error(report.error);
