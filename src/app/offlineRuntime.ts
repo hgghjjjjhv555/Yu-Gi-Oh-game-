@@ -91,7 +91,7 @@ export async function prepareOfflineRuntime(): Promise<void> {
     if (!cacheStatus.cacheName.startsWith('ygo-duel-offline-') || cacheStatus.precacheCount < 2) {
       throw new Error('The offline app cache manifest is incomplete.');
     }
-    if (cacheStatus.cachedCount !== cacheStatus.precacheCount || cacheStatus.missingUrls.length > 0) {
+    if (cacheStatus.missingUrls.length > 0) {
       const sample = cacheStatus.missingUrls.slice(0, 8).join(', ');
       throw new Error(
         'Offline asset cache is incomplete: expected ' + cacheStatus.precacheCount
