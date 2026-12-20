@@ -82,3 +82,28 @@ Do not hand-edit the five generated Project Control views. Reconcile the append-
 - `main` remains at `e7ecd47924abd2d71ef61b1ba823856528bdbc03`.
 - PR #2 remains OPEN / DRAFT / NOT MERGED, based on `main`.
 - No merge, retarget, deployment, or main-branch change is part of this reconciliation.
+
+
+## Post-report review of the #1392 offline-only JSON (artifact inspected)
+
+The previously pending detailed JSON review is now complete. File: `app-routes-offline-only-production.json` in artifact `card-coverage-manifest`.
+
+- Status: `passed`; `offlineOnly=true`; `serverMode=preview`; Chromium production dist.
+- All 54 named scenarios report PASS.
+- Service worker was active and controlled the page. Cache name: `ygo-duel-offline-d93467069e402ce5`; 379 cached files; root and index cached.
+- Cold reload from cache with network disabled passed.
+- Arabic Cairo font served after cold offline reload (HTTP 200, 599,548 bytes).
+- A real OCGCore Solo duel started after cold offline reload and quit successfully while network remained disabled.
+- Off-origin HTTP(S) attempts: 0; blocked attempts: 0. No off-origin WebSocket connection; probe was blocked before network access. No uncaught page errors.
+
+### Newly identified warning: local card-image 504 responses
+
+The same report contains **15 console errors**: same-origin requests under `/cards/full/{passcode}.jpg` returned HTTP 504. The failed passcodes were:
+
+`34568403, 91597389, 24317029, 70138455, 66989694, 40591390, 34290067, 55991637, 73481154, 80727036, 12817939, 423705, 51228280, 90147755, 15294090`.
+
+This is important: the Offline-only acceptance step passed and the browser had zero uncaught page errors, but these 15 failed local image requests remain real asset/loading errors and must not be described as a clean zero-console-error run. They are same-origin local image requests, not evidence of off-origin network dependence. Determine whether the responses are expected missing assets, a preview-server timeout, or a cache/asset packaging issue by matching each passcode to the manifest and actual built output. The test's passing Solo duel does not establish that every card face is present.
+
+### Updated offline conclusion
+
+For the tested Chromium production build, the app shell, Arabic font, cold reload, and real OCGCore Solo duel all worked with network disabled. This is stronger than a generic route smoke test. Still, the 15 local JPG 504 errors, zero local full-face/Field Mat matches in the manifest workspace, and absence of physical Android/WebView acceptance mean full offline artwork completeness is **not proven**. The physical-device and multiplayer boundaries above remain unchanged.

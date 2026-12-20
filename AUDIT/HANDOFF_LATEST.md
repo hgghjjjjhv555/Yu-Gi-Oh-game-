@@ -1,3 +1,16 @@
+# Latest checkpoint — 20 December 2026: CI #1392 PASS; offline-only JSON reviewed
+
+- CI #1392 passed all three jobs and all 30 application-quality steps on code/test HEAD `945ee0591570d89a16e15a361ad43bdc8abb6569`.
+- The detailed `app-routes-offline-only-production.json` was inspected: 54/54 scenarios PASS; service worker active/controlling; 379 cached files; cold reload with network disabled PASS; local Arabic font served after cold reload (599,548 bytes); real OCGCore Solo duel started and quit offline; off-origin HTTP(S) attempts 0 and blocked 0; no uncaught page errors.
+- **Newly identified warning:** the same report records 15 same-origin `/cards/full/{passcode}.jpg` requests returning HTTP 504: 34568403, 91597389, 24317029, 70138455, 66989694, 40591390, 34290067, 55991637, 73481154, 80727036, 12817939, 423705, 51228280, 90147755, 15294090. The test passed, but the local image errors are not clean and require asset/path/preview-cache investigation. They are not off-origin requests.
+- The manifest still reports zero local full-face and Field Mat matches in this CI workspace. A configured local resolver does not prove that all files are packaged.
+- Thus the tested Chromium build has a demonstrated offline app shell/font/cold-reload/real Solo path, but complete local card artwork and physical Android/WebView offline acceptance remain unproven.
+- #1391's false-positive and #1392's correction remain documented in [the detailed report](OFFLINE_ONLY_RUNTIME_CACHE_DIAGNOSTICS_CI1391_2026-12-20.md).
+- Project Control still needs canonical JSON/JSONL reconciliation and script-generated views. Do not hand-edit generated files.
+- `main` remains `e7ecd47924abd2d71ef61b1ba823856528bdbc03`; PR #2 remains OPEN / DRAFT / NOT MERGED.
+
+---
+
 # Latest checkpoint — 20 December 2026: CI #1392 PASS; offline-only cache validator corrected
 
 - [CI #1392](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50566896846) PASS on exact code/test HEAD `945ee0591570d89a16e15a361ad43bdc8abb6569`. All three jobs succeeded; all 30 named steps in the Node 24 / OCGCore / browser / networking / manifest job passed.
