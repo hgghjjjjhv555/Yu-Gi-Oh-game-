@@ -71,8 +71,23 @@ jobs:
       - name: Prepare pinned OCGCore data while provisioning
         run: npm run prepare:ocgcore
 
-      - name: Build the offline-only app shell from the local OCGCore cache
+      - name: Build the Android-compatible offline app from the local OCGCore cache
+        env:
+          VITE_ANDROID_APK: 'true'
         run: npm run build:offline-app
+
+      - name: Verify Android bundle paths before native packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/ocgcore/duel.json
+          test ! -e dist/ocgcore/duel.json.gz
+          grep -q '"/ocgcore/duel.json"' dist/offline-sw.js
+          if grep -q 'duel.json.gz' dist/offline-sw.js; then
+            echo 'The Android precache manifest still references the pre-AAPT gzip filename.' >&2
+            exit 1
+          fi
+          node --input-type=module -e "import fs from 'node:fs'; const b=JSON.parse(fs.readFileSync('dist/ocgcore/duel.json','utf8')); if (!Array.isArray(b.cards) || !b.cards.length || !b.scripts?.['constant.lua'] || !b.scripts?.['utility.lua']) process.exit(1); console.log('Verified plain Android OCGCore bundle:',b.cards.length,'cards');"
 
       - name: Confirm no private card artwork is being placed in the public APK
         shell: bash
@@ -108,12 +123,28 @@ jobs:
           mkdir -p artifacts
           cp "$APK" artifacts/YGO-Duel-Origins-offline-debug.apk
           sha256sum artifacts/YGO-Duel-Origins-offline-debug.apk > artifacts/SHA256SUMS.txt
+          python3 - "$APK" <<'PY'
+          import json, sys, zipfile
+          apk = sys.argv[1]
+          with zipfile.ZipFile(apk) as archive:
+              names = set(archive.namelist())
+              bundle_path = 'assets/public/ocgcore/duel.json'
+              assert bundle_path in names, 'APK does not contain Android-compatible duel.json'
+              assert 'assets/public/ocgcore/duel.json.gz' not in names, 'Unexpected .gz path remained in APK'
+              bundle = json.loads(archive.read(bundle_path))
+              assert bundle.get('cards') and bundle.get('scripts', {}).get('constant.lua') and bundle.get('scripts', {}).get('utility.lua')
+              worker = archive.read('assets/public/offline-sw.js').decode('utf-8')
+              assert '/ocgcore/duel.json' in worker, 'APK Service Worker does not precache duel.json'
+              assert 'duel.json.gz' not in worker, 'APK Service Worker still references duel.json.gz'
+              print('APK verified: OCGCore JSON is present and the Service Worker precache path matches AAPT output.')
+          PY
           {
             echo "Branch: audit/engine-quality-roadmap-20261123"
             echo "Commit: $GITHUB_SHA"
             echo "App ID: com.duelorigins.offline"
             echo "Signing: runner-generated debug key"
-            echo "Artwork: downloaded later by the player from in-app Settings; no card images are embedded"
+            echo "Artwork: official card images are not embedded; this public APK excludes the private copyrighted artwork pack"
+            echo "OCGCore: plain duel.json bundled locally; AAPT-compatible path verified"
             echo "Capacitor: 8.7.2"
           } > artifacts/BUILD-INFO.txt
 

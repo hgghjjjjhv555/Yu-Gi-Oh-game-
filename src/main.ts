@@ -22,10 +22,14 @@ window.addEventListener('vite:preloadError', (event) => { if (reloadForUpdate())
 
 // Local-only production builds install and verify their complete same-origin asset cache before exposing the menu.
 async function boot() {
+  let stage = 'preparing offline resources';
   try {
     await prepareOfflineRuntime();
+    stage = 'restoring navigation';
     restoreReturnHash();
+    stage = 'loading card language';
     await Promise.race([loadCardTexts(), new Promise((resolve) => setTimeout(resolve, 6000))]);
+    stage = 'opening the main screen';
     await (location.hash.startsWith('#duel=') || location.hash === '#lobby'
       ? go('Multiplayer')
       : location.hash.startsWith('#deck=')
@@ -33,8 +37,10 @@ async function boot() {
         : go('Title'));
     document.dispatchEvent(new Event('duel-origins:ready'));
   } catch (error) {
-    console.error(error);
-    document.dispatchEvent(new Event('duel-origins:boot-error'));
+    console.error('YGO Duel Origins startup failed during ' + stage, error);
+    document.dispatchEvent(new CustomEvent('duel-origins:boot-error', {
+      detail: { stage, message: error instanceof Error ? error.message : String(error) },
+    }));
   }
 }
 void boot();

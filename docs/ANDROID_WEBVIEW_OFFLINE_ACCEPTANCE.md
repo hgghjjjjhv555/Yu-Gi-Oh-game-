@@ -18,6 +18,12 @@ This is a debug build for direct testing, not a Play Store release. GitHub runne
 
 Images are downloaded to a separate persistent Cache Storage namespace only after the player explicitly approves the operation. Normal card rendering never hotlinks the image server. The Service Worker serves downloaded artwork on same-origin `/cards/full/` and `/cards/cropped/` paths, and refuses missing local resources rather than silently falling back to the Internet. Browser/device storage policies can still evict site data; the app requests persistent storage but Android may decline it. YGOPRODeck's guidance recommends local caching rather than repeatedly hotlinking images; the downloader throttles requests and allows resuming.
 
+## Android asset-path compatibility
+
+Android's asset packaging tool treats pre-gzipped `.gz` assets specially and can publish the decompressed content under the filename without the `.gz` suffix. The Android-specific build now converts the trimmed OCGCore bundle to plain `dist/ocgcore/duel.json` **before** generating the offline precache manifest. The Android runtime is compiled to request that same path, and the APK build verifies both the JSON payload and the Service Worker manifest after packaging. Browser-only builds continue to use `duel.json.gz`; the shared bundle parser accepts either representation.
+
+Startup errors now expose their stage and underlying message on screen (offline resource preparation, language load or app-code import), rather than displaying only a generic retry message.
+
 ## What CI validates
 
 - Source-level inventory: exactly 3,190 distinct full-face passcodes and 36 Field Mat passcodes.

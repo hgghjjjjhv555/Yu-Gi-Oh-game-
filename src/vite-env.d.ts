@@ -11,4 +11,6 @@ interface ImportMetaEnv {
   readonly VITE_BROWSER_E2E?: string;
   /** Build a local-only app: no Multiplayer entry, external community links or streamed music. */
   readonly VITE_OFFLINE_ONLY?: string;
+  /** Android APK build: use the plain JSON asset name after AAPT packaging. */
+  readonly VITE_ANDROID_APK?: string;
 }

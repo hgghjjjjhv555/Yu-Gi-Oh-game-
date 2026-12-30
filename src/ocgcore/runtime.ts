@@ -23,6 +23,9 @@ export class DownloadError extends Error {
 
 const WASM_FAILED = /fetching of the wasm failed|Failed to fetch|NetworkError|Load failed|network error/i;
 const createEngine = () => createCore({ sync: true, locateFile: () => wasmUrl });
+// Android's AAPT packaging turns duel.json.gz into a plain duel.json asset.
+// The Android build flag selects the APK's real path; parseBundle accepts both plain JSON and gzip.
+const duelBundleFile = import.meta.env.VITE_ANDROID_APK === 'true' ? 'duel.json' : 'duel.json.gz';
 /** The engine, downloaded once more after a short pause when the first try fails on the network. */
 async function loadCore(): Promise<Awaited<ReturnType<typeof createEngine>>> {
   try { return await createEngine(); } catch (error) {
@@ -89,7 +92,7 @@ async function download(response: Response) {
  */
 export function loadRuntime() {
   runtime ??= Promise.all([loadCore(), fetchAndReadWithTimeout(
-    `${import.meta.env.BASE_URL}ocgcore/duel.json.gz`, {}, 90000,
+    `${import.meta.env.BASE_URL}ocgcore/${duelBundleFile}`, {}, 90000,
     async response => {
       if (!response.ok) { await response.body?.cancel(); return null; }
       return download(response);

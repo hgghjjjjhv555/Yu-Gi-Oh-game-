@@ -40,15 +40,28 @@
       status.hidden = false;
       status.textContent = 'The game could not start. Reload the page to retry. If the problem persists, update your browser or close other tabs.';
     };
-    const startupFailed = () => { if (!ready) fail(); };
-    const timeout = setTimeout(startupFailed, import.meta.env.VITE_OFFLINE_ONLY === 'true' ? 300000 : 18000);
+    const showFailure = (stage, message) => {
+      if (ready) return;
+      clearTimeout(timeout);
+      status.hidden = false;
+      const detail = String(message || '').trim().slice(0, 700);
+      status.textContent = detail
+        ? 'The game could not start during ' + String(stage || 'startup') + ': ' + detail
+        : 'The game could not start during ' + String(stage || 'startup') + '. Reload the page to retry.';
+    };
+    const startupFailed = (event) => {
+      const detail = event && event.detail;
+      if (detail && typeof detail === 'object') showFailure(detail.stage, detail.message);
+      else fail();
+    };
+    const timeout = setTimeout(() => showFailure('startup timeout', 'The app did not finish preparing its local files.'), import.meta.env.VITE_OFFLINE_ONLY === 'true' ? 300000 : 18000);
     document.addEventListener('duel-origins:ready', () => {
       ready = true;
       clearTimeout(timeout);
       status.hidden = true;
     }, { once: true });
     document.addEventListener('duel-origins:boot-error', startupFailed, { once: true });
-    import('/src/main.ts').catch(startupFailed);
+    import('/src/main.ts').catch(error => showFailure('loading app code', error && error.message ? error.message : String(error)));
   </script>
 </body>
 </html>
