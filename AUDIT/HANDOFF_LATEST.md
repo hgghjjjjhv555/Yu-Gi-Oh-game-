@@ -1,3 +1,14 @@
+# Latest checkpoint — 30 December 2026: private artwork pack recovery path and Android gap
+
+- The private image-pack workflow #14 passed on 19 December: [run #14](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50487835993) downloaded 3,190/3,190 standard faces and 36/36 Field Mat crops; the strict verifier fully decoded 3,226 JPEG files (462,106,508 bytes) with no unavailable images. The encrypted artifact is 466,382,165 bytes and was retained until 2 January 2027.
+- The exact same public key blob remains at `.github/offline-card-pack-public.pem`; the matching RSA private key is not in Git and must stay on the owner's device. Do not ask the user to paste/upload the private key. Added `scripts/restore-private-card-pack.mjs` and `npm run cards:images:restore`: the owner downloads/extracts the GitHub artifact ZIP locally, points the command at the extracted folder and their private PEM, and the tool decrypts in a temporary directory, checks SHA-256 and safe archive paths, restores the ignored directories, and runs the pinned full-JPEG verifier.
+- `assets/cards/README.md` and root `README.md` now document the restore process. `docs/ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md` records the test procedure and its current blocker: the repository has no Android Gradle project, native WebView wrapper, Capacitor/Cordova host, or physical-device runner. Chromium mobile emulation is not a substitute; Android remains NOT TESTED.
+- The image pack was not decrypted in this environment because its RSA private key is intentionally absent. No copyrighted image binaries or private keys were added to Git.
+- Exact-head offline CI baseline remains #1410, PASS on code/test SHA `24b84c2869c4803c2941663e5c48ebea8ad754a5`: 33/33 Node 24 steps and 55/55 Offline-only Chromium scenarios; zero off-origin HTTP(S) attempts. The local working-copy restore and Android hardware test remain outstanding.
+- Detailed results: [OFFLINE_RECONCILIATION_2026-12-30.md](OFFLINE_RECONCILIATION_2026-12-30.md).
+
+---
+
 # Latest checkpoint — 30 December 2026: CI #1410 PASS; offline artwork remains unprovisioned
 
 - Scope: only `hgghjjjjhv555/Yu-Gi-Oh-game-` branch `audit/engine-quality-roadmap-20261123`. Code/test HEAD validated: `24b84c2869c4803c2941663e5c48ebea8ad754a5`. main was not touched. PR #2 remains OPEN / DRAFT / NOT MERGED.
