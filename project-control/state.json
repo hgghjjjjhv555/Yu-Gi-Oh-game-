@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T20:34:13.096Z",
+  "updated_at": "2026-12-30T20:53:50.583Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
-    "branch_head": "169248b5a3c3967c2b20a2f3ced9410454ae0ba4",
+    "branch_head": "ce091b0186242d53a51bc410fac9c5a9f7049e3a",
     "main_head": "e7ecd47924abd2d71ef61b1ba823856528bdbc03"
   },
   "pull_request": {
@@ -17,20 +17,20 @@
     "review_threads": 0
   },
   "latest_validation": {
-    "quality_run_number": 1479,
-    "quality_run_id": 52827611318,
-    "quality_job_id": 163529009177,
-    "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318",
+    "quality_run_number": 1483,
+    "quality_run_id": 52836006644,
+    "quality_job_id": 163557565000,
+    "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644",
     "diagnostic_run_number": 291,
     "diagnostic_run_id": 49563039212,
     "diagnostic_job_id": 152608125207,
     "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039212",
-    "tested_head": "169248b5a3c3967c2b20a2f3ced9410454ae0ba4",
+    "tested_head": "ce091b0186242d53a51bc410fac9c5a9f7049e3a",
     "diagnostic_tested_head": "c00758645e8d22a52c500b45abac6ce032a2b378",
-    "quality_artifact_id": 18272487062,
-    "quality_artifact_sha256": "3d455d782296b1e0feade696004c932564e542e5975f077cb55766e523a05fc8",
-    "quality_artifact_size_bytes": 2211079,
-    "quality_artifact_expires_at": "2027-01-13T19:56:56Z",
+    "quality_artifact_id": 18277100764,
+    "quality_artifact_sha256": "654c588a60b0618f3a446c33a96e19bebb76087ff39289a4a97a8567f6621744",
+    "quality_artifact_size_bytes": 2200597,
+    "quality_artifact_expires_at": "2027-01-13T20:47:04Z",
     "diagnostic_artifact_id": 16891841569,
     "diagnostic_artifact_size_bytes": 6991,
     "diagnostic_artifact_expires_at": "2027-01-14T14:29:28Z",
@@ -39,6 +39,7 @@
     "quality_steps_total": 36,
     "unit_tests": 815,
     "unit_failures": 0,
+    "unit_skipped": 0,
     "integration_total": 153,
     "integration_passed": 150,
     "integration_failed": 0,
@@ -50,14 +51,10 @@
     "fuzz_responses": 72151,
     "fuzz_unanswered": 0,
     "benchmark_duels": 100,
-    "benchmark_pairs_valid": 50,
-    "hard_wins": 81,
-    "hard_losses": 19,
-    "normal_wins": 19,
-    "normal_losses": 81
+    "benchmark_pairs_valid": 50
   },
   "current_task_id": "TASK-003",
-  "active_workstream": "Local-only Solo release boundary validated by CI #1479 (36/36 quality-job steps). The trimmed OCGCore runtime bundle is committed on branch HEAD 92ac22e73565c80f6f357d4b0e2eb2044612a51b. TASK-008 Multiplayer/relay work is DEFERRED because those services were removed from this branch; TASK-010 offline/local-resource completeness is DONE within scope. Active engine work remains TASK-003 SELECT_SUM; physical Android TASK-009, card/CDB/Arabic provenance TASK-006/007 and local release controls TASK-011 remain open.",
+  "active_workstream": "Local-only Solo release boundary fully validated by CI #1483 (36/36 quality-job steps). The trimmed OCGCore runtime bundle/manifest/revision is committed on branch HEAD 164f175000861a1360824f73c35a32662571b46d. Full Project Ignis CDB/Lua sources are provisioned transiently only for CI integration coverage; normal local runtime/build uses the trimmed bundle. TASK-008 Multiplayer/relay work is DEFERRED because those services were removed from this branch; TASK-010 offline/local-resource completeness is DONE within scope. Active engine work remains TASK-003 SELECT_SUM; physical Android TASK-009, card/CDB/Arabic provenance TASK-006/007 and local release controls TASK-011 remain open.",
   "data_migration": {
     "status": "INITIAL_INDEX_ONLY",
     "note": "This registry indexes verified current state and active work. Historical findings and fixes have not been exhaustively migrated; the original audit/reconciliation documents remain intact and authoritative for detailed history.",
@@ -79,41 +76,42 @@
     "test_scope_must_remain_bounded": true
   },
   "project_control_validation": {
-    "run_number": 1479,
-    "run_id": 52827611318,
-    "job_id": 163528871602,
-    "source_scope_job_id": 163528871213,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318",
-    "tested_head": "169248b5a3c3967c2b20a2f3ced9410454ae0ba4",
+    "run_number": 1483,
+    "run_id": 52836006644,
+    "job_id": 163557399768,
+    "source_scope_job_id": 163557400311,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644",
+    "tested_head": "ce091b0186242d53a51bc410fac9c5a9f7049e3a",
     "conclusion": "success",
-    "run_records_before_sync": 279,
+    "run_records_before_sync": 280,
     "generated_views_current_before_sync": 5,
-    "source_digest_before_sync": "ab6e4ee1b9d9b8f7f254101c099532a380c5e6aa97e3c78daaaa8f448080e9e4",
-    "note": "CI #1479 Project Control passed on pre-documentation baseline: 279 records/five views. This sync appends RUN-CI-1479 and regenerates views for 280 records; next push must revalidate."
+    "source_digest_before_sync": "ceda8b6fa4395605db7a3daad63e0d6ed9656bfda10d62c4ffcb8c5072018c88",
+    "note": "CI #1483 Project Control validation passed on pre-documentation baseline: 280 run records and five generated views. This sync appends RUN-CI-1483 and regenerates views for 281 records; post-sync validation is expected on the next push."
   },
   "latest_project_control_attempt": {
-    "run_number": 1479,
-    "run_id": 52827611318,
-    "job_id": 163528871602,
-    "source_scope_job_id": 163528871213,
-    "head_sha": "169248b5a3c3967c2b20a2f3ced9410454ae0ba4",
+    "run_number": 1483,
+    "run_id": 52836006644,
+    "job_id": 163557399768,
+    "source_scope_job_id": 163557400311,
+    "head_sha": "ce091b0186242d53a51bc410fac9c5a9f7049e3a",
     "result": "PASS_PRE_SYNC",
-    "attempted_at": "2026-12-30T19:52:04Z",
-    "run_records": 279,
+    "attempted_at": "2026-12-30T20:42:01Z",
+    "run_records": 280,
     "generated_views_current": 5,
-    "source_digest": "ab6e4ee1b9d9b8f7f254101c099532a380c5e6aa97e3c78daaaa8f448080e9e4",
-    "notes": "Project Control validation passed on pre-sync 279-record source. This commit records CI #1479 as record 280 and regenerates five views. Next push must revalidate."
+    "source_digest": "ceda8b6fa4395605db7a3daad63e0d6ed9656bfda10d62c4ffcb8c5072018c88",
+    "notes": "Project Control validation passed on pre-sync 280-record source. This commit records RUN-CI-1483 as record 281 and regenerates five projections. The next push should revalidate."
   },
   "latest_application_validation": {
-    "run_number": 1479,
-    "run_id": 52827611318,
-    "job_id": 163529009177,
+    "run_number": 1483,
+    "run_id": 52836006644,
+    "job_id": 163557565000,
     "conclusion": "success",
-    "tested_head": "169248b5a3c3967c2b20a2f3ced9410454ae0ba4",
+    "tested_head": "ce091b0186242d53a51bc410fac9c5a9f7049e3a",
     "steps_passed": 36,
     "steps_total": 36,
     "unit_tests": 815,
     "unit_failures": 0,
+    "unit_skipped": 0,
     "integration_total": 153,
     "integration_passed": 150,
     "integration_failed": 0,
@@ -124,14 +122,10 @@
     "fuzz_rejected_responses": 0,
     "benchmark_duels": 100,
     "benchmark_pairs_valid": 50,
-    "hard_wins": 81,
-    "hard_losses": 19,
-    "normal_wins": 19,
-    "normal_losses": 81,
-    "coverage_artifact_id": 18272487062,
-    "coverage_artifact_size_bytes": 2211079,
-    "coverage_artifact_sha256": "3d455d782296b1e0feade696004c932564e542e5975f077cb55766e523a05fc8",
-    "note": "CI #1479 passed 36/36 Node quality-job steps. The same workflow committed the verified local OCGCore bundle as follow-up commit 92ac22e73565c80f6f357d4b0e2eb2044612a51b."
+    "coverage_artifact_id": 18277100764,
+    "coverage_artifact_size_bytes": 2200597,
+    "coverage_artifact_sha256": "654c588a60b0618f3a446c33a96e19bebb76087ff39289a4a97a8567f6621744",
+    "note": "CI #1483 passed all 36/36 Node quality-job steps. Full OCGCore CDB/Lua source data is provisioned transiently for integration-only coverage when OCGCORE_REQUIRE_FULL_SOURCE=true; normal local runtime uses the trimmed committed bundle. Workflow refreshed OCGCore revision/manifest as follow-up commit 164f175000861a1360824f73c35a32662571b46d."
   },
   "last_successful_project_control_validation": {
     "run_number": 1256,
@@ -163,5 +157,5 @@
     "remediation": "OPEN_ITEMS.md regenerated from canonical tasks; clean follow-up gate remains required."
   },
   "project_control_recheck_status": "PENDING_POST_SYNC_CI",
-  "project_control_recheck_note": "CI #1479 Project Control passed before this sync (279 records, five views, digest ab6e4ee1b9d9b8f7f254101c099532a380c5e6aa97e3c78daaaa8f448080e9e4). This update appends RUN-CI-1479 and regenerates five views for 280 records; a post-sync check must validate them."
+  "project_control_recheck_note": "CI #1483 Project Control passed before this documentation sync (280 records, five views, source digest ceda8b6fa4395605db7a3daad63e0d6ed9656bfda10d62c4ffcb8c5072018c88). This update appends RUN-CI-1483 and regenerates five views for 281 records; the next push should validate them."
 }

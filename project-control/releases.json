@@ -5,13 +5,13 @@
       "id": "REL-GATE-001",
       "title": "Automated build and browser regression baseline",
       "status": "BOUNDED_PASS",
-      "acceptance_criterion": "Exact tested code/test HEAD passes all 36 Node quality-job steps: unit tests, OCGCore/Duel integration, seeded fuzz, CPU benchmark, production/offline builds, Phaser/DeckEditor/app-route/DeckEditor IO/card-loader browser regressions, HTTP/WebSocket isolation, disabled Worker endpoint tests, Android WebView bundled-dist Chromium checks and generated coverage/message matrices.",
+      "acceptance_criterion": "Exact tested code/test HEAD passes all 36 Node quality-job steps: unit tests, full-source OCGCore/Duel integration, seeded fuzz, CPU benchmark, production/offline builds, Phaser/DeckEditor/app-route/DeckEditor IO/card-loader browser regressions, HTTP/WebSocket isolation, disabled Worker endpoint tests, Android WebView bundled-dist Chromium checks and generated coverage/message matrices.",
       "evidence": [
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318",
-        "92ac22e73565c80f6f357d4b0e2eb2044612a51b",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644",
+        "164f175000861a1360824f73c35a32662571b46d",
         "AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md"
       ],
-      "limitations": "CI #1479 passed 36/36 steps on code/test HEAD 169248b5a3c3967c2b20a2f3ced9410454ae0ba4. Unit 815/815; integration 150 pass, 0 fail, 3 skipped; fuzz 100/100 with 72,151 accepted responses and 0 rejected/unanswered; CPU benchmark 100 completed, 50/50 mirrored pairs valid; production/offline builds, browser routes, DeckEditor IO, off-origin denial, no card-art requests, disabled Worker endpoints and Android bundled dist in Chromium passed. Same run committed OCGCore data as 92ac22e73565c80f6f357d4b0e2eb2044612a51b. Does not prove physical Android/APK, first hosted web load offline, clean npm provisioning, full card art, Multiplayer, exhaustive OCGCore parity, licensing or broad AI strength."
+      "limitations": "CI #1483 passed 36/36 steps on code/test HEAD ce091b0186242d53a51bc410fac9c5a9f7049e3a. Unit 815 pass / 0 fail; integration 150 pass / 0 fail / 3 skipped; fuzz 100/100 with 72,151 accepted responses and 0 rejected/unanswered; CPU benchmark 100 completed with no invalid mirrored pairs; production/offline builds, browser routes, DeckEditor IO, off-origin denial, no card-art requests, disabled Worker endpoints and Android bundled dist in Chromium passed. CI provisions full CDB/Lua source transiently for extended integration only; the shipped app uses the committed trimmed runtime bundle. Workflow refreshed OCGCore manifest/revision as follow-up commit 164f175000861a1360824f73c35a32662571b46d. Does not prove physical Android/APK, first hosted web load offline, clean npm provisioning, full card art, Multiplayer, exhaustive OCGCore parity, licensing or broad AI strength."
     },
     {
       "id": "REL-GATE-002",
@@ -42,9 +42,9 @@
       "evidence": [
         "docs/ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md",
         "AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644"
       ],
-      "limitations": "CI #1479 built and tested the Android WebView bundled dist in Chromium with packaged resources and no off-origin requests. No APK or physical Android device was used. Real-device install, touch, lifecycle, memory, upgrade and WebView behavior remain outstanding."
+      "limitations": "CI #1483 built and tested the Android WebView bundled dist in Chromium with packaged resources and no off-origin requests. No APK or physical Android device was used. Real-device install, touch, lifecycle, memory, upgrade and WebView behavior remain outstanding."
     },
     {
       "id": "REL-GATE-005",
@@ -52,12 +52,12 @@
       "status": "BOUNDED_PASS",
       "acceptance_criterion": "Within local-only Solo scope, required runtime resources are local; trimmed OCGCore/WASM, UI/font/SFX/text assets, offline cache and Android WebView bundled-dist path load without runtime off-origin requests. Missing card-face art is an explicit supported fallback, not a required resource.",
       "evidence": [
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644",
         "assets/ocgcore/duel.manifest.json",
         "docs/LOCAL_ONLY_RELEASE_AR.md",
         "AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md"
       ],
-      "limitations": "CI #1479 passed browser cache/offline, all off-origin HTTP/WebSocket denial, zero card-face/Field Mat requests and Android bundled-dist Chromium checks. Hosted browser needs first same-origin load and Service Worker installation; clean source builds need Node.js 24 and locked npm packages available. Card art/crops intentionally omitted. Physical Android remains REL-GATE-004."
+      "limitations": "CI #1483 passed browser cache/offline, all off-origin HTTP/WebSocket denial, zero card-face/Field Mat requests and Android bundled-dist Chromium checks. Full CDB/Lua data is fetched transiently only for CI integration coverage; runtime uses only the committed trimmed bundle. Hosted browser needs first same-origin load and Service Worker installation; clean source builds need Node.js 24 and locked npm packages available. Card art/crops intentionally omitted. Physical Android remains REL-GATE-004."
     },
     {
       "id": "REL-GATE-006",

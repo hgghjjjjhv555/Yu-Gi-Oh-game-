@@ -159,7 +159,7 @@
       "area": "Data",
       "state": "COUNTS_RECONFIRMED_CLASSIFICATION_OPEN",
       "confidence": "LATEST_CI_1080_COVERAGE_ARTIFACT",
-      "summary": "CI #1479 manifest: 3,208 unique IDs and 3,206 passcode-bearing records. Seeded OCGCore fuzz observed 657 manifest records representing 644 unique passcodes, plus six observed passcodes outside the manifest (29843092, 29843093, 29843094, 73915053, 73915054, 73915055). Duplicate manifest rows and token/external identities still need source-level classification; observation is not player-visible or behavior proof.",
+      "summary": "CI #1483 manifest: 3,208 unique IDs and 3,206 passcode-bearing records. Seeded OCGCore fuzz observed 657 manifest records representing 644 unique passcodes, plus six observed passcodes outside the manifest (29843092, 29843093, 29843094, 73915053, 73915054, 73915055). Duplicate manifest rows and token/external identities still need source-level classification; observation is not player-visible or behavior proof.",
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
         "AUDIT/PROJECT_INVENTORY.md",
@@ -173,7 +173,7 @@
       "area": "Data",
       "state": "LATEST_INVENTORY_REFRESHED_RECONCILIATION_OPEN",
       "confidence": "LATEST_CI_1080_COVERAGE_ARTIFACT",
-      "summary": "CI #1479 manifest: 3,208 unique IDs; 3,206 passcode-bearing records; OCGCore bundle has 3,343 CDB rows and 2,683 Lua scripts. It reports 3,196 exact passcode CDB matches, 3 name-only matches, 9 missing/unavailable CDB records, 2,543 direct Lua-script matches, 617 normal monsters and 36 tokens not requiring per-card scripts, 3 Arabic name/text gaps for passcode-bearing records, and 2 no-passcode records. There are 775 source image references but zero local full-face matches and zero Field Mat crops by design; runtime resolver is local-only with zero external resolver configuration. Card art is intentionally omitted, not a missing CDN fallback. CDB/Arabic identities and six fuzz-observed out-of-manifest passcodes remain provenance work.",
+      "summary": "CI #1483 manifest: 3,208 unique IDs; 3,206 passcode-bearing records; OCGCore bundle has 3,343 CDB rows and 2,683 Lua scripts. It reports 3,196 exact passcode CDB matches, 3 name-only matches, 9 missing/unavailable CDB records, 2,543 direct Lua-script matches, 617 normal monsters and 36 tokens not requiring per-card scripts, 3 Arabic name/text gaps for passcode-bearing records, and 2 no-passcode records. There are 775 source image references but zero local full-face matches and zero Field Mat crops by design; runtime resolver is local-only with zero external resolver configuration. Full CDB/Lua sources are provisioned transiently only for CI integration coverage; they are not shipped as runtime resources. CDB/Arabic identities and six fuzz-observed out-of-manifest passcodes remain provenance work.",
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
         "AUDIT/PROJECT_INVENTORY.md",
@@ -185,9 +185,9 @@
       "id": "FND-007",
       "title": "Local multiplayer tests do not establish external relay trust or Internet NAT/TURN",
       "area": "Network",
-      "state": "PARTIAL",
+      "state": "DEFERRED_FEATURE_REMOVED",
       "confidence": "LOCAL_RUNTIME_PASS_EXTERNAL_NOT_PROVEN",
-      "summary": "The previous online Multiplayer attack surface is removed from this local-only branch: client lobby/protocol/relay/lockstep/spectator/account modules, Discord Worker modules, TURN/relay endpoints, database schema/migrations and related workflows were deleted. Title/route loader and OCGCore duel execution no longer import or expose Multiplayer. Worker tests prove /relay, /turn, /auth/* and /api/* return 404 without forwarding to bindings. No external relay/NAT/TURN proof is claimed; this finding is deferred until a separate Multiplayer product/branch explicitly restores the feature.",
+      "summary": "The previous online Multiplayer attack surface is removed from this local-only branch: client lobby/protocol/relay/lockstep/spectator/account modules, Discord Worker modules, TURN/relay endpoints, database schema/migrations and related workflows were deleted. Title/route loader and OCGCore duel execution no longer import or expose Multiplayer. Worker tests prove /relay, /turn, /auth/* and /api/* return 404 without forwarding to bindings. No external relay/NAT/TURN proof is claimed; this finding is deferred until a separate Multiplayer product/branch explicitly restores that feature.",
       "evidence": [
         "AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md",
         "AUDIT/HANDOFF_LATEST.md",
@@ -216,9 +216,9 @@
       "id": "FND-008",
       "title": "Physical Android/WebView acceptance remains unverified",
       "area": "Platform",
-      "state": "NOT_RUN",
+      "state": "PARTIAL",
       "confidence": "KNOWN_TEST_BOUNDARY",
-      "summary": "CI #1479 built the Android WebView bundled distribution and verified in Chromium that packaged resources work without Service Worker or off-origin requests. This is packaging-path evidence only. No APK or physical Android/WebView device test was run; touch, lifecycle/background resume, memory pressure, file picker and install/upgrade behavior remain unverified.",
+      "summary": "CI #1483 built the Android WebView bundled distribution and verified in Chromium that packaged resources work without Service Worker or off-origin requests. This is packaging-path evidence only. No APK or physical Android/WebView device test was run; touch, lifecycle/background resume, memory pressure, file picker and install/upgrade behavior remain unverified.",
       "evidence": [
         "PROJECT_FEATURE_MATRIX.md",
         "AUDIT/HANDOFF_LATEST.md"
@@ -230,9 +230,9 @@
       "id": "FND-009",
       "title": "Offline/local-resource completeness, privacy and release criteria remain open",
       "area": "Offline",
-      "state": "OPEN",
+      "state": "PARTIAL_BOUNDED_PASS",
       "confidence": "ROADMAP_GAP",
-      "summary": "Declared local-only Solo runtime has a bounded automated offline pass on CI #1479: 177 tracked asset files (34,524,519 bytes), committed trimmed OCGCore runtime with SHA/source/licence manifest, production/offline builds, browser cache reload, off-origin HTTP/WebSocket denial, zero card-art network requests, disabled Worker-route checks and Android bundled-dist Chromium checks passed. Multiplayer/Discord/relay/TURN were removed, so their privacy/connectivity work is deferred rather than solved. Limits: hosted browser needs initial same-origin load/SW installation; clean source provisioning requires Node.js 24 and locked npm deps/cache; no APK or physical Android acceptance; card-face art/crops intentionally omitted; privacy/performance/release controls remain open.",
+      "summary": "Declared local-only Solo runtime has a bounded automated offline pass on CI #1483: 177 tracked asset files (34,524,519 bytes), committed trimmed OCGCore runtime with SHA/source/licence manifest, production/offline builds, browser cache reload, off-origin HTTP/WebSocket denial, zero card-art network requests, disabled Worker-route checks and Android bundled-dist Chromium checks passed. Full Project Ignis CDB/Lua data is provisioned transiently on CI only for extended integration coverage; it is not part of the shipped runtime and normal local build uses the trimmed bundle. Multiplayer/Discord/relay/TURN were removed, so their privacy/connectivity work is deferred rather than solved. Limits: hosted browser needs initial same-origin load/SW installation; clean source provisioning requires Node.js 24 and locked npm deps/cache; no APK or physical Android acceptance; card-face art/crops intentionally omitted; privacy/performance/release controls remain open.",
       "evidence": [
         "NEXT_STEPS.md",
         "PROJECT_FEATURE_MATRIX.md",

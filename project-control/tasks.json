@@ -301,7 +301,9 @@
         "docs/LOCAL_ONLY_RELEASE_AR.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318",
         "92ac22e73565c80f6f357d4b0e2eb2044612a51b",
-        "assets/ocgcore/duel.manifest.json"
+        "assets/ocgcore/duel.manifest.json",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644",
+        "164f175000861a1360824f73c35a32662571b46d"
       ],
       "acceptance": "Threat boundary, signature checks and external connectivity evidence are recorded separately; no production trust claim without production-like evidence."
     },
@@ -316,7 +318,7 @@
         "FND-008"
       ],
       "depends_on": [],
-      "next_action": "OPEN. CI #1479 built the Android WebView bundled dist and passed Chromium checks with packaged resources, no Service Worker dependency and no off-origin requests; this is not physical-device acceptance. Before release, build an installable APK only when authorized, install on a real device, and test Airplane-mode first launch, OCGCore duel lifecycle, deck persistence after force-stop/reopen, Arabic RTL, orientation, touch, background/resume, memory pressure and WebView version.",
+      "next_action": "OPEN. CI #1483 built the Android WebView bundled dist and passed Chromium checks with packaged resources, no Service Worker dependency and no off-origin requests; this is not physical-device acceptance. Before release, build an installable APK only when authorized, install on a real device, and test Airplane-mode first launch, OCGCore duel lifecycle, deck persistence after force-stop/reopen, Arabic RTL, orientation, touch, background/resume, memory pressure and WebView version.",
       "evidence": [
         "PROJECT_FEATURE_MATRIX.md",
         "AUDIT/HANDOFF_LATEST.md",
@@ -324,7 +326,9 @@
         "docs/LOCAL_ONLY_RELEASE_AR.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318",
         "92ac22e73565c80f6f357d4b0e2eb2044612a51b",
-        "assets/ocgcore/duel.manifest.json"
+        "assets/ocgcore/duel.manifest.json",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644",
+        "164f175000861a1360824f73c35a32662571b46d"
       ],
       "acceptance": "Physical-device results include model/OS/WebView version, build SHA, steps, logs and known limitations. APK/release claims require a real installable build."
     },
@@ -342,12 +346,12 @@
         "TASK-007",
         "TASK-009"
       ],
-      "next_action": "DONE within the declared local-only Solo scope on CI #1479. The tracked local asset set contains 177 files / 34,524,519 bytes; trimmed OCGCore data is committed with revision, manifest, hashes and licence notices. Unit/integration, production/offline build, routes/duels, DeckEditor IO, cache/offline, blocked HTTP/WebSocket, no-card-art-request, disabled Worker-route and Android bundled-dist Chromium checks passed. Card faces and Field Mat crops are intentionally omitted with local fallbacks. Limits: hosted browser requires initial same-origin load/SW install; clean source build needs Node/npm dependencies; physical Android is tracked separately by TASK-009.",
+      "next_action": "DONE within the declared local-only Solo scope on CI #1483. The tracked local asset set contains 177 files / 34,524,519 bytes; the trimmed OCGCore bundle is committed with revision, manifest, hashes and licence notices. Unit/integration, production/offline build, routes/duels, DeckEditor IO, cache/offline, blocked HTTP/WebSocket, no-card-art-request, disabled Worker-route and Android bundled-dist Chromium checks passed. Card faces and Field Mat crops are intentionally omitted with local fallbacks. Full CDB/Lua source is provisioned transiently in CI only for extended integration coverage; normal local build uses the trimmed bundle. Limits: hosted browser requires initial same-origin load/SW install; clean source build needs Node/npm dependencies; physical Android remains TASK-009.",
       "evidence": [
         "PROJECT_FEATURE_MATRIX.md",
         "AUDIT/PROJECT_INVENTORY.md"
       ],
-      "acceptance": "Bounded pass on CI #1479 tested code/test HEAD 169248b5a3c3967c2b20a2f3ced9410454ae0ba4. OCGCore data is stored in assets/ocgcore/duel.json.gz (3,343 records / 2,683 Lua scripts / 905,389 bytes) with SHA-256/source verification. Card-face art is not required; local back/procedural field fallback is tested. Does not claim physical Android acceptance or source provisioning without npm cache."
+      "acceptance": "Bounded pass on CI #1483 tested code/test HEAD ce091b0186242d53a51bc410fac9c5a9f7049e3a. OCGCore runtime data remains stored in assets/ocgcore/duel.json.gz (3,343 records / 2,683 Lua scripts / 905,389 bytes) with SHA-256/source verification. Card-face art is not required; local card-back/procedural field fallback is tested. Full CDB/Lua data is provisioned transiently only for CI integration coverage under OCGCORE_REQUIRE_FULL_SOURCE=true; normal local build uses the trimmed bundle. Does not claim physical Android acceptance or source builds without npm cache."
     },
     {
       "id": "TASK-011",
@@ -362,7 +366,7 @@
       "depends_on": [
         "TASK-009"
       ],
-      "next_action": "Complete local-only release controls: review dependency/security findings, browser storage and privacy minimization, verify analytics/geolocation/streamed music remain disabled, maintain CSP/Service Worker/off-origin denial checks, and define low-end startup/memory/frame-time budgets plus go/no-go criteria. Multiplayer lobby/chat/IP-exposure disclosures are outside this branch because Multiplayer was removed; any future online mode requires a separate privacy/security review.",
+      "next_action": "Complete local-only release controls: review dependency/security findings, browser storage and privacy minimization, verify analytics/geolocation/streamed music remain disabled, maintain CSP/Service Worker/off-origin denial checks, and define low-end startup/memory/frame-time budgets plus go/no-go criteria. Multiplayer lobby/chat/IP-exposure disclosures are outside this branch because Multiplayer was removed; any future online mode needs a separate privacy/security review.",
       "evidence": [
         "REMAINING_RISKS.md",
         "PROJECT_FEATURE_MATRIX.md",
@@ -375,7 +379,9 @@
         "docs/LOCAL_ONLY_RELEASE_AR.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318",
         "92ac22e73565c80f6f357d4b0e2eb2044612a51b",
-        "assets/ocgcore/duel.manifest.json"
+        "assets/ocgcore/duel.manifest.json",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644",
+        "164f175000861a1360824f73c35a32662571b46d"
       ],
       "acceptance": "Every release gate has a measurable criterion, evidence source, owner/status and a go/no-go condition."
     },

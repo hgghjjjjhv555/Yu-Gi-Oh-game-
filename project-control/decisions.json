@@ -146,6 +146,23 @@
         "Release gate REL-GATE-003 remains deferred until a future online scope is approved.",
         "CI #1479 validates the bounded local-only build; physical Android acceptance remains open."
       ]
+    },
+    {
+      "id": "DEC-010",
+      "date": "2026-12-30",
+      "title": "Separate shipped OCGCore runtime bundle from CI-only full-source integration fixtures",
+      "decision": "The shipped Solo application and normal local dev/build use only the committed trimmed assets/ocgcore/duel.json.gz runtime bundle. CI sets OCGCORE_REQUIRE_FULL_SOURCE=true only on the pinned OCGCore preparation step to provision full Project Ignis CDB/Lua source transiently for extended integration coverage; the full data remains untracked and is never included in the runtime bundle or production/WebView outputs.",
+      "reason": "Some integration tests cover card effects outside the trimmed playable catalog and require the full upstream CDB/Lua set. After committing the trimmed runtime bundle, normal preparation short-circuited to the offline bundle, but extended tests then lacked untrimmed CDB/Lua records. A dedicated test-only flag preserves broad CI coverage without making the app depend on full upstream data or network access.",
+      "alternatives": [
+        "Always fetch full upstream OCGCore data during local app preparation",
+        "Skip all tests that need non-runtime CDB rows"
+      ],
+      "consequences": [
+        "Normal local dev/build uses the committed trimmed runtime bundle without fetching upstream CDB/Lua data.",
+        "CI extended integration coverage deliberately provisions pinned full sources transiently.",
+        "Full CDB/Lua sources remain untracked and are not shipped in browser/Android bundles.",
+        "Runtime network/offline acceptance remains separate from CI test provisioning."
+      ]
     }
   ]
 }
