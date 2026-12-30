@@ -39,6 +39,11 @@ function normalTributes(code: number, level = 0) {
 
 type Location = Pick<OcgCardLoc, 'controller' | 'location' | 'sequence'>;
 type Ask = (prompt: Prompt, duel: OcgDuel) => Promise<unknown>;
+/** Optional deterministic local harness for integration tests; this is not a transport or network adapter. */
+export interface DuelRunHooks {
+  seed?: readonly (string | bigint)[];
+  exchange?: (message: OcgMessage, localPlayer: boolean, answer: () => Promise<OcgResponse | undefined>) => Promise<OcgResponse | undefined>;
+}
 
 function zoneOf(location: Location): Zone | undefined {
   switch (location.location) {
@@ -1633,14 +1638,18 @@ export class OcgDuel {
     return atk === opposing ? (atk >= 1800 ? 300 : 0) : 2000 + opposing + (target.pos === 'atk' ? atk - opposing : 0);
   }
 
-  async run(core: OcgCoreSync, bundle: Bundle, debug?: DebugSetup, first: Side = Math.random() < 0.5 ? 0 : 1) {
+  async run(core: OcgCoreSync, bundle: Bundle, debug?: DebugSetup, first: Side = Math.random() < 0.5 ? 0 : 1, hooks?: DuelRunHooks) {
     if (this.stopped) return;
     if (this.runStarted) throw new Error('This OCGCore duel has already been started. Create a new duel instance to play again.');
     this.runStarted = true;
     this.engineFirst = first;
     const { codeFor } = cardCatalog(bundle);
     const order = [this.decks[first], this.decks[opp(first)]] as const;
-    const random = Math.random;
+    const seededValues = hooks?.seed?.map(BigInt);
+    if (seededValues && seededValues.length !== 4) throw new Error('A deterministic duel seed must contain exactly four values.');
+    const random = seededValues
+      ? seededRandom(Number(seededValues[0]! & 0xffffffffn))
+      : Math.random;
     const shuffled = (ids: string[]) => {
       const codes = ids.map(codeFor);
       for (let i = codes.length - 1; i > 0; i--) {
@@ -1649,7 +1658,7 @@ export class OcgDuel {
       }
       return codes;
     };
-    const seed = crypto.getRandomValues(new BigUint64Array(4));
+    const seed = seededValues ?? crypto.getRandomValues(new BigUint64Array(4));
     // Keep difficulty randomness stable within this duel without consuming the deck-shuffle stream.
     this.cpuRandom = seededRandom(Number(BigInt(seed[1]) & 0xffffffffn));
     const session = openDuel(core, bundle, [shuffled(order[0].main), shuffled(order[1].main)], [order[0].extra.map(codeFor), order[1].extra.map(codeFor)],
@@ -1727,7 +1736,7 @@ export class OcgDuel {
           if (!human) cpuReplyUsed = true;
           return rejected >= 2 || (rejected === 1 && !human) ? Promise.resolve(this.fallback(prompt)) : this.answer(prompt);
         };
-        const response = await reply();
+        const response = hooks?.exchange ? await hooks.exchange(prompt, human, reply) : await reply();
         if (cpuReplyUsed && this.pendingCancelledCpuAttack !== undefined
           && !(prompt.type === M.SELECT_CARD && response?.type === R.SELECT_CARD && response.indicies === null)) {
           // The local answer may have proposed a cancel that exchange() replaced with another final response.
