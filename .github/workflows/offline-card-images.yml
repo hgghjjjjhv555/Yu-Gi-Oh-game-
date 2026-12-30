@@ -121,15 +121,6 @@ jobs:
           rm -rf assets/cards/full assets/cards/cropped assets/cards/manifests
           rm -f /tmp/private-card-pack/official-card-artwork.tar /tmp/private-card-pack/key-and-iv.txt
 
-      - name: Require actual-artwork offline build verification
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "${{ steps.ocgcore-prepare.outcome }}" == "success" ]] || { echo "Pinned OCGCore preparation failed." >&2; exit 1; }
-          [[ "${{ steps.offline-build.outcome }}" == "success" ]] || { echo "Offline production build with real local artwork failed." >&2; exit 1; }
-          [[ "${{ steps.artwork-bundle-verify.outcome }}" == "success" ]] || { echo "Production bundle did not contain the exact verified artwork set." >&2; exit 1; }
-
       - name: Upload encrypted private pack only
         uses: actions/upload-artifact@v4
         with:
@@ -142,3 +133,13 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+
+      - name: Require actual-artwork offline build verification
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${{ steps.ocgcore-prepare.outcome }}" == "success" ]] || { echo "Pinned OCGCore preparation failed." >&2; exit 1; }
+          [[ "${{ steps.offline-build.outcome }}" == "success" ]] || { echo "Offline production build with real local artwork failed." >&2; exit 1; }
+          [[ "${{ steps.artwork-bundle-verify.outcome }}" == "success" ]] || { echo "Production bundle did not contain the exact verified artwork set." >&2; exit 1; }
+
