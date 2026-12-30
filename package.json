@@ -38,6 +38,7 @@
     "cards:field-mats:download": "tsx scripts/download-card-images.ts --download --field-mats-only --variants cropped",
     "cards:field-mats:plan": "tsx scripts/download-card-images.ts --dry-run --field-mats-only --variants cropped",
     "cards:images:verify": "node scripts/verify-card-images.mjs",
+    "cards:images:verify-dist": "node scripts/verify-dist-card-images.mjs",
     "build:offline": "node scripts/run-offline.mjs build",
     "dev:offline": "node scripts/run-offline.mjs dev",
     "cards:images:setup": "npm install --no-save --ignore-scripts --package-lock=false jpeg-js@0.4.4 && npm run cards:images:download -- --delay-ms 300 && npm run cards:field-mats:download -- --delay-ms 300 && npm run cards:images:verify",
