@@ -46,7 +46,8 @@
     "build:offline-app": "node scripts/run-offline-app.mjs build",
     "dev:offline-app": "node scripts/run-offline-app.mjs dev",
     "offline:provision": "npm ci && npm run prepare:ocgcore && npm run cards:images:setup && npm run build:offline-app",
-    "cards:images:restore": "node scripts/restore-private-card-pack.mjs"
+    "cards:images:restore": "node scripts/restore-private-card-pack.mjs",
+    "audit:offline-resources": "node scripts/audit-offline-resources.mjs"
   },
   "dependencies": {
     "@sentry/browser": "11.12.0",

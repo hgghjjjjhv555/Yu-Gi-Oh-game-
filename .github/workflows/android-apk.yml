@@ -1,24 +1,8 @@
 name: Android APK (offline Solo)
 
 on:
-  push:
-    branches:
-      - audit/engine-quality-roadmap-20261123
-    paths:
-      - .github/workflows/android-apk.yml
-      - capacitor.config.json
-      - src/**
-      - assets/**
-      - scripts/build.mjs
-      - scripts/prepare-ocgcore.mjs
-      - scripts/trim-ocgcore.ts
-      - scripts/run-offline-app.mjs
-      - scripts/generate-offline-runtime.mjs
-      - index.html
-      - package.json
-      - package-lock.json
-      - tsconfig.build.json
-      - vite.config.ts
+  # Deliberately manual only while local-resource completeness and browser acceptance are being finalized.
+  # No APK is built automatically from intermediate source or asset commits.
   workflow_dispatch:
 
 permissions:

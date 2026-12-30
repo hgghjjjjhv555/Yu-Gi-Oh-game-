@@ -1,29 +1,8 @@
-# Local standard card artwork (plain JPEG)
+# Local standard card artwork
 
-The supported day-to-day method is ordinary, unencrypted JPEG files stored on the device running the project. The game reads them from Vite's local `assets/` public directory; it does not decrypt images at runtime and does not fall back to a remote card-image proxy.
+Card faces and Field Mat crops are optional public assets supplied to the build process from a properly licensed local collection. The runtime never resolves card faces through an external image proxy. It only emits `/cards/full/<passcode>.jpg` URLs when the complete local pack is present before the build; otherwise it leaves the local card back in place and does not issue thousands of failing image requests.
 
-## One-time setup — Android phone (no computer or private key)
-
-1. Install the `android-debug-apk` artifact built by GitHub Actions. The phone-only steps are documented in [Android APK and offline acceptance](../../docs/ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md).
-2. Open the game, wait for the offline app shell to finish caching, then open **Settings → Offline card images**.
-3. Tap **Download images to this device** and confirm on Wi-Fi. The browser stores the 3,190 full card faces and 36 Field Mat crops (about 462 MB) in a separate persistent Cache Storage namespace. The process is throttled, displays progress, and can resume after interruption.
-4. When every image is reported saved, close the game and test Solo in Airplane mode.
-
-The public repository and APK do not contain the copyrighted image files or a private decryption key. Images are fetched only after the player explicitly starts setup; runtime card rendering reads local same-origin paths. The downloader follows YGOPRODeck's guidance to store images locally rather than repeatedly hotlinking them. Android may still evict website storage; persistent storage is requested but not guaranteed.
-
-## One-time setup — desktop build machine (no key required)
-
-If building from a desktop, use the connected machine once:
-
-```sh
-npm run offline:provision
-```
-
-This installs the locked dependencies, prepares the pinned OCGCore cache, downloads the 3,190 full faces and 36 crops, verifies the pack, and produces the offline-only build. The phone-only path above does not require a desktop or manual ZIP/key handling.
-
-## Optional encrypted archive restore (only for owners who already have the matching private key)
-
-The encrypted archival pack is for controlled local restoration only. It is not required by the Android workflow. The private RSA key is not inside the artifact or repository; do not ask the player to paste one into chat or GitHub. If no matching private key exists, use the Android in-app download instead.
+The offline-only application does **not** download card faces on first launch. Its generated Service Worker contains no YGOPRODeck request path or artwork-provisioning message handler. When artwork is present locally at build time, Vite copies it into `dist/cards` and the ordinary same-origin offline precache includes those files.
 
 ## Local layout and coverage
 

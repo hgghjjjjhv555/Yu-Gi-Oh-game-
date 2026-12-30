@@ -224,6 +224,9 @@ jobs:
       - name: Verify user-initiated card artwork caching and offline reuse
         run: npm run test:browser:offline-artwork
 
+      - name: Audit local resources, OCGCore bundle and offline-only network policy
+        run: npm run audit:offline-resources
+
       - name: Verify offline-only production app with all off-origin network blocked
         env:
           APP_SERVER_MODE: preview

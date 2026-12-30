@@ -18,6 +18,14 @@ This is a debug build for direct testing, not a Play Store release. GitHub runne
 
 Images are downloaded to a separate persistent Cache Storage namespace only after the player explicitly approves the operation. Normal card rendering never hotlinks the image server. The Service Worker serves downloaded artwork on same-origin `/cards/full/` and `/cards/cropped/` paths, and refuses missing local resources rather than silently falling back to the Internet. Browser/device storage policies can still evict site data; the app requests persistent storage but Android may decline it. YGOPRODeck's guidance recommends local caching rather than repeatedly hotlinking images; the downloader throttles requests and allows resuming.
 
+## Local-resource inventory and network policy
+
+The checked-in public asset tree currently contains approximately 33.6 MB across 171 files: local fonts (Cairo, Tektur and Stone Serif), 28 sound effects, portraits, flags, UI textures/icons, Egyptian God artwork, card-text translation JSON, and other menu/duel resources. The pinned OCGCore build step prepares the card/script database during the build; the trimmed bundle and WASM are copied into the installed app, so game runtime reads them from the app package.
+
+The card-art directories are different: `assets/cards/full`, `assets/cards/cropped` and `assets/cards/manifests` are ignored by Git and are not present in the checked-in tree. The expected set is 3,190 canonical full-card JPEGs and 36 Field Mat crops. A build-time check exposes card-image URLs only when both complete sets exist. Partial or absent folders do not produce missing-file requests; the game retains its local card back.
+
+The offline-only variant does not mount the YouTube music player, does not show a card-art download button, and its generated Service Worker has no external image-download handler. Its CSP and fetch policy allow only same-origin resources; the browser regression blocks every off-origin request and verifies startup plus offline reload.
+
 ## Android asset-path compatibility
 
 Android's asset packaging tool treats pre-gzipped `.gz` assets specially and can publish the decompressed content under the filename without the `.gz` suffix. The Android-specific build now converts the trimmed OCGCore bundle to plain `dist/ocgcore/duel.json` **before** generating the offline precache manifest. The Android runtime is compiled to request that same path, and the APK build verifies both the JSON payload and the Service Worker manifest after packaging. Browser-only builds continue to use `duel.json.gz`; the shared bundle parser accepts either representation.
