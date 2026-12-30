@@ -1,3 +1,19 @@
+# Latest checkpoint — 30 December 2026: CI #1410 PASS; offline artwork remains unprovisioned
+
+- Scope: only `hgghjjjjhv555/Yu-Gi-Oh-game-` branch `audit/engine-quality-roadmap-20261123`. Code/test HEAD validated: `24b84c2869c4803c2941663e5c48ebea8ad754a5`. main was not touched. PR #2 remains OPEN / DRAFT / NOT MERGED.
+- [CI #1410](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52730515778) PASS: all three jobs succeeded and all 33 Node 24 quality steps passed. The preceding CI #1399 failure was a stale i18n-key detection issue after introducing a dynamic error helper; it was fixed by using literal translated keys in `runtime.ts`, adding the offline OCGCore error translation in all eight locales, and removing the temporary helper. The corrected exact-head run #1410 validates these changes.
+- Offline-only Chromium acceptance: 55/55 scenarios PASS; active/controlling Service Worker; 201 app-shell files cached; cold reload with network disabled; Arabic Cairo font served locally (599,548 bytes); a real OCGCore Solo duel starts and quits offline; zero off-origin HTTP(S) attempts. One deliberate off-origin WebSocket probe was intercepted before network access. External request summary total=0.
+- New fail-closed behavior was verified: a deliberate same-origin cache miss returns 504 with `X-Offline-Cache: miss` and the missing resource path. It does not invoke a network fallback.
+- Fonts are confirmed local and served 200: Tektur 163,160 bytes and Cairo 599,548 bytes. Offline-only CSP has `connect-src 'self'`.
+- Field Mat lifecycle hardening is covered by unit tests; image loader browser acceptance passed network failure, 404, 8-second timeout, reassignment and destroyed-GameObject scenarios. Phaser browser image fixtures are not the production JPG pack.
+- Important remaining defect: CI #1410 logged 292 same-origin 504 requests for card-face JPGs representing 196 unique passcodes. Coverage summary has 0 local full-face matches and 0 local Field Mat crop matches; local resolver configured=3206 and external resolver=0. The ignored image folders are still absent from CI. Provision and verify the actual 3,190 full faces +36 crops before claiming artwork completeness; do not upload copyrighted art to the public repo without permission.
+- Coverage artifact `card-coverage-manifest` uploaded by CI #1410 (5,087,161 bytes; expires 2027-01-13) inventories 3,208 card rows. Summary: 3,196 exact CDB passcode matches; 9 CDB missing/unavailable; 3 name-only unverified; Arabic missing for 3 passcodes.
+- Browser acceptance remains Chromium desktop/mobile emulation, not a physical Android/WebView test. Public Internet TURN/NAT/multiplayer is not proven by local relay integration.
+- The project-control validation job passed structurally in CI #1410, but the canonical registry is still stale: `project-control/state.json` says 2026-12-15 / CI #1252 / branch head `fefb17a...`, and `runs.jsonl` ends at CI #1256. Reconcile canonical JSON/JSONL, then regenerate the five generated views with `node scripts/project-control.mjs` and verify with `--check`. Do not edit generated views manually. No generated Project Control view was changed in this pass.
+- Detailed result and remaining acceptance gates: [OFFLINE_RECONCILIATION_2026-12-30.md](OFFLINE_RECONCILIATION_2026-12-30.md).
+
+---
+
 # Latest checkpoint — 30 December 2026: offline resource and lifecycle hardening
 
 - Scope verified: repository `hgghjjjjhv555/Yu-Gi-Oh-game-`, branch `audit/engine-quality-roadmap-20261123` only. `main` was not modified; PR #2 remains OPEN / DRAFT / NOT MERGED.
