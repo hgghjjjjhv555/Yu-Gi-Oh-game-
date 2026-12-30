@@ -16,7 +16,7 @@ test('OCGCORE_OFFLINE fails closed when the generated cache and local source tre
   try {
     mkdirSync(scripts, { recursive: true });
     mkdirSync(join(workspace, 'assets', 'ocgcore'), { recursive: true });
-    for (const name of ['prepare-ocgcore.mjs', 'contentFingerprint.mjs', 'stampedOutput.mjs']) {
+    for (const name of ['prepare-ocgcore.mjs', 'contentFingerprint.mjs', 'stampedOutput.mjs', 'offlineOcgcoreBundle.mjs']) {
       copyFileSync(join(process.cwd(), 'scripts', name), join(scripts, name));
     }
 

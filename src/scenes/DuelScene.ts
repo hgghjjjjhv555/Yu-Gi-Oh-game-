@@ -1,6 +1,3 @@
-import type { Match, Lobby } from '../multiplayer/client';
-import { reportDuelError, reportRejectedAnswer } from '../monitoring';
-import { mountDuelChat } from '../multiplayer/ui';
 import Phaser from 'phaser';
 import { go } from '../app/dom';
 import { showCardSheet } from '../app/cardInfo';
@@ -18,10 +15,6 @@ import { LOG_MARK, OcgDuel, opp, SURRENDER, type LogKind } from '../ocgcore/duel
 import { duelCpuDifficulties } from '../ocgcore/cpuPolicy';
 import { num, t } from '../i18n';
 import { cardName } from '../i18n/cards';
-import type { DuelClock } from '../multiplayer/lockstep';
-import { spectateInit, watchEndText, type Spectator, type SpectatorNetwork, type WatchSetup } from '../multiplayer/spectate';
-import { avatarCanvasURL, avatarFor, discordAvatar, flagEmoji, TEAMS, type Team } from '../multiplayer/profile';
-import { reportResult, reportStart, signedIn, type Result } from '../multiplayer/account';
 import { releaseCardTexture, setCardTexture } from '../ui/cardLoader';
 import { CardPanel } from '../ui/CardPanel';
 import { cardStat } from '../ui/cardStat';
@@ -51,13 +44,7 @@ import { shouldKeepLongPress } from '../ui/longPress';
 /** Is an HTML dialog (card sheet, notice) open over the duel? */
 const htmlDialogOpen = () => !!document.querySelector('body > dialog[open]');
 
-/** Spectating an online duel: the watch room, the duel as its host sees it, and the decisions replayed into it. */
-export type SpectateInit = { viewer: Spectator; setup: WatchSetup; network: SpectatorNetwork };
-/**
- * `watch` makes it a duel to spectate: that duelist plays the near side with `deck`, and nothing is asked of the
- * viewer. With `spectate` too, it is a live online duel (the host on the near side), with both players' cards shown.
- */
-export interface DuelInit { multiplayer?: Match; lobby?: Lobby; deck: DeckList; deckName: string; opp: Opponent; level: Difficulty; debug?: DebugSetup; watch?: Opponent; spectate?: SpectateInit; startingLP?: 4000 | 8000 }
+export interface DuelInit { deck: DeckList; deckName: string; opp: Opponent; level: Difficulty; debug?: DebugSetup; watch?: Opponent; startingLP?: 4000 | 8000 }
 
 
 // ---- board geometry: a ground plane seen in true perspective (proportions fitted to the wireframe).
@@ -177,11 +164,6 @@ export class DuelScene extends Phaser.Scene {
   private revealingGod: number | null = null;
   private revealedGods = new Set<number>();
   private lpText: Phaser.GameObjects.Text[] = [];
-  private clockText: Phaser.GameObjects.Text[] = [];
-  /** Set while restarting into a rematch so shutdown keeps the room and lobby open. */
-  private rematching = false;
-  private updateRematch?: () => void;
-  private emoteBubble: (Phaser.GameObjects.Text | undefined)[] = [];
   private lpBar: Phaser.GameObjects.Graphics[] = [];
   private lpShown = [8000, 8000];
   private phaseBtns = {} as Record<Phase, Button>;
@@ -224,8 +206,6 @@ export class DuelScene extends Phaser.Scene {
   private chainMode: 'auto' | 'always' = 'auto';
   private dead = false;
   private ended = false;
-  /** This online duel's result went to the stats server (once per duel). */
-  private reported = false;
   private hoverCard: Card | null = null;
   private minimizedDialog: Phaser.GameObjects.Container | null = null;
 
@@ -237,7 +217,7 @@ export class DuelScene extends Phaser.Scene {
     this.statTexts = new Map();
     this.durationBadges = new Map();
     this.counts = [];
-    this.lpText = []; this.clockText = [];
+    this.lpText = [];
     this.lpBar = [];
     this.lpPlate = [];
     this.skins = new Map();
@@ -259,7 +239,7 @@ export class DuelScene extends Phaser.Scene {
     this.fieldSelection = null;
     this.overlay = this.dialog = this.logLayer = this.minimizedDialog = null;
     this.dragging = null;
-    this.dead = this.ended = this.reported = false;
+    this.dead = this.ended = false;
     this.revealingGod = null;
     this.revealedGods.clear();
     // full effects by default, phones included (they used to start on Reduced, so attacks showed only a flash);
@@ -302,7 +282,7 @@ export class DuelScene extends Phaser.Scene {
     this.tweens.add({ targets: this.hlPulse, a: 0.55, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
 
     const duel: OcgDuel = new OcgDuel(
-      [d.deck, d.opp.deck], [d.multiplayer?.name ?? d.watch?.name ?? t('You'), d.opp.name],
+      [d.deck, d.opp.deck], [d.watch?.name ?? t('You'), d.opp.name]
       d.watch ? null : (prompt, current) => this.handlePrompt(prompt, current),
       (event) => duel === this.duel ? this.onDuelEvent(event) : undefined,
       d.startingLP, 200 * this.spd, 200 * this.spd,
@@ -310,89 +290,15 @@ export class DuelScene extends Phaser.Scene {
       duelCpuDifficulties(d.level, d.watch ? [d.watch.suggested, d.opp.suggested] : undefined),
     );
     this.events.once('shutdown', () => duel.stop());
-    if (d.spectate) duel.revealAll = true;
-    duel.onRejected = (info) => reportRejectedAnswer(info, { matchup: [d.deckName, d.opp.name], lastActions: duel.logLines.slice(-8), multiplayer: !!d.multiplayer });
+    duel.onRejected = (info) => console.warn('Duel rejected an action.', info);
     this.duel = duel;
-    if (d.multiplayer) {
-      const session = d.multiplayer.session;
-      this.rematching = false;
-      this.updateRematch = undefined;
-      this.emoteBubble = [];
-      const removeChat = mountDuelChat(session, typing => {
-        if (this.input.keyboard) this.input.keyboard.enabled = !typing;
-      }, (line, [icon, label]) => this.showEmote(line.self ? this.me : opp(this.me), `${icon}  ${label}`));
-      session.onChange = () => this.updateRematch?.();
-      session.onStart = match => { this.rematching = true; this.scene.restart({ ...this.init0, multiplayer: match }); };
-      // signed in on both sides: the server hears the duel began, so leaving it without a result loses it
-      if (d.multiplayer.account && d.multiplayer.opponentAccount) void reportStart(d.multiplayer.network.seed, d.multiplayer.opponentAccount);
-      // an opponent who surrenders, times out, leaves or disconnects loses
-      session.onEnd = (reason, won) => {
-        if (this.dead || this.ended) return;
-        duel.stop();
-        this.pending?.resolve(SURRENDER);
-        this.showEnd(won ? this.me : -1, reason);
-      };
-      this.events.once('shutdown', () => {
-        removeChat(); session.onEnd = () => {};
-        if (!this.rematching) { void session.leave(); d.lobby?.close(); }
-      });
-    }
-    if (d.spectate) {
-      const { viewer, setup } = d.spectate;
-      this.rematching = false;
-      this.emoteBubble = [];
-      // the players' chat, read-only; emotes pop up beside whoever sent them (the host sits on the near side)
-      const removeChat = mountDuelChat(viewer, typing => {
-        if (this.input.keyboard) this.input.keyboard.enabled = !typing;
-      }, (line, [icon, label]) => this.showEmote(line.side === 1 ? opp(this.me) : this.me, `${icon}  ${label}`), true);
-      this.events.once('shutdown', removeChat);
-      // a rematch in the watched room: show the new duel
-      viewer.onSetup = (next, network) => { this.rematching = true; this.scene.restart(spectateInit(viewer, next, network, d.lobby)); };
-      viewer.onEnd = (end) => {
-        if (this.dead || this.ended) return;
-        duel.stop();
-        this.showEnd(end.player === 0 ? 1 : 0, watchEndText(end, setup.names));
-      };
-      viewer.onError = (message) => {
-        if (this.dead || this.ended) return;
-        duel.stop();
-        this.showEnd(-1, message);
-      };
-      this.events.once('shutdown', () => {
-        if (this.rematching) return;
-        viewer.onSetup = () => {}; viewer.onEnd = () => {}; viewer.onError = () => {};
-        viewer.close(); d.lobby?.close();
-      });
-    }
     this.layout(true);
-    if (d.multiplayer) {
-      const network = d.multiplayer.network;
-      this.startClocks(network.clock);
-      const suspend = () => network.pause();
-      const resume = () => { if (document.visibilityState === 'visible') network.resume(); };
-      // On phones, visibilitychange is the dependable background signal; pagehide alone is not guaranteed.
-      const visibility = () => document.visibilityState === 'visible' ? network.resume() : network.pause();
-      document.addEventListener('visibilitychange', visibility);
-      window.addEventListener('pagehide', suspend);
-      window.addEventListener('pageshow', resume);
-      window.addEventListener('freeze', suspend);
-      window.addEventListener('resume', resume);
-      this.events.once('shutdown', () => {
-        document.removeEventListener('visibilitychange', visibility);
-        window.removeEventListener('pagehide', suspend);
-        window.removeEventListener('pageshow', resume);
-        window.removeEventListener('freeze', suspend);
-        window.removeEventListener('resume', resume);
-      });
-      if (document.visibilityState === 'visible') network.resume();
-      else network.pause();
-    }
     this.input.dragDistanceThreshold = 8;
     this.setupInput();
     const backAction = () => {
       if (this.dead) return;
       if (this.ended) {
-        if (!this.init0.multiplayer && !this.init0.spectate) void go('Title');
+        void go('Title');
         return;
       }
       if (this.overlay) this.closeMenu();
@@ -408,8 +314,7 @@ export class DuelScene extends Phaser.Scene {
     // The visible hand/field/pile cards below request artwork on demand through setCardTexture().
     void (async () => {
       this.layout(true);
-      // spectated duels skip Rock, Paper, Scissors: the engine tosses for the first turn
-      const first = d.multiplayer ? d.multiplayer.first : d.spectate ? d.spectate.setup.first : d.debug || d.watch ? undefined : await this.chooseFirstPlayer(duel);
+      const first = d.debug || d.watch ? undefined : await this.chooseFirstPlayer(duel);
       if (this.dead || duel !== this.duel) return;
       if (!d.debug && !d.watch && first === null) {
         duel.log(t('You surrendered.'));
@@ -417,13 +322,11 @@ export class DuelScene extends Phaser.Scene {
         return;
       }
       const [core, bundle] = await this.waitForRuntime();
-      if (!this.dead && duel === this.duel) await duel.run(core, bundle, d.debug, d.debug ? 0 : first ?? undefined, d.multiplayer?.network ?? d.spectate?.network);
+      if (!this.dead && duel === this.duel) await duel.run(core, bundle, d.debug, d.debug ? 0 : first ?? undefined);
     })().catch((error: unknown) => {
       if (this.dead || this.ended || duel !== this.duel) return;
-      if (d.multiplayer) void d.multiplayer.session.leave();
       const detail = error instanceof Error ? error.message : String(error);
       console.error('Duel failed', { matchup: [d.deckName, d.opp.name], turn: duel.turn, phase: duel.phase, lastActions: duel.logLines.slice(-8), error });
-      reportDuelError(error, { matchup: [d.deckName, d.opp.name], turn: duel.turn, phase: duel.phase, lastActions: duel.logLines.slice(-8), multiplayer: !!d.multiplayer });
       if (isStaleBuild(error)) this.showEnd(-1, t('The game was updated while this page was open. Reload the page to load the new version.'));
       else this.showEnd(-1, t('Duel error on turn {n}, {phase}: {detail}', { n: duel.turn, phase: duel.phase, detail }));
     });
@@ -1188,35 +1091,21 @@ export class DuelScene extends Phaser.Scene {
   /** One player's LP plate at the sidebar's coordinates (portrait wraps it in a scaled container). */
   private buildPlate(s: Side) {
     const y = this.plateY(s);
-    // Online duels and spectators show lobby avatars/flags. Local Solo uses bundled deck and AI artwork only.
-    const people = this.init0.multiplayer ? { looks: this.init0.multiplayer.looks, names: [this.init0.multiplayer.name, this.init0.multiplayer.opponent] }
-      : this.init0.spectate ? { looks: this.init0.spectate.setup.looks, names: this.init0.spectate.setup.names } : undefined;
     const watched = s === this.me ? this.init0.watch : undefined;
-    // Keep cached local account metadata (name/record), but never use its remote Discord avatar in Solo.
-    const account = s === this.me && !watched ? signedIn() : null;
-    const framed = people || account;
-    const team = people ? people.looks[s === this.me ? 0 : 1].team : account?.team ?? undefined;
-    const dorm = team ? TEAMS[team] : undefined;
     const g = this.add.graphics();
     g.fillStyle(0x121020, 1).fillPoints(chamfer(PLATE.x, y, PLATE.w, PLATE.h, 8), true);
-    // a dorm plate: tinted in the dorm's colour, edged in it, and lit in its light shade on its turn
-    if (dorm) g.fillStyle(hexColor(dorm.color), 0.1).fillPoints(chamfer(PLATE.x, y, PLATE.w, PLATE.h, 8), true);
-    g.lineStyle(1, dorm ? hexColor(dorm.color) : COL.line, dorm ? 0.6 : 1).strokePoints(chamfer(PLATE.x + 0.5, y + 0.5, PLATE.w - 1, PLATE.h - 1, 8), true);
-    // brass (or dorm) edge while it is this player's turn
-    this.lpPlate[s] = this.add.graphics().lineStyle(1.5, dorm ? hexColor(dorm.light) : COL.gold, 1).strokePoints(chamfer(PLATE.x + 0.5, y + 0.5, PLATE.w - 1, PLATE.h - 1, 8), true).setAlpha(0);
-    // portrait well
+    g.lineStyle(1, COL.line, 1).strokePoints(chamfer(PLATE.x + 0.5, y + 0.5, PLATE.w - 1, PLATE.h - 1, 8), true);
+    this.lpPlate[s] = this.add.graphics().lineStyle(1.5, COL.gold, 1)
+      .strokePoints(chamfer(PLATE.x + 0.5, y + 0.5, PLATE.w - 1, PLATE.h - 1, 8), true);
+    this.lpPlate[s].setAlpha(0);
     const px = PLATE.x + 34, py = y + PLATE.h / 2;
-    if (framed) g.fillStyle(0x1a1633, 1).fillRect(px - 24, py - 24, 48, 48);
-    else g.fillGradientStyle(0x2a2250, 0x2a2250, 0x0c0a18, 0x0c0a18, 1).fillRect(px - 26, py - 26, 52, 52);
-    if (people) {
-      const index = s === this.me ? 0 : 1, look = people.looks[index];
-      this.plateLook(px, py, avatarFor(look.avatar, people.names[index]), look.country, look.team);
-    } else if (s === this.me && !watched) {
-      // your side shows the art of your deck's strongest monster
+    g.fillGradientStyle(0x2a2250, 0x2a2250, 0x0c0a18, 0x0c0a18, 1).fillRect(px - 26, py - 26, 52, 52);
+    if (s === this.me && !watched) {
       const deck = this.init0.deck;
-      const ace = [...deck.main, ...deck.extra].map(getCard).filter((card) => card.kind === 'monster').sort((a, b) => (b.atk ?? 0) - (a.atk ?? 0))[0];
+      const ace = [...deck.main, ...deck.extra].map(getCard)
+        .filter((card) => card.kind === 'monster')
+        .sort((a, b) => (b.atk ?? 0) - (a.atk ?? 0))[0];
       if (ace) {
-        // the square middle of the card's art, filling the portrait slot
         const k = 50 / 192;
         setCardTexture(this.add.image(px, py + 44 * k, BACK), ace.id).setCrop(54, 79, 192, 192).setScale(k);
       } else htxt(this, px, py, t('YOU'), 11).setOrigin(0.5);
@@ -1225,42 +1114,23 @@ export class DuelScene extends Phaser.Scene {
       const portrait = portraitKey(duelist.id);
       if (portrait && this.textures.exists(portrait)) {
         const image = this.add.image(px, py, portrait);
-        // the hi-res close-ups are square already; the small framed portraits are cropped inside their frame
         if (image.width === image.height) image.setDisplaySize(52, 52);
         else image.setCrop(9, 20, 100, 100).setScale(0.52);
+      } else {
+        this.add.text(px, py, duelist.art || duelist.name.slice(0, 1).toUpperCase(), { fontSize: '22px' }).setOrigin(0.5);
       }
-      else this.add.text(px, py, duelist.art || duelist.name.slice(0, 1).toUpperCase(), { fontSize: '22px' }).setOrigin(0.5);
     }
-    if (!framed) this.add.graphics().lineStyle(1, COL.gold, 0.7).strokeRect(px - 26, py - 26, 52, 52);
-    const name = this.add.text(PLATE.lpX, y + 7, (s === this.me ? this.init0.multiplayer?.name ?? watched?.name ?? account?.name ?? t('You') : this.init0.opp.name),
+    this.add.graphics().lineStyle(1, COL.gold, 0.7).strokeRect(px - 26, py - 26, 52, 52);
+    const name = this.add.text(PLATE.lpX, y + 7,
+      s === this.me ? watched?.name ?? t('You') : this.init0.opp.name,
       { fontFamily: FONT_N, fontSize: '12px', fontStyle: 'bold', color: COL.text });
-    if (this.init0.multiplayer) {
-      this.clockText[s] = this.add.text(PLATE.x + PLATE.w - 12, y + 7, '', { fontFamily: FONT_N, fontSize: '12px', fontStyle: 'bold', color: COL.dim }).setOrigin(1, 0);
-    }
-    const room = PLATE.x + PLATE.w - 12 - PLATE.lpX - (this.init0.multiplayer ? 56 : 0);
+    const room = PLATE.x + PLATE.w - 12 - PLATE.lpX;
     if (name.width > room) {
       name.setScale(Math.max(0.8, room / name.width));
       while (name.displayWidth > room && name.text.length > 2) name.setText(name.text.slice(0, -2) + '…');
     }
-    this.lpText[s] = this.add.text(PLATE.lpX, y + 25, String(this.lpShown[s]), { fontFamily: FONT_N, fontSize: '21px', fontStyle: 'bold', color: COL.text });
-    if (account) {
-      // online record, right-aligned beside the LP: a small icon before each count (▲ wins, ▼ losses, = draws)
-      const right = PLATE.x + PLATE.w - 12, cy = y + 38;
-      const icons = this.add.graphics(), row = this.add.container(right, cy, [icons]);
-      let x = 0;
-      for (const [count, color, kind] of [[account.draws, '#c9c4dd', 'draw'], [account.losses, '#ff8a9a', 'loss'], [account.wins, '#7dffa6', 'win']] as const) {
-        const n = this.add.text(x, 0, String(count), { fontFamily: FONT_N, fontSize: '10px', fontStyle: 'bold', color }).setOrigin(1, 0.5);
-        row.add(n); x -= n.width + 2;
-        icons.fillStyle(hexColor(color), 1);
-        if (kind === 'win') icons.fillTriangle(x - 6, 2.5, x, 2.5, x - 3, -2.5);
-        else if (kind === 'loss') icons.fillTriangle(x - 6, -2.5, x, -2.5, x - 3, 2.5);
-        else icons.fillRect(x - 6, -2, 6, 1.5).fillRect(x - 6, 0.8, 6, 1.5);
-        x -= 6 + 6;
-      }
-      // long records shrink to fit the room the LP leaves
-      const room = right - PLATE.lpX - this.lpText[s].width - 6, width = -x - 6;
-      if (width > room) row.setScale(room / width);
-    }
+    this.lpText[s] = this.add.text(PLATE.lpX, y + 25, String(this.lpShown[s]),
+      { fontFamily: FONT_N, fontSize: '21px', fontStyle: 'bold', color: COL.text });
     this.lpBar[s] = this.add.graphics();
     this.drawLP(s, this.lpShown[s]);
   }
@@ -1395,7 +1265,6 @@ export class DuelScene extends Phaser.Scene {
       return deck[deck.length - 1] === c;
     }
     // a spectator sees both players' cards, all but unannounced cards in the Decks
-    if (this.init0.spectate) return true;
     if (c.zone === 'banished') return c.faceUp;
     if (this.duel.onField(c)) return c.faceUp || c.ctrl === this.me;
     if (c.zone === 'hand') return c.owner === this.me || this.duel.handRevealed(c.owner);
@@ -1463,9 +1332,9 @@ export class DuelScene extends Phaser.Scene {
         // straight row, no fan; the opponent's hand is turned to face them
         const y = mine ? Y.myHand - (hov ? 42 : 0) : Y.oppHand;
         // a spectator reads both hands, so neither is turned away
-        const angle = mine || this.init0.spectate ? 0 : 180;
+        const angle = mine ? 0 : 180;
         const sc = mine ? HAND_SCALE * (hov ? 1.12 : 1) : opponentScale;
-        this.place(c, x, y, angle, sc, mine || d.handRevealed(s) || !!this.init0.spectate, (hov ? 290 : 200) + i, dur);
+        this.place(c, x, y, angle, sc, mine || d.handRevealed(s), (hov ? 290 : 200) + i, dur);
       });
       P.m.forEach((c, i) => {
         if (!c) return;
@@ -2437,79 +2306,9 @@ export class DuelScene extends Phaser.Scene {
     if (yes === true && !this.dead) this.surrender();
   }
 
-  /** Online plate portrait: avatar framed in the player's dorm colour, with a flag badge; loaded into textures on first use. */
-  private plateLook(px: number, py: number, avatar: string, country?: string, team?: Team) {
-    const show = (key: string, url: string, place: (img: Phaser.GameObjects.Image) => void) => {
-      const img = this.add.image(px, py, this.textures.exists(key) ? key : '__DEFAULT');
-      if (this.textures.exists(key)) { place(img); return; }
-      img.setVisible(false);
-      this.load.setCORS('anonymous');
-      this.load.image(key, url);
-      this.load.once(`filecomplete-image-${key}`, () => { if (img.active) { img.setTexture(key); place(img); img.setVisible(true); } });
-      this.load.start();
-    };
-    show(`avatar-${avatar}`, avatarCanvasURL(avatar), img => img.setPosition(px, py).setDisplaySize(48, 48));
-    if (team) {
-      // the dorm frame: one clean line in the dorm's colour, a soft halo of it outside
-      const dorm = TEAMS[team];
-      this.add.rectangle(px, py, 54, 54).setStrokeStyle(3, hexColor(dorm.color), 0.25);
-      this.add.rectangle(px, py, 50, 50).setStrokeStyle(2, hexColor(dorm.color));
-    }
-    if (country) {
-      // A local Unicode flag avoids creating a remote image texture in the online duel plate.
-      this.add.text(px - 15, py - 19, flagEmoji(country), {
-        fontFamily: 'sans-serif', fontSize: '16px', align: 'center',
-      }).setOrigin(0.5).setDepth(4);
-    }
-  }
-
-  /** Speech bubble beside a player's plate; a newer emote replaces the old one. */
-  private showEmote(side: Side, text: string) {
-    this.emoteBubble[side]?.destroy();
-    const box = this.plateBox[side];
-    const y = this.plateY(side) + PLATE.h / 2;
-    const bubble = this.add.text(PLATE.x + PLATE.w + 14 + this.sidePanelX, y, text, {
-      fontFamily: FONT_B, fontSize: '16px', fontStyle: 'bold', color: COL.goldTxt, backgroundColor: '#14121f', padding: { x: 14, y: 9 },
-    }).setOrigin(0, 0.5).setDepth(1100).setAlpha(0);
-    if (box) {
-      // portrait: the bubble hangs off the plate's inner edge, towards the board
-      const mine = side === this.me;
-      bubble.setPosition(mine ? PLATE.x : PLATE.x + PLATE.w - 8, mine ? -10 : PLATE.h + 10).setOrigin(mine ? 0 : 1, mine ? 1 : 0);
-      box.add(bubble);
-    }
-    this.emoteBubble[side] = bubble;
-    sfx.click();
-    this.tweens.add({ targets: bubble, alpha: 1, x: bubble.x + 8, duration: 160, ease: 'Back.out' });
-    this.tweens.add({ targets: bubble, alpha: 0, delay: 2600, duration: 300, onComplete: () => bubble.destroy() });
-  }
-
-  /** Both players' thinking time on their plates; running out forfeits the duel. */
-  private startClocks(clock: DuelClock) {
-    const fmt = (ms: number) => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-    const tick = () => {
-      for (const s of [0, 1] as const) {
-        const who = s === this.me ? 0 : 1, left = clock.remaining(who), running = clock.active === who;
-        this.clockText[s]?.setText(`${running ? '▶ ' : ''}${fmt(left)}`)
-          .setColor(left <= 30000 ? '#ff9aac' : running ? COL.goldTxt : COL.dim);
-      }
-      if (!this.ended && clock.active === 0 && clock.remaining(0) <= 0) {
-        if (this.init0.multiplayer) void this.init0.multiplayer.session.forfeit(true);
-        this.duel.stop();
-        const p = this.pending;
-        this.pending = null;
-        p?.resolve(SURRENDER);
-        this.showEnd(opp(this.me), t('You ran out of time'));
-      }
-    };
-    tick();
-    this.time.addEvent({ delay: 250, loop: true, callback: tick });
-  }
-
   /** Give up the duel. `leaving`: the player is quitting to the menus, so skip the result screen and its jingle. */
   private surrender(leaving = false) {
     if (this.ended) return;
-    this.reportOnline('loss');
-    if (this.init0.multiplayer) void this.init0.multiplayer.session.forfeit();
     if (leaving) this.ended = true;
     this.duel.stop();
     const p = this.pending;
@@ -2547,15 +2346,6 @@ export class DuelScene extends Phaser.Scene {
   // ================================================================== duel events & animation
   private async onDuelEvent(e: UIEvent): Promise<void> {
     if (this.dead) return;
-    // a spectator who joined mid-duel replays what they missed at once, then watches at normal speed
-    if (this.init0.spectate && this.init0.spectate.network.backlog > 2 && e.t !== 'end') {
-      // ...still keeping the turn, the phase and the Life Points up to date, just without their animations
-      if (e.t === 'turn') { this.turnCount.setText(t('Turn {n}', { n: e.turn })); this.drawTurnGlow(e.player); }
-      else if (e.t === 'phase') this.updatePhaseButtons();
-      else if (e.t === 'lp') { this.lpShown[e.player] = e.lp; this.drawLP(e.player, e.lp); }
-      if (e.t !== 'log') this.layout(true);
-      return;
-    }
     const s = this.spd;
     switch (e.t) {
       // The adapter publishes safe, post-sync locations only. No visual is enabled in this phase.
@@ -2656,7 +2446,6 @@ export class DuelScene extends Phaser.Scene {
         await wait(this, 400);
         if (e.reason === 'Exodia the Forbidden One' && e.winner !== -1) await this.exodiaFx(e.winner);
         if (this.dead) return;
-        if (e.winner === -1 && !e.reason.startsWith('Engine error')) this.reportOnline('draw');
         this.showEnd(e.winner, t(e.reason));
         return;
     }
@@ -3313,49 +3102,33 @@ export class DuelScene extends Phaser.Scene {
     this.layout();
   }
 
-  /**
-   * An online duel's result, for stats: both players report and the server counts it when they agree. Draws are
-   * reported only from the duel itself, not for a lost connection.
-   */
-  private reportOnline(result: Result) {
-    const m = this.init0.multiplayer;
-    if (this.reported || !m?.account || !m.opponentAccount) return;
-    this.reported = true;
-    void reportResult(m.network.seed, m.opponentAccount, result);
-  }
-
   private showEnd(winner: Side | -1, reason: string) {
     if (this.ended || this.dead) return;
     this.ended = true;
-    if (winner !== -1) this.reportOnline(winner === this.me ? 'win' : 'loss');
     this.closeDialog();
     this.closeMenu();
     this.actionsByCard.clear();
     this.targeting = null;
     this.refreshHighlights();
     const watching = !!this.init0.watch;
-    const win = watching ? winner !== -1 : winner === this.me; // a spectated duel always ends on the winner's fanfare
+    const win = watching ? winner !== -1 : winner === this.me;
     if (winner === -1) sfx.lose(); else if (win) sfx.win(); else sfx.lose();
     const crashed = winner === -1 && reason.startsWith('Engine error');
     const head = crashed ? t('ABORTED') : winner === -1 ? t('DRAW') : watching ? t('{player} wins', { player: this.duel.name(winner) }).toUpperCase() : t(win ? 'VICTORY' : 'DEFEAT');
     const portrait = this.portrait;
-    const online = this.init0.multiplayer?.session;
     const layer = this.add.container(0, 0).setDepth(1000);
     layer.add(this.playfieldBlocker(0x06050d, portrait ? 0.86 : 0.74));
     // portrait: a narrow column (the buttons stacked) so the whole screen can be drawn much larger
     const narrow = portrait ? 380 : 700;
     // the actions: [label, onClick, primary]
-    const actions: [string, () => void, boolean][] = online
-      ? [[t('Rematch'), () => void online.requestRematch(), true],
-        [t('Back to lobby'), () => void go('Multiplayer', { rejoin: true }), false],
-        [t('Home'), () => void go('Title'), false]]
-      // a spectator stays in the watch room: a rematch between the players shows here on its own
-      : this.init0.spectate ? [[t('Back to lobby'), () => void go('Multiplayer', { rejoin: true }), true], [t('Home'), () => void go('Title'), false]]
-      : [[t('Rematch'), () => this.scene.restart(this.init0), true], [t('Home'), () => void go('Title'), false]];
-    const rowY = (index: number) => portrait ? (online ? 466 : 446) + index * 62 : 470; // online: room for the rematch note
+    const actions: [string, () => void, boolean][] = [
+      [t('Rematch'), () => this.scene.restart(this.init0), true],
+      [t('Home'), () => void go('Title'), false],
+    ];
+    const rowY = (index: number) => portrait ? 446 + index * 62 : 470;
     const logY = portrait ? rowY(actions.length - 1) + 64 : 528;
     if (portrait) this.enlarge(layer, 400, CX, (212 + logY + 20) / 2, logY + 20 - 212 + 40, viewOf(this).cy);
-    else this.enlarge(layer, this.init0.multiplayer ? 740 : 520, CX, 370, 360);
+    else this.enlarge(layer, 520, CX, 370, 360);
     const accent = win ? COL.gold : winner === -1 ? COL.glow : COL.red;
     const rules = this.add.graphics();
     const lower = portrait ? 384 : 392;
@@ -3380,17 +3153,6 @@ export class DuelScene extends Phaser.Scene {
       layer.add(made);
       return made;
     });
-    if (online) {
-      const rematch = made[0];
-      const state = this.add.text(CX, portrait ? 414 : 418, '', { fontFamily: FONT_B, fontSize: portrait ? '15px' : '13px', color: COL.goldTxt, align: 'center', wordWrap: { width: narrow } }).setOrigin(0.5);
-      this.updateRematch = () => {
-        const { mine, theirs, open } = online.rematchState;
-        rematch.setEnabled(open && !mine).setLabel(t(mine ? 'Waiting…' : theirs ? 'Accept Rematch' : 'Rematch'));
-        state.setText(!open ? t('Rematch unavailable: the room is closed.') : mine ? t('Waiting for {player}…', { player: this.init0.opp.name }) : theirs ? t('{player} wants a rematch!', { player: this.init0.opp.name }) : '');
-      };
-      this.updateRematch();
-      layer.add(state);
-    }
     layer.add(button(this, CX, logY, portrait ? 180 : 132, portrait ? 38 : 30, t('View Log'), () => this.toggleLogs(), { size: portrait ? 14 : 11 }));
   }
 }

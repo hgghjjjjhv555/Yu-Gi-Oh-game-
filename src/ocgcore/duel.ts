@@ -1,5 +1,4 @@
-import type { DuelNetwork } from '../multiplayer/lockstep';
-import { seededRandom } from '../multiplayer/protocol';
+import { seededRandom } from './random';
 import { OcgCardHintType, OcgHintType, OcgHintTiming as T, OcgLocation as L, OcgMessageType as M, OcgPhase as P, OcgPosition, OcgResponseType as R, OcgType, SelectIdleCMDAction as I, SelectBattleCMDAction as B, type OcgCardLoc, type OcgLocPos, type OcgMessage, type OcgResponse } from 'ocgcore-wasm';
 import type { Action, Card, DeckList, Phase, Player, Prompt, UIEvent } from '../engine/duel';
 import type { CardDef, Side, Zone } from '../engine/types';
@@ -235,9 +234,7 @@ export class OcgDuel {
   }
   byUid(uid: number) { return this.ids.get(uid); }
   onField(c: Card) { return c.zone === 'mzone' || c.zone === 'szone' || c.zone === 'fzone'; }
-  /** A spectator sees both players' hidden cards (hands, Extra Decks, Set cards); a player only their own. */
-  revealAll = false;
-  private knows(side: Side) { return side === 0 || this.revealAll; }
+  private knows(side: Side) { return side === 0; }
   fieldCards(side: Side) { const p = this.players[side]; return [...p.m, ...p.s, p.f].filter((c): c is Card => c !== null); }
   handRevealed(side: Side) { return this.players[side].hand.every(c => c.faceUp); }
   atk(card: Card) { return card.data.atk ?? card.def.atk ?? 0; }
@@ -889,11 +886,10 @@ export class OcgDuel {
         break;
       }
       case M.MISSED_EFFECT: {
-        // MISSED_EFFECT can refer to a hidden opponent card. Never reveal its code/name unless
-        // the local player owns it, the card is face-up, or this is a full-information spectator.
+        // MISSED_EFFECT can refer to a hidden opponent card. Reveal its name only when public.
         const side = this.side(message.controller);
         const card = this.lookup(message);
-        if (side === 0 || card?.faceUp || this.revealAll) {
+        if (side === 0 || card?.faceUp) {
           const def = card?.def.id ? card.def : this.definition(message.code);
           this.log(t('{card} missed its timing.', { card: cardName(def) }));
         }
@@ -1637,14 +1633,14 @@ export class OcgDuel {
     return atk === opposing ? (atk >= 1800 ? 300 : 0) : 2000 + opposing + (target.pos === 'atk' ? atk - opposing : 0);
   }
 
-  async run(core: OcgCoreSync, bundle: Bundle, debug?: DebugSetup, first: Side = Math.random() < 0.5 ? 0 : 1, network?: DuelNetwork) {
+  async run(core: OcgCoreSync, bundle: Bundle, debug?: DebugSetup, first: Side = Math.random() < 0.5 ? 0 : 1) {
     if (this.stopped) return;
     if (this.runStarted) throw new Error('This OCGCore duel has already been started. Create a new duel instance to play again.');
     this.runStarted = true;
     this.engineFirst = first;
     const { codeFor } = cardCatalog(bundle);
     const order = [this.decks[first], this.decks[opp(first)]] as const;
-    const random = network ? seededRandom(Number(BigInt(network.seed[0]) & 0xffffffffn)) : Math.random;
+    const random = Math.random;
     const shuffled = (ids: string[]) => {
       const codes = ids.map(codeFor);
       for (let i = codes.length - 1; i > 0; i--) {
@@ -1653,7 +1649,7 @@ export class OcgDuel {
       }
       return codes;
     };
-    const seed = network ? network.seed.map(BigInt) : crypto.getRandomValues(new BigUint64Array(4));
+    const seed = crypto.getRandomValues(new BigUint64Array(4));
     // Keep difficulty randomness stable within this duel without consuming the deck-shuffle stream.
     this.cpuRandom = seededRandom(Number(BigInt(seed[1]) & 0xffffffffn));
     const session = openDuel(core, bundle, [shuffled(order[0].main), shuffled(order[1].main)], [order[0].extra.map(codeFor), order[1].extra.map(codeFor)],
@@ -1731,7 +1727,7 @@ export class OcgDuel {
           if (!human) cpuReplyUsed = true;
           return rejected >= 2 || (rejected === 1 && !human) ? Promise.resolve(this.fallback(prompt)) : this.answer(prompt);
         };
-        const response = network ? await network.exchange(prompt, this.side(prompt.player) === 0, reply) : await reply();
+        const response = await reply();
         if (cpuReplyUsed && this.pendingCancelledCpuAttack !== undefined
           && !(prompt.type === M.SELECT_CARD && response?.type === R.SELECT_CARD && response.indicies === null)) {
           // The local answer may have proposed a cancel that exchange() replaced with another final response.
