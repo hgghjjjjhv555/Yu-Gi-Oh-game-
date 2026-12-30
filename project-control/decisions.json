@@ -129,6 +129,23 @@
         "HAND_RES and PLAYER_HINT remain explicit implementation work in TASK-013.",
         "No production Core, Lua, CDB, WASM, adapter or UI change is included."
       ]
+    },
+    {
+      "id": "DEC-009",
+      "date": "2026-12-30",
+      "title": "Keep the audit branch as a local-only Solo product and remove Multiplayer services",
+      "decision": "This branch ships only Solo CPU duels, Deck Builder, Replays and Settings. Multiplayer/lobby/chat/spectator, Nostr/WebRTC, TURN/relay, Discord/account APIs and their Worker/database/workflow paths are removed rather than left dormant behind hidden UI. Any future online Multiplayer product must be designed and reviewed on a separate explicitly scoped branch.",
+      "reason": "The requested target is an offline-first game without external runtime services. Hiding the Multiplayer menu alone would leave network imports and server endpoints reachable; the branch removes client modules, route loader, Worker bindings/services, database schema/migrations and related workflows, then tests retired endpoints and off-origin network denial.",
+      "alternatives": [
+        "Hide Multiplayer UI while leaving active modules/services bundled",
+        "Leave TURN/Discord/relay endpoints installed but unused by the title screen"
+      ],
+      "consequences": [
+        "Local-only Solo runtime no longer requires Multiplayer, Nostr, TURN, relay or Discord services.",
+        "External connectivity/security is deferred, not solved.",
+        "Release gate REL-GATE-003 remains deferred until a future online scope is approved.",
+        "CI #1479 validates the bounded local-only build; physical Android acceptance remains open."
+      ]
     }
   ]
 }

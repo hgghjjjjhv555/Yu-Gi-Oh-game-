@@ -73,3 +73,7 @@ npm run test:browser:routes
 npm run test:worker-disabled
 npm run audit:offline-resources
 ```
+
+## Latest verified local-only status (30 December 2026)
+
+CI [#1479](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318) passed all 36 Node quality-job steps on code/test HEAD `169248b5a3c3967c2b20a2f3ced9410454ae0ba4`. The workflow then committed the verified trimmed OCGCore runtime bundle in [`92ac22e`](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/92ac22e73565c80f6f357d4b0e2eb2044612a51b). The app is local-only Solo; card-face artwork is intentionally omitted and falls back to local visuals. Multiplayer/Discord/relay/TURN are removed from this branch. No APK or physical Android test was performed. See [the full Arabic offline audit](AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md).

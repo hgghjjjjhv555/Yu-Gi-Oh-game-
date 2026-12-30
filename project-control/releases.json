@@ -5,14 +5,13 @@
       "id": "REL-GATE-001",
       "title": "Automated build and browser regression baseline",
       "status": "BOUNDED_PASS",
-      "acceptance_criterion": "Exact tested HEAD passes full quality workflow including production build, app route tests, DeckEditor IO, image loader and automated browser checks.",
+      "acceptance_criterion": "Exact tested code/test HEAD passes all 36 Node quality-job steps: unit tests, OCGCore/Duel integration, seeded fuzz, CPU benchmark, production/offline builds, Phaser/DeckEditor/app-route/DeckEditor IO/card-loader browser regressions, HTTP/WebSocket isolation, disabled Worker endpoint tests, Android WebView bundled-dist Chromium checks and generated coverage/message matrices.",
       "evidence": [
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764458029",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48764457930",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48964573323",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318",
+        "92ac22e73565c80f6f357d4b0e2eb2044612a51b",
+        "AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md"
       ],
-      "limitations": "CI #1134 passed 24/24 quality workflow steps on exact tested HEAD 3275094111c9df83c76da0f65565ee3885d6972d: 869 unit tests passed; OCGCore/Duel integration 181 passed, 0 failed, 1 diagnostic-only skip; seeded real-Core fuzz 100/100; CPU benchmark, production build, browser, DeckEditor, local networking, manifest and message matrix passed. The Project Control check on that run was before the current registry refresh and requires a new post-sync validation. This bounded automated gate does not prove public relay/NAT/STUN/TURN, physical Android/WebView or APK installation, offline completeness, licensing, exhaustive rule parity or broad CPU strategic quality."
+      "limitations": "CI #1479 passed 36/36 steps on code/test HEAD 169248b5a3c3967c2b20a2f3ced9410454ae0ba4. Unit 815/815; integration 150 pass, 0 fail, 3 skipped; fuzz 100/100 with 72,151 accepted responses and 0 rejected/unanswered; CPU benchmark 100 completed, 50/50 mirrored pairs valid; production/offline builds, browser routes, DeckEditor IO, off-origin denial, no card-art requests, disabled Worker endpoints and Android bundled dist in Chromium passed. Same run committed OCGCore data as 92ac22e73565c80f6f357d4b0e2eb2044612a51b. Does not prove physical Android/APK, first hosted web load offline, clean npm provisioning, full card art, Multiplayer, exhaustive OCGCore parity, licensing or broad AI strength."
     },
     {
       "id": "REL-GATE-002",
@@ -28,12 +27,12 @@
     {
       "id": "REL-GATE-003",
       "title": "External multiplayer security and connectivity",
-      "status": "NOT_VERIFIED",
-      "acceptance_criterion": "Bad-signature and trust-boundary checks pass on every public receive path, with controlled external STUN/TURN/NAT validation and documented production-like evidence.",
+      "status": "DEFERRED_FEATURE_REMOVED",
+      "acceptance_criterion": "Not applicable to this local-only Solo branch: no Multiplayer, public lobby, Nostr/WebRTC, TURN/relay, Discord account or online-statistics endpoints are shipped. Reopening requires a separate approved online-product scope and new external trust/NAT evidence.",
       "evidence": [
         "AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md"
       ],
-      "limitations": "Local relay and host-candidate tests alone do not qualify."
+      "limitations": "Client modules, Worker services, database migrations and related workflows are removed; tests prove retired endpoints return 404. This is product-scope removal, not proof that external Multiplayer connectivity/security was solved."
     },
     {
       "id": "REL-GATE-004",
@@ -41,20 +40,24 @@
       "status": "NOT_RUN",
       "acceptance_criterion": "A reproducible installable build is tested on a documented physical Android device matrix, including touch, lifecycle, memory, assets and network transitions.",
       "evidence": [
-        "PROJECT_FEATURE_MATRIX.md"
+        "docs/ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md",
+        "AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318"
       ],
-      "limitations": "Desktop mobile emulation is not physical-device acceptance."
+      "limitations": "CI #1479 built and tested the Android WebView bundled dist in Chromium with packaged resources and no off-origin requests. No APK or physical Android device was used. Real-device install, touch, lifecycle, memory, upgrade and WebView behavior remain outstanding."
     },
     {
       "id": "REL-GATE-005",
       "title": "Offline/local resources and cold-start",
-      "status": "NOT_RUN",
-      "acceptance_criterion": "All required runtime assets and dependencies are classified; cold start and representative duels pass without a network connection under declared offline scope.",
+      "status": "BOUNDED_PASS",
+      "acceptance_criterion": "Within local-only Solo scope, required runtime resources are local; trimmed OCGCore/WASM, UI/font/SFX/text assets, offline cache and Android WebView bundled-dist path load without runtime off-origin requests. Missing card-face art is an explicit supported fallback, not a required resource.",
       "evidence": [
-        "PROJECT_FEATURE_MATRIX.md",
-        "AUDIT/PROJECT_INVENTORY.md"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318",
+        "assets/ocgcore/duel.manifest.json",
+        "docs/LOCAL_ONLY_RELEASE_AR.md",
+        "AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md"
       ],
-      "limitations": "A local resource resolver or browser build does not prove offline completeness."
+      "limitations": "CI #1479 passed browser cache/offline, all off-origin HTTP/WebSocket denial, zero card-face/Field Mat requests and Android bundled-dist Chromium checks. Hosted browser needs first same-origin load and Service Worker installation; clean source builds need Node.js 24 and locked npm packages available. Card art/crops intentionally omitted. Physical Android remains REL-GATE-004."
     },
     {
       "id": "REL-GATE-006",
@@ -65,7 +68,7 @@
         "REMAINING_RISKS.md",
         "PROJECT_FEATURE_MATRIX.md"
       ],
-      "limitations": "Current CPU benchmark is a depth-1 heuristic comparison and not a comprehensive strategy or device-performance certification."
+      "limitations": "Dependency/security review, browser storage/privacy review, low-end startup/memory/frame-time budgets, physical-device measurements, artifact/release provenance policy and go/no-go ownership are incomplete. CPU benchmark is a 100-duel paired heuristic comparison, not strategic-strength or device-performance certification."
     }
   ]
 }

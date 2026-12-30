@@ -1,49 +1,42 @@
-# إصدار محلي فقط — حدود التشغيل والتحقق
+# إصدار Solo المحلي فقط — حالة التحقق 30 ديسمبر 2026
 
-هذا الفرع يقدم نسخة Solo محلية: مبارزة ضد الحاسوب، محرر الدِك، الإعادات، الإعدادات واللغات. أزيلت مداخل Multiplayer وDiscord وAbout وWhat's New، كما أزيلت خدمات الحسابات وRelay وTURN وواجهات الشبكة من Worker. لا يجري تشغيل موسيقى YouTube أو Sentry أو تحديد الموقع عبر IP.
+## نطاق الإصدار
+شاشة البداية تعرض Solo Duel وDeck Builder وReplays وSettings فقط. تم إخراج Multiplayer واللوبي والدردشة والمشاهدة وDiscord وNostr وWebRTC وTURN/relay وخدمات الحسابات والإحصاءات من هذا الفرع. كما أزيل مشغل YouTube وتهيئة Sentry وIP geolocation.
 
-## الموارد المضمّنة
+## الموارد داخل المستودع
+- `assets/`: 177 ملفاً، 34,524,519 bytes.
+- `assets/ocgcore/duel.json.gz`: 905,389 bytes، يحتوي 3,343 سجل بطاقة و2,683 نص Lua.
+- ترافقه `duel.revision` و`duel.manifest.json` وملفا الترخيص.
+- SHA-256: `20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d090cf279`.
+- صور وجوه البطاقات وField Mat crops غير مضمنة. لا CDN أو proxy أو تنزيل تلقائي؛ يستخدم التطبيق ظهر البطاقة والمظهر الإجرائي المحلي.
 
-- الخطوط، الأعلام، الصور الشخصية، رسومات الواجهة والمؤثرات الصوتية ونصوص البطاقات موجودة تحت `assets/` وتنسخ إلى بناء التطبيق المحلي.
-- محرك OCGCore/WASM محلي. قاعدة البطاقات المختصرة ونصوص Lua التي يحتاجها كتالوج المشروع موجودة في `assets/ocgcore/duel.json.gz`. ترافقه `duel.revision` و`duel.manifest.json` وملفات ترخيص Project Ignis.
-- لا يضم هذا الإصدار صور وجوه البطاقات أو قصاصات Field Mat. لا يوجد تنزيل صور ولا CDN ولا fallback شبكي. تستخدم البطاقة ظهرها المحلي ويستخدم الميدان المظهر الإجرائي المحلي.
-- الملفات الكاملة upstream مثل `data.json.gz` ونسخ المصدر المؤقتة لا تُضمّن؛ الذي يُخزّن فقط هو الحزمة المختصرة اللازمة للمبارزة.
+## نتيجة CI
+[CI #1479](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318) نجح في 36/36 خطوة على code/test HEAD `169248b5a3c3967c2b20a2f3ced9410454ae0ba4`. ثم أودع workflow نفسه حزمة OCGCore الموثقة في [commit `92ac22e`](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/92ac22e73565c80f6f357d4b0e2eb2044612a51b).
+- 815 unit tests ناجحة.
+- 150 integration tests ناجحة، 3 skipped، 0 fail.
+- 100 seeded fuzz duels؛ 72,151 response مقبولة، 0 مرفوضة أو بلا إجابة.
+- CPU benchmark: 100 مبارزة و50/50 زوجاً متناظراً صالحاً.
+- الإنتاج/offline build والمتصفح وDeckEditor وRoutes/Settings وSolo duel وDeckEditor IO اجتازت.
+- كل طلبات HTTP/WebSocket خارج الأصل محظورة في اختبارات التطوير والإنتاج.
+- مسارات Worker القديمة /relay و/turn و/auth/* و/api/* أعادت 404 دون forwarding.
+- Android WebView bundled dist اجتاز Chromium checks دون Service Worker أو اتصالات خارجية.
 
-## حماية سلامة حزمة OCGCore
-
-يتحقق `scripts/offlineOcgcoreBundle.mjs` من:
-- البصمة SHA-256 لملف `duel.json.gz` وحجمه.
-- عدد سجلات البطاقات ونصوص Lua الأساسية.
-- إصدارات CardScripts وBabelCDB وDistribution المثبتة.
-- بصمة كود المحرك والكتالوج والـlockfile وأداة إنشاء الحزمة.
-- بصمات ملفي الترخيص ومطابقة `duel.revision`.
-
-إذا تغير المحرك أو مصدر البيانات ولم تعد الحزمة متطابقة، يتوقف البناء المحلي برسالة واضحة بدلاً من تنزيل مصدر خارجي تلقائياً. يعيد CI تكوين الحزمة من الإصدارات المثبتة بعد اجتياز الاختبارات، ثم يضمّنها في الفرع. لا يُرفع ملف قاعدة البيانات الكاملة أو أي صور بطاقات.
-
-## الاتصالات والمسارات المعطّلة
-
-- التطبيق يعمل من أصل التطبيق نفسه، وسياسة CSP وService Worker يمنعان الاتصالات إلى origins خارجية.
-- مسارات `/relay` و`/turn` و`/auth/*` و`/api/*` ترجع 404 ولا تصل إلى قاعدة بيانات أو Durable Object.
-- لا يملك التطبيق مسار تشغيل Multiplayer أو تسجيل Discord أو إحصاءات أو دردشة عامة أو GIF خارجي.
-- روابط الدعوات القديمة `#lobby` و`#duel=` تزال عند بدء التشغيل وتعود إلى الشاشة الرئيسية.
-- غياب صور البطاقات لا ينشئ طلبات 404؛ اختبار المتصفح يرصد محاولات تحميلها ويشترط صفر طلبات.
-
-## الاستخدام
-
-يتطلب التطوير Node.js 24 وتثبيت الحزم المقفلة من `package-lock.json`:
-
+## التشغيل
+يتطلب إعداد المصدر Node.js 24 وتوفر حزم npm المقفلة:
 ```sh
 npm ci
 npm run dev
+npm run build:offline-app
+npm run audit:offline-resources
 ```
+نسخة الويب تحتاج تحميلها من أصل التطبيق للمرة الأولى وتثبيت Service Worker قبل إعادة تحميلها offline. أما WebView المعبأ فيقرأ موارده من الحزمة؛ اختبر CI مساره في Chromium.
 
-يبني `npm run build:offline-app` نسخة الإنتاج من الموارد المحلية. بعد تنزيل تطبيق الويب وتثبيت Service Worker لأول مرة، يظل التطبيق قابلاً لإعادة التحميل دون اتصال. أما APK المغلف فيحمل الملفات داخل WebView ولا يعتمد على تنزيل الأصول عند الإقلاع.
+## حدود معروفة
+- لا صور وجوه بطاقات ولا Field Mat crops؛ هذا مقصود وتوجد بدائل محلية.
+- لا Multiplayer أو Discord أو Relay/TURN في هذا الفرع؛ الاتصال الخارجي لم يُختبر لأنه خارج المنتج.
+- لا APK ولا اختبار Android فعلي في هذه الدفعة. TASK-009 يبقى OPEN.
+- مصدر نظيف بلا npm cache قد يحتاج registry لتثبيت الاعتماديات؛ هذا إعداد البناء وليس اتصالاً أثناء اللعب.
+- SELECT_SUM ما زال جزئياً، و13 من 94 OCGCore message types معلّمة للمراجعة. بيانات CDB/العربية وHAND_RES/PLAYER_HINT لها مهام مفتوحة.
+- نجاح Chromium لا يثبت سلوك جهاز Android فعلي أو أداءه أو دورة حياته.
 
-## حدود القبول
-
-- اختبارات Chromium تغطي المسارات، إعدادات التخزين، محرر الدِك، دورة حياة مبارزة OCGCore، Service Worker وحظر الشبكة الخارجية.
-- اختبارات العامل تتحقق من منع مسارات الحسابات وRelay وTURN.
-- لم يُبنَ APK في هذه الدفعة ولم يُختبر على جهاز Android فعلي.
-- Multiplayer وDiscord ليستا ميزتين متوقفتين مؤقتاً؛ تم حذف نقاط تشغيلهما من هذا إصدار local-only.
-
-راجع `AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md` لسجل التدقيق والتغييرات.
+راجع `AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md` و`AUDIT/HANDOFF_LATEST.md` للأدلة.

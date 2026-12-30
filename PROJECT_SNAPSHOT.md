@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-15T14:35:00.000Z · Source SHA-256: `ab6e4ee1b9d9b8f7f254101c099532a380c5e6aa97e3c78daaaa8f448080e9e4`
+> Updated: 2026-12-30T20:34:13.096Z · Source SHA-256: `ceda8b6fa4395605db7a3daad63e0d6ed9656bfda10d62c4ffcb8c5072018c88`
 
 ## Current repository state
 
@@ -9,38 +9,36 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `fefb17a1af47129fa335d32bbe6453bdb8a7b710` |
-| Main HEAD | `dea523b07dc69c222358606f8c5887d98094d956` |
+| Last fully validated code/test HEAD | `169248b5a3c3967c2b20a2f3ced9410454ae0ba4` |
+| Main HEAD | `e7ecd47924abd2d71ef61b1ba823856528bdbc03` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
-| Active workstream | TASK-008 IN_PROGRESS — relay trust boundaries reviewed; external Cloudflare TURN and independent-NAT proof remains outstanding. TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN for zero-contribution and pointer/zone-order cases. |
+| Active workstream | Local-only Solo release boundary validated by CI #1479 (36/36 quality-job steps). The trimmed OCGCore runtime bundle is committed on branch HEAD 92ac22e73565c80f6f357d4b0e2eb2044612a51b. TASK-008 Multiplayer/relay work is DEFERRED because those services were removed from this branch; TASK-010 offline/local-resource completeness is DONE within scope. Active engine work remains TASK-003 SELECT_SUM; physical Android TASK-009, card/CDB/Arabic provenance TASK-006/007 and local release controls TASK-011 remain open. |
 
 ## Latest verified gates
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `fefb17a1af47129fa335d32bbe6453bdb8a7b710` | [CI #1252](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904) |
+| Full quality gate | SUCCESS | `169248b5a3c3967c2b20a2f3ced9410454ae0ba4` | [CI #1479](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318) |
 | SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `c00758645e8d22a52c500b45abac6ce032a2b378` | [Diagnostic #291](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039212) |
 
-**Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
+**Full-gate boundary:** a passing workflow confirms listed automated gates on this exact commit. It does not establish public NAT/STUN/TURN, physical Android, offline provisioning, licensing, or exhaustive card-rule parity.
 
 ## Immediate next task
 
-**TASK-008 — Audit relay trust boundaries and external NAT/STUN/TURN behavior** (P1, IN_PROGRESS)
+**TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes** (P1, OPEN)
 
-Build an external TURN smoke test against the deployed /turn endpoint without logging credentials; force relay-only ICE in the test, confirm a real TURN candidate pair/data-channel exchange, then run two peers on independent egress/NAT paths. Also test multi-relay replay/dedup and Trystero 0.26.x/0.27.0 compatibility. Keep TASK-008 open until public relay and cross-NAT evidence exists.
+Pinned official scan: 18 SelectWithSumEqual / 5 SelectWithSumGreater callers; no official non-empty mandatory SELECT_SUM caller. Eight bounded authentic original-script real-Core paths now pass: Ritual Raven packed [8,1]; Benghalancer Link4; Protectcode Talker Link3; Level Resist Wall Deck Level4; Jurrac Stego mixed Hand/Deck Level4; Spacetime Graveyard Level4; Spirit Elimination-enabled Spacetime MZONE Level4; and Subterror Nemesis Warrior with Soul Exchange cross-controller material. The Subterror test uses original pinned Lua/CDB/Core: Soul Exchange 68005187 grants EFFECT_EXTRA_RELEASE to opponent Battle Ox 5053103 (Level 4); own Dark Magician 46986414 (Level 7) plus Battle Ox form live SELECT_SUM amount 8 / select_max=1. Each alone is invalid; both together are valid under SelectWithSumGreater's documented >= semantics. CPU, Adapter and Lockstep accepted; Core RETRY=0; both materials were released under their original controllers and Ultramafus 92970404 was summoned. CI #1252 24/24 and Diagnostic #287 15/15 passed on exact HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710. Earlier #1249/#1250 failures came from invasive test error() probes; #1251 exposed a wrong strict-greater-than test assumption, not a production defect. Next: source-backed preflight for zero-contribution and pointer/zone-order cases; retain OPEN / FND-002 PARTIAL_NOT_PROVEN. Fafnir remains blocked by four missing original pinned CDB rows. No synthetic data/prompts/Core messages or production changes.
 
-Evidence: `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`, `AUDIT/HANDOFF_LATEST.md`, `AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md`, `src/multiplayer/lobby.ts`, `src/multiplayer/client.ts`, `src/multiplayer/relays.ts`, `src/multiplayer/turnServers.ts`, `worker/index.js`, `worker/relay.js`, `wrangler.jsonc`, `scripts/test-worker-relay.mjs`, `tests/engine/turnServers.test.ts`, `tests/engine/lobby.test.ts`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039188`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039212`
+Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md`, `AUDIT/HANDOFF_LATEST.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48817066893`, `AUDIT/RECONCILIATION_2026-12-11_CI1099_DIAGNOSTIC134.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48833411897`, `AUDIT/RECONCILIATION_2026-12-11_CI1111_DIAGNOSTIC146_PROJECT_CONTROL_SYNC.md`, `AUDIT/RECONCILIATION_2026-12-12_CI1132_DIAGNOSTIC165.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111987`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48972111998`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277070`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48983277068`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984483`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48984984517`, `d1d2c7c2b751ae5cc0ac256ae50399a6c62b86b1`, `ada78f92ccce426a80951d389fa25b052435480f`, `3275094111c9df83c76da0f65565ee3885d6972d`, `AUDIT/RECONCILIATION_2026-12-13_CI1162_DIAGNOSTIC196_197.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098089925`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49098187748`, `AUDIT/RECONCILIATION_2026-12-13_CI1165_1170_DIAGNOSTICS200_205.md`, `https://github.com/ProjectIgnis/CardScripts/tree/9a5738639924bbbf3b86c4599f3f7e70ea8711a6`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49104546679`, `AUDIT/RECONCILIATION_2026-12-13_CI1171_1175_DIAGNOSTICS207_210.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c1174075.lua`, `AUDIT/RECONCILIATION_2026-12-13_CI1182_DIAGNOSTIC217_RITUAL_RAVEN_PACKED_SUM.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266039`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49160266046`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c34334692.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c8198712.lua`, `AUDIT/RECONCILIATION_2026-12-14_CI1199_DIAGNOSTIC234_BENGHALANCER_LINK_VALUE.md`, `tests/integration/ocgcore-select-sum-link-value.test.ts`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143420`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49177143409`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c44478599.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c93896655.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c73345237.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c53129443.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c58036229.lua`, `AUDIT/RECONCILIATION_2026-12-14_CI1201_DIAGNOSTIC236_PROTECTCODE_LINK_SUM.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49255284324`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49255284450`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c86133013.lua`, `AUDIT/RECONCILIATION_2026-12-14_CI1203_DIAGNOSTIC238_LEVEL_RESIST_WALL_DECK_SUM.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404878`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49258404882`, `AUDIT/RECONCILIATION_2026-12-14_CI1207_DIAGNOSTIC242_JURRAC_STEGO_MIXED_HAND_DECK.md`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c20568404.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c11012887.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c43332022.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c48411996.lua`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198562`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49277198556`, `AUDIT/RECONCILIATION_2026-12-14_CI1212_CI1218_DIAGNOSTICS247_253_SPACETIME_TRANSCENDENCE.md`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c39041729.lua`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310834165`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310834252`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49307307796`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49307307786`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49308124398`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49308124034`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49309143869`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49309144002`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49309668393`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49309668311`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310210815`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310210764`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310745353`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49310745137`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817549`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817558`, `project-control/generated/OPEN_ITEMS.md`, `AUDIT/RECONCILIATION_2026-12-14_CI1227_CI1230_DIAGNOSTICS262_265_SPACETIME_MZONE.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865753`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49342865751`, `AUDIT/RECONCILIATION_2026-12-15_CI1249_1252_DIAGNOSTICS284_287_SUBTERROR_CROSS_CONTROLLER_SELECT_SUM.md`, `tests/integration/ocgcore-ritual-forced-material.test.ts`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49556530588`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49557294171`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49557675504`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326904`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49556530369`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49557294196`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49557675468`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49558326754`, `https://github.com/ProjectIgnis/scrapiyard/blob/681aacca04afd1b2dcaaf207d764fce6e50b3794/api/functions/Group/SelectWithSumGreater.yml`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c16719140.lua`, `https://github.com/ProjectIgnis/CardScripts/blob/9a5738639924bbbf3b86c4599f3f7e70ea8711a6/official/c68005187.lua`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561435381`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561436188`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49562437351`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49562656349`
 
 ## Open task queue
 
 | ID | Priority | State | Area | Task |
 |---|---:|---|---|---|
 | TASK-003 | P1 | OPEN | OCGCore | Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes |
-| TASK-008 | P1 | IN_PROGRESS | Network | Audit relay trust boundaries and external NAT/STUN/TURN behavior |
 | TASK-006 | P2 | OPEN | Data | Reconcile OCGCore fuzz passcode provenance and manifest exceptions |
 | TASK-007 | P2 | OPEN | Data | Reconcile card CDB, Arabic text and artwork provenance |
 | TASK-009 | P2 | OPEN | Platform | Validate real Android and WebView behavior on physical devices |
-| TASK-010 | P2 | OPEN | Offline | Establish offline and local-resource completeness |
 | TASK-011 | P2 | OPEN | Release | Define privacy, performance and release-readiness gates |
 | TASK-013 | P2 | OPEN | OCGCore | Expose HAND_RES and PLAYER_HINT feedback in the duel UI |
 
@@ -48,16 +46,16 @@ Evidence: `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`, `AUDIT/HAN
 
 | ID | State | Area | Finding |
 |---|---|---|---|
-| FND-001 | PARTIAL | Engine | MUST_ATTACK effect-source/target lifecycle is not exhaustively covered |
-| FND-002 | PARTIAL_NOT_PROVEN | OCGCore | SELECT_SUM overall parity remains PARTIAL / NOT_PROVEN |
-| FND-003 | RESOLVED_WITHIN_REVIEWED_SCOPE | OCGCore | ANNOUNCE_CARD reviewed opcode/filter paths pass bounded pinned-Core parity |
-| FND-004 | RESOLVED_WITHIN_REVIEWED_SCOPE | OCGCore | 15 OCGCore message matrix flags require review |
-| FND-005 | COUNTS_RECONFIRMED_CLASSIFICATION_OPEN | Data | Fuzz-observed passcode provenance has unmatched entries to reconcile |
-| FND-006 | LATEST_INVENTORY_REFRESHED_RECONCILIATION_OPEN | Data | CDB, Arabic text and artwork inventory needs refreshed provenance |
-| FND-007 | PARTIAL | Network | Local multiplayer tests do not establish external relay trust or Internet NAT/TURN |
-| FND-008 | NOT_RUN | Platform | Physical Android/WebView acceptance remains unverified |
-| FND-009 | OPEN | Offline | Offline/local-resource completeness, privacy and release criteria remain open |
-| FND-010 | OPEN | OCGCore | HAND_RES and PLAYER_HINT are parsed but have no player-facing duel UI |
+| FND-001 | undefined | Engine | MUST_ATTACK effect-source/target lifecycle is not exhaustively covered |
+| FND-002 | undefined | OCGCore | SELECT_SUM overall parity remains PARTIAL / NOT_PROVEN |
+| FND-003 | undefined | OCGCore | ANNOUNCE_CARD reviewed opcode/filter paths pass bounded pinned-Core parity |
+| FND-004 | undefined | OCGCore | 15 OCGCore message matrix flags require review |
+| FND-005 | undefined | Data | Fuzz-observed passcode provenance has unmatched entries to reconcile |
+| FND-006 | undefined | Data | CDB, Arabic text and artwork inventory needs refreshed provenance |
+| FND-007 | DEFERRED_FEATURE_REMOVED | Network | Local multiplayer tests do not establish external relay trust or Internet NAT/TURN |
+| FND-008 | PARTIAL | Platform | Physical Android/WebView acceptance remains unverified |
+| FND-009 | PARTIAL_BOUNDED_PASS | Offline | Offline/local-resource completeness, privacy and release criteria remain open |
+| FND-010 | undefined | OCGCore | HAND_RES and PLAYER_HINT are parsed but have no player-facing duel UI |
 
 ## Completed / deferred items
 
@@ -65,34 +63,36 @@ Evidence: `AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md`, `AUDIT/HAN
 - TASK-002: Search for a natural Core-generated restricted-target RETRY (DONE)
 - TASK-004: Complete ANNOUNCE_CARD opcode parity and identify Terra Firma prompt origin (DONE)
 - TASK-005: Review all 15 OCGCore message-handler review_required flags (DONE)
+- TASK-010: Establish offline and local-resource completeness (DONE)
+- TASK-008: Audit relay trust boundaries and external NAT/STUN/TURN behavior (DEFERRED)
 - TASK-012: Improve CPU/AI strategic quality after engine rule correctness is stable (DEFERRED)
 
 ## Release gates
 
 | Gate | State | Acceptance criterion |
 |---|---|---|
-| REL-GATE-001 — Automated build and browser regression baseline | BOUNDED_PASS | Exact tested HEAD passes full quality workflow including production build, app route tests, DeckEditor IO, image loader and automated browser checks. |
+| REL-GATE-001 — Automated build and browser regression baseline | BOUNDED_PASS | Exact tested code/test HEAD passes all 36 Node quality-job steps: unit tests, OCGCore/Duel integration, seeded fuzz, CPU benchmark, production/offline builds, Phaser/DeckEditor/app-route/DeckEditor IO/card-loader browser regressions, HTTP/WebSocket isolation, disabled Worker endpoint tests, Android WebView bundled-dist Chromium checks and generated coverage/message matrices. |
 | REL-GATE-002 — Engine rule correctness and OCGCore parity | OPEN | All prioritized engine findings have reproduced regressions, source-backed behavior, real pinned-Core evidence and explicit bounded coverage; no unresolved critical rules mismatch remains. |
-| REL-GATE-003 — External multiplayer security and connectivity | NOT_VERIFIED | Bad-signature and trust-boundary checks pass on every public receive path, with controlled external STUN/TURN/NAT validation and documented production-like evidence. |
+| REL-GATE-003 — External multiplayer security and connectivity | DEFERRED_FEATURE_REMOVED | Not applicable to this local-only Solo branch: no Multiplayer, public lobby, Nostr/WebRTC, TURN/relay, Discord account or online-statistics endpoints are shipped. Reopening requires a separate approved online-product scope and new external trust/NAT evidence. |
 | REL-GATE-004 — Physical Android/WebView and installable package | NOT_RUN | A reproducible installable build is tested on a documented physical Android device matrix, including touch, lifecycle, memory, assets and network transitions. |
-| REL-GATE-005 — Offline/local resources and cold-start | NOT_RUN | All required runtime assets and dependencies are classified; cold start and representative duels pass without a network connection under declared offline scope. |
+| REL-GATE-005 — Offline/local resources and cold-start | BOUNDED_PASS | Within local-only Solo scope, required runtime resources are local; trimmed OCGCore/WASM, UI/font/SFX/text assets, offline cache and Android WebView bundled-dist path load without runtime off-origin requests. Missing card-face art is an explicit supported fallback, not a required resource. |
 | REL-GATE-006 — Privacy, performance, dependency and release controls | OPEN | Privacy/data-minimization review, dependency/security review, cold-start/memory/frame-time budgets, artifact provenance and go/no-go rules are documented and measured. |
 
 ## Governance guardrails
 
-- Historical reconciliation reports remain authoritative for their detailed evidence; this snapshot is a navigational/status index.
-- Audit point IDs (#), GitHub Actions run numbers, Git commit counts, and project phases are separate counters.
-- A test result is never generalized beyond its tested scenario and exact HEAD.
-- INBOX capture does not automatically change the active roadmap.
-- Generated output is reproducible; update source JSON/JSONL, then regenerate.
+- Historical reconciliation reports remain authoritative for detailed evidence.
+- Audit point IDs (#), GitHub run numbers, commit counts and project phases are separate counters.
+- A test result is never generalized beyond its scenario and exact HEAD.
+- INBOX capture does not automatically change the roadmap.
+- Update canonical JSON/JSONL, then regenerate these views.
 
 ## Recent run ledger
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
+| RUN-CI-1479 | SUCCESS | 52827611318 | `169248b5a3c3` |
 | RUN-SELECT-SUM-291 | SUCCESS | 49563039212 | `c00758645e8d` |
 | RUN-CI-1256 | SUCCESS | 49563039188 | `c00758645e8d` |
 | RUN-CI-1255 | SUCCESS | 49562656349 | `c0ec4b72e577` |
 | RUN-CI-1254 | FAILURE | 49562437351 | `49ee7527f1a5` |
 | RUN-SELECT-SUM-288 | SUCCESS | 49561436188 | `23230b5f6833` |
-| RUN-CI-1253 | FAILURE | 49561435381 | `23230b5f6833` |

@@ -159,7 +159,7 @@
       "area": "Data",
       "state": "COUNTS_RECONFIRMED_CLASSIFICATION_OPEN",
       "confidence": "LATEST_CI_1080_COVERAGE_ARTIFACT",
-      "summary": "CI #1080 re-confirmed 651 unique OCGCore fuzz-observed passcodes, 645 unique passcodes represented in the 3,208-ID manifest and six outside-manifest values: 29843092, 29843093, 29843094, 73915053, 73915054 and 73915055. The artifact also lists three duplicate manifest rows: 29762407, 76792184 and 89194033. Identity/source classification remains open.",
+      "summary": "CI #1479 manifest: 3,208 unique IDs and 3,206 passcode-bearing records. Seeded OCGCore fuzz observed 657 manifest records representing 644 unique passcodes, plus six observed passcodes outside the manifest (29843092, 29843093, 29843094, 73915053, 73915054, 73915055). Duplicate manifest rows and token/external identities still need source-level classification; observation is not player-visible or behavior proof.",
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
         "AUDIT/PROJECT_INVENTORY.md",
@@ -173,7 +173,7 @@
       "area": "Data",
       "state": "LATEST_INVENTORY_REFRESHED_RECONCILIATION_OPEN",
       "confidence": "LATEST_CI_1080_COVERAGE_ARTIFACT",
-      "summary": "CI #1080 regenerated the 3,208-unique-ID manifest from a bundle with 3,343 CDB rows and 2,683 Lua scripts. It reports 3,201 passcode-bearing cards, 3,183 exact CDB passcode matches, 16 name-only matches, 9 CDB missing/unavailable, 11 Arabic records missing for passcodes, 7 Arabic records without passcodes, 775 source image references and only 3 local filename matches. Remote resolver configuration is not proof of fetchability. Artwork correctness/licensing and Arabic/CDB identity reconciliation remain open.",
+      "summary": "CI #1479 manifest: 3,208 unique IDs; 3,206 passcode-bearing records; OCGCore bundle has 3,343 CDB rows and 2,683 Lua scripts. It reports 3,196 exact passcode CDB matches, 3 name-only matches, 9 missing/unavailable CDB records, 2,543 direct Lua-script matches, 617 normal monsters and 36 tokens not requiring per-card scripts, 3 Arabic name/text gaps for passcode-bearing records, and 2 no-passcode records. There are 775 source image references but zero local full-face matches and zero Field Mat crops by design; runtime resolver is local-only with zero external resolver configuration. Card art is intentionally omitted, not a missing CDN fallback. CDB/Arabic identities and six fuzz-observed out-of-manifest passcodes remain provenance work.",
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
         "AUDIT/PROJECT_INVENTORY.md",
@@ -187,7 +187,7 @@
       "area": "Network",
       "state": "PARTIAL",
       "confidence": "LOCAL_RUNTIME_PASS_EXTERNAL_NOT_PROVEN",
-      "summary": "Local Worker/Relay/Trystero/WebRTC/PrivateRoom/Lockstep paths pass CI #1252. Source review confirms signed ephemeral events, encrypted private invites, password-protected Trystero signaling and signed spectator messages. The Worker relay has no room-membership ACL but verifies signatures, stores no events and applies edge/socket limits. Public lobby presence/chat are plaintext to public Nostr relays; watch codes are advertised. Cloudflare TURN is implemented but live secrets, deployed credentials and cross-NAT behavior are unverified.",
+      "summary": "The previous online Multiplayer attack surface is removed from this local-only branch: client lobby/protocol/relay/lockstep/spectator/account modules, Discord Worker modules, TURN/relay endpoints, database schema/migrations and related workflows were deleted. Title/route loader and OCGCore duel execution no longer import or expose Multiplayer. Worker tests prove /relay, /turn, /auth/* and /api/* return 404 without forwarding to bindings. No external relay/NAT/TURN proof is claimed; this finding is deferred until a separate Multiplayer product/branch explicitly restores the feature.",
       "evidence": [
         "AUDIT/RECONCILIATION_AUDIT_POINTS_800_1013_2026-12-08.md",
         "AUDIT/HANDOFF_LATEST.md",
@@ -209,7 +209,8 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039188",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039212"
       ],
-      "limits": "Local CI is not public-network acceptance. No live Cloudflare TURN credentials or production secret values were verified; no independent-NAT test was run. Public relays are third parties and their logging/retention is outside the project's control. Direct P2P may expose candidate IPs. No exploit or production outage was reproduced."
+      "limits": "Local CI is not public-network acceptance. No live Cloudflare TURN credentials or production secret values were verified; no independent-NAT test was run. Public relays are third parties and their logging/retention is outside the project's control. Direct P2P may expose candidate IPs. No exploit or production outage was reproduced.",
+      "status": "DEFERRED_FEATURE_REMOVED"
     },
     {
       "id": "FND-008",
@@ -217,12 +218,13 @@
       "area": "Platform",
       "state": "NOT_RUN",
       "confidence": "KNOWN_TEST_BOUNDARY",
-      "summary": "Desktop Chromium and mobile emulation do not prove touch, lifecycle, memory pressure, WebView compatibility or real APK installation on a physical device.",
+      "summary": "CI #1479 built the Android WebView bundled distribution and verified in Chromium that packaged resources work without Service Worker or off-origin requests. This is packaging-path evidence only. No APK or physical Android/WebView device test was run; touch, lifecycle/background resume, memory pressure, file picker and install/upgrade behavior remain unverified.",
       "evidence": [
         "PROJECT_FEATURE_MATRIX.md",
         "AUDIT/HANDOFF_LATEST.md"
       ],
-      "limits": "No physical device acceptance claim is made in this registry."
+      "limits": "No physical device acceptance claim is made in this registry.",
+      "status": "PARTIAL"
     },
     {
       "id": "FND-009",
@@ -230,7 +232,7 @@
       "area": "Offline",
       "state": "OPEN",
       "confidence": "ROADMAP_GAP",
-      "summary": "Online multiplayer depends on the project's Worker plus public Nostr relays and Cloudflare TURN. Public lobby presence/chat are signed but plaintext; private invites are NIP-44 encrypted; spectator codes are advertised publicly; direct P2P is allowed and may reveal peer IPs. Offline cold-start, physical Android, privacy disclosure/IP-hiding policy, telemetry minimization, performance budgets and release gates remain open.",
+      "summary": "Declared local-only Solo runtime has a bounded automated offline pass on CI #1479: 177 tracked asset files (34,524,519 bytes), committed trimmed OCGCore runtime with SHA/source/licence manifest, production/offline builds, browser cache reload, off-origin HTTP/WebSocket denial, zero card-art network requests, disabled Worker-route checks and Android bundled-dist Chromium checks passed. Multiplayer/Discord/relay/TURN were removed, so their privacy/connectivity work is deferred rather than solved. Limits: hosted browser needs initial same-origin load/SW installation; clean source provisioning requires Node.js 24 and locked npm deps/cache; no APK or physical Android acceptance; card-face art/crops intentionally omitted; privacy/performance/release controls remain open.",
       "evidence": [
         "NEXT_STEPS.md",
         "PROJECT_FEATURE_MATRIX.md",
@@ -242,7 +244,8 @@
         "worker/index.js",
         "wrangler.jsonc"
       ],
-      "limits": "These are source-level behaviors, not proof of deployed secrets, actual relay retention or IP exposure in every ICE path. They do not establish offline or release readiness."
+      "limits": "These are source-level behaviors, not proof of deployed secrets, actual relay retention or IP exposure in every ICE path. They do not establish offline or release readiness.",
+      "status": "PARTIAL_BOUNDED_PASS"
     },
     {
       "id": "FND-010",
