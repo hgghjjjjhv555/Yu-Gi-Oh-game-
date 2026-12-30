@@ -13,6 +13,14 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
 
 export async function prepareOfflineRuntime(): Promise<void> {
   if (import.meta.env.PROD !== true || import.meta.env.VITE_OFFLINE_ONLY !== 'true') return;
+
+  // A Capacitor APK already ships every web asset inside the native application package.
+  // Do not duplicate hundreds of MB into Cache Storage on first launch; WebView serves the
+  // same-origin files directly from the installed APK and the CSP/fetch policy keeps it local.
+  if (import.meta.env.VITE_ANDROID_APK === 'true') {
+    document.documentElement.dataset.offlineCache = 'bundled';
+    return;
+  }
   if (!('serviceWorker' in navigator)) {
     throw new Error('This browser does not support the service worker required by the offline app. Open it from HTTPS or localhost in a supported browser.');
   }

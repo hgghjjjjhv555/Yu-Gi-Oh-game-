@@ -26,6 +26,10 @@ The card-art directories are different: `assets/cards/full`, `assets/cards/cropp
 
 The offline-only variant does not mount the YouTube music player, does not show a card-art download button, and its generated Service Worker has no external image-download handler. Its CSP and fetch policy allow only same-origin resources; the browser regression blocks every off-origin request and verifies startup plus offline reload.
 
+## Android package lifecycle (no first-launch cache copy)
+
+The Android-specific build sets `VITE_ANDROID_APK=true`. In this mode the WebView reads same-origin resources directly from the installed Capacitor application package, so startup skips Service Worker registration and does not copy the bundled resources into Cache Storage. The offline browser build retains the Service Worker path because it is intended for a hosted browser/PWA and must create its local cache once. The offline APK still uses a restrictive same-origin CSP; no external network service is needed for Solo.
+
 ## Android asset-path compatibility
 
 Android's asset packaging tool treats pre-gzipped `.gz` assets specially and can publish the decompressed content under the filename without the `.gz` suffix. The Android-specific build now converts the trimmed OCGCore bundle to plain `dist/ocgcore/duel.json` **before** generating the offline precache manifest. The Android runtime is compiled to request that same path, and the APK build verifies both the JSON payload and the Service Worker manifest after packaging. Browser-only builds continue to use `duel.json.gz`; the shared bundle parser accepts either representation.

@@ -54,7 +54,7 @@
       if (detail && typeof detail === 'object') showFailure(detail.stage, detail.message);
       else fail();
     };
-    const timeout = setTimeout(() => showFailure('startup timeout', 'The app did not finish preparing its local files.'), import.meta.env.VITE_OFFLINE_ONLY === 'true' ? 900000 : 18000);
+    const timeout = setTimeout(() => showFailure('startup timeout', 'The app did not finish preparing its local files.'), import.meta.env.VITE_ANDROID_APK === 'true' ? 18000 : import.meta.env.VITE_OFFLINE_ONLY === 'true' ? 900000 : 18000);
     document.addEventListener('duel-origins:ready', () => {
       ready = true;
       clearTimeout(timeout);
