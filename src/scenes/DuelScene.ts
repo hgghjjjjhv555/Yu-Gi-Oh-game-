@@ -282,7 +282,7 @@ export class DuelScene extends Phaser.Scene {
     this.tweens.add({ targets: this.hlPulse, a: 0.55, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
 
     const duel: OcgDuel = new OcgDuel(
-      [d.deck, d.opp.deck], [d.watch?.name ?? t('You'), d.opp.name]
+      [d.deck, d.opp.deck], [d.watch?.name ?? t('You'), d.opp.name],
       d.watch ? null : (prompt, current) => this.handlePrompt(prompt, current),
       (event) => duel === this.duel ? this.onDuelEvent(event) : undefined,
       d.startingLP, 200 * this.spd, 200 * this.spd,
