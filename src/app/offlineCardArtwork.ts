@@ -95,7 +95,6 @@ async function cacheBatch(
         saved?: number;
         skipped?: number;
         failed?: Array<{ type: OfflineArtworkKind; passcode: string; error: string }>;
-        completed?: number;
         quotaExceeded?: boolean;
         passcode?: string;
         error?: string;
