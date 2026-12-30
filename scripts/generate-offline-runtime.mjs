@@ -31,7 +31,7 @@ async function walk(directory) {
 
 const entries = (await walk(dist)).sort((a, b) => a.path.localeCompare(b.path));
 if (!entries.some(entry => entry.path === 'index.html')) throw new Error('Offline runtime generation requires dist/index.html.');
-const digest = createHash('sha256').update(JSON.stringify(entries)).update('offline-runtime-v2').digest('hex').slice(0, 16);
+const digest = createHash('sha256').update(JSON.stringify(entries)).update('offline-runtime-v3').digest('hex').slice(0, 16);
 const cacheName = 'ygo-duel-offline-' + digest;
 const urls = [...new Set(['/', '/index.html', ...entries.map(entry =>
   '/' + entry.path.split('/').map(encodeURIComponent).join('/'))])];
@@ -94,13 +94,8 @@ const worker = [
   "    if (request.mode === 'navigate') {",
   "      return await cache.match('/', { ignoreVary: true }) || await cache.match('/index.html', { ignoreVary: true }) || new Response('Offline app shell is missing from the installed package.', { status: 504, headers: { 'Cache-Control': 'no-store', 'X-Offline-Cache': 'shell-miss' } });",
   "    }",
-  "    try {",
-  "      const response = await fetch(request);",
-  "      if (response.ok && response.type !== 'opaque') await cache.put(request, response.clone()).catch(() => undefined);",
-  "      return response;",
-  "    } catch (error) {",
-  "      return new Response('Offline-only resource is not present in the installed package: ' + url.pathname, { status: 504, headers: { 'Cache-Control': 'no-store', 'X-Offline-Cache': 'miss', 'X-Offline-Resource': url.pathname } });",
-  "    }",
+  "    // A cache miss is a packaging error: never hide it with a same-origin network request.",
+  "    return new Response('Offline-only resource is not present in the installed package: ' + url.pathname, { status: 504, headers: { 'Cache-Control': 'no-store', 'X-Offline-Cache': 'miss', 'X-Offline-Resource': url.pathname } });",
   "  })());",
   "});",
   "self.addEventListener('message', event => {",
