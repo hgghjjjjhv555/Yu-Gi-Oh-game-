@@ -37,7 +37,10 @@ const SCREENS = {
   Watch: () => import('./screens/watch'),
   DeckEditor: () => import('./screens/deck'),
   Debug: () => import('./screens/debug'),
-  Multiplayer: () => import('./screens/lobby'),
+  // The offline Solo build keeps the route guard but does not bundle the lobby/signaling client.
+  Multiplayer: import.meta.env.VITE_OFFLINE_ONLY === 'true'
+    ? async () => undefined
+    : () => import('./screens/lobby'),
   Duel: () => import('./screens/duel'),
 };
 export type ScreenName = keyof typeof SCREENS;
