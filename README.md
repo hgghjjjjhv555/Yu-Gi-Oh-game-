@@ -82,36 +82,31 @@ npm run dev
 
 Open the URL Vite prints (port 5173 by default).
 
+### Android APK for phone-only installation
+
+A debug APK is built automatically by GitHub Actions on the `audit/engine-quality-roadmap-20261123` branch. On an Android phone, open the repository's **Actions** tab, select **Android APK (offline Solo)**, open the latest successful run, and download the `android-debug-apk` artifact. Extract the ZIP and tap `YGO-Duel-Origins-offline-debug.apk` to install it. Android may ask permission for the Files app or browser to install an APK downloaded from outside Play Store.
+
+The APK bundles the offline app shell and OCGCore data, but not copyrighted card artwork. After first launch, open **Settings → Offline card images** and tap **Download images to this device**. Confirm over Wi-Fi; the complete set is about **462 MB** (3,190 card faces and 36 Field Mat crops). Keep the screen open. The process saves images locally and can resume without downloading already-saved files again. After Settings reports completion, the Solo game can be reopened in Airplane mode.
+
+The offline image setup makes a one-time, user-approved download from the image source into a separate persistent Service Worker cache. Normal gameplay uses same-origin local paths. The app requests persistent storage, but Android/browser storage policies may still evict cached files. Online multiplayer and its online services are not available in this offline-only APK.
+
+This APK is debug-signed for direct installation, not a Play Store release. A future build may have a different temporary signing key and may require uninstalling the prior test APK first; uninstalling clears saved decks and cached images, so export decks before upgrading. Physical Android device acceptance is still pending; a successful GitHub APK build is not proof of a real-device pass. See [Android APK and offline acceptance](docs/ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md).
+
 ### Network-free / offline-only build
 
-For a new machine, use the one-time provisioning command while connected to the Internet:
+For a desktop build machine, the one-time provisioning command is:
 
 ```bash
 npm run offline:provision
 ```
 
-This single command installs the exact npm lockfile dependencies, prepares the pinned OCGCore data locally, downloads and verifies the card-face and Field Mat images, and creates the offline-only production build. It downloads about **462 MB** of JPEG artwork plus the other project dependencies/data. Internet is required only for this initial provisioning: npm packages, the pinned Project Ignis revisions and missing card artwork are downloaded once and saved locally.
+It installs the locked npm dependencies, prepares pinned OCGCore data, downloads and verifies the image pack, and builds the offline-only production app. It needs a connection only for this initial provisioning.
 
-After provisioning, use the local-only development server:
+On Android, use the APK instructions above instead of desktop commands. The APK workflow builds OCGCore and the offline app shell in GitHub Actions. It does not include raw card images in the public artifact. The player downloads those images from within Settings once, after installing the APK.
 
-```bash
-npm run dev:offline-app
-```
+The Service Worker installs and verifies the same-origin app shell before displaying the main menu. It caches approved images separately and survives app-shell cache updates. Missing local resources return explicit 504 diagnostics rather than falling back to a CDN at runtime.
 
-To rebuild later without allowing runtime network fallback:
-
-```bash
-npm run build:offline-app
-```
-
-The CI image-pack workflow now performs an additional image-aware production check: while the downloaded files are present on its temporary runner, it builds the offline app and compares all **3,190** full faces, **36** cropped Field Mats and both manifests against the files copied into `dist`, including SHA-256 equality. It then deletes the temporary plaintext build and uploads only the encrypted image archive. This avoids putting copyrighted artwork or a decryption key in this public repository; no GitHub Actions secret is needed for that CI check.
-
-The offline-only production build precaches its same-origin `dist/` files in a Service Worker. Serve the built folder from `localhost` or HTTPS; opening `index.html` using `file://` is unsupported. The first Service Worker installation must read the package from its same-origin host. To avoid a public-Internet dependency even on first launch, deliver the already-built package to the device and serve it from a local host. After installation, cached files are served locally; an uncached same-origin file returns an explicit 504 instead of silently falling back to the host.
-
-A successful offline-only build alone does not prove card artwork is present. The provisioning command runs the JPEG verifier; the CI image-pack workflow additionally verifies that the exact images were copied byte-for-byte to production `dist`. Physical Android/WebView installation remains a separate test.
-
-
-See [the current offline audit](AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md) for the verified boundaries and remaining work. The repository has no Android WebView wrapper yet; the physical-device acceptance checklist is [here](docs/ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md).
+See [the current offline audit](AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md) for the verified boundaries.
 
 ## Scripts
 

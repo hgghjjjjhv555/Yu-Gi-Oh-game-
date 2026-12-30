@@ -221,6 +221,9 @@ jobs:
           VITE_BROWSER_E2E: 'true'
         run: npm run build:offline-app
 
+      - name: Verify user-initiated card artwork caching and offline reuse
+        run: npm run test:browser:offline-artwork
+
       - name: Verify offline-only production app with all off-origin network blocked
         env:
           APP_SERVER_MODE: preview

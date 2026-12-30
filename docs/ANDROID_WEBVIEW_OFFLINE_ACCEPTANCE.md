@@ -1,27 +1,32 @@
-# Android WebView offline acceptance — not yet executed
+# Android APK and offline WebView acceptance
 
-## Repository state
+## Build available for phone-only installation
 
-This branch currently contains a Vite web application and an offline-only Service Worker. It does **not** contain an Android Gradle project, a Capacitor/Cordova wrapper, an APK build workflow, or an instrumented Android WebView test target. The successful CI results use Chromium with desktop/mobile viewport emulation; they are not physical Android WebView evidence.
+The repository now defines a reproducible Capacitor Android wrapper in `capacitor.config.json`. GitHub Actions generates the native Android project on a clean runner using pinned Capacitor 8.7.2 tooling, builds the offline-only web bundle, packages it into a debug-signed APK, and publishes an `android-debug-apk` artifact. The APK contains the game shell and locally prepared OCGCore/WASM data; it deliberately does **not** contain the 462 MB card artwork or a decryption key.
 
-Do not report an Android/WebView pass until a native host or test harness exists and the test is run on an actual emulator/device.
+To install from an Android phone, open the repository's **Actions** tab, choose **Android APK (offline Solo)**, open the newest successful run on `audit/engine-quality-roadmap-20261123`, and download the `android-debug-apk` artifact. Extract the downloaded ZIP and tap `YGO-Duel-Origins-offline-debug.apk`. Android may ask you to allow the Files app or browser to install this downloaded APK. Confirm only after checking that the file is the YGO Duel Origins APK from this repository.
 
-## Prerequisites for the device test
+This is a debug build for direct testing, not a Play Store release. GitHub runners generate a temporary debug signing key; a future build may not install as an in-place update. If Android reports a signature conflict, a previous test build must be uninstalled before installing the new one. Uninstalling clears that app's local decks and cached images, so export decks first and be prepared to download artwork again. A stable release-signing key is intentionally not committed to this public repository.
 
-1. Restore the 3,190 full-card JPEGs and 36 Field Mat crops with `scripts/restore-private-card-pack.mjs`, then verify them.
-2. Prepare the pinned OCGCore cache, install locked dependencies and the JPEG verifier before disconnecting.
-3. Run `npm run build:offline-app` and copy the complete `dist/` package to the Android host/device. Serve it from a secure same-origin URL such as a packaged WebViewAssetLoader origin or localhost HTTPS; do not open `index.html` through `file://`.
-4. The Android wrapper must enable JavaScript, DOM storage, WebAssembly, and Service Worker support, while keeping the WebView origin fixed and local. Do not enable mixed content or universal file access. Restrict network access to the packaged/local origin for the offline-only build.
+## One-time artwork setup on the phone
 
-## Acceptance procedure
+1. Install and open the APK while connected to the Internet.
+2. Wait until the main menu appears and the offline app shell has finished its initial cache installation.
+3. Open **Settings → Offline card images → Download images to this device**.
+4. Confirm the download over Wi-Fi. It downloads up to 3,190 full card images and 36 Field Mat crops (about 462 MB), with a 300 ms interval between image requests. Keep the app open until it finishes. The operation can be resumed; already stored images are skipped.
+5. Once Settings reports that all images are saved, close the app, enable Airplane mode and reopen it. Solo duels, the deck editor and replay screens should use the installed local package. Online multiplayer, Discord, GIF search and relays are unavailable in offline-only mode.
 
-- Install/launch the packaged application while connected only to the local host; wait for the Service Worker to become active and control the page.
-- Verify the app shell, OCGCore WASM/data, local fonts, SFX, card backs, hologram, all requested card faces and Field Mat crops return successfully from local storage.
-- Start a real Solo duel, perform a few turns, open Settings, Deck Editor and Watch, save/reload a deck, and quit/re-enter a second duel.
-- Force-stop the app/WebView, enable Airplane mode, reopen and repeat the same scenarios. Repeat a second cold launch.
-- Confirm there are no off-origin HTTP(S) or WebSocket attempts, no missing-resource 404/504 responses, no console/page errors, and no stuck loading states. A deliberate missing same-origin cache path should return the documented 504 diagnostic without any network fallback.
-- Test app process death, device reboot, low-storage/cache eviction, orientation change, and upgrade from the previous packaged cache. Record Android version, WebView package/version, screen dimensions, and results in the test report (do not record personal device identifiers).
+Images are downloaded to a separate persistent Cache Storage namespace only after the player explicitly approves the operation. Normal card rendering never hotlinks the image server. The Service Worker serves downloaded artwork on same-origin `/cards/full/` and `/cards/cropped/` paths, and refuses missing local resources rather than silently falling back to the Internet. Browser/device storage policies can still evict site data; the app requests persistent storage but Android may decline it. YGOPRODeck's guidance recommends local caching rather than repeatedly hotlinking images; the downloader throttles requests and allows resuming.
 
-## Closing condition
+## What CI validates
 
-Attach the native host/test-harness source, the build artifact, emulator/device logs, and a completed run report to this branch. Until that evidence exists, Android WebView remains **NOT TESTED**, not PASS.
+- Source-level inventory: exactly 3,190 distinct full-face passcodes and 36 Field Mat passcodes.
+- Browser test: a user-initiated no-CORS image response is cached at its same-origin path, rendered locally, and remains renderable after the browser is switched offline.
+- Quality CI: offline-only production build, cold-reload Service Worker acceptance, app routes, OCGCore Solo startup, and denial of off-origin HTTP/WebSocket requests outside the explicit artwork provisioning action.
+- Android packaging workflow: builds the Capacitor APK from the same offline-only production bundle.
+
+## Physical device acceptance — still required
+
+A successful APK build is not the same as a physical Android/WebView test. No physical device is connected to GitHub Actions or to this ChatGPT session. Before calling Android fully accepted, install the APK on an actual phone and verify first launch, full image download, a Solo duel, force-stop/reopen in Airplane mode, orientation change, low-storage behavior, cache survival and app upgrade. Record the Android version and Android System WebView version, without personal device identifiers. Until then, the physical Android acceptance status remains **NOT TESTED**.
+
+Capacitor 8 supports Android API 24+ and targets API 36; the APK build uses JDK 21 and Android SDK 36. See the [Capacitor Android requirements](https://capacitorjs.com/docs/v8/android) and [environment setup](https://capacitorjs.com/docs/v8/getting-started/environment-setup).

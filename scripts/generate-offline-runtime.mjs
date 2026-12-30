@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = resolve(root, 'dist');
 const indexPath = resolve(dist, 'index.html');
 const index = await readFile(indexPath, 'utf8');
-const csp = "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self'; media-src 'self' blob:; manifest-src 'self'";
+const csp = "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.ygoprodeck.com; font-src 'self' data:; connect-src 'self' https://images.ygoprodeck.com; worker-src 'self' blob:; frame-src 'self'; media-src 'self' blob:; manifest-src 'self'";
 if (index.includes('Content-Security-Policy')) throw new Error('Unexpected existing Content-Security-Policy in offline app index.');
 if (!index.includes('</head>')) throw new Error('Could not find </head> in the production index.');
 await writeFile(indexPath, index.replace('</head>', '  <meta http-equiv="Content-Security-Policy" content="' + csp + '">\n</head>'));
@@ -166,7 +166,9 @@ const worker = [
   "  }",
   "  if (event.data && event.data.type === 'PROVISION_CARD_ARTWORK_BATCH' && event.ports && event.ports[0]) {",
   "    // Only this explicit message can trigger the allowlisted cross-origin download; normal runtime requests stay local-only.",
-  "    event.waitUntil(cacheArtworkBatch(event.data.items, event.ports[0]));",
+  "    event.waitUntil(cacheArtworkBatch(event.data.items, event.ports[0]).catch(error => {",
+  "      try { event.ports[0].postMessage({ type: 'batch-error', error: error instanceof Error ? error.message : String(error) }); } catch {}",
+  "    }));",
   "  }",
   "  if (event.data && event.data.type === 'GET_OFFLINE_CACHE_STATUS' && event.ports && event.ports[0]) {",
   "    event.waitUntil((async () => {",

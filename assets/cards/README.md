@@ -2,42 +2,28 @@
 
 The supported day-to-day method is ordinary, unencrypted JPEG files stored on the device running the project. The game reads them from Vite's local `assets/` public directory; it does not decrypt images at runtime and does not fall back to a remote card-image proxy.
 
-## One-time setup — recommended (no key required)
+## One-time setup — Android phone (no computer or private key)
 
-On the computer that will build and run the game, connect to the Internet once and, from the project root, run:
+1. Install the `android-debug-apk` artifact built by GitHub Actions. The phone-only steps are documented in [Android APK and offline acceptance](../../docs/ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md).
+2. Open the game, wait for the offline app shell to finish caching, then open **Settings → Offline card images**.
+3. Tap **Download images to this device** and confirm on Wi-Fi. The browser stores the 3,190 full card faces and 36 Field Mat crops (about 462 MB) in a separate persistent Cache Storage namespace. The process is throttled, displays progress, and can resume after interruption.
+4. When every image is reported saved, close the game and test Solo in Airplane mode.
+
+The public repository and APK do not contain the copyrighted image files or a private decryption key. Images are fetched only after the player explicitly starts setup; runtime card rendering reads local same-origin paths. The downloader follows YGOPRODeck's guidance to store images locally rather than repeatedly hotlinking them. Android may still evict website storage; persistent storage is requested but not guaranteed.
+
+## One-time setup — desktop build machine (no key required)
+
+If building from a desktop, use the connected machine once:
 
 ```sh
 npm run offline:provision
 ```
 
-This single command installs the locked npm dependencies, prepares the pinned OCGCore cache, downloads the current full-card faces and Field Mat crops, verifies the images, and builds the offline-only production app. The artwork download is about **462 MB**. It needs Internet only while provisioning; the duel runtime reads the resulting files from the local `assets/cards/` directory.
+This installs the locked dependencies, prepares the pinned OCGCore cache, downloads the 3,190 full faces and 36 crops, verifies the pack, and produces the offline-only build. The phone-only path above does not require a desktop or manual ZIP/key handling.
 
-After it completes, you can disconnect and start the local-only development app with:
+## Optional encrypted archive restore (only for owners who already have the matching private key)
 
-```sh
-npm run dev:offline-app
-```
-
-To rebuild the app after later code changes, use `npm run build:offline-app` while retaining the provisioned `assets/ocgcore/` and `assets/cards/` folders.
-
-The GitHub Actions image-pack workflow separately downloads and validates the same image inventory, builds the offline app while those actual image files are present, and checks that Vite copied every image and both manifests byte-for-byte into `dist/`. The raw artwork is then deleted from the runner; only the encrypted archival pack is uploaded. The repository is public, so the workflow intentionally does not upload plaintext card images or a private key. This CI verification requires no GitHub Actions secret.
-
-## Optional encrypted archive restore (only when you already have the matching private key)
-
-The successful 30 December pack is [Private official card image pack #18](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52735127864). Its encrypted artifact contains 3,190 full faces and 36 Field Mat crops (3,226 JPEGs; approximately 462 MB of original image data). It is encrypted to the public key in `.github/offline-card-pack-public.pem`. **The matching RSA private key is not inside the artifact or the repository.** If you do not already possess that exact private key, you cannot restore pack #18; use the one-time provisioning command above instead. The artifact expires on 13 January 2027.
-
-For a matching key holder only:
-
-1. Download the `private-official-card-artwork-encrypted` artifact from the run page and extract the outer ZIP to a private folder. It contains `official-card-artwork.tar.enc`, `key-and-iv.enc`, `plaintext.sha256` and `README.txt`.
-2. Keep the matching RSA private PEM outside the project folder. Never commit it or include it in a public artifact.
-3. Ensure Node 24, the locked dependencies, OpenSSL, tar and `jpeg-js@0.4.4` are available.
-4. From the project root, run:
-
-```sh
-npm run cards:images:restore -- --pack-dir /path/to/extracted-artifact --private-key /secure/path/offline-card-pack-private.pem
-```
-
-Use `--replace` only when intentionally replacing existing local artwork directories. The restore tool checks the decrypted SHA-256, rejects unsafe archive entries, restores the ignored folders transactionally, and runs the full 3,190/36 JPEG verifier. It does not download images or copy the private key into the project.
+The encrypted archival pack is for controlled local restoration only. It is not required by the Android workflow. The private RSA key is not inside the artifact or repository; do not ask the player to paste one into chat or GitHub. If no matching private key exists, use the Android in-app download instead.
 
 ## Local layout and coverage
 
