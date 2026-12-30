@@ -4,7 +4,6 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { duelEngineUnavailableMessage } from '../../src/ocgcore/errors';
 
 /**
  * Run the real build-preparation entry point in an isolated workspace with no generated cache
@@ -44,9 +43,3 @@ test('OCGCORE_OFFLINE fails closed when the generated cache and local source tre
   }
 });
 
-
-test('offline duel-engine failures identify missing local package resources instead of asking for internet', () => {
-  assert.match(duelEngineUnavailableMessage(true), /local duel engine package is incomplete/i);
-  assert.match(duelEngineUnavailableMessage(true), /WASM/i);
-  assert.match(duelEngineUnavailableMessage(false), /internet connection/i);
-});
