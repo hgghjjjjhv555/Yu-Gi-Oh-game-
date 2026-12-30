@@ -44,6 +44,7 @@
     "cards:images:setup": "npm install --no-save --ignore-scripts --package-lock=false jpeg-js@0.4.4 && npm run cards:images:download -- --delay-ms 300 && npm run cards:field-mats:download -- --delay-ms 300 && npm run cards:images:verify",
     "build:offline-app": "node scripts/run-offline-app.mjs build",
     "dev:offline-app": "node scripts/run-offline-app.mjs dev",
+    "offline:provision": "npm ci && npm run prepare:ocgcore && npm run cards:images:setup && npm run build:offline-app",
     "cards:images:restore": "node scripts/restore-private-card-pack.mjs"
   },
   "dependencies": {
