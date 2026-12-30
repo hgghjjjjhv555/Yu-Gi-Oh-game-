@@ -8,18 +8,22 @@
 - `assets/ocgcore/duel.json.gz`: 905,389 bytes، يحتوي 3,343 سجل بطاقة و2,683 نص Lua.
 - ترافقه `duel.revision` و`duel.manifest.json` وملفا الترخيص.
 - SHA-256: `20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d090cf279`.
+- بصمة المصادر: `61442c04ea9b750438bc68dc7c21f23e668d9fc99e8767765cda6e49c0a0299a`.
 - صور وجوه البطاقات وField Mat crops غير مضمنة. لا CDN أو proxy أو تنزيل تلقائي؛ يستخدم التطبيق ظهر البطاقة والمظهر الإجرائي المحلي.
 
 ## نتيجة CI
-[CI #1479](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318) نجح في 36/36 خطوة على code/test HEAD `169248b5a3c3967c2b20a2f3ced9410454ae0ba4`. ثم أودع workflow نفسه حزمة OCGCore الموثقة في [commit `92ac22e`](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/92ac22e73565c80f6f357d4b0e2eb2044612a51b).
-- 815 unit tests ناجحة.
+[CI #1483](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644) نجح في 36/36 خطوة على code/test HEAD `ce091b0186242d53a51bc410fac9c5a9f7049e3a`. ثم حدّث workflow نفسه manifest/revision في [commit `164f175`](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/164f175000861a1360824f73c35a32662571b46d).
+- 815 unit tests ناجحة، 0 fail، 0 skipped.
 - 150 integration tests ناجحة، 3 skipped، 0 fail.
 - 100 seeded fuzz duels؛ 72,151 response مقبولة، 0 مرفوضة أو بلا إجابة.
-- CPU benchmark: 100 مبارزة و50/50 زوجاً متناظراً صالحاً.
+- CPU benchmark: 100 مبارزة و50 زوجاً متناظراً صالحاً.
 - الإنتاج/offline build والمتصفح وDeckEditor وRoutes/Settings وSolo duel وDeckEditor IO اجتازت.
 - كل طلبات HTTP/WebSocket خارج الأصل محظورة في اختبارات التطوير والإنتاج.
 - مسارات Worker القديمة /relay و/turn و/auth/* و/api/* أعادت 404 دون forwarding.
 - Android WebView bundled dist اجتاز Chromium checks دون Service Worker أو اتصالات خارجية.
+
+## تجهيز الاختبارات مقابل تشغيل اللعبة
+تستخدم اللعبة والحزم المحلية حزمة OCGCore المختصرة المتعقبة. بعض اختبارات التكامل المتقدمة تحتاج مصادر CDB/Lua كاملة لبطاقات خارج الكتالوج المختصر؛ لذلك تضبط CI فقط `OCGCORE_REQUIRE_FULL_SOURCE=true` في خطوة تجهيز الاختبارات، وتظل الملفات الكاملة مؤقتة وغير متعقبة ولا تدخل في الحزم. الأوامر المحلية العادية لا تطلب المصادر الكاملة تلقائياً.
 
 ## التشغيل
 يتطلب إعداد المصدر Node.js 24 وتوفر حزم npm المقفلة:

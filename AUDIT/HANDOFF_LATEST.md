@@ -2,6 +2,22 @@
 
 > Newest handoff note. Older entries below are historical and do not describe the current product boundary.
 
+- Branch `audit/engine-quality-roadmap-20261123`; documentation commit `513766a764115dbf6f1ac706356d17bd94518f86`; current OCGCore manifest/revision commit `164f175000861a1360824f73c35a32662571b46d`; full quality tested code/test HEAD `ce091b0186242d53a51bc410fac9c5a9f7049e3a`.
+- [CI #1483](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644) passed 36/36 quality steps: 815 unit tests, 150 integration pass / 3 skip / 0 fail, 100 Fuzz duels / 72,151 accepted responses / 0 rejected, 100 CPU benchmark duels, production/offline builds, browser and network-isolation suites, disabled Worker routes and Android bundled-dist Chromium path.
+- [Project Control post-sync check #1485](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52838151802) passed on docs commit `513766a...`: 281 run records and all five generated views current; canonical digest `cd32d8b466ff70fd0583df22839c64edde6e1c2fe32f7f2e6b03e54aeced1741`.
+- OCGCore runtime is committed under `assets/ocgcore/`: 3,343 card records, 2,683 Lua scripts, 905,389 bytes, SHA-256 `20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d090cf279`.
+- CI sets `OCGCORE_REQUIRE_FULL_SOURCE=true` only while preparing full CDB/Lua data for extended integration coverage; those files remain ephemeral/untracked. Normal local runtime and offline build use the committed trimmed bundle.
+- This branch is local-only Solo. Multiplayer, Nostr/WebRTC, TURN/relay, Discord/accounts, chat/spectator and Worker/database paths were removed. External connectivity was not solved; `TASK-008` is DEFERRED.
+- Card-face images and Field Mat crops are intentionally omitted; local card-back/procedural fallback is used.
+- `TASK-010` is DONE within declared Solo scope. `TASK-009` physical Android acceptance remains OPEN; no APK/device test was run. `TASK-003`, TASK-006/007 and TASK-013 remain open.
+- Full details: `AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md`, `docs/LOCAL_ONLY_RELEASE_AR.md`.
+
+---
+
+# Handoff update — Local-only Solo milestone (30 December 2026)
+
+> Newest handoff note. Older entries below are historical and do not describe the current product boundary.
+
 - Branch `audit/engine-quality-roadmap-20261123`; current OCGCore resource commit `92ac22e73565c80f6f357d4b0e2eb2044612a51b`; full quality tested code HEAD `169248b5a3c3967c2b20a2f3ced9410454ae0ba4`.
 - [CI #1479](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318) passed 36/36 steps: 815 unit tests, 150 integration pass / 3 skipped / 0 fail, 100 Fuzz duels / 72,151 accepted responses / 0 rejected, 100 benchmark duels, production/offline builds, browser/network isolation, disabled Worker routes and Android bundled-dist Chromium.
 - OCGCore runtime is committed under `assets/ocgcore/`: 3,343 card records, 2,683 Lua scripts, 905,389 bytes, SHA-256 `20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d090cf279`.

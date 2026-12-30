@@ -6,25 +6,27 @@
 
 - المستودع: `hgghjjjjhv555/Yu-Gi-Oh-game-`
 - الفرع: `audit/engine-quality-roadmap-20261123`
-- الرأس الحالي عند إيداع حزمة المحرك: `92ac22e73565c80f6f357d4b0e2eb2044612a51b`
-- الرأس البرمجي الذي اجتاز الاختبارات: `169248b5a3c3967c2b20a2f3ced9410454ae0ba4`
-- [CI #1479](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318)
+- رأس الكود/الاختبارات الذي اجتاز CI #1483: `ce091b0186242d53a51bc410fac9c5a9f7049e3a`
+- رأس الفرع بعد تحديث manifest/revision: `164f175000861a1360824f73c35a32662571b46d`
+- رأس توثيق المشروع وProject Control: `513766a764115dbf6f1ac706356d17bd94518f86`
+- [CI #1483](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644) — 36/36 خطوة ناجحة.
+- [Project Control post-sync check #1485](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52838151802) — نجح التحقق من 281 سجل تشغيل و5/5 ملفات مولّدة على commit `513766a...`.
 - [PR #2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) ما زال Draft / Open / Not merged.
 - `main` لم يتغير؛ الرأس المسجل `e7ecd47924abd2d71ef61b1ba823856528bdbc03`.
 
-شغّل CI #1479 الاختبارات على `169248b...`. وبعد نجاحها تحقّق workflow من حزمة OCGCore المختصرة وبصمتها وترخيصها ثم أودعها آلياً في commit لاحق `92ac22e...`؛ هذا الإيداع أضاف موارد المحرك والـmanifest فقط.
+**تسلسل الرؤوس:** شغّل CI #1483 جميع اختبارات المنتج على `ce091b...`. بعد نجاحها حدّث workflow metadata الخاصة بحزمة OCGCore فقط في commit `164f175...`. ثم حدّثت ملفات Project Control والوثائق في commit `513766a...`. اجتاز Project Control validator على هذا commit في التشغيل #1485. التشغيل #1485 كان ما يزال ينفذ بقية quality job عند آخر تحقق؛ لذلك نتيجة المنتج المعتمدة في هذا التقرير هي CI #1483.
 
-## نتائج CI
+## نتائج CI #1483
 
 **36 / 36 خطوة ناجحة.**
 
 | الفحص | النتيجة |
 |---|---:|
-| Unit tests | 815 ناجحاً، صفر فشل |
+| Unit tests | 815 ناجحاً، صفر فشل، صفر تخطٍّ |
 | OCGCore/Duel integration | 150 ناجحاً، صفر فشل، 3 حالات تخطٍّ |
 | Seeded OCGCore Fuzz | 100 مبارزة مكتملة |
 | Fuzz responses | 72,151 مقبولة، صفر مرفوضة، صفر بلا إجابة |
-| CPU benchmark | 100 مبارزة مكتملة، 50/50 زوجاً متناظراً صالحاً |
+| CPU benchmark | 100 مبارزة مكتملة، 50 زوجاً متناظراً صالحاً |
 | Production وOffline-only build | نجاح |
 | Phaser / DeckEditor / Routes / Settings / Solo browser tests | نجاح |
 | DeckEditor import/export/delete | نجاح |
@@ -33,31 +35,35 @@
 | Worker disabled endpoints | نجاح؛ المسارات القديمة لا تصل إلى أي binding |
 | Android WebView bundled dist | نجاح Chromium، من دون APK |
 
-الـBenchmark عينة CPU حالية، وليس شهادة لقوة AI على كل الدِكات أو أداء الهواتف المنخفضة.
+الـBenchmark عينة CPU الحالية، وليس شهادة لقوة AI على كل الدِكات أو أداء الهواتف المنخفضة.
 
 ## موارد OCGCore داخل Git
 
-أودع workflow الملفات التالية في `assets/ocgcore/`:
+أودع workflow الحزمة المختصرة في `assets/ocgcore/`:
 
-| الملف | الحجم/المحتوى |
+| المورد | الحجم / المحتوى |
 |---|---|
 | `duel.json.gz` | 905,389 bytes |
-| سجلات البطاقات | 3,343 |
+| سجلات البطاقات في الحزمة | 3,343 |
 | نصوص Lua | 2,683 |
 | `duel.revision` | ختم إصدار البيانات والمحرك |
 | `duel.manifest.json` | SHA-256، source fingerprint، إصدارات المصادر وبصمات الترخيص |
 | `CardScripts-COPYING` و`Distribution-LICENSE` | إشعارات الترخيص |
 
-SHA-256 للحزمة: `20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d090cf279`
-
-بصمة المصادر: `07fb5ce565568ab2e7d675fd7aa9795e8021cd45101f5d23e4c2df50a04a4c35`
-
-المصادر المثبتة:
+- SHA-256 للحزمة: `20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d090cf279`
+- بصمة المصادر الحالية: `61442c04ea9b750438bc68dc7c21f23e668d9fc99e8767765cda6e49c0a0299a`
+- ختم الإصدار: `3-c8f78662fb6e9664ddb3f4c1bc105db07e692b4358662418e19628bbbde2da2c`
 - CardScripts: `9a5738639924bbbf3b86c4599f3f7e70ea8711a6`
 - BabelCDB: `172462f1e7405c7544cc256471d3310df6e6b7c3`
 - Distribution locale: `54a6e2395c532648ff762540e9615319fac4f51b`
 
-يتحقق `scripts/offlineOcgcoreBundle.mjs` من الحجم والبصمة والسجلات والنصوص والإصدارات وبصمة كود المحرك والـlockfile وملفات الترخيص. عند اختلاف بصمة المصدر يتوقف البناء بوضوح بدلاً من جلب بيانات غير متطابقة. لم تُضمّن قاعدة البيانات upstream الكاملة أو checkouts مؤقتة.
+يتحقق `scripts/offlineOcgcoreBundle.mjs` من الحجم والبصمة والسجلات والنصوص والإصدارات وبصمة كود المحرك والـlockfile وملفات الترخيص. عند اختلاف بصمة المصدر يتوقف البناء بدلاً من جلب بيانات غير متطابقة. لم تُضمّن قاعدة البيانات upstream الكاملة أو checkouts مؤقتة.
+
+## الفصل بين Runtime المحلي ومصادر CI الكاملة
+
+الحزمة المختصرة `assets/ocgcore/duel.json.gz` هي قاعدة البيانات التي يستخدمها الإصدار المحلي. لا تحتاج اللعبة إلى قاعدة CDB/Lua الكاملة.
+
+بعض اختبارات التكامل المتقدمة تغطي تأثيرات وبطاقات خارج الكتالوج المختصر؛ لذلك يضبط CI فقط `OCGCORE_REQUIRE_FULL_SOURCE=true` في خطوة تجهيز OCGCore. يسمح هذا للـrunner بجلب المصادر المثبتة وتجهيز قاعدة CDB/Lua كاملة مؤقتاً لتلك الاختبارات. تبقى هذه الملفات غير متعقبة ولا تدخل في الإنتاج أو WebView أو الحزمة المحلية. أما أوامر `npm run dev` و`npm run build:offline-app` العادية فتستخدم الحزمة المصغرة المتعقبة ولا تطلب المصادر الكاملة تلقائياً.
 
 ## الموارد المحلية والصور المستثناة
 
@@ -71,7 +77,7 @@ SHA-256 للحزمة: `20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d0
 - عند غياب صورة البطاقة يستخدم ظهر البطاقة المحلي، ويستخدم الحقل مظهراً إجرائياً محلياً.
 - اختبار المتصفح يشترط عدم توليد أي طلب صورة بطاقة. fixture صورة Phaser المستخدمة للاختبار PNG حتمي، وليست صورة بطاقة إنتاجية.
 
-تقرير التغطية #1479 سجل 3,208 معرّفات، 3,206 سجلات passcode، 3,196 تطابق CDB مباشر، 3 تطابقات اسمية فقط، و9 سجلات CDB مفقودة/غير متاحة، و3 فجوات عربية لسجلات passcode وسجلين بلا passcode. هذه قضايا provenance منفصلة في TASK-006/007؛ لا تُنشأ لها صفوف CDB أو صور مصطنعة.
+تقرير التغطية #1483 سجل 3,208 معرّفات، 3,206 سجلات passcode، 3,196 تطابق CDB مباشر، 3 تطابقات اسمية فقط، و9 سجلات CDB مفقودة/غير متاحة، و3 فجوات عربية لسجلات passcode وسجلين بلا passcode. هذه قضايا provenance منفصلة في TASK-006/007؛ لا تُنشأ لها صفوف CDB أو صور مصطنعة.
 
 ## إيقاف الاتصالات والخدمات
 
@@ -113,9 +119,11 @@ SHA-256 للحزمة: `20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d0
 - مصفوفة OCGCore: 94 نوع رسالة، و13 نوعاً معلّماً لمراجعة handler؛ هذا مؤشر مراجعة وليس إثباتاً تلقائياً لوجود 13 عيباً.
 
 ## الأدلة
-- [CI #1479](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318)
-- [Commit حزمة OCGCore](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/92ac22e73565c80f6f357d4b0e2eb2044612a51b)
-- [Card coverage artifact](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318/artifacts/18272487062) — 2,211,079 bytes، ينتهي احتفاظه 13 يناير 2027.
+
+- [CI #1483](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644)
+- [Commit تحديث manifest/revision](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/164f175000861a1360824f73c35a32662571b46d)
+- [Project Control post-sync check #1485](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52838151802)
+- [Card coverage artifact](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644/artifacts/18277100764) — 2,200,597 bytes، ينتهي احتفاظه 13 يناير 2027.
 - [Pull Request #2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2)
 
 **الخلاصة:** نسخة Solo المحلية اجتازت CI وبُنيت حزمة OCGCore المطلوبة داخل المستودع، وأزيلت مسارات وخدمات الإنترنت الخاصة باللعبة. الصور غير مضمنة عمداً وتوجد بدائل محلية. لا يُعلن اكتمال Android الفعلي أو كل قواعد OCGCore أو تجهيز clone دون npm cache؛ هذه حدود موثقة ومفتوحة.
