@@ -84,22 +84,32 @@ Open the URL Vite prints (port 5173 by default).
 
 ### Network-free / offline-only build
 
-The project has a dedicated local-only variant:
+For a new machine, use the one-time provisioning command while connected to the Internet:
+
+```bash
+npm run offline:provision
+```
+
+This single command installs the exact npm lockfile dependencies, prepares the pinned OCGCore data locally, downloads and verifies the card-face and Field Mat images, and creates the offline-only production build. It downloads about **462 MB** of JPEG artwork plus the other project dependencies/data. Internet is required only for this initial provisioning: npm packages, the pinned Project Ignis revisions and missing card artwork are downloaded once and saved locally.
+
+After provisioning, use the local-only development server:
 
 ```bash
 npm run dev:offline-app
+```
+
+To rebuild later without allowing runtime network fallback:
+
+```bash
 npm run build:offline-app
 ```
 
-These commands set `OCGCORE_OFFLINE=true`, `VITE_OFFLINE_ONLY=true`, and disable Sentry and IP-geolocation integrations. They do **not** download or create missing prerequisites. Before using them without Internet, provision all of the following on the build machine:
+The CI image-pack workflow now performs an additional image-aware production check: while the downloaded files are present on its temporary runner, it builds the offline app and compares all **3,190** full faces, **36** cropped Field Mats and both manifests against the files copied into `dist`, including SHA-256 equality. It then deletes the temporary plaintext build and uploads only the encrypted image archive. This avoids putting copyrighted artwork or a decryption key in this public repository; no GitHub Actions secret is needed for that CI check.
 
-1. Install the locked npm dependencies in advance (an offline npm cache or a local registry is required for `npm ci --offline`).
-2. Provide a matching prepared OCGCore cache under `assets/ocgcore/`, or supply local checkouts through `OCG_SCRIPTS_DIR`, `OCG_DATABASE_DIR`, and `OCG_LOCALE_DIR` at the exact pinned revisions. The offline preparation script fails closed instead of fetching from GitHub when these are missing.
-3. Provide the local card-art pack described in [assets/cards/README.md](assets/cards/README.md). The binary `full/`, `cropped/`, and `manifests/` folders are intentionally Git-ignored and are not in a clean clone. Use `npm run cards:images:setup` for a fresh connected download, or restore the verified encrypted private pack with `npm run cards:images:restore` and the locally held RSA private key; never put that key in Git or chat.
+The offline-only production build precaches its same-origin `dist/` files in a Service Worker. Serve the built folder from `localhost` or HTTPS; opening `index.html` using `file://` is unsupported. The first Service Worker installation must read the package from its same-origin host. To avoid a public-Internet dependency even on first launch, deliver the already-built package to the device and serve it from a local host. After installation, cached files are served locally; an uncached same-origin file returns an explicit 504 instead of silently falling back to the host.
 
-The offline-only production build precaches its same-origin `dist/` files in a Service Worker. Serve the built folder from `localhost` or HTTPS; opening `index.html` using `file://` is unsupported. The first Service Worker installation must read the package from its same-origin host. To avoid a public-Internet dependency even on first launch, deliver the already-built package to the device and serve it from a local host. After installation, cached files are served locally; an uncached same-origin file now returns an explicit 504 instead of silently falling back to the host.
+A successful offline-only build alone does not prove card artwork is present. The provisioning command runs the JPEG verifier; the CI image-pack workflow additionally verifies that the exact images were copied byte-for-byte to production `dist`. Physical Android/WebView installation remains a separate test.
 
-A successful offline-only build by itself does not prove that card artwork is installed: the game can still start with card backs and procedural Field Mat fallbacks when the ignored JPEG folders are absent. Run `npm run cards:images:verify` against the provisioned pack and test real card faces from the production build before calling the installation complete.
 
 See [the current offline audit](AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md) for the verified boundaries and remaining work. The repository has no Android WebView wrapper yet; the physical-device acceptance checklist is [here](docs/ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md).
 
