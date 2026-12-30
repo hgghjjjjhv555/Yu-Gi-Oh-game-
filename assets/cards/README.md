@@ -1,49 +1,59 @@
-# صور البطاقات المحلية — تضمين اختياري كامل دون اتصال
+# Local card artwork — plain JPEG, no encryption key required
 
-اللعبة لا تستخدم CDN أو بروكسيًا خارجيًا لصور البطاقات. عند وجود الحزمة المحلية الكاملة، تُحمّل الوجوه من
-`/cards/full/<passcode>.jpg` وخلفيات الحقول من `/cards/cropped/<passcode>.jpg`. ويضمّنها Vite في
-`dist/cards/`، ثم يضيفها جرد الأوفلاين إلى موارد الإصدار. عند غياب الحزمة الكاملة تستخدم الواجهة ظهر البطاقة المحلي.
+The application reads card faces and Field Mat backgrounds from local assets only:
 
-## استعادة الحزمة المشفّرة الموجودة
+- Full card faces: `assets/cards/full/<passcode>.jpg` → `/cards/full/<passcode>.jpg`
+- Field Mat artwork: `assets/cards/cropped/<passcode>.jpg` → `/cards/cropped/<passcode>.jpg`
+- Integrity manifests: `assets/cards/manifests/`
 
-يوجد Artifact مشفّر سابق من Workflow الصور:
-- Workflow run: [#18](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52735127864)
-- Artifact ID: `18234618107`
-- الحجم: `466,392,577` بايت
-- SHA-256 للأرشيف المشفّر: `ba81fdb233ceed360382982d661cbe29a9ae43a505cb6a4a41838a2c1f2505a4`
-- تاريخ انتهاء الاحتفاظ المسجل: **13 يناير 2027**.
+There is no runtime CDN, proxy fallback, decryption step, or private-key requirement. The image directories remain Git-ignored so image binaries are stored in the local working copy and included in the local production build, but are not committed to this public repository.
 
-تحتوي الحزمة على 3,190 وجه بطاقة قياسيًا و36 قصاصة لخلفيات الحقول وملفّي manifest. الحزمة ليست صورًا جاهزة؛ إنها ZIP خارجي من GitHub يحتوي أرشيف TAR مشفّرًا ومغلّف مفتاحه. تحتاج إلى **مفتاح RSA الخاص المطابق** للمفتاح العام المستخدم عند إنشاء الحزمة. لا يوجد المفتاح الخاص في المستودع، ولا ينبغي إرساله في المحادثات أو رفعه إلى GitHub.
+## One-time local setup
 
-1. نزّل Artifact `private-official-card-artwork-encrypted` من صفحة التشغيل أعلاه، وفك ZIP الخارجي إلى مجلد خاص خارج المشروع.
-2. احتفظ بملف RSA الخاص المطابق على جهازك وخارج مجلد المشروع.
-3. من جذر المشروع ثبّت متطلبات المشروع ثم محلّل JPEG المثبّت:
-   ```sh
-   npm ci
-   npm install --no-save --ignore-scripts --package-lock=false jpeg-js@0.4.4
-   ```
-4. نفّذ الاستعادة باستخدام المسارين المحليين:
-   ```sh
-   npm run cards:images:restore -- --pack-dir /path/to/extracted-artifact --private-key /secure/path/offline-card-pack-private.pem
-   ```
-   على Windows استخدم مسارات Windows عادية بدل مسارات المثال.
+Run these commands from the project root while connected to the internet:
 
-أداة الاستعادة تفك غلاف RSA ثم تشفير AES محليًا، وتتحقق من SHA-256 للأرشيف، وتمنع مسارات الاستخراج غير المسموحة والروابط الرمزية، ثم تفك الصور مؤقتًا وتتحقق من كل JPEG بالكامل: العدد، والاسم، والأبعاد، والحجم، والـSHA-256، وبيانات البكسلات. لا تُثبت الملفات قبل اجتياز التحقق؛ وإذا فشل التحقق تتراجع عن الاستبدال. لا تنسخ المفتاح أو الحزمة المشفّرة إلى مجلد موارد التطبيق.
-
-## التحقق والبناء المحلي
-
-بعد الاستعادة نفّذ البناء أولًا، ثم أعد تثبيت أداة فحص JPEG لأن `offline:provision` يشغّل `npm ci` ويزيل الأدوات المؤقتة غير الموجودة في `package-lock.json`:
 ```sh
-npm run offline:provision
+npm ci
+npm run cards:images:setup
+```
+
+The setup command installs the pinned JPEG decoder as a temporary, non-lockfile dependency, then downloads the current unique passcode inventory from the same image source used by the previous successful image-pack run:
+
+- Full faces: `https://images.ygoprodeck.com/images/cards/<passcode>.jpg`
+- Field Mat crops: `https://images.ygoprodeck.com/images/cards_cropped/<passcode>.jpg`
+
+Downloads are sequential with a 300 ms pause between requests. Valid local JPEGs are reused on later runs. New or invalid files are downloaded again. The generated manifests record the source URL, card IDs/names, byte size, dimensions, SHA-256, HTTP status, and result for each passcode. Missing source images, failed requests, or incomplete inventories cause verification to fail rather than silently accepting a partial pack.
+
+To inspect the planned counts without downloading:
+
+```sh
+npm run cards:images:plan
+npm run cards:field-mats:plan
+```
+
+To verify an already provisioned image set:
+
+```sh
 npm install --no-save --ignore-scripts --package-lock=false jpeg-js@0.4.4
 npm run cards:images:verify
+```
+
+## Build an offline copy
+
+After image setup, build the local production bundle and audit its resources:
+
+```sh
+npm run prepare:ocgcore
+npm run build:offline-app
 npm run audit:offline-resources
 ```
 
-أمر `offline:provision` يعيد تثبيت الاعتماديات المقفلة ويجهّز OCGCore ويبني نسخة الإنتاج المحلية. لا يحذف مجلدات الصور المتجاهلة من Git؛ لذلك سيضمّن الوجوه والقصاصات متى كانت المجموعة كاملة. يجب أن يعرض تقرير الجرد `full=3190` و`cropped=36` و`complete=true`، وأن يطابق عدد الملفات المنسوخة إلى `dist/cards` عدد الملفات المصدرية.
+The audit should report `cardArtwork.complete=true`, with matching source and `dist/cards/` counts. The app reads those bundled local files at runtime and makes no external image requests.
 
-إذا لم تكن الحزمة أو المفتاح متاحين، لا يمكن إنشاء صور حقيقية من أرقام البطاقات أو إظهارها عبر مسار خارجي؛ ستبقى بدائل ظهر البطاقة المحلية. لا ينفّذ التطبيق تنزيل الصور أو فك تشفيرها أثناء التشغيل.
+Important: `npm run offline:provision` runs `npm ci`, which removes the temporary `jpeg-js` package. If you run that command, run `npm run cards:images:setup` again before the image verifier/audit; existing valid JPEG files are reused, so this does not redownload the complete set.
 
-## حدود Git
+## Local storage and rights boundary
 
-المجلدات التالية متجاهلة في `.gitignore` عمدًا: `assets/cards/full/` و`assets/cards/cropped/` و`assets/cards/manifests/`. تبقى الصور على جهازك وتدخل في `dist` وملفات التوزيع المحلية، لكنها لا تُرفع إلى المستودع العام ولا تضخّم تاريخ Git بملفات ثنائية ضخمة. إذا تغيّرت رؤية المستودع لاحقًا، يبقى تضمين الصور في Git قرارًا منفصلًا؛ لا حاجة إليه كي يعمل التطبيق محليًا دون إنترنت.
+The folders `assets/cards/full/`, `assets/cards/cropped/`, and `assets/cards/manifests/` are intentionally ignored by Git. Do not commit the image binaries or upload a plaintext image artifact from this public repository. This workflow provisions a local cache; it does not grant permission to redistribute, publicly host, or commercially use copyrighted Yu-Gi-Oh! artwork. YGOPRODeck's API guide documents local caching and asks clients not to hotlink or overwhelm its image server; it does not grant artwork ownership or a reproduction licence. Review the applicable rights and permissions before distributing the application with these images.
+
+No encrypted pack, RSA private key, AES key, or decryption command is used by this plain-JPEG setup.

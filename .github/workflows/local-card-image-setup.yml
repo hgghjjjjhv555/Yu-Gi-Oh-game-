@@ -1,0 +1,60 @@
+name: Local card image provisioning verification
+
+on:
+  push:
+    branches:
+      - audit/engine-quality-roadmap-20261123
+    paths:
+      - .github/workflows/local-card-image-setup.yml
+      - scripts/download-card-images.ts
+      - scripts/verify-card-images.mjs
+      - package.json
+      - src/data/cardImages.ts
+      - src/data/cards.ts
+      - src/data/ygoCatalog.ts
+      - src/data/passcodeAliases.ts
+      - src/ocgcore/catalog.ts
+      - src/ui/fieldMat.ts
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-card-image-setup-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  provision-and-verify:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-card-image-provision]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out the audit branch
+        uses: actions/checkout@v4
+        with:
+          ref: audit/engine-quality-roadmap-20261123
+          fetch-depth: 1
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked project dependencies
+        run: npm ci
+
+      - name: Download plain local JPEGs and verify every file
+        run: npm run cards:images:setup
+
+      - name: Prepare local OCGCore runtime
+        run: npm run prepare:ocgcore
+
+      - name: Build production app with local card art
+        run: npm run build:offline-app
+
+      - name: Audit local card art, OCGCore and offline resources
+        run: npm run audit:offline-resources
+
+      # Deliberately do not upload images or a plaintext archive from this public repository.
