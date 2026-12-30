@@ -5,6 +5,7 @@ import { parseBundle } from './bundle';
 import { isStaleBuild, reloadForUpdate } from '../staleBuild';
 import { fetchAndReadWithTimeout, fetchWithTimeout } from '../fetchWithTimeout';
 import { t } from '../i18n';
+import { duelEngineUnavailableMessage } from './errors';
 
 /** This browser is too old for the duel engine; not a bug to report. */
 export class OldBrowserError extends Error {
@@ -13,7 +14,7 @@ export class OldBrowserError extends Error {
 
 /** The engine or its data could not be downloaded (offline, or a dropped connection): not a bug to report. */
 export class DownloadError extends Error {
-  constructor() { super(t("Couldn't download the duel engine. Check your internet connection and try again.")); this.name = 'DownloadError'; }
+  constructor() { super(t(duelEngineUnavailableMessage(import.meta.env.VITE_OFFLINE_ONLY === 'true'))); this.name = 'DownloadError'; }
 }
 
 const WASM_FAILED = /fetching of the wasm failed|Failed to fetch|NetworkError|Load failed|network error/i;
