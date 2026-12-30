@@ -64,7 +64,10 @@ jobs:
       - name: Install locked web dependencies
         run: npm ci
 
-      - name: Build the offline-only app shell and pinned OCGCore data
+      - name: Prepare pinned OCGCore data while provisioning
+        run: npm run prepare:ocgcore
+
+      - name: Build the offline-only app shell from the local OCGCore cache
         run: npm run build:offline-app
 
       - name: Confirm no private card artwork is being placed in the public APK
