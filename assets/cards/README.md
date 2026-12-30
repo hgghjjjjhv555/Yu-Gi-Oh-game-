@@ -4,6 +4,25 @@ The supported day-to-day method is ordinary, unencrypted JPEG files stored on th
 
 ## One-time setup
 
+## Restore a previously verified encrypted pack (no image download)
+
+The project has an encrypted private artifact containing the ordinary JPEG set. The successful 19 December pack run is [Private official card image pack #14](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50487835993); its verified archive contains 3,190 full faces and 36 Field Mat crops (3,226 fully decoded JPEGs, 462,106,508 bytes). The artifact is encrypted to the public key in `.github/offline-card-pack-public.pem`; its matching RSA private key is not in this repository and must remain on your own machine. The artifact is temporary; check the run page for its current expiration.
+
+1. Download the `private-official-card-artwork-encrypted` artifact from the run page and extract the outer GitHub ZIP into a private folder. It contains `official-card-artwork.tar.enc`, `key-and-iv.enc`, `plaintext.sha256` and `README.txt`.
+2. Keep the matching RSA private PEM outside the project folder. Never commit it, upload it, or paste it into chat.
+3. Before disconnecting, ensure Node 24, locked npm dependencies, OpenSSL, tar and the pinned JPEG verifier are available. The verifier is installed with:
+   `npm install --no-save --ignore-scripts --package-lock=false jpeg-js@0.4.4`.
+4. From the project root, restore the pack. The command unwraps the AES key locally, checks the archive SHA-256 and layout, extracts into a temporary folder, then runs the full 3,190/36 JPEG verifier. It does not download images or copy the key into the repository:
+
+```sh
+npm run cards:images:restore -- --pack-dir /path/to/extracted-artifact --private-key /secure/path/offline-card-pack-private.pem
+```
+
+Use `--replace` only when intentionally replacing existing local artwork directories. On verification failure the script rolls the previous directories back. It restores the three Git-ignored image/manifest folders and leaves this README untouched.
+
+The historical artifact #14 was built before five source-only card IDs were mapped to already-cached canonical passcodes. Those mappings add no unique image files; the current catalogue still resolves to 3,190 unique full faces. A refreshed private pack will be generated on the current branch as a separate CI run.
+
+
 From the repository root, after installing the project's locked dependencies:
 
 ```sh
