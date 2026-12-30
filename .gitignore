@@ -42,3 +42,6 @@ game-data/
 /assets/cards/full/
 /assets/cards/cropped/
 /assets/cards/manifests/
+
+# Temporary decrypted card-pack restore workspace (contains transient AES key material)
+/.offline-card-pack-restore-*/
