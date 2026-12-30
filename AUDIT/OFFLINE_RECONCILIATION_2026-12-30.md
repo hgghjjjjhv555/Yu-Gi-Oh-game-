@@ -96,7 +96,7 @@
 ملفات الكود والاختبارات المتغيرة في هذه الدفعة:
 - `src/ui/fieldMat.ts` و`tests/engine/fieldMat.test.ts`
 - `scripts/generate-offline-runtime.mjs` و`scripts/test-app-routes-browser.mjs`
-- `src/ocgcore/runtime.ts` و`src/ocgcore/errors.ts` و`tests/engine/ocgcoreOffline.test.ts`
+- `src/ocgcore/runtime.ts` و`tests/engine/ocgcoreOffline.test.ts` (استُخدم ملف helper مؤقت أثناء الإصلاح ثم حُذف بعد إعادة الرسالة إلى نظام الترجمة)
 
 ## 6. نتائج الاختبار وحدودها
 
