@@ -16,9 +16,8 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import {
-  lstat, mkdir, readFile, readdir, rename, rm, writeFile,
+  chmod, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm,
 } from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 
 const ROOT = process.cwd();
@@ -93,8 +92,8 @@ async function main() {
   const verifyInfo = await lstat(verifyScript).catch(() => null);
   if (!verifyInfo?.isFile()) fail('scripts/verify-card-images.mjs is missing; use the matching project branch.');
 
-  const tempRoot = await import('node:fs/promises').then(fs => fs.mkdtemp(path.join(ROOT, '.offline-card-pack-restore-')));
-  await import('node:fs/promises').then(fs => fs.chmod(tempRoot, 0o700));
+  const tempRoot = await mkdtemp(path.join(ROOT, '.offline-card-pack-restore-'));
+  await chmod(tempRoot, 0o700);
   const keyAndIvPath = path.join(tempRoot, 'key-and-iv.txt');
   const tarPath = path.join(tempRoot, 'official-card-artwork.tar');
   const extractedRoot = path.join(tempRoot, 'extracted');
@@ -111,7 +110,7 @@ async function main() {
       '-pkeyopt', 'rsa_padding_mode:oaep',
       '-pkeyopt', 'rsa_oaep_md:sha256',
     ]);
-    await import('node:fs/promises').then(fs => fs.chmod(keyAndIvPath, 0o600));
+    await chmod(keyAndIvPath, 0o600);
     const keyAndIv = (await readFile(keyAndIvPath, 'utf8')).trim().split(/\r?\n/);
     const [key, iv] = keyAndIv;
     if (keyAndIv.length !== 2 || !/^[a-f0-9]{64}$/i.test(key || '') || !/^[a-f0-9]{32}$/i.test(iv || '')) {
@@ -123,7 +122,7 @@ async function main() {
       '-in', path.join(packDir, 'official-card-artwork.tar.enc'),
       '-out', tarPath,
     ]);
-    await import('node:fs/promises').then(fs => fs.chmod(tarPath, 0o600));
+    await chmod(tarPath, 0o600);
 
     const checksumText = await readFile(path.join(packDir, 'plaintext.sha256'), 'utf8');
     const expectedHash = checksumText.match(/^\s*([a-f0-9]{64})\b/im)?.[1]?.toLowerCase();
