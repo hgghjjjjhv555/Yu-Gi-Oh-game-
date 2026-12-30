@@ -50,8 +50,8 @@ for (const folder of requiredFolders) {
 }
 const fullCards = await countJpg(resolve(assetsRoot, 'cards/full'));
 const fieldCrops = await countJpg(resolve(assetsRoot, 'cards/cropped'));
-assert.ok((fullCards === 0 && fieldCrops === 0) || (fullCards === 3190 && fieldCrops === 36),
-  'Card artwork must be absent or be the complete 3,190 + 36 local set; partial sets are rejected.');
+assert.equal(fullCards, 0, 'Local-only application must omit every card face image.');
+assert.equal(fieldCrops, 0, 'Local-only application must omit every Field Mat crop.');
 
 const worker = await readFile(resolve(distRoot, 'offline-sw.js'), 'utf8');
 assert.equal(worker.includes('https://'), false, 'Offline Service Worker must contain no HTTPS endpoints.');
@@ -79,7 +79,7 @@ console.log(JSON.stringify({
   distFiles: distFiles.length,
   distBytes: await sizeOf(distFiles),
   groups,
-  cardArtwork: { full: fullCards, cropped: fieldCrops, complete: fullCards === 3190 && fieldCrops === 36 },
+  cardArtwork: { full: fullCards, cropped: fieldCrops, complete: false, intentionallyOmitted: true },
   engine: { cards: bundle.cards.length, scripts: Object.keys(bundle.scripts).length, file: relative(distRoot, bundlePath) },
   externalRequestsInOfflineWorker: 0,
 }, null, 2));

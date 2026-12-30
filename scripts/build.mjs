@@ -5,6 +5,13 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// A production build is always a local-only application. OCGCore preparation must use a local cache
+// or explicit pinned source checkouts; it must never clone/fetch upstream data implicitly.
+process.env.OCGCORE_OFFLINE = 'true';
+process.env.VITE_OFFLINE_ONLY = 'true';
+process.env.VITE_ENABLE_SENTRY = 'false';
+process.env.VITE_ENABLE_IP_GEOLOCATION = 'false';
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const project = resolve(root, 'tsconfig.build.json');
 const require = createRequire(import.meta.url);

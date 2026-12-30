@@ -159,34 +159,14 @@ jobs:
           VITE_BROWSER_E2E: 'true'
         run: npm run build:offline
 
-      - name: Plan official full-card image set without downloading
-        run: npm run cards:images:plan -- --expect-passcodes 3190
-
-      - name: Plan local Field Mat background art without downloading
-        run: npm run cards:field-mats:plan -- --expect-passcodes 36
-
-      - name: Verify bundled official artwork inventory when the pack exists
+      - name: Assert card artwork remains intentionally absent
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -f assets/cards/manifests/official-full-cards.json && -f assets/cards/manifests/field-mats-cropped.json ]]; then
-            npm run cards:images:verify
-          else
-            echo 'No completed official card image pack is committed yet; the asset-triggered quality run will enforce full manifest/hash validation.'
-          fi
-
-      - name: Reject retired Anime style and remote card-image paths in runtime
-        shell: bash
-        run: |
-          set -euo pipefail
-          if grep -R -n -E 'animeCards|animeAssets|paintAnimeCard|cards/anime|cards_cropped|wsrv\\.nl|VITE_CARD_IMAGE_BASE|offline-private' src; then
-            echo 'Retired Anime or external card-image dependency remains in runtime source.'
-            exit 1
-          fi
-          test ! -e src/ui/animeCard.ts
-          test ! -e assets/cards/anime
-          test ! -e assets/fonts/matrix-book.ttf
-          echo 'Official-only card image runtime and Anime removal: PASS'
+          test ! -d assets/cards/full
+          test ! -d assets/cards/cropped
+          test ! -d assets/cards/manifests
+          echo 'Card images omitted; runtime resolver uses local card backs and no remote fallback.'
 
       - name: Install pinned Playwright and Chromium for browser E2E
         run: |
@@ -199,12 +179,16 @@ jobs:
       - name: Run DeckEditor desktop and mobile browser regression
         run: npm run test:browser:deck-editor
 
-      - name: Run complete app routes, Settings and Duel browser acceptance
+      - name: Run local-only app routes, Settings and Duel browser acceptance
+        env:
+          APP_EXPECT_OFFLINE_ONLY: 'true'
+          APP_NETWORK_POLICY: deny-external-network
         run: npm run test:browser:routes
 
       # Required acceptance: local app routes must remain usable when off-origin HTTP(S) is blocked.
-      - name: Enforce local app network isolation with external HTTP blocked
+      - name: Enforce local app network isolation with external HTTP and WebSocket blocked
         env:
+          APP_EXPECT_OFFLINE_ONLY: 'true'
           APP_NETWORK_POLICY: deny-external-network
         run: npm run test:browser:routes
 
@@ -212,6 +196,7 @@ jobs:
       - name: Verify built production dist with external HTTP and WebSocket blocked
         env:
           APP_SERVER_MODE: preview
+          APP_EXPECT_OFFLINE_ONLY: 'true'
           APP_NETWORK_POLICY: deny-external-network
         run: npm run test:browser:routes
 
@@ -221,8 +206,8 @@ jobs:
           VITE_BROWSER_E2E: 'true'
         run: npm run build:offline-app
 
-      - name: Verify user-initiated card artwork caching and offline reuse
-        run: npm run test:browser:offline-artwork
+      - name: Verify local-only runtime cache and lack of card-image network path
+        run: npm run test:browser:offline-runtime
 
       - name: Audit local resources, OCGCore bundle and offline-only network policy
         run: npm run audit:offline-resources
@@ -240,8 +225,8 @@ jobs:
       - name: Run real Phaser card-image loader browser regression
         run: npm run test:browser:images
 
-      - name: Run local Worker Relay, Trystero WebRTC, PrivateRoom and Lockstep integration
-        run: npm run test:worker-relay
+      - name: Verify disabled multiplayer, TURN and Discord worker endpoints
+        run: npm run test:worker-disabled
 
       # Validate the Android WebView's packaged-resource path without assembling an APK.
       - name: Build Android WebView bundled dist (no APK)

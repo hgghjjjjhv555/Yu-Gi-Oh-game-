@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
 
 const target = process.argv[2];
-if (target !== 'build' && target !== 'dev') {
-  console.error('Usage: node scripts/run-offline-app.mjs <build|dev>');
+if (!['prepare', 'build', 'dev'].includes(target)) {
+  console.error('Usage: node scripts/run-offline-app.mjs <prepare|build|dev>');
   process.exitCode = 2;
 } else {
-  const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', target], {
+  const command = target === 'prepare' ? ['run', 'prepare:ocgcore'] : ['run', target];
+  const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', command, {
     stdio: 'inherit',
     env: {
       ...process.env,
@@ -17,7 +18,7 @@ if (target !== 'build' && target !== 'dev') {
     shell: process.platform === 'win32',
   });
   if (result.error) {
-    console.error(`Could not start npm run ${target}:`, result.error);
+    console.error(`Could not start offline ${target}: `, result.error);
     process.exitCode = 1;
   } else {
     process.exitCode = result.status ?? 1;

@@ -80,6 +80,7 @@ async function run() {
   const blockedExternalWebSockets = [];
   const sameOriginServiceRequests = [];
   const localFontRequests = [];
+  const cardImageRequests = [];
   const localFontResponses = [];
   const localFontFailures = [];
   const localFontConsoleErrors = [];
@@ -113,7 +114,7 @@ async function run() {
       serverMode === 'preview'
         ? 'This CI-only production build sets VITE_BROWSER_E2E=true so the browser test can inspect the real Phaser instance and dispatch registered in-game controls; normal builds omit the window.__game test hook.'
         : 'Development mode exposes the Phaser instance to the existing browser regression helpers.',
-      'Multiplayer is opened only to its entry screen and then exited; the test never creates or joins a public room.',
+      'Multiplayer, Discord and account routes are intentionally disabled; the test verifies their entry points and requests stay absent.',
       'Phaser menu callbacks are driven through pointerdown/pointerup on the actual interactive Phaser button containers. This validates their registered handlers but does not replace physical mouse/touch hit-testing on a device.',
       'Chromium desktop/mobile emulation is not Android WebView or physical-device acceptance.',
       'The YouTube IFrame API is stubbed in this route test; callback guards are tested with unavailable video metadata, not real streaming playback.',
@@ -297,6 +298,7 @@ async function run() {
     page.on('request', request => {
       const requestUrl = new URL(request.url());
       if (requestUrl.origin === appOrigin && requestUrl.pathname.startsWith('/fonts/')) localFontRequests.push({ path: requestUrl.pathname, resourceType: request.resourceType() });
+      if (requestUrl.origin === appOrigin && /^\/cards\/(?:full|cropped)\//.test(requestUrl.pathname)) cardImageRequests.push({ path: requestUrl.pathname, resourceType: request.resourceType() });
       let frameUrl = null;
       try { frameUrl = request.frame()?.url() ?? null; } catch { /* Worker/service-worker requests have no page frame. */ }
       const entry = {
@@ -402,20 +404,20 @@ async function run() {
     check('Application boots to Title without the startup error panel',
       await page.locator('#startup-status').evaluate(element => element.hidden));
     if (offlineOnly) {
-      check('Offline-only Title omits the Multiplayer navigation entry',
-        await page.locator('button[data-go="Multiplayer"]').count() === 0);
-      check('Offline-only Title omits external Discord and GitHub links',
-        await page.locator('a[href^="https://discord.gg/"], a[href="https://github.com/Ademking/YGODuelOrigins"]').count() === 0);
-      check('Offline-only build does not mount the streamed music control',
+      check('Local-only Title omits Multiplayer, About, What\'s New and all community links',
+        await page.locator('button[data-go="Multiplayer"], [data-about], [data-news], a[href^="https://"]').count() === 0);
+      check('Local-only Title keeps Settings, Solo, Deck Builder and Replays',
+        await page.locator('[data-settings]').count() === 1
+          && await page.locator('button[data-go="Setup"]').count() === 1
+          && await page.locator('button[data-go="DeckEditor"]').count() === 1
+          && await page.locator('button[data-go="Watch"]').count() === 1);
+      check('Local-only build does not mount streamed music controls',
         await page.locator('.music-btn').count() === 0);
-      const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-      check('Offline-only build enforces a same-origin Content Security Policy',
-        !!csp && csp.includes("connect-src 'self'") && csp.includes("img-src 'self'") && csp.includes("object-src 'none'"), csp);
-      await page.locator('[data-about]').click();
-      check('Offline-only About panel contains no external links',
-        await page.locator('dialog[open] a[href^="http"]').count() === 0);
-      await page.locator('dialog[open] [data-close]').click();
-      await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+      if (serverMode === 'preview') {
+        const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+        check('Local-only production build enforces same-origin Content Security Policy',
+          !!csp && csp.includes("connect-src 'self'") && csp.includes("img-src 'self'") && csp.includes("object-src 'none'"), csp);
+      }
     }
     check('Boot and Title do not call online account or authentication APIs',
       accountRequests.length === 0, accountRequests);
@@ -532,40 +534,6 @@ async function run() {
         { seededAccountResponses, multiplayerApiRequests });
       requestCaptureMode = 'title-after-offline-link';
       requestCaptureScope = 'local';
-    } else {
-      // Multiplayer is an online-only context: record its account/leaderboard API calls separately,
-      // so they are not misclassified as requests made by Boot, Deck Editor or local Solo.
-      requestCaptureMode = 'multiplayer-entry';
-      requestCaptureScope = 'online';
-      const accountResponse = page.waitForResponse(response =>
-        new URL(response.url()).pathname === '/api/me' && response.status() === 200);
-      await page.locator('button[data-go="Multiplayer"]').click();
-      await waitScreen('Multiplayer');
-      await accountResponse;
-      check('Multiplayer route loads a valid signed-in account fixture',
-        seededAccountResponses.length === 1 && multiplayerApiRequests.some(item => item.path === '/api/me'),
-        { seededAccountResponses, multiplayerApiRequests });
-      check('Title → Multiplayer renders its entry screen and visible Back control',
-        await page.locator('#mp-back').isVisible() && await page.locator('#mp-create').isVisible());
-      await page.locator('#mp-name-modal').waitFor({ state: 'visible' });
-      check('Guest entry sheet is shown without entering or creating a room',
-        await page.locator('#mp-name-modal').evaluate(dialog => dialog.open)
-          && !(await page.locator('#mp-room-modal').evaluate(dialog => dialog.open)));
-      check('Multiplayer entry does not perform IP geolocation by default',
-        !externalRequests.some(item => new URL(item.url).hostname === 'api.country.is'),
-        externalRequests.filter(item => new URL(item.url).hostname === 'api.country.is'));
-      check('Lobby country flags do not call remote flag image services',
-        !externalRequests.some(item => ['flagsapi.com', 'flagcdn.com'].includes(new URL(item.url).hostname)),
-        externalRequests.filter(item => ['flagsapi.com', 'flagcdn.com'].includes(new URL(item.url).hostname)));
-      await page.locator('#mp-name-back').click();
-      await waitScreen('Title');
-      check('Guest name modal Back removes the Multiplayer screen root and returns to Title',
-        await page.locator('.mp-root').count() === 0);
-      requestCaptureMode = 'title-after-multiplayer';
-      requestCaptureScope = 'local';
-      accountRequests.length = 0;
-  
-  
     }
 
     // DeckEditor routing is checked from Title and Setup; CRUD and responsive layout remain in the existing test.
@@ -709,7 +677,7 @@ async function run() {
     requestCaptureMode = 'title-after-solo-second';
     check('Second duel also quits cleanly to Title', await page.locator('#app canvas').count() === 0);
 
-    if (offlineOnly) {
+    if (offlineOnly && serverMode === 'preview') {
       const offlineCacheInfo = await page.evaluate(async () => {
         const registration = await navigator.serviceWorker.getRegistration();
         const cacheName = (await caches.keys()).find(name => name.startsWith('ygo-duel-offline-'));
@@ -859,10 +827,13 @@ async function run() {
     report.localFontRequests = localFontRequests;
     report.localFontResponses = localFontResponses;
     report.localFontFailures = localFontFailures;
+    report.cardImageRequests = cardImageRequests;
     report.localFontConsoleErrors = localFontConsoleErrors;
     report.localHologramResponses = localHologramResponses;
     report.seededAccountResponses = seededAccountResponses;
     report.cspViolations = page ? await page.evaluate(() => window.__offlinePolicyE2E ?? []).catch(() => []) : [];
+    check('Missing card artwork never generates full-face or Field Mat image requests', cardImageRequests.length === 0, cardImageRequests);
+    report.cardImageRequests = cardImageRequests;
     report.status = 'passed';
     report.screenshot = `reports/${reportStem}.png`;
     await page.screenshot({ path: screenshotPath, fullPage: true });

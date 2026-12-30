@@ -26,7 +26,7 @@ async function run() {
   assert.equal(worker.includes('https://'), false, 'offline Service Worker must contain no external HTTPS URL');
   assert.equal(worker.includes('http://'), false, 'offline Service Worker must contain no external HTTP URL');
   assert.doesNotMatch(worker, /ygoprodeck|PROVISION_CARD_ARTWORK_BATCH|GET_CARD_ARTWORK_STATUS/i,
-    'offline Service Worker must not expose an external artwork downloader');
+    'offline Service Worker must not expose any card-art network downloader');
 
   let previewOutput = '';
   const server = spawn(process.execPath, [vite, 'preview', '--host', '127.0.0.1', '--port', String(appPort), '--strictPort'], {
@@ -80,7 +80,7 @@ async function run() {
     console.log(JSON.stringify({
       status: 'PASS',
       scenarios: [
-        'offline Service Worker contains no cross-origin artwork downloader',
+        'offline Service Worker contains no card-art network path',
         'complete same-origin app resources are present in Cache Storage',
         'title screen opens with all external requests blocked',
         'offline reload remains operational without external requests',

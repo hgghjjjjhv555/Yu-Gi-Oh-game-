@@ -37,10 +37,8 @@ const SCREENS = {
   Watch: () => import('./screens/watch'),
   DeckEditor: () => import('./screens/deck'),
   Debug: () => import('./screens/debug'),
-  // The offline Solo build keeps the route guard but does not bundle the lobby/signaling client.
-  Multiplayer: import.meta.env.VITE_OFFLINE_ONLY === 'true'
-    ? async () => undefined
-    : () => import('./screens/lobby'),
+  // Multiplayer is intentionally disabled in this product build. No lobby/signaling module is imported.
+  Multiplayer: async () => undefined,
   Duel: () => import('./screens/duel'),
 };
 export type ScreenName = keyof typeof SCREENS;
@@ -135,7 +133,7 @@ export function backTo(fallback: ScreenName): boolean {
 /** Show another screen. Screens are separate chunks, so the title loads without the duel or the deck editor. */
 export async function go(name: ScreenName, data?: unknown, options: GoOptions = {}) {
   const id = ++navigation;
-  if (import.meta.env.VITE_OFFLINE_ONLY === 'true' && name === 'Multiplayer') {
+  if (name === 'Multiplayer') {
     if (document.body.dataset.screen !== 'Title') await go('Title', undefined, { history: 'replace' });
     return;
   }
@@ -212,7 +210,7 @@ window.addEventListener('popstate', (event) => {
     const current = routeStack.current();
     if (current) routeStack.reset(current);
     if (document.body.dataset.screen === 'Title') history.back();
-    else if (document.body.dataset.screen !== 'Multiplayer') window.dispatchEvent(new Event('duel-origins:back'));
+    else window.dispatchEvent(new Event('duel-origins:back'));
     return;
   }
 

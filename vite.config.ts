@@ -20,6 +20,10 @@ export default defineConfig({
   server: { port: 5173 },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    // The shipped app is local-only in every build profile; network features are not selectable at runtime.
+    'import.meta.env.VITE_OFFLINE_ONLY': JSON.stringify('true'),
+    'import.meta.env.VITE_ENABLE_SENTRY': JSON.stringify('false'),
+    'import.meta.env.VITE_ENABLE_IP_GEOLOCATION': JSON.stringify('false'),
     __LOCAL_CARD_ARTWORK__: JSON.stringify(hasCompleteLocalCardArtwork),
   },
 });
