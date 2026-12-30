@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
-import createCore, { OcgAttribute, OcgLocation, OcgMessageType, OcgOpCode, OcgRace, OcgResponseType, OcgType, SelectBattleCMDAction, SelectIdleCMDAction, type OcgCardData, type OcgMessage } from 'ocgcore-wasm';
+import createCore, { OcgAttribute, OcgLocation, OcgMessageType, OcgOpCode, OcgRace, OcgResponseType, OcgType, SelectBattleCMDAction, SelectIdleCMDAction, type OcgCardData, type OcgMessage, type OcgResponse } from 'ocgcore-wasm';
 import { OPPONENTS } from '../../src/data/decks';
 import { cardCatalog, effectDescription, type Bundle } from '../../src/ocgcore/data';
 import { cardMatchesAnnounceOpcodes } from '../../src/ocgcore/announce';
@@ -10,6 +10,8 @@ import { cpuChoice, decision } from '../../src/ocgcore/choices';
 import { shouldCpuChainOnOpponentEffect } from '../../src/ocgcore/cpuPolicy';
 import { openDuel } from '../../src/ocgcore/session';
 import { CARDS } from '../../src/ocgcore/catalog';
+import { validResponseFor } from '../../src/ocgcore/responseValidation';
+import type { DuelRunHooks } from '../../src/ocgcore/duel';
 
 const readBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
 
@@ -6849,10 +6851,8 @@ test('Question ANNOUNCE_CARD asks the opponent to declare a monster and CPU resp
 });
 
 
-test('Lockstep accepts ANNOUNCE_CARD shape but pinned Core RETRY rejects a non-monster declaration', { timeout: 25000 }, async () => {
+test('local OCGCore answer hook supplies shape-valid ANNOUNCE_CARD responses while Core retries a non-monster', { timeout: 25000 }, async () => {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
-  const { Lockstep, validResponseFor } = await import('../../src/multiplayer/lockstep');
-  const { fingerprint } = await import('../../src/multiplayer/protocol');
   const id = (name: string) => {
     const card = CARDS.find(item => item.name === name);
     assert.ok(card, 'missing card definition: ' + name);
@@ -6869,29 +6869,24 @@ test('Lockstep accepts ANNOUNCE_CARD shape but pinned Core RETRY rejects a non-m
   const core = await createCore({ sync: true });
   const humanDeck = { main: [...Array(19).fill(blueEyesId), potOfGreedId], extra: [] as string[] };
   const cpuDeck = { main: Array(20).fill(id('Battle Ox')), extra: [] as string[] };
-  const lockstep = new Lockstep(['20261213', '241', '251', '257'], async () => {}, 5000);
-  const originalExchange = lockstep.exchange.bind(lockstep);
-  const remoteDeclarations: number[] = [];
+  const declarations: number[] = [];
   const rejected: string[] = [];
   const played: string[] = [];
-  lockstep.exchange = async (message, local, answer) => {
-    if (!local) {
-      const seq = (lockstep as unknown as { seq: number }).seq;
-      const response = message.type === OcgMessageType.ANNOUNCE_CARD
-        ? { type: OcgResponseType.ANNOUNCE_CARD,
-          card: remoteDeclarations.length === 0 ? potOfGreedCode : blueEyesCode }
-        : await answer();
-      assert.equal(validResponseFor(message, response ?? null), true,
-        'the simulated remote peer must send a shape-valid packet for every prompt');
-      lockstep.receive({ seq, prompt: fingerprint(message), response: response ?? null });
-      const accepted = await originalExchange(message, local, answer);
+  const hooks: DuelRunHooks = {
+    seed: ['20261213', '241', '251', '257'],
+    exchange: async (message, _local, answer) => {
       if (message.type === OcgMessageType.ANNOUNCE_CARD) {
-        assert.equal(accepted?.type, OcgResponseType.ANNOUNCE_CARD);
-        remoteDeclarations.push((accepted as { type: number; card: number }).card);
+        const response: OcgResponse = {
+          type: OcgResponseType.ANNOUNCE_CARD,
+          card: declarations.length === 0 ? potOfGreedCode : blueEyesCode,
+        };
+        assert.equal(validResponseFor(message, response), true,
+          'the local test answer must have a shape-valid response even when the card is semantically invalid');
+        declarations.push(response.card);
+        return response;
       }
-      return accepted;
-    }
-    return originalExchange(message, local, answer);
+      return answer();
+    },
   };
   const duel = new OcgDuel([humanDeck, cpuDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
@@ -6907,22 +6902,21 @@ test('Lockstep accepts ANNOUNCE_CARD shape but pinned Core RETRY rejects a non-m
     }
     if (prompt.t === 'chain') return null;
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
-    throw new Error('Unexpected Lockstep Question prompt: ' + prompt.t);
+    throw new Error('Unexpected Question prompt: ' + prompt.t);
   }, () => {}, 8000, 0, 0);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
   try {
     await duel.run(core, bundle, {
       hand: [foolishBurialId, questionId], monsters: [], opponentMonsters: [], traps: [], extra: [],
-    }, 0, lockstep);
+    }, 0, hooks);
     assert.deepEqual(played, ['Foolish Burial', 'Question']);
-    assert.deepEqual(remoteDeclarations, [potOfGreedCode, blueEyesCode],
-      'the remote peer must first send a shape-valid non-monster code, then the legal monster code after RETRY');
+    assert.deepEqual(declarations, [potOfGreedCode, blueEyesCode],
+      'the first shape-valid but non-monster code is rejected by Core, then the legal monster is accepted');
     assert.deepEqual(rejected, ['ANNOUNCE_CARD#1'],
-      'pinned Core, not Lockstep shape validation, must reject the first declaration and request a retry');
+      'pinned OCGCore, not the local response-shape validator, must reject the first declaration and request a retry');
     assert.ok(duel.players[0].banished.some(card => card.def.name === 'Blue-Eyes White Dragon'),
-      'Question must resolve only after the valid remote monster declaration');
+      'Question must resolve only after the valid monster declaration');
   } finally {
     duel.stop();
-    lockstep.abort('test complete');
   }
 });
