@@ -32,10 +32,11 @@
 
 ## التحقق والبناء المحلي
 
-بعد الاستعادة:
+بعد الاستعادة نفّذ البناء أولًا، ثم أعد تثبيت أداة فحص JPEG لأن `offline:provision` يشغّل `npm ci` ويزيل الأدوات المؤقتة غير الموجودة في `package-lock.json`:
 ```sh
-npm run cards:images:verify
 npm run offline:provision
+npm install --no-save --ignore-scripts --package-lock=false jpeg-js@0.4.4
+npm run cards:images:verify
 npm run audit:offline-resources
 ```
 
