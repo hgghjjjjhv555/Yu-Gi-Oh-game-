@@ -1,3 +1,5 @@
+> **Current-status pointer (30 December 2026):** This document preserves the historical first-pass inventory and some entries describe older code. Use [OFFLINE_RECONCILIATION_2026-12-30.md](OFFLINE_RECONCILIATION_2026-12-30.md) for the current branch status. In particular, the current Solo runtime uses local Tektur/Cairo fonts, local card-face/Field Mat paths with no remote image resolver, and a local hologram overlay. Remote avatars, GIFs, Discord, music, Nostr, WebRTC and TURN remain confined to optional/online features. Do not treat older rows below as a current runtime callsite without checking the latest reconciliation.
+
 > **Historical inventory correction — 18 December 2026:** this inventory was written before secondary-branch deletion. Any references below to a branch, candidate pack, or branch-specific implementation describe historical claims only. They do not establish that those files exist in #2. Re-inventory the actual #2 tree before implementation.
 
 # جرد موارد الشبكة والأصول المحلية — 18 ديسمبر 2026
