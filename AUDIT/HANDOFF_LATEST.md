@@ -1,3 +1,17 @@
+# Latest checkpoint — 30 December 2026: CI #1417 PASS; private image pack #18 still running
+
+- Scope remains only `hgghjjjjhv555/Yu-Gi-Oh-game-` branch `audit/engine-quality-roadmap-20261123`. Current code/test validation: [CI #1417](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52735127852) PASS on `fbf8a81f84ade5c9f176437a886627d0c8a95680`; all three jobs and 33/33 Node 24 quality steps succeeded. main untouched; PR #2 remains OPEN / DRAFT / NOT MERGED.
+- CI #1417 passed OCGCore setup/offline cache reuse, unit/self-check/integration/fuzz/benchmark, production and offline-only builds, Chromium route/settings/Solo acceptance, Deck Editor, Phaser image-loader lifecycle, local relay/WebRTC integration, network isolation and report generation.
+- Offline-only browser run: 55/55 scenarios PASS; Service Worker controlled page with 201 cached app-shell files; cold offline reload and real OCGCore Solo duel pass; zero off-origin HTTP(S) attempts; one deliberate external WebSocket probe was blocked before connection; same-origin cache miss returns fail-closed 504; no page errors.
+- Resource truth remains important: CI #1417 manifest shows `external_image_resolver_configured=0`, `local_image_resolver_configured=3206`, but zero local full/cropped matches; 294 same-origin 504 card-face image requests correspond to 195 unique passcodes. The missing ignored JPG folders are not CDN fallbacks. Do not claim all card art installed until verified locally.
+- Coverage artifact from #1417: `card-coverage-manifest`, ID `18234826147`, 5,275,527 bytes, SHA-256 `81345207d4c32d7ddbc058722756ad4fd9a62f6ed3ed30a3261c3fb5556e6e47`, expires 13 January 2027. Summary: 3,208 rows; 3,196 exact CDB passcode matches; 9 missing/unavailable; 3 name-only candidates; Arabic missing for 3 passcodes.
+- Private image-pack run #18 is [in progress](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52735127864), last observed at full-face download step. No new artifact exists yet; crops, full JPEG verification, encryption and upload are still pending. Do not cite #18 as a pass until its artifact is present and run is successful.
+- Existing fallback pack #14 passed in full: [run #14](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50487835993), 3,190 full +36 crops, 3,226 fully decoded JPEGs, 462,106,508 bytes, encrypted artifact 466,382,165 bytes. Retention expiry 2 January 2027. Restore it locally via `npm run cards:images:restore -- --pack-dir <extracted-artifact-dir> --private-key <private-rsa-pem-outside-repo>`. Preinstall `jpeg-js@0.4.4` before disconnect. The private key was not committed or provided to ChatGPT; the encrypted pack has not been decrypted in this environment.
+- Android WebView remains NOT TESTED: repo has no native Android Gradle/Capacitor/Cordova host. Acceptance checklist: `docs/ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md`.
+- Detailed reconciliation and exact metrics: [OFFLINE_RECONCILIATION_2026-12-30.md](OFFLINE_RECONCILIATION_2026-12-30.md).
+
+---
+
 # Latest checkpoint — 30 December 2026: private artwork pack recovery path and Android gap
 
 - The private image-pack workflow #14 passed on 19 December: [run #14](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50487835993) downloaded 3,190/3,190 standard faces and 36/36 Field Mat crops; the strict verifier fully decoded 3,226 JPEG files (462,106,508 bytes) with no unavailable images. The encrypted artifact is 466,382,165 bytes and was retained until 2 January 2027.
