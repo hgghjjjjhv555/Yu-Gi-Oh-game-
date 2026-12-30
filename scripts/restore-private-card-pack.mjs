@@ -13,6 +13,7 @@
  * Add --replace only when intentionally replacing existing local artwork folders.
  */
 import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import {
@@ -34,7 +35,7 @@ const replaceExisting = argv.includes('--replace');
 function fail(message) { throw new Error(message); }
 function run(command, args, options = {}) {
   try {
-    return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options });
+    return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 16 * 1024 * 1024, ...options });
   } catch (error) {
     const detail = error?.stderr?.toString?.().trim() || error?.message || String(error);
     fail(`${command} failed: ${detail}`);
@@ -49,6 +50,11 @@ async function isDirectory(value) {
     if (error?.code === 'ENOENT') return false;
     throw error;
   }
+}
+async function sha256File(file) {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(file)) hash.update(chunk);
+  return hash.digest('hex');
 }
 async function regularFilesIn(directory, extension) {
   if (!await isDirectory(directory)) fail(`Missing extracted directory: ${directory}`);
@@ -127,7 +133,7 @@ async function main() {
     const checksumText = await readFile(path.join(packDir, 'plaintext.sha256'), 'utf8');
     const expectedHash = checksumText.match(/^\s*([a-f0-9]{64})\b/im)?.[1]?.toLowerCase();
     if (!expectedHash) fail('plaintext.sha256 does not contain a SHA-256 digest.');
-    const actualHash = createHash('sha256').update(await readFile(tarPath)).digest('hex');
+    const actualHash = await sha256File(tarPath);
     if (actualHash !== expectedHash) fail('Decrypted image archive SHA-256 mismatch; no project files were changed.');
 
     // Inspect archive paths and reject links before extraction.
@@ -149,7 +155,8 @@ async function main() {
     const stagedCards = path.join(extractedRoot, 'assets', 'cards');
     const full = await regularFilesIn(path.join(stagedCards, 'full'), '.jpg');
     const cropped = await regularFilesIn(path.join(stagedCards, 'cropped'), '.jpg');
-    await regularFilesIn(path.join(stagedCards, 'manifests'), '.json');
+    const manifestFiles = await regularFilesIn(path.join(stagedCards, 'manifests'), '.json');
+    if (manifestFiles.length !== 2) fail(`Expected exactly 2 manifests, found ${manifestFiles.length}.`);
     if (full.length !== 3190 || cropped.length !== 36) {
       fail(`Unexpected pack size: full=${full.length}/3190, cropped=${cropped.length}/36.`);
     }
