@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "nodeMajor": 24,
+  "upstreamRevisions": {
+    "CardScripts": "9a5738639924bbbf3b86c4599f3f7e70ea8711a6",
+    "BabelCDB": "172462f1e7405c7544cc256471d3310df6e6b7c3",
+    "Distribution": "54a6e2395c532648ff762540e9615319fac4f51b"
+  },
+  "sourceFingerprint": "07fb5ce565568ab2e7d675fd7aa9795e8021cd45101f5d23e4c2df50a04a4c35",
+  "duelRevision": "3-3edf0bc3dd37eee1f9132712ae5ed30580fbca316a2c5d83f1706e95541ba1a6",
+  "bundle": {
+    "path": "assets/ocgcore/duel.json.gz",
+    "bytes": 905389,
+    "sha256": "20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d090cf279",
+    "cards": 3343,
+    "scripts": 2683
+  },
+  "licenses": {
+    "cardScriptsPath": "assets/ocgcore/CardScripts-COPYING",
+    "cardScriptsSha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+    "distributionPath": "assets/ocgcore/Distribution-LICENSE",
+    "distributionSha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+  }
+}
