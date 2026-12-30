@@ -1,3 +1,18 @@
+# Latest checkpoint — 30 December 2026: offline resource and lifecycle hardening
+
+- Scope verified: repository `hgghjjjjhv555/Yu-Gi-Oh-game-`, branch `audit/engine-quality-roadmap-20261123` only. `main` was not modified; PR #2 remains OPEN / DRAFT / NOT MERGED.
+- The latest pre-change full offline-only CI baseline was #1392 on `945ee0591570d89a16e15a361ad43bdc8abb6569`: the 54 browser scenarios passed, the active Service Worker cached 379 files, cold reload and a real OCGCore Solo duel worked with networking disabled, and there were zero off-origin HTTP(S) attempts. The same run had 15 same-origin card-JPG 504 errors and zero local full-face / Field Mat matches in its clean workspace; it is not proof of a complete artwork package.
+- Hardened Field Mat loading: local crop requests now share the existing 8-second image lifecycle helper, remove timed-out sources, and return the local shader fallback on load/decode/Canvas failures. Added timeout, error and procedural-mat tests.
+- Hardened the generated offline Service Worker: after the install-time same-origin precache, a same-origin cache miss now returns a diagnostic 504 directly. It no longer calls `fetch(request)` to hide a missing package file with a network response. The cache identity was advanced to v3 and browser acceptance now probes this fail-closed behavior.
+- Corrected OCGCore startup diagnostics: offline-only builds now report a missing local WASM/data package instead of telling the player to check the Internet. Added a focused unit test.
+- Code/test commits: `f44c7867` (Field Mat lifecycle), `95eb089b` (Field Mat tests), `e372d77d` (strict cache misses), `071206db` (browser cache-miss acceptance), `c62a09d5` + `8e705e99` (offline OCGCore message), `37d8c5a5` (OCGCore diagnostic test). Exact-head CI #1399 was triggered by the latest code/test push; its result is tracked separately below when complete.
+- Important boundary: this does not provision the ignored 3,190 full-card JPEGs / 36 Field Mat crops, the ignored generated OCGCore data cache, or npm dependencies on a clean disconnected machine. A zero-Internet first launch is only possible after those resources and a production `dist/` package have been provisioned and delivered locally. The Service Worker still needs to perform its same-origin install-time precache; serve the package from `localhost` or HTTPS, not `file://`.
+- README now distinguishes runtime-local resources from setup-time Internet dependencies. The historical 18 December resource inventory is explicitly marked as a first-pass record; this reconciliation supersedes its stale Google Fonts / remote card-image statements.
+- Project Control is still stale: `project-control/state.json` records 15 December / CI #1252. Its canonical ledger and generated views need reconciliation through `node scripts/project-control.mjs`; no generated view was hand-edited.
+- Current detailed status: [OFFLINE_RECONCILIATION_2026-12-30.md](OFFLINE_RECONCILIATION_2026-12-30.md).
+
+---
+
 # Latest checkpoint — 20 December 2026: classify the 15 local card-image 504s
 
 - Inspected the 15 failed passcodes in the #1392 manifest: every one is no_local_match; the manifest summary is 0 local full faces / 0 Field Mat crops for the whole CI workspace.
