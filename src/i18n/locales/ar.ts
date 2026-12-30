@@ -319,6 +319,7 @@ export const AR: Dictionary = {
   "Semi-Limited": "شبه محدودة",
   "Your opponent's deck breaks the banlist, so it can't be used online.": "مجموعة خصمك تخالف قائمة الحظر، لذا لا يمكن استخدامها عبر الإنترنت.",
   "Couldn't download the duel engine. Check your internet connection and try again.": "تعذّر تنزيل محرك المبارزة. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
+  "The local duel engine package is incomplete. Restore the local OCGCore WASM and card-data files, then rebuild the offline app.": "حزمة محرك المبارزة المحلية غير مكتملة. أعد ملفات WASM وبيانات البطاقات الخاصة بـ OCGCore محلياً، ثم أعد بناء التطبيق دون اتصال.",
   "Choose .ydk file": "اختر ملف ‎.ydk",
   "Copy deck code": "نسخ رمز المجموعة",
   "Copy share link": "نسخ رابط المشاركة",
