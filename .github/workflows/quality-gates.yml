@@ -133,8 +133,10 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Prepare pinned Project Ignis OCGCore data
+      - name: Prepare pinned full Project Ignis OCGCore data for integration coverage
         run: npm run prepare:ocgcore
+        env:
+          OCGCORE_REQUIRE_FULL_SOURCE: 'true'
 
       - name: Verify prepared OCGCore cache is reusable in offline mode
         run: npm run prepare:ocgcore

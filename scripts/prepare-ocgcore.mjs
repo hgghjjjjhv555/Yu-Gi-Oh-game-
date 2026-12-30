@@ -39,12 +39,15 @@ const version = `6-${scriptsRevision}-${databaseRevision}-${localeRevision}-${ve
 const output = resolve(assets, 'data.json.gz');
 // A clean clone can build from the committed trimmed runtime bundle without fetching upstream sources.
 // The manifest checks the pinned data revisions, engine-source fingerprint, licenses and compressed bytes.
-if (!existsSync(output)) {
+if (!existsSync(output) && process.env.OCGCORE_REQUIRE_FULL_SOURCE !== 'true') {
   const bundled = verifyLocalOcgcoreBundle();
   if (bundled.ok) {
     console.log(`Using verified committed OCGCore runtime bundle: ${bundled.cards} cards, ${bundled.scripts} scripts, ${bundled.bytes} bytes.`);
     process.exit(0);
   }
+}
+if (!existsSync(output) && process.env.OCGCORE_REQUIRE_FULL_SOURCE === 'true') {
+  console.log('Full OCGCore source requested for integration coverage; preparing pinned full CDB/Lua data in CI. This data remains untracked and is not part of the local-only runtime bundle.');
 }
 if (isStampedOutputUsable(output, resolve(assets, 'revision'), version)) process.exit(0);
 
