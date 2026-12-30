@@ -1,7 +1,7 @@
 # Open Items Index
 
 > Generated. Detailed evidence remains in the linked source reports.
-> Source SHA-256: `ceda8b6fa4395605db7a3daad63e0d6ed9656bfda10d62c4ffcb8c5072018c88`
+> Source SHA-256: `cd32d8b466ff70fd0583df22839c64edde6e1c2fe32f7f2e6b03e54aeced1741`
 
 ## TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes
 
@@ -31,16 +31,16 @@
 
 - Priority/state: P2 / OPEN
 - Area: Platform
-- Next action: OPEN. CI #1479 built the Android WebView bundled dist and passed Chromium checks with packaged resources, no Service Worker dependency and no off-origin requests; this is not physical-device acceptance. Before release, build an installable APK only when authorized, install on a real device, and test Airplane-mode first launch, OCGCore duel lifecycle, deck persistence after force-stop/reopen, Arabic RTL, orientation, touch, background/resume, memory pressure and WebView version.
-- Evidence: `PROJECT_FEATURE_MATRIX.md`, `AUDIT/HANDOFF_LATEST.md`, `AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md`, `docs/LOCAL_ONLY_RELEASE_AR.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318`, `92ac22e73565c80f6f357d4b0e2eb2044612a51b`, `assets/ocgcore/duel.manifest.json`
+- Next action: OPEN. CI #1483 built the Android WebView bundled dist and passed Chromium checks with packaged resources, no Service Worker dependency and no off-origin requests; this is not physical-device acceptance. Before release, build an installable APK only when authorized, install on a real device, and test Airplane-mode first launch, OCGCore duel lifecycle, deck persistence after force-stop/reopen, Arabic RTL, orientation, touch, background/resume, memory pressure and WebView version.
+- Evidence: `PROJECT_FEATURE_MATRIX.md`, `AUDIT/HANDOFF_LATEST.md`, `AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md`, `docs/LOCAL_ONLY_RELEASE_AR.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318`, `92ac22e73565c80f6f357d4b0e2eb2044612a51b`, `assets/ocgcore/duel.manifest.json`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644`, `164f175000861a1360824f73c35a32662571b46d`
 - Findings: FND-008
 
 ## TASK-011 — Define privacy, performance and release-readiness gates
 
 - Priority/state: P2 / OPEN
 - Area: Release
-- Next action: Complete local-only release controls: review dependency/security findings, browser storage and privacy minimization, verify analytics/geolocation/streamed music remain disabled, maintain CSP/Service Worker/off-origin denial checks, and define low-end startup/memory/frame-time budgets plus go/no-go criteria. Multiplayer lobby/chat/IP-exposure disclosures are outside this branch because Multiplayer was removed; any future online mode requires a separate privacy/security review.
-- Evidence: `REMAINING_RISKS.md`, `PROJECT_FEATURE_MATRIX.md`, `AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md`, `src/multiplayer/lobby.ts`, `src/multiplayer/client.ts`, `src/multiplayer/turnServers.ts`, `worker/index.js`, `AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md`, `docs/LOCAL_ONLY_RELEASE_AR.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318`, `92ac22e73565c80f6f357d4b0e2eb2044612a51b`, `assets/ocgcore/duel.manifest.json`
+- Next action: Complete local-only release controls: review dependency/security findings, browser storage and privacy minimization, verify analytics/geolocation/streamed music remain disabled, maintain CSP/Service Worker/off-origin denial checks, and define low-end startup/memory/frame-time budgets plus go/no-go criteria. Multiplayer lobby/chat/IP-exposure disclosures are outside this branch because Multiplayer was removed; any future online mode needs a separate privacy/security review.
+- Evidence: `REMAINING_RISKS.md`, `PROJECT_FEATURE_MATRIX.md`, `AUDIT/RECONCILIATION_2026-12-15_TASK008_RELAY_TRUST_NAT_REVIEW.md`, `src/multiplayer/lobby.ts`, `src/multiplayer/client.ts`, `src/multiplayer/turnServers.ts`, `worker/index.js`, `AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md`, `docs/LOCAL_ONLY_RELEASE_AR.md`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318`, `92ac22e73565c80f6f357d4b0e2eb2044612a51b`, `assets/ocgcore/duel.manifest.json`, `https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644`, `164f175000861a1360824f73c35a32662571b46d`
 - Findings: FND-009
 
 ## TASK-013 — Expose HAND_RES and PLAYER_HINT feedback in the duel UI

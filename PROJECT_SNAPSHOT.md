@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-30T20:34:13.096Z · Source SHA-256: `ceda8b6fa4395605db7a3daad63e0d6ed9656bfda10d62c4ffcb8c5072018c88`
+> Updated: 2026-12-30T20:53:50.583Z · Source SHA-256: `cd32d8b466ff70fd0583df22839c64edde6e1c2fe32f7f2e6b03e54aeced1741`
 
 ## Current repository state
 
@@ -9,16 +9,16 @@
 |---|---|
 | Repository | `hgghjjjjhv555/Yu-Gi-Oh-game-` |
 | Branch | `audit/engine-quality-roadmap-20261123` |
-| Last fully validated code/test HEAD | `169248b5a3c3967c2b20a2f3ced9410454ae0ba4` |
+| Last fully validated code/test HEAD | `ce091b0186242d53a51bc410fac9c5a9f7049e3a` |
 | Main HEAD | `e7ecd47924abd2d71ef61b1ba823856528bdbc03` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
-| Active workstream | Local-only Solo release boundary validated by CI #1479 (36/36 quality-job steps). The trimmed OCGCore runtime bundle is committed on branch HEAD 92ac22e73565c80f6f357d4b0e2eb2044612a51b. TASK-008 Multiplayer/relay work is DEFERRED because those services were removed from this branch; TASK-010 offline/local-resource completeness is DONE within scope. Active engine work remains TASK-003 SELECT_SUM; physical Android TASK-009, card/CDB/Arabic provenance TASK-006/007 and local release controls TASK-011 remain open. |
+| Active workstream | Local-only Solo release boundary fully validated by CI #1483 (36/36 quality-job steps). The trimmed OCGCore runtime bundle/manifest/revision is committed on branch HEAD 164f175000861a1360824f73c35a32662571b46d. Full Project Ignis CDB/Lua sources are provisioned transiently only for CI integration coverage; normal local runtime/build uses the trimmed bundle. TASK-008 Multiplayer/relay work is DEFERRED because those services were removed from this branch; TASK-010 offline/local-resource completeness is DONE within scope. Active engine work remains TASK-003 SELECT_SUM; physical Android TASK-009, card/CDB/Arabic provenance TASK-006/007 and local release controls TASK-011 remain open. |
 
 ## Latest verified gates
 
 | Gate | Result | Tested HEAD | Run |
 |---|---|---|---|
-| Full quality gate | SUCCESS | `169248b5a3c3967c2b20a2f3ced9410454ae0ba4` | [CI #1479](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318) |
+| Full quality gate | SUCCESS | `ce091b0186242d53a51bc410fac9c5a9f7049e3a` | [CI #1483](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644) |
 | SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `c00758645e8d22a52c500b45abac6ce032a2b378` | [Diagnostic #291](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039212) |
 
 **Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
@@ -52,9 +52,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 | FND-004 | RESOLVED_WITHIN_REVIEWED_SCOPE | OCGCore | 15 OCGCore message matrix flags require review |
 | FND-005 | COUNTS_RECONFIRMED_CLASSIFICATION_OPEN | Data | Fuzz-observed passcode provenance has unmatched entries to reconcile |
 | FND-006 | LATEST_INVENTORY_REFRESHED_RECONCILIATION_OPEN | Data | CDB, Arabic text and artwork inventory needs refreshed provenance |
-| FND-007 | PARTIAL | Network | Local multiplayer tests do not establish external relay trust or Internet NAT/TURN |
-| FND-008 | NOT_RUN | Platform | Physical Android/WebView acceptance remains unverified |
-| FND-009 | OPEN | Offline | Offline/local-resource completeness, privacy and release criteria remain open |
+| FND-007 | DEFERRED_FEATURE_REMOVED | Network | Local multiplayer tests do not establish external relay trust or Internet NAT/TURN |
+| FND-008 | PARTIAL | Platform | Physical Android/WebView acceptance remains unverified |
+| FND-009 | PARTIAL_BOUNDED_PASS | Offline | Offline/local-resource completeness, privacy and release criteria remain open |
 | FND-010 | OPEN | OCGCore | HAND_RES and PLAYER_HINT are parsed but have no player-facing duel UI |
 
 ## Completed / deferred items
@@ -71,7 +71,7 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | Gate | State | Acceptance criterion |
 |---|---|---|
-| REL-GATE-001 — Automated build and browser regression baseline | BOUNDED_PASS | Exact tested code/test HEAD passes all 36 Node quality-job steps: unit tests, OCGCore/Duel integration, seeded fuzz, CPU benchmark, production/offline builds, Phaser/DeckEditor/app-route/DeckEditor IO/card-loader browser regressions, HTTP/WebSocket isolation, disabled Worker endpoint tests, Android WebView bundled-dist Chromium checks and generated coverage/message matrices. |
+| REL-GATE-001 — Automated build and browser regression baseline | BOUNDED_PASS | Exact tested code/test HEAD passes all 36 Node quality-job steps: unit tests, full-source OCGCore/Duel integration, seeded fuzz, CPU benchmark, production/offline builds, Phaser/DeckEditor/app-route/DeckEditor IO/card-loader browser regressions, HTTP/WebSocket isolation, disabled Worker endpoint tests, Android WebView bundled-dist Chromium checks and generated coverage/message matrices. |
 | REL-GATE-002 — Engine rule correctness and OCGCore parity | OPEN | All prioritized engine findings have reproduced regressions, source-backed behavior, real pinned-Core evidence and explicit bounded coverage; no unresolved critical rules mismatch remains. |
 | REL-GATE-003 — External multiplayer security and connectivity | DEFERRED_FEATURE_REMOVED | Not applicable to this local-only Solo branch: no Multiplayer, public lobby, Nostr/WebRTC, TURN/relay, Discord account or online-statistics endpoints are shipped. Reopening requires a separate approved online-product scope and new external trust/NAT evidence. |
 | REL-GATE-004 — Physical Android/WebView and installable package | NOT_RUN | A reproducible installable build is tested on a documented physical Android device matrix, including touch, lifecycle, memory, assets and network transitions. |
@@ -90,9 +90,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
+| RUN-CI-1483 | SUCCESS | 52836006644 | `ce091b018624` |
 | RUN-CI-1479 | SUCCESS | 52827611318 | `169248b5a3c3` |
 | RUN-SELECT-SUM-291 | SUCCESS | 49563039212 | `c00758645e8d` |
 | RUN-CI-1256 | SUCCESS | 49563039188 | `c00758645e8d` |
 | RUN-CI-1255 | SUCCESS | 49562656349 | `c0ec4b72e577` |
 | RUN-CI-1254 | FAILURE | 49562437351 | `49ee7527f1a5` |
-| RUN-SELECT-SUM-288 | SUCCESS | 49561436188 | `23230b5f6833` |
