@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import createCore, { OcgLocation, OcgMessageType, OcgPosition, OcgResponseType } from 'ocgcore-wasm';
 import { OPPONENTS } from '../src/data/decks';
-import { encode, fingerprint } from '../src/multiplayer/protocol';
+import { encode, fingerprint } from '../src/ocgcore/random';
 import type { Bundle } from '../src/ocgcore/data';
 import { OcgDuel, SURRENDER } from '../src/ocgcore/duel';
 import type { Card, Prompt } from '../src/engine/duel';
