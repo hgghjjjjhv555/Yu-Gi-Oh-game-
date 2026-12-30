@@ -33,7 +33,7 @@ const duelScreen: Screen<DuelInit> = (root, init) => {
     (window as unknown as { __game: Phaser.Game }).__game = game;
   }
   return () => {
-    // the scene's shutdown handlers stop the engine, leave the online room and silence the music
+    // the scene's shutdown handlers stop the local engine and release its Phaser resources
     const scene = game.scene.getScene('Duel');
     if (scene?.sys.isActive()) scene.sys.shutdown();
     game.destroy(true);

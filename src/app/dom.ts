@@ -163,7 +163,7 @@ export async function go(name: ScreenName, data?: unknown, options: GoOptions = 
   document.querySelectorAll('body > dialog, body > .overlay').forEach(dismiss);
   try { leave?.(); } catch (error) { console.error(error); }
   leave = undefined;
-  // which screen is showing, for page-wide styles (the music button stays off the Deck Builder)
+  // Record the active route for page-wide layout and input styling.
   document.body.dataset.screen = name;
   root.replaceChildren();
   root.scrollTop = 0;
@@ -185,14 +185,6 @@ window.addEventListener('popstate', (event) => {
   const openDialogs = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
   const openDialog = openDialogs[openDialogs.length - 1];
   if (openDialog) { restoreCurrentHistoryEntry(); openDialog.close(); return; }
-
-  const musicSheet = document.querySelector<HTMLElement>('.music-sheet:not([hidden])');
-  if (musicSheet) {
-    musicSheet.hidden = true;
-    document.querySelector('.music-btn')?.setAttribute('aria-expanded', 'false');
-    restoreCurrentHistoryEntry();
-    return;
-  }
 
   // A direct/deep-linked duel may be the first history entry; Back still opens its pause menu.
   if (document.body.dataset.screen === 'Duel') {
