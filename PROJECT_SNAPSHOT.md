@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-30T20:34:13.096Z · Source SHA-256: `ceda8b6fa4395605db7a3daad63e0d6ed9656bfda10d62c4ffcb8c5072018c88`
+> Updated: 2026-12-30T20:34:13.096Z · Source SHA-256: `3621f9fc7020b1588ff22602f5013ee151377e72ebca8041eb30c25027cabf32`
 
 ## Current repository state
 
@@ -21,7 +21,7 @@
 | Full quality gate | SUCCESS | `169248b5a3c3967c2b20a2f3ced9410454ae0ba4` | [CI #1479](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52827611318) |
 | SELECT_SUM pinned-Core diagnostic | SUCCESS — bounded evidence | `c00758645e8d22a52c500b45abac6ce032a2b378` | [Diagnostic #291](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039212) |
 
-**Full-gate boundary:** a passing workflow confirms listed automated gates on this exact commit. It does not establish public NAT/STUN/TURN, physical Android, offline provisioning, licensing, or exhaustive card-rule parity.
+**Full-gate boundary:** a passing workflow confirms its listed automated gates on this exact commit. It does not establish public Internet NAT/STUN/TURN, production deployment, physical Android/WebView acceptance, offline completeness, licensing, or exhaustive card-rule parity.
 
 ## Immediate next task
 
@@ -46,16 +46,16 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | ID | State | Area | Finding |
 |---|---|---|---|
-| FND-001 | undefined | Engine | MUST_ATTACK effect-source/target lifecycle is not exhaustively covered |
-| FND-002 | undefined | OCGCore | SELECT_SUM overall parity remains PARTIAL / NOT_PROVEN |
-| FND-003 | undefined | OCGCore | ANNOUNCE_CARD reviewed opcode/filter paths pass bounded pinned-Core parity |
-| FND-004 | undefined | OCGCore | 15 OCGCore message matrix flags require review |
-| FND-005 | undefined | Data | Fuzz-observed passcode provenance has unmatched entries to reconcile |
-| FND-006 | undefined | Data | CDB, Arabic text and artwork inventory needs refreshed provenance |
-| FND-007 | DEFERRED_FEATURE_REMOVED | Network | Local multiplayer tests do not establish external relay trust or Internet NAT/TURN |
-| FND-008 | PARTIAL | Platform | Physical Android/WebView acceptance remains unverified |
-| FND-009 | PARTIAL_BOUNDED_PASS | Offline | Offline/local-resource completeness, privacy and release criteria remain open |
-| FND-010 | undefined | OCGCore | HAND_RES and PLAYER_HINT are parsed but have no player-facing duel UI |
+| FND-001 | PARTIAL | Engine | MUST_ATTACK effect-source/target lifecycle is not exhaustively covered |
+| FND-002 | PARTIAL_NOT_PROVEN | OCGCore | SELECT_SUM overall parity remains PARTIAL / NOT_PROVEN |
+| FND-003 | RESOLVED_WITHIN_REVIEWED_SCOPE | OCGCore | ANNOUNCE_CARD reviewed opcode/filter paths pass bounded pinned-Core parity |
+| FND-004 | RESOLVED_WITHIN_REVIEWED_SCOPE | OCGCore | 15 OCGCore message matrix flags require review |
+| FND-005 | COUNTS_RECONFIRMED_CLASSIFICATION_OPEN | Data | Fuzz-observed passcode provenance has unmatched entries to reconcile |
+| FND-006 | LATEST_INVENTORY_REFRESHED_RECONCILIATION_OPEN | Data | CDB, Arabic text and artwork inventory needs refreshed provenance |
+| FND-007 | PARTIAL | Network | Local multiplayer tests do not establish external relay trust or Internet NAT/TURN |
+| FND-008 | NOT_RUN | Platform | Physical Android/WebView acceptance remains unverified |
+| FND-009 | OPEN | Offline | Offline/local-resource completeness, privacy and release criteria remain open |
+| FND-010 | OPEN | OCGCore | HAND_RES and PLAYER_HINT are parsed but have no player-facing duel UI |
 
 ## Completed / deferred items
 
@@ -80,11 +80,11 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 ## Governance guardrails
 
-- Historical reconciliation reports remain authoritative for detailed evidence.
-- Audit point IDs (#), GitHub run numbers, commit counts and project phases are separate counters.
-- A test result is never generalized beyond its scenario and exact HEAD.
-- INBOX capture does not automatically change the roadmap.
-- Update canonical JSON/JSONL, then regenerate these views.
+- Historical reconciliation reports remain authoritative for their detailed evidence; this snapshot is a navigational/status index.
+- Audit point IDs (#), GitHub Actions run numbers, Git commit counts, and project phases are separate counters.
+- A test result is never generalized beyond its tested scenario and exact HEAD.
+- INBOX capture does not automatically change the active roadmap.
+- Generated output is reproducible; update source JSON/JSONL, then regenerate.
 
 ## Recent run ledger
 
