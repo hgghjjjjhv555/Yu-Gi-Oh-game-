@@ -14,7 +14,8 @@ test('the shipped Phaser Duel scene has no multiplayer, account, chat, analytics
 
 test('OCGCore duel execution accepts only a local CPU/human answer path', () => {
   for (const token of ['DuelNetwork', 'network.exchange', 'network.seed', 'revealAll']) assert.equal(duel.includes(token), false, token);
-  assert.equal(duel.includes('const response = await reply();'), true);
+  assert.equal(duel.includes('hooks?.exchange ? await hooks.exchange(prompt, human, reply) : await reply()'), true,
+    'the optional hook only wraps the local answer function for deterministic tests');
 });
 
 test('application boot does not mount analytics, online routing or streamed music', () => {
