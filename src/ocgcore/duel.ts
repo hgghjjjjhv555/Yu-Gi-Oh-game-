@@ -1769,7 +1769,7 @@ export class OcgDuel {
         lastResponse = response;
         session.respond(response);
       }
-      if (!this.stopped) await this.emitUiEvent({ t: 'end', winner: network && this.tp !== 0 ? 0 : 1, reason: network ? 'A player surrendered' : 'You surrendered' });
+      if (!this.stopped) await this.emitUiEvent({ t: 'end', winner: 1, reason: 'You surrendered' });
     } finally { session.close(); }
   }
 }
