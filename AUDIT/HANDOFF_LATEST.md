@@ -1,3 +1,15 @@
+# Latest checkpoint — 30 December 2026: automated real-artwork offline build gate
+
+- Scope: only `hgghjjjjhv555/Yu-Gi-Oh-game-` branch `audit/engine-quality-roadmap-20261123`. `main` must remain untouched; PR #2 remains OPEN / DRAFT / NOT MERGED.
+- Private image pack #18 completed successfully: [run #18](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52735127864), encrypted artifact ID `18234618107`, 466,392,577 bytes, SHA-256 `ba81fdb233ceed360382982d661cbe29a9ae43a505cb6a4a41838a2c1f2505a4`, expires 13 Jan 2027. No plaintext images or private key were uploaded.
+- Important security boundary: repository visibility is PUBLIC. Do not upload unencrypted artwork or a plaintext `dist` artifact. The CI route now builds the offline app while the downloader's verified local artwork exists on the ephemeral runner, checks exact 3,190 full +36 cropped JPGs and two manifests are copied into `dist/cards` byte-for-byte (SHA-256), deletes the build output, then uploads only the encrypted pack. No Actions secret is required for that same-run build/test.
+- New helper: `scripts/verify-dist-card-images.mjs`; unit tests: `tests/engine/verifyDistCardImages.test.ts`; npm command: `cards:images:verify-dist`.
+- Local one-command first provisioning: `npm run offline:provision`. Run while connected on the computer that will use the project; it installs locked dependencies, prepares pinned OCGCore data, downloads/validates the local JPEG set (~462 MB), and builds offline-only `dist`. Afterward `npm run dev:offline-app` runs using local resources. GitHub Actions cannot place ignored files onto the user's PC/Android automatically.
+- Image-pack run #20 was cancelled by the concurrency group after a later push superseded it; do not count it as a successful bundle test. Re-trigger the final image-pack workflow after the branch is stable; inspect its offline build and SHA-256 verification steps.
+- Detailed record: [OFFLINE_RECONCILIATION_2026-12-30.md](OFFLINE_RECONCILIATION_2026-12-30.md).
+
+---
+
 # Latest checkpoint — 30 December 2026: CI #1417 PASS; private image pack #18 still running
 
 - Scope remains only `hgghjjjjhv555/Yu-Gi-Oh-game-` branch `audit/engine-quality-roadmap-20261123`. Current code/test validation: [CI #1417](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52735127852) PASS on `fbf8a81f84ade5c9f176437a886627d0c8a95680`; all three jobs and 33/33 Node 24 quality steps succeeded. main untouched; PR #2 remains OPEN / DRAFT / NOT MERGED.
