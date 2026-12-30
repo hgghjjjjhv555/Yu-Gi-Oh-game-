@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import createCore, { OcgLocation, OcgMessageType, OcgPosition, type OcgMessage, type OcgResponse } from 'ocgcore-wasm';
-import { seededRandom } from '../../src/multiplayer/protocol';
+import { seededRandom } from '../../src/ocgcore/random';
 import type { Bundle } from '../../src/ocgcore/data';
 import type { Action, Prompt } from '../../src/engine/duel';
-import type { DuelNetwork } from '../../src/multiplayer/lockstep';
+import type { DuelRunHooks } from '../../src/ocgcore/duel';
 import type { OcgDuel } from '../../src/ocgcore/duel';
 import { cardCatalog } from '../../src/ocgcore/data';
 import { CARDS } from '../../src/ocgcore/catalog';
@@ -18,7 +18,7 @@ const id = (name: string) => {
   return card.id;
 };
 
-const makeNetwork = (seed: [string, string, string, string]): DuelNetwork => ({
+const makeNetwork = (seed: [string, string, string, string]): DuelRunHooks => ({
   seed,
   exchange: async (_message: OcgMessage, _local: boolean, answer: () => Promise<OcgResponse | undefined>) => answer(),
 });

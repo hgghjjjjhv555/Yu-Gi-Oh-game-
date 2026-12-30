@@ -7,7 +7,7 @@ import createCore, { OcgLocation, OcgMessageType, OcgPosition, OcgResponseType, 
 import { cardCatalog, type Bundle } from '../../src/ocgcore/data';
 import { cpuChoice, decision } from '../../src/ocgcore/choices';
 import { openDuel } from '../../src/ocgcore/session';
-import { validResponseFor } from '../../src/multiplayer/lockstep';
+import { validResponseFor } from '../../src/ocgcore/responseValidation';
 
 const readRuntimeBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
 const readFullBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/data.json.gz')).toString('utf8'));

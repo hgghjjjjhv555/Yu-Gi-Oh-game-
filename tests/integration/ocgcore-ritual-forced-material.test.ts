@@ -9,7 +9,7 @@ import createCore, {
 import { cardCatalog, type Bundle } from '../../src/ocgcore/data';
 import { cpuChoice, decision } from '../../src/ocgcore/choices';
 import { openDuel } from '../../src/ocgcore/session';
-import { validResponseFor } from '../../src/multiplayer/lockstep';
+import { validResponseFor } from '../../src/ocgcore/responseValidation';
 
 // Integration-tier fixture: `npm run prepare:ocgcore` generates both duel.json.gz and data.json.gz.
 // This authentic off-catalog Ritual scenario intentionally reads the full data.json.gz bundle.
@@ -227,7 +227,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
             && choice.response.index === ownIndex);
           assert.ok(adapterChoice, 'Adapter must expose the own material as a selectable choice');
           assert.equal(validResponseFor(prompt, adapterChoice.response), true,
-            'Lockstep must accept selecting an otherwise legal own material');
+            'Local response validator must accept selecting an otherwise legal own material');
           ownMaterialSelected = true;
           response = adapterChoice.response;
         } else if (!injectedInvalidFinish && !alreadySelected) {
@@ -236,7 +236,7 @@ test('Soul Exchange forces the opponent monster into the original End of the Wor
             'the Ritual group must not be finishable while the mandatory opponent material is omitted');
           const invalidFinish = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: null } as const;
           assert.equal(validResponseFor(prompt, invalidFinish), false,
-            'Lockstep must reject finishing a Ritual selection that omits the forced opponent card');
+            'Local response validator must reject finishing a Ritual selection that omits the forced opponent card');
           injectedInvalidFinish = true;
           response = invalidFinish;
         } else if (!alreadySelected && forcedIndex >= 0) {

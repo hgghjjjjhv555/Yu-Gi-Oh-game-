@@ -10,7 +10,7 @@ import createCore, {
 import { cardCatalog, type Bundle } from '../../src/ocgcore/data';
 import { cpuChoice, decision } from '../../src/ocgcore/choices';
 import { openDuel } from '../../src/ocgcore/session';
-import { validResponseFor } from '../../src/multiplayer/lockstep';
+import { validResponseFor } from '../../src/ocgcore/responseValidation';
 import { CARDS } from '../../src/ocgcore/catalog';
 
 const readBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
@@ -198,7 +198,7 @@ async function runPuppetMagicOrder(
         cpuAccepted = adapterAccepted;
         lockstepAccepted = validResponseFor(prompt, cpuResponse);
         assert.equal(adapterAccepted, true, 'Adapter validator must accept CPU response indices');
-        assert.equal(lockstepAccepted, true, 'Lockstep must accept the same prompt/response pair');
+        assert.equal(lockstepAccepted, true, 'Local response validator must accept the same prompt/response pair');
         selected = [
           ...mandatorySelected,
           ...indicies.map(index => ({ code: prompt.selects[index].code, amount: prompt.selects[index].amount })),
@@ -209,7 +209,7 @@ async function runPuppetMagicOrder(
           assert.equal(mapped.selection.valid([invalidIndex]), false,
             'the first optional selection is intentionally invalid when combined with mandatory cards');
           const invalid = mapped.selection.response([invalidIndex]);
-          assert.equal(validResponseFor(prompt, invalid), false, 'Lockstep must reject the intentionally invalid response');
+          assert.equal(validResponseFor(prompt, invalid), false, 'Local response validator must reject the intentionally invalid response');
           session.respond(invalid);
           const retry = session.advance();
           assert.equal(retry.retry, true, 'pinned Core must issue RETRY for the invalid live response');
