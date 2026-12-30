@@ -293,12 +293,7 @@ jobs:
           if (!result.ok) throw new Error('Refusing to commit an unverified OCGCore runtime bundle: ' + result.reason);
           console.log('Verified OCGCore runtime bundle:', JSON.stringify(result));
           NODE
-          git add -f \\
-            assets/ocgcore/duel.json.gz \\
-            assets/ocgcore/duel.revision \\
-            assets/ocgcore/duel.manifest.json \\
-            assets/ocgcore/CardScripts-COPYING \\
-            assets/ocgcore/Distribution-LICENSE
+          git add -f assets/ocgcore/duel.json.gz assets/ocgcore/duel.revision assets/ocgcore/duel.manifest.json assets/ocgcore/CardScripts-COPYING assets/ocgcore/Distribution-LICENSE
           if git diff --cached --quiet; then
             echo 'The committed local OCGCore runtime bundle is already current.'
             exit 0
