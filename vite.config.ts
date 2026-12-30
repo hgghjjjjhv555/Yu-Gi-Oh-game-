@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
-import pkg from './package.json';
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
 function imageCount(directory: string): number {
   try { return readdirSync(resolve(directory)).filter((name) => /^\d{1,10}\.jpg$/i.test(name)).length; }

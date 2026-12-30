@@ -39,7 +39,9 @@
     "audit:offline-resources": "node scripts/audit-offline-resources.mjs",
     "test:browser:android-bundled": "node scripts/test-android-bundled-browser.mjs",
     "test:browser:offline-runtime": "node scripts/test-offline-runtime-cache.mjs",
-    "test:worker-disabled": "tsx --test tests/engine/workerDisabledRoutes.test.ts"
+    "test:worker-disabled": "tsx --test tests/engine/workerDisabledRoutes.test.ts",
+    "cards:images:verify": "node scripts/verify-card-images.mjs",
+    "cards:images:restore": "node scripts/restore-private-card-pack.mjs"
   },
   "dependencies": {
     "@sentry/browser": "11.12.0",

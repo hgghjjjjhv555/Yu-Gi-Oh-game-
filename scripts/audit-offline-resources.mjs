@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { resolve, relative, sep } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -51,8 +52,21 @@ for (const folder of requiredFolders) {
 }
 const fullCards = await countJpg(resolve(assetsRoot, 'cards/full'));
 const fieldCrops = await countJpg(resolve(assetsRoot, 'cards/cropped'));
-assert.equal(fullCards, 0, 'Local-only application must omit every card face image.');
-assert.equal(fieldCrops, 0, 'Local-only application must omit every Field Mat crop.');
+let cardArtworkComplete = false;
+if (fullCards > 0 || fieldCrops > 0) {
+  assert.equal(fullCards, 3190, 'A local card-art pack must contain exactly 3,190 full card faces.');
+  assert.equal(fieldCrops, 36, 'A local card-art pack must contain exactly 36 Field Mat crops.');
+  execFileSync(process.execPath, [resolve(root, 'scripts/verify-card-images.mjs')], {
+    cwd: root,
+    env: { ...process.env, EXPECT_FULL_CARD_IMAGES: '3190', EXPECT_FIELD_MAT_IMAGES: '36' },
+    stdio: 'inherit',
+  });
+  cardArtworkComplete = true;
+}
+const distFullCards = await countJpg(resolve(distRoot, 'cards/full'));
+const distFieldCrops = await countJpg(resolve(distRoot, 'cards/cropped'));
+assert.equal(distFullCards, fullCards, 'The production bundle must contain every local full card face.');
+assert.equal(distFieldCrops, fieldCrops, 'The production bundle must contain every local Field Mat crop.');
 
 const worker = await readFile(resolve(distRoot, 'offline-sw.js'), 'utf8');
 assert.equal(worker.includes('https://'), false, 'Offline Service Worker must contain no HTTPS endpoints.');
@@ -82,7 +96,7 @@ console.log(JSON.stringify({
   distFiles: distFiles.length,
   distBytes: await sizeOf(distFiles),
   groups,
-  cardArtwork: { full: fullCards, cropped: fieldCrops, complete: false, intentionallyOmitted: true },
+  cardArtwork: { full: fullCards, cropped: fieldCrops, complete: cardArtworkComplete, intentionallyOmitted: !cardArtworkComplete, bundledFull: distFullCards, bundledCropped: distFieldCrops },
   engine: { cards: bundle.cards.length, scripts: Object.keys(bundle.scripts).length, file: relative(distRoot, bundlePath), sourceFingerprint: localBundle.sourceFingerprint, sha256: localBundle.sha256 },
   externalRequestsInOfflineWorker: 0,
 }, null, 2));
