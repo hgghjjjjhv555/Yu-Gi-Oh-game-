@@ -95,13 +95,13 @@ These commands set `OCGCORE_OFFLINE=true`, `VITE_OFFLINE_ONLY=true`, and disable
 
 1. Install the locked npm dependencies in advance (an offline npm cache or a local registry is required for `npm ci --offline`).
 2. Provide a matching prepared OCGCore cache under `assets/ocgcore/`, or supply local checkouts through `OCG_SCRIPTS_DIR`, `OCG_DATABASE_DIR`, and `OCG_LOCALE_DIR` at the exact pinned revisions. The offline preparation script fails closed instead of fetching from GitHub when these are missing.
-3. Provide the local card-art pack described in [assets/cards/README.md](assets/cards/README.md). The binary `full/`, `cropped/`, and `manifests/` folders are intentionally Git-ignored and are not in a clean clone. `npm run cards:images:setup` downloads and verifies them during one-time provisioning; a machine with no Internet must receive a verified pack beforehand.
+3. Provide the local card-art pack described in [assets/cards/README.md](assets/cards/README.md). The binary `full/`, `cropped/`, and `manifests/` folders are intentionally Git-ignored and are not in a clean clone. Use `npm run cards:images:setup` for a fresh connected download, or restore the verified encrypted private pack with `npm run cards:images:restore` and the locally held RSA private key; never put that key in Git or chat.
 
 The offline-only production build precaches its same-origin `dist/` files in a Service Worker. Serve the built folder from `localhost` or HTTPS; opening `index.html` using `file://` is unsupported. The first Service Worker installation must read the package from its same-origin host. To avoid a public-Internet dependency even on first launch, deliver the already-built package to the device and serve it from a local host. After installation, cached files are served locally; an uncached same-origin file now returns an explicit 504 instead of silently falling back to the host.
 
 A successful offline-only build by itself does not prove that card artwork is installed: the game can still start with card backs and procedural Field Mat fallbacks when the ignored JPEG folders are absent. Run `npm run cards:images:verify` against the provisioned pack and test real card faces from the production build before calling the installation complete.
 
-See [the current offline audit](AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md) for the verified boundaries and remaining work.
+See [the current offline audit](AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md) for the verified boundaries and remaining work. The repository has no Android WebView wrapper yet; the physical-device acceptance checklist is [here](docs/ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md).
 
 ## Scripts
 
@@ -113,6 +113,7 @@ See [the current offline audit](AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md) for 
 | `npm run build:offline-app` | Build a local-only production app with a same-origin precache |
 | `npm run prepare:ocgcore` | Prepare the pinned OCGCore card database and Lua bundle |
 | `npm run cards:images:setup` | One-time download and verification of the local full-card and Field Mat JPEGs |
+| `npm run cards:images:restore -- --pack-dir ... --private-key ...` | Decrypt, restore and fully verify the private image pack without downloading artwork |
 | `npm run cards:images:verify` | Verify the installed JPEG files, manifest, hashes, sizes and dimensions |
 | `npm run preview` | Serve the production build locally |
 | `npm run check` | Run the engine self-test |
