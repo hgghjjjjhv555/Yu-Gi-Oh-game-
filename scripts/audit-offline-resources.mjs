@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { resolve, relative, sep } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { verifyLocalOcgcoreBundle } from './offlineOcgcoreBundle.mjs';
 
 const root = process.cwd();
 const assetsRoot = resolve(root, 'assets');
@@ -68,6 +69,8 @@ assert.ok(bundlePath, 'Trimmed local OCGCore duel bundle is missing from dist/.'
 let bundleBytes = await readFile(bundlePath);
 if (bundlePath.endsWith('.gz')) bundleBytes = gunzipSync(bundleBytes);
 const bundle = JSON.parse(bundleBytes.toString('utf8'));
+const localBundle = verifyLocalOcgcoreBundle(root);
+assert.equal(localBundle.ok, true, localBundle.reason);
 assert.ok(bundle.cards?.length, 'Local OCGCore card data is empty.');
 assert.ok(bundle.scripts?.['constant.lua'] && bundle.scripts?.['utility.lua'], 'Required OCGCore Lua utilities are missing.');
 assert.ok(distFiles.some(file => file.endsWith('.wasm')), 'Local OCGCore WASM is missing from dist/.');
@@ -80,6 +83,6 @@ console.log(JSON.stringify({
   distBytes: await sizeOf(distFiles),
   groups,
   cardArtwork: { full: fullCards, cropped: fieldCrops, complete: false, intentionallyOmitted: true },
-  engine: { cards: bundle.cards.length, scripts: Object.keys(bundle.scripts).length, file: relative(distRoot, bundlePath) },
+  engine: { cards: bundle.cards.length, scripts: Object.keys(bundle.scripts).length, file: relative(distRoot, bundlePath), sourceFingerprint: localBundle.sourceFingerprint, sha256: localBundle.sha256 },
   externalRequestsInOfflineWorker: 0,
 }, null, 2));

@@ -6,7 +6,7 @@
 // Cards listed in src/ocgcore/overrides.ts get their 2004 script and text.
 //
 // Input: assets/ocgcore/data.json.gz (written by prepare-ocgcore.mjs). Output: assets/ocgcore/duel.json.gz.
-import { readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contentFingerprint } from './contentFingerprint.mjs';
@@ -16,11 +16,21 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { CARDS } from '../src/ocgcore/catalog';
 import { cardCatalog, type Bundle, type DatabaseRow } from '../src/ocgcore/data';
 import { applyOverrides } from '../src/ocgcore/overrides';
+import { verifyLocalOcgcoreBundle, writeLocalOcgcoreBundleManifest } from './offlineOcgcoreBundle.mjs';
 
 const assets = resolve('assets/ocgcore');
 const input = resolve(assets, 'data.json.gz');
 const output = resolve(assets, 'duel.json.gz');
 const stamp = resolve(assets, 'duel.revision');
+// When the full upstream checkout is absent, accept only a complete committed runtime bundle.
+if (!existsSync(input)) {
+  const bundled = verifyLocalOcgcoreBundle();
+  if (bundled.ok) {
+    console.log(`Using verified committed OCGCore runtime bundle: ${bundled.cards} cards, ${bundled.scripts} scripts, ${bundled.bytes} bytes.`);
+    process.exit(0);
+  }
+  throw new Error(`No full OCGCore source cache or valid committed runtime bundle is available: ${bundled.reason}`);
+}
 // Fingerprint the exact engine inputs used by online duels: upstream prepared card/script/locale revisions, the
 // locked OCGCore WASM package, the trimmed card bundle, and every TS source tree that affects rules/projection/text.
 // This deliberately hashes more than immediate imports so stale bundles cannot pass the multiplayer handshake.
@@ -41,7 +51,10 @@ const fingerprintInputs = [
   ...['src/ocgcore', 'src/data', 'src/i18n'].flatMap(sourceFiles),
 ];
 const version = `3-${contentFingerprint(fingerprintInputs, `node=${process.version};format=duel-bundle-v3;ocgcore-wasm=${wasmIdentity}`)}`;
-if (isStampedOutputUsable(output, stamp, version)) process.exit(0);
+if (isStampedOutputUsable(output, stamp, version)) {
+  const bundled = verifyLocalOcgcoreBundle();
+  if (bundled.ok) process.exit(0);
+}
 
 const full = JSON.parse(gunzipSync(readFileSync(input)).toString('utf8')) as Bundle;
 const rows = new Map(full.cards.map((row) => [Number(row.id), row]));
@@ -87,4 +100,5 @@ const zipped = gzipSync(JSON.stringify(bundle), { level: 9 });
 writeFileSync(`${output}.tmp`, zipped);
 renameSync(`${output}.tmp`, output);
 writeFileSync(stamp, version);
-console.log(`OCGCore duel data: ${bundle.cards.length} of ${full.cards.length} cards, ${Object.keys(scripts).length} scripts, ${(zipped.length / 1e6).toFixed(2)} MB`);
+const localBundle = writeLocalOcgcoreBundleManifest();
+console.log(`OCGCore duel data: ${bundle.cards.length} of ${full.cards.length} cards, ${Object.keys(scripts).length} scripts, ${(zipped.length / 1e6).toFixed(2)} MB; verified local bundle SHA-256 ${localBundle.sha256}`);

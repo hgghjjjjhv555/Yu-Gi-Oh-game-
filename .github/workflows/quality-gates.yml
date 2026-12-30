@@ -118,6 +118,8 @@ jobs:
     if: needs.detect-scope.outputs.run_quality == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -276,7 +278,32 @@ jobs:
             reports/deck-editor-io-browser-e2e.json
             reports/deck-editor-io-browser-e2e.png
             reports/card-image-browser-e2e.json
-            reports/worker-relay-integration.json
             reports/select-sum-ritual-raven-packed-diagnostic.json
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Commit the verified local OCGCore runtime bundle on the audit branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/audit/engine-quality-roadmap-20261123'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { verifyLocalOcgcoreBundle } from './scripts/offlineOcgcoreBundle.mjs';
+          const result = verifyLocalOcgcoreBundle();
+          if (!result.ok) throw new Error('Refusing to commit an unverified OCGCore runtime bundle: ' + result.reason);
+          console.log('Verified OCGCore runtime bundle:', JSON.stringify(result));
+          NODE
+          git add -f \\
+            assets/ocgcore/duel.json.gz \\
+            assets/ocgcore/duel.revision \\
+            assets/ocgcore/duel.manifest.json \\
+            assets/ocgcore/CardScripts-COPYING \\
+            assets/ocgcore/Distribution-LICENSE
+          if git diff --cached --quiet; then
+            echo 'The committed local OCGCore runtime bundle is already current.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Bundle verified local OCGCore runtime data'
+          git push origin "HEAD:${GITHUB_REF_NAME}"

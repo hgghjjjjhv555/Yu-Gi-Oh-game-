@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { contentFingerprint } from './contentFingerprint.mjs';
+import { verifyLocalOcgcoreBundle } from './offlineOcgcoreBundle.mjs';
 import { isStampedOutputUsable } from './stampedOutput.mjs';
 
 const assets = resolve('assets/ocgcore');
@@ -35,6 +37,15 @@ const versionFingerprint = contentFingerprint([
 ], `schema=6;node=${process.version};scripts=${scriptsRevision};database=${databaseRevision};locale=${localeRevision};localInputs=${suppliedInputs.length}`);
 const version = `6-${scriptsRevision}-${databaseRevision}-${localeRevision}-${versionFingerprint}`;
 const output = resolve(assets, 'data.json.gz');
+// A clean clone can build from the committed trimmed runtime bundle without fetching upstream sources.
+// The manifest checks the pinned data revisions, engine-source fingerprint, licenses and compressed bytes.
+if (!existsSync(output)) {
+  const bundled = verifyLocalOcgcoreBundle();
+  if (bundled.ok) {
+    console.log(`Using verified committed OCGCore runtime bundle: ${bundled.cards} cards, ${bundled.scripts} scripts, ${bundled.bytes} bytes.`);
+    process.exit(0);
+  }
+}
 if (isStampedOutputUsable(output, resolve(assets, 'revision'), version)) process.exit(0);
 
 // Explicit offline builds must never fall through to git/fetch. A valid cache above is enough;
