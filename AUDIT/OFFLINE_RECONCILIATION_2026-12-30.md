@@ -148,6 +148,29 @@
 CI #1410 يثبت التشغيل دون إنترنت **بعد تجهيز الحزمة وتثبيت Service Worker من أصل محلي**. لا يثبت بناء clone نظيف من دون npm cache أو تنزيل Project Ignis أو ملفات صور، ولا يثبت تشغيل Android/WebView فعلياً.
 
 
+### تحديث التحقق — CI #1417 (30 ديسمبر 2026)
+
+[CI #1417](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52735127852) **SUCCESS** على رأس الفرع `fbf8a81f84ade5c9f176437a886627d0c8a95680`: كل الوظائف الثلاث نجحت، وجميع خطوات Node 24 وعددها **33/33** نجحت. اجتاز تثبيت Node/npm، تجهيز بيانات OCGCore والتحقق من إعادة استخدامها Offline، اختبارات الوحدة، self-check، تكامل المبارزات، fuzz، benchmark، production builds، Phaser وDeck Editor، قبول المسارات والإعدادات والمبارزة، منع الشبكة الخارجية عن HTTP وWebSocket في development/production، وبناء واختبار offline-only. كما نجحت اختبارات Relay/WebRTC المحلية وإنتاج التقارير ورفعها.
+
+نتيجة Offline-only في هذا التشغيل:
+
+- **55/55 سيناريو PASS**؛ Service Worker نشط/متحكم، والكاش يحوي 201 ملف.
+- إعادة تحميل باردة بعد تعطيل الشبكة وبدء/إنهاء مبارزة OCGCore Solo نجحا.
+- صفر طلبات HTTP(S) خارجية؛ محاولة WebSocket خارجية واحدة كانت probe متعمدة واعترضت قبل الاتصال.
+- طلب cache miss محلي أعاد 504 مع `X-Offline-Cache: miss` من دون network fallback.
+- لا توجد أخطاء صفحة غير معالجة.
+- جرد الموارد أظهر `external_image_resolver_configured: 0` و`local_image_resolver_configured: 3206`، لكن `local_full_face_match: 0` و`local_field_art_crop_match: 0`. وُجدت **294 استجابة 504 محلية** لملفات `/cards/full/*.jpg` تخص **195 passcode فريداً**. لذلك هذه الاستجابات تمثل مجلد صور غير مثبت في عامل CI، وليست طلبات إلى CDN.
+- Artifact تقرير التغطية `card-coverage-manifest`: ID `18234826147`، الحجم 5,275,527 بايت، بصمة SHA-256 `81345207d4c32d7ddbc058722756ad4fd9a62f6ed3ed30a3261c3fb5556e6e47`، انتهاء 13 يناير 2027. التقرير يعد 3,208 سجلات، منها 3,196 مطابقة CDB passcode، و9 سجلات CDB مفقودة/غير متاحة، و3 مرشحات اسمية غير مؤكدة، وغياب النص العربي لـ3 passcodes.
+
+### تحديث تجديد حزمة الصور الخاصة
+
+بدأ التشغيل [Private card pack #18](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52735127864) على نفس SHA `fbf8a81...`. عند آخر فحص كان لا يزال في خطوة تنزيل الوجوه الكاملة؛ لم يبدأ تنزيل Field Mat أو التحقق الكامل أو التشفير/الرفع، ولم يصدر Artifact جديد. لا تعتبر هذه الحزمة مجددة حتى يُغلق التشغيل بنجاح ويُفحص العدد والبصمة والـartifact.
+
+إلى حين اكتمال #18، الحزمة المثبتة المتاحة للاستعادة هي [Private pack #14](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50487835993)، مع artifact ينتهي في **2 يناير 2027**. استخدم دليل الاستعادة المحلي المضاف إلى `assets/cards/README.md` ومساعد `npm run cards:images:restore`. المفتاح الخاص لا يوجد في Git ويجب ألا يُرسل أو يُرفع إلى المحادثة.
+
+لا يوجد اختبار Android/WebView فعلي ضمن CI #1417؛ نتائج Chromium المحاكية لا تحل محله. المستودع ما زال بلا native WebView host، ودليل القبول موجود في `docs/ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md`.
+
+
 ## 7. شرط «بدون حتى اتصال أولي»
 
 يجب التمييز بين ثلاث حالات:
