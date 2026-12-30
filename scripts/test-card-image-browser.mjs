@@ -29,7 +29,7 @@ async function run() {
   let serverOutput = '';
   const server = spawn(process.execPath, [vite, '--host', '127.0.0.1', '--port', '4179', '--strictPort'], {
     cwd: root,
-    env: { ...process.env, CI: '1' },
+    env: { ...process.env, CI: '1', VITE_CARD_ARTWORK_TEST_FIXTURE: 'true' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   server.stdout.on('data', chunk => { serverOutput = (serverOutput + chunk.toString()).slice(-12000); });

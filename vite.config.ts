@@ -10,8 +10,9 @@ function imageCount(directory: string): number {
 }
 // Never expose image URLs for a partial/missing set: only the complete local pack is eligible.
 const hasCompleteLocalCardArtwork =
-  imageCount('assets/cards/full') === 3190
-  && imageCount('assets/cards/cropped') === 36;
+  (process.env.CI === '1' && process.env.VITE_CARD_ARTWORK_TEST_FIXTURE === 'true')
+  || (imageCount('assets/cards/full') === 3190
+    && imageCount('assets/cards/cropped') === 36);
 
 export default defineConfig({
   publicDir: 'assets',
