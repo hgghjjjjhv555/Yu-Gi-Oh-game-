@@ -731,6 +731,23 @@ async function run() {
           && offlineCacheInfo.cachedFiles >= 2 && offlineCacheInfo.rootCached && offlineCacheInfo.indexCached,
         offlineCacheInfo);
       report.offlineRuntime = offlineCacheInfo;
+      requestCaptureMode = 'offline-cache-miss-probe';
+      const offlineCacheMiss = await page.evaluate(async () => {
+        const path = '/__offline_only_cache_miss_probe__.txt';
+        const response = await fetch(path, { cache: 'no-store' });
+        return {
+          path,
+          status: response.status,
+          cacheStatus: response.headers.get('x-offline-cache'),
+          resource: response.headers.get('x-offline-resource'),
+        };
+      });
+      check('Offline-only same-origin cache misses fail locally without a network fallback',
+        offlineCacheMiss.status === 504
+          && offlineCacheMiss.cacheStatus === 'miss'
+          && offlineCacheMiss.resource === offlineCacheMiss.path,
+        offlineCacheMiss);
+      report.offlineCacheMiss = offlineCacheMiss;
       requestCaptureMode = 'offline-cold-reload';
       await context.setOffline(true);
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
