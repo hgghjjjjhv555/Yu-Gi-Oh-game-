@@ -71,7 +71,9 @@ A Goat preset would use the April 2005 Forbidden and Limited List, the Goat card
 
 ## Getting started
 
-Requirements: [Node.js](https://nodejs.org/) 24.x, Git, and an internet connection. The first dev or production build fetches the pinned [CardScripts](https://github.com/ProjectIgnis/CardScripts) and [BabelCDB](https://github.com/ProjectIgnis/BabelCDB) revisions and generates a compressed browser bundle. No database server is needed. Card images load at runtime.
+Requirements: [Node.js](https://nodejs.org/) 24.x and Git. The ordinary development and production workflows may use the network during provisioning: npm packages are installed from the lockfile, and the first OCGCore preparation fetches pinned Project Ignis CardScripts, BabelCDB and Distribution revisions. No database server is needed for local Solo play.
+
+For the standard development build:
 
 ```bash
 npm install
@@ -80,38 +82,64 @@ npm run dev
 
 Open the URL Vite prints (port 5173 by default).
 
+### Network-free / offline-only build
+
+The project has a dedicated local-only variant:
+
+```bash
+npm run dev:offline-app
+npm run build:offline-app
+```
+
+These commands set `OCGCORE_OFFLINE=true`, `VITE_OFFLINE_ONLY=true`, and disable Sentry and IP-geolocation integrations. They do **not** download or create missing prerequisites. Before using them without Internet, provision all of the following on the build machine:
+
+1. Install the locked npm dependencies in advance (an offline npm cache or a local registry is required for `npm ci --offline`).
+2. Provide a matching prepared OCGCore cache under `assets/ocgcore/`, or supply local checkouts through `OCG_SCRIPTS_DIR`, `OCG_DATABASE_DIR`, and `OCG_LOCALE_DIR` at the exact pinned revisions. The offline preparation script fails closed instead of fetching from GitHub when these are missing.
+3. Provide the local card-art pack described in [assets/cards/README.md](assets/cards/README.md). The binary `full/`, `cropped/`, and `manifests/` folders are intentionally Git-ignored and are not in a clean clone. `npm run cards:images:setup` downloads and verifies them during one-time provisioning; a machine with no Internet must receive a verified pack beforehand.
+
+The offline-only production build precaches its same-origin `dist/` files in a Service Worker. Serve the built folder from `localhost` or HTTPS; opening `index.html` using `file://` is unsupported. The first Service Worker installation must read the package from its same-origin host. To avoid a public-Internet dependency even on first launch, deliver the already-built package to the device and serve it from a local host. After installation, cached files are served locally; an uncached same-origin file now returns an explicit 504 instead of silently falling back to the host.
+
+A successful offline-only build by itself does not prove that card artwork is installed: the game can still start with card backs and procedural Field Mat fallbacks when the ignored JPEG folders are absent. Run `npm run cards:images:verify` against the provisioned pack and test real card faces from the production build before calling the installation complete.
+
+See [the current offline audit](AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md) for the verified boundaries and remaining work.
+
 ## Scripts
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Start the development server |
-| `npm run build` | Type-check and build the game into `dist/` |
+| `npm run dev` | Start the standard development server |
+| `npm run build` | Type-check and build the standard game into `dist/` |
+| `npm run dev:offline-app` | Start the local-only development variant; requires local OCGCore data |
+| `npm run build:offline-app` | Build a local-only production app with a same-origin precache |
+| `npm run prepare:ocgcore` | Prepare the pinned OCGCore card database and Lua bundle |
+| `npm run cards:images:setup` | One-time download and verification of the local full-card and Field Mat JPEGs |
+| `npm run cards:images:verify` | Verify the installed JPEG files, manifest, hashes, sizes and dimensions |
 | `npm run preview` | Serve the production build locally |
 | `npm run check` | Run the engine self-test |
-| `npm test` / `npm run test:unit` | Run source-level unit tests without generating or downloading OCGCore data |
-| `npm run test:integration` | Prepare the pinned OCGCore data bundle, then run tests that require the real generated duel data/WASM |
-| `npm run test:ocgcore` | Run the focused OCGCore Lua and premade deck integration suite |
-| `npm run test:all` | Run the unit suite first, then prepare OCGCore and run the full integration suite |
+| `npm test` / `npm run test:unit` | Run source-level unit tests |
+| `npm run test:integration` | Prepare pinned OCGCore data, then run tests requiring the real generated duel data/WASM |
+| `npm run test:ocgcore` | Run the focused OCGCore Lua and premade-deck integration suite |
+| `npm run test:all` | Run unit tests, prepare OCGCore and run the full integration suite |
 | `npm run fuzz` | Run randomized duel simulations |
 | `npm run coverage` | Regenerate the per-card effect report in `coverage/effects.json` |
-| `npm run import:ygo` | Rebuild the card data from the bundled sources |
-| `npm run import:card-text` | Download official French, German, Italian, Portuguese and Spanish card text (YGOProDeck, then mycard/ygopro-database for the rest) into `assets/i18n/cards/` |
+| `npm run import:ygo` | Rebuild the card data from bundled sources |
+| `npm run import:card-text` | Import official translated card text into `assets/i18n/cards/` (maintenance task; uses external sources) |
 | `npm run verify:original` | Compare the engine against the untouched baseline in `.recovery/original/` |
 
 ## Project structure
 
 ```
-assets/              Sound effects, zone icons, UI images (served to the browser)
-docs/                EFFECTS.md (card effect architecture and coverage) and media/ (trailer)
-game-data/           Card database files read by the importers (not shipped in builds)
-scripts/             Card importers, coverage and verification scripts
+assets/              Local fonts, sound effects, UI images and translations (served to the browser)
+docs/                Architecture, audit and card-effect documentation
+game-data/           Card database files read by importers (not shipped in builds)
+scripts/             Card importers, asset downloaders, coverage and verification scripts
 src/
   engine/            Duel rules, AI, and self-test
   data/              Card catalog, card effects, and premade decks
   scenes/            Phaser scenes (title, setup, deck editor, duel, watch)
   ui/                Board, card panel, effects, sound, and theme
-tests/               Engine, card, scene, and integration tests
-worker/              Cloudflare Worker, Durable Object relay, accounts, and TURN endpoints
+tests/               Engine, card, scene, offline and integration tests
+worker/              Optional Cloudflare Worker, relay, accounts, and TURN endpoints
 worker/migrations/   Versioned D1 migrations
 wrangler.jsonc       Worker, Durable Object, D1, and rate-limit bindings
 wrangler.preview-migrations.jsonc  D1 migration target for the isolated preview database
@@ -121,13 +149,14 @@ wrangler.preview-migrations.jsonc  D1 migration target for the isolated preview 
 
 The raw data folders (`game-data/`, `.recovery/`) and the `.xlsx` and `.csv` source files are not in this repository. Copy them into the project folder to run the importers, `npm run verify:original`, or `npm run coverage`.
 
-- `src/i18n/` holds the interface translations (Brazilian Portuguese, French, Spanish, German, Italian, Russian, Arabic, Indonesian). Code wraps English text in `t('…')`; each `src/i18n/locales/*.ts` maps it to a translation, and `tests/i18n.test.ts` fails if a language misses a string. Card names and text come from `assets/i18n/cards/`.
+- `src/i18n/` holds interface translations. Card names and text are loaded from local JSON files under `assets/i18n/cards/`; the game falls back to its built-in English text if a translation file is unavailable.
 - `src/data/sourceCards.ts` and `src/data/ygoCatalog.ts` hold card names, stats, printed text, and passcodes. They are generated by `npm run import:ygo` from the card database in `game-data/data/`.
-- `game-data/online-cards.json` contains the 2,092 extra cards from `YGO_Online_Cards.xlsx` that the original catalog lacks. Regenerate it with `python scripts/xlsx-to-json.py` (requires `openpyxl`).
-- `src/data/sourceCards.ts` and `src/data/ygoCatalog.ts` hold the project source catalog; `src/data/passcodeAliases.ts` and `src/ocgcore/catalog.ts` map project IDs to OCGCore passcodes. Import tooling reads the original card sources in `game-data/data/`.
-- **Live duel card behaviour** is executed by OCGCore/WASM using the pinned Project Ignis database and Lua scripts, with project-specific adjustments in `src/ocgcore/overrides.ts`. `scripts/prepare-ocgcore.mjs` and `scripts/trim-ocgcore.ts` generate the browser bundle in `assets/ocgcore/duel.json.gz`. The separate legacy TypeScript simulator uses `src/data/effects/` and `src/data/cardEffects.ts`; changing those legacy files does not change an OCGCore-powered browser duel.
-- Card art loads on demand from [YGOPRODeck](https://ygoprodeck.com/) through the [wsrv.nl](https://wsrv.nl/) image CDN. The card back loads from jsDelivr. Set `VITE_CARD_IMAGE_BASE` at build time to use another CORS-enabled image host that serves `<passcode>.jpg`.
-- The UI font (Michroma) loads from Google Fonts. Audio is served locally.
+- `game-data/online-cards.json` contains extra catalogue cards from the spreadsheet source; regenerate it with `python scripts/xlsx-to-json.py` (requires `openpyxl`).
+- `src/data/passcodeAliases.ts` and `src/ocgcore/catalog.ts` map project IDs to OCGCore passcodes. Import tooling reads the original card sources in `game-data/data/`.
+- **Live duel card behaviour** is executed by OCGCore/WASM using the pinned Project Ignis database and Lua scripts, with project-specific adjustments in `src/ocgcore/overrides.ts`. `scripts/prepare-ocgcore.mjs` and `scripts/trim-ocgcore.ts` generate the local browser data bundle in `assets/ocgcore/duel.json.gz`. This generated directory is Git-ignored and must be provisioned before a clean offline build.
+- Card faces and Field Mat artwork resolve only to same-origin paths: `/cards/full/<passcode>.jpg` and `/cards/cropped/<passcode>.jpg`. There is no runtime YGOPRODeck, wsrv.nl or jsDelivr image fallback. The current image-pack plan is 3,190 unique full faces and 36 cropped Field Mat files; see [assets/cards/README.md](assets/cards/README.md). The actual JPEG folders are not committed to this public repository.
+- UI fonts are local Tektur and Cairo files under `assets/fonts/`. Sound effects are local under `assets/sfx/`; card backs, icons and the hologram overlay are local under `assets/ui/`. The current Solo runtime does not require Google Fonts.
+- YouTube music, player avatars, GIF search, Discord account features, Nostr relays and WebRTC/TURN are online/optional features. The offline-only build removes or disables those entry points. Sentry and IP geolocation are also disabled by the offline build wrapper unless a different deployment explicitly opts in.
 
 ## Deploying
 
