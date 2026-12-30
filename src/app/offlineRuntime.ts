@@ -50,8 +50,8 @@ export async function prepareOfflineRuntime(): Promise<void> {
     );
     await withTimeout(
       Promise.race([navigator.serviceWorker.ready, precacheFailure]),
-      120000,
-      'Timed out while installing and precaching offline app resources.',
+      900000,
+      'Timed out while installing and precaching offline app resources. The local package may be too large for this device storage.',
     );
 
     if (!navigator.serviceWorker.controller) {

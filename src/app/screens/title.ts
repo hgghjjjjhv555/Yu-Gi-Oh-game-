@@ -5,7 +5,7 @@ import { LOCALES, locale, setLocale, t } from '../../i18n';
 import { loadCardTexts } from '../../i18n/cards';
 import { debugModeEnabled, toggleDebugMode } from '../../ui/debugMode';
 import { cardHtml, esc, setCardImage, go, html, sheet, type Screen } from '../dom';
-import { offlineArtworkControls, settingsRows, volumeControls } from '../settings';
+import { settingsRows, volumeControls } from '../settings';
 
 const DISCORD = 'https://discord.gg/VYfWyXyRuf';
 const GITHUB = 'https://github.com/Ademking/YGODuelOrigins';
@@ -136,7 +136,11 @@ const title: Screen = (root) => {
     const dialog = sheet(t('Settings'), '<div data-body class="grid gap-5"></div>', 'w-[min(440px,calc(100vw-24px))]');
     const body = dialog.querySelector('[data-body]')!;
     body.append(volumeControls(), settingsRows());
-    if (OFFLINE_ONLY) body.append(offlineArtworkControls());
+    if (OFFLINE_ONLY && !__LOCAL_CARD_ARTWORK__) {
+      body.append(html(`<p class="rounded-lg border border-white/10 bg-black/20 p-3 text-xs leading-relaxed text-dim">
+        ${esc(t('Card-face artwork is not included in this build. Local card backs, card data, fonts, sounds and interface resources remain available offline.'))}
+      </p>`));
+    }
   };
   root.querySelector<HTMLButtonElement>('[data-lang]')!.onclick = () => {
     const dialog = sheet(t('Language'), `<div class="grid gap-2 sm:grid-cols-2">${LOCALES.map((language) =>

@@ -2,7 +2,6 @@ import './polyfills';
 import './app/app.css';
 import { go } from './app/dom';
 import { mountBackdrop } from './app/backdrop';
-import { mountMusic } from './app/music';
 import { loadCardTexts } from './i18n/cards';
 import { reloadForUpdate } from './staleBuild';
 import { initMonitoring } from './monitoring';
@@ -15,7 +14,11 @@ document.documentElement.classList.remove('anime-cards');
 
 initMonitoring();
 mountBackdrop();
-mountMusic();
+if (import.meta.env.VITE_OFFLINE_ONLY !== 'true') {
+  void import('./app/music').then(({ mountMusic }) => mountMusic()).catch((error) => {
+    console.warn('Optional background music module could not be loaded.', error);
+  });
+}
 
 // Vite reports a code file from an older deploy that is gone: reload once to pick up the current one.
 window.addEventListener('vite:preloadError', (event) => { if (reloadForUpdate()) event.preventDefault(); });

@@ -88,6 +88,8 @@ export const CARD_IMAGE_BASE = '/cards/full/';
 export const FIELD_ART_IMAGE_BASE = '/cards/cropped/';
 
 export function cardImageUrl(id: string): string {
+  // Never request thousands of known-missing files. URLs exist only when all images are bundled locally.
+  if (!__LOCAL_CARD_ARTWORK__) return '';
   const passcode = cardImagePasscode(id);
   return passcode ? `${CARD_IMAGE_BASE}${passcode}.jpg` : '';
 }

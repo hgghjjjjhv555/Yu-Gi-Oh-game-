@@ -1,5 +1,8 @@
 /// <reference types="vite/client" />
 
+/** Whether the complete local card-face and Field Mat artwork pack is present at build time. */
+declare const __LOCAL_CARD_ARTWORK__: boolean;
+
 /** The game's version, taken from package.json at build time (see vite.config.ts). */
 declare const __APP_VERSION__: string;
 
