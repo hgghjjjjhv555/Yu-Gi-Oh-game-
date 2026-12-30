@@ -34,7 +34,13 @@ game-data/
 .env*
 
 # Generated Project Ignis data for the OCGCore browser runtime
-/assets/ocgcore/
+/assets/ocgcore/*
+!/assets/ocgcore/duel.json.gz
+!/assets/ocgcore/duel.revision
+!/assets/ocgcore/duel.manifest.json
+!/assets/ocgcore/CardScripts-COPYING
+!/assets/ocgcore/Distribution-LICENSE
+!/assets/ocgcore/README.md
 .wrangler/
 .dev.vars
 

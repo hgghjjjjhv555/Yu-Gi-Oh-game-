@@ -111,7 +111,8 @@ export function verifyLocalOcgcoreBundle(root = process.cwd()) {
 
 export function writeLocalOcgcoreBundleManifest(root = process.cwd()) {
   const files = paths(root);
-  for (const file of Object.values(files)) {
+  for (const [name, file] of Object.entries(files)) {
+    if (name === 'manifest') continue;
     if (!existsSync(file)) throw new Error(`Cannot write OCGCore bundle manifest; missing ${file}`);
   }
   const bytes = readFileSync(files.bundle);
