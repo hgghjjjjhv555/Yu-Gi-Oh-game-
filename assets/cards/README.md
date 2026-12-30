@@ -2,43 +2,42 @@
 
 The supported day-to-day method is ordinary, unencrypted JPEG files stored on the device running the project. The game reads them from Vite's local `assets/` public directory; it does not decrypt images at runtime and does not fall back to a remote card-image proxy.
 
-## One-time setup
+## One-time setup — recommended (no key required)
 
-## Restore a previously verified encrypted pack (no image download)
+On the computer that will build and run the game, connect to the Internet once and, from the project root, run:
 
-The project has an encrypted private artifact containing the ordinary JPEG set. The successful 19 December pack run is [Private official card image pack #14](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50487835993); its verified archive contains 3,190 full faces and 36 Field Mat crops (3,226 fully decoded JPEGs, 462,106,508 bytes). The artifact is encrypted to the public key in `.github/offline-card-pack-public.pem`; its matching RSA private key is not in this repository and must remain on your own machine. The artifact is temporary; check the run page for its current expiration.
+```sh
+npm run offline:provision
+```
 
-1. Download the `private-official-card-artwork-encrypted` artifact from the run page and extract the outer GitHub ZIP into a private folder. It contains `official-card-artwork.tar.enc`, `key-and-iv.enc`, `plaintext.sha256` and `README.txt`.
-2. Keep the matching RSA private PEM outside the project folder. Never commit it, upload it, or paste it into chat.
-3. Before disconnecting, ensure Node 24, locked npm dependencies, OpenSSL, tar and the pinned JPEG verifier are available. The verifier is installed with:
-   `npm install --no-save --ignore-scripts --package-lock=false jpeg-js@0.4.4`.
-4. From the project root, restore the pack. The command unwraps the AES key locally, checks the archive SHA-256 and layout, extracts into a temporary folder, then runs the full 3,190/36 JPEG verifier. It does not download images or copy the key into the repository:
+This single command installs the locked npm dependencies, prepares the pinned OCGCore cache, downloads the current full-card faces and Field Mat crops, verifies the images, and builds the offline-only production app. The artwork download is about **462 MB**. It needs Internet only while provisioning; the duel runtime reads the resulting files from the local `assets/cards/` directory.
+
+After it completes, you can disconnect and start the local-only development app with:
+
+```sh
+npm run dev:offline-app
+```
+
+To rebuild the app after later code changes, use `npm run build:offline-app` while retaining the provisioned `assets/ocgcore/` and `assets/cards/` folders.
+
+The GitHub Actions image-pack workflow separately downloads and validates the same image inventory, builds the offline app while those actual image files are present, and checks that Vite copied every image and both manifests byte-for-byte into `dist/`. The raw artwork is then deleted from the runner; only the encrypted archival pack is uploaded. The repository is public, so the workflow intentionally does not upload plaintext card images or a private key. This CI verification requires no GitHub Actions secret.
+
+## Optional encrypted archive restore (only when you already have the matching private key)
+
+The successful 30 December pack is [Private official card image pack #18](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52735127864). Its encrypted artifact contains 3,190 full faces and 36 Field Mat crops (3,226 JPEGs; approximately 462 MB of original image data). It is encrypted to the public key in `.github/offline-card-pack-public.pem`. **The matching RSA private key is not inside the artifact or the repository.** If you do not already possess that exact private key, you cannot restore pack #18; use the one-time provisioning command above instead. The artifact expires on 13 January 2027.
+
+For a matching key holder only:
+
+1. Download the `private-official-card-artwork-encrypted` artifact from the run page and extract the outer ZIP to a private folder. It contains `official-card-artwork.tar.enc`, `key-and-iv.enc`, `plaintext.sha256` and `README.txt`.
+2. Keep the matching RSA private PEM outside the project folder. Never commit it or include it in a public artifact.
+3. Ensure Node 24, the locked dependencies, OpenSSL, tar and `jpeg-js@0.4.4` are available.
+4. From the project root, run:
 
 ```sh
 npm run cards:images:restore -- --pack-dir /path/to/extracted-artifact --private-key /secure/path/offline-card-pack-private.pem
 ```
 
-Use `--replace` only when intentionally replacing existing local artwork directories. On verification failure the script rolls the previous directories back. It restores the three Git-ignored image/manifest folders and leaves this README untouched.
-
-The historical artifact #14 was built before five source-only card IDs were mapped to already-cached canonical passcodes. Those mappings add no unique image files; the current catalogue still resolves to 3,190 unique full faces. A refreshed private pack will be generated on the current branch as a separate CI run.
-
-
-From the repository root, after installing the project's locked dependencies:
-
-```sh
-npm ci
-npm run cards:images:setup
-```
-
-The setup command installs the pinned JPEG verification helper locally without changing `package.json` or `package-lock.json`, computes the current passcode inventory from the project catalogues, downloads all currently resolvable full card faces and Field Mat crops, and verifies the complete file set. Existing valid JPGs are reused, so rerunning after a card-catalogue update downloads only new/missing faces. It needs an internet connection only for new or invalid assets.
-
-Equivalent explicit steps:
-
-```sh
-npm run cards:images:download -- --delay-ms 300
-npm run cards:field-mats:download -- --delay-ms 300
-npm run cards:images:verify
-```
+Use `--replace` only when intentionally replacing existing local artwork directories. The restore tool checks the decrypted SHA-256, rejects unsafe archive entries, restores the ignored folders transactionally, and runs the full 3,190/36 JPEG verifier. It does not download images or copy the private key into the project.
 
 ## Local layout and coverage
 
