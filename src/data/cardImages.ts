@@ -84,12 +84,17 @@ export function cardImagePasscode(id: string): string | null {
 
 // Card-face images are bundled under assets/cards/full/ and served by Vite at /cards/full/.
 // No remote resolver or proxy fallback is allowed in the game runtime.
+// Unit tests import this module without the Vite define, so default to the legacy URL mapping there;
+// production builds always inject the explicit true/false completeness result.
+const LOCAL_CARD_ARTWORK_AVAILABLE =
+  typeof __LOCAL_CARD_ARTWORK__ === 'undefined' || __LOCAL_CARD_ARTWORK__;
+
 export const CARD_IMAGE_BASE = '/cards/full/';
 export const FIELD_ART_IMAGE_BASE = '/cards/cropped/';
 
 export function cardImageUrl(id: string): string {
   // Never request thousands of known-missing files. URLs exist only when all images are bundled locally.
-  if (!__LOCAL_CARD_ARTWORK__) return '';
+  if (!LOCAL_CARD_ARTWORK_AVAILABLE) return '';
   const passcode = cardImagePasscode(id);
   return passcode ? `${CARD_IMAGE_BASE}${passcode}.jpg` : '';
 }
