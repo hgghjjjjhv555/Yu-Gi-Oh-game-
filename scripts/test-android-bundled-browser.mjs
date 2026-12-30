@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { readdir } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const root = process.cwd();
+const appUrl = 'http://127.0.0.1:4185/';
+const appOrigin = new URL(appUrl).origin;
+const port = 4185;
+const assets = resolve(root, 'dist/assets');
+const vite = resolve(root, 'node_modules/vite/bin/vite.js');
+const wasmName = (await readdir(assets)).find(name => name.endsWith('.wasm'));
+if (!wasmName) throw new Error('Android bundled dist does not contain OCGCore WASM.');
+
+async function waitForServer(server, output) {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    if (server.exitCode !== null) throw new Error('Vite preview exited early:\n' + output());
+    try { if ((await fetch(appUrl)).ok) return; } catch { /* server is starting */ }
+    await delay(500);
+  }
+  throw new Error('Android bundled preview did not become ready:\n' + output());
+}
+
+async function run() {
+  let output = '';
+  const server = spawn(process.execPath, [vite, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+    cwd: root,
+    env: { ...process.env, CI: '1' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  server.stdout.on('data', chunk => { output = (output + chunk.toString()).slice(-8000); });
+  server.stderr.on('data', chunk => { output = (output + chunk.toString()).slice(-8000); });
+
+  let browser;
+  const externalRequests = [];
+  const pageErrors = [];
+  try {
+    await waitForServer(server, () => output);
+    browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    const context = await browser.newContext({ serviceWorkers: 'allow' });
+    await context.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== appOrigin) {
+        externalRequests.push(url.href);
+        return route.abort();
+      }
+      return route.continue();
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(60000);
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.body.dataset.screen === 'Title');
+
+    const result = await page.evaluate(async (wasmPath) => {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      const cacheNames = await caches.keys();
+      const bundleResponse = await fetch('/ocgcore/duel.json', { cache: 'no-store' });
+      if (!bundleResponse.ok) throw new Error('Local OCGCore JSON returned HTTP ' + bundleResponse.status);
+      const bundle = await bundleResponse.json();
+      const wasmResponse = await fetch(wasmPath, { cache: 'no-store' });
+      if (!wasmResponse.ok) throw new Error('Local OCGCore WASM returned HTTP ' + wasmResponse.status);
+      const wasm = new Uint8Array(await wasmResponse.arrayBuffer());
+      const wasmMagic = Array.from(wasm.slice(0, 4));
+      return {
+        screen: document.body.dataset.screen,
+        offlineCache: document.documentElement.dataset.offlineCache,
+        serviceWorkerRegistrations: registrations.length,
+        cacheStorageNames: cacheNames,
+        bundle: {
+          cards: bundle.cards?.length ?? 0,
+          scripts: Object.keys(bundle.scripts ?? {}).length,
+          hasConstant: typeof bundle.scripts?.['constant.lua'] === 'string',
+          hasUtility: typeof bundle.scripts?.['utility.lua'] === 'string',
+        },
+        wasm: { bytes: wasm.byteLength, magic: wasmMagic },
+      };
+    }, '/assets/' + wasmName);
+
+    assert.equal(result.screen, 'Title');
+    assert.equal(result.offlineCache, 'bundled');
+    assert.equal(result.serviceWorkerRegistrations, 0, 'packaged APK path must not install a Service Worker');
+    assert.deepEqual(result.cacheStorageNames, [], 'packaged APK path must not duplicate resources into Cache Storage');
+    assert.ok(result.bundle.cards >= 3000);
+    assert.ok(result.bundle.scripts >= 2000);
+    assert.equal(result.bundle.hasConstant, true);
+    assert.equal(result.bundle.hasUtility, true);
+    assert.deepEqual(result.wasm.magic, [0, 97, 115, 109], 'local file must be a valid WebAssembly module');
+    assert.ok(result.wasm.bytes > 100000);
+    assert.deepEqual(externalRequests, [], 'Android bundled runtime must not request external URLs');
+    assert.deepEqual(pageErrors, []);
+
+    console.log(JSON.stringify({
+      status: 'PASS',
+      scenarios: [
+        'Android-specific startup opens directly from packaged same-origin files',
+        'Service Worker registration is skipped for the APK resource path',
+        'Cache Storage is not populated or required on first launch',
+        'local OCGCore JSON contains the complete trimmed card/script data',
+        'local OCGCore WASM is readable and has valid WebAssembly magic bytes',
+        'all off-origin requests are blocked and none are attempted',
+      ],
+      ...result,
+      externalRequests: externalRequests.length,
+      pageErrors,
+    }, null, 2));
+  } finally {
+    await browser?.close();
+    server.kill('SIGTERM');
+  }
+}
+
+run().catch(error => {
+  console.error(error instanceof Error ? error.stack ?? error.message : String(error));
+  process.exitCode = 1;
+});

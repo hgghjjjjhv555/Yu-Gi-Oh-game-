@@ -243,6 +243,19 @@ jobs:
       - name: Run local Worker Relay, Trystero WebRTC, PrivateRoom and Lockstep integration
         run: npm run test:worker-relay
 
+      # Validate the Android WebView's packaged-resource path without assembling an APK.
+      - name: Build Android WebView bundled dist (no APK)
+        env:
+          VITE_ANDROID_APK: 'true'
+          VITE_BROWSER_E2E: 'true'
+        run: npm run build:offline-app
+
+      - name: Verify Android bundled resources work without Service Worker or external requests
+        run: npm run test:browser:android-bundled
+
+      - name: Audit Android WebView bundled dist and OCGCore resources
+        run: npm run audit:offline-resources
+
       - name: Generate card, script, image and Arabic coverage manifest
         run: npm run audit:cards
 
