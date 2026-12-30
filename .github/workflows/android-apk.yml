@@ -9,7 +9,11 @@ on:
       - capacitor.config.json
       - src/**
       - assets/**
-      - scripts/**
+      - scripts/build.mjs
+      - scripts/prepare-ocgcore.mjs
+      - scripts/trim-ocgcore.ts
+      - scripts/run-offline-app.mjs
+      - scripts/generate-offline-runtime.mjs
       - index.html
       - package.json
       - package-lock.json

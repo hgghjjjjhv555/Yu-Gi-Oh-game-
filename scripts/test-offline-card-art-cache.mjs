@@ -13,7 +13,7 @@ const mockPort = 4183;
 const workerPath = resolve(root, 'dist/offline-sw.js');
 const vite = resolve(root, 'node_modules/vite/bin/vite.js');
 const png = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOo0NgCAAJwAVXxQEPFAAAAAElFTkSuQmCC',
   'base64',
 );
 

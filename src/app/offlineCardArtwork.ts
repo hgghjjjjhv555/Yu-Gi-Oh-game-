@@ -81,7 +81,7 @@ export async function getOfflineArtworkStatus(): Promise<OfflineArtworkStatus> {
 async function cacheBatch(
   items: OfflineArtworkItem[],
   onProgress: (progress: OfflineArtworkProgress) => void,
-): Promise<{ saved: number; skipped: number; failed: Array<{ type: OfflineArtworkKind; passcode: string; error: string }> }> {
+): Promise<{ completed: number; saved: number; skipped: number; quotaExceeded: boolean; failed: Array<{ type: OfflineArtworkKind; passcode: string; error: string }> }> {
   return new Promise((resolve, reject) => {
     const channel = new MessageChannel();
     const timer = window.setTimeout(() => {
@@ -95,6 +95,8 @@ async function cacheBatch(
         saved?: number;
         skipped?: number;
         failed?: Array<{ type: OfflineArtworkKind; passcode: string; error: string }>;
+        completed?: number;
+        quotaExceeded?: boolean;
         passcode?: string;
         error?: string;
       };
@@ -112,7 +114,7 @@ async function cacheBatch(
       window.clearTimeout(timer);
       channel.port1.close();
       if (data.type === 'batch-error') reject(new Error(data.error || 'The image download batch failed.'));
-      else resolve({ saved: data.saved ?? 0, skipped: data.skipped ?? 0, failed: data.failed ?? [] });
+      else resolve({ completed: data.completed ?? items.length, saved: data.saved ?? 0, skipped: data.skipped ?? 0, quotaExceeded: data.quotaExceeded === true, failed: data.failed ?? [] });
     };
     currentController().postMessage({
       type: 'PROVISION_CARD_ARTWORK_BATCH',
@@ -145,7 +147,7 @@ export async function provisionOfflineArtwork(
         total: inventory.length,
       });
     });
-    completed += batch.length;
+    completed += result.completed;
     failed.push(...result.failed);
     const status = await getOfflineArtworkStatus();
     onProgress({
@@ -155,6 +157,7 @@ export async function provisionOfflineArtwork(
       skipped: 0,
       failed: failed.length,
     });
+    if (result.quotaExceeded) break;
   }
 
   return { status: await getOfflineArtworkStatus(), failed };
