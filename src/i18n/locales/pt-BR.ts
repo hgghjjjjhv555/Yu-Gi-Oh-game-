@@ -319,6 +319,7 @@ export const PT_BR: Dictionary = {
   "Semi-Limited": "Semilimitada",
   "Your opponent's deck breaks the banlist, so it can't be used online.": "O deck do seu oponente viola a lista de banidas, então não pode ser usado online.",
   "Couldn't download the duel engine. Check your internet connection and try again.": "Não foi possível baixar o motor de duelos. Verifique sua conexão com a internet e tente novamente.",
+  "The local duel engine package is incomplete. Restore the local OCGCore WASM and card-data files, then rebuild the offline app.": "O pacote local do motor de duelo está incompleto. Restaure os arquivos WASM e de dados de cartas do OCGCore e gere novamente o aplicativo offline.",
   "Choose .ydk file": "Escolher arquivo .ydk",
   "Copy deck code": "Copiar código do deck",
   "Copy share link": "Copiar link de compartilhamento",
