@@ -979,7 +979,7 @@ export class DuelScene extends Phaser.Scene {
     const existing = this.holograms.get(card.uid);
     if (!visible) { existing?.setVisible(false); return; }
     // A local, original projection overlay keeps the Holograms preference usable in Solo/offline mode.
-    // The former passcode-specific wsrv.nl/ygopro.online image path was an unnecessary runtime dependency.
+    // The former per-card external image path is retired; this is now a local generated overlay.
     const key = 'hologram_local_overlay';
     if (!this.textures.exists(key)) {
       if (!this.hologramRequests.has(key)) {

@@ -1,10 +1,10 @@
-// The banlist (data/banlist.ts) applies online, so every starter deck must follow it.
+// Every starter deck used by local CPU duels must follow the selected banlist.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STARTERS, validateDeck } from '../../src/data/decks';
 import { legalize } from '../../src/data/premadeDecks';
 import { CARDS, copyLimit } from '../../src/ocgcore/catalog';
-import { validDeck } from '../../src/multiplayer/protocol';
+import { validDeck } from '../../src/data/deckValidation';
 import { BANLIST, GOAT_BANLIST } from '../../src/data/banlist';
 
 const id = (name: string) => CARDS.find((card) => card.name === name)!.id;
