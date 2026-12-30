@@ -12,8 +12,10 @@ const appPort = 4182;
 const mockPort = 4183;
 const workerPath = resolve(root, 'dist/offline-sw.js');
 const vite = resolve(root, 'node_modules/vite/bin/vite.js');
-const jpeg = Buffer.from(
-  '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAABP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJ+AWK//2Q==',
+// A deterministic, valid 1×1 PNG fixture: the image-cache test should exercise
+// browser decoding and storage, not depend on a hand-authored/corrupt JPEG bitstream.
+const png = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mMQ0bABAADMAHmD6BADAAAAAElFTkSuQmCC',
   'base64',
 );
 
@@ -37,8 +39,8 @@ async function run() {
       response.end();
       return;
     }
-    response.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
-    response.end(jpeg);
+    response.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
+    response.end(png);
   });
   await new Promise((resolve, reject) => {
     upstream.once('error', reject);
