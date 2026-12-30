@@ -319,6 +319,7 @@ export const RU: Dictionary = {
   "Semi-Limited": "Полуограничена",
   "Your opponent's deck breaks the banlist, so it can't be used online.": "Колода соперника нарушает список запрещённых карт, поэтому её нельзя использовать онлайн.",
   "Couldn't download the duel engine. Check your internet connection and try again.": "Не удалось загрузить движок дуэлей. Проверьте подключение к интернету и попробуйте снова.",
+  "The local duel engine package is incomplete. Restore the local OCGCore WASM and card-data files, then rebuild the offline app.": "Локальный пакет движка дуэлей неполон. Восстановите локальные WASM-файлы и данные карт OCGCore, затем пересоберите автономное приложение.",
   "Choose .ydk file": "Выбрать файл .ydk",
   "Copy deck code": "Копировать код колоды",
   "Copy share link": "Копировать ссылку",
