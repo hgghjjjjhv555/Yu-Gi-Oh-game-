@@ -3,6 +3,7 @@
 // instead (a GLSL body reading uv, p, t and writing col). accent is the fallback colour while art loads, if it fails,
 // or on the Canvas renderer.
 import { FIELD_ART_IMAGE_BASE } from '../data/cardImages';
+import { waitForCardImage, type CardImageElement } from './cardImageLifecycle';
 
 type Fx = 'heat' | 'wind' | 'water' | 'swirl' | 'pulse' | 'drift';
 
@@ -137,32 +138,48 @@ const CROPPED_BASE = FIELD_ART_IMAGE_BASE;
 
 const passcodeOf = (name: FieldMatName) => (FIELD_MATS[name] as { passcode?: string }).passcode;
 
+/** Wait for a Field Mat's same-origin artwork with a bounded lifecycle; missing/slow files use the shader fallback. */
+export async function waitForFieldMatArt(
+  image: CardImageElement,
+  name: FieldMatName,
+  timeoutMs = 8000,
+): Promise<boolean> {
+  const passcode = passcodeOf(name);
+  if (!passcode) return false;
+  return await waitForCardImage(image, `${CROPPED_BASE}${passcode}.jpg`, timeoutMs) === 'loaded';
+}
+
 /** Texture key of a field's artwork, or null for procedural mats. */
 export const fieldArtKey = (name: FieldMatName) => (passcodeOf(name) ? `field-art-${passcodeOf(name)}` : null);
 
-/** Load a field's locally bundled cropped artwork as a softened 512×512 texture (power of two so WebGL1 can sample it). True when the mat can
- * be drawn: art loaded, or a procedural mat that needs none. */
+/** Load local cropped artwork. Every path settles: timeout, decode failure or canvas failure falls back to the local shader. */
 export function loadFieldArt(textures: Phaser.Textures.TextureManager, name: FieldMatName): Promise<boolean> {
   const key = fieldArtKey(name);
   if (!key || textures.exists(key)) return Promise.resolve(true);
   return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => {
-      if (!textures.exists(key)) {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 512;
-        const ctx = canvas.getContext('2d')!;
-        // The crop is small and JPEG-compressed, and the mat stretches it across the duel area, so it is blurred
-        // once here: it reads as an out-of-focus backdrop instead of blocky pixels. Drawn slightly oversized so the
-        // blur does not fade the edges. ponytail: ctx.filter; a browser without it (Safari < 18) shows the art unblurred.
-        ctx.filter = 'blur(3px)';
-        ctx.drawImage(img, -10, -10, 532, 532);
-        textures.addCanvas(key, canvas);
+    void waitForFieldMatArt(img, name).then((loaded) => {
+      if (!loaded) { resolve(false); return; }
+      try {
+        if (!textures.exists(key)) {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) { resolve(false); return; }
+          // The crop is intentionally softened; a browser without Canvas 2D support uses the procedural fallback.
+          ctx.filter = 'blur(3px)';
+          ctx.drawImage(img, -10, -10, 532, 532);
+          textures.addCanvas(key, canvas);
+        }
+        resolve(true);
+      } catch (error) {
+        console.warn('Could not prepare local Field Mat artwork', name, error);
+        resolve(false);
       }
-      resolve(true);
-    };
-    img.onerror = () => resolve(false);
-    img.src = `${CROPPED_BASE}${passcodeOf(name)}.jpg`;
+    }).catch((error) => {
+      console.warn('Could not load local Field Mat artwork', name, error);
+      resolve(false);
+    });
   });
 }
 
