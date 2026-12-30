@@ -12,6 +12,11 @@ on:
       - .github/offline-card-pack-public.pem
       - src/data/cardImages.ts
       - scripts/verify-card-images.mjs
+      - scripts/verify-dist-card-images.mjs
+      - scripts/build.mjs
+      - scripts/prepare-ocgcore.mjs
+      - package.json
+      - vite.config.ts
   workflow_dispatch:
 
 permissions:
@@ -55,6 +60,29 @@ jobs:
       - name: Verify every downloaded image and manifest
         run: npm run cards:images:verify
 
+      # Build the real offline app while the verified local artwork is still present.
+      # The raw card images are never uploaded as an artifact to this public repository.
+      - name: Prepare pinned OCGCore data for offline production build
+        id: ocgcore-prepare
+        continue-on-error: true
+        run: npm run prepare:ocgcore
+
+      - name: Build offline production app with real local artwork
+        id: offline-build
+        if: ${{ steps.ocgcore-prepare.outcome == 'success' }}
+        continue-on-error: true
+        run: npm run build:offline-app
+
+      - name: Verify all artwork is included byte-for-byte in production dist
+        id: artwork-bundle-verify
+        if: ${{ steps.offline-build.outcome == 'success' }}
+        continue-on-error: true
+        run: npm run cards:images:verify-dist -- --expect-full 3190 --expect-cropped 36
+
+      - name: Remove the temporary production bundle
+        if: always()
+        run: rm -rf dist
+
       - name: Build encrypted private hand-off archive
         shell: bash
         run: |
@@ -92,6 +120,15 @@ jobs:
 
           rm -rf assets/cards/full assets/cards/cropped assets/cards/manifests
           rm -f /tmp/private-card-pack/official-card-artwork.tar /tmp/private-card-pack/key-and-iv.txt
+
+      - name: Require actual-artwork offline build verification
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${{ steps.ocgcore-prepare.outcome }}" == "success" ]] || { echo "Pinned OCGCore preparation failed." >&2; exit 1; }
+          [[ "${{ steps.offline-build.outcome }}" == "success" ]] || { echo "Offline production build with real local artwork failed." >&2; exit 1; }
+          [[ "${{ steps.artwork-bundle-verify.outcome }}" == "success" ]] || { echo "Production bundle did not contain the exact verified artwork set." >&2; exit 1; }
 
       - name: Upload encrypted private pack only
         uses: actions/upload-artifact@v4
