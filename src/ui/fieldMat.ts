@@ -135,6 +135,9 @@ export function activeFieldMat(fields: readonly ({ faceUp: boolean; def: { name:
 
 // The blurred Field Mat source is bundled locally; no image proxy or remote fallback is used.
 const CROPPED_BASE = FIELD_ART_IMAGE_BASE;
+// Tests execute this module outside Vite; production builds always inject the complete-pack flag.
+const LOCAL_FIELD_ARTWORK_AVAILABLE =
+  typeof __LOCAL_CARD_ARTWORK__ === 'undefined' || __LOCAL_CARD_ARTWORK__;
 
 const passcodeOf = (name: FieldMatName) => (FIELD_MATS[name] as { passcode?: string }).passcode;
 
@@ -145,7 +148,7 @@ export async function waitForFieldMatArt(
   timeoutMs = 8000,
 ): Promise<boolean> {
   const passcode = passcodeOf(name);
-  if (!passcode) return false;
+  if (!passcode || !LOCAL_FIELD_ARTWORK_AVAILABLE) return false;
   return await waitForCardImage(image, `${CROPPED_BASE}${passcode}.jpg`, timeoutMs) === 'loaded';
 }
 
