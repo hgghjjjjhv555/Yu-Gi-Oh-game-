@@ -173,11 +173,11 @@
     },
     {
       "id": "FND-005",
-      "title": "Fuzz-observed passcode provenance has unmatched entries to reconcile",
+      "title": "Fuzz-observed passcode and manifest identities reconciled within reviewed scope",
       "area": "Data",
-      "state": "TOKEN_CDB_PASSCODES_IDENTIFIED_ITEM_LEVEL_MANIFEST_RECONCILIATION_PENDING",
-      "confidence": "CI_1537_CARD_COVERAGE_AND_PINNED_CDB",
-      "summary": "CI #1537: 650 unique Fuzz passcodes, 644 in manifest, six outside, all exact pinned CDB rows type 16401: 29843092/293/294 Ojama Token, 73915053/054/055 Sheep Token. Runtime token catalogue 37; aggregate token_no_script_required 36. Thirteen observed passcode keys each have two manifest records; not the old three-key count. Per-record export in audit:cards pending next artifact.",
+      "state": "RESOLVED_WITHIN_REVIEWED_SCOPE",
+      "confidence": "CI_1538_ITEM_LEVEL_MANIFEST_AND_PINNED_CDB",
+      "summary": "CI #1538 resolved the reviewed provenance discrepancies. The six Fuzz-observed passcodes outside the manifest are exact pinned-CDB Ojama/Sheep Token rows (type 16401). All 37 runtime token definitions are exported individually: 36 have exact CDB matches and token_no_script_required status; Fireball Token ygo_103931 (98596597) is name_match_only with candidate CDB row 23116809 / c23116809.lua, not an exact passcode match. All 13 duplicate passcode keys expose exactly two manifest records each, with both IDs, names and source identities classified. Resolution is limited to provenance; no IDs, CDB rows or scripts were deleted or merged.",
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
         "AUDIT/PROJECT_INVENTORY.md",
@@ -185,17 +185,20 @@
         "AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52970824932",
         "AUDIT/RECONCILIATION_2026-12-31_TASK006_TOKEN_AND_MANIFEST_PROVENANCE.md",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53008281640"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53008281640",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53018411413",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53018411413/artifacts/18352695380",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1538_POST_SYNC_AND_CARD_PROVENANCE.md"
       ],
-      "limits": "Unique observed passcodes and manifest rows differ; six out-of-manifest passcodes are token CDB rows, not new deckable cards."
+      "limits": "Resolved only within reviewed manifest/CDB provenance scope. Duplicate identities may still require a separate compatibility review of saved decks, effects, aliases and persisted data before any removal, merge or normalization. Fireball Token remains a name-only CDB candidate, not an exact passcode match."
     },
     {
       "id": "FND-006",
       "title": "CDB, Arabic text and artwork inventory needs refreshed provenance",
       "area": "Data",
-      "state": "CI_1537_REFRESHED_SOURCE_INVENTORY_ITEM_LEVEL_GAPS_PENDING",
-      "confidence": "CI_1537_CARD_COVERAGE_AND_PINNED_FULL_CDB",
-      "summary": "CI #1537: 3,208 IDs; 3,206 passcodes; 3,196 exact CDB; 3 name-only; 9 missing/unavailable; 2,543 direct Lua; 617 normal monsters and 36 tokens no-script; 3 passcode Arabic gaps, 2 no-passcode; 775 image refs, zero local full faces/crops. Eight CDB exclusions NO_DUEL_DATA; one source-only/missing record needs row-level proof. Expanded audit:cards output will expose item-level CDB/Arabic gaps and art without local faces.",
+      "state": "CI_1538_ITEM_LEVEL_GAPS_REFRESHED_REMAIN_OPEN",
+      "confidence": "CI_1538_CARD_COVERAGE_AND_PINNED_FULL_CDB",
+      "summary": "CI #1538 refreshed item-level card provenance: 3,208 catalogue IDs; 3,206 passcode records; 3,196 exact CDB matches; 3 name_match_only candidates; 9 missing/unavailable rows; 2,543 direct Lua records; 617 normal monsters; 36 exact-CDB tokens classified token_no_script_required. The expanded manifest exposes 12 CDB gap records, five Arabic gaps and 775 art references without local full-face images. Eight of the nine unavailable records are marked NO_DUEL_DATA; Glory of the King's Hand is the remaining passcode-less source record without that exclusion. The 775 art references are not proof of downloadability, local packaging, correctness or licensing.",
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
         "AUDIT/PROJECT_INVENTORY.md",
@@ -203,9 +206,12 @@
         "AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52970824932",
         "AUDIT/RECONCILIATION_2026-12-31_TASK006_TOKEN_AND_MANIFEST_PROVENANCE.md",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53008281640"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53008281640",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53018411413",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53018411413/artifacts/18352695380",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1538_POST_SYNC_AND_CARD_PROVENANCE.md"
       ],
-      "limits": "Resolver or legacy filename is not proof of fetchability, local packaging, art correctness or licensing."
+      "limits": "Do not synthesize CDB rows or Lua scripts for source-only records. Name-only candidates are not exact passcode matches. A source-art reference does not establish fetchability, local image presence, correctness, copyright permission or licensing."
     },
     {
       "id": "FND-007",
