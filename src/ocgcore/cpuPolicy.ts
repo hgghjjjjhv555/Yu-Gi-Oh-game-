@@ -10,13 +10,14 @@ export interface CpuDifficultyProfile {
   triggerThreshold: number;
   extraTributeCost: number;
   blindAttackProbePenalty: number;
+  ocgChainMinimumScore: number;
 }
 
 const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
   easy: {
     scoreNoise: 700, mainActionThreshold: 50, chainThreshold: 0, chainDeclineChance: 0.4,
     counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
-    extraTributeCost: 0, blindAttackProbePenalty: 0,
+    extraTributeCost: 0, blindAttackProbePenalty: 0, ocgChainMinimumScore: 25, ocgChainMinimumScore: 10, ocgChainMinimumScore: 0,
   },
   normal: {
     scoreNoise: 120, mainActionThreshold: 50, chainThreshold: 300, chainDeclineChance: 0,
@@ -31,13 +32,33 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
   expert: {
     scoreNoise: 0, mainActionThreshold: 100, chainThreshold: 650, chainDeclineChance: 0,
     counterTrapReserveThreshold: 1600, counterTrapPenalty: 700, triggerThreshold: 250,
-    extraTributeCost: 0.25, blindAttackProbePenalty: 0.65,
+    extraTributeCost: 0.25, blindAttackProbePenalty: 0.65, ocgChainMinimumScore: 45,
   },
 };
 
 /** Return the shared, testable strategy profile used by both AI decisions and OCGCore response policy. */
 export function cpuDifficultyProfile(difficulty: Difficulty): Readonly<CpuDifficultyProfile> {
   return CPU_DIFFICULTY_PROFILES[difficulty];
+}
+
+/** Penalize sending the strongest attacker into an unknown defender while a weaker probe is available. */
+export function cpuAttackProbeScore(
+  score: number,
+  attackerAtk: number,
+  weakestAvailableAtk: number,
+  targetFaceUp: boolean,
+  difficulty: Difficulty,
+): number {
+  if (targetFaceUp) return score;
+  const penaltyScale = cpuDifficultyProfile(difficulty).blindAttackProbePenalty;
+  if (!penaltyScale) return score;
+  const penalty = Math.min(900, Math.max(0, attackerAtk - weakestAvailableAtk) * penaltyScale);
+  return score - penalty;
+}
+
+/** Add the profile's extra cost for using tribute resources in the native OCGCore path. */
+export function cpuTributeScore(score: number, tributeCount: number, difficulty: Difficulty): number {
+  return score - Math.max(0, tributeCount) * cpuDifficultyProfile(difficulty).extraTributeCost * 10;
 }
 
 export interface ScoredCpuChoice<T> { score: number; value: T }
