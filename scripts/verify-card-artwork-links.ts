@@ -117,8 +117,11 @@ async function main(): Promise<void> {
         'Procedural-only Field Mat must not point to an image texture: ' + name);
       continue;
     }
-    addIdentity(expectedFieldMats, 'field_mat:' + name, name);
     const normalized = String(Number(passcode));
+    const fieldIdentity = expectedFieldMats.get(normalized) ?? { ids: new Set<string>(), names: new Set<string>() };
+    fieldIdentity.ids.add('field_mat:' + name);
+    fieldIdentity.names.add(name);
+    expectedFieldMats.set(normalized, fieldIdentity);
     assert.equal(fieldArtKey(name as keyof typeof FIELD_MATS), 'field-art-' + normalized,
       'Field Mat texture key does not match its passcode: ' + name);
     assert.equal(FIELD_ART_IMAGE_BASE + normalized + '.jpg', '/cards/cropped/' + normalized + '.jpg',
