@@ -17,17 +17,17 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
   easy: {
     scoreNoise: 700, mainActionThreshold: 50, chainThreshold: 0, chainDeclineChance: 0.4,
     counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
-    extraTributeCost: 0, blindAttackProbePenalty: 0, ocgChainMinimumScore: 25, ocgChainMinimumScore: 10, ocgChainMinimumScore: 0,
+    extraTributeCost: 0, blindAttackProbePenalty: 0, ocgChainMinimumScore: 0,
   },
   normal: {
     scoreNoise: 120, mainActionThreshold: 50, chainThreshold: 300, chainDeclineChance: 0,
     counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
-    extraTributeCost: 0, blindAttackProbePenalty: 0,
+    extraTributeCost: 0, blindAttackProbePenalty: 0, ocgChainMinimumScore: 10,
   },
   hard: {
     scoreNoise: 0, mainActionThreshold: 50, chainThreshold: 500, chainDeclineChance: 0,
     counterTrapReserveThreshold: 1200, counterTrapPenalty: 400, triggerThreshold: 0,
-    extraTributeCost: 0, blindAttackProbePenalty: 0,
+    extraTributeCost: 0, blindAttackProbePenalty: 0, ocgChainMinimumScore: 25,
   },
   expert: {
     scoreNoise: 0, mainActionThreshold: 100, chainThreshold: 650, chainDeclineChance: 0,
