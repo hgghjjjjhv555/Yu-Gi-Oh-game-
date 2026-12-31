@@ -12,7 +12,7 @@ const port = 4185;
 const assets = resolve(root, 'dist/assets');
 const vite = resolve(root, 'node_modules/vite/bin/vite.js');
 async function countJpg(folder) {
-  try { return (await readdir(resolve(root, folder))).filter(name => /^\\d{1,10}\\.jpg$/i.test(name)).length; }
+  try { return (await readdir(resolve(root, folder))).filter(name => /^\d{1,10}\.jpg$/i.test(name)).length; }
   catch { return 0; }
 }
 const fullCardCount = await countJpg('assets/cards/full');

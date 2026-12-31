@@ -987,8 +987,18 @@ export class DuelScene extends Phaser.Scene {
         const generation = this.hologramGeneration;
         const image = new Image();
         image.onload = () => {
+          image.onload = null;
+          image.onerror = null;
           if (this.dead || generation !== this.hologramGeneration) return;
-          if (!this.textures.exists(key)) this.textures.addImage(key, image);
+          try {
+            if (!this.textures.exists(key)) this.textures.addImage(key, image);
+          } catch {
+            // A late texture-manager shutdown must not surface as an unhandled browser error.
+          }
+        };
+        image.onerror = () => {
+          image.onload = null;
+          image.onerror = null;
         };
         image.src = `${import.meta.env.BASE_URL}ui/hologram-overlay.svg`;
       }
