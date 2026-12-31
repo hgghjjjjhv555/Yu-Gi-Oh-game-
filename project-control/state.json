@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-31T17:12:00.000Z",
+  "updated_at": "2026-12-31T17:18:18.000Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -93,18 +93,18 @@
     "note": "CI #1534 passed Project Control/source scope on the pre-sync 309-record source and five generated views; this docs sync adds #1531–#1534, producing 313 records and requiring a fresh post-sync validation."
   },
   "latest_project_control_attempt": {
-    "run_number": 1534,
-    "run_id": 53005153665,
-    "job_id": 164120859159,
-    "source_scope_job_id": 164120858889,
-    "head_sha": "9458a0f73a00a7a8dd7c72794f2734407093d753",
-    "result": "PASS_PRE_SYNC",
-    "attempted_at": "2026-12-31T17:12:00Z",
-    "run_records": 309,
+    "run_number": 1535,
+    "run_id": 53006971310,
+    "job_id": 164126985971,
+    "source_scope_job_id": 164126985604,
+    "head_sha": "fc62e94e2993a6a654f0597b4b7cde0eab71eedf",
+    "result": "FAIL_INVALID_RUN_HEAD_SHA",
+    "attempted_at": "2026-12-31T17:18:18Z",
+    "run_records": 313,
     "generated_views_expected": 5,
     "generated_views_stale": 0,
-    "source_digest": "8657afbcebaacc905408786c8a87d3db7ebebbc4f77d6bea51a7216b2e71080b",
-    "notes": "Project Control and source-scope jobs passed. Node app passed 36/36. This result precedes the 313-record source sync."
+    "source_digest": "812487b20e56328e1d518591f2edda987eb1dbbc088a43491998decac82811dc",
+    "notes": "Project Control failed only because RUN-CI-1531.head_sha was mistyped and did not resolve to an existing 40-character Git object. Source-scope passed. Node application job remains independent and was still running when this attempt was recorded. Corrected SHA verified against GitHub commit object: b0c3edbdfca26fdbf9fe4772c52c25e38a1c74f4."
   },
   "latest_application_validation": {
     "run_number": 1534,
@@ -165,5 +165,5 @@
     "remediation": "OPEN_ITEMS.md regenerated from canonical tasks; clean follow-up gate remains required."
   },
   "project_control_recheck_status": "PENDING_POST_SYNC_CI",
-  "project_control_recheck_note": "This reconciliation appends CI #1531–#1534 to the existing 309 records (313 total), updates TASK-003/FND-002/FIX-003 and regenerates all five views. CI #1534 validated the pre-sync 309-record source, so a fresh docs validation is required."
+  "project_control_recheck_note": "CI #1535 rejected the 313-record ledger because RUN-CI-1531 had a mistyped head_sha; the correct existing commit is b0c3edbdfca26fdbf9fe4772c52c25e38a1c74f4. This commit corrects that reference and regenerates all five views. Run a fresh Project Control check. The separate Node job in #1535 was still in progress at the time of the recheck."
 }

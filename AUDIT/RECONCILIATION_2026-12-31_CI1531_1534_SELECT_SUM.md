@@ -35,3 +35,8 @@ Physical duplicate-code labels identify controller, zone, physical sequence and 
 The pinned CardScripts review still covers 18 official `SelectWithSumEqual` and 5 official `SelectWithSumGreater` call sites without finding an authentic live `SELECT_SUM` prompt with non-empty `selects_must`. Official `SetSelectedCard` uses observed in Barbaros, Kozmo Dark Planet and Ritual procedures are paired with `CheckWithSumGreater`/selection-unselection logic, not proof of a mandatory list in SELECT_SUM.
 
 Therefore **TASK-003 remains OPEN** and **FND-002 remains PARTIAL_NOT_PROVEN**. Synthetic mandatory injection and packed low-zero tests are API/protocol diagnostics only. No card script, CDB row or Core binary was fabricated or modified. No main change, PR merge, APK, or physical-device acceptance occurred.
+
+
+## Post-sync Project Control correction
+
+CI #1535 (run 53006971310) passed source-scope but its Project Control job found one invalid ledger field: RUN-CI-1531 contained a mistyped `head_sha`. The correct commit was verified directly through the Git object API: `b0c3edbdfca26fdbf9fe4772c52c25e38a1c74f4`. The five generated views were otherwise current; the corrected ledger and regenerated projections require a fresh validation. The separate Node application job was still running at the time of this report update; no application result is inferred from the Project Control failure.
