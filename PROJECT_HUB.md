@@ -6,6 +6,7 @@ This is the entry point for current project navigation. **The structured records
 
 ## Current overview
 
+- [TASK-006 token/CDB/Fuzz-manifest provenance](AUDIT/RECONCILIATION_2026-12-31_TASK006_TOKEN_AND_MANIFEST_PROVENANCE.md) — #1537 confirms six authentic CDB token passcodes outside the manifest; 37 runtime token definitions vs 36 `token_no_script_required` classifications; 13 duplicated observed-passcode keys, with two still lacking source-level record-ID attribution. TASK-006 remains OPEN.
 - [CI #1535–#1537 / TASK-003 source reconciliation](AUDIT/RECONCILIATION_2026-12-31_CI1535_1537_AND_TASK003_SOURCE_REVIEW.md) — #1537 application job passed, overall workflow failed on two stale generated views; refreshed in `f2d557e`, post-refresh validation/run-ledger sync still open.
 
 - [TASK-003 CI #1528–#1530 cross-controller and physical-label reconciliation](AUDIT/RECONCILIATION_2026-12-31_TASK003_CI1528_1530_CROSS_CONTROLLER_LABELS.md) — Subterror cross-controller passed; duplicate-code labels identify physical candidates; mandatory non-empty remains unproven.
