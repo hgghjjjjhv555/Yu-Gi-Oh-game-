@@ -57,3 +57,10 @@ The zero-low diagnostic no longer assumes the Adapter places the zero contributi
 The pinned `ocgcore-wasm@0.1.6` message parser intentionally normalizes an overlay card's encoded location. `parseInfoLocation` removes the `LOCATION_OVERLAY` bit from `location`, returns the parent Monster Zone as `location`, and stores the physical overlay index in `overlay_sequence`. The SELECT_SUM assertion now checks `location === MZONE`, a valid `overlay_sequence`, and distinct physical overlay indices for Drytron Alpha Thuban and Zeta Aldhibah. It no longer tests the raw Core overlay bit after the wrapper has decoded it.
 
 The official Xyz procedure uses `SELECT_UNSELECT_CARD` through `Group.SelectUnselect`, not a single `SELECT_CARD` list. The integration test now selects Alpha and Zeta individually through that real procedure and marks Fafnir as summoned only after the live field/overlay state confirms both materials are actually attached. This prevents an early boolean flag from confusing "summon requested" with "Xyz summon completed".
+
+
+## CI #1525 follow-up — query Xyz materials using the parent-zone mask
+
+The `ocgcore-wasm` wrapper forwards the location passed to `duelQueryLocation` as the query's location mask. The Xyz-material query must include the parent Monster Zone and the Overlay bit together. Querying `OVERLAY` alone is not a valid location query and produced the native buffer `Error: eof` at `duelQueryLocation`.
+
+Both the in-progress Xyz completion check and final post-Ritual overlay snapshot now query `MZONE | OVERLAY`. The separate SELECT_SUM prompt still validates the wrapper-decoded `MZONE` location and `overlay_sequence` values.
