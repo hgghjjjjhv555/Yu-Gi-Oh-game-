@@ -50,3 +50,10 @@ The Lua callback remains an in-memory test-only modification of the original Pup
 CI #1522 confirmed that the full CDB contains the four original card rows and reached the live Drytron SELECT_SUM prompt. The test then selected the first Blue-Eyes copy by passcode alone; the opening draw can expose another physical copy in Hand. The assertion now locates the Blue-Eyes candidate by both passcode and Monster Zone location.
 
 The zero-low diagnostic no longer assumes the Adapter places the zero contribution first. It checks that the Adapter preserves the selected physical set, then uses the compile-time-only Core trace to assert the actual pointer-resolved `RESPONSE_CARD` order of the rejected over-selection. The diagnostic workflow's test-name filter is updated to include this renamed zero-low test, so the trace gate actually executes it.
+
+
+## CI #1524 follow-up — Xyz overlay decoding and material procedure
+
+The pinned `ocgcore-wasm@0.1.6` message parser intentionally normalizes an overlay card's encoded location. `parseInfoLocation` removes the `LOCATION_OVERLAY` bit from `location`, returns the parent Monster Zone as `location`, and stores the physical overlay index in `overlay_sequence`. The SELECT_SUM assertion now checks `location === MZONE`, a valid `overlay_sequence`, and distinct physical overlay indices for Drytron Alpha Thuban and Zeta Aldhibah. It no longer tests the raw Core overlay bit after the wrapper has decoded it.
+
+The official Xyz procedure uses `SELECT_UNSELECT_CARD` through `Group.SelectUnselect`, not a single `SELECT_CARD` list. The integration test now selects Alpha and Zeta individually through that real procedure and marks Fafnir as summoned only after the live field/overlay state confirms both materials are actually attached. This prevents an early boolean flag from confusing "summon requested" with "Xyz summon completed".

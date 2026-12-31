@@ -7999,9 +7999,12 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
       codeFor,
     });
 
+  let xyzSummonRequested = false;
   let xyzSummoned = false;
   let ritualActivated = false;
-  let xyzMaterialPromptCount = 0;
+  let xyzMaterialSelectionCount = 0;
+  const xyzMaterialsSelected: number[] = [];
+  const xyzMaterialSelectionTrace: Array<{ selectCards: number[]; unselectCards: number[]; canFinish: boolean }> = [];
   let ritualTargetPromptCount = 0;
   let sumPromptCount = 0;
   let sumResponse: OcgResponse | undefined;
@@ -8014,6 +8017,15 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
     for (let guard = 0; guard < 240; guard++) {
       const next = session.advance();
       messages.push(...next.messages);
+      if (xyzSummonRequested && !xyzSummoned) {
+        const fieldCodes = session.cards(0, OcgLocation.MZONE).flatMap(card => card ? [card.code] : []);
+        const overlayCodes = session.cards(0, OcgLocation.OVERLAY).flatMap(card => card ? [card.code] : []);
+        if (fieldCodes.includes(codes['Drytron Mu Beta Fafnir']!)
+          && [codes['Drytron Alpha Thuban']!, codes['Drytron Zeta Aldhibah']!]
+            .every(code => overlayCodes.includes(code))) {
+          xyzSummoned = true;
+        }
+      }
       if (next.retry) rejected.push('RETRY');
       if (sumResponse && next.messages.some(message => message.type === OcgMessageType.CHAIN_END)) {
         chainEnded = true;
@@ -8026,13 +8038,13 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
       let response: OcgResponse | undefined;
 
       if (prompt.type === OcgMessageType.SELECT_IDLECMD) {
-        if (prompt.player === 0 && !xyzSummoned) {
+        if (prompt.player === 0 && !xyzSummonRequested) {
           const summon = mapped.choices.find(choice =>
             choice.response.type === OcgResponseType.SELECT_IDLECMD
             && choice.response.action === SelectIdleCMDAction.SELECT_SPECIAL_SUMMON
             && prompt.special_summons[choice.response.index!]?.code === codes['Drytron Mu Beta Fafnir']);
           assert.ok(summon, 'the two original Level-1 Drytron monsters must enable Fafnir from the Extra Deck');
-          xyzSummoned = true;
+          xyzSummonRequested = true;
           response = summon.response;
         } else if (prompt.player === 0 && xyzSummoned && !ritualActivated) {
           const activate = mapped.choices.find(choice =>
@@ -8049,19 +8061,40 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
           assert.ok(end, 'the player must have a legal End Phase/pass action');
           response = end.response;
         }
-      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
-        if (!xyzSummoned) {
-          xyzMaterialPromptCount++;
-          assert.equal(prompt.player, 0);
-          const alphaIndex = prompt.selects.findIndex(card => card.code === codes['Drytron Alpha Thuban']);
-          const zetaIndex = prompt.selects.findIndex(card => card.code === codes['Drytron Zeta Aldhibah']);
-          assert.ok(alphaIndex >= 0 && zetaIndex >= 0,
-            'the live Xyz material prompt must contain both original Drytron monsters');
-          assert.ok(mapped.selection, 'the Adapter must map the genuine Xyz material selection');
-          const indices = [alphaIndex, zetaIndex].sort((a, b) => a - b);
-          assert.ok(mapped.selection.valid(indices), 'both Level-1 monsters must be legal Fafnir materials');
-          response = mapped.selection.response(indices);
+      } else if (prompt.type === OcgMessageType.SELECT_UNSELECT_CARD) {
+        assert.equal(prompt.player, 0);
+        assert.equal(xyzSummonRequested, true,
+          'the original Xyz procedure must request material selection after the Fafnir summon choice');
+        assert.equal(xyzSummoned, false,
+          'Fafnir is not considered summoned until its real materials are attached');
+        const alreadySelected = new Set(prompt.unselect_cards.map(card => card.code));
+        const wanted = [codes['Drytron Alpha Thuban']!, codes['Drytron Zeta Aldhibah']!]
+          .find(code => !alreadySelected.has(code)
+            && prompt.select_cards.some(card => card.code === code));
+        xyzMaterialSelectionTrace.push({
+          selectCards: prompt.select_cards.map(card => card.code),
+          unselectCards: prompt.unselect_cards.map(card => card.code),
+          canFinish: prompt.can_finish,
+        });
+        if (wanted !== undefined) {
+          const index = prompt.select_cards.findIndex(card => card.code === wanted);
+          assert.ok(index >= 0);
+          assert.equal(prompt.select_cards[index]!.location, OcgLocation.MZONE,
+            'both original Level-1 Drytron candidates must come from Monster Zone');
+          xyzMaterialSelectionCount++;
+          xyzMaterialsSelected.push(wanted);
+          response = { type: OcgResponseType.SELECT_UNSELECT_CARD, index };
+        } else if (prompt.can_finish
+          && [codes['Drytron Alpha Thuban']!, codes['Drytron Zeta Aldhibah']!]
+            .every(code => alreadySelected.has(code))) {
+          response = { type: OcgResponseType.SELECT_UNSELECT_CARD, index: null };
         } else {
+          assert.fail('the real Xyz procedure did not expose the next original Drytron material: '
+            + JSON.stringify(xyzMaterialSelectionTrace));
+        }
+      } else if (prompt.type === OcgMessageType.SELECT_CARD) {
+          assert.equal(xyzSummoned, true,
+            'the Ritual Monster target prompt must occur only after the real Fafnir Xyz Summon');
           ritualTargetPromptCount++;
           assert.equal(prompt.player, 0);
           const tarotreiIndex = prompt.selects.findIndex(card => card.code === codes['Prediction Princess Tarotrei']);
@@ -8069,7 +8102,6 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
           assert.ok(mapped.selection, 'the Adapter must map the Ritual Monster target prompt');
           assert.ok(mapped.selection.valid([tarotreiIndex]));
           response = mapped.selection.response([tarotreiIndex]);
-        }
       } else if (prompt.type === OcgMessageType.SELECT_SUM) {
         sumPromptCount++;
         assert.equal(prompt.player, 0);
@@ -8091,17 +8123,19 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
         const candidateLocations = prompt.selects.map(card => ({
           code: card.code, controller: card.controller,
           location: (card as unknown as { location?: number }).location,
+          overlaySequence: (card as unknown as { overlay_sequence?: number }).overlay_sequence,
         }));
         assert.equal(candidateLocations[blueEyesIndex]!.location, OcgLocation.MZONE,
           'the ordinary Level-8 candidate must be on the Monster Zone');
-        const isMonsterZoneOverlay = (location: number | undefined) =>
-          typeof location === 'number'
-          && (location & OcgLocation.MZONE) !== 0
-          && (location & OcgLocation.OVERLAY) !== 0;
-        assert.ok([candidateLocations[alphaIndex]!.location, candidateLocations[zetaIndex]!.location]
-          .every(isMonsterZoneOverlay),
-          'the two Drytron candidates must carry both LOCATION_MZONE and LOCATION_OVERLAY bits: '
+        const overlayCandidates = [candidateLocations[alphaIndex]!, candidateLocations[zetaIndex]!];
+        assert.ok(overlayCandidates.every(candidate =>
+          candidate.location === OcgLocation.MZONE
+          && Number.isInteger(candidate.overlaySequence)
+          && (candidate.overlaySequence ?? -1) >= 0),
+          'the parser normalizes LOCATION_MZONE|LOCATION_OVERLAY to MZONE and exposes overlay_sequence: '
             + JSON.stringify(candidateLocations));
+        assert.equal(new Set(overlayCandidates.map(candidate => candidate.overlaySequence)).size, 2,
+          'the two physical Xyz materials must retain distinct overlay_sequence values');
         assert.ok(candidateLocations.every(candidate => candidate.controller === 0),
           'this official overlay scenario is mixed-zone but single-controller; it is not mixed-controller proof');
         assert.ok(mapped.selection, 'the Adapter must map the authentic overlay-inclusive SELECT_SUM prompt');
@@ -8141,9 +8175,14 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
     }
 
     assert.ok(chainEnded, 'Prediction Ritual must resolve through the original chain to CHAIN_END');
-    assert.equal(xyzSummoned, true, 'the test must Xyz Summon the original Drytron Mu Beta Fafnir');
+    assert.equal(xyzSummonRequested, true, 'the test must request the original Drytron Mu Beta Fafnir Xyz Summon');
+    assert.equal(xyzSummoned, true, 'the test must complete the original Drytron Mu Beta Fafnir Xyz Summon');
+    assert.deepEqual([...xyzMaterialsSelected].sort((a, b) => a - b),
+      [codes['Drytron Alpha Thuban']!, codes['Drytron Zeta Aldhibah']!].sort((a, b) => a - b),
+      'the real Xyz procedure must select both original Level-1 Drytron monsters');
+    assert.equal(xyzMaterialSelectionCount, 2,
+      'the iterative SELECT_UNSELECT_CARD procedure must select exactly two physical Xyz materials');
     assert.equal(ritualActivated, true, 'the test must activate the original Prediction Ritual');
-    assert.equal(xyzMaterialPromptCount, 1, 'Fafnir must receive exactly one real Xyz material prompt');
     assert.equal(ritualTargetPromptCount, 1, 'Prediction Ritual must select Tarotrei exactly once');
     assert.equal(sumPromptCount, 1, 'the original Ritual helper must produce exactly one live overlay-inclusive SELECT_SUM');
     assert.ok(sumResponse, 'the Adapter must submit the mixed-zone greater-sum response');
