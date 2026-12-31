@@ -1,5 +1,16 @@
 # إصدار Solo المحلي فقط — حالة التحقق 31 ديسمبر 2026
 
+## تحديث Android — 31 ديسمبر 2026
+
+تم بناء APK قابل للتثبيت بنجاح كحزمة **Debug** عبر [Android workflow #10](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53030277237)، والـArtifact هو [android-debug-apk · 18355538742](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53030277237/artifacts/18355538742). حجم APK هو 37,434,406 bytes، ومعرّف التطبيق `com.duelorigins.offline`، وتوقيعه بمفتاح Debug أنشأه Runner. بصمة SHA-256:
+
+`aeb76a5256b57cc0ffb3a1cd852b51e5eaae069eb7100fc30b8dfc914c8661af`
+
+اجتاز بناء Capacitor/Gradle وفحص محتويات APK ورزمة OCGCore المحلية. الحزمة لا تتضمن صور وجوه البطاقات ولا Field Mat crops؛ تستخدم البدائل المحلية المعلنة. هذا ليس Release APK بتوقيع إنتاجي. لم يتم تثبيت الحزمة أو اختبارها على هاتف فعلي، لذلك تظل Airplane-mode first launch ودورة حياة Android واللمس والتدوير والذاكرة والاستئناف والاحتفاظ بالدِكات بعد force-stop عناصر قبول مفتوحة. راجع [تقرير بناء APK وتدقيق دورة الحياة](../AUDIT/ANDROID_APK_BUILD_2026-12-31.md) و[قبول Android/WebView](ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md).
+
+أُعيد Workflow البناء إلى `workflow_dispatch` فقط بعد إتمام التشغيل المؤقت؛ لا يوجد trigger تلقائي مستمر للبناء.
+
+
 ## تحديث أحدث — CI #1517 وSELECT_SUM Diagnostic #337
 
 [CI #1517](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306469) نجح على كود/اختبارات الرأس `cd12b44ba65e35baddbfcf8464dcebe4928ae175`: الوظائف الثلاث ناجحة و36/36 خطوة Node 24 مكتملة. اجتازت 826 وحدة، و151/154 اختبار تكامل (3 تخطيات)، و100 مبارزة Fuzz مع 72,151 رداً مقبولاً و0 مرفوض/بلا إجابة، و72,251 لقطة حالة بلا chain/state mismatch، و100 CPU benchmark مع 50/50 زوجاً متناظراً صالحاً. تدقيق الأوفلاين أكد `externalRequestsInOfflineWorker=0` وحجب HTTP/WebSocket الخارجي. رأس الفرع الحالي `078d8c3b676b8f842df740d301d7cf9260385021` يحتوي توثيقاً فقط بعد التحقق.
