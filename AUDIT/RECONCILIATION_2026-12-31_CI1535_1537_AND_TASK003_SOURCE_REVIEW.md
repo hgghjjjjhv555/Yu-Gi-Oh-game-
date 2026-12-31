@@ -33,6 +33,19 @@ CI #1537's application job reported:
 
 The CI #1537 browser log also records a same-origin HTTP **504** in browser diagnostics while the route checks passed and `pageErrors` remained empty. Treat this as a non-blocking diagnostic that should be watched for recurrence, not as proof of zero browser console/network errors. The runner also emitted non-blocking Node deprecation warnings (`punycode`, `url.parse`) and a warning that actions pinned at v4 still target Node 20 while the runner forces Node 24.
 
+## 3. GitHub Actions workflow inventory
+
+The branch contains four workflow definitions, and the GitHub Actions workflow metadata reports all four as **active**:
+
+| Workflow | File | State |
+|---|---|---|
+| Engine and Data Quality Gates | `.github/workflows/quality-gates.yml` | Active |
+| SELECT_SUM pinned-Core order diagnostic | `.github/workflows/select-sum-core-diagnostic.yml` | Active |
+| Android APK (offline Solo) | `.github/workflows/android-apk.yml` | Active |
+| Local card image provisioning verification | `.github/workflows/local-card-image-setup.yml` | Active |
+
+"Active" is the workflow enabled/disabled state, not a successful recent run. The latest run sequence actually verified here is CI #1534–#1537 for the quality-gates workflow; no APK build or local-card-image provisioning run was triggered during this review.
+
 ## 3. Generated-view repair and remaining governance gap
 
 Commit [`f2d557e`](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/f2d557ee10c7a71caf16076be9333650e32f54a3), message `fix(project-control): regenerate task projections from source data`, is a documentation-only child of the CI #1537 HEAD. It changes exactly:
