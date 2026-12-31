@@ -474,5 +474,6 @@ export const RU: Dictionary = {
   "Deck import exceeds the 200 KB limit. The full file or code was rejected.": "Импорт колоды отклонён: файл или код превышает лимит 200 КБ.",
   "Hint: {text}": "Подсказка: {text}",
   "Hint ended: {text}": "Подсказка завершена: {text}",
+  "Already included: {cards}": "Уже включены: {cards}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 };

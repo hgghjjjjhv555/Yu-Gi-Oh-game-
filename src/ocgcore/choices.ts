@@ -142,7 +142,7 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
           }
           return totals.has(message.amount);
         },
-        response: indicies => ({ type: R.SELECT_SUM, indicies }),
+        response: indicies => ({ type: R.SELECT_SUM, indicies: orderedSelectSumResponseIndices(message.selects_must, message.selects, indicies, message.amount, message.select_max) }),
       };
       break;
     }

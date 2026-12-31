@@ -474,5 +474,6 @@ export const ES: Dictionary = {
   "Deck import exceeds the 200 KB limit. The full file or code was rejected.": "Se rechazó la importación del Deck porque el archivo o el código supera el límite de 200 KB.",
   "Hint: {text}": "Pista: {text}",
   "Hint ended: {text}": "Pista finalizada: {text}",
+  "Already included: {cards}": "Ya incluidas: {cards}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 };

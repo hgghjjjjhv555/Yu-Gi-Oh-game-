@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { OcgMessageType, OcgResponseType } from 'ocgcore-wasm';
+import { canReachExactSelectSum, canReachGreaterSelectSum, selectSumAlternatives } from '../../src/ocgcore/selectSum';
+import { cpuChoice, decision } from '../../src/ocgcore/choices';
+import { validResponseFor } from '../../src/ocgcore/responseValidation';
+
+test('packed sum parameters preserve a zero low-half alternative', () => {
+  assert.deepEqual(selectSumAlternatives(5), [5]);
+  assert.deepEqual(selectSumAlternatives(0x00010000), [0, 1]);
+  assert.deepEqual(selectSumAlternatives(0x00010005), [5, 1]);
+  assert.deepEqual(selectSumAlternatives(0), []);
+});
+
+test('exact SELECT_SUM mirrors Core ordered recursion and keeps zero contributions', () => {
+  const zeroThenFour = [{ amount: 0x00010000 }, { amount: 4 }];
+  assert.equal(canReachExactSelectSum(zeroThenFour, 4), true,
+    'the low zero contribution may be selected before the final Level-4 card');
+  assert.equal(canReachExactSelectSum([...zeroThenFour].reverse(), 4), false,
+    'the pinned Core checks exact equality only at the final response candidate');
+  assert.equal(canReachExactSelectSum([{ amount: 4 }], 4), true);
+  assert.equal(canReachExactSelectSum([{ amount: 0 }], 4), false);
+});
+
+test('SelectWithSumGreater mirrors Core minimum/maximum bounds', () => {
+  assert.equal(canReachGreaterSelectSum([{ amount: 0x00010000 }, { amount: 0x00040003 }], 4), true);
+  assert.equal(canReachGreaterSelectSum([{ amount: 2 }, { amount: 3 }], 6), false);
+  assert.equal(canReachGreaterSelectSum([{ amount: 2 }, { amount: 3 }], 5), true);
+  assert.equal(canReachGreaterSelectSum([], 1), false);
+});
+
+test('SELECT_SUM UI and CPU normalize optional response order into a Core-accepted sequence', () => {
+  const message = {
+    type: OcgMessageType.SELECT_SUM, player: 0,
+    selects: [{ code: 101, amount: 0x00010000 }, { code: 102, amount: 4 }],
+    selects_must: [], amount: 4, min: 2, max: 2, select_max: false,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.deepEqual(prompt.selection?.labels, ['101 · 0/1', '102 · 4']);
+  assert.equal(prompt.selection?.valid([0, 1]), true);
+  assert.equal(prompt.selection?.valid([1, 0]), true);
+  assert.deepEqual(prompt.selection?.response([1, 0]),
+    { type: OcgResponseType.SELECT_SUM, indicies: [0, 1] },
+    'the response adapter orders the chosen set so the pinned Core accepts it');
+  assert.deepEqual(cpuChoice(prompt, 'hard', () => 0.5),
+    { type: OcgResponseType.SELECT_SUM, indicies: [0, 1] });
+  assert.equal(validResponseFor(message, {
+    type: OcgResponseType.SELECT_SUM, indicies: [1, 0],
+  }), false, 'the validator checks the exact order that Core will receive');
+});
+
+test('mandatory SELECT_SUM materials remain included and cannot be cancelled', () => {
+  const message = {
+    type: OcgMessageType.SELECT_SUM, player: 0,
+    selects: [{ code: 200, amount: 7 }],
+    selects_must: [{ code: 100, amount: 0x00010008 }],
+    amount: 8, min: 1, max: 1, select_max: false,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.equal(prompt.selection?.valid([0]), true);
+  assert.deepEqual(cpuChoice(prompt, 'hard', () => 0.5),
+    { type: OcgResponseType.SELECT_SUM, indicies: [0] });
+  assert.equal(validResponseFor(message, null), false);
+  assert.equal(validResponseFor(message, { type: OcgResponseType.SELECT_SUM, indicies: [0] }), true);
+});
+
+test('response validator permits null only when the Core prompt allows cancellation', () => {
+  assert.equal(validResponseFor({
+    type: OcgMessageType.SELECT_CHAIN, player: 0, selects: [], forced: false,
+  } as Parameters<typeof validResponseFor>[0], null), true);
+  assert.equal(validResponseFor({
+    type: OcgMessageType.SELECT_CHAIN, player: 0, selects: [], forced: true,
+  } as Parameters<typeof validResponseFor>[0], null), false);
+  assert.equal(validResponseFor({
+    type: OcgMessageType.SELECT_CARD, player: 0, selects: [], min: 0, max: 1, can_cancel: true,
+  } as Parameters<typeof validResponseFor>[0], null), true);
+  assert.equal(validResponseFor({
+    type: OcgMessageType.SELECT_CARD, player: 0, selects: [], min: 1, max: 1, can_cancel: false,
+  } as Parameters<typeof validResponseFor>[0], null), false);
+});

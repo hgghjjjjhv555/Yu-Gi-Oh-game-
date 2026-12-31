@@ -107,7 +107,7 @@ export type Prompt =
   | { t: 'zones'; count: number; zones: { side: Side; zone: 'mzone' | 'szone' | 'fzone'; slot: number }[]; purpose?: 'place' | 'disable' }
   | { t: 'main'; actions: Action[]; phase: Phase }
   | { t: 'chain'; actions: Action[]; ev: Ev; text: string; core?: boolean; optionalWindow?: boolean }
-  | { t: 'select'; text: string; cards: Card[]; min: number; max: number; purpose: Purpose; validate?: (cs: Card[]) => boolean; selectionKind?: 'target'; reveal?: boolean; cancel?: boolean; showCardFaces?: boolean; marked?: Card[]; finish?: boolean }
+  | { t: 'select'; text: string; cards: Card[]; min: number; max: number; purpose: Purpose; validate?: (cs: Card[]) => boolean; required?: Card[]; selectionKind?: 'target'; reveal?: boolean; cancel?: boolean; showCardFaces?: boolean; marked?: Card[]; finish?: boolean }
   | { t: 'yesno'; text: string; card?: Card; kind: 'trigger' | 'upkeep' | 'choice'; ai?: boolean; eff?: Effect; ev?: Ev }
   | { t: 'option'; text: string; options: string[]; ai?: number }
   | { t: 'announce'; text: string; cards: { name: string; code: number }[] }

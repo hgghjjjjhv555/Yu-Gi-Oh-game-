@@ -1522,25 +1522,31 @@ export class OcgDuel {
     if ((message.type === M.SELECT_CARD || message.type === M.SELECT_TRIBUTE || message.type === M.SELECT_SUM) && prompt.selection) {
       const created: Card[] = [];
       const used = new Set<Card>();
-      const cards = message.selects.map(loc => {
+      const materialCard = (loc: OcgCardLoc): Card => {
         const current = this.lookup(loc);
-        // each offered location needs its own card: two pointing at one board card would answer the same index twice
-        if (current && !used.has(current) && (this.onField(current) || loc.code === 0 || current.def.name === this.definition(loc.code).name)) {
+        // Keep a distinct UI identity for each physical Core location, including duplicate card codes.
+        if (current && !used.has(current)
+          && (this.onField(current) || loc.code === 0 || current.def.name === this.definition(loc.code).name)) {
           used.add(current);
           return current;
         }
         const card = this.card(this.side(loc.controller), zoneOf(loc) ?? 'hand', this.definition(loc.code));
         created.push(card);
+        used.add(card);
         return card;
-      });
+      };
+      const required = message.type === M.SELECT_SUM ? message.selects_must.map(materialCard) : [];
+      const cards = message.selects.map(materialCard);
       const spec = prompt.selection;
       const indices = (picked: Card[]) => picked.map(card => cards.indexOf(card));
       try {
-        const field = cards.length > 0 && cards.every(card => !created.includes(card) && this.onField(card));
+        const field = required.length === 0 && cards.length > 0
+          && cards.every(card => !created.includes(card) && this.onField(card));
         const picked = await ask({ t: 'select', text: prompt.title, cards,
           min: message.type === M.SELECT_TRIBUTE ? 1 : message.min,
           max: message.type === M.SELECT_SUM && message.max === 0 ? cards.length : message.max,
-          purpose: 'good', selectionKind: field ? 'target' : undefined,
+          purpose: 'good', required: required.length ? required : undefined,
+          selectionKind: field ? 'target' : undefined,
           showCardFaces: true, cancel: message.type !== M.SELECT_SUM && message.can_cancel,
           validate: message.type === M.SELECT_CARD ? undefined : picked => spec.valid(indices(picked)) });
         if (picked === SURRENDER) return;

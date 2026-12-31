@@ -474,5 +474,6 @@ export const ID: Dictionary = {
   "Deck import exceeds the 200 KB limit. The full file or code was rejected.": "Impor Deck ditolak karena file atau kode melebihi batas 200 KB.",
   "Hint: {text}": "Petunjuk: {text}",
   "Hint ended: {text}": "Petunjuk berakhir: {text}",
+  "Already included: {cards}": "Sudah disertakan: {cards}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
 };

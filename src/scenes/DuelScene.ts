@@ -1794,7 +1794,8 @@ export class DuelScene extends Phaser.Scene {
           break;
         }
         case 'select':
-          if (p.selectionKind === 'target' && p.cards.every((card) => this.duel.onField(card))) this.showFieldSelect(p);
+          if (!p.required?.length && p.selectionKind === 'target'
+            && p.cards.every((card) => this.duel.onField(card))) this.showFieldSelect(p);
           else this.showSelect(p);
           break;
         case 'yesno':
@@ -2044,6 +2045,13 @@ export class DuelScene extends Phaser.Scene {
     layer.add(title);
     const info = txt(this, CX, y0 + 66, '', 12, COL.goldTxt).setOrigin(0.5);
     layer.add(info);
+    if (p.required?.length) {
+      const names = p.required.map(card => cardName(card.def)).join(' · ');
+      layer.add(htxt(this, CX, y0 + 104, t('Already included: {cards}', { cards: names }), 11, COL.goldTxt,
+        { align: 'center', wordWrap: { width: w - 64 } }).setOrigin(0.5));
+    }
+    const candidateY = y0 + (p.required?.length ? 190 : 176);
+    const pageY = y0 + (p.required?.length ? 294 : 282);
     const chosen = new Set<Card>();
     const single = p.min === 1 && p.max === 1 && !p.validate;
     // a pick-one-at-a-time prompt finishes with Confirm once the core allows it
@@ -2059,7 +2067,7 @@ export class DuelScene extends Phaser.Scene {
       grid.removeAll(true);
       const slice = p.cards.slice(page * perPage, page * perPage + perPage);
       slice.forEach((c, i) => {
-        const x = CX + (i - (slice.length - 1) / 2) * 98, y = y0 + 176;
+        const x = CX + (i - (slice.length - 1) / 2) * 98, y = candidateY;
         // your own off-field cards (deck, hand, Fusion Deck) are always shown face-up to you when choosing
         const vis = !!p.reveal || !!p.showCardFaces || this.canSee(c) || (c.owner === this.me && !this.duel.onField(c));
         const img = this.add.image(x, y, vis ? faceKey(this.textures, c.def.id) : BACK).setScale(0.42 * CARD_K).setInteractive({ useHandCursor: true });
@@ -2101,11 +2109,11 @@ export class DuelScene extends Phaser.Scene {
         if (mark) grid.add(mark);
       });
       if (pages > 1) {
-        if (page > 0) grid.add(button(this, x0 + 34, y0 + 176, 34, 48, '‹', () => { page--; render(); }, { size: 24 }));
-        if (page < pages - 1) grid.add(button(this, x0 + w - 34, y0 + 176, 34, 48, '›', () => { page++; render(); }, { size: 24 }));
+        if (page > 0) grid.add(button(this, x0 + 34, candidateY, 34, 48, '‹', () => { page--; render(); }, { size: 24 }));
+        if (page < pages - 1) grid.add(button(this, x0 + w - 34, candidateY, 34, 48, '›', () => { page++; render(); }, { size: 24 }));
       }
       // below the ✓ marks under the cards
-      if (pages > 1) grid.add(txt(this, CX, y0 + 282, `${page + 1} / ${pages}`, 12, COL.dim).setOrigin(0.5));
+      if (pages > 1) grid.add(txt(this, CX, pageY, `${page + 1} / ${pages}`, 12, COL.dim).setOrigin(0.5));
       info.setText(p.reveal ? t('Revealed cards') : single ? t(tall ? 'Tap one card to choose it.' : 'Click one card to choose it.') : t('Selected {n} (need {need})', { n: chosen.size, need: p.min === p.max ? p.min : `${p.min}–${p.max}` }));
       ok.setVisible(!single || !!p.finish).setEnabled(valid() || !!p.finish);
     };

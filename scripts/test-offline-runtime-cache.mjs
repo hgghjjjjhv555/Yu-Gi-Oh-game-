@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { resolve } from 'node:path';
 
@@ -10,6 +10,16 @@ const appUrl = 'http://127.0.0.1:4182/';
 const appOrigin = new URL(appUrl).origin;
 const appPort = 4182;
 const workerPath = resolve(root, 'dist/offline-sw.js');
+async function countJpg(folder) {
+  try { return (await readdir(resolve(root, folder))).filter(name => /^\\d{1,10}\\.jpg$/i.test(name)).length; }
+  catch { return 0; }
+}
+const fullCardCount = await countJpg('assets/cards/full');
+const fieldCropCount = await countJpg('assets/cards/cropped');
+if ((fullCardCount || fieldCropCount) && (fullCardCount !== 3190 || fieldCropCount !== 36)) {
+  throw new Error('Offline image acceptance found a partial local artwork pack: full=' + fullCardCount + ', cropped=' + fieldCropCount);
+}
+const cardArtworkComplete = fullCardCount === 3190 && fieldCropCount === 36;
 const vite = resolve(root, 'node_modules/vite/bin/vite.js');
 
 async function waitForServer(server, output) {
@@ -53,7 +63,7 @@ async function run() {
 
     await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.body.dataset.screen === 'Title');
-    const appState = await page.evaluate(async () => {
+    const appState = await page.evaluate(async (includeArtwork) => {
       const controller = navigator.serviceWorker.controller;
       if (!controller) throw new Error('Offline service worker did not control the app.');
       const status = await new Promise((resolve, reject) => {
@@ -64,37 +74,43 @@ async function run() {
         };
         controller.postMessage({ type: 'GET_OFFLINE_CACHE_STATUS' }, [channel.port2]);
       });
-      const imagePaths = ['/cards/full/89631139.jpg', '/cards/cropped/48179391.jpg'];
-      const images = await Promise.all(imagePaths.map(async path => {
-        const response = await fetch(path, { cache: 'no-store' });
-        if (!response.ok) throw new Error('Local cached image failed: ' + path + ' HTTP ' + response.status);
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        return { path, status: response.status, contentType: response.headers.get('content-type'), bytes: bytes.length, signature: Array.from(bytes.slice(0, 3)) };
-      }));
+      const images = [];
+      if (includeArtwork) {
+        for (const path of ['/cards/full/89631139.jpg', '/cards/cropped/48179391.jpg']) {
+          const response = await fetch(path, { cache: 'no-store' });
+          if (!response.ok) throw new Error('Local cached image failed: ' + path + ' HTTP ' + response.status);
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          images.push({ path, status: response.status, contentType: response.headers.get('content-type'), bytes: bytes.length, signature: Array.from(bytes.slice(0, 3)) });
+        }
+      }
       return { screen: document.body.dataset.screen, offlineCache: document.documentElement.dataset.offlineCache, status, images };
-    });
+    }, cardArtworkComplete);
     assert.equal(appState.screen, 'Title');
     assert.equal(appState.offlineCache, 'ready');
     assert.deepEqual(appState.status.missingUrls, []);
-    assert.ok(appState.status.precacheCount >= 3226, 'offline cache manifest must include every local card/Field Mat JPEG');
-    assert.ok(appState.status.precacheBytes >= 462106508, 'offline cache byte count must include the verified local image pack');
-    assert.equal(appState.images.length, 2);
-    for (const image of appState.images) {
-      assert.equal(image.status, 200);
-      assert.match(image.contentType ?? '', /image\/jpeg/i);
-      assert.ok(image.bytes > 5000);
-      assert.deepEqual(image.signature, [255, 216, 255]);
+    if (cardArtworkComplete) {
+      assert.ok(appState.status.precacheCount >= 3226, 'offline cache must include the complete local artwork pack');
+      assert.ok(appState.status.precacheBytes >= 462106508, 'offline cache bytes must include the verified artwork pack');
+      assert.equal(appState.images.length, 2);
+      for (const image of appState.images) {
+        assert.equal(image.status, 200);
+        assert.match(image.contentType ?? '', /image\\/jpeg/i);
+        assert.ok(image.bytes > 5000);
+        assert.deepEqual(image.signature, [255, 216, 255]);
+      }
+    } else {
+      assert.equal(appState.images.length, 0, 'an image-free build must not request absent card-art paths');
     }
 
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.body.dataset.screen === 'Title');
     assert.equal(await page.locator('#app').count(), 1);
-    const offlineImages = await page.evaluate(async () => Promise.all(['/cards/full/89631139.jpg', '/cards/cropped/48179391.jpg'].map(async path => {
+    const offlineImages = cardArtworkComplete ? await page.evaluate(async () => Promise.all(['/cards/full/89631139.jpg', '/cards/cropped/48179391.jpg'].map(async path => {
       const response = await fetch(path, { cache: 'no-store' });
       const bytes = new Uint8Array(await response.arrayBuffer());
       return { path, status: response.status, signature: Array.from(bytes.slice(0, 3)), bytes: bytes.length };
-    })));
+    }))) : [];
     for (const image of offlineImages) {
       assert.equal(image.status, 200, 'local image must remain readable after offline reload: ' + image.path);
       assert.deepEqual(image.signature, [255, 216, 255]);
@@ -109,12 +125,12 @@ async function run() {
         'offline Service Worker contains no card-art network path',
         'complete same-origin app resources are present in Cache Storage',
         'title screen opens with all external requests blocked',
-        'known full card face and Field Mat crop load from Cache Storage',
-        'both images remain readable after network is disabled and the app is reloaded',
+        ...(cardArtworkComplete ? ['known full card face and Field Mat crop load from Cache Storage', 'both images remain readable after network is disabled and the app is reloaded'] : ['local procedural/back-art fallbacks work without probing absent card-image files']),
         'offline reload remains operational without external requests',
       ],
       cachedFiles: appState.status.cachedCount,
       cachedBytes: appState.status.precacheBytes,
+      cardArtwork: { complete: cardArtworkComplete, full: fullCardCount, cropped: fieldCropCount },
       verifiedLocalImages: appState.images,
       externalRequests: externalRequests.length,
       pageErrors,

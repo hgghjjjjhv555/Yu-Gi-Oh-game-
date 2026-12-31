@@ -1,10 +1,19 @@
 import { OcgLocation as L, OcgMessageType as M, OcgResponseType as R, SelectIdleCMDAction as I, SelectBattleCMDAction as B,
   type OcgMessage, type OcgResponse } from 'ocgcore-wasm';
 import { validUniqueBitSelection } from './bitSelection';
+import { canReachExactSelectSum, canReachGreaterSelectSum } from './selectSum';
 
 /** Validate that a local answer matches the exact prompt shape returned by OCGCore. */
 export function validResponseFor(message: OcgMessage, response: OcgResponse | null): boolean {
-  if (response === null) return true;
+  if (response === null) {
+    switch (message.type) {
+      case M.SELECT_CHAIN: return !message.forced;
+      case M.SELECT_CARD:
+      case M.SELECT_TRIBUTE: return message.can_cancel === true;
+      case M.SELECT_UNSELECT_CARD: return message.can_finish === true || message.can_cancel === true;
+      default: return false;
+    }
+  }
   const r = response as unknown as Record<string, unknown>;
   const int = (value: unknown, min = 0, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(value) && (value as number) >= min && (value as number) <= max;
   const indices = (value: unknown, length: number, min: number, max: number) => Array.isArray(value)
@@ -55,17 +64,10 @@ export function validResponseFor(message: OcgMessage, response: OcgResponse | nu
       if (message.type === M.SELECT_TRIBUTE) return picked.reduce((sum, index) => sum + message.selects[index]!.release_param, 0) >= message.min;
       if (message.type === M.SELECT_SUM) {
         if (picked.length < message.min) return false;
-        const amounts = (value: number) => [value & 65535, value >>> 16].filter(Boolean);
         const cards = [...message.selects_must, ...picked.map(index => message.selects[index]!)];
-        if (!cards.length) return message.amount === 0;
-        if (message.select_max) {
-          const minimums = cards.map(card => Math.min(...amounts(card.amount)));
-          const maxTotal = cards.reduce((total, card) => total + Math.max(...amounts(card.amount)), 0);
-          return maxTotal >= message.amount && minimums.reduce((sum, value) => sum + value, 0) - Math.min(...minimums) < message.amount;
-        }
-        let totals = new Set([0]);
-        for (const card of cards) totals = new Set([...totals].flatMap(total => amounts(card.amount).map(value => total + value)));
-        return totals.has(message.amount);
+        return message.select_max
+          ? canReachGreaterSelectSum(cards, message.amount)
+          : canReachExactSelectSum(cards, message.amount);
       }
       return picked.length >= message.min;
     }
