@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-31T19:40:00.000Z · Source SHA-256: `96f77046ba1b748d444c0043da2bf965d0d7d7a934a016b6551266bef1b089b4`
+> Updated: 2026-12-31T19:44:00.000Z · Source SHA-256: `295417951b50fbecb2c0f9a9015915a291dad105d2a85b817a086fce335748b6`
 
 ## Current repository state
 
@@ -12,7 +12,7 @@
 | Last fully validated code/test HEAD | `0376b3ba8b0243276353e77ad58b640989d1501d` |
 | Main HEAD | `e7ecd47924abd2d71ef61b1ba823856528bdbc03` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
-| Active workstream | CI #1538 full application quality passed on 0376b3ba8b0243276353e77ad58b640989d1501d. CI #1541 verified the 317-record post-sync ledger and five views; #1539 and #1541 verification records are now included in the ledger (319 total), so revalidation of this extended ledger is pending. TASK-006 DONE within reviewed provenance scope; TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN; TASK-007 OPEN. |
+| Active workstream | CI #1538 full application quality passed on 0376b3ba8b0243276353e77ad58b640989d1501d. CI #1545 passed the final post-sync Project Control/source-scope validation against 319 run records and all five generated views. TASK-006 DONE within reviewed provenance scope; TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN; TASK-007 OPEN. |
 
 ## Latest verified gates
 
