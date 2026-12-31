@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "CI #1530's Node 24 application job passed on code/test HEAD 2c9c54b2df4e243ed1fd3d69c14c8d9fd4deb82b: 829/829 unit tests; OCGCore/Duel 153/155 passed with zero failures and two optional trace skips; Fuzz 100/100 duels, 72,151 accepted responses, zero rejected/unanswered, 72,251 snapshots and zero chain/state mismatches; CPU 50/50 mirrored pairs; production/offline builds, browser/Phaser/DeckEditor, network denial, offline-only runtime and Android bundled-dist Chromium passed. Duplicate-code SELECT_SUM labels identify relative controller, zone and physical sequence without changing Core indices/order; five new strings are translated in all eight locales. CI #1528 proved one authentic cross-controller prompt (Subterror + Soul Exchange) and test-only zero-low/min/max boundaries. Keep TASK-003 OPEN and FND-002 PARTIAL_NOT_PROVEN: pinned scan of 23 official SelectWithSum* calls found no authentic non-empty selects_must list. Continue bounded source search; do not fabricate CDB/Lua data.",
+      "next_action": "Pinned-Core parity correction passed CI #1534 on code/test HEAD 9458a0f73a00a7a8dd7c72794f2734407093d753. Raw sum_param=0 is rejected by the Lua wrapper; adapter rejects it and uses signed upper-half interpretation from playerop.cpp. Greater tests now use Core's actual min=0/max=0 prompt. The full gate passed 831/831 unit, 153/155 integration with two optional skips, Fuzz 100/100 and 72,151 accepted responses, zero rejects/unanswered, 72,251 snapshots and zero mismatches, CPU 50/50, production/offline/browser/network/Android bundled-dist Chromium. Physical duplicate labels, overlay sequence, malformed packed values, mandatory-order and bounded real-card paths are covered. Keep TASK-003 OPEN and FND-002 PARTIAL_NOT_PROVEN: the pinned scan of 23 official SelectWithSum* call sites still has no authentic live SELECT_SUM prompt with non-empty selects_must. Continue bounded source search; do not fabricate Lua/CDB evidence.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -194,9 +194,16 @@
         "src/i18n/locales/it.ts",
         "src/i18n/locales/pt-BR.ts",
         "src/i18n/locales/ru.ts",
-        "AUDIT/RECONCILIATION_2026-12-31_TASK003_CI1528_1530_CROSS_CONTROLLER_LABELS.md"
+        "AUDIT/RECONCILIATION_2026-12-31_TASK003_CI1528_1530_CROSS_CONTROLLER_LABELS.md",
+        "AUDIT/RECONCILIATION_2026-12-31_TASK003_SELECT_SUM_COVERAGE_EXTENSION.md",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1531_1534_SELECT_SUM.md",
+        "src/ocgcore/selectSum.ts",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53003803992",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53005153665",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libgroup.cpp",
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp"
       ],
-      "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
+      "acceptance": "Bounded adapter, presentation, packed-value and original-card real-Core scenarios have passing regressions at their named commits. Keep this task OPEN until authentic official-source coverage for non-empty selects_must is found or its absence is explicitly scoped and accepted; synthetic mandatory/packed-value fixtures are protocol evidence only, never original-card proof."
     },
     {
       "id": "TASK-004",

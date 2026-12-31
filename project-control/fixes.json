@@ -44,6 +44,24 @@
       "validation_head": "2c9c54b2df4e243ed1fd3d69c14c8d9fd4deb82b",
       "validation_status": "PASS_APPLICATION_JOB",
       "scope": "Presentation-only physical identity; no Core arithmetic or mandatory semantics change."
+    },
+    {
+      "id": "FIX-003",
+      "finding_id": "FND-002",
+      "title": "Match packed SELECT_SUM values to pinned OCGCore integer semantics",
+      "commit_sha": "9458a0f73a00a7a8dd7c72794f2734407093d753",
+      "files": [
+        "src/ocgcore/selectSum.ts",
+        "tests/engine/selectSum.test.ts"
+      ],
+      "regression_test": "Reject raw zero, preserve nonzero packed low-zero, interpret signed high half like playerop.cpp and use actual SelectWithSumGreater min=0/max=0 prompt shape.",
+      "before_evidence": "Adapter accepted raw amount 0 despite libgroup.cpp rejecting sum_param==0 and interpreted uint32 high half unsigned while playerop.cpp reads int32_t; Greater test fixture used bounds not emitted by Core.",
+      "after_evidence": "unpack rejects raw zero, high half uses arithmetic >>16, Greater minimum logic mirrors signed Core behavior; tests cover 0x00010000, 0x80000001, malformed values and min=0/max=0 Greater response semantics.",
+      "validation_run": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53005153665",
+      "validation_run_number": 1534,
+      "validation_head": "9458a0f73a00a7a8dd7c72794f2734407093d753",
+      "validation_status": "PASS_FULL_QUALITY_GATE",
+      "scope": "Adapter parity only; no C++/WASM or official card effect changed. Does not prove official-card mandatory or zero-low behavior."
     }
   ],
   "note": "No historical repair records have been bulk-imported into this new registry yet. Existing repair history remains in PROJECT_REPAIR_LOG.md and the original audit/reconciliation documents. New FIX records must include finding_id, commit_sha, regression_test, before/after evidence and exact validation run."
