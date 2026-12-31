@@ -481,4 +481,10 @@ export const AR: Dictionary = {
   "Graveyard": "المقبرة",
   "Hand": "اليد",
   "Material": "مادة",
+  "CPU difficulty": "صعوبة الحاسوب",
+  "Easy": "سهل",
+  "Hard": "صعب",
+  "Expert": "خبير",
+  "Effect hints": "تلميحات التأثير",
+  "An effect hint is active.": "يوجد تلميح تأثير نشط.",
 };
