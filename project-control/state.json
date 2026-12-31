@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-31T17:18:18.000Z",
+  "updated_at": "2026-12-31T18:35:26.599Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -57,7 +57,7 @@
     "benchmark_pairs_valid": 50
   },
   "current_task_id": "TASK-003",
-  "active_workstream": "TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN. CI #1534 passed on code/test HEAD 9458a0f73a00a7a8dd7c72794f2734407093d753: 831/831 unit; OCGCore/Duel 153/155 with zero failures and two optional skips; Fuzz 100/100, 72,151 accepted, zero rejected/unanswered, 72,251 field snapshots and zero chain/state mismatches; CPU 50/50; production/offline/browser/network-denial/Android bundled-dist Chromium gates passed. Adapter parity now rejects raw sum_param=0 and matches signed upper-half parsing from pinned Core. Authentic official non-empty selects_must remains unproven.",
+  "active_workstream": "TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN; TASK-006/TASK-007 data provenance follow. CI #1537 application job passed but workflow failed Project Control. This batch reconciles ledger/views and expands card-manifest provenance.",
   "data_migration": {
     "status": "INITIAL_INDEX_ONLY",
     "note": "This registry indexes verified current state and active work. Historical findings and fixes have not been exhaustively migrated; the original audit/reconciliation documents remain intact and authoritative for detailed history.",
@@ -93,27 +93,31 @@
     "note": "CI #1534 passed Project Control/source scope on the pre-sync 309-record source and five generated views; this docs sync adds #1531–#1534, producing 313 records and requiring a fresh post-sync validation."
   },
   "latest_project_control_attempt": {
-    "run_number": 1535,
-    "run_id": 53006971310,
-    "job_id": 164126985971,
-    "source_scope_job_id": 164126985604,
-    "head_sha": "fc62e94e2993a6a654f0597b4b7cde0eab71eedf",
-    "result": "FAIL_INVALID_RUN_HEAD_SHA",
-    "attempted_at": "2026-12-31T17:18:18Z",
+    "run_number": 1537,
+    "run_id": 53008281640,
+    "job_id": 164131453871,
+    "source_scope_job_id": 164131454283,
+    "head_sha": "40a7623d18beed54115c8d2fcd253640d7df2db5",
+    "result": "FAIL_STALE_GENERATED_VIEWS",
+    "attempted_at": "2026-12-31T17:27:37Z",
     "run_records": 313,
     "generated_views_expected": 5,
-    "generated_views_stale": 0,
-    "source_digest": "812487b20e56328e1d518591f2edda987eb1dbbc088a43491998decac82811dc",
-    "notes": "Project Control failed only because RUN-CI-1531.head_sha was mistyped and did not resolve to an existing 40-character Git object. Source-scope passed. Node application job remains independent and was still running when this attempt was recorded. Corrected SHA verified against GitHub commit object: b0c3edbdfca26fdbf9fe4772c52c25e38a1c74f4."
+    "generated_views_stale": 2,
+    "stale_files": [
+      "PROJECT_SNAPSHOT.md",
+      "project-control/generated/OPEN_ITEMS.md"
+    ],
+    "source_digest": "ae17794a1471921ac4c56ba487fc27e26a92f0260d745ce9f2916e5d1ea0c0a3",
+    "notes": "Project Control failed two stale views; source-scope passed, application job passed all 33 substantive steps."
   },
   "latest_application_validation": {
-    "run_number": 1534,
-    "run_id": 53005153665,
-    "job_id": 164120958267,
+    "run_number": 1537,
+    "run_id": 53008281640,
+    "job_id": 164131573524,
     "conclusion": "success",
-    "tested_head": "9458a0f73a00a7a8dd7c72794f2734407093d753",
-    "steps_passed": 36,
-    "steps_total": 36,
+    "tested_head": "40a7623d18beed54115c8d2fcd253640d7df2db5",
+    "steps_passed": 33,
+    "steps_total": 33,
     "unit_tests": 831,
     "unit_failures": 0,
     "unit_skipped": 0,
@@ -130,10 +134,10 @@
     "chain_snapshot_mismatches": 0,
     "benchmark_duels": 100,
     "benchmark_pairs_valid": 50,
-    "coverage_artifact_id": 18346002851,
-    "coverage_artifact_size_bytes": 2200129,
-    "coverage_artifact_expires_at": "2027-01-14T17:11:53Z",
-    "note": "Full application job passed all 36 steps on code/test HEAD 9458a0f73a00a7a8dd7c72794f2734407093d753. CI auto-committed only verified local OCGCore runtime data afterward."
+    "coverage_artifact_id": 18346939546,
+    "coverage_artifact_size_bytes": 2211220,
+    "coverage_artifact_expires_at": "2027-01-14T17:33:12Z",
+    "note": "Separate application job passed 33 steps; CI #1537 overall failed Project Control. CI #1534 remains last fully successful workflow."
   },
   "last_successful_project_control_validation": {
     "run_number": 1534,
@@ -165,5 +169,5 @@
     "remediation": "OPEN_ITEMS.md regenerated from canonical tasks; clean follow-up gate remains required."
   },
   "project_control_recheck_status": "PENDING_POST_SYNC_CI",
-  "project_control_recheck_note": "CI #1535 rejected the 313-record ledger because RUN-CI-1531 had a mistyped head_sha; the correct existing commit is b0c3edbdfca26fdbf9fe4772c52c25e38a1c74f4. This commit corrects that reference and regenerates all five views. Run a fresh Project Control check. The separate Node job in #1535 was still in progress at the time of the recheck."
+  "project_control_recheck_note": "CI #1535–#1537 appended; generated views and source records will be synchronized in one commit. New push must validate Project Control and full Node/OCGCore/browser/offline/Android bundled-dist gates."
 }

@@ -108,3 +108,8 @@ The current static source trace did not identify a second record for `29762407` 
 - [`src/data/cardImages.ts`](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/blob/audit/engine-quality-roadmap-20261123/src/data/cardImages.ts)
 - [Pinned BabelCDB source revision](https://github.com/ProjectIgnis/BabelCDB/tree/7511a6c94794fb69d437744ee98af42a852ce138)
 - [Pinned CardScripts source revision](https://github.com/ProjectIgnis/CardScripts/tree/9a5738639924bbbf3b86c4599f3f7e70ea8711a6)
+
+
+## Follow-up batch — item-level provenance export
+
+The updated `scripts/cardManifest.ts` emits item-level duplicate passcode identities and CDB row details, all 37 runtime token records with exact CDB/Lua status, records lacking exact CDB passcode matches, Arabic records without passcode/name/text coverage, and source-art references without local full-face files. Inspect the next full-gate artifact before closing TASK-006 or resolving remaining duplicate identities. No card row, passcode, artwork, ID or license was changed.

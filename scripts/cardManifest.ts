@@ -194,7 +194,23 @@ const ocgcoreFuzzOutsideManifestCodes = [...ocgcoreFuzzCardCodes]
 const ocgcoreFuzzDuplicateManifestCodes = [...fuzzObservedManifestRecordCounts]
   .filter(([, records]) => records > 1)
   .sort(([a], [b]) => Number(a) - Number(b))
-  .map(([passcode, records]) => ({ passcode, manifest_records: records }));
+  .map(([passcode]) => {
+    const matchingRecords = [...cards.values()].filter(card =>
+      Boolean(card.passcode) && String(Number(card.passcode)) === passcode,
+    );
+    const cdbRow = rowsById.get(passcode);
+    return {
+      passcode, manifest_records: matchingRecords.length,
+      cdb_row_present: Boolean(cdbRow), cdb_row_id: cdbRow ? Number(cdbRow.id) : null,
+      cdb_name: cdbRow?.name ?? null, cdb_type_flags: cdbRow ? safeNumber(cdbRow.type) ?? null : null,
+      records: matchingRecords.map(card => ({
+        id: card.id, name: card.name, record_type: card.record_type ?? 'card', sources: [...card.sources],
+        runtime_card_present: runtimeCards.has(card.id), runtime_token_present: runtimeTokens.has(card.id),
+        ygo_code: card.ygo_code ?? null, source_image_ref: card.source_image_ref ?? null,
+        runtime_art_ref: card.runtime_art_ref ?? null,
+      })),
+    };
+  });
 const ocgcoreFuzzProvenance = ocgcoreFuzz ? {
   total_unique_observed_passcodes: ocgcoreFuzzCardCodes.size,
   unique_observed_passcodes_in_manifest: ocgcoreFuzzMatchedPasscodes.length,
@@ -210,6 +226,73 @@ const ocgcoreFuzzProvenance = ocgcoreFuzz ? {
   }),
   duplicate_manifest_records_for_observed_passcodes: ocgcoreFuzzDuplicateManifestCodes,
 } : null;
+const runtimeTokenProvenance = [...cards.values()]
+  .filter(card => runtimeTokens.has(card.id))
+  .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+  .map(card => {
+    const passcode = card.passcode ? String(Number(card.passcode)) : null;
+    const row = passcode ? rowsById.get(passcode) : undefined;
+    const nameRow = row ?? rowsByName.get(normalizeName(card.name));
+    const scriptName = passcode ? `c${Number(passcode)}.lua` : null;
+    const script = scriptName ? scripts[scriptName] : undefined;
+    const candidateScriptName = !script && nameRow ? `c${Number(nameRow.id)}.lua` : null;
+    const typeFlags = row ? safeNumber(row.type) ?? null : null;
+    const luaStatus = classifyLuaCoverage({
+      bundleAvailable: Boolean(bundle), exactCdbMatch: Boolean(row),
+      nameOnlyCdbMatch: !row && Boolean(nameRow), exactScriptPresent: Boolean(script),
+      typeFlags, isToken: true,
+    });
+    return {
+      id: card.id, name: card.name, passcode, sources: [...card.sources],
+      cdb: {
+        status: row ? 'passcode_match' : nameRow ? 'name_match_only' : bundle ? 'missing' : 'bundle_not_generated',
+        row_id: row ? Number(row.id) : null, row_name: row?.name ?? null, type_flags: typeFlags,
+        candidate_name_row_id: !row && nameRow ? Number(nameRow.id) : null,
+      },
+      lua: { status: luaStatus, script: script ? scriptName : null, candidate_script_by_name: candidateScriptName },
+      image: { source_image_ref: card.source_image_ref ?? null, image_passcode: passcode },
+    };
+  });
+const cdbGapProvenance = [...cards.values()]
+  .filter(card => {
+    const code = card.passcode ? String(Number(card.passcode)) : null;
+    return !(code && rowsById.has(code));
+  })
+  .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+  .map(card => {
+    const code = card.passcode ? String(Number(card.passcode)) : null;
+    const nameRow = rowsByName.get(normalizeName(card.name));
+    return {
+      id: card.id, name: card.name, passcode: code, sources: [...card.sources],
+      record_type: card.record_type ?? 'card',
+      status: nameRow ? 'name_match_only' : bundle ? 'missing' : 'bundle_not_generated',
+      candidate_name_row_id: nameRow ? Number(nameRow.id) : null,
+      candidate_name_row_name: nameRow?.name ?? null,
+      runtime_card_present: runtimeCards.has(card.id), runtime_token_present: runtimeTokens.has(card.id),
+      no_duel_data: Boolean(runtimeCards.has(card.id) && NO_DUEL_DATA.has(card.id)),
+    };
+  });
+const arabicGapProvenance = [...cards.values()]
+  .map(card => {
+    const numericPasscode = card.passcode ? Number(card.passcode) : 0;
+    const arabic = numericPasscode && arabicCards
+      ? arabicCards[card.passcode!] ?? arabicCards[String(numericPasscode).padStart(8, '0')]
+      : undefined;
+    const namePresent = Boolean(arabic?.[0]);
+    const textPresent = Boolean(arabic?.[1]);
+    const status = !arabicCards ? 'translation_file_missing'
+      : namePresent && textPresent ? 'name_and_text_present'
+        : namePresent ? 'name_only' : textPresent ? 'text_only'
+          : card.passcode ? 'missing_for_passcode' : 'no_passcode';
+    return { card, status, namePresent, textPresent };
+  })
+  .filter(item => item.status === 'missing_for_passcode' || item.status === 'no_passcode')
+  .sort((a, b) => a.card.name.localeCompare(b.card.name) || a.card.id.localeCompare(b.card.id))
+  .map(({ card, status, namePresent, textPresent }) => ({
+    id: card.id, name: card.name, passcode: card.passcode, sources: [...card.sources],
+    status, name_present: namePresent, text_present: textPresent,
+    runtime_card_present: runtimeCards.has(card.id), runtime_token_present: runtimeTokens.has(card.id),
+  }));
 const testFiles: string[] = [];
 const walkTests = (directory: string) => {
   let entries: Dirent[];
@@ -336,6 +419,22 @@ const count = (predicate: (card: typeof manifest[number]) => boolean) => manifes
 const summary = {
   generated_at: new Date().toISOString(),
   ocgcore_fuzz_provenance: ocgcoreFuzzProvenance,
+  provenance: {
+    runtime_token_records: runtimeTokenProvenance,
+    runtime_token_lua_status_counts: runtimeTokenProvenance.reduce((counts, item) => {
+      counts[item.lua.status] = (counts[item.lua.status] ?? 0) + 1;
+      return counts;
+    }, {} as Record<string, number>),
+    cdb_gap_records: cdbGapProvenance,
+    arabic_gap_records: arabicGapProvenance,
+    source_image_without_local_face_records: manifest
+      .filter(card => card.image.source_reference_present && card.image.local_full_face_files.length === 0)
+      .map(card => ({
+        id: card.id, name: card.name, passcode: card.passcode, source_image_ref: card.source_image_ref ?? null,
+        local_status: card.image.local_status, local_files: card.image.local_full_face_files,
+        license_status: card.image.license_status,
+      })),
+  },
   source_counts: { ygo_catalog: YGO_CATALOG.length, runtime_catalog: CARDS.length, runtime_token_catalog: runtimeTokens.size, unique_ids: manifest.length },
   ocgcore_bundle: bundle ? {
     status: 'available',
@@ -413,6 +512,35 @@ const markdown = [
   '',
   'Interpretation: the row count and distinct passcode count are different metrics; an OCGCore observation is not proof of player-visible exposure or full card behavior.',
   '',
+  '## Duplicate manifest passcode records',
+  '',
+  '| Passcode | Records | CDB row | Manifest identities |',
+  '|---|---:|---|---|',
+  ...(summary.ocgcore_fuzz_provenance?.duplicate_manifest_records_for_observed_passcodes ?? []).map(item =>
+    `| ${item.passcode} | ${item.manifest_records} | ${item.cdb_row_present ? `${item.cdb_row_id}: ${item.cdb_name} (type ${item.cdb_type_flags})` : 'not found'} | ${item.records.map(record => `${record.id} ${record.name} [${record.sources.join('+')}]`).join('; ')} |`,
+  ),
+  '',
+  '## Runtime token record provenance',
+  '',
+  `- Runtime token records: ${summary.provenance.runtime_token_records.length}`,
+  `- Lua status counts: ${Object.entries(summary.provenance.runtime_token_lua_status_counts).map(([status, count]) => `${status}=${count}`).join(', ')}`,
+  '| ID | Token | Artwork passcode | Exact CDB row | Lua status | Script | Sources |',
+  '|---|---|---:|---|---|---|---|',
+  ...summary.provenance.runtime_token_records.map(item =>
+    `| ${item.id} | ${item.name} | ${item.passcode ?? 'none'} | ${item.cdb.status}${item.cdb.row_id ? ` #${item.cdb.row_id}` : ''} | ${item.lua.status} | ${item.lua.script ?? 'none'} | ${item.sources.join('+')} |`,
+  ),
+  '',
+  '## CDB and Arabic source gaps',
+  '',
+  '| ID | Name | Passcode | CDB status | NO_DUEL_DATA | Arabic status |',
+  '|---|---|---:|---|---|---|',
+  ...summary.provenance.cdb_gap_records.map(item =>
+    `| ${item.id} | ${item.name} | ${item.passcode ?? 'none'} | ${item.status}${item.candidate_name_row_id ? ` (name row #${item.candidate_name_row_id})` : ''} | ${item.no_duel_data ? 'yes' : 'no'} | ${summary.provenance.arabic_gap_records.find(gap => gap.id === item.id)?.status ?? 'see per-card Arabic fields'} |`,
+  ),
+  '',
+  `- Arabic gap records: ${summary.provenance.arabic_gap_records.length}`,
+  `- Source-art references without a local full face: ${summary.provenance.source_image_without_local_face_records.length}`,
+  '',
   '## Bundle',
   '',
   `- Status: ${summary.ocgcore_bundle.status}`,
@@ -428,4 +556,11 @@ const markdown = [
 ].join('\n');
 fs.writeFileSync(path.join(outputDirectory, 'card-coverage-manifest.md'), markdown);
 console.log(JSON.stringify(summary, null, 2));
+console.log('Manifest item-level provenance counts:', JSON.stringify({
+  duplicate_passcode_keys: summary.ocgcore_fuzz_provenance?.duplicate_manifest_records_for_observed_passcodes?.length ?? 0,
+  runtime_token_records: summary.provenance.runtime_token_records.length,
+  cdb_gap_records: summary.provenance.cdb_gap_records.length,
+  arabic_gap_records: summary.provenance.arabic_gap_records.length,
+  source_art_records_without_local_faces: summary.provenance.source_image_without_local_face_records.length,
+}));
 console.log(`Wrote reports/card-coverage-manifest.json and reports/card-coverage-manifest.md (${manifest.length} cards).`);

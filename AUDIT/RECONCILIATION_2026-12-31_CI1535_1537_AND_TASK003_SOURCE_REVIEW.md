@@ -103,3 +103,8 @@ Neither call site invokes `SelectWithSumEqual` or `SelectWithSumGreater` as the 
 - [CI #1536](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53007920136)
 - [CI #1537](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53008281640)
 - [TASK-003 source coverage report](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/blob/audit/engine-quality-roadmap-20261123/AUDIT/RECONCILIATION_2026-12-31_TASK003_SELECT_SUM_COVERAGE_EXTENSION.md)
+
+
+## Follow-up batch — append-only ledger and post-sync gate
+
+CI #1535–#1537 are now appended as separate immutable records in `project-control/runs.jsonl`. #1535 and #1536 were cancelled; #1537 is overall FAILURE (Project Control stale views) while its independent application job passed 33 substantive steps. The refreshed state/tasks/findings preserve CI #1534 as the last successful end-to-end workflow. Five generated views were regenerated from the canonical source in the same change. A post-sync full workflow remains pending.

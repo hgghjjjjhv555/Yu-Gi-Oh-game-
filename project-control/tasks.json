@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "Pinned-Core parity correction passed CI #1534 on code/test HEAD 9458a0f73a00a7a8dd7c72794f2734407093d753. Raw sum_param=0 is rejected by the Lua wrapper; adapter rejects it and uses signed upper-half interpretation from playerop.cpp. Greater tests now use Core's actual min=0/max=0 prompt. The full gate passed 831/831 unit, 153/155 integration with two optional skips, Fuzz 100/100 and 72,151 accepted responses, zero rejects/unanswered, 72,251 snapshots and zero mismatches, CPU 50/50, production/offline/browser/network/Android bundled-dist Chromium. Physical duplicate labels, overlay sequence, malformed packed values, mandatory-order and bounded real-card paths are covered. Keep TASK-003 OPEN and FND-002 PARTIAL_NOT_PROVEN: the pinned scan of 23 official SelectWithSum* call sites still has no authentic live SELECT_SUM prompt with non-empty selects_must. Continue bounded source search; do not fabricate Lua/CDB evidence.",
+      "next_action": "CI #1534 remains the latest fully successful end-to-end workflow. CI #1537's independent application job passed 33 steps but the overall workflow failed Project Control freshness. Pinned Core supports mandatory cards, but 23 official SelectWithSum* call sites and two official SetSelectedCard scripts reviewed so far do not prove an authentic live non-empty selects_must prompt. Keep OPEN / PARTIAL_NOT_PROVEN; continue only with source-backed official candidate.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -201,7 +201,8 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53003803992",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53005153665",
         "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libgroup.cpp",
-        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp"
+        "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1535_1537_AND_TASK003_SOURCE_REVIEW.md"
       ],
       "acceptance": "Bounded adapter, presentation, packed-value and original-card real-Core scenarios have passing regressions at their named commits. Keep this task OPEN until authentic official-source coverage for non-empty selects_must is found or its absence is explicitly scoped and accepted; synthetic mandatory/packed-value fixtures are protocol evidence only, never original-card proof."
     },
@@ -273,13 +274,14 @@
         "FND-005"
       ],
       "depends_on": [],
-      "next_action": "Six Fuzz-observed out-of-manifest passcodes are source-classified: 29843092/29843093/29843094 are Ojama Token variants and 73915053/73915054/73915055 are Sheep Token variants; all are authentic pinned CDB rows (type flags 16401). Reconcile token/catalogue identity with 36 token records and explain the three duplicate manifest rows. Keep TASK-006 OPEN until provenance explains each identity.",
+      "next_action": "CI #1537: 650 unique observed passcodes, 644 in manifest, six outside (three Ojama Token and three Sheep Token exact CDB rows, type 16401). Runtime token catalogue 37; aggregate token_no_script_required 36. Thirteen observed passcode keys have two manifest records each, not three. Updated audit:cards generator exports item-level token/duplicate/CDB/Arabic identity; inspect next full-gate artifact before closing.",
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
         "PROJECT_TEST_RESULTS.md",
         "AUDIT/PROJECT_INVENTORY.md",
         "AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52970824932"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52970824932",
+        "AUDIT/RECONCILIATION_2026-12-31_TASK006_TOKEN_AND_MANIFEST_PROVENANCE.md"
       ],
       "acceptance": "Every discrepancy has an identity/source classification; counts and hashes cite the exact artifact and tested HEAD."
     },
@@ -296,14 +298,15 @@
       "depends_on": [
         "TASK-006"
       ],
-      "next_action": "CI #1527 inventory: 3,208 catalogue IDs, 3,206 passcode records, 3,196 exact CDB matches, 3 name-only matches, 9 missing/unavailable CDB records; 2,543 Lua matches, 617 normal monsters, 36 tokens; 3 Arabic gaps among passcode records, 2 no-passcode records; 775 source-art refs but zero local faces or Field Mat crops. Four Fafnir test rows exist in pinned full CDB revision 7511a6c94794fb69d437744ee98af42a852ce138 but are absent from trimmed runtime; CI stages full source transiently. Keep identity, Arabic, art presence/fetchability and licensing separate; do not synthesize rows.",
+      "next_action": "CI #1537: 3,208 catalogue IDs; 3,206 passcode records; 3,196 exact CDB; 3 name-only; 9 missing/unavailable; 2,543 direct Lua; 617 normal monsters and 36 tokens no-script-required; 3 Arabic gaps among passcode records and 2 no-passcode; 775 art refs, zero local full faces/crops. Eight CDB exclusions NO_DUEL_DATA; one source-only/missing remains unresolved. New audit:cards output includes exact CDB/Arabic gaps and art refs without local faces; do not infer fetchability/licensing.",
       "evidence": [
         "AUDIT/PROJECT_INVENTORY.md",
         "PROJECT_FEATURE_MATRIX.md",
         "AUDIT/RECONCILIATION_2026-12-13_CI1171_1175_DIAGNOSTICS207_210.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906",
         "AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52970824932"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52970824932",
+        "AUDIT/RECONCILIATION_2026-12-31_TASK006_TOKEN_AND_MANIFEST_PROVENANCE.md"
       ],
       "acceptance": "A reproducible provenance table with no assumption that a configured resolver proves image fetchability, local bundling, content correctness or licensing."
     },
