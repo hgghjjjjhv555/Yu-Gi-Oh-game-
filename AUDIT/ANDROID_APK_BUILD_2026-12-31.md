@@ -110,3 +110,10 @@
 - آخر مراجعة لقائمة الفروع: بقي `main` وفرع الجودة فقط.
 
 **الحكم:** APK Debug قابل للتنزيل والبناء اجتاز Workflow وفحوص الحزمة. حالة Offline Solo مثبتة ضمن اختبارات CI/Chromium ومسار الموارد المعبأة، لكنها ليست قبولاً فيزيائياً على هاتف. لا يُعتمد إصدار Release قبل توقيع إصدار مخصص وإتمام اختبارات TASK-009 وTASK-011.
+
+
+## 10. Post-build cleanup verification — CI #1550
+
+After the APK run completed, the temporary marker was deleted and the Android workflow trigger was restored to manual-only. GitHub confirmed the marker returns 404 and the workflow begins with `workflow_dispatch` only. The current branch list contains only `main` and `audit/engine-quality-roadmap-20261123`.
+
+[CI #1550](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53031281423) then completed successfully on the workflow-restore commit `a34455dbcbe02307709a6501ddda1b71c04fcf2e`: Project Control and source-scope jobs passed; the application job was skipped because the change set contained only documentation/control paths relative to the last fully validated source/test baseline. This is a post-cleanup control verification, not a new application-engine run. The full app suite was run by CI #1549 on the preceding temporary-workflow commit, and no app source files were changed by the temporary trigger or its restoration.
