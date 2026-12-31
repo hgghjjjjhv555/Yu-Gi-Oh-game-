@@ -472,8 +472,6 @@ export const AR: Dictionary = {
   "Chain {n}: effect disabled": "تأثير السلسلة {n} مُعطَّل",
   "{card} missed its timing.": "فات توقيت تأثير {card}.",
   "Deck import exceeds the 200 KB limit. The full file or code was rejected.": "رُفض استيراد المجموعة لأن الملف أو الرمز يتجاوز حد 200 كيلوبايت.",
-  "Hint: {text}": "تلميح: {text}",
-  "Hint ended: {text}": "انتهى التلميح: {text}",
   "Already included: {cards}": "مدرجة مسبقًا: {cards}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
   "Banished": "منفي",
