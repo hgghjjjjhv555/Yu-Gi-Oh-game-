@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "CI #1534 remains the latest fully successful end-to-end workflow. CI #1537's independent application job passed 33 steps but the overall workflow failed Project Control freshness. Pinned Core supports mandatory cards, but 23 official SelectWithSum* call sites and two official SetSelectedCard scripts reviewed so far do not prove an authentic live non-empty selects_must prompt. Keep OPEN / PARTIAL_NOT_PROVEN; continue only with source-backed official candidate.",
+      "next_action": "CI #1538 is the latest fully successful end-to-end workflow on tested HEAD 0376b3ba8b0243276353e77ad58b640989d1501d (831/831 unit; 153/155 integration with two optional skips; Fuzz 100/100; CPU 50/50; browser/offline/network-denial and Android bundled-dist Chromium passed). The pinned-source review still finds no authentic official non-empty SELECT_SUM selects_must prompt among 23 SelectWithSum* call sites and two SetSelectedCard scripts. Keep OPEN / FND-002 PARTIAL_NOT_PROVEN; continue only with source-backed official evidence.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -202,7 +202,9 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53005153665",
         "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/libgroup.cpp",
         "https://github.com/edo9300/ygopro-core/blob/baa3881d0bae48e9994f915f5c931be53c1ba8ef/playerop.cpp",
-        "AUDIT/RECONCILIATION_2026-12-31_CI1535_1537_AND_TASK003_SOURCE_REVIEW.md"
+        "AUDIT/RECONCILIATION_2026-12-31_CI1535_1537_AND_TASK003_SOURCE_REVIEW.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53018411413",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1538_POST_SYNC_AND_CARD_PROVENANCE.md"
       ],
       "acceptance": "Bounded adapter, presentation, packed-value and original-card real-Core scenarios have passing regressions at their named commits. Keep this task OPEN until authentic official-source coverage for non-empty selects_must is found or its absence is explicitly scoped and accepted; synthetic mandatory/packed-value fixtures are protocol evidence only, never original-card proof."
     },
@@ -269,21 +271,24 @@
       "title": "Reconcile OCGCore fuzz passcode provenance and manifest exceptions",
       "area": "Data",
       "priority": "P2",
-      "status": "OPEN",
+      "status": "DONE",
       "finding_ids": [
         "FND-005"
       ],
       "depends_on": [],
-      "next_action": "CI #1537: 650 unique observed passcodes, 644 in manifest, six outside (three Ojama Token and three Sheep Token exact CDB rows, type 16401). Runtime token catalogue 37; aggregate token_no_script_required 36. Thirteen observed passcode keys have two manifest records each, not three. Updated audit:cards generator exports item-level token/duplicate/CDB/Arabic identity; inspect next full-gate artifact before closing.",
+      "next_action": "DONE within the reviewed provenance scope. CI #1538's item-level manifest export identifies all 37 runtime token records: 36 exact-CDB tokens classified token_no_script_required and Fireball Token ygo_103931 as name_match_only_candidate_unverified (candidate row 23116809 / c23116809.lua, not an exact passcode match). All 13 duplicate passcode keys now have their two manifest record IDs/names/source identities classified. Six out-of-manifest Fuzz codes are exact pinned-CDB Ojama/Sheep Token rows (type 16401). No catalogue IDs, CDB rows, or Lua scripts were deleted or merged.",
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
         "PROJECT_TEST_RESULTS.md",
         "AUDIT/PROJECT_INVENTORY.md",
         "AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52970824932",
-        "AUDIT/RECONCILIATION_2026-12-31_TASK006_TOKEN_AND_MANIFEST_PROVENANCE.md"
+        "AUDIT/RECONCILIATION_2026-12-31_TASK006_TOKEN_AND_MANIFEST_PROVENANCE.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53018411413",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53018411413/artifacts/18352695380",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1538_POST_SYNC_AND_CARD_PROVENANCE.md"
       ],
-      "acceptance": "Every discrepancy has an identity/source classification; counts and hashes cite the exact artifact and tested HEAD."
+      "acceptance": "Met within the reviewed pinned-CDB/CardScripts and CI #1538 manifest scope: every six out-of-manifest Fuzz passcodes is identified as a token CDB row; 37 runtime tokens are individually classified; all 13 duplicated passcode keys expose both manifest identities and source provenance. No data rows or catalogue IDs were modified. Future deck/effect/saved-data compatibility review is required before any normalization or deduplication."
     },
     {
       "id": "TASK-007",
@@ -298,7 +303,7 @@
       "depends_on": [
         "TASK-006"
       ],
-      "next_action": "CI #1537: 3,208 catalogue IDs; 3,206 passcode records; 3,196 exact CDB; 3 name-only; 9 missing/unavailable; 2,543 direct Lua; 617 normal monsters and 36 tokens no-script-required; 3 Arabic gaps among passcode records and 2 no-passcode; 775 art refs, zero local full faces/crops. Eight CDB exclusions NO_DUEL_DATA; one source-only/missing remains unresolved. New audit:cards output includes exact CDB/Arabic gaps and art refs without local faces; do not infer fetchability/licensing.",
+      "next_action": "CI #1538 item-level manifest refresh: 3,208 catalogue IDs; 3,206 passcode records; 3,196 exact CDB matches; 3 name_match_only candidates; 9 missing/unavailable CDB rows; 2,543 direct Lua records; 617 normal monsters and 36 exact-CDB tokens classified token_no_script_required. There are 12 item-level CDB gap records (3 name-only candidates + 9 missing/unavailable), 5 Arabic gaps (3 passcode-specific + 2 no-passcode), and 775 source-art references without local full-face images. Resolve the source-only Glory of the King's Hand record and review Arabic/artwork provenance and licensing. Do not infer fetchability, local availability, correctness, or rights from source references.",
       "evidence": [
         "AUDIT/PROJECT_INVENTORY.md",
         "PROJECT_FEATURE_MATRIX.md",
@@ -306,7 +311,10 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906",
         "AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52970824932",
-        "AUDIT/RECONCILIATION_2026-12-31_TASK006_TOKEN_AND_MANIFEST_PROVENANCE.md"
+        "AUDIT/RECONCILIATION_2026-12-31_TASK006_TOKEN_AND_MANIFEST_PROVENANCE.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53018411413",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53018411413/artifacts/18352695380",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1538_POST_SYNC_AND_CARD_PROVENANCE.md"
       ],
       "acceptance": "A reproducible provenance table with no assumption that a configured resolver proves image fetchability, local bundling, content correctness or licensing."
     },
