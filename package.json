@@ -46,7 +46,8 @@
     "cards:images:download": "tsx scripts/download-card-images.ts --download --variants full",
     "cards:field-mats:plan": "tsx scripts/download-card-images.ts --dry-run --field-mats-only --variants cropped",
     "cards:field-mats:download": "tsx scripts/download-card-images.ts --download --field-mats-only --variants cropped",
-    "cards:images:setup": "npm install --no-save --ignore-scripts --package-lock=false jpeg-js@0.4.4 && npm run cards:images:download -- --delay-ms 300 && npm run cards:field-mats:download -- --delay-ms 300 && npm run cards:images:verify"
+    "cards:images:setup": "npm install --no-save --ignore-scripts --package-lock=false jpeg-js@0.4.4 && npm run cards:images:download -- --delay-ms 300 && npm run cards:field-mats:download -- --delay-ms 300 && npm run cards:images:verify && npm run cards:images:verify-links",
+    "cards:images:verify-links": "tsx scripts/verify-card-artwork-links.ts"
   },
   "dependencies": {
     "@sentry/browser": "11.12.0",
