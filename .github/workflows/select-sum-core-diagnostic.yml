@@ -1,6 +1,14 @@
 name: SELECT_SUM pinned-Core order diagnostic
 
 on:
+  push:
+    branches:
+      - audit/**
+    paths:
+      - 'scripts/patch-select-sum-core-diagnostic.mjs'
+      - 'tests/integration/ocgcore-select-sum-order-diagnostic.test.ts'
+      - 'tests/integration/ocgcore-select-sum-link-value.test.ts'
+      - '.github/workflows/select-sum-core-diagnostic.yml'
   pull_request:
     branches:
       - main
