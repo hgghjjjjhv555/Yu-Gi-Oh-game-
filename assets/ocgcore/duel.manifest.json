@@ -6,12 +6,12 @@
     "BabelCDB": "172462f1e7405c7544cc256471d3310df6e6b7c3",
     "Distribution": "54a6e2395c532648ff762540e9615319fac4f51b"
   },
-  "sourceFingerprint": "05a8cfeb690638ac6819f37a886ed10c75a7cf36d08428d47d0b9915fbd3296e",
-  "duelRevision": "3-ed2f56c544bdb59f013bb6364df00643a9228700559ea46240c230bf5057152c",
+  "sourceFingerprint": "21cd1cd060677c66c3ace3755af1e76b5cbc4468434266d89a9a9b23309a77a0",
+  "duelRevision": "3-559f1d5be07b0f13ae17cb72bc687ea5fc8362b59b218b03a9ccef8e78ae6f74",
   "bundle": {
     "path": "assets/ocgcore/duel.json.gz",
-    "bytes": 905389,
-    "sha256": "20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d090cf279",
+    "bytes": 905404,
+    "sha256": "264d021917a0aa690cbd5c255c8d8dc7dee6ed08d64122fa87ef6042c725ad63",
     "cards": 3343,
     "scripts": 2683
   },
