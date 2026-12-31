@@ -64,16 +64,42 @@ async function run() {
         };
         controller.postMessage({ type: 'GET_OFFLINE_CACHE_STATUS' }, [channel.port2]);
       });
-      return { screen: document.body.dataset.screen, offlineCache: document.documentElement.dataset.offlineCache, status };
+      const imagePaths = ['/cards/full/89631139.jpg', '/cards/cropped/48179391.jpg'];
+      const images = await Promise.all(imagePaths.map(async path => {
+        const response = await fetch(path, { cache: 'no-store' });
+        if (!response.ok) throw new Error('Local cached image failed: ' + path + ' HTTP ' + response.status);
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        return { path, status: response.status, contentType: response.headers.get('content-type'), bytes: bytes.length, signature: Array.from(bytes.slice(0, 3)) };
+      }));
+      return { screen: document.body.dataset.screen, offlineCache: document.documentElement.dataset.offlineCache, status, images };
     });
     assert.equal(appState.screen, 'Title');
     assert.equal(appState.offlineCache, 'ready');
     assert.deepEqual(appState.status.missingUrls, []);
+    assert.ok(appState.status.precacheCount >= 3226, 'offline cache manifest must include every local card/Field Mat JPEG');
+    assert.ok(appState.status.precacheBytes >= 462106508, 'offline cache byte count must include the verified local image pack');
+    assert.equal(appState.images.length, 2);
+    for (const image of appState.images) {
+      assert.equal(image.status, 200);
+      assert.match(image.contentType ?? '', /image\\/jpeg/i);
+      assert.ok(image.bytes > 5000);
+      assert.deepEqual(image.signature, [255, 216, 255]);
+    }
 
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.body.dataset.screen === 'Title');
     assert.equal(await page.locator('#app').count(), 1);
+    const offlineImages = await page.evaluate(async () => Promise.all(['/cards/full/89631139.jpg', '/cards/cropped/48179391.jpg'].map(async path => {
+      const response = await fetch(path, { cache: 'no-store' });
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return { path, status: response.status, signature: Array.from(bytes.slice(0, 3)), bytes: bytes.length };
+    })));
+    for (const image of offlineImages) {
+      assert.equal(image.status, 200, 'local image must remain readable after offline reload: ' + image.path);
+      assert.deepEqual(image.signature, [255, 216, 255]);
+      assert.ok(image.bytes > 5000);
+    }
     assert.deepEqual(pageErrors, []);
     assert.deepEqual(externalRequests, [], 'offline-only runtime must not request any external URL');
 
@@ -83,10 +109,13 @@ async function run() {
         'offline Service Worker contains no card-art network path',
         'complete same-origin app resources are present in Cache Storage',
         'title screen opens with all external requests blocked',
+        'known full card face and Field Mat crop load from Cache Storage',
+        'both images remain readable after network is disabled and the app is reloaded',
         'offline reload remains operational without external requests',
       ],
       cachedFiles: appState.status.cachedCount,
       cachedBytes: appState.status.precacheBytes,
+      verifiedLocalImages: appState.images,
       externalRequests: externalRequests.length,
       pageErrors,
     }, null, 2));
