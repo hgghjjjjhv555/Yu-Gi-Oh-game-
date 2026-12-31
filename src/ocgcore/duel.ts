@@ -1184,7 +1184,7 @@ export class OcgDuel {
    * Dust Tornado…) are sprung in the opponent's End Phase. It never chains to its own cards and holds everything
    * during its own turn.
    */
-  private cpuChains(side: Side, card: CardDef, difficulty: Difficulty): boolean {
+  private cpuChains(side: Side, card: CardDef, difficulty: Difficulty = this.cpuDifficulty[side]): boolean {
     const profile = cpuDifficultyProfile(difficulty);
     if (!cpuShouldConsiderChain(this.cpuChainScore(card), difficulty)) return false;
     const foe = opp(side);
@@ -1200,6 +1200,14 @@ export class OcgDuel {
       const negating = card.stype === 'counter' || /negate/i.test(card.text);
       const effectLooksMaterial = /destroy|banish|negate|special summon|draw|take control|change control|send .*graveyard|return .*hand|inflict .*damage/i.test(last.def.text);
       if (negating && profile.counterTrapReserveThreshold && strongest < profile.counterTrapReserveThreshold && !effectLooksMaterial) return false;
+      // Optional Trigger Effects that generate value from their current Core prompt must not be
+      // rejected merely because they do not remove the opposing threat (e.g. current Dandylion).
+      const text = card.text;
+      const positiveTrigger = card.kind === 'monster'
+        && (/special summon/i.test(text) && /token|from your hand|from your graveyard|from your deck/i.test(text)
+          || /draw (?:a|one|[0-9]+) cards?/i.test(text)
+          || /add .{1,80} to your hand/i.test(text));
+      if (positiveTrigger) return true;
       return shouldCpuChainOnOpponentEffect(card, side, last.ctrl, strongest);
     }
     if (this.tp !== foe) return false;
@@ -1291,7 +1299,12 @@ export class OcgDuel {
 
   private cpuChainScore(card: CardDef): number {
     const text = card.text;
+    const positiveTrigger = card.kind === 'monster'
+      && (/special summon/i.test(text) && /token|from your hand|from your graveyard|from your deck/i.test(text)
+        || /draw (?:a|one|[0-9]+) cards?/i.test(text)
+        || /add .{1,80} to your hand/i.test(text));
     return (card.stype === 'counter' ? 100 : /negate/i.test(text) ? 80 : card.kind === 'trap' ? 30 : 10)
+      + (positiveTrigger ? 45 : 0)
       + (/destroy|remove from the field|banish/i.test(text) ? 15 : 0)
       + (/draw|search your deck/i.test(text) ? 5 : 0);
   }
