@@ -662,8 +662,9 @@ async function run() {
       const fallbackOverlay = scene.children.list.find(item => item.name === 'player-hint-overlay');
       const fallbackBody = fallbackOverlay?.list?.find(item => item.name === 'player-hint-text');
       const fallbackVisible = !!fallbackBody?.text?.includes('An effect hint is active.');
+      const countBeforeOpponent = scene.playerHints.size;
       await scene.onDuelEvent({ t: 'playerHint', player: 1 - scene.me, descriptionId: id + 2n, active: true });
-      const opponentWasHidden = scene.playerHints.size === 0;
+      const opponentWasHidden = scene.playerHints.size === countBeforeOpponent;
       return { added, removed, fallbackVisible, opponentWasHidden, hintId: id.toString() };
     });
     check('PLAYER_HINT renders persistently, removes by full 64-bit ID without requiring REMOVE text, and isolates the opponent seat',
