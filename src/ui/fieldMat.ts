@@ -139,7 +139,10 @@ const CROPPED_BASE = FIELD_ART_IMAGE_BASE;
 const LOCAL_FIELD_ARTWORK_AVAILABLE =
   typeof __LOCAL_CARD_ARTWORK__ === 'undefined' || __LOCAL_CARD_ARTWORK__;
 
-const passcodeOf = (name: FieldMatName) => (FIELD_MATS[name] as { passcode?: string }).passcode;
+const passcodeOf = (name: FieldMatName) => {
+  const value = (FIELD_MATS[name] as { passcode?: string }).passcode;
+  return value ? String(Number(value)) : undefined;
+};
 
 /** Wait for a Field Mat's same-origin artwork with a bounded lifecycle; missing/slow files use the shader fallback. */
 export async function waitForFieldMatArt(
