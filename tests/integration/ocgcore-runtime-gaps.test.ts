@@ -1622,12 +1622,17 @@ test('three monster effects triggered by the same destruction are offered togeth
       traps: [], extra: [],
     }, 0, seeded('20261124', '233', '239', '241'));
 
-    const simultaneous = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
-      && message.forced && message.selects.length === 3);
+    const simultaneousMandatory = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
+      && message.forced && message.selects.length === 2);
+    const optionalDandylion = trace.prompts.find(message => message.type === OcgMessageType.SELECT_CHAIN
+      && !message.forced && message.selects.some(card => card.code === 15341821));
     assert.ok(activated, 'Raigeki must resolve on the real core');
-    assert.ok(simultaneous, 'the core must expose all three simultaneous monster triggers in one mandatory SELECT_CHAIN prompt');
-    assert.deepEqual(simultaneous.selects.map((card) => card.code).sort((a: number, b: number) => a - b),
-      [26202165, 15341821, 78010363].sort((a, b) => a - b));
+    assert.ok(simultaneousMandatory,
+      'the current official Sangan and Witch mandatory effects must be offered together in one forced SELECT_CHAIN prompt');
+    assert.deepEqual(simultaneousMandatory.selects.map(card => card.code).sort((a: number, b: number) => a - b),
+      [26202165, 78010363].sort((a, b) => a - b));
+    assert.ok(optionalDandylion,
+      'the current official Dandylion script is an optional delayed Trigger and must be offered separately after the mandatory links');
     assert.equal(triggerOrder.length, 3, 'all three monster triggers must become real links');
     assert.deepEqual(triggerOrder.map(item => item.card).sort(), [...triggerNames].sort());
     assert.deepEqual(triggerOrder.map(item => item.link).sort((a, b) => a - b), [1, 2, 3]);
