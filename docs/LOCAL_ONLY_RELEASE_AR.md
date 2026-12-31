@@ -1,5 +1,18 @@
 # إصدار Solo المحلي فقط — حالة التحقق 31 ديسمبر 2026
 
+## تحديث محرك CPU وواجهة رسائل المبارزة — CI #1590
+
+[CI #1590](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53036535545) نجح بعد تحديث ملفات OCGCore وCardScripts وطبقة واجهة المبارزة. أصبحت شاشة Setup تعرض أربعة مستويات CPU قابلة للحفظ: Easy / Normal / Hard / Expert. الاختبارات تحققت من بقاء الاختيار بعد الانتقال إلى Deck Editor ومن وصول Expert إلى جلسة المبارزة. هذا تنفيذ أولي لملفات السلوك، وليس معايرة كاملة لقوة المستويات؛ benchmark الحالي لا يزال يقارن Hard مع Normal فقط.
+
+أصبحت نتائج `HAND_RES` تعرض اختياري RPS والنتيجة، وتظهر `PLAYER_HINT` في لوحة تلميحات مرتبطة بمعرّف 64-bit وبمقعد اللاعب المستهدف، وتستمر حتى رسالة الإزالة المطابقة. تغطية المتصفح والتحقق من دورة حياة الواجهة نجحا. اختبار PLAYER_HINT الخاص بالمحرك يستعمل Lua fixture اختبارياً لاستدعاء Core API، ولا يدعي وجود بطاقة رسمية معروفة تطلق الرسالة.
+
+- TASK-013: اكتمل ربط الرسائل بالواجهة ضمن نطاق الاختبارات؛ لم يعد مسار UI/Lifecycle مفتوحاً.
+- TASK-003: SELECT_SUM ما زال PARTIAL_NOT_PROVEN لغياب دليل بطاقة رسمية ذات mandatory prompt غير فارغ.
+- TASK-007: CDB/Arabic/artwork provenance ما زالت مفتوحة: 12 CDB gaps، و5 Arabic gaps، و775 source-art refs دون وجوه محلية.
+- تفاصيل مستويات CPU وخطة المعايرة: [CPU_DIFFICULTY_PROFILES_AR_2026-12-31.md](CPU_DIFFICULTY_PROFILES_AR_2026-12-31.md).
+- تفاصيل الأدلة والمهام: [تقرير مصالحة CI #1590](../AUDIT/RECONCILIATION_2026-12-31_CI1590_TASK003_TASK007_TASK013_CPU_LEVELS.md).
+
+
 ## تحديث Android — 31 ديسمبر 2026
 
 تم بناء APK قابل للتثبيت بنجاح كحزمة **Debug** عبر [Android workflow #10](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53030277237)، والـArtifact هو [android-debug-apk · 18355538742](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53030277237/artifacts/18355538742). حجم APK هو 37,434,406 bytes، ومعرّف التطبيق `com.duelorigins.offline`، وتوقيعه بمفتاح Debug أنشأه Runner. بصمة SHA-256:
