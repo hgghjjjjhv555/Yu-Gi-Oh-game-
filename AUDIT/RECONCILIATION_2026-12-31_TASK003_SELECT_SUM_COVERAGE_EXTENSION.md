@@ -12,7 +12,7 @@
 - Labels must be unique and carry relative controller, zone and one-based physical/overlay sequence.
 - Every selected physical candidate is checked to return its original OCGCore candidate index unchanged.
 - Malformed packed values (negative, fractional, NaN, infinity and values beyond uint32) must fail closed in the unpack/feasibility helpers.
-- A two-card mandatory prefix is tested in its fixed Core order. A reordered mandatory prefix that would create a different sum must remain invalid; this remains a synthetic API-contract test, not an official-card use case.
+- A two-card mandatory-only prefix verifies Core's final-position rule: the low-zero/high-one card may precede a final positive value, but the reversed prefix is invalid when the zero-low card becomes the final candidate. This remains a synthetic API-contract test, not an official-card use case.
 
 These are test assertions only; no production SELECT_SUM arithmetic, response order or card effect was changed.
 

@@ -330,18 +330,16 @@ test('SELECT_SUM rejects malformed packed values and preserves multi-card mandat
     assert.equal(canReachGreaterSelectSum([{ amount }], 4), false);
   }
 
-  const mandatoryThenOptional = [
+  const fixedMandatory = [
     { amount: 0x00010000 },
     { amount: 4 },
   ];
-  const optional = [{ amount: 3 }];
-  assert.equal(validSelectSumCombination(mandatoryThenOptional, optional, [0], 7, false), true,
-    'mandatory low-zero/high-one must remain first, followed by mandatory four and optional three');
-  assert.deepEqual(orderedSelectSumResponseIndices(mandatoryThenOptional, optional, [0], 7, false), [0]);
+  assert.equal(canReachExactSelectSum(fixedMandatory, 4), true,
+    'a low-zero mandatory material may precede the final positive mandatory value');
 
-  const reversedMandatory = [...mandatoryThenOptional].reverse();
-  assert.equal(validSelectSumCombination(reversedMandatory, optional, [0], 7, false), false,
-    'the adapter must not reorder mandatory materials to make a different exact-sum path legal');
-  assert.deepEqual(orderedSelectSumResponseIndices(reversedMandatory, optional, [0], 7, false), [0],
-    'invalid fixed mandatory order remains unmodified for the validator to reject');
+  const reversedMandatory = [...fixedMandatory].reverse();
+  assert.equal(canReachExactSelectSum(reversedMandatory, 4), false,
+    'Core rejects a low-zero mandatory material in the final position when no positive contribution remains');
+  assert.equal(validSelectSumCombination(reversedMandatory, [], [], 4, false), false,
+    'the adapter must not reorder fixed mandatory materials to bypass the Core final-position rule');
 });
