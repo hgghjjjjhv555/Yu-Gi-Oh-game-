@@ -61,6 +61,11 @@ export function cpuTributeScore(score: number, tributeCount: number, difficulty:
   return score - Math.max(0, tributeCount) * cpuDifficultyProfile(difficulty).extraTributeCost * 10;
 }
 
+/** Reject weak optional chains at higher levels while leaving forced Core responses untouched. */
+export function cpuShouldConsiderChain(score: number, difficulty: Difficulty): boolean {
+  return score >= cpuDifficultyProfile(difficulty).ocgChainMinimumScore;
+}
+
 export interface ScoredCpuChoice<T> { score: number; value: T }
 
 /** The local player is not a CPU; watch mode has two CPU-controlled seats with independent levels. */
