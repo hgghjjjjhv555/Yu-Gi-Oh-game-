@@ -327,12 +327,12 @@ test('pinned Core accepts a packed zero-low SELECT_SUM alternative before the fi
   assert.equal(result.promptOrder.length, 3);
   assert.deepEqual(result.promptOrder.map(card => ({ code: card.code, amount: card.amount })).sort((a, b) => a.code - b.code), [
     { code: battleOxCode, amount: 0x00010000 },
-    { code: giantSoldierCode, amount: 3 }
+    { code: giantSoldierCode, amount: 3 },
     { code: giantSoldierCode, amount: 3 },
   ]);
   assert.deepEqual(result.selected, [
     { code: battleOxCode, amount: 0x00010000 },
-    { code: giantSoldierCode, amount: 3 }
+    { code: giantSoldierCode, amount: 3 },
     { code: giantSoldierCode, amount: 3 },
   ], 'the submitted response must include the physical packed candidate whose low contribution is zero and both Level-3 materials');
   assert.equal(result.retryCount, 0, 'the pinned Core must accept the packed zero-low response without RETRY');
