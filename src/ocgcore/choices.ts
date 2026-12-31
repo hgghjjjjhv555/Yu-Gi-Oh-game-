@@ -7,6 +7,7 @@ import { t } from '../i18n';
 import type { Difficulty } from '../engine/ai';
 import { chooseCpuSelection, chooseScoredCpuChoice } from './cpuPolicy';
 import { ocgRaceName } from './raceNames';
+import { orderedSelectSumResponseIndices, selectSumAlternatives, validSelectSumCombination } from './selectSum';
 
 export interface Choice { label: string; response: OcgResponse; score: number }
 export interface Decision {
@@ -123,26 +124,16 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
       break;
     }
     case M.SELECT_SUM: {
-      const amounts = (value: number) => [value & 65535, value >>> 16].filter(Boolean);
       result.title = `${t('Choose materials')} · ${message.amount}`;
       result.selection = {
-        labels: message.selects.map(c => `${name(c.code)} · ${amounts(c.amount).join('/')}`),
-        valid: indices => {
-          if (!validUniqueIndices(indices, message.selects.length)
-            || indices.length < message.min || (message.max > 0 && indices.length > message.max)) return false;
-          const cards = [...message.selects_must, ...indices.map(i => message.selects[i])];
-          if (message.select_max) {
-            const minimums = cards.map(card => Math.min(...amounts(card.amount)));
-            const maxTotal = cards.reduce((total, card) => total + Math.max(...amounts(card.amount)), 0);
-            return maxTotal >= message.amount && minimums.reduce((sum, n) => sum + n, 0) - Math.min(...minimums) < message.amount;
-          }
-          let totals = new Set([0]);
-          for (const card of cards) {
-            totals = new Set([...totals].flatMap(total => amounts(card.amount).map(value => total + value)));
-          }
-          return totals.has(message.amount);
-        },
-        response: indicies => ({ type: R.SELECT_SUM, indicies: orderedSelectSumResponseIndices(message.selects_must, message.selects, indicies, message.amount, message.select_max) }),
+        labels: message.selects.map(c => `${name(c.code)} · ${selectSumAlternatives(c.amount).join('/')}`),
+        valid: indices => validUniqueIndices(indices, message.selects.length)
+          && indices.length >= message.min && (message.max === 0 || indices.length <= message.max)
+          && validSelectSumCombination(message.selects_must, message.selects, indices, message.amount, message.select_max),
+        response: indicies => ({
+          type: R.SELECT_SUM,
+          indicies: orderedSelectSumResponseIndices(message.selects_must, message.selects, indicies, message.amount, message.select_max),
+        }),
       };
       break;
     }
