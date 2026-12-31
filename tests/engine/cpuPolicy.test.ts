@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from '../../src/ocgcore/cpuPolicy';
+
+test('Four CPU profiles have distinct, deterministic strategic settings', () => {
+  assert.equal(cpuDifficultyProfile('easy').scoreNoise, 700);
+  assert.equal(cpuDifficultyProfile('normal').scoreNoise, 120);
+  assert.equal(cpuDifficultyProfile('hard').scoreNoise, 0);
+  assert.equal(cpuDifficultyProfile('expert').scoreNoise, 0);
+  assert.ok(cpuDifficultyProfile('expert').chainThreshold > cpuDifficultyProfile('hard').chainThreshold);
+  assert.ok(cpuDifficultyProfile('expert').counterTrapReserveThreshold > cpuDifficultyProfile('hard').counterTrapReserveThreshold);
+  assert.ok(cpuDifficultyProfile('expert').extraTributeCost > 0);
+  assert.ok(cpuDifficultyProfile('expert').blindAttackProbePenalty > 0);
+  assert.equal(cpuScore(500, 'expert', () => { throw new Error('Expert must not consume random noise.'); }), 500);
+});
 
 test('Hard keeps the strongest legal scored response', () => {
   const result = chooseScoredCpuChoice([
@@ -49,7 +61,7 @@ test('Easy ordered selection returns a valid permutation, not an invented index'
   assert.equal(selection.valid(response), true);
 });
 
-test('Normal and Hard keep the original shortest valid selection policy', () => {
+test('Normal, Hard and Expert keep the validator-backed shortest selection policy', () => {
   const selection = {
     labels: ['a', 'b', 'c'],
     valid: (indices: number[]) => indices.length === 2 && indices.includes(1),
@@ -57,11 +69,13 @@ test('Normal and Hard keep the original shortest valid selection policy', () => 
   };
   assert.deepEqual(chooseCpuSelection(selection, 'normal', () => 0), [0, 1]);
   assert.deepEqual(chooseCpuSelection(selection, 'hard', () => 0), [0, 1]);
+  assert.deepEqual(chooseCpuSelection(selection, 'expert', () => { throw new Error('Expert selection is deterministic.'); }), [0, 1]);
 });
 
 
 test('local duels apply the selected difficulty only to the CPU seat', () => {
   assert.deepEqual(duelCpuDifficulties('easy'), ['normal', 'easy']);
+  assert.deepEqual(duelCpuDifficulties('expert'), ['normal', 'expert']);
 });
 
 test('CPU-versus-CPU watch mode preserves each duelist’s suggested difficulty', () => {
