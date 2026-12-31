@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { OcgMessageType, OcgResponseType } from 'ocgcore-wasm';
-import { canReachExactSelectSum, canReachGreaterSelectSum, selectSumAlternatives } from '../../src/ocgcore/selectSum';
+import { canReachExactSelectSum, canReachGreaterSelectSum, orderedSelectSumResponseIndices, selectSumAlternatives, validSelectSumCombination } from '../../src/ocgcore/selectSum';
 import { cpuChoice, decision } from '../../src/ocgcore/choices';
 import { validResponseFor } from '../../src/ocgcore/responseValidation';
 
@@ -88,6 +88,67 @@ test('mandatory SELECT_SUM materials remain included and cannot be cancelled', (
     { type: OcgResponseType.SELECT_SUM, indicies: [0] });
   assert.equal(validResponseFor(message, null), false);
   assert.equal(validResponseFor(message, { type: OcgResponseType.SELECT_SUM, indicies: [0] }), true);
+});
+
+
+test('greater SELECT_SUM honours max=0 as an unbounded count and enforces minimal sum bounds', () => {
+  const message = {
+    type: OcgMessageType.SELECT_SUM, player: 0,
+    selects: [{ code: 301, amount: 2 }, { code: 302, amount: 3 }, { code: 303, amount: 4 }],
+    selects_must: [], amount: 5, min: 2, max: 0, select_max: 1,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.ok(prompt.selection);
+  assert.equal(prompt.selection.valid([0, 1]), true, '2 + 3 reaches the threshold');
+  assert.equal(prompt.selection.valid([0, 2]), true, '2 + 4 reaches the threshold');
+  assert.equal(prompt.selection.valid([1, 2]), true, '3 + 4 reaches the threshold');
+  assert.equal(prompt.selection.valid([0, 1, 2]), false,
+    'the Core greater-sum rule rejects an over-complete group when one card can be removed and the threshold still holds');
+  assert.equal(prompt.selection.valid([0]), false, 'the Core min count still applies when max is zero');
+  assert.equal(prompt.selection.valid([0, 0]), false, 'duplicate candidates must be rejected');
+  assert.deepEqual(prompt.selection.response([2, 1]),
+    { type: OcgResponseType.SELECT_SUM, indicies: [2, 1] },
+    'greater-sum responses preserve the Core candidate ordering selected by the user');
+  assert.equal(validResponseFor(message, {
+    type: OcgResponseType.SELECT_SUM, indicies: [2, 1],
+  }), true, 'the response validator must treat max=0 as unbounded');
+  assert.equal(validResponseFor(message, {
+    type: OcgResponseType.SELECT_SUM, indicies: [0, 1, 2],
+  }), false, 'the response validator must apply the same greater-sum minimality check');
+});
+
+test('SELECT_SUM fixed mandatory order is preserved for packed zero-contribution alternatives (synthetic contract only)', () => {
+  const mandatoryZero = [{ amount: 0x00010000 }];
+  const optionalFour = [{ amount: 4 }];
+  assert.equal(validSelectSumCombination(mandatoryZero, optionalFour, [0], 4, false), true,
+    'the fixed mandatory zero contribution is processed before the final optional Level-4 contribution');
+  assert.deepEqual(orderedSelectSumResponseIndices(mandatoryZero, optionalFour, [0], 4, false), [0]);
+
+  const mandatoryFour = [{ amount: 4 }];
+  const optionalZero = [{ amount: 0x00010000 }];
+  assert.equal(validSelectSumCombination(mandatoryFour, optionalZero, [0], 4, false), false,
+    'the adapter must not reorder a mandatory material behind an optional zero/one alternative');
+  assert.deepEqual(orderedSelectSumResponseIndices(mandatoryFour, optionalZero, [0], 4, false), [0],
+    'invalid synthetic input is preserved by the response formatter and must be rejected before submission');
+});
+
+test('SELECT_SUM rejects duplicate, fractional and out-of-range response indices', () => {
+  const message = {
+    type: OcgMessageType.SELECT_SUM, player: 0,
+    selects: [{ code: 401, amount: 2 }, { code: 402, amount: 3 }],
+    selects_must: [], amount: 5, min: 2, max: 2, select_max: 0,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.ok(prompt.selection);
+  for (const indices of [[0, 0], [0, 2], [0, 1.5], [], [1, 0, 1]]) {
+    assert.equal(prompt.selection.valid(indices), false, 'invalid selection: ' + JSON.stringify(indices));
+    assert.equal(validResponseFor(message, {
+      type: OcgResponseType.SELECT_SUM, indicies: indices,
+    }), false, 'invalid response: ' + JSON.stringify(indices));
+  }
+  assert.equal(validResponseFor(message, {
+    type: OcgResponseType.SELECT_SUM, indicies: [0, 1],
+  }), true);
 });
 
 test('response validator permits null only when the Core prompt allows cancellation', () => {
