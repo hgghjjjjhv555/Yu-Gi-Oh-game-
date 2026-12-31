@@ -71,6 +71,14 @@
 - [CI #1549](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53030258420) أعاد تشغيل بوابة التطبيق بعد تعديل Workflow المؤقت؛ انتهى SUCCESS. اجتازت Unit وself-check وintegration وFuzz وCPU وproduction build وPhaser وDeckEditor desktop/mobile وroutes/settings/duel وعزل HTTP/WebSocket وoffline-only production/runtime وDeckEditor IO وcard loader وdisabled Worker endpoints وAndroid bundled-dist Chromium وتوليد manifests.
 - Run #1549 كان على commit `0228d9764e649ac03a0b280b9197cd17fcc4fa63`. لم تُغيره تعديلات Workflow المؤقتة من منطق المحرك أو التطبيق، لكن هذا الفصل في الرؤوس مسجل هنا بوضوح. APK نفسه بُني من commit `1dda7232...`.
 
+### أرقام CI #1549 التفصيلية
+
+- Unit: 831/831، دون فشل أو تخطٍ.
+- OCGCore/Duel integration: 153/155، دون فشل، وتخطيان اختياريان.
+- Seeded Fuzz: 100/100 مبارزة مكتملة؛ 72,151 prompt و72,151 response؛ صفر rejected responses وصفر unanswered prompts؛ 72,251 field snapshots؛ chain snapshot mismatches = 0؛ field state mismatches = 0.
+- CPU benchmark: 100/100 مبارزة مكتملة، 50/50 mirrored pairs صالحة؛ المتوسط 17.44 turn. متوسط زمن القرار Hard = 0.3352 ms وNormal = 0.2881 ms؛ P95 يقارب 1.13 ms في الاثنين. هذه أرقام قرار CPU على CI runner وليست قياس FPS أو RAM على هاتف.
+- [Coverage artifact #1549 · 18356963391](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53030258420/artifacts/18356963391)، 2,235,416 bytes، انتهاء الاحتفاظ 14 يناير 2027.
+
 ## 6. جرد Offline وحدود الاتصال
 
 هذه نسخة Solo محلية فقط. لا تشحن واجهات Multiplayer أو lobby أو Discord accounts أو Nostr/WebRTC أو TURN/relay أو online stats أو external music/analytics/IP geolocation. اختبارات #1549 حجبت اتصالات HTTP(S) وWebSocket الخارجية في اختبارات المتصفح، واجتازت فحوص Offline-only وموارد Android المعبأة في Chromium.
