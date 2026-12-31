@@ -774,6 +774,12 @@ test('official Subterror Nemesis Warrior SELECT_SUM includes its Soul Exchange-g
           'Soul Exchange must make Battle Ox selectable without changing opponent control');
         assert.equal(prompt.selects[blueIndex].location, OcgLocation.MZONE);
         assert.equal(prompt.selects[oxIndex].location, OcgLocation.MZONE);
+        assert.ok(Number.isInteger(prompt.selects[blueIndex].sequence)
+          && Number.isInteger(prompt.selects[oxIndex].sequence),
+          'both cross-controller candidates must preserve their physical field sequence');
+        assert.equal(new Set(prompt.selects.map(card =>
+          `${card.controller}:${card.location}:${card.sequence}`)).size, 2,
+          'the two field candidates must remain distinct by controller and physical sequence');
         assert.equal(mapped.selection?.valid([blueIndex]), false,
           'the own Level-7 candidate alone must not reach the threshold 8');
         assert.equal(mapped.selection?.valid([oxIndex]), false,

@@ -493,6 +493,7 @@ test('Level Resist Wall original Deck-zone SELECT_SUM revives two Level-2 monste
   let levelResistActivated = false, sumCount = 0, cpuProduced = false;
   let adapterOK = false, lockstepOK = false, retryCount = 0, chainEnded = false;
   let selectedCodes: number[] = [], revivedSkengeleCount = 0;
+  let selectedPhysical: Array<{ code: number; controller: number; location: number; sequence: number }> = [];
 
   try {
     for (let guard = 0; guard < 220; guard++) {
@@ -561,8 +562,10 @@ test('Level Resist Wall original Deck-zone SELECT_SUM revives two Level-2 monste
         assert.equal(prompt.selects.length, 2,
           'only the two original Level-2 Skelengel copies should qualify from this Deck');
         assert.ok(prompt.selects.every(card => card.code === skelengel && card.amount === 2
-          && card.location === OcgLocation.DECK),
-          'the live Core candidates must be two physical Deck copies, not fabricated values or field cards');
+          && card.controller === 0 && card.location === OcgLocation.DECK),
+          'the live Core candidates must be two physical Deck copies controlled by player 0, not fabricated values or field cards');
+        assert.equal(new Set(prompt.selects.map(card => card.sequence)).size, 2,
+          'same-passcode Deck candidates must retain two distinct physical sequence indices');
         assert.ok(mapped.selection);
         assert.equal(mapped.selection.valid([0]), false,
           'one Level-2 card must not satisfy the exact Level-4 requirement');
@@ -578,6 +581,15 @@ test('Level Resist Wall original Deck-zone SELECT_SUM revives two Level-2 monste
         assert.equal(adapterOK, true);
         assert.equal(lockstepOK, true);
         selectedCodes = indices.map(index => prompt.selects[index].code);
+        selectedPhysical = indices.map(index => ({
+          code: prompt.selects[index].code,
+          controller: prompt.selects[index].controller,
+          location: prompt.selects[index].location,
+          sequence: prompt.selects[index].sequence,
+        }));
+        assert.equal(new Set(selectedPhysical.map(card => card.sequence)).size, 2,
+          'response indices must address two different Deck copies, not repeat one physical card');
+        assert.ok(selectedPhysical.every(card => card.controller === 0 && card.location === OcgLocation.DECK));
         response = cpu;
       } else if (prompt.type === OcgMessageType.SELECT_POSITION) {
         const defense = mapped.choices.find(choice => choice.response.type === OcgResponseType.SELECT_POSITION
@@ -628,6 +640,9 @@ test('Level Resist Wall original Deck-zone SELECT_SUM revives two Level-2 monste
     assert.equal(sumCount, 1, 'original Level Resist Wall Lua must produce one live Deck-zone SELECT_SUM');
     assert.equal(cpuProduced, true);
     assert.deepEqual(selectedCodes, [skelengel, skelengel]);
+    assert.equal(selectedPhysical.length, 2);
+    assert.equal(new Set(selectedPhysical.map(card => card.sequence)).size, 2,
+      'both selected Deck cards must have distinct physical sequence identities');
     assert.equal(adapterOK, true);
     assert.equal(lockstepOK, true);
     assert.equal(retryCount, 0, 'pinned Core must accept the legal exact Deck-level sum without RETRY');

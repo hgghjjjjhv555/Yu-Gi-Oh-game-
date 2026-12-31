@@ -11,7 +11,7 @@ import { isStampedOutputUsable } from './stampedOutput.mjs';
 
 const assets = resolve('assets/ocgcore');
 const scriptsRevision = '9a5738639924bbbf3b86c4599f3f7e70ea8711a6';
-const databaseRevision = '172462f1e7405c7544cc256471d3310df6e6b7c3';
+const databaseRevision = '7511a6c94794fb69d437744ee98af42a852ce138';
 const localeRevision = '54a6e2395c532648ff762540e9615319fac4f51b';
 
 // If local source checkouts are supplied, hash the actual files consumed below as well as their pinned

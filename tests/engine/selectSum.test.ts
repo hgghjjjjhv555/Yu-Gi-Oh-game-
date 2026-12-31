@@ -183,3 +183,51 @@ test('response validator permits null only when the Core prompt allows cancellat
     type: OcgMessageType.SELECT_CARD, player: 0, selects: [], min: 1, max: 1, can_cancel: false,
   } as Parameters<typeof validResponseFor>[0], null), false);
 });
+
+
+test('SELECT_SUM response ordering preserves distinct physical indices for duplicate-code candidates', () => {
+  const mandatory = [{ amount: 1 }];
+  const selectable = [
+    { amount: 0x00010000, code: 60694662, controller: 0, location: 4, sequence: 0 },
+    { amount: 2, code: 60694662, controller: 0, location: 4, sequence: 1 },
+    { amount: 4, code: 13039848, controller: 0, location: 4, sequence: 2 },
+  ];
+  const submitted = [2, 1, 0];
+  assert.equal(validSelectSumCombination(mandatory, selectable, submitted, 7, false), true);
+  const ordered = orderedSelectSumResponseIndices(mandatory, selectable, submitted, 7, false);
+  assert.deepEqual([...ordered].sort((a, b) => a - b), [0, 1, 2],
+    'two cards with the same passcode remain separate physical selection indices');
+  assert.notEqual(ordered.at(-1), 0,
+    'the packed zero-low alternative must not occupy the final Core response position');
+  assert.equal(validSelectSumCombination(mandatory, selectable, [0, 0], 7, false), false,
+    'reusing one physical candidate index cannot satisfy an exact sum');
+});
+
+test('SELECT_SUM min/max bounds count only optional physical indices while mandatory values remain fixed', () => {
+  const message = {
+    type: OcgMessageType.SELECT_SUM,
+    player: 0,
+    selects: [
+      { code: 60694662, amount: 2, controller: 0, location: 4, sequence: 0 },
+      { code: 60694662, amount: 2, controller: 0, location: 4, sequence: 1 },
+      { code: 13039848, amount: 4, controller: 0, location: 4, sequence: 2 },
+    ],
+    selects_must: [{ code: 5053103, amount: 4, controller: 0, location: 4, sequence: 3 }],
+    amount: 8,
+    min: 2,
+    max: 2,
+    select_max: 0,
+  } as Parameters<typeof decision>[0];
+  const prompt = decision(message, code => String(code));
+  assert.ok(prompt.selection);
+  assert.equal(prompt.selection.valid([0]), false, 'min=2 rejects one optional material');
+  assert.equal(prompt.selection.valid([0, 1]), true,
+    'two distinct Level-2 copies plus mandatory Level-4 reach the exact target of 8');
+  assert.equal(prompt.selection.valid([0, 1, 2]), false, 'max=2 rejects three optional indices');
+  assert.equal(validResponseFor(message, {
+    type: OcgResponseType.SELECT_SUM, indicies: [0, 1],
+  }), true);
+  assert.equal(validResponseFor(message, {
+    type: OcgResponseType.SELECT_SUM, indicies: [0, 1, 2],
+  }), false);
+});

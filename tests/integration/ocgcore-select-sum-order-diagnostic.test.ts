@@ -45,6 +45,7 @@ async function runPuppetMagicOrder(
   rejectFirst: boolean,
   mandatoryCode?: number,
   zeroContributionCode?: number,
+  countBoundaryFixture = false,
 ): Promise<RunResult> {
   const bundle = readBundle();
   const puppetCode = 40703393;
@@ -77,13 +78,25 @@ async function runPuppetMagicOrder(
   if (zeroContributionCode !== undefined) {
     assert.equal(zeroContributionCode, battleOxCode,
       'the packed zero-low diagnostic uses Battle Ox only as an in-memory SELECT_SUM callback fixture');
-    assert.equal(mandatoryCode, undefined,
-      'the zero-value diagnostic does not claim an official mandatory-material path');
-    assert.equal(callCount, 1,
-      'test-only callback instrumentation must replace exactly one original SelectWithSumEqual call');
+    assert.equal(mandatoryCode, undefined);
+    assert.equal(countBoundaryFixture, false);
+    assert.equal(callCount, 1);
     const zeroCallback = '\t\tlocal rm=rg:SelectWithSumEqual(tp,function(c) if c:IsCode('
       + zeroContributionCode + ') then return 0x00010000 end return c:GetLevel() end,lv,ft,99)';
     bundle.scripts['c' + puppetCode + '.lua'] = puppetLua.replace(originalCall, zeroCallback);
+  }
+  if (countBoundaryFixture) {
+    assert.equal(mandatoryCode, undefined);
+    assert.equal(zeroContributionCode, undefined);
+    assert.equal(callCount, 1);
+    const boundedCallback = [
+      '\t\tlocal rm=rg:SelectWithSumEqual(tp,function(c)',
+      '\t\t\tif c:IsCode(' + battleOxCode + ') then return 4 end',
+      '\t\t\tif c:IsCode(' + skelengelCode + ') then return 0x00010000 end',
+      '\t\t\treturn c:GetLevel()',
+      '\t\tend,lv,2,2)',
+    ].join('\n');
+    bundle.scripts['c' + puppetCode + '.lua'] = puppetLua.replace(originalCall, boundedCallback);
   }
   const { codeFor } = cardCatalog(bundle);
   const blueEyes = codeFor(CARDS.find(card => card.name === 'Blue-Eyes White Dragon')!.id);
@@ -174,7 +187,8 @@ async function runPuppetMagicOrder(
         sumPromptCount++;
         assert.equal(prompt.player, 0);
         assert.equal(prompt.amount, 6);
-        assert.equal(prompt.min, 1);
+        assert.equal(prompt.min, countBoundaryFixture ? 2 : 1);
+        assert.equal(prompt.max, countBoundaryFixture ? 2 : 99);
         assert.equal(prompt.selects_must.length, mandatoryCode === undefined ? 0 : 1);
         mandatorySelected = prompt.selects_must.map(card => ({ code: card.code, amount: card.amount }));
         const describePromptCard = (card: typeof prompt.selects[number]) => ({
@@ -202,14 +216,31 @@ async function runPuppetMagicOrder(
         assert.equal(giants.length, 2);
         if (zeroContributionCode === undefined) {
           assert.ok(skel >= 0);
-          assert.equal(prompt.selects[skel].amount, 2);
+          assert.equal(prompt.selects[skel].amount, countBoundaryFixture ? 0x00010000 : 2);
         } else {
           assert.equal(skel, -1, 'the zero-contribution fixture deliberately omits Skelengel');
         }
         assert.ok(giants.every(index => prompt.selects[index].amount === 3));
         assert.ok(mapped.selection, 'Adapter must map the live SELECT_SUM prompt');
         let invalidIndex: number;
-        if (zeroContributionCode !== undefined) {
+        if (countBoundaryFixture) {
+          assert.ok(ox >= 0 && skel >= 0);
+          assert.equal(prompt.selects[ox].amount, 4);
+          assert.equal(prompt.selects[skel].amount, 0x00010000);
+          assert.deepEqual(mandatorySelected, []);
+          assert.equal(mapped.selection.valid([ox]), false,
+            'min=2 rejects a single optional candidate and its value is also below the exact target');
+          assert.equal(mapped.selection.valid([giants[0], giants[1]]), true,
+            'two Level-3 candidates satisfy the exact sum and min/max count limits');
+          const zeroAndGiants = [skel, ...giants].sort((a, b) => a - b);
+          const lowTotal = zeroAndGiants.reduce((sum, index) =>
+            sum + (prompt.selects[index].amount & 0xffff), 0);
+          assert.equal(lowTotal, prompt.amount,
+            'zero + 3 + 3 would satisfy the exact amount if max allowed three cards');
+          assert.equal(mapped.selection.valid(zeroAndGiants), false,
+            'max=2 rejects the otherwise exact three-card zero+3+3 group');
+          invalidIndex = ox;
+        } else if (zeroContributionCode !== undefined) {
           assert.ok(ox >= 0);
           assert.equal(prompt.selects[ox].amount, 0x00010000,
             'test-only callback must produce a Core packed value with low contribution zero and high alternative one');
@@ -268,14 +299,31 @@ async function runPuppetMagicOrder(
         fieldBefore = snapshot();
 
         if (rejectFirst) {
-          assert.equal(mapped.selection.valid([invalidIndex]), false,
-            'the first optional selection is intentionally invalid when combined with mandatory cards');
-          const invalid = mapped.selection.response([invalidIndex]);
-          assert.equal(validResponseFor(prompt, invalid), false, 'Local response validator must reject the intentionally invalid response');
-          session.respond(invalid);
-          const retry = session.advance();
-          assert.equal(retry.retry, true, 'pinned Core must issue RETRY for the invalid live response');
-          retryCount++;
+          if (zeroContributionCode !== undefined) {
+            const invalidOrder = [...giants, ox];
+            const invalid = { type: OcgResponseType.SELECT_SUM, indicies: invalidOrder };
+            assert.equal(prompt.selects[invalidOrder[invalidOrder.length - 1]].amount, 0x00010000,
+              'the negative control deliberately places packed zero-low last');
+            assert.equal(mapped.selection.valid(invalidOrder), true,
+              'the selected set can be normalized into a Core-valid response order');
+            assert.equal(validResponseFor(prompt, invalid), false,
+              'the submitted raw order with zero-low last is not Core-acceptable');
+            session.respond(invalid);
+            const retry = session.advance();
+            assert.equal(retry.retry, true,
+              'pinned Core must RETRY when the packed zero-low candidate is the final response index');
+            retryCount++;
+          } else {
+            assert.equal(mapped.selection.valid([invalidIndex]), false,
+              'the optional selection is intentionally invalid for this prompt');
+            const invalid = mapped.selection.response([invalidIndex]);
+            assert.equal(validResponseFor(prompt, invalid), false,
+              'Local response validator must reject the intentionally invalid response');
+            session.respond(invalid);
+            const retry = session.advance();
+            assert.equal(retry.retry, true, 'pinned Core must issue RETRY for the invalid live response');
+            retryCount++;
+          }
         }
         response = submittedResponse;
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
@@ -335,11 +383,11 @@ async function runPuppetMagicOrder(
   }
 }
 
-test('pinned Core accepts a packed zero-low SELECT_SUM alternative before the final material (test-only Lua callback)', { timeout: 30000 }, async () => {
+test('pinned Core RETRYs a packed zero-low SELECT_SUM candidate in final position, then accepts it earlier (test-only Lua callback)', { timeout: 30000 }, async () => {
   const battleOxCode = 5053103;
   const giantSoldierCode = 13039848;
   const result = await runPuppetMagicOrder(
-    [battleOxCode, giantSoldierCode, giantSoldierCode], false, undefined, battleOxCode,
+    [battleOxCode, giantSoldierCode, giantSoldierCode], true, undefined, battleOxCode,
   );
 
   assert.equal(result.promptOrder.length, 3);
@@ -353,7 +401,8 @@ test('pinned Core accepts a packed zero-low SELECT_SUM alternative before the fi
     { code: giantSoldierCode, amount: 3 },
     { code: giantSoldierCode, amount: 3 },
   ], 'the submitted response must include the physical packed candidate whose low contribution is zero and both Level-3 materials');
-  assert.equal(result.retryCount, 0, 'the pinned Core must accept the packed zero-low response without RETRY');
+  assert.equal(result.retryCount, 1,
+    'Core must RETRY the raw response with zero-low last, then accept the ordered response');
   assert.equal(result.adapterAccepted, true);
   assert.equal(result.cpuAccepted, true);
   assert.equal(result.lockstepAccepted, true);
@@ -388,6 +437,11 @@ test('pinned Core accepts a packed zero-low SELECT_SUM alternative before the fi
         lockstep: result.lockstepAccepted,
       },
       retryCount: result.retryCount,
+      negativeControl: {
+        responseOrder: 'two Level-3 cards followed by packed zero-low Battle Ox',
+        coreRetried: true,
+        acceptedOrder: 'packed zero-low Battle Ox followed by the two Level-3 cards',
+      },
       snapshots: {
         fieldBefore: result.fieldBefore,
         fieldAfter: result.fieldAfter,
@@ -409,8 +463,37 @@ test('pinned Core accepts a packed zero-low SELECT_SUM alternative before the fi
   }
 });
 
+
+test('pinned Core and Adapter enforce SELECT_SUM min/max count bounds with exact and zero-low alternatives', {
+  timeout: 30000,
+}, async () => {
+  const battleOxCode = 5053103;
+  const skelengelCode = 60694662;
+  const giantSoldierCode = 13039848;
+  const result = await runPuppetMagicOrder(
+    [battleOxCode, skelengelCode, giantSoldierCode, giantSoldierCode],
+    false, undefined, undefined, true,
+  );
+  assert.equal(result.promptMetadata.min, 2);
+  assert.equal(result.promptMetadata.max, 2);
+  assert.equal(result.retryCount, 0);
+  assert.equal(result.selected.length, 2);
+  assert.deepEqual(result.selected.map(card => card.code).sort((a, b) => a - b),
+    [giantSoldierCode, giantSoldierCode],
+    'two Level-3 physical candidates satisfy the target while count=2');
+  assert.equal(result.adapterAccepted, true);
+  assert.equal(result.cpuAccepted, true);
+  assert.equal(result.lockstepAccepted, true);
+  assert.equal(result.removedAfter.filter(code => code === giantSoldierCode).length, 2);
+  assert.equal(result.removedAfter.filter(code => code === battleOxCode).length, 0,
+    'the Level-5 candidate remains unselected');
+  assert.equal(result.removedAfter.filter(code => code === skelengelCode).length, 0,
+    'the zero-low candidate remains unselected because using it with both Giants would exceed max=2');
+});
+
 type MixedZoneResult = {
   promptOrder: { code: number; amount: number }[];
+  candidateMetadata: { code: number; amount: number; controller: number; location: number; sequence: number }[];
   selected: { code: number; amount: number }[];
   handBefore: number[];
   handAfter: number[];
@@ -464,6 +547,7 @@ async function runTokusanoMixedZone(
   let sumPromptCount = 0;
   let chainEnded = false;
   let promptOrder: MixedZoneResult['promptOrder'] = [];
+  let candidateMetadata: MixedZoneResult['candidateMetadata'] = [];
   let selected: MixedZoneResult['selected'] = [];
   let handBefore: number[] = [];
   let fieldBefore: number[] = [];
@@ -564,6 +648,13 @@ async function runTokusanoMixedZone(
         promptOrder = prompt.selects.map(card => ({
           code: card.code,
           amount: card.amount,
+        }));
+        candidateMetadata = prompt.selects.map(card => ({
+          code: card.code,
+          amount: card.amount,
+          controller: card.controller,
+          location: card.location,
+          sequence: card.sequence,
         }));
         assert.deepEqual(
           [...promptOrder].map(card => card.code).sort((a, b) => a - b),
@@ -684,7 +775,7 @@ async function runTokusanoMixedZone(
     assert.ok(!coreTrace.some(line => line.includes('RESULT RETRY')));
 
     return {
-      promptOrder, selected, handBefore, handAfter, fieldBefore, fieldAfter,
+      promptOrder, candidateMetadata, selected, handBefore, handAfter, fieldBefore, fieldAfter,
       graveAfter, retryCount, chainEnded, adapterAccepted, cpuAccepted,
       lockstepAccepted, coreTrace,
     };
@@ -736,7 +827,19 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
   assert.ok(syntheticMandatory.coreTrace.some(line =>
     line.includes('RESULT ACCEPT') && line.includes('mandatory=1')));
 
+  assert.equal(mixedZoneHandOx.candidateMetadata.find(card => card.code === ox)?.location, OcgLocation.HAND,
+    'the first original Tokusano scenario must retain Battle Ox as a Hand candidate');
+  assert.equal(mixedZoneHandOx.candidateMetadata.filter(card => card.location === OcgLocation.MZONE).length, 2,
+    'the same live prompt must also contain two field candidates');
+  assert.equal(mixedZoneHandGiant.candidateMetadata.find(card => card.code === giant)?.location, OcgLocation.HAND,
+    'the second original Tokusano scenario moves a physical Level-3 candidate into Hand');
+  assert.equal(mixedZoneHandGiant.candidateMetadata.find(card => card.code === ox)?.location, OcgLocation.MZONE,
+    'the second original Tokusano scenario retains Battle Ox in Monster Zone');
   for (const run of [mixedZoneHandOx, mixedZoneHandGiant]) {
+    const physicalKeys = run.candidateMetadata.map(card =>
+      `${card.controller}:${card.location}:${card.sequence}`);
+    assert.equal(new Set(physicalKeys).size, run.candidateMetadata.length,
+      'same-code field candidates must keep separate controller/zone/sequence identities');
     assert.equal(run.retryCount, 0);
     assert.equal(run.chainEnded, true);
     assert.equal(run.adapterAccepted, true);
