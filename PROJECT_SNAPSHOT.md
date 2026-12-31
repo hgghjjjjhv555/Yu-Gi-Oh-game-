@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-31T04:11:53.121Z · Source SHA-256: `84bcd3ed8f7a34ca45650769a753b8fc70ee2fa08607d4b0dd03eef312b22a74`
+> Updated: 2026-12-31T04:12:28.000Z · Source SHA-256: `02cb9e37a5c88b602509bccd837e181538eb6458ff9396a28e6beea9244d4fb4`
 
 ## Current repository state
 
@@ -12,7 +12,7 @@
 | Last fully validated code/test HEAD | `cd12b44ba65e35baddbfcf8464dcebe4928ae175` |
 | Main HEAD | `e7ecd47924abd2d71ef61b1ba823856528bdbc03` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
-| Active workstream | Local-only Solo passed full CI #1517 (33/33 quality steps) on cd12b44ba65e35baddbfcf8464dcebe4928ae175. Dedicated pinned-Core SELECT_SUM Diagnostic #337 passed six bounded cases and produced six JSON traces. Packed zero-low remains test-only callback evidence; TASK-003 remains OPEN and FND-002 PARTIAL_NOT_PROVEN. Project Control ledger is synchronized through #1517 and Diagnostic #337 in this update; a clean post-sync validator is pending. Card art/Field Mat, physical Android/APK, 13/94 message handlers, provenance and release readiness remain open. |
+| Active workstream | Local-only Solo passed full CI #1517 (33/33 quality steps) on cd12b44ba65e35baddbfcf8464dcebe4928ae175. Dedicated pinned-Core SELECT_SUM Diagnostic #337 passed six bounded cases and produced six JSON traces. Project Control is synchronized to 292 records and five generated views; clean post-sync validation passed in CI #1518. Node 24 app job in #1518 was skipped docs-only; #1517 remains the last full application gate. Packed zero-low remains test-only callback evidence; TASK-003 remains OPEN and FND-002 PARTIAL_NOT_PROVEN. Card art/Field Mat, physical Android/APK, 13/94 message handlers, provenance and release readiness remain open. |
 
 ## Latest verified gates
 

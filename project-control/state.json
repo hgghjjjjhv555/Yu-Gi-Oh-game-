@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-31T04:11:53.121Z",
+  "updated_at": "2026-12-31T04:12:28.000Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -57,7 +57,7 @@
     "benchmark_pairs_valid": 50
   },
   "current_task_id": "TASK-003",
-  "active_workstream": "Local-only Solo passed full CI #1517 (33/33 quality steps) on cd12b44ba65e35baddbfcf8464dcebe4928ae175. Dedicated pinned-Core SELECT_SUM Diagnostic #337 passed six bounded cases and produced six JSON traces. Packed zero-low remains test-only callback evidence; TASK-003 remains OPEN and FND-002 PARTIAL_NOT_PROVEN. Project Control ledger is synchronized through #1517 and Diagnostic #337 in this update; a clean post-sync validator is pending. Card art/Field Mat, physical Android/APK, 13/94 message handlers, provenance and release readiness remain open.",
+  "active_workstream": "Local-only Solo passed full CI #1517 (33/33 quality steps) on cd12b44ba65e35baddbfcf8464dcebe4928ae175. Dedicated pinned-Core SELECT_SUM Diagnostic #337 passed six bounded cases and produced six JSON traces. Project Control is synchronized to 292 records and five generated views; clean post-sync validation passed in CI #1518. Node 24 app job in #1518 was skipped docs-only; #1517 remains the last full application gate. Packed zero-low remains test-only callback evidence; TASK-003 remains OPEN and FND-002 PARTIAL_NOT_PROVEN. Card art/Field Mat, physical Android/APK, 13/94 message handlers, provenance and release readiness remain open.",
   "data_migration": {
     "status": "INITIAL_INDEX_ONLY",
     "note": "This registry indexes verified current state and active work. Historical findings and fixes have not been exhaustively migrated; the original audit/reconciliation documents remain intact and authoritative for detailed history.",
@@ -79,30 +79,31 @@
     "test_scope_must_remain_bounded": true
   },
   "project_control_validation": {
-    "run_number": 1517,
-    "run_id": 52897306469,
-    "job_id": 163763488143,
-    "source_scope_job_id": 163763487834,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306469",
-    "tested_head": "cd12b44ba65e35baddbfcf8464dcebe4928ae175",
+    "run_number": 1518,
+    "run_id": 52899447335,
+    "job_id": 163770383200,
+    "source_scope_job_id": 163770382871,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52899447335",
+    "tested_head": "3c1d020b8288b6f69aac5fa729ddeb6a7dd60d27",
     "conclusion": "success",
-    "run_records_before_sync": 283,
+    "run_records_before_sync": 292,
     "generated_views_current_before_sync": 5,
-    "source_digest_before_sync": "1de589c98d2990e846f102f321112b219d5d2ee651a26e2d57f3062dd8ecea35",
-    "note": "CI #1517 validator passed the pre-sync 283-record ledger and five generated views. This update adds #1511–#1517 and Diagnostic #336/#337, bringing the ledger to 292 records, and regenerates all five views; post-sync validator remains pending."
+    "source_digest_before_sync": "84bcd3ed8f7a34ca45650769a753b8fc70ee2fa08607d4b0dd03eef312b22a74",
+    "node_quality_job": "skipped_docs_only",
+    "note": "CI #1518 passed after canonical sync: 292 run records and 5/5 generated views; source-scope check passed. Node 24 application job skipped because the change was docs/Project-Control only. Last full application gate remains #1517."
   },
   "latest_project_control_attempt": {
-    "run_number": 1517,
-    "run_id": 52897306469,
-    "job_id": 163763488143,
-    "source_scope_job_id": 163763487834,
-    "head_sha": "cd12b44ba65e35baddbfcf8464dcebe4928ae175",
-    "result": "PASS_PRE_SYNC",
-    "attempted_at": "2026-12-31T04:01:26Z",
-    "run_records": 283,
+    "run_number": 1518,
+    "run_id": 52899447335,
+    "job_id": 163770383200,
+    "source_scope_job_id": 163770382871,
+    "head_sha": "3c1d020b8288b6f69aac5fa729ddeb6a7dd60d27",
+    "result": "PASS_POST_SYNC",
+    "attempted_at": "2026-12-31T04:12:17Z",
+    "run_records": 292,
     "generated_views": 5,
-    "source_digest": "1de589c98d2990e846f102f321112b219d5d2ee651a26e2d57f3062dd8ecea35",
-    "notes": "Pre-sync validation only. This update adds #1511–#1517 and Diagnostic #336/#337 and regenerates five projections; clean post-sync validation remains required."
+    "source_digest": "84bcd3ed8f7a34ca45650769a753b8fc70ee2fa08607d4b0dd03eef312b22a74",
+    "notes": "Post-sync validator passed. 292 run records / 5 generated views; Node 24 application job skipped for docs-only change."
   },
   "latest_application_validation": {
     "run_number": 1517,
@@ -133,19 +134,19 @@
     "note": "CI #1517 passed all three jobs on code/test HEAD cd12b44...; 33/33 quality steps, 826 unit, 151/154 integration with three skips, 100 Fuzz duels / 72,151 accepted responses, 72,251 field snapshots and 50/50 mirrored CPU pairs. Diagnostic #337 passed 6/6. Project Control validator in #1517 was pre-sync at 283 records / five views."
   },
   "last_successful_project_control_validation": {
-    "run_number": 1517,
-    "run_id": 52897306469,
-    "job_id": 163763488143,
-    "source_scope_job_id": 163763487834,
-    "head_sha": "cd12b44ba65e35baddbfcf8464dcebe4928ae175",
-    "result": "PASS_PRE_SYNC",
-    "attempted_at": "2026-12-31T04:01:26Z",
+    "run_number": 1518,
+    "run_id": 52899447335,
+    "job_id": 163770383200,
+    "source_scope_job_id": 163770382871,
+    "head_sha": "3c1d020b8288b6f69aac5fa729ddeb6a7dd60d27",
+    "result": "PASS_POST_SYNC",
+    "attempted_at": "2026-12-31T04:12:17Z",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
-    "run_records": 283,
+    "run_records": 292,
     "generated_views_current": 5,
-    "source_digest": "1de589c98d2990e846f102f321112b219d5d2ee651a26e2d57f3062dd8ecea35",
-    "notes": "Validator passed before this canonical ledger sync. It checked the prior 283-record ledger and five generated views. This update adds #1511–#1517 and Diagnostic #336/#337 and regenerates the five projections."
+    "source_digest": "84bcd3ed8f7a34ca45650769a753b8fc70ee2fa08607d4b0dd03eef312b22a74",
+    "notes": "CI #1518 passed the post-sync check on 292 canonical records and five generated views. Node application job was skipped, docs-only."
   },
   "latest_project_control_failed_attempt": {
     "run_number": 1226,
@@ -161,6 +162,6 @@
     "remediation_commit": "57fdd789f7e97210e85b68f80eb47af65a34d93a",
     "remediation": "OPEN_ITEMS.md regenerated from canonical tasks; clean follow-up gate remains required."
   },
-  "project_control_recheck_status": "PENDING_POST_SYNC_CI",
-  "project_control_recheck_note": "CI #1517 validated 283 records / five views before synchronization. This canonical update appends nine verified workflows (#1511–#1517 and Diagnostic #336/#337), bringing the ledger to 292, and regenerates the five projections. A clean post-sync Project Control validator must pass on the new commit."
+  "project_control_recheck_status": "PASS_POST_SYNC_CI",
+  "project_control_recheck_note": "CI #1518 passed after the sync on commit 3c1d020b8288b6f69aac5fa729ddeb6a7dd60d27: 292 run records, 5/5 generated views, source digest 84bcd3ed8f7a34ca45650769a753b8fc70ee2fa08607d4b0dd03eef312b22a74. Source-scope detection passed. Node 24 application job was skipped docs-only; latest full application gate remains #1517 on cd12b44ba65e35baddbfcf8464dcebe4928ae175."
 }
