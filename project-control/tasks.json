@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "CI #1510 on 513306ddcb67e331191e4adb1d8e8469d3dc8eda: eight bounded authentic original-script real-Core SELECT_SUM paths continue to pass; packed zero-low callback passes but remains test-only. Three tests skip in the general gate: Fafnir (missing original CDB rows), optional permutation, optional Ferret Flames. Official Soul Exchange + End of the World forced material is tested separately through SELECT_UNSELECT_CARD, not SELECT_SUM. A source review of 23 official SelectWithSum call sites found no genuine non-empty mandatory SELECT_SUM path and no mixed-controller prompt in the inspected scripts; Ferret Flames is opponent-only. Next: extend the dedicated pinned-Core workflow to capture a JSON trace for test-only zero-low and run optional permutation and Ferret Flames diagnostics. Keep TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN.",
+      "next_action": "CI #1517 passed on code/test HEAD cd12b44ba65e35baddbfcf8464dcebe4928ae175 and dedicated pinned-Core Diagnostic #337 passed 6/6. The test-only packed zero-low fixture (0x00010000) has a JSON trace and was accepted by Core, Adapter, CPU and Lockstep with retryCount=0. Diagnostic #337 also passed bounded permutation, original Ferret Flames opponent-side greater-sum, Ritual Raven packed alternative, Jurrac Stego mixed Hand/Deck Level sum, and Spacetime + Spirit Elimination MZONE. Continue source-backed investigation for a genuine original-card mandatory SELECT_SUM prompt and additional pointer/zone/controller-order branches; keep Fafnir blocked until original pinned CDB rows are available. Keep TASK-003 OPEN and FND-002 PARTIAL_NOT_PROVEN; do not infer universal parity from test-only callback or synthetic mandatory fixture.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -170,7 +170,11 @@
         "AUDIT/RECONCILIATION_2026-12-31_CI1509_OFFLINE_LIFECYCLE.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52886367405",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52891083634",
-        "AUDIT/RECONCILIATION_2026-12-31_CI1510_PROJECT_CONTROL.md"
+        "AUDIT/RECONCILIATION_2026-12-31_CI1510_PROJECT_CONTROL.md",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1515_DIAGNOSTIC337_SELECT_SUM_TRACE.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306469",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435/artifacts/18302500248"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },
