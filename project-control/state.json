@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-31T19:12:00.000Z",
+  "updated_at": "2026-12-31T19:40:00.000Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -59,7 +59,7 @@
     "source_scope_job_id": 164165249652
   },
   "current_task_id": "TASK-003",
-  "active_workstream": "TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN; TASK-006 DONE within reviewed token/duplicate provenance scope; TASK-007 OPEN with refreshed CDB/Arabic/artwork gaps. CI #1538 is the latest fully successful end-to-end workflow; post-sync Project Control validation is pending.",
+  "active_workstream": "CI #1538 full application quality passed on 0376b3ba8b0243276353e77ad58b640989d1501d. CI #1541 verified the 317-record post-sync ledger and five views; #1539 and #1541 verification records are now included in the ledger (319 total), so revalidation of this extended ledger is pending. TASK-006 DONE within reviewed provenance scope; TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN; TASK-007 OPEN.",
   "data_migration": {
     "status": "INITIAL_INDEX_ONLY",
     "note": "This registry indexes verified current state and active work. Historical findings and fixes have not been exhaustively migrated; the original audit/reconciliation documents remain intact and authoritative for detailed history.",
@@ -81,33 +81,35 @@
     "test_scope_must_remain_bounded": true
   },
   "project_control_validation": {
-    "run_number": 1538,
-    "run_id": 53018411413,
-    "job_id": 164165250147,
-    "source_scope_job_id": 164165249652,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53018411413",
-    "tested_head": "0376b3ba8b0243276353e77ad58b640989d1501d",
+    "run_number": 1541,
+    "run_id": 53025853721,
+    "job_id": 164190049091,
+    "source_scope_job_id": 164190048710,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53025853721",
+    "tested_head": "43d013dbc1ba21c738f41a129bcd5d2301d40d74",
     "conclusion": "success",
-    "run_records_before_sync": 316,
-    "generated_views_current_before_sync": 5,
-    "source_digest_before_sync": "46b14611494481048c1550b7cc1af19b133f047945e488b1b3a79e918714d534",
-    "node_quality_job": "success",
-    "note": "CI #1538 passed Project Control and source-scope 5/5 each against the pre-append 316-record ledger and five current views. This commit appends #1538, producing 317 run records and regenerates all five views; a new post-sync Project Control run is required."
+    "run_records_validated": 317,
+    "generated_views_expected": 5,
+    "generated_views_current": 5,
+    "source_digest": "aaf7e611f61f51084863b4f5bdc1ac6def24fdfec158192acfec2ce0b32283df",
+    "application_job": "skipped_control_only_change",
+    "note": "Post-sync Project Control and source-scope validation passed after #1538 was appended. This is the verified state for the 317-record ledger."
   },
   "latest_project_control_attempt": {
-    "run_number": 1538,
-    "run_id": 53018411413,
-    "job_id": 164165250147,
-    "source_scope_job_id": 164165249652,
-    "head_sha": "0376b3ba8b0243276353e77ad58b640989d1501d",
-    "result": "PASS_PRE_SYNC",
-    "attempted_at": "2026-12-31T18:37:52.379Z",
-    "run_records": 316,
+    "run_number": 1541,
+    "run_id": 53025853721,
+    "job_id": 164190049091,
+    "source_scope_job_id": 164190048710,
+    "head_sha": "43d013dbc1ba21c738f41a129bcd5d2301d40d74",
+    "result": "PASS_POST_SYNC",
+    "attempted_at": "2026-12-31T19:31:42.362Z",
+    "run_records": 317,
     "generated_views_expected": 5,
+    "generated_views_current": 5,
     "generated_views_stale": 0,
     "stale_files": [],
-    "source_digest": "46b14611494481048c1550b7cc1af19b133f047945e488b1b3a79e918714d534",
-    "notes": "Project Control 5/5 and source-scope 5/5 passed before appending CI #1538 to the run ledger."
+    "source_digest": "aaf7e611f61f51084863b4f5bdc1ac6def24fdfec158192acfec2ce0b32283df",
+    "notes": "CI #1541 passed Project Control 5/5. Official log: Project-control validation PASS, 317 run records; Generated files current (5/5). Source-scope passed. Application intentionally skipped for docs/control-only change."
   },
   "latest_application_validation": {
     "run_number": 1538,
@@ -141,34 +143,38 @@
     "note": "Full Node/OCGCore/browser/offline/Android bundled-dist job passed 36 steps. Android coverage is Chromium against bundled dist only; no APK or physical-device acceptance."
   },
   "last_successful_project_control_validation": {
-    "run_number": 1538,
-    "run_id": 53018411413,
-    "job_id": 164165250147,
-    "source_scope_job_id": 164165249652,
-    "head_sha": "0376b3ba8b0243276353e77ad58b640989d1501d",
-    "result": "PASS_PRE_SYNC",
-    "attempted_at": "2026-12-31T18:37:52.379Z",
+    "run_number": 1541,
+    "run_id": 53025853721,
+    "job_id": 164190049091,
+    "source_scope_job_id": 164190048710,
+    "head_sha": "43d013dbc1ba21c738f41a129bcd5d2301d40d74",
+    "result": "PASS_POST_SYNC",
+    "attempted_at": "2026-12-31T19:31:42.362Z",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
-    "run_records": 316,
+    "run_records": 317,
     "generated_views_current": 5,
-    "source_digest": "46b14611494481048c1550b7cc1af19b133f047945e488b1b3a79e918714d534",
-    "notes": "CI #1538 passed the pre-sync source state. Its own ledger record is appended in this commit; the post-sync run must verify 317 records and all five generated views."
+    "source_digest": "aaf7e611f61f51084863b4f5bdc1ac6def24fdfec158192acfec2ce0b32283df",
+    "notes": "Post-sync verification succeeded after RUN-CI-1538 was added. CI #1541 validated all 317 ledger records and all five current generated views."
   },
   "latest_project_control_failed_attempt": {
-    "run_number": 1226,
-    "run_id": 49316817549,
-    "job_id": 151748987332,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49316817549",
-    "tested_head": "af8142494fd77aa628f2fba5a2b9cb91ba67d2f1",
+    "run_number": 1539,
+    "run_id": 53025040286,
+    "job_id": 164187321202,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53025040286",
+    "tested_head": "b16e9d9dc20ddee373da684a352a766240f41f99",
     "conclusion": "failure",
     "failed_step": "Validate structured records and generated files",
-    "failed_file": "project-control/generated/OPEN_ITEMS.md",
-    "previous_digest": "9f1a6da7f37c4dc333b398da47d5be8e71b972e6e3998d322fb3bd4f440c4eb2",
-    "canonical_digest": "cfc47dbe3aa7493368d5a1ccbde1f624bfaeb008711f6a66ac1d489fb1eca0b6",
-    "remediation_commit": "57fdd789f7e97210e85b68f80eb47af65a34d93a",
-    "remediation": "OPEN_ITEMS.md regenerated from canonical tasks; clean follow-up gate remains required."
+    "failed_files": [
+      "PROJECT_SNAPSHOT.md",
+      "PROJECT_INBOX.md",
+      "project-control/generated/OPEN_ITEMS.md",
+      "project-control/generated/PROJECT_MINDMAP.svg"
+    ],
+    "canonical_digest": "aaf7e611f61f51084863b4f5bdc1ac6def24fdfec158192acfec2ce0b32283df",
+    "remediation_commit": "ef828834b17b2236806e85dcab28d6a6561c4c6f",
+    "remediation": "Corrected all four stale views against the official Node-generated digest; CI #1541 verified all five views current."
   },
-  "project_control_recheck_status": "PENDING_POST_SYNC_CI",
-  "project_control_recheck_note": "CI #1538 is appended as RUN-CI-1538 and the five views are regenerated from the 317-record source. Inspect the push-triggered post-sync Project Control/source-scope run (expected CI #1539) before marking this gate complete."
+  "project_control_recheck_status": "PENDING_LEDGER_EXTENSION_CI",
+  "project_control_recheck_note": "CI #1541 verified 317 run records and all five generated views on head 43d013dbc1ba21c738f41a129bcd5d2301d40d74. RUN-CI-1539-PC and RUN-CI-1541-PC have since been added to document the failed initial check and successful retry, expanding the ledger to 319. Re-run Project Control and regenerate the five views for this complete 319-record ledger before marking final PASS."
 }
