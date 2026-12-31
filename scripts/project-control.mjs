@@ -193,6 +193,7 @@ for (const [relative, content] of outputs) {
     fs.writeFileSync(full, content);
   }
 }
+// CI validates checked-in project-control views after each source-ledger synchronization.
 console.log(`Generated source digest: ${sourceDigest}`);
 if (CHECK_ONLY && stale.length) {
   console.error(`Generated project-control files are stale or missing:\n- ${stale.join('\n- ')}\nRun: node scripts/project-control.mjs`);
