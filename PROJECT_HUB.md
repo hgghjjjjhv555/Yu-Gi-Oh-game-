@@ -9,6 +9,8 @@ This is the entry point for current project navigation. **The structured records
 - [APK build workflow #10 artifact](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53030277237/artifacts/18355538742) — Debug APK, build info and SHA-256 file.
 - [Post-cleanup Project Control CI #1550](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53031281423) — Project Control/source-scope passed after the Android workflow was restored to manual-only; application skipped for docs/control-only changes.
 
+- **Project Control chronology still needs synchronization:** `runs.jsonl` remains at 319 records ending with `RUN-CI-1541-PC`; `state.json` still reports #1538 as the latest full application run and #1545 as the latest Project Control validation. CI #1549, APK #10 and CI #1550 are linked here and in the new APK audit, but are not yet appended to the canonical ledger or generated Snapshot. Reconcile append-only records and regenerate/check all five views before relying on the generated snapshot as the latest run chronology.
+
 - [Latest control-only verification — CI #1548](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53027474687) — Project Control and source-scope passed against the final 319-record ledger; all five generated views were current (canonical digest `295417951b50fbecb2c0f9a9015915a291dad105d2a85b817a086fce335748b6`). The application job was skipped because this run only rechecked project-control/documentation changes; the full application suite remains the CI #1538 result.
 
 
