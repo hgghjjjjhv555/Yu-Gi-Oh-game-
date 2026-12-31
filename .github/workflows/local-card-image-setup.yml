@@ -8,6 +8,9 @@ on:
       - .github/workflows/local-card-image-setup.yml
       - scripts/download-card-images.ts
       - scripts/verify-card-images.mjs
+      - scripts/verify-card-artwork-links.ts
+      - scripts/test-offline-runtime-cache.mjs
+      - scripts/test-android-bundled-browser.mjs
       - package.json
       - src/data/cardImages.ts
       - src/data/cards.ts
@@ -48,13 +51,36 @@ jobs:
       - name: Download plain local JPEGs and verify every file
         run: npm run cards:images:setup
 
+      - name: Install pinned Playwright and Chromium for full-pack browser acceptance
+        run: |
+          npm install --no-save --ignore-scripts --package-lock=false jpeg-js@0.4.4 playwright@1.65.1
+          npx playwright install --with-deps chromium
+
+      - name: Verify card database and Field Mat artwork links
+        run: npm run cards:images:verify-links
+
       - name: Prepare local OCGCore runtime
         run: npm run prepare:ocgcore
 
       - name: Build production app with local card art
         run: npm run build:offline-app
 
+      - name: Verify all local images are cached and survive an offline reload
+        run: npm run test:browser:offline-runtime
+
       - name: Audit local card art, OCGCore and offline resources
+        run: npm run audit:offline-resources
+
+      - name: Build Android WebView bundled dist (no APK)
+        env:
+          VITE_ANDROID_APK: 'true'
+          VITE_BROWSER_E2E: 'true'
+        run: npm run build:offline-app
+
+      - name: Verify Android bundled card faces and Field Mat images
+        run: npm run test:browser:android-bundled
+
+      - name: Audit Android bundled artwork and OCGCore resources
         run: npm run audit:offline-resources
 
       # Deliberately do not upload images or a plaintext archive from this public repository.
