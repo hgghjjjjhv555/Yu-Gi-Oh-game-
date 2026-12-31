@@ -65,7 +65,7 @@ async function run() {
     await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.body.dataset.screen === 'Title');
 
-    const result = await page.evaluate(async (wasmPath, includeArtwork) => {
+    const result = await page.evaluate(async ({ wasmPath, includeArtwork }) => {
       const registrations = await navigator.serviceWorker.getRegistrations();
       const cacheNames = await caches.keys();
       const bundleResponse = await fetch('/ocgcore/duel.json', { cache: 'no-store' });
@@ -99,7 +99,7 @@ async function run() {
         wasm: { bytes: wasm.byteLength, magic: wasmMagic },
         images,
       };
-    }, '/assets/' + wasmName, cardArtworkComplete);
+    }, { wasmPath: '/assets/' + wasmName, includeArtwork: cardArtworkComplete });
 
     assert.equal(result.screen, 'Title');
     assert.equal(result.offlineCache, 'bundled');
