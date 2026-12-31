@@ -1,19 +1,23 @@
-# Handoff update — Local-only Solo milestone (30 December 2026)
+# Latest handoff — CI #1509 and Offline / lifecycle audit (31 December 2026)
 
-> Newest handoff note. Older entries below are historical and do not describe the current product boundary.
+> هذا هو أحدث سجل تسليم. الأقسام الأقدم أدناه محفوظة كسجل تاريخي ولا تمثل آخر أرقام CI.
 
-- Branch `audit/engine-quality-roadmap-20261123`; documentation commit `513766a764115dbf6f1ac706356d17bd94518f86`; current OCGCore manifest/revision commit `164f175000861a1360824f73c35a32662571b46d`; full quality tested code/test HEAD `ce091b0186242d53a51bc410fac9c5a9f7049e3a`.
-- [CI #1483](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52836006644) passed 36/36 quality steps: 815 unit tests, 150 integration pass / 3 skip / 0 fail, 100 Fuzz duels / 72,151 accepted responses / 0 rejected, 100 CPU benchmark duels, production/offline builds, browser and network-isolation suites, disabled Worker routes and Android bundled-dist Chromium path.
-- [Project Control post-sync check #1485](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52838151802) passed on docs commit `513766a...`: 281 run records and all five generated views current; canonical digest `cd32d8b466ff70fd0583df22839c64edde6e1c2fe32f7f2e6b03e54aeced1741`.
-- OCGCore runtime is committed under `assets/ocgcore/`: 3,343 card records, 2,683 Lua scripts, 905,389 bytes, SHA-256 `20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d090cf279`.
-- CI sets `OCGCORE_REQUIRE_FULL_SOURCE=true` only while preparing full CDB/Lua data for extended integration coverage; those files remain ephemeral/untracked. Normal local runtime and offline build use the committed trimmed bundle.
-- This branch is local-only Solo. Multiplayer, Nostr/WebRTC, TURN/relay, Discord/accounts, chat/spectator and Worker/database paths were removed. External connectivity was not solved; `TASK-008` is DEFERRED.
-- Card-face images and Field Mat crops are intentionally omitted; local card-back/procedural fallback is used.
-- `TASK-010` is DONE within declared Solo scope. `TASK-009` physical Android acceptance remains OPEN; no APK/device test was run. `TASK-003`, TASK-006/007 and TASK-013 remain open.
-- Full details: `AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md`, `docs/LOCAL_ONLY_RELEASE_AR.md`.
+- المستودع: `hgghjjjjhv555/Yu-Gi-Oh-game-`، والفرع المعتمد حصراً: `audit/engine-quality-roadmap-20261123`.
+- [CI #1509](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52886367405) نجح في الوظائف الثلاث، بما فيها 33/33 خطوة في بوابة Node 24. الكود والاختبارات اختُبرت على `acb6bb798d217a7528e4609dad902451506d5abb`.
+- بعد اكتمال الاختبارات، أنشأ CI commit `2807cdfa72514a17c617ad400f4c60c0e581ba14` لتحديث `assets/ocgcore/duel.manifest.json` و`assets/ocgcore/duel.revision` فقط؛ لذلك هذا هو رأس الفرع الحالي وليس رأس الاختبارات البرمجية.
+- Unit: **826/826**. OCGCore/Duel integration: **151 نجاحاً، 0 فشل، 3 حالات تخطٍ من 154**.
+- Fuzz: **100/100 مبارزة**، و**72,151 رداً مقبولاً**، و**0 رداً مرفوضاً أو بلا إجابة**. Benchmark: 100 مبارزة و50 زوجاً متناظراً صالحاً.
+- الإنتاج وOffline-only، مسارات التطبيق، DeckEditor، حظر HTTP/WebSocket الخارجية، التخزين/إعادة التحميل دون اتصال، ومسار Android bundled-dist في Chromium اجتازت اختبارات CI. لا توجد طلبات خارجية من Offline Worker (`externalRequestsInOfflineWorker=0`).
+- حزمة OCGCore المحلية: **3,343 سجل بطاقة، 2,683 Lua script، 905,389 bytes**؛ SHA-256: `20f5fb098d0c4c52662d8216545691966000aa4592055e1d695f585d090cf279`.
+- جرد البناء #1509: **179 ملف أصل / 41,368,362 bytes** و**203 ملف dist / 41,461,629 bytes**.
+- صور وجوه البطاقات وقصاصات Field Mat **غير موجودة** في النسخة التي اجتازت هذا الـCI (`local_full_face_match=0`, `local_field_art_crop_match=0`). لا يوجد fallback شبكي؛ يستخدم التطبيق ظهر البطاقة المحلي والمظهر الإجرائي.
+- `SELECT_SUM`: نجح اختبار Core لحالة packed zero-low عبر test-only Lua callback، وهذا ليس سيناريو بطاقة أصلية. الحالات الثلاث المتخطاة: Fafnir لغياب صفوف CDB الأصلية، تشخيص permutation الاختياري، وتشخيص Ferret Flames الاختياري. لا تزال المطابقة الشاملة PARTIAL / NOT PROVEN.
+- تدقيق مسارات التشغيل/الدورة: تحقق من route-state validation وBack gate، تنظيف المؤقتات عند shutdown/destroy/abort في `sceneWait`، تنظيف listeners في DuelScene، ومراجع صور Phaser/texture pins وLRU/طلب الصور المحدود. لم يظهر عيب إنتاجي جديد مثبت يبرر patch تخمينياً في هذه الجولة.
+- Android: اختُبر مسار الموارد المضمّنة على Chromium فقط؛ **لا APK ولا اختبار هاتف فعلي**.
+- PR #2 ما زال OPEN / DRAFT / NOT MERGED، و`main` لم يتغير (رأسه `e7ecd47924abd2d71ef61b1ba823856528bdbc03`).
+- تقرير هذه الجولة: [RECONCILIATION #1509](RECONCILIATION_2026-12-31_CI1509_OFFLINE_LIFECYCLE.md). حالة الإصدار: [LOCAL_ONLY_RELEASE_AR.md](../docs/LOCAL_ONLY_RELEASE_AR.md).
 
 ---
-
 # Handoff update — Local-only Solo milestone (30 December 2026)
 
 > Newest handoff note. Older entries below are historical and do not describe the current product boundary.
