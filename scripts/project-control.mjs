@@ -194,6 +194,7 @@ for (const [relative, content] of outputs) {
   }
 }
 // CI validates checked-in project-control views after each source-ledger synchronization.
+// Pushes that only touch control records still run the generator in check-only mode.
 console.log(`Generated source digest: ${sourceDigest}`);
 if (CHECK_ONLY && stale.length) {
   console.error(`Generated project-control files are stale or missing:\n- ${stale.join('\n- ')}\nRun: node scripts/project-control.mjs`);
