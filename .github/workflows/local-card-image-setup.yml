@@ -84,3 +84,4 @@ jobs:
         run: npm run audit:offline-resources
 
       # Deliberately do not upload images or a plaintext archive from this public repository.
+      # Manual dispatch or a commit containing [run-card-image-provision] starts this full verification run.
