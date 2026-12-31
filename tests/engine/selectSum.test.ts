@@ -29,6 +29,32 @@ test('SelectWithSumGreater mirrors Core minimum/maximum bounds', () => {
   assert.equal(canReachGreaterSelectSum([], 1), false);
 });
 
+test('SELECT_SUM adapter accepts numeric WASM flags and boolean fixtures', () => {
+  const exactCandidates = [{ code: 101, amount: 0x00010000 }, { code: 102, amount: 4 }];
+  for (const select_max of [0, false] as const) {
+    const message = {
+      type: OcgMessageType.SELECT_SUM, player: 0,
+      selects: exactCandidates, selects_must: [], amount: 4, min: 2, max: 2, select_max,
+    } as Parameters<typeof decision>[0];
+    assert.equal(decision(message, code => String(code)).selection?.valid([0, 1]), true,
+      'zero/false must select exact-sum semantics');
+  }
+
+  const greaterCandidates = [{ code: 201, amount: 2 }, { code: 202, amount: 3 }];
+  for (const select_max of [1, true] as const) {
+    const message = {
+      type: OcgMessageType.SELECT_SUM, player: 0,
+      selects: greaterCandidates, selects_must: [], amount: 4, min: 2, max: 2, select_max,
+    } as Parameters<typeof decision>[0];
+    const prompt = decision(message, code => String(code));
+    assert.equal(prompt.selection?.valid([0, 1]), true,
+      'one/true must select greater-sum semantics');
+    assert.deepEqual(prompt.selection?.response([1, 0]),
+      { type: OcgResponseType.SELECT_SUM, indicies: [1, 0] },
+      'greater-sum preserves the selected response order');
+  }
+});
+
 test('SELECT_SUM UI and CPU normalize optional response order into a Core-accepted sequence', () => {
   const message = {
     type: OcgMessageType.SELECT_SUM, player: 0,
