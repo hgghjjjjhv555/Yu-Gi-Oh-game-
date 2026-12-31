@@ -45,12 +45,14 @@ For a pre-provisioned environment, `npm run dev:offline-app` starts the same loc
 
 ## Offline and Android status
 
-- The Android WebView bundle path is tested in Chromium CI, including OCGCore resources and blocked off-origin requests.
-- No APK is built automatically. The Android workflow is manual-only and is not run as part of this code change.
-- Physical Android/WebView acceptance still requires a real device test.
-- A web-hosted app needs its first same-origin page/resource load before browser offline caching can take over; a packaged Android app does not have that web-host first-load dependency.
+- The Android WebView bundled-resource path is tested in Chromium CI with off-origin requests blocked.
+- A phone-installable **debug APK** was successfully built on 31 December 2026: [Android workflow #10](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53030277237), artifact [android-debug-apk](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53030277237/artifacts/18355538742). It uses a runner-generated debug key and is not a production-signed release.
+- The APK bundles the OCGCore runtime and app resources locally. It intentionally excludes card-face images and Field Mat crops; local card-back/procedural fallbacks remain in use.
+- The build workflow is back to manual-only (`workflow_dispatch`). No automatic APK build is triggered by ordinary source changes.
+- Physical Android/WebView acceptance remains open until the APK is installed and tested on a real device, including Airplane-mode first launch, duel lifecycle, persistence, Arabic RTL, rotation/touch, background/resume and memory pressure.
+- A web-hosted app needs its first same-origin page/resource load and Service Worker installation before cached reloads work offline; a packaged Android app reads app resources from its installed package.
 
-See [the local-only release notes](docs/LOCAL_ONLY_RELEASE_AR.md) and [the offline reconciliation audit](AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md) for verified boundaries and remaining build requirements.
+See [the Android APK and lifecycle audit](AUDIT/ANDROID_APK_BUILD_2026-12-31.md), [Android WebView acceptance](docs/ANDROID_WEBVIEW_OFFLINE_ACCEPTANCE.md), [the local-only release notes](docs/LOCAL_ONLY_RELEASE_AR.md), and [the offline reconciliation audit](AUDIT/OFFLINE_RECONCILIATION_2026-12-30.md) for verified boundaries and remaining acceptance work.
 
 ## Project structure
 
