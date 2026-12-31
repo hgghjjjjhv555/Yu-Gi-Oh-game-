@@ -84,8 +84,7 @@ async function run() {
           images.push({ path, status: response.status, contentType: response.headers.get('content-type'), bytes: bytes.length, signature: Array.from(bytes.slice(0, 3)) });
         }
       }
-      return { path, status: response.status, contentType: response.headers.get('content-type'), bytes: bytes.length, signature: Array.from(bytes.slice(0, 3)) };
-      }));
+
       return {
         screen: document.body.dataset.screen,
         offlineCache: document.documentElement.dataset.offlineCache,
