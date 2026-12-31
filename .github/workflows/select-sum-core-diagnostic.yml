@@ -47,6 +47,8 @@ jobs:
 
       - name: Prepare pinned Project Ignis cards, scripts and database
         run: npm run prepare:ocgcore
+        env:
+          OCGCORE_REQUIRE_FULL_SOURCE: 'true'
 
       - name: Set up Emscripten
         uses: mymindstorm/setup-emsdk@v14
