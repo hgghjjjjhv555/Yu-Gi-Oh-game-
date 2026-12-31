@@ -6,6 +6,9 @@ This is the entry point for current project navigation. **The structured records
 
 ## Current overview
 
+- [Latest control-only verification — CI #1548](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53027474687) — Project Control and source-scope passed against the final 319-record ledger; all five generated views were current (canonical digest `295417951b50fbecb2c0f9a9015915a291dad105d2a85b817a086fce335748b6`). The application job was skipped because this run only rechecked project-control/documentation changes; the full application suite remains the CI #1538 result.
+
+
 - [Final post-sync CI #1545](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53027102174) — 319 records validated; all five generated views current; Project Control 5/5 and source-scope passed.
 
 
