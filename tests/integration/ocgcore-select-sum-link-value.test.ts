@@ -685,7 +685,7 @@ test('Jurrac Stego authentic mixed Hand and Deck Level-value SELECT_SUM resolves
     candidate: 'JURRAC_STEGO_MIXED_HAND_DECK_LEVEL_SUM',
     pinned: {
       cardScripts: '9a5738639924bbbf3b86c4599f3f7e70ea8711a6',
-      babelCdb: '172462f1e7405c7544cc256471d3310df6e6b7c3',
+      babelCdb: '7511a6c94794fb69d437744ee98af42a852ce138',
       ocgcoreWasm: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
       coreSubmodule: 'baa3881d0bae48e9994f915f5c931be53c1ba8ef',
     },
@@ -986,7 +986,7 @@ test('Spacetime Transcendence with Spirit Elimination original MZONE Level-value
     },
     pinned: {
       cardScripts: '9a5738639924bbbf3b86c4599f3f7e70ea8711a6',
-      babelCdb: '172462f1e7405c7544cc256471d3310df6e6b7c3',
+      babelCdb: '7511a6c94794fb69d437744ee98af42a852ce138',
       ocgcoreWasm: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
       coreSubmodule: 'baa3881d0bae48e9994f915f5c931be53c1ba8ef',
     },

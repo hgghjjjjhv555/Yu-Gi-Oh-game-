@@ -8094,9 +8094,14 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
         }));
         assert.equal(candidateLocations[blueEyesIndex]!.location, OcgLocation.MZONE,
           'the ordinary Level-8 candidate must be on the Monster Zone');
+        const isMonsterZoneOverlay = (location: number | undefined) =>
+          typeof location === 'number'
+          && (location & OcgLocation.MZONE) !== 0
+          && (location & OcgLocation.OVERLAY) !== 0;
         assert.ok([candidateLocations[alphaIndex]!.location, candidateLocations[zetaIndex]!.location]
-          .every(location => location === OcgLocation.OVERLAY),
-          'the two Drytron candidates must be attached Xyz materials, not ordinary field monsters');
+          .every(isMonsterZoneOverlay),
+          'the two Drytron candidates must carry both LOCATION_MZONE and LOCATION_OVERLAY bits: '
+            + JSON.stringify(candidateLocations));
         assert.ok(candidateLocations.every(candidate => candidate.controller === 0),
           'this official overlay scenario is mixed-zone but single-controller; it is not mixed-controller proof');
         assert.ok(mapped.selection, 'the Adapter must map the authentic overlay-inclusive SELECT_SUM prompt');

@@ -913,7 +913,7 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
       wasmSource: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
       coreSubmodule: 'baa3881d0bae48e9994f915f5c931be53c1ba8ef',
       cardScripts: '9a5738639924bbbf3b86c4599f3f7e70ea8711a6',
-      cdb: '172462f1e7405c7544cc256471d3310df6e6b7c3',
+      cdb: '7511a6c94794fb69d437744ee98af42a852ce138',
     },
     mixedZone: {
       handBattleOx: mixedZoneHandOx,
@@ -1387,7 +1387,7 @@ test('Ritual Raven authentic whole-level packed alternative reaches pinned-Core 
         package: 'ocgcore-wasm@0.1.6',
         wasmSource: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
         coreSubmodule: 'baa3881d0bae48e9994f915f5c931be53c1ba8ef',
-        cdb: '172462f1e7405c7544cc256471d3310df6e6b7c3',
+        cdb: '7511a6c94794fb69d437744ee98af42a852ce138',
       },
       prompt: sumPrompt,
       response: { selectedCodes, adapterAccepted, lockstepAccepted },
