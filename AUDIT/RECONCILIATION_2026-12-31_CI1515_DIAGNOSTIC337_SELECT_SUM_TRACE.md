@@ -1,5 +1,11 @@
 # تسوية CI #1515 وتشخيص SELECT_SUM #336/#337 — 31 ديسمبر 2026
 
+> **تحديث لاحق — CI #1517:** بعد إعداد هذا التقرير، نجحت بوابة الجودة العامة #1517 على كود/اختبارات الرأس `cd12b44ba65e35baddbfcf8464dcebe4928ae175`: 36/36 خطوة Node 24، 826/826 وحدة، 151/154 تكامل مع 3 تخطيات، Fuzz 100 مبارزة/72,151 رداً مقبولاً، 72,251 لقطة بلا mismatch، وCPU 100 مبارزة/50 زوجاً. [CI #1517](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306469). رأس الفرع الحالي `078d8c3b676b8f842df740d301d7cf9260385021` أضاف توثيقاً فقط بعد ذلك التشغيل.
+>
+> Project Control validator في #1517 اجتاز على 283 سجلاً و5/5 views، لكنه لم يكن قد سُوّي مع #1511–#1517 ولا Diagnostic #336/#337؛ `state.json` لا تزال تشير إلى #1510. تظل مزامنة ledger وstate والإسقاطات وإعادة التحقق لاحقاً عملاً مفتوحاً.
+>
+> [بطاقة التغطية #1517](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306469/artifacts/18302303588)، 2,199,927 bytes؛ و[أثر SELECT_SUM #337](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435/artifacts/18302500248)، ستة ملفات JSON، 8,315 bytes.
+
 ## النطاق والفرع
 
 - المستودع: `hgghjjjjhv555/Yu-Gi-Oh-game-`

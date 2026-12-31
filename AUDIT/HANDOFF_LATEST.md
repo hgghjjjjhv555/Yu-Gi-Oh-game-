@@ -1,16 +1,18 @@
-# Latest handoff — CI #1515 / SELECT_SUM Diagnostic #337 (31 December 2026)
+# Latest handoff — CI #1517 / SELECT_SUM Diagnostic #337 (31 December 2026)
 
 > هذا التحديث أحدث من سجل #1509 التاريخي أدناه. التفاصيل الكاملة والقيود في `AUDIT/RECONCILIATION_2026-12-31_CI1515_DIAGNOSTIC337_SELECT_SUM_TRACE.md`.
 
-- الفرع: `audit/engine-quality-roadmap-20261123` حصراً؛ `main` لم يتغير، وPR #2 مفتوح ومسودة وغير مدموج.
-- CI #1515: [نجاح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52896132474) على `abc1ee6ded08c70629facf813a6d553a9643fbf4`. بوابة الجودة 33/33، Unit 826/826، Integration 151/154 (3 تخطيات)، Fuzz 100/100 و72,151 رد مقبول، 72,251 لقطة بلا chain/state mismatch، CPU 100/100 و50/50 زوجاً متناظراً.
-- SELECT_SUM Diagnostic #337: [نجاح 6/6](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435). artifact [18302500248](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435/artifacts/18302500248)، six JSON traces.
-- zero-low: `0x00010000`, candidate Battle Ox amount 65536, two level/value-3 candidates; Adapter/CPU/Lockstep accepted, retryCount 0. Callback محقون داخل نسخة Lua بالذاكرة للاختبار فقط.
-- Diagnostic #336 فشل تهيئة فقط لغياب `data.json.gz`; workflow أصبح يطلب `OCGCORE_REQUIRE_FULL_SOURCE=true`، و#337 اجتاز بعد الإصلاح.
-- حالة SELECT_SUM العامة ما زالت PARTIAL / NOT PROVEN؛ لا دليل mandatory أصلي، ولا ادعاء universal parity.
-- قيود لا تزال مفتوحة: صور الوجوه وField Mat crops غير موجودة، Android Chromium فقط من دون APK/جهاز فعلي، 13/94 OCGCore message types تحتاج مراجعة، وتحذيرات chunk الكبيرة + 3 high advisories في أدوات مؤقتة خارج lockfile (بينما `npm ci` وجد 0 vulnerabilities).
-- Project Control سيجري مزامنته إلى تشغيلات #1511–#1515 وDiagnostic #337 بعد هذا التحديث؛ لا تعتمد إسقاطات snapshot القديمة حتى مزامنة سجل التشغيلات وإعادة توليدها.
+- الفرع: `audit/engine-quality-roadmap-20261123` حصراً؛ `main` لم يتغير، وPR #2 مفتوح ومسودة وغير مدموج. رأس الفرع الحالي `078d8c3b676b8f842df740d301d7cf9260385021`؛ هذا commit توثيق فقط. آخر كود/اختبارات كاملة اجتازت CI على `cd12b44ba65e35baddbfcf8464dcebe4928ae175`.
+- CI #1517: [نجاح](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306469) على `cd12b44...`: الوظائف الثلاث ناجحة، 36/36 خطوة Node 24، Unit 826/826، Integration 151/154 (3 تخطيات)، Fuzz 100/100 و72,151 رداً مقبولاً، 72,251 لقطة بلا chain/state mismatch، CPU 100/100 و50/50 زوجاً متناظراً.
+- SELECT_SUM Diagnostic #337: [نجاح 6/6](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435). artifact [18302500248](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435/artifacts/18302500248)، ستة ملفات JSON مفحوصة بنيوياً.
+- zero-low: `0x00010000`، Battle Ox raw amount 65536، مع مرشحين Level/value-3؛ Adapter/CPU/Lockstep قبلت الاختيار، `retryCount=0`. callback محقون داخل نسخة Lua بالذاكرة للاختبار فقط، وليس سلوك بطاقة أصلية.
+- Diagnostic #336 فشل تهيئة فقط بسبب عدم وجود `data.json.gz`؛ Workflow أصبح يطلب `OCGCORE_REQUIRE_FULL_SOURCE=true` للتشخيص فقط، و#337 اجتاز بعد الإصلاح.
+- اختبارات #337 الستة: permutation، Ferret Flames opponent-side، Ritual Raven، Jurrac Stego mixed Hand/Deck، Spacetime + Spirit Elimination MZONE، والـzero-low test-only. هذا لا يثبت universal SELECT_SUM parity.
+- حالة SELECT_SUM العامة ما زالت `PARTIAL / NOT PROVEN`؛ لا دليل على mandatory SELECT_SUM أصلي. `TASK-003` مفتوحة و`FND-002` لم تُغلق.
+- قيود لا تزال مفتوحة: صور الوجوه وField Mat crops غير موجودة؛ Android Chromium فقط من دون APK/جهاز فعلي؛ 13/94 OCGCore message types تحتاج مراجعة؛ وتحذيرات chunk الكبيرة + 3 high advisories من تثبيت أدوات مؤقتة خارج lockfile (بينما `npm ci` وجد 0 vulnerabilities).
+- Project Control: validator #1517 اجتاز 283 سجلاً و5/5 views، لكنه لم يكن يسجل #1511–#1517 أو #336/#337 في `runs.jsonl`، كما لا تزال `state.json` تشير إلى #1510. **المزامنة وإعادة توليد الإسقاطات والتحقق اللاحق ما زالت مهمة مفتوحة**؛ لا تعتمد snapshot القديم كفهرس حديث.
 
+---
 ---
 
 # Latest handoff — CI #1509 and Offline / lifecycle audit (31 December 2026)

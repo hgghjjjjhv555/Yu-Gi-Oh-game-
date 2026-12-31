@@ -1,6 +1,6 @@
 # تقرير التدقيق العميق للمشروع — 31 ديسمبر 2026
 
-> تحديث أحدث: راجع `AUDIT/RECONCILIATION_2026-12-31_CI1515_DIAGNOSTIC337_SELECT_SUM_TRACE.md`. اجتاز CI #1515 بوابة التطبيق (33/33 خطوة تنفيذية؛ 826 وحدة، 151/154 تكامل، Fuzz 100 مبارزة/72,151 رد، CPU 100 مبارزة/50 زوجاً) واجتاز تشخيص SELECT_SUM #337 ستة اختبارات أصلية/اختبارية محدودة. zero-low ما زال callback اختبارياً فقط؛ mandatory SELECT_SUM الأصلي غير مثبت وFND-002 يبقى PARTIAL_NOT_PROVEN. Diagnostic #336 السابق تعثر في إعداد full CDB/Lua، ثم عولج عبر OCGCORE_REQUIRE_FULL_SOURCE=true.
+> تحديث أحدث: راجع `AUDIT/RECONCILIATION_2026-12-31_CI1515_DIAGNOSTIC337_SELECT_SUM_TRACE.md`. اجتاز CI #1517 بوابة التطبيق على code/test HEAD `cd12b44ba65e35baddbfcf8464dcebe4928ae175` (36/36 خطوة، 826 وحدة، 151/154 تكامل، 100 Fuzz/72,151 رداً، 100 CPU benchmark/50 زوجاً). واجتاز تشخيص SELECT_SUM #337 ستة اختبارات على Core المثبت وأنتج ستة ملفات JSON. zero-low ما زال callback اختبارياً فقط؛ mandatory SELECT_SUM الأصلي غير مثبت وFND-002 يبقى PARTIAL_NOT_PROVEN. Diagnostic #336 تعثر أولاً في إعداد full CDB/Lua، ثم عولج عبر OCGCORE_REQUIRE_FULL_SOURCE=true. Project Control validator في #1517 اجتاز 283 سجلاً و5/5 views، لكن ledger/state لا يزالان بحاجة لمزامنة تشغيلات #1511–#1517 و#336/#337.
 
 
 

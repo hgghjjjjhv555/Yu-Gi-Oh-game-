@@ -1,12 +1,14 @@
 # إصدار Solo المحلي فقط — حالة التحقق 31 ديسمبر 2026
 
-## تحديث أحدث — CI #1515 وSELECT_SUM Diagnostic #337
+## تحديث أحدث — CI #1517 وSELECT_SUM Diagnostic #337
 
-[CI #1515](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52896132474) نجح على `abc1ee6ded08c70629facf813a6d553a9643fbf4`: 33/33 خطوة تنفيذية، 826 وحدة ناجحة، 151/154 تكامل (3 تخطيات)، 100 مبارزة Fuzz مع 72,151 رداً مقبولاً و0 مرفوض/بلا إجابة، 72,251 لقطة حالة من دون chain/state mismatches، و100 CPU benchmark مع 50/50 زوجاً متناظراً صالحاً. تدقيق الموارد في هذا التشغيل: 179 ملف مصدر و41,368,362 bytes، و203 ملفات dist و46,265,671 bytes؛ طلبات Offline Worker الخارجية = 0.
+[CI #1517](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306469) نجح على كود/اختبارات الرأس `cd12b44ba65e35baddbfcf8464dcebe4928ae175`: الوظائف الثلاث ناجحة و36/36 خطوة Node 24 مكتملة. اجتازت 826 وحدة، و151/154 اختبار تكامل (3 تخطيات)، و100 مبارزة Fuzz مع 72,151 رداً مقبولاً و0 مرفوض/بلا إجابة، و72,251 لقطة حالة بلا chain/state mismatch، و100 CPU benchmark مع 50/50 زوجاً متناظراً صالحاً. تدقيق الأوفلاين أكد `externalRequestsInOfflineWorker=0` وحجب HTTP/WebSocket الخارجي. رأس الفرع الحالي `078d8c3b676b8f842df740d301d7cf9260385021` يحتوي توثيقاً فقط بعد التحقق.
 
-[SELECT_SUM Diagnostic #337](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435) نجح 6/6 بعد إصلاح workflow ليطلب CDB/Lua الكامل المثبت في CI. [الأثر JSON #18302500248](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435/artifacts/18302500248) يضم ستة ملفات تتبع؛ الحالة `0x00010000` test-only في الذاكرة، لا تثبت مسار بطاقة أصلي أو universal parity. الحالة العامة تبقى PARTIAL / NOT PROVEN.
+[SELECT_SUM Diagnostic #337](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435) نجح 6/6 بعد إجبار تحضير CDB/Lua الكامل المثبت في CI التشخيصي فقط. [الأثر JSON #18302500248](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435/artifacts/18302500248) يضم ستة ملفات تتبع مفحوصة، بينها `zero-low` test-only في الذاكرة؛ لا يثبت مسار بطاقة أصلي أو universal parity. الحالة العامة تبقى PARTIAL / NOT PROVEN.
 
-التنبيهات: `npm ci` = 0 ثغرات؛ تثبيت Playwright/Wrangler مؤقتاً خارج lockfile أظهر 3 High advisories غير منسوبة تفصيلاً. تحذيرات chunks فوق 500 kB باقية. صور وجوه البطاقات وField Mat crops غير مضمنة، واختبار Android ما زال Chromium فقط بلا APK أو جهاز فعلي.
+[Artifact بطاقة التغطية #1517](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306469/artifacts/18302303588) حجمه 2,199,927 bytes. التنبيهات: `npm ci` = 0 ثغرات؛ تثبيت Playwright/Wrangler مؤقتاً خارج lockfile أظهر 3 High advisories غير منسوبة تفصيلاً. تحذيرات chunks فوق 500 kB باقية. صور وجوه البطاقات وField Mat crops غير مضمنة، واختبار Android ما زال Chromium فقط بلا APK أو جهاز فعلي.
+
+> Project Control validator اجتاز 283 سجلاً و5/5 views في #1517، لكن `runs.jsonl` و`state.json` لم يكونا محدثين لتضمين تشغيلات #1511–#1517 وDiagnostic #336/#337. يجب إكمال المزامنة وتوليد الإسقاطات والتحقق منها؛ لا تعتبر حالة Project Snapshot الحالية متزامنة.
 
 
 ## نطاق الإصدار
@@ -21,15 +23,18 @@
 - صور وجوه البطاقات وField Mat crops غير مضمنة في حزمة CI: `local_full_face_match=0`, `local_field_art_crop_match=0`. لا CDN أو proxy أو تنزيل صور أثناء التشغيل؛ يظهر ظهر البطاقة والمظهر الإجرائي المحلي.
 
 ## نتيجة CI الأحدث
-[CI #1509](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52886367405) اكتمل **success**. اجتازت الوظائف الثلاث، و**33/33 خطوة** في بوابة Node 24. اختُبر الكود على `acb6bb798d217a7528e4609dad902451506d5abb`. وبعد التحقق أنشأ workflow commit `2807cdfa72514a17c617ad400f4c60c0e581ba14` لتحديث `duel.manifest.json` و`duel.revision` فقط.
+
+[CI #1517](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306469) اكتمل **success**؛ الوظائف الثلاث اجتازت، و36/36 خطوة Node 24 نجحت. اختُبر كود/اختبارات `cd12b44ba65e35baddbfcf8464dcebe4928ae175`، ثم أضيف commit توثيق فقط إلى الفرع.
 
 - Unit: **826 ناجحاً، 0 فشل، 0 تخطٍ**.
 - OCGCore/Duel integration: **154 إجمالاً؛ 151 ناجحاً، 0 فشل، 3 تخطٍ**.
-- Seeded Fuzz: **100 مبارزة مكتملة**، **72,151 رداً مقبولاً**، **0 مرفوضاً أو بلا إجابة**.
-- CPU benchmark: **100 مبارزة** و**50 زوجاً متناظراً صالحاً**؛ هذه عينة benchmark وليست إثباتاً لتفوق AI لكل Deck أو FPS على هاتف.
-- Production وOffline-only build، Phaser، DeckEditor desktop/mobile وعمليات IO، Routes/Settings/Solo duel اجتازت.
-- عُزلت طلبات HTTP وWebSocket الخارجية؛ `externalRequestsInOfflineWorker=0`.
-- حزمة Android WebView المضمّنة اجتازت مسار Chromium بلا Service Worker أو اتصالات خارجية.
+- Seeded Fuzz: **100 مبارزة مكتملة**، **72,151 رداً مقبولاً**، **0 مرفوضاً أو بلا إجابة**، **72,251** لقطة حقل وصفر chain/state snapshot mismatch.
+- CPU benchmark: **100 مبارزة** و**50/50 زوجاً متناظراً صالحاً**.
+- Production وOffline-only build وPhaser وDeckEditor desktop/mobile وعمليات IO وRoutes/Settings/Solo duel اجتازت.
+- حُجبت طلبات HTTP/WebSocket الخارجية؛ `externalRequestsInOfflineWorker=0`، واجتاز Offline-only production مع حظر الاتصالات off-origin.
+- Android WebView bundled-dist بُني واجتاز Chromium acceptance فقط؛ **لا APK ولا اختبار جهاز Android فعلي**.
+- Artifact التغطية #1517: [18302303588](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306469/artifacts/18302303588)، 2,199,927 bytes.
+- Diagnostic #337: [نجاح 6/6](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435)، وArtifact [18302500248](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435/artifacts/18302500248).
 
 ## تدقيق المسارات ودورة الحياة
 - مسار offline runtime ينتظر تهيئة Service Worker وفحص موارد manifest قبل إعلان جاهزية cache؛ ومسار Android المعبأ يعتمد الموارد bundled ولا يحتاج Service Worker.
