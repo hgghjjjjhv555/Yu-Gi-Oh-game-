@@ -1,0 +1,45 @@
+# TASK-003 follow-up — Full CDB source correction and zero-low pointer ordering
+
+**Date:** 31 December 2026  
+**Branch:** `audit/engine-quality-roadmap-20261123`  
+**Base commit:** `a0f763dc30a1f79a2e68eef4b899ed34681d7740`
+
+## 1. Original card rows are in the pinned official CDB
+
+The pinned BabelCDB revision in `scripts/prepare-ocgcore.mjs` is now `7511a6c94794fb69d437744ee98af42a852ce138` (25 December 2026). I inspected the SQLite tables in the upstream `cards.cdb` at that exact revision, rather than inferring from a card-script filename.
+
+The official `cards.cdb` contains these four original rows:
+
+| Card | Passcode | Official CDB row |
+|---|---:|---|
+| Drytron Mu Beta Fafnir | 1174075 | Present |
+| Drytron Zeta Aldhibah | 96026108 | Present |
+| Prediction Ritual | 30392583 | Present |
+| Prediction Princess Tarotrei | 94997874 | Present |
+
+The upstream `cards.cdb` Git blob is `f6e9430b95bc3efc6fef521c29d6159ca5f18004`. No row was created, altered, or copied from an unofficial database.
+
+## 2. Why CI #1521 reported the four rows missing
+
+The integration test was reading `assets/ocgcore/duel.json.gz` through `readBundle()`. That file is intentionally trimmed for the runtime: the preparation log reported **3,343 of 14,808 cards**. The off-catalog Drytron/Ritual cards are not in the game catalog, so their omission from this slim runtime bundle is expected and is not proof that their source rows are missing.
+
+The full source file `assets/ocgcore/data.json.gz` is generated from the pinned full CDB and retains the complete card table and scripts. The Drytron overlay-material integration now reads this full source bundle, asserts the four exact original passcodes, and fails explicitly if any required source row is absent. It no longer silently skips because the slim runtime excludes off-catalog cards.
+
+This is a test-fixture source-selection correction, not a request to expand the local runtime bundle with off-catalog cards. The small `duel.json.gz` output remains deliberately trimmed.
+
+## 3. Zero-low callback test: Core orders physical card objects
+
+CI #1521's one failing assertion expected an inverted response-index list to place the packed `0x00010000` candidate last in the order consumed by Core. That assumption was invalid.
+
+The pinned `parse_response_cards` implementation resolves response indices to `card*` objects and then sorts the selected pointer list before `SelectSum` validates the sum. Therefore the caller's submitted index sequence is not the final sequence checked by Core. The test now makes the physical candidate allocation/order explicit by placing the two Level-3 monsters before Battle Ox in the field setup. It deliberately over-selects the packed-zero card plus both Level-3 cards, expects Core RETRY when its pointer-sorted final candidate contributes zero after the sum is complete, then submits the minimal two-Level-3 exact subset and verifies that Core accepts it while Battle Ox stays on the field.
+
+The Lua callback remains an in-memory test-only modification of the original Puppet Magic script. It is not evidence that Battle Ox, Puppet Magic, or any other official card naturally returns `0x00010000`. The local Adapter currently recognizes the over-selected set as mathematically orderable even though Core's pointer-ordered validation retries it; this test records that boundary explicitly. A universal ordering-parity claim is not made.
+
+## 4. Scope and acceptance
+
+- The four original card rows are confirmed in the pinned official upstream `cards.cdb`.
+- The Drytron test reads the full prepared source bundle and checks exact passcodes; CI must still execute the duel.
+- Zero-low Core retry is now tested against physical pointer ordering, followed by a minimal accepted subset; CI must still confirm the scenario.
+- Candidate identity/zone/controller assertions and min/max integration boundaries from the previous commit are retained.
+- No card row, official Lua script, production runtime card catalog, gameplay implementation, or `main` branch was modified.
+- `TASK-003` remains OPEN and `FND-002` remains PARTIAL / NOT PROVEN until the updated full gate succeeds and a genuine original-card mandatory `SELECT_SUM` prompt is demonstrated.

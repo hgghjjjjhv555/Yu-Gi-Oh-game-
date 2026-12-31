@@ -300,19 +300,33 @@ async function runPuppetMagicOrder(
 
         if (rejectFirst) {
           if (zeroContributionCode !== undefined) {
-            const invalidOrder = [...giants, ox];
-            const invalid = { type: OcgResponseType.SELECT_SUM, indicies: invalidOrder };
-            assert.equal(prompt.selects[invalidOrder[invalidOrder.length - 1]].amount, 0x00010000,
-              'the negative control deliberately places packed zero-low last');
-            assert.equal(mapped.selection.valid(invalidOrder), true,
-              'the selected set can be normalized into a Core-valid response order');
-            assert.equal(validResponseFor(prompt, invalid), false,
-              'the submitted raw order with zero-low last is not Core-acceptable');
-            session.respond(invalid);
+            const overSelection = [...giants, ox];
+            const overSelectionResponse = mapped.selection.response(overSelection);
+            assert.equal(mapped.selection.valid(overSelection), true,
+              'the Adapter sees a mathematically valid exact combination when it can permute the selected set');
+            assert.equal(validResponseFor(prompt, overSelectionResponse), true,
+              'the local validator currently accepts the combination before Core applies pointer ordering');
+            session.respond(overSelectionResponse);
             const retry = session.advance();
             assert.equal(retry.retry, true,
-              'pinned Core must RETRY when the packed zero-low candidate is the final response index');
+              'pinned Core pointer-sorts physical cards, leaving zero-low in final position and issuing RETRY');
             retryCount++;
+
+            submittedIndices = [...giants];
+            submittedResponse = mapped.selection.response(submittedIndices);
+            adapterAccepted = mapped.selection.valid(submittedIndices);
+            lockstepAccepted = validResponseFor(prompt, submittedResponse);
+            assert.equal(adapterAccepted, true,
+              'the minimal positive subset must remain accepted by the Adapter after Core RETRY');
+            assert.equal(lockstepAccepted, true,
+              'the minimal positive subset must remain valid after Core RETRY');
+            selected = [
+              ...mandatorySelected,
+              ...submittedIndices.map(index => ({
+                code: prompt.selects[index].code,
+                amount: prompt.selects[index].amount,
+              })),
+            ];
           } else {
             assert.equal(mapped.selection.valid([invalidIndex]), false,
               'the optional selection is intentionally invalid for this prompt');
@@ -383,11 +397,11 @@ async function runPuppetMagicOrder(
   }
 }
 
-test('pinned Core RETRYs a packed zero-low SELECT_SUM candidate in final position, then accepts it earlier (test-only Lua callback)', { timeout: 30000 }, async () => {
+test('pinned Core RETRYs a zero-low over-selection in pointer order, then accepts the minimal positive subset (test-only Lua callback)', { timeout: 30000 }, async () => {
   const battleOxCode = 5053103;
   const giantSoldierCode = 13039848;
   const result = await runPuppetMagicOrder(
-    [battleOxCode, giantSoldierCode, giantSoldierCode], true, undefined, battleOxCode,
+    [giantSoldierCode, giantSoldierCode, battleOxCode], true, undefined, battleOxCode,
   );
 
   assert.equal(result.promptOrder.length, 3);
@@ -397,16 +411,17 @@ test('pinned Core RETRYs a packed zero-low SELECT_SUM candidate in final positio
     { code: giantSoldierCode, amount: 3 },
   ]);
   assert.deepEqual(result.selected, [
-    { code: battleOxCode, amount: 0x00010000 },
     { code: giantSoldierCode, amount: 3 },
     { code: giantSoldierCode, amount: 3 },
-  ], 'the submitted response must include the physical packed candidate whose low contribution is zero and both Level-3 materials');
+  ], 'after the over-selection is retried, the accepted response contains only the two positive Level-3 materials');
   assert.equal(result.retryCount, 1,
-    'Core must RETRY the raw response with zero-low last, then accept the ordered response');
+    'Core must RETRY the pointer-sorted zero-low over-selection, then accept the minimal exact subset');
   assert.equal(result.adapterAccepted, true);
   assert.equal(result.cpuAccepted, true);
   assert.equal(result.lockstepAccepted, true);
-  assert.equal(result.removedAfter.filter(code => code === battleOxCode).length, 1);
+  assert.equal(result.removedAfter.filter(code => code === battleOxCode).length, 0,
+    'the packed zero-low candidate remains on the field because it was not required for the exact sum');
+  assert.equal(result.fieldAfter.filter(code => code === battleOxCode).length, 1);
   assert.equal(result.removedAfter.filter(code => code === giantSoldierCode).length, 2);
 
   if (process.env.SELECT_SUM_CORE_TRACE === '1') {

@@ -34,6 +34,9 @@ type SwapDiagnostic = {
 };
 
 const readBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
+// The Drytron overlay test uses off-catalog original cards; the slim duel bundle intentionally
+// omits them. Read the full pinned Project Ignis source bundle for this source-backed diagnostic.
+const readFullBundle = (): Bundle => JSON.parse(gunzipSync(readFileSync('assets/ocgcore/data.json.gz')).toString('utf8'));
 const id = (name: string) => {
   const card = CARDS.find(candidate => candidate.name === name);
   assert.ok(card, 'The runtime catalog must contain ' + name + '.');
@@ -7942,8 +7945,8 @@ test('Staunch Defender releases mandatory Battle Phase when its only target is d
 });
 
 
-test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_SUM candidate group when pinned CDB data is present', { timeout: 30000 }, async t => {
-  const bundle = readBundle();
+test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_SUM candidate group from the full pinned CDB', { timeout: 30000 }, async () => {
+  const bundle = readFullBundle();
   const names = [
     'Drytron Mu Beta Fafnir', 'Drytron Alpha Thuban', 'Drytron Zeta Aldhibah',
     'Prediction Ritual', 'Prediction Princess Tarotrei', 'Blue-Eyes White Dragon',
@@ -7953,12 +7956,19 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
   const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
   const rowsByName = new Map(bundle.cards.map(row => [normalize(row.name), row]));
   const missing = names.filter(name => !rowsByName.has(normalize(name)));
-  if (missing.length) {
-    t.skip('Pinned OCGCore CDB does not include original card data for: ' + missing.join(', ')
-      + '. No synthetic rows are allowed; the real overlay-material duel cannot be run on this data revision.');
-    return;
-  }
+  assert.deepEqual(missing, [],
+    'the full pinned official CDB must include every original card row required by the overlay-material duel; no synthetic rows are allowed');
   const rows = Object.fromEntries(names.map(name => [name, rowsByName.get(normalize(name))!])) as Record<string, Bundle['cards'][number]>;
+  const expectedPasscodes: Record<string, number> = {
+    'Drytron Mu Beta Fafnir': 1174075,
+    'Drytron Zeta Aldhibah': 96026108,
+    'Prediction Ritual': 30392583,
+    'Prediction Princess Tarotrei': 94997874,
+  };
+  for (const [name, passcode] of Object.entries(expectedPasscodes)) {
+    assert.equal(Number(rows[name]!.id), passcode,
+      'the original official CDB row must resolve to the expected passcode for ' + name);
+  }
   const ids = Object.fromEntries(names.map(name => [name, name])) as Record<string, string>;
   const codes = Object.fromEntries(names.map(name => [name, Number(rows[name]!.id)])) as Record<string, number>;
   const codeById = new Map(names.map(name => [ids[name]!, codes[name]!]));
