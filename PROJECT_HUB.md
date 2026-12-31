@@ -1,10 +1,12 @@
 # Project Hub
 
-> **Current status — 31 December 2026:** CI #1530 application job passed (829/829 unit; 153/155 integration, two optional skips; Fuzz 100/100; CPU 50/50; offline/build/browser/network isolation and Android bundled-dist Chromium passed). Project Control must validate refreshed 309-record generated views. TASK-003 has one authentic Subterror cross-controller SELECT_SUM pass; official non-empty mandatory SELECT_SUM remains unproven. PR #2 remains Open/Draft/Not merged.
+> **Current status — 31 December 2026:** Current branch tip is docs-only commit `f2d557ee10c7a71caf16076be9333650e32f54a3`; last fully successful full workflow is CI #1534 on code/test HEAD `9458a0f73a00a7a8dd7c72794f2734407093d753`. CI #1537 is overall **FAILURE** only because Project Control reported `PROJECT_SNAPSHOT.md` and `project-control/generated/OPEN_ITEMS.md` stale; its separate application job passed all 33 steps (831/831 unit; 153/155 integration, two optional skips; Fuzz 100/100; production/offline/browser/network and Android bundled-dist Chromium gates). Those two views were refreshed in `f2d557e`, but post-refresh Project Control revalidation and append-only run-ledger sync for #1535–#1537 remain pending. TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN; official live non-empty mandatory SELECT_SUM remains unproven. PR #2 remains Open/Draft/Not merged.
 
 This is the entry point for current project navigation. **The structured records under `project-control/` are authoritative for the current active queue and verified control state.** Detailed historical evidence remains in the established audit, repair and phase ledgers; this hub does not replace them.
 
 ## Current overview
+
+- [CI #1535–#1537 / TASK-003 source reconciliation](AUDIT/RECONCILIATION_2026-12-31_CI1535_1537_AND_TASK003_SOURCE_REVIEW.md) — #1537 application job passed, overall workflow failed on two stale generated views; refreshed in `f2d557e`, post-refresh validation/run-ledger sync still open.
 
 - [TASK-003 CI #1528–#1530 cross-controller and physical-label reconciliation](AUDIT/RECONCILIATION_2026-12-31_TASK003_CI1528_1530_CROSS_CONTROLLER_LABELS.md) — Subterror cross-controller passed; duplicate-code labels identify physical candidates; mandatory non-empty remains unproven.
 - [31 December CI #1520–#1527 + SELECT_SUM #338–#341 reconciliation](AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md) — 306 records; Fafnir overlay-material route passed; non-empty mandatory SELECT_SUM remains unproven.
