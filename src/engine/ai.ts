@@ -1,10 +1,11 @@
 import type { AiHint, Effect, Side } from './types';
 import { opp, type Action, type Card, type Controller, type Duel, type Ev, type Prompt } from './duel';
+import { cpuDifficultyProfile } from '../ocgcore/cpuPolicy';
 
 // Heuristic CPU. Difficulty changes how noisy its judgement is and how picky it is with responses.
 // ponytail: one-ply heuristics, no search. Upgrade path: clone Duel state and simulate candidate actions.
 
-export type Difficulty = 'easy' | 'normal' | 'hard';
+export type Difficulty = 'easy' | 'normal' | 'hard' | 'expert';
 const hint = (h: AiHint | undefined, d: Duel, me: Side, card: Card, ev: Ev) => (h === undefined ? 0 : typeof h === 'number' ? h : h(d, me, card, ev));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -21,7 +22,7 @@ export class AIController implements Controller {
       case 'select': return this.select(d, me, p);
       case 'yesno':
         if (p.kind === 'upkeep') return d.players[me].lp > (p.card?.def.upkeep ?? 0) * 4;
-        if (p.kind === 'trigger' && p.eff && p.card) return this.scoreEffect(d, me, p.card, p.eff, p.ev ?? { e: 'open' }) >= 0;
+        if (p.kind === 'trigger' && p.eff && p.card) return this.scoreEffect(d, me, p.card, p.eff, p.ev ?? { e: 'open' }) >= cpuDifficultyProfile(this.level).triggerThreshold;
         return p.ai ?? true;
       case 'option': return p.ai ?? 0;
       case 'position': return this.position(d, me, p.card);
@@ -34,8 +35,7 @@ export class AIController implements Controller {
   }
 
   private noise() {
-    const amp = this.level === 'easy' ? 700 : this.level === 'normal' ? 120 : 0;
-    return (this.rng() * 2 - 1) * amp;
+    return (this.rng() * 2 - 1) * cpuDifficultyProfile(this.level).scoreNoise;
   }
 
   value(d: Duel, c: Card, me: Side): number {
@@ -66,7 +66,7 @@ export class AIController implements Controller {
     const phaseAct = (to: string) => acts.find((a) => a.a === 'phase' && a.to === to);
     if (++this.actionsThisTurn > 40) return phaseAct(phase === 'BP' ? 'M2' : 'EP') ?? phaseAct('EP')!;
     let best: Action | null = null;
-    let bs = phase === 'BP' ? 0 : 50;
+    let bs = phase === 'BP' ? 0 : cpuDifficultyProfile(this.level).mainActionThreshold;
     for (const a of acts) {
       if (a.a === 'phase') continue;
       const base = a.a === 'attack' ? this.scoreAttack(d, me, a.card, a.target) : this.scoreAction(d, me, a);
@@ -83,7 +83,16 @@ export class AIController implements Controller {
     if (!tgt) return a + 200 + (a >= d.players[opp(me)].lp ? 10000 : 0);
     if (!tgt.faceUp) {
       const lp = d.players[me].lp;
-      return a >= 1000 ? (a - 1000) / 2 + (lp > 2500 ? 100 : -300) : -300;
+      const base = a >= 1000 ? (a - 1000) / 2 + (lp > 2500 ? 100 : -300) : -300;
+      const probePenalty = cpuDifficultyProfile(this.level).blindAttackProbePenalty;
+      if (!probePenalty) return base;
+      // Expert probes unknown defenders with a cheaper attacker first, preserving its strongest attacker
+      // for a revealed threat. This changes attacker order without inventing card information.
+      const weakerProbe = d.monsters(me)
+        .filter(card => card.uid !== att.uid && card.faceUp && card.pos === 'atk')
+        .map(card => d.atk(card))
+        .reduce((minimum, value) => Math.min(minimum, value), a);
+      return base - Math.min(900, Math.max(0, a - weakerProbe) * probePenalty);
     }
     const immune = d.hasRule(tgt, 'battleImmune');
     if (tgt.pos === 'atk') {
@@ -113,7 +122,8 @@ export class AIController implements Controller {
         const flip = c.def.effects?.some((e) => e.type === 'flip');
         const onSummon = c.def.effects?.some((e) => e.type === 'trigger' && e.on?.some((x) => x === 'summoned' || x === 'normalSummoned'));
         const safe = !oppHas || atk > oppBestAtk;
-        const base = 600 + atk / 3 - tribCost * 0.35 - (a.lp ?? 0) * 0.2;
+        const profile = cpuDifficultyProfile(this.level);
+        const base = 600 + atk / 3 - tribCost * (0.35 + profile.extraTributeCost) - (a.lp ?? 0) * 0.2;
         if (this.level === 'easy') return a.a === 'summon' ? base : flip ? base + 100 : -1;
         if (a.a === 'summon') return base + (flip ? -500 : 0) + (safe ? 300 : -300) + (onSummon ? 250 : 0);
         return base + (flip ? 300 : 0) + (safe ? -200 : 150) + (df > atk ? 100 : 0);
@@ -265,19 +275,20 @@ export class AIController implements Controller {
 
   // ------------------------------------------------------------------ responses
   private chain(d: Duel, me: Side, acts: Action[], ev: Ev): Action | null {
-    const threshold = this.level === 'easy' ? 0 : this.level === 'normal' ? 300 : 500;
+    const profile = cpuDifficultyProfile(this.level);
     let best: Action | null = null;
-    let bs = threshold;
+    let bs = profile.chainThreshold;
     for (const a of acts) {
       if (a.a !== 'act') continue;
       const eff = a.card.def.effects![a.eff];
       let s = this.scoreEffect(d, me, a.card, eff, ev);
       if (s > 0) s += this.noise() * 0.5;
-      // Hard holds counter traps for real threats.
-      if (this.level === 'hard' && a.card.def.stype === 'counter' && s < 1200) s -= 400;
+      // Hard and Expert conserve counter traps for effects that justify spending them.
+      if (profile.counterTrapReserveThreshold && a.card.def.stype === 'counter'
+        && s < profile.counterTrapReserveThreshold) s -= profile.counterTrapPenalty;
       if (s > bs) { bs = s; best = a; }
     }
-    if (best && this.level === 'easy' && this.rng() < 0.4) return null;
+    if (best && profile.chainDeclineChance > 0 && this.rng() < profile.chainDeclineChance) return null;
     return best;
   }
 
