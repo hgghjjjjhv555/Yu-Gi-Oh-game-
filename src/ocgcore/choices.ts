@@ -125,14 +125,17 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
     }
     case M.SELECT_SUM: {
       result.title = `${t('Choose materials')} · ${message.amount}`;
+      // The WASM message exposes select_max as a numeric 0/1 flag; normalize it once
+      // before calling the boolean SelectSum helpers.
+      const selectGreater = message.select_max !== 0;
       result.selection = {
         labels: message.selects.map(c => `${name(c.code)} · ${selectSumAlternatives(c.amount).join('/')}`),
         valid: indices => validUniqueIndices(indices, message.selects.length)
           && indices.length >= message.min && (message.max === 0 || indices.length <= message.max)
-          && validSelectSumCombination(message.selects_must, message.selects, indices, message.amount, message.select_max),
+          && validSelectSumCombination(message.selects_must, message.selects, indices, message.amount, selectGreater),
         response: indicies => ({
           type: R.SELECT_SUM,
-          indicies: orderedSelectSumResponseIndices(message.selects_must, message.selects, indicies, message.amount, message.select_max),
+          indicies: orderedSelectSumResponseIndices(message.selects_must, message.selects, indicies, message.amount, selectGreater),
         }),
       };
       break;
