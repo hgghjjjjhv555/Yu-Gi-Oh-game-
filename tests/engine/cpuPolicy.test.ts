@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
   assert.equal(cpuDifficultyProfile('easy').scoreNoise, 700);
@@ -11,7 +11,32 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
   assert.ok(cpuDifficultyProfile('expert').counterTrapReserveThreshold > cpuDifficultyProfile('hard').counterTrapReserveThreshold);
   assert.ok(cpuDifficultyProfile('expert').extraTributeCost > 0);
   assert.ok(cpuDifficultyProfile('expert').blindAttackProbePenalty > 0);
+  assert.equal(cpuDifficultyProfile('easy').ocgChainMinimumScore, 0);
+  assert.equal(cpuDifficultyProfile('normal').ocgChainMinimumScore, 10);
+  assert.equal(cpuDifficultyProfile('hard').ocgChainMinimumScore, 25);
+  assert.equal(cpuDifficultyProfile('expert').ocgChainMinimumScore, 45);
   assert.equal(cpuScore(500, 'expert', () => { throw new Error('Expert must not consume random noise.'); }), 500);
+});
+
+test('Expert uses a weaker attacker to probe a facedown defender when possible', () => {
+  const base = 100;
+  assert.equal(cpuAttackProbeScore(base, 3000, 1700, false, 'hard'), base);
+  assert.equal(cpuAttackProbeScore(base, 3000, 1700, true, 'expert'), base,
+    'known face-up defenders do not trigger hidden-card probing');
+  assert.ok(cpuAttackProbeScore(base, 3000, 1700, false, 'expert')
+    < cpuAttackProbeScore(base, 1700, 1700, false, 'expert'));
+  assert.equal(cpuAttackProbeScore(base, 3000, 3000, false, 'expert'), base,
+    'no weaker face-up attacker means no artificial penalty');
+});
+
+test('Expert conserves tribute resources and optional chain responses by profile threshold', () => {
+  assert.equal(cpuTributeScore(20, 2, 'hard'), 20);
+  assert.equal(cpuTributeScore(20, 2, 'expert'), 15);
+  assert.equal(cpuShouldConsiderChain(20, 'easy'), true);
+  assert.equal(cpuShouldConsiderChain(20, 'normal'), true);
+  assert.equal(cpuShouldConsiderChain(20, 'hard'), false);
+  assert.equal(cpuShouldConsiderChain(44, 'expert'), false);
+  assert.equal(cpuShouldConsiderChain(45, 'expert'), true);
 });
 
 test('Hard keeps the strongest legal scored response', () => {
