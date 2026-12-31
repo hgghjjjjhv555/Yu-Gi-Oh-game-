@@ -481,4 +481,10 @@ export const ES: Dictionary = {
   "Graveyard": "Cementerio",
   "Hand": "Mano",
   "Material": "Material",
+  "CPU difficulty": "Dificultad de la CPU",
+  "Easy": "Fácil",
+  "Hard": "Difícil",
+  "Expert": "Experto",
+  "Effect hints": "Avisos de efecto",
+  "An effect hint is active.": "Hay un aviso de efecto activo.",
 };
