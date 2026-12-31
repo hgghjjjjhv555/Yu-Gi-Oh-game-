@@ -481,4 +481,10 @@ export const ID: Dictionary = {
   "Graveyard": "Kuburan",
   "Hand": "Tangan",
   "Material": "Material",
+  "CPU difficulty": "Tingkat kesulitan CPU",
+  "Easy": "Mudah",
+  "Hard": "Sulit",
+  "Expert": "Ahli",
+  "Effect hints": "Petunjuk efek",
+  "An effect hint is active.": "Petunjuk efek sedang aktif.",
 };
