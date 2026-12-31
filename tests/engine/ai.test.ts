@@ -28,6 +28,19 @@ test('CPU considers tribute summoning a stronger monster', async () => {
   assert.equal(choice.card.def.name, 'Blue-Eyes White Dragon');
 });
 
+test('Expert probes a facedown monster with a weaker attacker before committing its strongest attacker', () => {
+  const t = setup({ m: ['Blue-Eyes White Dragon', 'Battle Ox'] }, { m: ['Mystic Tomato'] });
+  const defender = t.find(1, 'Mystic Tomato');
+  defender.faceUp = false;
+  const blueEyes = t.find(0, 'Blue-Eyes White Dragon');
+  const battleOx = t.find(0, 'Battle Ox');
+  const expert = new AIController('expert', 0, () => { throw new Error('Expert attack scoring must be deterministic.'); });
+  const hard = new AIController('hard', 0);
+  assert.ok(expert.scoreAttack(t.d, 0, blueEyes, defender) < expert.scoreAttack(t.d, 0, battleOx, defender));
+  assert.equal(expert.scoreAttack(t.d, 0, blueEyes, null), hard.scoreAttack(t.d, 0, blueEyes, null),
+    'Expert keeps the same lethal direct-attack valuation when no hidden defender is involved.');
+});
+
 test('CPU can use Neos contact fusion from the Fusion Deck', async () => {
   const t = setup({ m: ['Elemental Hero Neos', 'Neo-Spacian Aqua Dolphin'], extra: ['Elemental Hero Aqua Neos'] });
   const cpu = new AIController('hard', 0);
