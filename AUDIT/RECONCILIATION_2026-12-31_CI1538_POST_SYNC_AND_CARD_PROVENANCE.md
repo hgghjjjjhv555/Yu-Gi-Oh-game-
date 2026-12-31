@@ -10,7 +10,7 @@
 
 All three workflow jobs passed: Project Control 5/5, source-scope 5/5 and application 36/36 (46 successful steps total). Unit tests 831/831; OCGCore/Duel integration 153/155 with zero failures and two optional skips; Fuzz 100/100 duels, 62,100 accepted responses, zero rejected/unanswered; 62,200 field snapshots, zero chain/state mismatches; CPU 100 duels and 50/50 mirrored pairs valid. Browser, build, offline, network-denial and Android bundled-dist Chromium checks passed.
 
-Project Control evaluated the pre-sync source: 316 runs and five current views, digest 46b14611494481048c1550b7cc1af19b133f047945e488b1b3a79e918714d534. This sync appends RUN-CI-1538 (317 records) and regenerates the views. A post-sync CI run is required; #1538 does not validate its own newly appended record.
+Project Control evaluated the pre-sync source: 316 runs and five current views, digest 46b14611494481048c1550b7cc1af19b133f047945e488b1b3a79e918714d534. This sync appends RUN-CI-1538 (317 records) and regenerates the views. Post-sync verification then ran: CI #1539 initially failed because four views carried a mismatched manually-derived source digest. Those four digest references were corrected to the official Node-generated value. CI #1541 subsequently passed Project Control 5/5 and source-scope validation, confirming 317 run records and all five generated views current. The ledger now also includes explicit records for the #1539 failure and #1541 successful retry (319 records total), and the expanded ledger requires one final recheck.
 
 ## TASK-006 — done within reviewed provenance scope
 
