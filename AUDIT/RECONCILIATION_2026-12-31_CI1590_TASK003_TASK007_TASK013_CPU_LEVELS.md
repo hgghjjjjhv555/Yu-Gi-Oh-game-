@@ -154,6 +154,16 @@
 - رأس الفرع الآن `0bf69ba34ec3a685b6771bf57bfa1802285f2040`؛ وهو commit من GitHub Actions بعد #1590 لإيداع حزمة OCGCore المتحققة.
 - توجد فجوة مزامنة إدارية: `project-control/runs.jsonl` لا يزال 319 سجلاً وآخره #1541، و`state.json` لا يزال يعرض #1538/#1545. #1590 ونتائج Android/CI الأحدث موثقة في هذا التقرير وروابط GitHub، لكن سجل Control والـSnapshot المولد لم تتم مزامنتهما إلى #1590. لا تعتمد على Snapshot الآلي بوصفه أحدث تسلسل حتى تتم مزامنة السجل وتوليد جميع المناظر والتحقق منها.
 
+## 8. ملاحظة مزامنة سجل المهام
+
+هذا التقرير هو سجل التنفيذ والتحقق الأحدث، لكنه لم يُحدّث بعد ملفات Project Control المهيكلة. لذلك:
+- `project-control/tasks.json` لا يزال يصنف TASK-013 على أنها OPEN وTASK-012 على أنها DEFERRED رغم اكتمال UI scope وبدء ملفات الصعوبة الأربعة في الكود.
+- `project-control/findings.json` لا يزال يعرض FND-010 بالحالة القديمة OPEN.
+- `project-control/runs.jsonl` ما زال 319 سجلاً وينتهي بـ#1541، و`state.json` يعرض #1538/#1545 كآخر بوابات محفوظة.
+- ملفات Snapshot وInbox وOpen Items وMindmap هي مناظر مولدة من هذه المصادر، ولذلك لا تعكس #1590.
+
+لم تُعدّل مصادر Project Control ولا ملفاتها المولدة يدوياً في هذه الجولة لتجنب إنشاء سجل أو digest لا يمكن التحقق من إعادة توليده. يلزم إجراء مزامنة Control مستقلة: تحديث task/finding state، وإضافة run evidence بطريقة append-only، وتشغيل `node scripts/project-control.mjs` ثم `--check`، والتحقق من أن المناظر الخمسة تطابق المصدر. حتى ذلك الحين، تعامل مع أحكام هذا التقرير بوصفها حالة التنفيذ الحالية، ومع Project Snapshot باعتباره قديماً.
+
 ## المراجع
 
 - [CI #1590](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53036535545)
