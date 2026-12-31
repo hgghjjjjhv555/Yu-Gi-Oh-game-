@@ -101,7 +101,7 @@ async function run() {
     assert.equal(result.images.length, 2);
     for (const image of result.images) {
       assert.equal(image.status, 200);
-      assert.match(image.contentType ?? '', /image\\/jpeg/i);
+      assert.match(image.contentType ?? '', /image\/jpeg/i);
       assert.ok(image.bytes > 5000);
       assert.deepEqual(image.signature, [255, 216, 255]);
     }
