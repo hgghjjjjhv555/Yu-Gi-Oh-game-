@@ -64,3 +64,10 @@ The official Xyz procedure uses `SELECT_UNSELECT_CARD` through `Group.SelectUnse
 The `ocgcore-wasm` wrapper forwards the location passed to `duelQueryLocation` as the query's location mask. The Xyz-material query must include the parent Monster Zone and the Overlay bit together. Querying `OVERLAY` alone is not a valid location query and produced the native buffer `Error: eof` at `duelQueryLocation`.
 
 Both the in-progress Xyz completion check and final post-Ritual overlay snapshot now query `MZONE | OVERLAY`. The separate SELECT_SUM prompt still validates the wrapper-decoded `MZONE` location and `overlay_sequence` values.
+
+
+## CI #1526 follow-up — inspect overlay cards through the parent Xyz monster
+
+The first combined-location query no longer produced `Error: eof`, but it did not return attached material codes as standalone card rows, so the test never marked the Xyz Summon complete. The pinned `ocgcore-wasm` query protocol returns attached material passcodes in the parent monster's `overlayCards` field when `OcgQueryFlags.OVERLAY_CARD` is requested.
+
+The session card snapshot now requests `OVERLAY_CARD`. The Drytron test checks the Fafnir MZONE card's `overlayCards` list during the duel and after resolution. It requires Alpha and Zeta to be attached before Ritual activation, and verifies the selected Alpha leaves for the Graveyard while the unselected Zeta remains attached.

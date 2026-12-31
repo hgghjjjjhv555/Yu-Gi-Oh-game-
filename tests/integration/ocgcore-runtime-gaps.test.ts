@@ -8018,9 +8018,10 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
       const next = session.advance();
       messages.push(...next.messages);
       if (xyzSummonRequested && !xyzSummoned) {
-        const fieldCodes = session.cards(0, OcgLocation.MZONE).flatMap(card => card ? [card.code] : []);
-        const overlayCodes = session.cards(0, (OcgLocation.MZONE | OcgLocation.OVERLAY) as OcgLocation).flatMap(card => card ? [card.code] : []);
-        if (fieldCodes.includes(codes['Drytron Mu Beta Fafnir']!)
+        const fafnir = session.cards(0, OcgLocation.MZONE)
+          .find(card => card?.code === codes['Drytron Mu Beta Fafnir']);
+        const overlayCodes = fafnir?.overlayCards ?? [];
+        if (fafnir
           && [codes['Drytron Alpha Thuban']!, codes['Drytron Zeta Aldhibah']!]
             .every(code => overlayCodes.includes(code))) {
           xyzSummoned = true;
@@ -8188,9 +8189,10 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
     assert.ok(sumResponse, 'the Adapter must submit the mixed-zone greater-sum response');
     assert.deepEqual(rejected, [], 'pinned Core must accept the legal overlay-inclusive response without RETRY');
 
-    const field = session.cards(0, OcgLocation.MZONE).flatMap(card => card ? [card.code] : []);
-    const grave = session.cards(0, OcgLocation.GRAVE).flatMap(card => card ? [card.code] : []);
-    const overlay = session.cards(0, (OcgLocation.MZONE | OcgLocation.OVERLAY) as OcgLocation).flatMap(card => card ? [card.code] : []);
+    const fieldCards = session.cards(0, OcgLocation.MZONE);
+    const field = fieldCards.flatMap(card => card?.code !== undefined ? [card.code] : []);
+    const grave = session.cards(0, OcgLocation.GRAVE).flatMap(card => card?.code !== undefined ? [card.code] : []);
+    const overlay = fieldCards.find(card => card?.code === codes['Drytron Mu Beta Fafnir'])?.overlayCards ?? [];
     assert.ok(field.includes(codes['Drytron Mu Beta Fafnir']!), 'Fafnir must remain on the field after Ritual resolution');
     assert.ok(field.includes(codes['Prediction Princess Tarotrei']!), 'the original Prediction Ritual must summon Tarotrei');
     assert.ok(grave.includes(codes['Blue-Eyes White Dragon']!), 'the selected Blue-Eyes must reach the Graveyard');

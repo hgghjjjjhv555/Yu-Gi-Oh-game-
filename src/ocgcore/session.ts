@@ -161,7 +161,8 @@ export function openDuel(core: OcgCoreSync, bundle: Bundle, decks: [number[], nu
       controller, location,
       flags: (OcgQueryFlags.CODE | OcgQueryFlags.POSITION | OcgQueryFlags.ATTACK | OcgQueryFlags.DEFENSE
         | OcgQueryFlags.IS_PUBLIC | OcgQueryFlags.OWNER | OcgQueryFlags.COUNTERS
-        | OcgQueryFlags.EQUIP_CARD | OcgQueryFlags.TARGET_CARD) as OcgQueryFlags,
+        | OcgQueryFlags.EQUIP_CARD | OcgQueryFlags.TARGET_CARD
+        | OcgQueryFlags.OVERLAY_CARD) as OcgQueryFlags,
     })),
     close,
   };
