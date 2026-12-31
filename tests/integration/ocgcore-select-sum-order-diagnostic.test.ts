@@ -37,6 +37,7 @@ type RunResult = {
   fieldAfter: number[];
   graveAfter: number[];
   removedAfter: number[];
+  promptMetadata: Record<string, unknown>;
 };
 
 async function runPuppetMagicOrder(
@@ -123,6 +124,7 @@ async function runPuppetMagicOrder(
   let sumPromptCount = 0;
   let retryCount = 0;
   let promptOrder: RunResult['promptOrder'] = [];
+  let promptMetadata: RunResult['promptMetadata'] = {};
   let selected: RunResult['selected'] = [];
   let mandatorySelected: RunResult['mandatorySelected'] = [];
   let adapterAccepted = false;
@@ -175,6 +177,22 @@ async function runPuppetMagicOrder(
         assert.equal(prompt.min, 1);
         assert.equal(prompt.selects_must.length, mandatoryCode === undefined ? 0 : 1);
         mandatorySelected = prompt.selects_must.map(card => ({ code: card.code, amount: card.amount }));
+        const describePromptCard = (card: typeof prompt.selects[number]) => ({
+          code: card.code,
+          amount: card.amount,
+          controller: 'controller' in card ? card.controller : null,
+          location: 'location' in card ? card.location : null,
+          sequence: 'sequence' in card ? card.sequence : null,
+        });
+        promptMetadata = {
+          player: prompt.player,
+          amount: prompt.amount,
+          min: prompt.min,
+          max: 'max' in prompt ? prompt.max : null,
+          select_max: 'select_max' in prompt ? prompt.select_max : null,
+          mandatory: prompt.selects_must.map(describePromptCard),
+          candidates: prompt.selects.map(describePromptCard),
+        };
         assert.equal(prompt.selects.length,
           mandatoryCode !== undefined ? 3 : zeroContributionCode !== undefined ? 3 : 4);
         promptOrder = prompt.selects.map(card => ({ code: card.code, amount: card.amount }));
@@ -309,7 +327,7 @@ async function runPuppetMagicOrder(
       selected,
       mandatorySelected,
       adapterAccepted, cpuAccepted, lockstepAccepted, retryCount,
-      coreTrace, fieldBefore, fieldAfter, graveAfter, removedAfter,
+      coreTrace, fieldBefore, fieldAfter, graveAfter, removedAfter, promptMetadata,
     };
   } finally {
     session.close();
@@ -341,6 +359,54 @@ test('pinned Core accepts a packed zero-low SELECT_SUM alternative before the fi
   assert.equal(result.lockstepAccepted, true);
   assert.equal(result.removedAfter.filter(code => code === battleOxCode).length, 1);
   assert.equal(result.removedAfter.filter(code => code === giantSoldierCode).length, 2);
+
+  if (process.env.SELECT_SUM_CORE_TRACE === '1') {
+    const report = {
+      schemaVersion: 1,
+      classification: 'TEST_ONLY_PACKED_ZERO_LOW_SELECT_SUM_CORE_ACCEPT',
+      pinned: {
+        package: 'ocgcore-wasm@0.1.6',
+        cardScripts: '9a5738639924bbbf3b86c4599f3f7e70ea8711a6',
+        babelCdb: '172462f1e7405c7544cc256471d3310df6e6b7c3',
+        wasmSource: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
+        coreSubmodule: 'baa3881d0bae48e9994f915f5c931be53c1ba8ef',
+      },
+      fixture: {
+        originalCardScript: 'official/c40703393.lua (Puppet Magic of Dark Ruler)',
+        callbackCard: 'Battle Ox (5053103)',
+        packedValue: '0x00010000',
+        lowContribution: 0,
+        highAlternative: 1,
+        mutation: 'in-memory clone of one Lua callback for this test only',
+        productionLuaOrCdbModified: false,
+      },
+      prompt: result.promptMetadata,
+      selected: result.selected,
+      acceptance: {
+        adapter: result.adapterAccepted,
+        cpu: result.cpuAccepted,
+        lockstep: result.lockstepAccepted,
+      },
+      retryCount: result.retryCount,
+      snapshots: {
+        fieldBefore: result.fieldBefore,
+        fieldAfter: result.fieldAfter,
+        graveAfter: result.graveAfter,
+        removedAfter: result.removedAfter,
+      },
+      coreTrace: result.coreTrace,
+      scope: 'This proves acceptance of this test-only callback-injected packed zero-low fixture on the pinned Core. It does not prove an official card uses this callback, mandatory SELECT_SUM parity, or universal SELECT_SUM parity.',
+    };
+    mkdirSync('reports', { recursive: true });
+    writeFileSync('reports/select-sum-zero-low-diagnostic.json', JSON.stringify(report, null, 2) + String.fromCharCode(10));
+    console.info('[SELECT_SUM_ZERO_LOW_DIAGNOSTIC]', JSON.stringify({
+      classification: report.classification,
+      prompt: report.prompt,
+      selected: report.selected,
+      acceptance: report.acceptance,
+      retryCount: report.retryCount,
+    }));
+  }
 });
 
 type MixedZoneResult = {
