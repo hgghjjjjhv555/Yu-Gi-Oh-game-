@@ -1,7 +1,7 @@
 # Project Snapshot
 
 > Generated from `project-control/*.json` and `runs.jsonl`. Do not edit manually.
-> Updated: 2026-12-31T04:12:28.000Z · Source SHA-256: `02cb9e37a5c88b602509bccd837e181538eb6458ff9396a28e6beea9244d4fb4`
+> Updated: 2026-12-31T04:17:17.000Z · Source SHA-256: `99a8e7193abeb3cefd40f615114c36e5574c1e302f93e58ef65e883b40d1eea6`
 
 ## Current repository state
 
@@ -12,7 +12,7 @@
 | Last fully validated code/test HEAD | `cd12b44ba65e35baddbfcf8464dcebe4928ae175` |
 | Main HEAD | `e7ecd47924abd2d71ef61b1ba823856528bdbc03` |
 | PR | [#2](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/pull/2) — OPEN / DRAFT / NOT MERGED |
-| Active workstream | Local-only Solo passed full CI #1517 (33/33 quality steps) on cd12b44ba65e35baddbfcf8464dcebe4928ae175. Dedicated pinned-Core SELECT_SUM Diagnostic #337 passed six bounded cases and produced six JSON traces. Project Control is synchronized to 292 records and five generated views; clean post-sync validation passed in CI #1518. Node 24 app job in #1518 was skipped docs-only; #1517 remains the last full application gate. Packed zero-low remains test-only callback evidence; TASK-003 remains OPEN and FND-002 PARTIAL_NOT_PROVEN. Card art/Field Mat, physical Android/APK, 13/94 message handlers, provenance and release readiness remain open. |
+| Active workstream | CI #1517 remains the latest full application validation (33/33 quality steps; 826 unit passed; 151/154 integration passed, 3 skipped, 0 failed; 100 fuzz duels; 50/50 mirrored benchmark pairs). Diagnostic #337 passed six bounded pinned-Core SELECT_SUM cases. CI #1518 and #1519 both passed source-scope and Project Control checks on the prior 292-record/five-view state; both skipped the Node 24 application job because their pushes were documentation-only. This reconciliation appends both runs (294 total) and regenerates all five Project Control views. TASK-003 remains the immediate next task; SELECT_SUM is still PARTIAL / NOT PROVEN. |
 
 ## Latest verified gates
 
@@ -90,9 +90,9 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 | Record | Result | Run ID | Tested HEAD |
 |---|---|---:|---|
+| RUN-CI-1519 | SUCCESS | 52900064600 | `da57a61dd23a` |
+| RUN-CI-1518 | SUCCESS | 52899447335 | `3c1d020b8288` |
 | RUN-CI-1517 | SUCCESS | 52897306469 | `cd12b44ba65e` |
 | RUN-SELECT-SUM-337 | SUCCESS | 52897306435 | `cd12b44ba65e` |
 | RUN-SELECT-SUM-336 | FAILURE | 52896906962 | `acabd7f66597` |
 | RUN-CI-1516 | CANCELLED | 52896906943 | `acabd7f66597` |
-| RUN-CI-1515 | SUCCESS | 52896132474 | `abc1ee6ded08` |
-| RUN-CI-1514 | CANCELLED | 52896118756 | `4de6a4c8e347` |

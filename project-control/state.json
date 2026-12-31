@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-31T04:12:28.000Z",
+  "updated_at": "2026-12-31T04:17:17.000Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -57,7 +57,7 @@
     "benchmark_pairs_valid": 50
   },
   "current_task_id": "TASK-003",
-  "active_workstream": "Local-only Solo passed full CI #1517 (33/33 quality steps) on cd12b44ba65e35baddbfcf8464dcebe4928ae175. Dedicated pinned-Core SELECT_SUM Diagnostic #337 passed six bounded cases and produced six JSON traces. Project Control is synchronized to 292 records and five generated views; clean post-sync validation passed in CI #1518. Node 24 app job in #1518 was skipped docs-only; #1517 remains the last full application gate. Packed zero-low remains test-only callback evidence; TASK-003 remains OPEN and FND-002 PARTIAL_NOT_PROVEN. Card art/Field Mat, physical Android/APK, 13/94 message handlers, provenance and release readiness remain open.",
+  "active_workstream": "CI #1517 remains the latest full application validation (33/33 quality steps; 826 unit passed; 151/154 integration passed, 3 skipped, 0 failed; 100 fuzz duels; 50/50 mirrored benchmark pairs). Diagnostic #337 passed six bounded pinned-Core SELECT_SUM cases. CI #1518 and #1519 both passed source-scope and Project Control checks on the prior 292-record/five-view state; both skipped the Node 24 application job because their pushes were documentation-only. This reconciliation appends both runs (294 total) and regenerates all five Project Control views. TASK-003 remains the immediate next task; SELECT_SUM is still PARTIAL / NOT PROVEN.",
   "data_migration": {
     "status": "INITIAL_INDEX_ONLY",
     "note": "This registry indexes verified current state and active work. Historical findings and fixes have not been exhaustively migrated; the original audit/reconciliation documents remain intact and authoritative for detailed history.",
@@ -79,31 +79,31 @@
     "test_scope_must_remain_bounded": true
   },
   "project_control_validation": {
-    "run_number": 1518,
-    "run_id": 52899447335,
-    "job_id": 163770383200,
-    "source_scope_job_id": 163770382871,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52899447335",
-    "tested_head": "3c1d020b8288b6f69aac5fa729ddeb6a7dd60d27",
+    "run_number": 1519,
+    "run_id": 52900064600,
+    "job_id": 163772407270,
+    "source_scope_job_id": 163772406851,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52900064600",
+    "tested_head": "da57a61dd23ab80afa3e45e1ac1d34544f4f6561",
     "conclusion": "success",
     "run_records_before_sync": 292,
     "generated_views_current_before_sync": 5,
-    "source_digest_before_sync": "84bcd3ed8f7a34ca45650769a753b8fc70ee2fa08607d4b0dd03eef312b22a74",
+    "source_digest_before_sync": "02cb9e37a5c88b602509bccd837e181538eb6458ff9396a28e6beea9244d4fb4",
     "node_quality_job": "skipped_docs_only",
-    "note": "CI #1518 passed after canonical sync: 292 run records and 5/5 generated views; source-scope check passed. Node 24 application job skipped because the change was docs/Project-Control only. Last full application gate remains #1517."
+    "note": "CI #1519 passed source-scope detection and Project Control validation on 292 records and 5/5 generated views. Node 24 application job skipped because the change was docs-only. This reconciliation appends #1518 and #1519, producing 294 canonical run records; CI #1517 remains the latest full application gate."
   },
   "latest_project_control_attempt": {
-    "run_number": 1518,
-    "run_id": 52899447335,
-    "job_id": 163770383200,
-    "source_scope_job_id": 163770382871,
-    "head_sha": "3c1d020b8288b6f69aac5fa729ddeb6a7dd60d27",
+    "run_number": 1519,
+    "run_id": 52900064600,
+    "job_id": 163772407270,
+    "source_scope_job_id": 163772406851,
+    "head_sha": "da57a61dd23ab80afa3e45e1ac1d34544f4f6561",
     "result": "PASS_POST_SYNC",
-    "attempted_at": "2026-12-31T04:12:17Z",
+    "attempted_at": "2026-12-31T04:17:09Z",
     "run_records": 292,
     "generated_views": 5,
-    "source_digest": "84bcd3ed8f7a34ca45650769a753b8fc70ee2fa08607d4b0dd03eef312b22a74",
-    "notes": "Post-sync validator passed. 292 run records / 5 generated views; Node 24 application job skipped for docs-only change."
+    "source_digest": "02cb9e37a5c88b602509bccd837e181538eb6458ff9396a28e6beea9244d4fb4",
+    "notes": "Post-sync check passed in CI #1519 on 292 run records and five generated views; source-scope detection passed. Node 24 application job skipped for docs-only change."
   },
   "latest_application_validation": {
     "run_number": 1517,
@@ -134,19 +134,19 @@
     "note": "CI #1517 passed all three jobs on code/test HEAD cd12b44...; 33/33 quality steps, 826 unit, 151/154 integration with three skips, 100 Fuzz duels / 72,151 accepted responses, 72,251 field snapshots and 50/50 mirrored CPU pairs. Diagnostic #337 passed 6/6. Project Control validator in #1517 was pre-sync at 283 records / five views."
   },
   "last_successful_project_control_validation": {
-    "run_number": 1518,
-    "run_id": 52899447335,
-    "job_id": 163770383200,
-    "source_scope_job_id": 163770382871,
-    "head_sha": "3c1d020b8288b6f69aac5fa729ddeb6a7dd60d27",
+    "run_number": 1519,
+    "run_id": 52900064600,
+    "job_id": 163772407270,
+    "source_scope_job_id": 163772406851,
+    "head_sha": "da57a61dd23ab80afa3e45e1ac1d34544f4f6561",
     "result": "PASS_POST_SYNC",
-    "attempted_at": "2026-12-31T04:12:17Z",
+    "attempted_at": "2026-12-31T04:17:09Z",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
     "run_records": 292,
     "generated_views_current": 5,
-    "source_digest": "84bcd3ed8f7a34ca45650769a753b8fc70ee2fa08607d4b0dd03eef312b22a74",
-    "notes": "CI #1518 passed the post-sync check on 292 canonical records and five generated views. Node application job was skipped, docs-only."
+    "source_digest": "02cb9e37a5c88b602509bccd837e181538eb6458ff9396a28e6beea9244d4fb4",
+    "notes": "CI #1519 passed Project Control validation and source-scope detection on the prior 292-record/five-view state. The application job was skipped docs-only. This reconciliation appends #1518/#1519 and regenerates all five views."
   },
   "latest_project_control_failed_attempt": {
     "run_number": 1226,
@@ -163,5 +163,5 @@
     "remediation": "OPEN_ITEMS.md regenerated from canonical tasks; clean follow-up gate remains required."
   },
   "project_control_recheck_status": "PASS_POST_SYNC_CI",
-  "project_control_recheck_note": "CI #1518 passed after the sync on commit 3c1d020b8288b6f69aac5fa729ddeb6a7dd60d27: 292 run records, 5/5 generated views, source digest 84bcd3ed8f7a34ca45650769a753b8fc70ee2fa08607d4b0dd03eef312b22a74. Source-scope detection passed. Node 24 application job was skipped docs-only; latest full application gate remains #1517 on cd12b44ba65e35baddbfcf8464dcebe4928ae175."
+  "project_control_recheck_note": "CI #1519 passed after #1518 on exact HEAD da57a61dd23ab80afa3e45e1ac1d34544f4f6561: 292 run records, 5/5 generated views, source digest 02cb9e37a5c88b602509bccd837e181538eb6458ff9396a28e6beea9244d4fb4. Source-scope detection passed. Node 24 application job skipped docs-only; latest full application gate remains #1517 on cd12b44ba65e35baddbfcf8464dcebe4928ae175. This reconciliation registers #1518/#1519 and refreshes the five generated views."
 }
