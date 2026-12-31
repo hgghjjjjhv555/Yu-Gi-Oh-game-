@@ -2,6 +2,7 @@ import { icon } from '../icons';
 import { loadDecks, OPPONENTS, selectedDeck, setSelectedDeck, validateDeck, type Opponent } from '../../data/decks';
 import { getCard } from '../../ocgcore/catalog';
 import type { DeckList } from '../../engine/duel';
+import type { Difficulty } from '../../engine/ai';
 import { num, t } from '../../i18n';
 import type { DuelInit } from './duel';
 import { $, backTo, cardHtml, chooseFromList, esc, go, header, html, type Screen } from '../dom';
@@ -29,6 +30,12 @@ const setup: Screen = (root) => {
   const cpuDecks = names.filter((name) => !validateDeck(decks[name], { enforceBanlist: false }).length);
   let cpuIndex = cpuDecks.indexOf(store.get('arcana-duel.cpu-deck') ?? '');
   let startingLP: 4000 | 8000 = store.get('arcana-duel.starting-lp') === '4000' ? 4000 : 8000;
+  const cpuDifficultyOptions: Difficulty[] = ['easy', 'normal', 'hard', 'expert'];
+  const storedCpuDifficulty = store.get('arcana-duel.cpu-level');
+  let cpuDifficultyExplicit = cpuDifficultyOptions.includes(storedCpuDifficulty as Difficulty);
+  const suggestedDifficulty = (): Difficulty => opponentIndex === customIndex || opponentIndex === RANDOM
+    ? 'normal' : OPPONENTS[opponentIndex]?.suggested ?? 'normal';
+  let cpuDifficulty: Difficulty = cpuDifficultyExplicit ? storedCpuDifficulty as Difficulty : suggestedDifficulty();
 
   root.className = 'app-bg fixed inset-0 overflow-y-auto';
   const page = html(`<div class="mx-auto flex min-h-full w-full max-w-6xl lg:h-full flex-col gap-3 px-4 lg:gap-4 pb-[calc(env(safe-area-inset-bottom)+20px)] sm:px-6"></div>`);
@@ -37,6 +44,7 @@ const setup: Screen = (root) => {
   const picker = duelistPicker(t('CPU opponent'), opponentIndex, (index) => {
     opponentIndex = index;
     store.set('arcana-duel.opp', index === customIndex ? custom.id : OPPONENTS[index]?.id ?? 'random');
+    if (!cpuDifficultyExplicit) cpuDifficulty = suggestedDifficulty();
     refresh();
   }, custom);
   const cpuSelect = html<HTMLButtonElement>('<button class="mp-btn mx-3 mb-3 !justify-between lg:mx-5 lg:mb-4"></button>');
@@ -67,9 +75,25 @@ const setup: Screen = (root) => {
   const lp = html(`<div class="flex items-center justify-center gap-2" role="radiogroup" aria-label="${esc(t('Starting Life Points'))}">
     <span class="mr-1 text-sm text-dim">${esc(t('Starting Life Points'))}</span>
     ${[4000, 8000].map((value) => `<button class="mp-btn small" role="radio" data-lp="${value}">${num(value)}</button>`).join('')}</div>`);
+  const difficulty = html(`<section class="mp-panel flex flex-col gap-2 px-4 py-3" aria-label="${esc(t('CPU difficulty'))}">
+    <span class="eyebrow">${esc(t('CPU difficulty'))}</span>
+    <div class="grid grid-cols-4 gap-1" role="radiogroup" aria-label="${esc(t('CPU difficulty'))}">
+      ${cpuDifficultyOptions.map(level => `<button class="mp-btn small min-w-0 px-1" data-difficulty="${level}" role="radio" aria-checked="false">${esc(t(level === 'easy' ? 'Easy' : level === 'normal' ? 'Normal' : level === 'hard' ? 'Hard' : 'Expert'))}</button>`).join('')}
+    </div>
+  </section>`);
+  difficulty.querySelectorAll<HTMLButtonElement>('[data-difficulty]').forEach(button => {
+    button.onclick = () => {
+      const level = button.dataset.difficulty as Difficulty;
+      if (!cpuDifficultyOptions.includes(level)) return;
+      cpuDifficulty = level;
+      cpuDifficultyExplicit = true;
+      store.set('arcana-duel.cpu-level', level);
+      refresh();
+    };
+  });
   const start = html<HTMLButtonElement>(`<button class="mp-btn primary big w-full sm:w-80 lg:w-full">${icon('play', 'size-4')}${esc(t('Begin Duel'))}</button>`);
   const footer = html('<div class="mt-auto flex flex-col items-center gap-3 pt-1 lg:border lg:border-white/[.09] lg:bg-panel lg:p-5 lg:shadow-[0_10px_30px_#0006]"></div>');
-  footer.append(lp, start);
+  footer.append(lp, difficulty, start);
   side.append(deckPanel, footer);
   page.append(grid);
 
@@ -124,7 +148,7 @@ const setup: Screen = (root) => {
     starting = true;
     start.disabled = true;
     setSelectedDeck(deckName);
-    void go('Duel', { deck: decks[deckName], deckName, opp: opponent, level: opponent.suggested, startingLP } satisfies DuelInit);
+    void go('Duel', { deck: decks[deckName], deckName, opp: opponent, level: cpuDifficulty, startingLP } satisfies DuelInit);
   };
 
   const refresh = () => {
@@ -143,6 +167,11 @@ const setup: Screen = (root) => {
     cpuSelect.disabled = !cpuDecks.length;
     cpuSelect.innerHTML = `<span class="truncate">${esc(cpuIndex >= 0 ? cpuDecks[cpuIndex] : cpuDecks.length ? t('Choose CPU Deck ▾').replace(' ▾', '') : t('No valid saved decks'))}</span>${icon('down', 'size-4 text-brass-txt')}`;
     cpuSelect.classList.toggle('on', cpuIndex >= 0);
+    difficulty.querySelectorAll<HTMLButtonElement>('[data-difficulty]').forEach((button) => {
+      const selected = button.dataset.difficulty === cpuDifficulty;
+      button.classList.toggle('on', selected);
+      button.setAttribute('aria-checked', String(selected));
+    });
     lp.querySelectorAll<HTMLButtonElement>('[data-lp]').forEach((button) => {
       const on = Number(button.dataset.lp) === startingLP;
       button.classList.toggle('on', on);
