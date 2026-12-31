@@ -273,3 +273,75 @@ test('SELECT_SUM min/max bounds count only optional physical indices while manda
     type: OcgResponseType.SELECT_SUM, indicies: [0, 1, 2],
   }), false);
 });
+
+
+test('SELECT_SUM duplicate passcodes identify every supported physical zone and overlay slot', () => {
+  const duplicateCode = 5053103;
+  const message = {
+    type: OcgMessageType.SELECT_SUM,
+    player: 0,
+    selects: [
+      { code: duplicateCode, amount: 1, controller: 0, location: OcgLocation.DECK, sequence: 2 },
+      { code: duplicateCode, amount: 1, controller: 0, location: OcgLocation.HAND, sequence: 3 },
+      { code: duplicateCode, amount: 1, controller: 0, location: OcgLocation.SZONE, sequence: 2 },
+      { code: duplicateCode, amount: 1, controller: 0, location: OcgLocation.GRAVE, sequence: 0 },
+      { code: duplicateCode, amount: 1, controller: 1, location: OcgLocation.REMOVED, sequence: 1 },
+      { code: duplicateCode, amount: 1, controller: 1, location: OcgLocation.EXTRA, sequence: 0 },
+      { code: duplicateCode, amount: 1, controller: 0, location: OcgLocation.MZONE, sequence: 3, overlay_sequence: 0 },
+      { code: duplicateCode, amount: 1, controller: 0, location: OcgLocation.MZONE, sequence: 3, overlay_sequence: 1 },
+    ],
+    selects_must: [],
+    amount: 1,
+    min: 1,
+    max: 1,
+    select_max: 1,
+  } as Parameters<typeof decision>[0];
+
+  const prompt = decision(message, code => code === duplicateCode ? 'Battle Ox' : String(code));
+  assert.ok(prompt.selection);
+  const labels = prompt.selection.labels;
+  assert.equal(labels.length, 8);
+  assert.equal(new Set(labels).size, 8,
+    'same-code cards in all supported physical zones and overlay slots must remain distinguishable');
+
+  assert.ok(labels[0].includes(t('Your')) && labels[0].includes(t('Deck')) && labels[0].includes('#3'));
+  assert.ok(labels[1].includes(t('Your')) && labels[1].includes(t('Hand')) && labels[1].includes('#4'));
+  assert.ok(labels[2].includes(t('Your')) && labels[2].includes(t('Spell/Trap')) && labels[2].includes('#3'));
+  assert.ok(labels[3].includes(t('Your')) && labels[3].includes(t('Graveyard')) && labels[3].includes('#1'));
+  assert.ok(labels[4].includes(t('Opponent')) && labels[4].includes(t('Banished')) && labels[4].includes('#2'));
+  assert.ok(labels[5].includes(t('Opponent')) && labels[5].includes(t('Extra Deck')) && labels[5].includes('#1'));
+  assert.ok(labels[6].includes(t('Your')) && labels[6].includes(t('Monster'))
+    && labels[6].includes(t('Material')) && labels[6].includes('#1'));
+  assert.ok(labels[7].includes(t('Your')) && labels[7].includes(t('Monster'))
+    && labels[7].includes(t('Material')) && labels[7].includes('#2'));
+
+  for (let index = 0; index < labels.length; index++) {
+    assert.equal(prompt.selection.valid([index]), true);
+    assert.deepEqual(prompt.selection.response([index]),
+      { type: OcgResponseType.SELECT_SUM, indicies: [index] },
+      'presentation metadata must not rewrite the original Core candidate index');
+  }
+});
+
+test('SELECT_SUM rejects malformed packed values and preserves multi-card mandatory prefix order', () => {
+  for (const amount of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 0x1_0000_0000]) {
+    assert.deepEqual(selectSumAlternatives(amount), [], 'malformed packed value: ' + String(amount));
+    assert.equal(canReachExactSelectSum([{ amount }], 4), false);
+    assert.equal(canReachGreaterSelectSum([{ amount }], 4), false);
+  }
+
+  const mandatoryThenOptional = [
+    { amount: 0x00010000 },
+    { amount: 4 },
+  ];
+  const optional = [{ amount: 3 }];
+  assert.equal(validSelectSumCombination(mandatoryThenOptional, optional, [0], 7, false), true,
+    'mandatory low-zero/high-one must remain first, followed by mandatory four and optional three');
+  assert.deepEqual(orderedSelectSumResponseIndices(mandatoryThenOptional, optional, [0], 7, false), [0]);
+
+  const reversedMandatory = [...mandatoryThenOptional].reverse();
+  assert.equal(validSelectSumCombination(reversedMandatory, optional, [0], 7, false), false,
+    'the adapter must not reorder mandatory materials to make a different exact-sum path legal');
+  assert.deepEqual(orderedSelectSumResponseIndices(reversedMandatory, optional, [0], 7, false), [0],
+    'invalid fixed mandatory order remains unmodified for the validator to reject');
+});

@@ -80,7 +80,7 @@ Evidence: `AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md`, `AUDIT/REC
 
 ## Governance guardrails
 
-- Historical reconciliation reports remain authoritative for detailed evidence; this snapshot is a navigational/status index.
+- Historical reconciliation reports remain authoritative for their detailed evidence; this snapshot is a navigational/status index.
 - Audit point IDs (#), GitHub Actions run numbers, Git commit counts, and project phases are separate counters.
 - A test result is never generalized beyond its tested scenario and exact HEAD.
 - INBOX capture does not automatically change the active roadmap.
