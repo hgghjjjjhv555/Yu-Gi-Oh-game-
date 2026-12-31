@@ -9,7 +9,25 @@ test('packed sum parameters preserve a zero low-half alternative', () => {
   assert.deepEqual(selectSumAlternatives(5), [5]);
   assert.deepEqual(selectSumAlternatives(0x00010000), [0, 1]);
   assert.deepEqual(selectSumAlternatives(0x00010005), [5, 1]);
-  assert.deepEqual(selectSumAlternatives(0), []);
+  assert.deepEqual(selectSumAlternatives(0), [0]);
+});
+
+test('a zero packed contribution is valid before, but not as, the final exact-sum candidate', () => {
+  assert.equal(canReachExactSelectSum([{ amount: 0 }, { amount: 4 }], 4), true,
+    'pinned Core recurses past an early zero contribution without reducing the accumulator');
+  assert.equal(canReachExactSelectSum([{ amount: 4 }, { amount: 0 }], 4), false,
+    'pinned Core requires the final candidate itself to complete the positive remaining sum');
+  assert.equal(canReachExactSelectSum([{ amount: 0 }], 4), false);
+  assert.equal(canReachExactSelectSum([], 4), false);
+
+  const mandatoryZero = [{ amount: 0 }];
+  const optionalFour = [{ amount: 4 }];
+  assert.equal(validSelectSumCombination(mandatoryZero, optionalFour, [0], 4, false), true,
+    'the fixed mandatory zero contribution remains in its Core order before the final optional material');
+  assert.deepEqual(orderedSelectSumResponseIndices(mandatoryZero, optionalFour, [0], 4, false), [0]);
+
+  assert.equal(canReachGreaterSelectSum([{ amount: 0 }, { amount: 5 }], 5), false,
+    'greater-sum minimality must not count a removable zero-value candidate');
 });
 
 test('exact SELECT_SUM mirrors Core ordered recursion and keeps zero contributions', () => {

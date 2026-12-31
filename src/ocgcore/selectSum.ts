@@ -8,7 +8,8 @@ export interface PackedSelectSumCard { amount: number }
 function unpack(value: number): { low: number; high: number } | undefined {
   if (!Number.isSafeInteger(value) || value < 0 || value > 0xffffffff) return undefined;
   const packed = value >>> 0;
-  if (packed === 0) return undefined;
+  // Zero is a real low-half contribution. Core permits it before the final candidate;
+  // select_sum_check1 rejects it only when it is the last candidate for a positive target.
   return { low: packed & 0xffff, high: packed >>> 16 };
 }
 
