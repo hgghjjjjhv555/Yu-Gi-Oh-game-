@@ -40,6 +40,7 @@ import { sceneTween } from '../ui/sceneTween';
 import { shouldCommitZonePointer } from '../ui/zoneSelection';
 import { isPointerReleaseValid } from '../ui/pointerCommit';
 import { shouldKeepLongPress } from '../ui/longPress';
+import { applyPlayerHint } from '../ui/playerHints';
 
 /** Is an HTML dialog (card sheet, notice) open over the duel? */
 const htmlDialogOpen = () => !!document.querySelector('body > dialog[open]');
@@ -186,6 +187,9 @@ export class DuelScene extends Phaser.Scene {
   private hologramGeneration = 0;
   private lpPlate: Phaser.GameObjects.Graphics[] = [];
   private pending: Pending | null = null;
+  /** Core PLAYER_HINT entries addressed to this local seat; keys retain the exact 64-bit ID as decimal text. */
+  private playerHints = new Map<string, string>();
+  private playerHintLayer: Phaser.GameObjects.Container | null = null;
   private actionsByCard = new Map<number, Action[]>();
   private targeting: { card: Card; acts: Action[] } | null = null;
   private fieldSelection: { prompt: Extract<Prompt, { t: 'select' }>; chosen: Set<Card>; layer: Phaser.GameObjects.Container; confirm: Button | null } | null = null;
@@ -235,6 +239,8 @@ export class DuelScene extends Phaser.Scene {
     this.busy = new Set();
     this.phaseBtns = {} as Record<Phase, Button>;
     this.pending = null;
+    this.clearPlayerHints();
+    this.playerHints = new Map();
     this.targeting = null;
     this.fieldSelection = null;
     this.overlay = this.dialog = this.logLayer = this.minimizedDialog = null;
@@ -267,6 +273,7 @@ export class DuelScene extends Phaser.Scene {
     const d = this.init0;
     duelBackground(this, !this.reducedMotion);
     this.events.once('shutdown', () => { this.dead = true; sfx.stopGodSummon(); this.pending?.resolve(SURRENDER); });
+    this.events.once('shutdown', () => this.clearPlayerHints());
     this.drawBoard();
     this.lastZoneMask = -1;
     this.disabledZoneOverlay = this.add.graphics().setDepth(55);
@@ -2397,8 +2404,10 @@ export class DuelScene extends Phaser.Scene {
         return;
       }
       case 'playerHint':
-        if (e.player !== this.me || !e.text) return;
-        await this.banner(t(e.active ? 'Hint: {text}' : 'Hint ended: {text}', { text: e.text }), 1000 * s, this.portrait ? 18 : 20);
+        // Core may omit a translated description on REMOVE; identity is the 64-bit ID, not the text.
+        if (e.player !== this.me) return;
+        this.playerHints = applyPlayerHint(this.playerHints, e, t('An effect hint is active.'));
+        this.renderPlayerHints();
         return;
       case 'fusion':
         await this.fusionFx(e.card, e.materials);
@@ -2460,6 +2469,7 @@ export class DuelScene extends Phaser.Scene {
       case 'destroy': return this.destroyFx(e.card, e.by);
       case 'lp': return this.lpFx(e.player, e.delta, e.lp);
       case 'end':
+        this.clearPlayerHints();
         this.layout();
         await wait(this, 400);
         if (e.reason === 'Exodia the Forbidden One' && e.winner !== -1) await this.exodiaFx(e.winner);
@@ -2761,6 +2771,41 @@ export class DuelScene extends Phaser.Scene {
     if (!layer.active) return;
     this.tweens.add({ targets: layer, alpha: 0, duration: 150 * this.spd, onComplete: () => layer.destroy() });
     await wait(this, 150 * this.spd);
+  }
+
+  /** Render local-player effect hints until Core sends the matching PLAYER_HINT REMOVE. */
+  private renderPlayerHints() {
+    this.playerHintLayer?.destroy();
+    this.playerHintLayer = null;
+    if (this.dead || !this.playerHints.size) return;
+
+    const view = viewOf(this);
+    const width = Math.max(240, Math.min(this.portrait ? 430 : 470, view.width - 28));
+    const hints = [...this.playerHints.values()].slice(-3);
+    const bodyText = hints.map((hint, index) => `${index + 1}. ${hint.slice(0, 220)}`).join('\n');
+    const body = this.add.text(CX, 0, bodyText, {
+      fontFamily: FONT_N,
+      fontSize: this.portrait ? '13px' : '12px',
+      color: COL.text,
+      align: 'left',
+      lineSpacing: 3,
+      wordWrap: { width: width - 30 },
+    }).setOrigin(0.5, 0).setName('player-hint-text');
+    const height = Math.min(view.height - 24, 42 + body.height + 18);
+    const x = CX - width / 2, y = view.top + 18;
+    body.setPosition(CX, y + 34);
+    const layer = this.add.container(0, 0).setDepth(790).setName('player-hint-overlay');
+    layer.add(panel(this, x, y, width, height, 0.96));
+    layer.add(htxt(this, CX, y + 17, t('Effect hints'), this.portrait ? 15 : 13, COL.goldTxt).setOrigin(0.5));
+    layer.add(body);
+    this.enlarge(layer, width, CX, y + height / 2, height, y + height / 2);
+    this.playerHintLayer = layer;
+  }
+
+  private clearPlayerHints() {
+    this.playerHints.clear();
+    this.playerHintLayer?.destroy();
+    this.playerHintLayer = null;
   }
 
   private async banner(text: string, ms: number, size = 46, accent: number = COL.gold) {
