@@ -1190,7 +1190,12 @@ export class OcgDuel {
     const foe = opp(side);
     const links = [...this.chain.values()];
     const last = links[links.length - 1];
-    if (last && last.ctrl === side) return false;
+    const text = card.text;
+    const positiveTrigger = card.kind === 'monster'
+      && (/special summon/i.test(text) && /token|from your hand|from your graveyard|from your deck/i.test(text)
+        || /draw (?:a|one|[0-9]+) cards?/i.test(text)
+        || /add .{1,80} to your hand/i.test(text));
+    if (last && last.ctrl === side && !positiveTrigger) return false;
     // A second copy of a Continuous card already face-up (or already chained) adds nothing.
     if ((card.stype === 'continuous' || card.stype === 'field')
       && (links.some(link => link.ctrl === side && link.def.id === card.id)
@@ -1200,13 +1205,8 @@ export class OcgDuel {
       const negating = card.stype === 'counter' || /negate/i.test(card.text);
       const effectLooksMaterial = /destroy|banish|negate|special summon|draw|take control|change control|send .*graveyard|return .*hand|inflict .*damage/i.test(last.def.text);
       if (negating && profile.counterTrapReserveThreshold && strongest < profile.counterTrapReserveThreshold && !effectLooksMaterial) return false;
-      // Optional Trigger Effects that generate value from their current Core prompt must not be
-      // rejected merely because they do not remove the opposing threat (e.g. current Dandylion).
-      const text = card.text;
-      const positiveTrigger = card.kind === 'monster'
-        && (/special summon/i.test(text) && /token|from your hand|from your graveyard|from your deck/i.test(text)
-          || /draw (?:a|one|[0-9]+) cards?/i.test(text)
-          || /add .{1,80} to your hand/i.test(text));
+      // Positive Trigger Effects may be chained after the same controller's mandatory
+      // simultaneous effects, as in the current optional Dandylion trigger.
       if (positiveTrigger) return true;
       return shouldCpuChainOnOpponentEffect(card, side, last.ctrl, strongest);
     }
