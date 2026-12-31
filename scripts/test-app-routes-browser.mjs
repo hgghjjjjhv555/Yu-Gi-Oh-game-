@@ -669,7 +669,7 @@ async function run() {
       await pending;
       return {
         showsOutcome: /YOU WIN|YOU LOSE|DRAW/.test(banner),
-        showsChoices: /Rock/.test(banner) && /Scissors/.test(banner),
+        showsChoices: /ROCK/i.test(banner) && /SCISSORS/i.test(banner),
         localSide: scene.me,
         banner,
       };
