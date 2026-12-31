@@ -31,7 +31,7 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
   expert: {
     scoreNoise: 0, mainActionThreshold: 100, chainThreshold: 650, chainDeclineChance: 0,
     counterTrapReserveThreshold: 1600, counterTrapPenalty: 700, triggerThreshold: 250,
-    extraTributeCost: 0.25, blindAttackProbePenalty: 0.35,
+    extraTributeCost: 0.25, blindAttackProbePenalty: 0.65,
   },
 };
 
