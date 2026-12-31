@@ -8076,7 +8076,9 @@ test('Drytron Mu Beta Fafnir overlay materials join the official Ritual SELECT_S
         assert.equal(prompt.amount, 9, 'Tarotrei requires a Ritual Level sum of nine');
         assert.equal(prompt.select_max, 1, 'Prediction Ritual must use the pinned Core minimal greater-sum branch');
         assert.equal(prompt.selects_must.length, 0, 'Fafnir overlay materials are available but not forced');
-        const blueEyesIndex = prompt.selects.findIndex(card => card.code === codes['Blue-Eyes White Dragon']);
+        const blueEyesIndex = prompt.selects.findIndex(card =>
+          card.code === codes['Blue-Eyes White Dragon']
+          && (card as unknown as { location?: number }).location === OcgLocation.MZONE);
         const alphaIndex = prompt.selects.findIndex(card => card.code === codes['Drytron Alpha Thuban']);
         const zetaIndex = prompt.selects.findIndex(card => card.code === codes['Drytron Zeta Aldhibah']);
         assert.ok(blueEyesIndex >= 0 && alphaIndex >= 0 && zetaIndex >= 0,

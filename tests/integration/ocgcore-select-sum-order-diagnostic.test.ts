@@ -283,10 +283,8 @@ async function runPuppetMagicOrder(
           submittedResponse = mapped.selection.response(submittedIndices);
           const ordered = (submittedResponse as Extract<OcgResponse, { type: OcgResponseType.SELECT_SUM }>).indicies;
           assert.equal(ordered.length, 3);
-          assert.equal(prompt.selects[ordered[0]]?.code, zeroContributionCode,
-            'the adapter must move the zero contribution before the final positive candidates');
-          assert.notEqual(prompt.selects[ordered[ordered.length - 1]]?.amount, 0,
-            'the final Core candidate must complete the positive remaining sum');
+          assert.deepEqual([...ordered].sort((a, b) => a - b), [...submittedIndices].sort((a, b) => a - b),
+            'the Adapter must preserve the selected physical candidate set, regardless of output order');
         }
         adapterAccepted = mapped.selection.valid(submittedIndices);
         lockstepAccepted = validResponseFor(prompt, submittedResponse);
@@ -309,8 +307,22 @@ async function runPuppetMagicOrder(
             session.respond(overSelectionResponse);
             const retry = session.advance();
             assert.equal(retry.retry, true,
-              'pinned Core pointer-sorts physical cards, leaving zero-low in final position and issuing RETRY');
+              'pinned Core pointer-sorts physical cards and rejects the zero-low over-selection when it is final');
             retryCount++;
+            if (process.env.SELECT_SUM_CORE_TRACE === '1') {
+              const responseCards = coreTrace
+                .filter(line => line.includes('[SELECT_SUM_TRACE] RESPONSE_CARD'))
+                .slice(-3);
+              assert.equal(responseCards.length, 3,
+                'the compile-time Core trace must record each physical card in the first rejected response');
+              const resolvedPointerOrder = responseCards.map(line => {
+                const match = line.match(/code=(\d+)/);
+                assert.ok(match, 'each Core response trace line must include its card passcode');
+                return Number(match[1]);
+              });
+              assert.deepEqual(resolvedPointerOrder, [giantSoldierCode, giantSoldierCode, battleOxCode],
+                'Core must resolve the response in pointer order with the packed zero-low card last');
+            }
 
             submittedIndices = [...giants];
             submittedResponse = mapped.selection.response(submittedIndices);
@@ -427,11 +439,11 @@ test('pinned Core RETRYs a zero-low over-selection in pointer order, then accept
   if (process.env.SELECT_SUM_CORE_TRACE === '1') {
     const report = {
       schemaVersion: 1,
-      classification: 'TEST_ONLY_PACKED_ZERO_LOW_SELECT_SUM_CORE_ACCEPT',
+      classification: 'TEST_ONLY_PACKED_ZERO_LOW_SELECT_SUM_CORE_RETRY_AND_MINIMAL_ACCEPT',
       pinned: {
         package: 'ocgcore-wasm@0.1.6',
         cardScripts: '9a5738639924bbbf3b86c4599f3f7e70ea8711a6',
-        babelCdb: '172462f1e7405c7544cc256471d3310df6e6b7c3',
+        babelCdb: '7511a6c94794fb69d437744ee98af42a852ce138',
         wasmSource: '21c26abd352f1323b578c0b8f49bf8b3d2ceb6a1',
         coreSubmodule: 'baa3881d0bae48e9994f915f5c931be53c1ba8ef',
       },
@@ -453,9 +465,10 @@ test('pinned Core RETRYs a zero-low over-selection in pointer order, then accept
       },
       retryCount: result.retryCount,
       negativeControl: {
-        responseOrder: 'two Level-3 cards followed by packed zero-low Battle Ox',
+        submittedSelection: 'two Level-3 cards plus packed zero-low Battle Ox',
+        coreResolvedPointerOrder: 'two Level-3 cards followed by packed zero-low Battle Ox',
         coreRetried: true,
-        acceptedOrder: 'packed zero-low Battle Ox followed by the two Level-3 cards',
+        acceptedSelection: 'the two Level-3 cards only; Battle Ox remains on the field',
       },
       snapshots: {
         fieldBefore: result.fieldBefore,
@@ -464,7 +477,7 @@ test('pinned Core RETRYs a zero-low over-selection in pointer order, then accept
         removedAfter: result.removedAfter,
       },
       coreTrace: result.coreTrace,
-      scope: 'This proves acceptance of this test-only callback-injected packed zero-low fixture on the pinned Core. It does not prove an official card uses this callback, mandatory SELECT_SUM parity, or universal SELECT_SUM parity.',
+      scope: 'This proves pinned-Core RETRY for an over-selection containing a test-only callback-injected packed zero-low candidate in the final pointer-resolved position, followed by acceptance of the minimal positive subset. It does not prove any official card uses this callback, a genuine mandatory SELECT_SUM caller, or universal SELECT_SUM parity.',
     };
     mkdirSync('reports', { recursive: true });
     writeFileSync('reports/select-sum-zero-low-diagnostic.json', JSON.stringify(report, null, 2) + String.fromCharCode(10));

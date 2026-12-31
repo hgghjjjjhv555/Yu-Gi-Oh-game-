@@ -43,3 +43,10 @@ The Lua callback remains an in-memory test-only modification of the original Pup
 - Candidate identity/zone/controller assertions and min/max integration boundaries from the previous commit are retained.
 - No card row, official Lua script, production runtime card catalog, gameplay implementation, or `main` branch was modified.
 - `TASK-003` remains OPEN and `FND-002` remains PARTIAL / NOT PROVEN until the updated full gate succeeds and a genuine original-card mandatory `SELECT_SUM` prompt is demonstrated.
+
+
+## CI #1522 follow-up
+
+CI #1522 confirmed that the full CDB contains the four original card rows and reached the live Drytron SELECT_SUM prompt. The test then selected the first Blue-Eyes copy by passcode alone; the opening draw can expose another physical copy in Hand. The assertion now locates the Blue-Eyes candidate by both passcode and Monster Zone location.
+
+The zero-low diagnostic no longer assumes the Adapter places the zero contribution first. It checks that the Adapter preserves the selected physical set, then uses the compile-time-only Core trace to assert the actual pointer-resolved `RESPONSE_CARD` order of the rejected over-selection. The diagnostic workflow's test-name filter is updated to include this renamed zero-low test, so the trace gate actually executes it.
