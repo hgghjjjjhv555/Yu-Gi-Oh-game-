@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { t } from '../i18n';
@@ -1077,7 +1077,7 @@ export class OcgDuel {
     }
   }
 
-  private rankIdleChoices(message: Extract<OcgMessage, { type: M.SELECT_IDLECMD }>, side: Side, choices: Choice[]) {
+  private rankIdleChoices(message: Extract<OcgMessage, { type: M.SELECT_IDLECMD }>, side: Side, choices: Choice[], difficulty: Difficulty) {
     const player = this.players[side];
     const opponent = this.players[opp(side)];
     const monsters = player.m.filter((card): card is Card => card !== null);
@@ -1129,7 +1129,7 @@ export class OcgDuel {
           const atk = Math.max(0, card.atk ?? 0);
           const tributes = special ? 0 : normalTributes(message.summons[index].code, card.lv);
           const existingATK = Math.max(0, ...monsters.map(monster => this.atk(monster)));
-          choice.score = 8 + atk / 300 + (special ? 3 : 0) - tributes * 3;
+          choice.score = cpuTributeScore(8 + atk / 300 + (special ? 3 : 0) - tributes * 3, tributes, difficulty);
           // Lava Golem is summoned to the opponent's field while tributing two of their monsters.
           // Only trade two substantial threats for the 3000 ATK body; avoid gifting it for weak targets.
           if (special && card.name === 'Lava Golem') {
@@ -1184,7 +1184,9 @@ export class OcgDuel {
    * Dust Tornado…) are sprung in the opponent's End Phase. It never chains to its own cards and holds everything
    * during its own turn.
    */
-  private cpuChains(side: Side, card: CardDef): boolean {
+  private cpuChains(side: Side, card: CardDef, difficulty: Difficulty): boolean {
+    const profile = cpuDifficultyProfile(difficulty);
+    if (this.cpuChainScore(card) < profile.ocgChainMinimumScore) return false;
     const foe = opp(side);
     const links = [...this.chain.values()];
     const last = links[links.length - 1];
@@ -1194,7 +1196,12 @@ export class OcgDuel {
       && (links.some(link => link.ctrl === side && link.def.id === card.id)
         || this.players[side].s.some(c => c?.faceUp && c.def.id === card.id))) return false;
     const strongest = Math.max(0, ...this.players[foe].m.filter((m): m is Card => !!m?.faceUp).map(m => this.atk(m)));
-    if (last) return shouldCpuChainOnOpponentEffect(card, side, last.ctrl, strongest);
+    if (last) {
+      const negating = card.stype === 'counter' || /negate/i.test(card.text);
+      const effectLooksMaterial = /destroy|banish|negate|special summon|draw|take control|change control|send .*graveyard|return .*hand|inflict .*damage/i.test(last.def.text);
+      if (negating && profile.counterTrapReserveThreshold && strongest < profile.counterTrapReserveThreshold && !effectLooksMaterial) return false;
+      return shouldCpuChainOnOpponentEffect(card, side, last.ctrl, strongest);
+    }
     if (this.tp !== foe) return false;
     // "damage to both players" (Ring of Destruction): only when the CPU can afford it
     if (/damage to both players/i.test(card.text)) {
@@ -1351,11 +1358,11 @@ export class OcgDuel {
     }
     if (message.type === M.SELECT_IDLECMD || message.type === M.SELECT_BATTLECMD) this.lastSummon = null;
     if (side !== 0 || !this.ask) {
-      if (message.type === M.SELECT_IDLECMD) this.rankIdleChoices(message, side, prompt.choices);
+      if (message.type === M.SELECT_IDLECMD) this.rankIdleChoices(message, side, prompt.choices, difficulty);
       if (message.type === M.SELECT_CHAIN && !message.forced) {
         const candidates = message.selects.flatMap((loc, index) => {
           const card = this.definition(loc.code);
-          return this.cpuChains(side, card) ? [{ score: this.cpuChainScore(card), value: index }] : [];
+          return this.cpuChains(side, card, difficulty) ? [{ score: this.cpuChainScore(card), value: index }] : [];
         });
         // Easy CPUs sometimes miss an optional response; forced chains are handled by OCGCore's mandatory prompt.
         const skip = difficulty === 'easy' && this.cpuRandom() < 0.35;
@@ -1383,8 +1390,12 @@ export class OcgDuel {
           const atk = this.atk(attacker);
           const options: { index: number; target: Card | null; score: number }[] = [];
           if (loc.can_direct && atk > 0) options.push({ index, target: null, score: cpuScore(atk >= opponent.lp ? 1e6 : 1000 + atk, difficulty, this.cpuRandom) });
+          const weakestProbeAtk = this.players[side].m
+            .filter((card): card is Card => !!card && card.pos === 'atk' && card.faceUp)
+            .reduce((minimum, card) => Math.min(minimum, this.atk(card)), atk);
           for (const target of defenders) {
-            const score = this.battleScore(atk, target);
+            const base = this.battleScore(atk, target);
+            const score = cpuAttackProbeScore(base, atk, weakestProbeAtk, target.faceUp, difficulty);
             // Core can require an attack even when every legal target is strategically losing.
             if (score > 0 || !phaseExitAvailable) options.push({ index, target, score: cpuScore(score, difficulty, this.cpuRandom) });
           }
