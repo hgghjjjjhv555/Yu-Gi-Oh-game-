@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "CI #1517 passed on code/test HEAD cd12b44ba65e35baddbfcf8464dcebe4928ae175 and dedicated pinned-Core Diagnostic #337 passed 6/6. The test-only packed zero-low fixture (0x00010000) has a JSON trace and was accepted by Core, Adapter, CPU and Lockstep with retryCount=0. Diagnostic #337 also passed bounded permutation, original Ferret Flames opponent-side greater-sum, Ritual Raven packed alternative, Jurrac Stego mixed Hand/Deck Level sum, and Spacetime + Spirit Elimination MZONE. Continue source-backed investigation for a genuine original-card mandatory SELECT_SUM prompt and additional pointer/zone/controller-order branches; keep Fafnir blocked until original pinned CDB rows are available. Keep TASK-003 OPEN and FND-002 PARTIAL_NOT_PROVEN; do not infer universal parity from test-only callback or synthetic mandatory fixture.",
+      "next_action": "CI #1527 passed on code/test HEAD f3463698fecc3837445598b989de872d46dcdf2d. Original Drytron Mu Beta Fafnir → Prediction Ritual greater-sum ran with authentic rows from pinned full CDB revision 7511a6c94794fb69d437744ee98af42a852ce138, staged transiently for integration. The prompt exposed Fafnir overlay materials, Blue-Eyes in MZONE and Tarotrei target; Alpha moved to GY, Zeta remained attached, Tarotrei was summoned and Core emitted no RETRY. selects_must=[]; this is not mandatory-group proof. Diagnostics #338–#341 passed focused pointer/order, Ferret Flames opponent greater-sum, Ritual Raven packed alternative, Jurrac Stego mixed Hand/Deck sum and Spacetime + Spirit Elimination MZONE. Continue source-backed zone/controller/order and zero-contribution investigation; keep TASK-003 OPEN and do not synthesize CDB/Lua.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -174,7 +174,14 @@
         "AUDIT/RECONCILIATION_2026-12-31_CI1515_DIAGNOSTIC337_SELECT_SUM_TRACE.md",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306469",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435/artifacts/18302500248"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435/artifacts/18302500248",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md",
+        "AUDIT/RECONCILIATION_2026-12-31_TASK003_CDB_AND_ZERO_LOW_CORRECTION.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52970824932",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52907580215",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52967560138",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52968285184",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52968774700"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },
@@ -246,11 +253,13 @@
         "FND-005"
       ],
       "depends_on": [],
-      "next_action": "Classify the six observed-but-unmatched passcodes (29843092, 29843093, 29843094, 73915053, 73915054, 73915055) against their authoritative catalogue/CDB/script source and explain the three duplicate manifest rows; do not silently merge duplicate or external identities.",
+      "next_action": "Six Fuzz-observed out-of-manifest passcodes are source-classified: 29843092/29843093/29843094 are Ojama Token variants and 73915053/73915054/73915055 are Sheep Token variants; all are authentic pinned CDB rows (type flags 16401). Reconcile token/catalogue identity with 36 token records and explain the three duplicate manifest rows. Keep TASK-006 OPEN until provenance explains each identity.",
       "evidence": [
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/48698289345",
         "PROJECT_TEST_RESULTS.md",
-        "AUDIT/PROJECT_INVENTORY.md"
+        "AUDIT/PROJECT_INVENTORY.md",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52970824932"
       ],
       "acceptance": "Every discrepancy has an identity/source classification; counts and hashes cite the exact artifact and tested HEAD."
     },
@@ -267,12 +276,14 @@
       "depends_on": [
         "TASK-006"
       ],
-      "next_action": "Recompute the catalogue/CDB/Arabic/art inventory from the latest manifest. Include the pinned-bundle gap: original CDB rows are absent for Drytron Mu Beta Fafnir, Drytron Zeta Aldhibah, Prediction Ritual and Prediction Princess Tarotrei, blocking the proposed real overlay-material ritual fixture. Classify name-only matches, missing rows, Arabic gaps, source-only art references, local file matches, remote fetchability and licensing as separate evidence categories; do not synthesize CDB rows.",
+      "next_action": "CI #1527 inventory: 3,208 catalogue IDs, 3,206 passcode records, 3,196 exact CDB matches, 3 name-only matches, 9 missing/unavailable CDB records; 2,543 Lua matches, 617 normal monsters, 36 tokens; 3 Arabic gaps among passcode records, 2 no-passcode records; 775 source-art refs but zero local faces or Field Mat crops. Four Fafnir test rows exist in pinned full CDB revision 7511a6c94794fb69d437744ee98af42a852ce138 but are absent from trimmed runtime; CI stages full source transiently. Keep identity, Arabic, art presence/fetchability and licensing separate; do not synthesize rows.",
       "evidence": [
         "AUDIT/PROJECT_INVENTORY.md",
         "PROJECT_FEATURE_MATRIX.md",
         "AUDIT/RECONCILIATION_2026-12-13_CI1171_1175_DIAGNOSTICS207_210.md",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49121641906",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52970824932"
       ],
       "acceptance": "A reproducible provenance table with no assumption that a configured resolver proves image fetchability, local bundling, content correctness or licensing."
     },

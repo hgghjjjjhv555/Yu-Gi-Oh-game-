@@ -4178,3 +4178,16 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - `npm run build:offline` proves production build with a prepared OCGCore cache in the same CI workspace. It does not prove clean-clone offline provisioning, a network-firewalled `dist` runtime, cold-start browser offline, or Android/WebView offline. BabelCDB data redistribution licensing remains unresolved; do not publish CDB or derived data publicly pending permission clarification.
 - Remaining local-first work: complete staged request recording/denial for Boot, Solo, Deck Editor and Duel; localize/verify official card art after authorized extraction; verify all runtime URLs and dynamic library traffic; then test packaged `dist` in a network-isolated browser. Nostr/WebRTC/TURN/Discord remain Online-only and must not block Solo.
 - No production code or tests were changed in this checkpoint; this is a handoff synchronization only. Current offline evidence and caveats are in `AUDIT/OFFLINE_RESOURCE_INVENTORY_2026-12-18.md` §§21.24.23–21.24.29.
+
+
+## 31 December 2026 — CI #1520–#1527 and SELECT_SUM #338–#341
+
+- CI #1527 is latest full application gate, SUCCESS on `f3463698fecc3837445598b989de872d46dcdf2d`: 33/33 steps, 828/828 unit, 153/155 integration (2 skips), Fuzz 100/100, 72,151 accepted, 72,251 snapshots, zero chain/state mismatches and 50/50 CPU pairs.
+- CI #1521–#1526 are six failed integration attempts with assumptions corrected; #1520 docs-only.
+- Diagnostics #338–#341 passed 5/5, 5/5, 6/6, 6/6; no genuine non-empty mandatory SELECT_SUM proof.
+- Fafnir original SELECT_SUM route passed with authentic rows staged transiently from full pinned CDB, not added to trimmed runtime. OcgQueryFlags.OVERLAY_CARD snapshot correction validated.
+- Fafnir selects_must=[]; SELECT_SUM remains PARTIAL / NOT PROVEN. Token anomalies classified; duplicates, nine CDB gaps, Arabic, artwork/licensing remain open.
+- Project Control now records 306 runs and five regenerated views; CI #1527 validated only prior 294 records/five views, post-sync validation pending.
+- No main change, merge, deployment, APK or physical device test claimed.
+
+Detailed report: `AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md`.

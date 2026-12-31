@@ -1,11 +1,12 @@
 # Project Hub
 
-> **Current status warning — 18 December 2026:** the generated `PROJECT_SNAPSHOT.md` / `PROJECT_INBOX.md` and canonical Project Control records still reflect 15 December. Their internal validation did not make them current. Until canonical JSON/JSONL is reconciled and regenerated in the project environment, use [the master product wishes and progress board](MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md) and [the latest handoff](AUDIT/HANDOFF_LATEST.md) for execution order/current test boundary. Do not read old generated task statuses as current.
+> **Current status — 31 December 2026:** Project Control records are reconciled through CI #1527 and SELECT_SUM Diagnostic #341, with 306 run records and five regenerated views. Post-sync Project Control/source-scope CI is pending. Latest full application gate: CI #1527 on code/test HEAD `f3463698fecc3837445598b989de872d46dcdf2d`. PR #2 remains Open/Draft/Not merged.
 
 This is the entry point for current project navigation. **The structured records under `project-control/` are authoritative for the current active queue and verified control state.** Detailed historical evidence remains in the established audit, repair and phase ledgers; this hub does not replace them.
 
 ## Current overview
 
+- [31 December CI #1520–#1527 + SELECT_SUM #338–#341 reconciliation](AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md) — 306 records; Fafnir overlay-material route passed; non-empty mandatory SELECT_SUM remains unproven.
 - [CI #1301 full-gate + card coverage reconciliation](AUDIT/RECONCILIATION_2026-12-18_CI1301_FULL_GATE_AND_CARD_COVERAGE.md) — Monster Reborn/Flute and full quality gate passed on exact #2 HEAD `df1a8e13...`.
 - [CI #1301 card coverage artifact](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50300320638/artifacts/17228521130) — 3,208 manifest records; only three local card-face matches, so Offline artwork is still open.
 

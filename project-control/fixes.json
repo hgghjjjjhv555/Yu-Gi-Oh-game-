@@ -1,5 +1,23 @@
 {
   "schema_version": 1,
-  "items": [],
+  "items": [
+    {
+      "id": "FIX-001",
+      "finding_id": "FND-002",
+      "title": "Expose attached Xyz materials in OCGCore session snapshots",
+      "commit_sha": "f3463698fecc3837445598b989de872d46dcdf2d",
+      "files": [
+        "src/ocgcore/session.ts",
+        "tests/integration/ocgcore-runtime-gaps.test.ts"
+      ],
+      "regression_test": "Original Drytron Mu Beta Fafnir overlay-material → Prediction Ritual SELECT_SUM in tests/integration/ocgcore-runtime-gaps.test.ts",
+      "before_evidence": "Snapshot did not request OcgQueryFlags.OVERLAY_CARD, so parent Xyz overlayCards omitted attached material identities.",
+      "after_evidence": "Snapshot requests OcgQueryFlags.OVERLAY_CARD; Core regression confirms Alpha to GY, Zeta remains attached, Blue-Eyes MZONE selected, Tarotrei summoned and no retry.",
+      "validation_run": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52970824932",
+      "validation_run_number": 1527,
+      "validation_head": "f3463698fecc3837445598b989de872d46dcdf2d",
+      "scope": "Bounded snapshot/query fix; not general mandatory SELECT_SUM parity."
+    }
+  ],
   "note": "No historical repair records have been bulk-imported into this new registry yet. Existing repair history remains in PROJECT_REPAIR_LOG.md and the original audit/reconciliation documents. New FIX records must include finding_id, commit_sha, regression_test, before/after evidence and exact validation run."
 }
