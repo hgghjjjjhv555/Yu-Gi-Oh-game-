@@ -43,6 +43,7 @@ async function runPuppetMagicOrder(
   monsters: number[],
   rejectFirst: boolean,
   mandatoryCode?: number,
+  zeroContributionCode?: number,
 ): Promise<RunResult> {
   const bundle = readBundle();
   const puppetCode = 40703393;
@@ -56,11 +57,13 @@ async function runPuppetMagicOrder(
   const puppetLua = bundle.scripts['c' + puppetCode + '.lua'] ?? '';
   assert.match(puppetLua, /rg:SelectWithSumEqual\(tp,Card\.GetLevel,lv,ft,99\)/,
     'the original Puppet Magic script must invoke Group.SelectWithSumEqual');
+  const originalCall = '\t\tlocal rm=rg:SelectWithSumEqual(tp,Card.GetLevel,lv,ft,99)';
+  const callCount = puppetLua.split(originalCall).length - 1;
   if (mandatoryCode !== undefined) {
     assert.equal(mandatoryCode, battleOxCode,
       'the synthetic fixture uses Battle Ox as its explicitly designated mandatory card');
-    const originalCall = '\t\tlocal rm=rg:SelectWithSumEqual(tp,Card.GetLevel,lv,ft,99)';
-    const callCount = puppetLua.split(originalCall).length - 1;
+    assert.equal(zeroContributionCode, undefined,
+      'mandatory-group and zero-contribution diagnostics remain separate test-only fixtures');
     assert.equal(callCount, 1,
       'synthetic instrumentation must target the single original Puppet Magic SelectWithSumEqual call');
     bundle.scripts['c' + puppetCode + '.lua'] = puppetLua.replace(originalCall, [
@@ -69,6 +72,17 @@ async function runPuppetMagicOrder(
       originalCall,
       '\t\trm:Merge(must)',
     ].join('\n'));
+  }
+  if (zeroContributionCode !== undefined) {
+    assert.equal(zeroContributionCode, battleOxCode,
+      'the zero-value diagnostic uses Battle Ox only as an in-memory SELECT_SUM callback fixture');
+    assert.equal(mandatoryCode, undefined,
+      'the zero-value diagnostic does not claim an official mandatory-material path');
+    assert.equal(callCount, 1,
+      'test-only callback instrumentation must replace exactly one original SelectWithSumEqual call');
+    const zeroCallback = '\t\tlocal rm=rg:SelectWithSumEqual(tp,function(c) if c:IsCode('
+      + zeroContributionCode + ') then return 0 end return c:GetLevel() end,lv,ft,99)';
+    bundle.scripts['c' + puppetCode + '.lua'] = puppetLua.replace(originalCall, zeroCallback);
   }
   const { codeFor } = cardCatalog(bundle);
   const blueEyes = codeFor(CARDS.find(card => card.name === 'Blue-Eyes White Dragon')!.id);
@@ -161,17 +175,33 @@ async function runPuppetMagicOrder(
         assert.equal(prompt.min, 1);
         assert.equal(prompt.selects_must.length, mandatoryCode === undefined ? 0 : 1);
         mandatorySelected = prompt.selects_must.map(card => ({ code: card.code, amount: card.amount }));
-        assert.equal(prompt.selects.length, mandatoryCode === undefined ? 4 : 3);
+        assert.equal(prompt.selects.length,
+          mandatoryCode !== undefined ? 3 : zeroContributionCode !== undefined ? 3 : 4);
         promptOrder = prompt.selects.map(card => ({ code: card.code, amount: card.amount }));
         const ox = prompt.selects.findIndex(card => card.code === battleOxCode);
         const skel = prompt.selects.findIndex(card => card.code === skelengelCode);
         const giants = prompt.selects.map((card, index) => card.code === giantSoldierCode ? index : -1).filter(i => i >= 0);
-        assert.ok(skel >= 0 && giants.length === 2);
-        assert.equal(prompt.selects[skel].amount, 2);
+        assert.equal(giants.length, 2);
+        if (zeroContributionCode === undefined) {
+          assert.ok(skel >= 0);
+          assert.equal(prompt.selects[skel].amount, 2);
+        } else {
+          assert.equal(skel, -1, 'the zero-contribution fixture deliberately omits Skelengel');
+        }
         assert.ok(giants.every(index => prompt.selects[index].amount === 3));
         assert.ok(mapped.selection, 'Adapter must map the live SELECT_SUM prompt');
         let invalidIndex: number;
-        if (mandatoryCode === undefined) {
+        if (zeroContributionCode !== undefined) {
+          assert.ok(ox >= 0);
+          assert.equal(prompt.selects[ox].amount, 0,
+            'test-only Card.GetLevel callback must produce a genuine Core sum_param of zero');
+          assert.deepEqual(mandatorySelected, []);
+          assert.equal(mapped.selection.valid([ox, ...giants].sort((a, b) => a - b)), true,
+            'zero contribution is legal when it precedes the final exact-sum materials');
+          assert.equal(mapped.selection.valid([ox]), false,
+            'a zero-only selection cannot complete the positive exact sum');
+          invalidIndex = ox;
+        } else if (mandatoryCode === undefined) {
           assert.ok(ox >= 0);
           assert.equal(prompt.selects[ox].amount, 4);
           assert.deepEqual(mandatorySelected, []);
@@ -192,16 +222,30 @@ async function runPuppetMagicOrder(
 
         const cpuResponse = cpuChoice(mapped, 'hard', () => 0.5);
         assert.ok(cpuResponse, 'Hard CPU must produce a legal response for the same prompt');
-        const indicies = (cpuResponse as Extract<OcgResponse, { type: OcgResponseType.SELECT_SUM }>).indicies;
-        assert.ok(Array.isArray(indicies));
-        adapterAccepted = mapped.selection.valid(indicies);
-        cpuAccepted = adapterAccepted;
-        lockstepAccepted = validResponseFor(prompt, cpuResponse);
-        assert.equal(adapterAccepted, true, 'Adapter validator must accept CPU response indices');
-        assert.equal(lockstepAccepted, true, 'Local response validator must accept the same prompt/response pair');
+        const cpuIndices = (cpuResponse as Extract<OcgResponse, { type: OcgResponseType.SELECT_SUM }>).indicies;
+        assert.ok(Array.isArray(cpuIndices));
+        cpuAccepted = mapped.selection.valid(cpuIndices);
+        assert.equal(cpuAccepted, true, 'Hard CPU response must remain legal for the same prompt');
+
+        let submittedIndices = cpuIndices;
+        let submittedResponse: OcgResponse = cpuResponse;
+        if (zeroContributionCode !== undefined) {
+          submittedIndices = [ox, ...giants].sort((a, b) => a - b);
+          submittedResponse = mapped.selection.response(submittedIndices);
+          const ordered = (submittedResponse as Extract<OcgResponse, { type: OcgResponseType.SELECT_SUM }>).indicies;
+          assert.equal(ordered.length, 3);
+          assert.equal(prompt.selects[ordered[0]]?.code, zeroContributionCode,
+            'the adapter must move the zero contribution before the final positive candidates');
+          assert.notEqual(prompt.selects[ordered[ordered.length - 1]]?.amount, 0,
+            'the final Core candidate must complete the positive remaining sum');
+        }
+        adapterAccepted = mapped.selection.valid(submittedIndices);
+        lockstepAccepted = validResponseFor(prompt, submittedResponse);
+        assert.equal(adapterAccepted, true, 'Adapter validator must accept the submitted response indices');
+        assert.equal(lockstepAccepted, true, 'Local response validator must accept the submitted prompt/response pair');
         selected = [
           ...mandatorySelected,
-          ...indicies.map(index => ({ code: prompt.selects[index].code, amount: prompt.selects[index].amount })),
+          ...submittedIndices.map(index => ({ code: prompt.selects[index].code, amount: prompt.selects[index].amount })),
         ];
         fieldBefore = snapshot();
 
@@ -215,7 +259,7 @@ async function runPuppetMagicOrder(
           assert.equal(retry.retry, true, 'pinned Core must issue RETRY for the invalid live response');
           retryCount++;
         }
-        response = cpuResponse;
+        response = submittedResponse;
       } else if (prompt.type === OcgMessageType.SELECT_CHAIN) {
         assert.equal(prompt.forced, false);
         response = { type: OcgResponseType.SELECT_CHAIN, index: null };
@@ -272,6 +316,32 @@ async function runPuppetMagicOrder(
     console.log = originalConsoleLog;
   }
 }
+
+test('pinned Core accepts a zero-contribution exact-sum candidate before the final material (test-only Lua callback)', { timeout: 30000 }, async () => {
+  const battleOxCode = 5053103;
+  const giantSoldierCode = 13039848;
+  const result = await runPuppetMagicOrder(
+    [battleOxCode, giantSoldierCode, giantSoldierCode], false, undefined, battleOxCode,
+  );
+
+  assert.equal(result.promptOrder.length, 3);
+  assert.deepEqual(result.promptOrder.map(card => ({ code: card.code, amount: card.amount })).sort((a, b) => a.code - b.code), [
+    { code: battleOxCode, amount: 0 },
+    { code: giantSoldierCode, amount: 3 },
+    { code: giantSoldierCode, amount: 3 },
+  ]);
+  assert.deepEqual(result.selected, [
+    { code: battleOxCode, amount: 0 },
+    { code: giantSoldierCode, amount: 3 },
+    { code: giantSoldierCode, amount: 3 },
+  ], 'the submitted response must include the physical zero-value candidate and both Level-3 materials');
+  assert.equal(result.retryCount, 0, 'the pinned Core must accept the zero-contribution response without RETRY');
+  assert.equal(result.adapterAccepted, true);
+  assert.equal(result.cpuAccepted, true);
+  assert.equal(result.lockstepAccepted, true);
+  assert.equal(result.removedAfter.filter(code => code === battleOxCode).length, 1);
+  assert.equal(result.removedAfter.filter(code => code === giantSoldierCode).length, 2);
+});
 
 type MixedZoneResult = {
   promptOrder: { code: number; amount: number }[];

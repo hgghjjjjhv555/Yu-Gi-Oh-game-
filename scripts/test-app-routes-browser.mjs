@@ -378,6 +378,28 @@ async function run() {
     if (networkPolicy === 'deny-external-network') {
       requestCaptureMode = 'network-policy-probe';
       requestCaptureScope = 'diagnostic';
+      const networkPolicyHttpProbeUrl = 'https://offline-http-probe.invalid/should-be-intercepted';
+      const httpProbe = await page.evaluate(async targetUrl => {
+        try {
+          const response = await fetch(targetUrl, { mode: 'cors', cache: 'no-store' });
+          return { status: 'response', httpStatus: response.status, statusText: response.statusText };
+        } catch (error) {
+          return { status: 'rejected', errorName: error instanceof Error ? error.name : 'Error' };
+        }
+      }, networkPolicyHttpProbeUrl);
+      const interceptedHttpProbe = blockedExternalRequests.some(item =>
+        item.mode === 'network-policy-probe' && item.url === networkPolicyHttpProbeUrl);
+      const cspBlockedHttpProbe = offlineOnly && await page.evaluate(host =>
+        window.__offlinePolicyE2E.some(item => item.directive === 'connect-src' && item.blockedURI.includes(host)),
+      new URL(networkPolicyHttpProbeUrl).hostname);
+      const serviceWorkerBlockedHttpProbe = httpProbe.status === 'response'
+        && httpProbe.httpStatus === 504
+        && httpProbe.statusText === 'Offline-only external request blocked';
+      check('Off-origin HTTP(S) probe is blocked before external network access',
+        (interceptedHttpProbe && httpProbe.status === 'rejected')
+          || (cspBlockedHttpProbe && httpProbe.status === 'rejected')
+          || serviceWorkerBlockedHttpProbe,
+        { interceptedHttpProbe, cspBlockedHttpProbe, serviceWorkerBlockedHttpProbe, httpProbe });
       const probe = await page.evaluate(() => new Promise(resolve => {
         const socket = new WebSocket('wss://offline-websocket-probe.invalid/should-be-intercepted');
         const timer = setTimeout(() => resolve({ status: 'timeout', readyState: socket.readyState }), 5000);
@@ -772,15 +794,24 @@ async function run() {
       unexpectedLocalServiceRequests.length === 0, unexpectedLocalServiceRequests);
 
     if (networkPolicy === 'deny-external-network') {
+      const localExternalRequests = externalRequests.filter(item => item.scope === 'local');
+      const localBlockedExternalRequests = blockedExternalRequests.filter(item => item.scope === 'local');
+      const unexpectedExternalResponses = externalResponses.filter(item =>
+        !(item.scope === 'diagnostic' && item.url === 'https://offline-http-probe.invalid/should-be-intercepted' && item.status === 504));
       check(offlineOnly
-        ? 'Offline-only build makes no off-origin HTTP(S) attempts'
+        ? 'Offline-only local journeys make no off-origin HTTP(S) attempts'
         : 'Network-denial diagnostic intercepted every off-origin HTTP(S) attempt',
         offlineOnly
-          ? externalRequests.length === 0 && blockedExternalRequests.length === 0
+          ? localExternalRequests.length === 0 && localBlockedExternalRequests.length === 0
           : externalRequests.length > 0 && blockedExternalRequests.length === externalRequests.length,
-        { attempted: externalRequests.length, blocked: blockedExternalRequests.length });
-      check('Network-denial diagnostic received no off-origin HTTP(S) responses',
-        externalResponses.length === 0, externalResponses);
+        {
+          localAttempts: localExternalRequests.length,
+          localBlocked: localBlockedExternalRequests.length,
+          allDiagnosticAttempts: externalRequests.length,
+          blocked: blockedExternalRequests.length,
+        });
+      check('Network-denial diagnostic received no unexpected off-origin HTTP(S) responses',
+        unexpectedExternalResponses.length === 0, unexpectedExternalResponses);
     }
     const noNavigationError = await page.evaluate(() => document.body.dataset.screen !== 'NavigationError');
     check('Final route state is not NavigationError', noNavigationError);
