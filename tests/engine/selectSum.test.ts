@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { OcgMessageType, OcgResponseType } from 'ocgcore-wasm';
+import { OcgLocation, OcgMessageType, OcgResponseType } from 'ocgcore-wasm';
 import { canReachExactSelectSum, canReachGreaterSelectSum, orderedSelectSumResponseIndices, selectSumAlternatives, validSelectSumCombination } from '../../src/ocgcore/selectSum';
 import { cpuChoice, decision } from '../../src/ocgcore/choices';
 import { validResponseFor } from '../../src/ocgcore/responseValidation';
@@ -201,6 +201,47 @@ test('SELECT_SUM response ordering preserves distinct physical indices for dupli
     'the packed zero-low alternative must not occupy the final Core response position');
   assert.equal(validSelectSumCombination(mandatory, selectable, [0, 0], 7, false), false,
     'reusing one physical candidate index cannot satisfy an exact sum');
+});
+
+test('SELECT_SUM duplicate passcodes identify controller, zone and physical sequence without changing response indices', () => {
+  const duplicateCode = 5053103;
+  const message = {
+    type: OcgMessageType.SELECT_SUM,
+    player: 0,
+    selects: [
+      { code: duplicateCode, amount: 4, controller: 0, location: OcgLocation.MZONE, sequence: 1 },
+      { code: duplicateCode, amount: 4, controller: 1, location: OcgLocation.MZONE, sequence: 0 },
+      { code: duplicateCode, amount: 4, controller: 0, location: OcgLocation.HAND, sequence: 0 },
+    ],
+    selects_must: [],
+    amount: 4,
+    min: 1,
+    max: 1,
+    select_max: 1,
+  } as Parameters<typeof decision>[0];
+
+  const prompt = decision(message, code => code === duplicateCode ? 'Battle Ox' : String(code));
+  assert.ok(prompt.selection);
+  const labels = prompt.selection.labels;
+  assert.equal(labels.length, 3);
+  assert.equal(new Set(labels).size, 3, 'same-passcode physical candidates must not be visually interchangeable');
+  assert.ok(labels[0].includes('Your') && labels[0].includes('Monster') && labels[0].includes('#2'),
+    'own Monster Zone copy must show its controller, zone and physical sequence');
+  assert.ok(labels[1].includes('Opponent') && labels[1].includes('Monster') && labels[1].includes('#1'),
+    'opponent Monster Zone copy must remain explicitly distinguishable');
+  assert.ok(labels[2].includes('Your') && labels[2].includes('Hand') && labels[2].includes('#1'),
+    'own Hand copy must remain distinct from both field copies');
+
+  for (const index of [0, 1, 2]) {
+    assert.equal(prompt.selection.valid([index]), true,
+      'each original candidate index must retain its own legal response');
+  }
+  assert.deepEqual(prompt.selection.response([1]),
+    { type: OcgResponseType.SELECT_SUM, indicies: [1] },
+    'choosing the opponent physical copy must preserve its original Core index');
+  assert.equal(validResponseFor(message, {
+    type: OcgResponseType.SELECT_SUM, indicies: [1],
+  }), true, 'Lockstep validator must accept the exact physical candidate index');
 });
 
 test('SELECT_SUM min/max bounds count only optional physical indices while mandatory values remain fixed', () => {

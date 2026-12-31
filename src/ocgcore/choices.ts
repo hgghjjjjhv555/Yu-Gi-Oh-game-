@@ -129,7 +129,30 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
       // before calling the boolean SelectSum helpers.
       const selectGreater = Boolean(message.select_max);
       result.selection = {
-        labels: message.selects.map(c => `${name(c.code)} · ${selectSumAlternatives(c.amount).join('/')}`),
+        labels: (() => {
+          const counts = new Map<number, number>();
+          for (const card of message.selects) counts.set(card.code, (counts.get(card.code) ?? 0) + 1);
+          const ordinals = new Map<number, number>();
+          return message.selects.map(card => {
+            const base = `${name(card.code)} · ${selectSumAlternatives(card.amount).join('/')}`;
+            if ((counts.get(card.code) ?? 0) < 2) return base;
+            const ordinal = (ordinals.get(card.code) ?? 0) + 1;
+            ordinals.set(card.code, ordinal);
+            const side = t(card.controller === message.player ? 'Your' : 'Opponent');
+            const location = card.location === L.DECK ? t('Deck')
+              : card.location === L.HAND ? t('Hand')
+                : card.location === L.MZONE ? t('Monster')
+                  : card.location === L.SZONE ? t('Spell/Trap')
+                    : card.location === L.GRAVE ? t('Graveyard')
+                      : card.location === L.REMOVED ? t('Banished')
+                        : card.location === L.EXTRA ? t('Extra Deck')
+                          : `Location ${card.location}`;
+            const sequence = Number.isInteger(card.sequence) ? ` #${card.sequence + 1}` : ` #${ordinal}`;
+            const overlay = 'overlay_sequence' in card && Number.isInteger(card.overlay_sequence)
+              ? ` · ${t('Material')} #${Number(card.overlay_sequence) + 1}` : '';
+            return `${base} · ${side} ${location}${sequence}${overlay}`;
+          });
+        })(),
         valid: indices => validUniqueIndices(indices, message.selects.length)
           && indices.length >= message.min && (message.max === 0 || indices.length <= message.max)
           && validSelectSumCombination(message.selects_must, message.selects, indices, message.amount, selectGreater),
