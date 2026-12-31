@@ -1,5 +1,14 @@
 # إصدار Solo المحلي فقط — حالة التحقق 31 ديسمبر 2026
 
+## تحديث أحدث — CI #1515 وSELECT_SUM Diagnostic #337
+
+[CI #1515](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52896132474) نجح على `abc1ee6ded08c70629facf813a6d553a9643fbf4`: 33/33 خطوة تنفيذية، 826 وحدة ناجحة، 151/154 تكامل (3 تخطيات)، 100 مبارزة Fuzz مع 72,151 رداً مقبولاً و0 مرفوض/بلا إجابة، 72,251 لقطة حالة من دون chain/state mismatches، و100 CPU benchmark مع 50/50 زوجاً متناظراً صالحاً. تدقيق الموارد في هذا التشغيل: 179 ملف مصدر و41,368,362 bytes، و203 ملفات dist و46,265,671 bytes؛ طلبات Offline Worker الخارجية = 0.
+
+[SELECT_SUM Diagnostic #337](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435) نجح 6/6 بعد إصلاح workflow ليطلب CDB/Lua الكامل المثبت في CI. [الأثر JSON #18302500248](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52897306435/artifacts/18302500248) يضم ستة ملفات تتبع؛ الحالة `0x00010000` test-only في الذاكرة، لا تثبت مسار بطاقة أصلي أو universal parity. الحالة العامة تبقى PARTIAL / NOT PROVEN.
+
+التنبيهات: `npm ci` = 0 ثغرات؛ تثبيت Playwright/Wrangler مؤقتاً خارج lockfile أظهر 3 High advisories غير منسوبة تفصيلاً. تحذيرات chunks فوق 500 kB باقية. صور وجوه البطاقات وField Mat crops غير مضمنة، واختبار Android ما زال Chromium فقط بلا APK أو جهاز فعلي.
+
+
 ## نطاق الإصدار
 شاشة البداية تعرض Solo Duel وDeck Builder وReplays وSettings فقط. Multiplayer واللوبي والدردشة والمشاهدة وDiscord وNostr وWebRTC وTURN/relay وخدمات الحسابات المرتبطة بها خارج هذا الفرع. لا تعتبر إزالة هذه المسارات إصلاحاً لخدمات الاتصال الخارجي أو إثباتاً لقبولها.
 
