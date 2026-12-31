@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-31T19:40:00.000Z",
+  "updated_at": "2026-12-31T19:44:00.000Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
@@ -59,7 +59,7 @@
     "source_scope_job_id": 164165249652
   },
   "current_task_id": "TASK-003",
-  "active_workstream": "CI #1538 full application quality passed on 0376b3ba8b0243276353e77ad58b640989d1501d. CI #1541 verified the 317-record post-sync ledger and five views; #1539 and #1541 verification records are now included in the ledger (319 total), so revalidation of this extended ledger is pending. TASK-006 DONE within reviewed provenance scope; TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN; TASK-007 OPEN.",
+  "active_workstream": "CI #1538 full application quality passed on 0376b3ba8b0243276353e77ad58b640989d1501d. CI #1545 passed the final post-sync Project Control/source-scope validation against 319 run records and all five generated views. TASK-006 DONE within reviewed provenance scope; TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN; TASK-007 OPEN.",
   "data_migration": {
     "status": "INITIAL_INDEX_ONLY",
     "note": "This registry indexes verified current state and active work. Historical findings and fixes have not been exhaustively migrated; the original audit/reconciliation documents remain intact and authoritative for detailed history.",
@@ -81,35 +81,35 @@
     "test_scope_must_remain_bounded": true
   },
   "project_control_validation": {
-    "run_number": 1541,
-    "run_id": 53025853721,
-    "job_id": 164190049091,
-    "source_scope_job_id": 164190048710,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53025853721",
-    "tested_head": "43d013dbc1ba21c738f41a129bcd5d2301d40d74",
+    "run_number": 1545,
+    "run_id": 53027102174,
+    "job_id": 164194217936,
+    "source_scope_job_id": 164194217711,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53027102174",
+    "tested_head": "0e448f7c14e69976d6775ff112984069f933d1f5",
     "conclusion": "success",
-    "run_records_validated": 317,
+    "run_records_validated": 319,
     "generated_views_expected": 5,
     "generated_views_current": 5,
-    "source_digest": "aaf7e611f61f51084863b4f5bdc1ac6def24fdfec158192acfec2ce0b32283df",
+    "source_digest": "96f77046ba1b748d444c0043da2bf965d0d7d7a934a016b6551266bef1b089b4",
     "application_job": "skipped_control_only_change",
-    "note": "Post-sync Project Control and source-scope validation passed after #1538 was appended. This is the verified state for the 317-record ledger."
+    "note": "Final post-sync Project Control validation passed 5/5; source-scope passed. The 319-record ledger and all five generated views were current."
   },
   "latest_project_control_attempt": {
-    "run_number": 1541,
-    "run_id": 53025853721,
-    "job_id": 164190049091,
-    "source_scope_job_id": 164190048710,
-    "head_sha": "43d013dbc1ba21c738f41a129bcd5d2301d40d74",
+    "run_number": 1545,
+    "run_id": 53027102174,
+    "job_id": 164194217936,
+    "source_scope_job_id": 164194217711,
+    "head_sha": "0e448f7c14e69976d6775ff112984069f933d1f5",
     "result": "PASS_POST_SYNC",
-    "attempted_at": "2026-12-31T19:31:42.362Z",
-    "run_records": 317,
+    "attempted_at": "2026-12-31T19:41:04.6568376Z",
+    "run_records": 319,
     "generated_views_expected": 5,
     "generated_views_current": 5,
     "generated_views_stale": 0,
     "stale_files": [],
-    "source_digest": "aaf7e611f61f51084863b4f5bdc1ac6def24fdfec158192acfec2ce0b32283df",
-    "notes": "CI #1541 passed Project Control 5/5. Official log: Project-control validation PASS, 317 run records; Generated files current (5/5). Source-scope passed. Application intentionally skipped for docs/control-only change."
+    "source_digest": "96f77046ba1b748d444c0043da2bf965d0d7d7a934a016b6551266bef1b089b4",
+    "notes": "CI #1545: Project-control validation PASS, 319 run records; Generated files are current (5/5). Source-scope passed; application job skipped for docs/control-only change."
   },
   "latest_application_validation": {
     "run_number": 1538,
@@ -143,19 +143,19 @@
     "note": "Full Node/OCGCore/browser/offline/Android bundled-dist job passed 36 steps. Android coverage is Chromium against bundled dist only; no APK or physical-device acceptance."
   },
   "last_successful_project_control_validation": {
-    "run_number": 1541,
-    "run_id": 53025853721,
-    "job_id": 164190049091,
-    "source_scope_job_id": 164190048710,
-    "head_sha": "43d013dbc1ba21c738f41a129bcd5d2301d40d74",
+    "run_number": 1545,
+    "run_id": 53027102174,
+    "job_id": 164194217936,
+    "source_scope_job_id": 164194217711,
+    "head_sha": "0e448f7c14e69976d6775ff112984069f933d1f5",
     "result": "PASS_POST_SYNC",
-    "attempted_at": "2026-12-31T19:31:42.362Z",
+    "attempted_at": "2026-12-31T19:41:04.6568376Z",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
-    "run_records": 317,
+    "run_records": 319,
     "generated_views_current": 5,
-    "source_digest": "aaf7e611f61f51084863b4f5bdc1ac6def24fdfec158192acfec2ce0b32283df",
-    "notes": "Post-sync verification succeeded after RUN-CI-1538 was added. CI #1541 validated all 317 ledger records and all five current generated views."
+    "source_digest": "96f77046ba1b748d444c0043da2bf965d0d7d7a934a016b6551266bef1b089b4",
+    "notes": "Final post-sync validation after adding #1539 and #1541 to the run ledger. CI #1545 verified all 319 records and all five generated views."
   },
   "latest_project_control_failed_attempt": {
     "run_number": 1539,
@@ -175,6 +175,6 @@
     "remediation_commit": "ef828834b17b2236806e85dcab28d6a6561c4c6f",
     "remediation": "Corrected all four stale views against the official Node-generated digest; CI #1541 verified all five views current."
   },
-  "project_control_recheck_status": "PENDING_LEDGER_EXTENSION_CI",
-  "project_control_recheck_note": "CI #1541 verified 317 run records and all five generated views on head 43d013dbc1ba21c738f41a129bcd5d2301d40d74. RUN-CI-1539-PC and RUN-CI-1541-PC have since been added to document the failed initial check and successful retry, expanding the ledger to 319. Re-run Project Control and regenerate the five views for this complete 319-record ledger before marking final PASS."
+  "project_control_recheck_status": "PASS_POST_SYNC_CI",
+  "project_control_recheck_note": "CI #1545 passed Project Control 5/5 and source-scope validation. It verified the complete 319-record ledger and all five generated views using canonical source digest 96f77046ba1b748d444c0043da2bf965d0d7d7a934a016b6551266bef1b089b4."
 }
