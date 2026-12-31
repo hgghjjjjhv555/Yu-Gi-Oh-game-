@@ -75,13 +75,13 @@ async function runPuppetMagicOrder(
   }
   if (zeroContributionCode !== undefined) {
     assert.equal(zeroContributionCode, battleOxCode,
-      'the zero-value diagnostic uses Battle Ox only as an in-memory SELECT_SUM callback fixture');
+      'the packed zero-low diagnostic uses Battle Ox only as an in-memory SELECT_SUM callback fixture');
     assert.equal(mandatoryCode, undefined,
       'the zero-value diagnostic does not claim an official mandatory-material path');
     assert.equal(callCount, 1,
       'test-only callback instrumentation must replace exactly one original SelectWithSumEqual call');
     const zeroCallback = '\t\tlocal rm=rg:SelectWithSumEqual(tp,function(c) if c:IsCode('
-      + zeroContributionCode + ') then return 0 end return c:GetLevel() end,lv,ft,99)';
+      + zeroContributionCode + ') then return 0x00010000 end return c:GetLevel() end,lv,ft,99)';
     bundle.scripts['c' + puppetCode + '.lua'] = puppetLua.replace(originalCall, zeroCallback);
   }
   const { codeFor } = cardCatalog(bundle);
@@ -193,13 +193,13 @@ async function runPuppetMagicOrder(
         let invalidIndex: number;
         if (zeroContributionCode !== undefined) {
           assert.ok(ox >= 0);
-          assert.equal(prompt.selects[ox].amount, 0,
-            'test-only Card.GetLevel callback must produce a genuine Core sum_param of zero');
+          assert.equal(prompt.selects[ox].amount, 0x00010000,
+            'test-only callback must produce a Core packed value with low contribution zero and high alternative one');
           assert.deepEqual(mandatorySelected, []);
           assert.equal(mapped.selection.valid([ox, ...giants].sort((a, b) => a - b)), true,
-            'zero contribution is legal when it precedes the final exact-sum materials');
+            'the packed zero-low alternative is legal when selected before the final exact-sum materials');
           assert.equal(mapped.selection.valid([ox]), false,
-            'a zero-only selection cannot complete the positive exact sum');
+            'the packed zero-low-only selection cannot complete the positive exact sum');
           invalidIndex = ox;
         } else if (mandatoryCode === undefined) {
           assert.ok(ox >= 0);
@@ -317,7 +317,7 @@ async function runPuppetMagicOrder(
   }
 }
 
-test('pinned Core accepts a zero-contribution exact-sum candidate before the final material (test-only Lua callback)', { timeout: 30000 }, async () => {
+test('pinned Core accepts a packed zero-low SELECT_SUM alternative before the final material (test-only Lua callback)', { timeout: 30000 }, async () => {
   const battleOxCode = 5053103;
   const giantSoldierCode = 13039848;
   const result = await runPuppetMagicOrder(
@@ -326,16 +326,16 @@ test('pinned Core accepts a zero-contribution exact-sum candidate before the fin
 
   assert.equal(result.promptOrder.length, 3);
   assert.deepEqual(result.promptOrder.map(card => ({ code: card.code, amount: card.amount })).sort((a, b) => a.code - b.code), [
-    { code: battleOxCode, amount: 0 },
-    { code: giantSoldierCode, amount: 3 },
+    { code: battleOxCode, amount: 0x00010000 },
+    { code: giantSoldierCode, amount: 3 }
     { code: giantSoldierCode, amount: 3 },
   ]);
   assert.deepEqual(result.selected, [
-    { code: battleOxCode, amount: 0 },
+    { code: battleOxCode, amount: 0x00010000 },
+    { code: giantSoldierCode, amount: 3 }
     { code: giantSoldierCode, amount: 3 },
-    { code: giantSoldierCode, amount: 3 },
-  ], 'the submitted response must include the physical zero-value candidate and both Level-3 materials');
-  assert.equal(result.retryCount, 0, 'the pinned Core must accept the zero-contribution response without RETRY');
+  ], 'the submitted response must include the physical packed candidate whose low contribution is zero and both Level-3 materials');
+  assert.equal(result.retryCount, 0, 'the pinned Core must accept the packed zero-low response without RETRY');
   assert.equal(result.adapterAccepted, true);
   assert.equal(result.cpuAccepted, true);
   assert.equal(result.lockstepAccepted, true);
