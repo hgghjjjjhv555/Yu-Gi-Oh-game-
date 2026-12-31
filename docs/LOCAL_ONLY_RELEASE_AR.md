@@ -12,7 +12,7 @@
 - صور وجوه البطاقات وField Mat crops غير مضمنة في حزمة CI: `local_full_face_match=0`, `local_field_art_crop_match=0`. لا CDN أو proxy أو تنزيل صور أثناء التشغيل؛ يظهر ظهر البطاقة والمظهر الإجرائي المحلي.
 
 ## نتيجة CI الأحدث
-[CI #1509](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52886367405) اكتمل **success**. اجتازت الوظائف الثلاث، و**33/33 خطوة** في بوابة Node 24. اختُبر الكود على `acb6bb798d217a7528e4609dad902451506d5abb`. وبعد التحقق أنشأ workflow commit `2807cdfa72514a17c617ad400f4c60e0c581ba14` لتحديث `duel.manifest.json` و`duel.revision` فقط.
+[CI #1509](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52886367405) اكتمل **success**. اجتازت الوظائف الثلاث، و**33/33 خطوة** في بوابة Node 24. اختُبر الكود على `acb6bb798d217a7528e4609dad902451506d5abb`. وبعد التحقق أنشأ workflow commit `2807cdfa72514a17c617ad400f4c60c0e581ba14` لتحديث `duel.manifest.json` و`duel.revision` فقط.
 
 - Unit: **826 ناجحاً، 0 فشل، 0 تخطٍ**.
 - OCGCore/Duel integration: **154 إجمالاً؛ 151 ناجحاً، 0 فشل، 3 تخطٍ**.
