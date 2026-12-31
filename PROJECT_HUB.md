@@ -1,12 +1,15 @@
 # Project Hub
 
-> **Current status — 31 December 2026:** CI #1538 is the latest fully successful end-to-end workflow on tested HEAD 0376b3ba8b0243276353e77ad58b640989d1501d (Project Control 5/5, source scope 5/5, application 36/36). It passed 831/831 unit tests, 153/155 integration tests with two optional skips, 100/100 Fuzz duels and 50/50 CPU pairs; browser, offline, external-network-denial and Android bundled-dist Chromium gates passed. CI #1538 validated the pre-sync 316-record ledger and five views. The current commit appends #1538 (317 records), regenerates all five views (source digest aaf7e611f61f51084863b4f5bdc1ac6def24fdfec158192acfec2ce0b32283df), CI #1541 passed Project Control 5/5 and source-scope validation on the then-current 317-record ledger. The ledger now also records both #1539 and #1541 control attempts (319 records total); final validation of the extended ledger is pending. TASK-006 is DONE within reviewed provenance scope; TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN; TASK-007 remains OPEN with 12 CDB gap records, 5 Arabic gaps and 775 source-art references without local full faces. PR #2 remains Open/Draft/Not merged.
+> **Current status — 31 December 2026:** CI #1538 is the latest fully successful end-to-end workflow on tested HEAD 0376b3ba8b0243276353e77ad58b640989d1501d (Project Control 5/5, source scope 5/5, application 36/36). It passed 831/831 unit tests, 153/155 integration tests with two optional skips, 100/100 Fuzz duels and 50/50 CPU pairs; browser, offline, external-network-denial and Android bundled-dist Chromium gates passed. CI #1538 validated the pre-sync 316-record ledger and five views. The current commit appends #1538 (317 records), regenerates all five views (source digest aaf7e611f61f51084863b4f5bdc1ac6def24fdfec158192acfec2ce0b32283df), Final post-sync CI #1545 passed Project Control 5/5 and source-scope validation on the complete 319-record ledger; all five generated views were current (canonical digest 96f77046…). TASK-006 is DONE within reviewed provenance scope; TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN; TASK-007 remains OPEN with 12 CDB gap records, 5 Arabic gaps and 775 source-art references without local full faces. PR #2 remains Open/Draft/Not merged.
 
 This is the entry point for current project navigation. **The structured records under `project-control/` are authoritative for the current active queue and verified control state.** Detailed historical evidence remains in the established audit, repair and phase ledgers; this hub does not replace them.
 
 ## Current overview
 
-- [Post-sync CI #1541](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53025853721) — CI #1541 verified 317 records and all five views; the ledger has since grown to 319 records after documenting the #1539 failure and #1541 pass, so a final 319-record recheck is pending.
+- [Final post-sync CI #1545](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53027102174) — 319 records validated; all five generated views current; Project Control 5/5 and source-scope passed.
+
+
+- [Post-sync CI #1541](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53025853721) — CI #1545 verified 319 records and all five views after recording the #1539 failure and #1541 pass.
 
 
 - [CI #1538 post-validation and card provenance reconciliation](AUDIT/RECONCILIATION_2026-12-31_CI1538_POST_SYNC_AND_CARD_PROVENANCE.md) — closes TASK-006 only within reviewed scope and itemizes the 12 CDB and five Arabic gaps still tracked by TASK-007.
