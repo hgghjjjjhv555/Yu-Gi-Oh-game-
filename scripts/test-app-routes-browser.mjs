@@ -661,6 +661,21 @@ async function run() {
     check('Setup → Begin Duel creates an active Phaser DuelScene and OCG duel', true);
     check('Duel receives the selected Expert level',
       await page.evaluate(() => window.__game?.scene?.getScene?.('Duel')?.init0?.level === 'expert'));
+    const handResUi = await page.evaluate(async () => {
+      const scene = window.__game?.scene?.getScene?.('Duel');
+      if (!scene?.onDuelEvent) throw new Error('Active DuelScene feedback handler is unavailable.');
+      const pending = scene.onDuelEvent({ t: 'rpsResult', players: [0, 1], choices: [1, 3] });
+      const banner = scene.children.list.filter(item => typeof item?.text === 'string').map(item => item.text).join('\\n');
+      await pending;
+      return {
+        showsOutcome: /YOU WIN|YOU LOSE|DRAW/.test(banner),
+        showsChoices: /Rock/.test(banner) && /Scissors/.test(banner),
+        localSide: scene.me,
+        banner,
+      };
+    });
+    check('HAND_RES result reaches the DuelScene and visibly reports both players’ choices and outcome',
+      handResUi.showsOutcome && handResUi.showsChoices, handResUi);
     const playerHintUi = await page.evaluate(async () => {
       const scene = window.__game?.scene?.getScene?.('Duel');
       if (!scene?.onDuelEvent || !scene?.children?.list) throw new Error('Active DuelScene feedback handler is unavailable.');
