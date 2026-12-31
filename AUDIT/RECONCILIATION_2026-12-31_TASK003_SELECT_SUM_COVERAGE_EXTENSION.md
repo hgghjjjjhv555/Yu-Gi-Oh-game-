@@ -53,3 +53,14 @@ The shared `proc_ritual.lua` likewise uses `SetSelectedCard` before `CheckWithSu
 - Official-card zero contribution: **NOT PROVEN**; current zero-low Core test is synthetic.
 - TASK-003 remains **OPEN** and FND-002 remains **PARTIAL_NOT_PROVEN** until a genuine mandatory-list proof or a revised acceptance criterion is documented.
 - No main-branch change, PR merge, APK build, deployment, or production gameplay rule modification is part of this change.
+
+
+## 6. Pinned Core wrapper semantics confirmed after CI #1533
+
+At OCGCore source commit `baa3881d0bae48e9994f915f5c931be53c1ba8ef`, `libgroup.cpp` lines 388–428 and 454–487 show that both `SelectWithSumEqual` and `SelectWithSumGreater` throw when the complete packed callback result stored in `sum_param` is zero. Therefore raw callback value `0` cannot produce a valid `SELECT_SUM` prompt. A non-zero packed value such as `0x00010000` is different: its low-half contribution is zero and its high-half alternative is one.
+
+The same Core stores `sum_param` as `uint32_t` (`card.h`) but `playerop.cpp` reads the high half into `int32_t` (`oparam[index] >> 16`). The adapter now mirrors that signed interpretation for exact and greater feasibility. In particular, when bit 31 is set, the high half is not a positive exact-sum alternative; the greater-sum minimum calculation still uses the signed nonzero high half exactly as Core does.
+
+`SelectWithSumGreater` calls `Processors::SelectSum(playerid,acc,0,0)`; tests for that prompt now use the authentic `min=0,max=0` message shape. The previous CI #1533 complete application gate passed on `4b836cd25608bf0649f9747f49dec203db36075f` with 831/831 unit tests; this additional wrapper/signed-half correction requires its own full gate.
+
+Raw callback zero remains unsupported, and the packed low-zero Core exercise remains test-only. Neither is claimed as an official-card behavior.

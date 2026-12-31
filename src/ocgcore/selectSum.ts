@@ -6,11 +6,12 @@
 export interface PackedSelectSumCard { amount: number }
 
 function unpack(value: number): { low: number; high: number } | undefined {
-  if (!Number.isSafeInteger(value) || value < 0 || value > 0xffffffff) return undefined;
+  // libgroup.cpp rejects a raw sum_param of zero before emitting SELECT_SUM.
+  if (!Number.isSafeInteger(value) || value <= 0 || value > 0xffffffff) return undefined;
   const packed = value >>> 0;
-  // Zero is a real low-half contribution. Core permits it before the final candidate;
-  // select_sum_check1 rejects it only when it is the last candidate for a positive target.
-  return { low: packed & 0xffff, high: packed >>> 16 };
+  // sum_param is stored as uint32_t, but playerop.cpp reads its high half as int32_t.
+  // Preserve that signed interpretation: a high half with bit 15 set is not positive.
+  return { low: packed & 0xffff, high: packed >> 16 };
 }
 
 export function selectSumAlternatives(value: number): number[] {
@@ -52,7 +53,7 @@ export function canReachGreaterSelectSum(cards: readonly PackedSelectSumCard[], 
   for (const card of cards) {
     const value = unpack(card.amount);
     if (!value) return false;
-    const minimum = value.high > 0 && value.high < value.low ? value.high : value.low;
+    const minimum = value.high !== 0 && value.high < value.low ? value.high : value.low;
     const maximum = Math.max(value.low, value.high);
     minimumTotal += minimum;
     maximumTotal += maximum;

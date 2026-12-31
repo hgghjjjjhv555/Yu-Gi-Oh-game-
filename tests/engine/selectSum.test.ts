@@ -10,25 +10,29 @@ test('packed sum parameters preserve a zero low-half alternative', () => {
   assert.deepEqual(selectSumAlternatives(5), [5]);
   assert.deepEqual(selectSumAlternatives(0x00010000), [0, 1]);
   assert.deepEqual(selectSumAlternatives(0x00010005), [5, 1]);
-  assert.deepEqual(selectSumAlternatives(0), [0]);
+  assert.deepEqual(selectSumAlternatives(0), [], 'Core rejects a raw zero sum_param before emitting SELECT_SUM');
+  assert.deepEqual(selectSumAlternatives(0x80000001), [1], 'signed negative high-half is not an exact-sum alternative');
 });
 
-test('a zero packed contribution is valid before, but not as, the final exact-sum candidate', () => {
-  assert.equal(canReachExactSelectSum([{ amount: 0 }, { amount: 4 }], 4), true,
-    'pinned Core recurses past an early zero contribution without reducing the accumulator');
-  assert.equal(canReachExactSelectSum([{ amount: 4 }, { amount: 0 }], 4), false,
+test('a packed low-zero alternative is valid before, but not as, the final exact-sum candidate', () => {
+  const packedLowZero = 0x00010000;
+  assert.equal(canReachExactSelectSum([{ amount: packedLowZero }, { amount: 4 }], 4), true,
+    'pinned Core recurses past a packed low-zero contribution without reducing the accumulator');
+  assert.equal(canReachExactSelectSum([{ amount: 4 }, { amount: packedLowZero }], 4), false,
     'pinned Core requires the final candidate itself to complete the positive remaining sum');
-  assert.equal(canReachExactSelectSum([{ amount: 0 }], 4), false);
+  assert.equal(canReachExactSelectSum([{ amount: packedLowZero }], 4), false);
+  assert.equal(canReachExactSelectSum([{ amount: 0 }], 4), false,
+    'the Lua wrapper rejects a raw zero packed value before a prompt is emitted');
   assert.equal(canReachExactSelectSum([], 4), false);
 
-  const mandatoryZero = [{ amount: 0 }];
+  const mandatoryLowZero = [{ amount: packedLowZero }];
   const optionalFour = [{ amount: 4 }];
-  assert.equal(validSelectSumCombination(mandatoryZero, optionalFour, [0], 4, false), true,
-    'the fixed mandatory zero contribution remains in its Core order before the final optional material');
-  assert.deepEqual(orderedSelectSumResponseIndices(mandatoryZero, optionalFour, [0], 4, false), [0]);
+  assert.equal(validSelectSumCombination(mandatoryLowZero, optionalFour, [0], 4, false), true,
+    'the fixed mandatory low-zero alternative remains in Core order before the final optional material');
+  assert.deepEqual(orderedSelectSumResponseIndices(mandatoryLowZero, optionalFour, [0], 4, false), [0]);
 
-  assert.equal(canReachGreaterSelectSum([{ amount: 0 }, { amount: 5 }], 5), false,
-    'greater-sum minimality must not count a removable zero-value candidate');
+  assert.equal(canReachGreaterSelectSum([{ amount: packedLowZero }, { amount: 5 }], 5), false,
+    'greater-sum minimality must not count a removable zero-low alternative');
 });
 
 test('exact SELECT_SUM mirrors Core ordered recursion and keeps zero contributions', () => {
@@ -41,10 +45,15 @@ test('exact SELECT_SUM mirrors Core ordered recursion and keeps zero contributio
   assert.equal(canReachExactSelectSum([{ amount: 0 }], 4), false);
 });
 
-test('SelectWithSumGreater mirrors Core minimum/maximum bounds', () => {
+test('SelectWithSumGreater mirrors Core signed packed alternatives and minimum/maximum bounds', () => {
   assert.equal(canReachGreaterSelectSum([{ amount: 0x00010000 }, { amount: 0x00040003 }], 4), true);
   assert.equal(canReachGreaterSelectSum([{ amount: 2 }, { amount: 3 }], 6), false);
   assert.equal(canReachGreaterSelectSum([{ amount: 2 }, { amount: 3 }], 5), true);
+  assert.equal(canReachGreaterSelectSum([{ amount: 0x80000001 }], 1), true,
+    'Core reads the upper half as signed int32 and uses the low value as the maximum');
+  assert.equal(canReachGreaterSelectSum([{ amount: 0x80000001 }], 2), false);
+  assert.equal(canReachGreaterSelectSum([{ amount: 0 }], 1), false,
+    'raw zero is rejected by the CardScripts wrapper');
   assert.equal(canReachGreaterSelectSum([], 1), false);
 });
 
@@ -63,14 +72,17 @@ test('SELECT_SUM adapter accepts numeric WASM flags and boolean fixtures', () =>
   for (const select_max of [1, true] as const) {
     const message = {
       type: OcgMessageType.SELECT_SUM, player: 0,
-      selects: greaterCandidates, selects_must: [], amount: 4, min: 2, max: 2, select_max,
+      selects: greaterCandidates, selects_must: [], amount: 4, min: 0, max: 0, select_max,
     } as Parameters<typeof decision>[0];
     const prompt = decision(message, code => String(code));
     assert.equal(prompt.selection?.valid([0, 1]), true,
-      'one/true must select greater-sum semantics');
+      'one/true and Core min=0/max=0 must select greater-sum semantics');
+    assert.equal(prompt.selection?.valid([]), false, 'greater sum requires at least one legal candidate');
     assert.deepEqual(prompt.selection?.response([1, 0]),
       { type: OcgResponseType.SELECT_SUM, indicies: [1, 0] },
       'greater-sum preserves the selected response order');
+    assert.equal(validResponseFor(message, { type: OcgResponseType.SELECT_SUM, indicies: [0, 1] }), true);
+    assert.equal(validResponseFor(message, { type: OcgResponseType.SELECT_SUM, indicies: [] }), false);
   }
 });
 
@@ -324,7 +336,7 @@ test('SELECT_SUM duplicate passcodes identify every supported physical zone and 
 });
 
 test('SELECT_SUM rejects malformed packed values and preserves multi-card mandatory prefix order', () => {
-  for (const amount of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 0x1_0000_0000]) {
+  for (const amount of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 0x1_0000_0000]) {
     assert.deepEqual(selectSumAlternatives(amount), [], 'malformed packed value: ' + String(amount));
     assert.equal(canReachExactSelectSum([{ amount }], 4), false);
     assert.equal(canReachGreaterSelectSum([{ amount }], 4), false);
