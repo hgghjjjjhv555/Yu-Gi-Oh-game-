@@ -476,4 +476,9 @@ export const PT_BR: Dictionary = {
   "Hint ended: {text}": "Dica encerrada: {text}",
   "Already included: {cards}": "Já incluídas: {cards}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
+  "Banished": "Banido",
+  "Extra Deck": "Deck Adicional",
+  "Graveyard": "Cemitério",
+  "Hand": "Mão",
+  "Material": "Material",
 };

@@ -476,4 +476,9 @@ export const RU: Dictionary = {
   "Hint ended: {text}": "Подсказка завершена: {text}",
   "Already included: {cards}": "Уже включены: {cards}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
+  "Banished": "Изгнанные",
+  "Extra Deck": "Дополнительная колода",
+  "Graveyard": "Кладбище",
+  "Hand": "Рука",
+  "Material": "Материал",
 };

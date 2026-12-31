@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { OcgLocation, OcgMessageType, OcgResponseType } from 'ocgcore-wasm';
+import { t } from '../../src/i18n';
 import { canReachExactSelectSum, canReachGreaterSelectSum, orderedSelectSumResponseIndices, selectSumAlternatives, validSelectSumCombination } from '../../src/ocgcore/selectSum';
 import { cpuChoice, decision } from '../../src/ocgcore/choices';
 import { validResponseFor } from '../../src/ocgcore/responseValidation';
@@ -225,11 +226,11 @@ test('SELECT_SUM duplicate passcodes identify controller, zone and physical sequ
   const labels = prompt.selection.labels;
   assert.equal(labels.length, 3);
   assert.equal(new Set(labels).size, 3, 'same-passcode physical candidates must not be visually interchangeable');
-  assert.ok(labels[0].includes('Your') && labels[0].includes('Monster') && labels[0].includes('#2'),
+  assert.ok(labels[0].includes(t('Your')) && labels[0].includes(t('Monster')) && labels[0].includes('#2'),
     'own Monster Zone copy must show its controller, zone and physical sequence');
-  assert.ok(labels[1].includes('Opponent') && labels[1].includes('Monster') && labels[1].includes('#1'),
+  assert.ok(labels[1].includes(t('Opponent')) && labels[1].includes(t('Monster')) && labels[1].includes('#1'),
     'opponent Monster Zone copy must remain explicitly distinguishable');
-  assert.ok(labels[2].includes('Your') && labels[2].includes('Hand') && labels[2].includes('#1'),
+  assert.ok(labels[2].includes(t('Your')) && labels[2].includes(t('Hand')) && labels[2].includes('#1'),
     'own Hand copy must remain distinct from both field copies');
 
   for (const index of [0, 1, 2]) {

@@ -476,4 +476,9 @@ export const AR: Dictionary = {
   "Hint ended: {text}": "انتهى التلميح: {text}",
   "Already included: {cards}": "مدرجة مسبقًا: {cards}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
+  "Banished": "منفي",
+  "Extra Deck": "المجموعة الإضافية",
+  "Graveyard": "المقبرة",
+  "Hand": "اليد",
+  "Material": "مادة",
 };

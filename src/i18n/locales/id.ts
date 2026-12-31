@@ -476,4 +476,9 @@ export const ID: Dictionary = {
   "Hint ended: {text}": "Petunjuk berakhir: {text}",
   "Already included: {cards}": "Sudah disertakan: {cards}",
   "{player}: {choice} · {opponent}: {opponentChoice}": "{player}: {choice} · {opponent}: {opponentChoice}",
+  "Banished": "Terbuang",
+  "Extra Deck": "Deck Ekstra",
+  "Graveyard": "Kuburan",
+  "Hand": "Tangan",
+  "Material": "Material",
 };
