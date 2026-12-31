@@ -4191,3 +4191,16 @@ The Terra Firma prompt-origin portion of TASK-004 is therefore resolved. A regre
 - No main change, merge, deployment, APK or physical device test claimed.
 
 Detailed report: `AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md`.
+
+
+## 31 December 2026 — TASK-003 through CI #1530
+
+- CI #1528 application job passed and proved one original Subterror Nemesis Warrior + Soul Exchange cross-controller greater-sum prompt: own Dark Magician plus opponent Battle Ox; mandatory empty; Adapter/Hard CPU/Lockstep accepted; Core retryCount zero; MOVE traces preserved controllers.
+- CI #1529 exposed missing new label translations; the five keys were added to ar/de/es/fr/id/it/pt-BR/ru.
+- CI #1530 application job passed on 2c9c54b2df4e243ed1fd3d69c14c8d9fd4deb82b: 829/829 unit; 153/155 integration, two optional skips; Fuzz 100/100, 72,151 accepted, zero rejected/unanswered, 72,251 snapshots, zero mismatches; CPU 50/50; production/offline, browser, network isolation and Android bundled-dist Chromium passed.
+- FIX-002 records duplicate-code SELECT_SUM labels by controller/location/physical sequence without changing Core indices; unit regression and locale checks passed CI #1530.
+- Overall CI #1530 failed only because Project Control found four stale projections. This commit regenerates five views on top of runtime bundle commit 21956caa398c69b70665b80475031baa4636457c.
+- Official non-empty mandatory SELECT_SUM remains NOT PROVEN after reviewing 23 official SelectWithSum* calls. Both original Subterror and Fafnir prompts had empty mandatory lists. Keep TASK-003 OPEN and FND-002 PARTIAL_NOT_PROVEN.
+- No main update, merge, deploy, APK build or physical Android device test.
+
+Detailed report: `AUDIT/RECONCILIATION_2026-12-31_TASK003_CI1528_1530_CROSS_CONTROLLER_LABELS.md`.

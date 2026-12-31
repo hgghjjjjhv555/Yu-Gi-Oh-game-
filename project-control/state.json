@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-31T15:40:00.000Z",
+  "updated_at": "2026-12-31T16:24:57.000Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
-    "branch_head": "f3463698fecc3837445598b989de872d46dcdf2d",
+    "branch_head": "2c9c54b2df4e243ed1fd3d69c14c8d9fd4deb82b",
     "main_head": "e7ecd47924abd2d71ef61b1ba823856528bdbc03"
   },
   "pull_request": {
@@ -93,27 +93,28 @@
     "note": "CI #1527 passed Project Control/source scope on prior 294 records and five views; this reconciliation produces 306."
   },
   "latest_project_control_attempt": {
-    "run_number": 1527,
-    "run_id": 52970824932,
-    "job_id": 164006091078,
-    "source_scope_job_id": 164006090529,
-    "head_sha": "f3463698fecc3837445598b989de872d46dcdf2d",
-    "result": "PASS_PRE_SYNC",
-    "attempted_at": "2026-12-31T13:18:24Z",
-    "run_records": 294,
-    "generated_views": 5,
-    "source_digest": "99a8e7193abeb3cefd40f615114c36e5574c1e302f93e58ef65e883b40d1eea6",
-    "notes": "CI #1527 validated only the prior 294 records/five views. Post-sync validation pending."
+    "run_number": 1530,
+    "run_id": 52998391551,
+    "job_id": 164098149026,
+    "source_scope_job_id": 164098149279,
+    "head_sha": "2c9c54b2df4e243ed1fd3d69c14c8d9fd4deb82b",
+    "result": "FAIL_STALE_GENERATED_VIEWS",
+    "attempted_at": "2026-12-31T16:24:57Z",
+    "run_records": 306,
+    "generated_views_expected": 5,
+    "generated_views_stale": 4,
+    "source_digest": "93bbebf813e086807dcc76569e9eb30732cd363f588433527843f6c4434f91d7",
+    "notes": "Source-scope passed. Four stale outputs; MMD current. Node app-quality job passed all application steps."
   },
   "latest_application_validation": {
-    "run_number": 1527,
-    "run_id": 52970824932,
-    "job_id": 164006193239,
+    "run_number": 1530,
+    "run_id": 52998391551,
+    "job_id": 164098226071,
     "conclusion": "success",
-    "tested_head": "f3463698fecc3837445598b989de872d46dcdf2d",
+    "tested_head": "2c9c54b2df4e243ed1fd3d69c14c8d9fd4deb82b",
     "steps_passed": 33,
     "steps_total": 33,
-    "unit_tests": 828,
+    "unit_tests": 829,
     "unit_failures": 0,
     "unit_skipped": 0,
     "integration_total": 155,
@@ -129,9 +130,10 @@
     "chain_snapshot_mismatches": 0,
     "benchmark_duels": 100,
     "benchmark_pairs_valid": 50,
-    "coverage_artifact_id": 18302303588,
-    "coverage_artifact_size_bytes": 2199927,
-    "note": "CI #1517 passed all three jobs on code/test HEAD cd12b44...; 33/33 quality steps, 826 unit, 151/154 integration with three skips, 100 Fuzz duels / 72,151 accepted responses, 72,251 field snapshots and 50/50 mirrored CPU pairs. Diagnostic #337 passed 6/6. Project Control validator in #1517 was pre-sync at 283 records / five views."
+    "coverage_artifact_id": 18343831493,
+    "coverage_artifact_size_bytes": 2199688,
+    "coverage_artifact_expires_at": "2027-01-14T16:24:52Z",
+    "note": "Node app-quality job passed; workflow-level failure was isolated to Project Control stale generated outputs."
   },
   "last_successful_project_control_validation": {
     "run_number": 1527,
@@ -163,5 +165,5 @@
     "remediation": "OPEN_ITEMS.md regenerated from canonical tasks; clean follow-up gate remains required."
   },
   "project_control_recheck_status": "PENDING_POST_SYNC_CI",
-  "project_control_recheck_note": "Ledger appends CI #1520–#1527 and diagnostics #338–#341 (306 records), refreshes tasks/findings/fix ledger and regenerates five views. CI #1527 validated only 294 records/five views. Fresh CI must verify the 306-record source and all five outputs."
+  "project_control_recheck_note": "The source ledger now includes CI #1528–#1530 (309 records). CI #1530 application job passed on code/test HEAD 2c9c54b2df4e243ed1fd3d69c14c8d9fd4deb82b; its separate Project Control check failed because four projections were stale against the 306-record source. This commit regenerates all five views using scripts/project-control.mjs atop runtime bundle commit 21956caa398c69b70665b80475031baa4636457c. A fresh workflow must validate the 309-record source."
 }

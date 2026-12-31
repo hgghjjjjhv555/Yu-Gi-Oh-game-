@@ -1,11 +1,12 @@
 # Project Hub
 
-> **Current status — 31 December 2026:** Project Control records are reconciled through CI #1527 and SELECT_SUM Diagnostic #341, with 306 run records and five regenerated views. Post-sync Project Control/source-scope CI is pending. Latest full application gate: CI #1527 on code/test HEAD `f3463698fecc3837445598b989de872d46dcdf2d`. PR #2 remains Open/Draft/Not merged.
+> **Current status — 31 December 2026:** CI #1530 application job passed (829/829 unit; 153/155 integration, two optional skips; Fuzz 100/100; CPU 50/50; offline/build/browser/network isolation and Android bundled-dist Chromium passed). Project Control must validate refreshed 309-record generated views. TASK-003 has one authentic Subterror cross-controller SELECT_SUM pass; official non-empty mandatory SELECT_SUM remains unproven. PR #2 remains Open/Draft/Not merged.
 
 This is the entry point for current project navigation. **The structured records under `project-control/` are authoritative for the current active queue and verified control state.** Detailed historical evidence remains in the established audit, repair and phase ledgers; this hub does not replace them.
 
 ## Current overview
 
+- [TASK-003 CI #1528–#1530 cross-controller and physical-label reconciliation](AUDIT/RECONCILIATION_2026-12-31_TASK003_CI1528_1530_CROSS_CONTROLLER_LABELS.md) — Subterror cross-controller passed; duplicate-code labels identify physical candidates; mandatory non-empty remains unproven.
 - [31 December CI #1520–#1527 + SELECT_SUM #338–#341 reconciliation](AUDIT/RECONCILIATION_2026-12-31_CI1520_1527_PROJECT_CONTROL_SYNC.md) — 306 records; Fafnir overlay-material route passed; non-empty mandatory SELECT_SUM remains unproven.
 - [CI #1301 full-gate + card coverage reconciliation](AUDIT/RECONCILIATION_2026-12-18_CI1301_FULL_GATE_AND_CARD_COVERAGE.md) — Monster Reborn/Flute and full quality gate passed on exact #2 HEAD `df1a8e13...`.
 - [CI #1301 card coverage artifact](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/50300320638/artifacts/17228521130) — 3,208 manifest records; only three local card-face matches, so Offline artwork is still open.

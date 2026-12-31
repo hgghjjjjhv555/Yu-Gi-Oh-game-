@@ -71,9 +71,18 @@ The current preparation script reads `cards.cdb` only. BabelCDB documents that p
 ## 5. Acceptance status
 
 - Official live mandatory `SELECT_SUM`: **NOT PROVEN**; continue bounded source search.
-- Candidate ordering / physical identity / zones / controllers: expanded test assertions, pending CI.
-- Zero-low final-position retry and min/max boundary: expanded test-only Core diagnostics, pending CI.
-- Updated official CDB pin: pending CI row-availability preflight.
+- Candidate ordering / physical identity / zones / controllers: bounded original-script cases passed CI #1528; duplicate-code physical labels and eight-locale coverage passed CI #1530.
+- Zero-low final-position retry and min/max boundary: pinned-Core test-only callback diagnostics passed CI #1528; not official-card zero-contribution proof.
+- Updated official CDB pin: four authentic Fafnir/Ritual rows confirmed in pinned full CDB; original scenario passed CI #1527.
 - `TASK-003`: remains OPEN until remaining evidence is collected and interpreted.
 - `FND-002`: remains PARTIAL / NOT PROVEN; no universal parity claim is made.
 - `main`, PR merge state, production engine and official card scripts remain unchanged.
+
+
+## CI #1528–#1530 — cross-controller and physical SELECT_SUM labels
+
+CI #1528 app-quality job passed. The original Subterror Nemesis Warrior + Soul Exchange case emitted a live greater-sum-8 prompt for player 0 containing own Dark Magician Level 7 MZONE and opponent Battle Ox Level 4 MZONE. Each alone invalid; pair valid. Adapter, Hard CPU and Lockstep accepted; Core retryCount zero; material moves preserved original controllers and Ultramafus was summoned. Mandatory list empty; this is a bounded cross-controller proof only.
+
+CI #1529 exposed missing locale keys for five new labels; keys were added to ar/de/es/fr/id/it/pt-BR/ru. CI #1530 passed the application job on 2c9c54b: 829/829 unit, 153/155 integration (2 optional skips), Fuzz 100/100, 72,151 accepted, 0 rejected/unanswered, 72,251 snapshots, zero chain/state mismatches, CPU 50/50; production/offline, browser, Phaser/DeckEditor, network denial and Android bundled-dist Chromium passed.
+
+Duplicate-code labels now show relative controller, zone and physical sequence without changing Core order or response indices. Unit regression and all locales passed. Official non-empty mandatory SELECT_SUM remains NOT PROVEN after reviewing 23 official SelectWithSum* calls; TASK-003 remains OPEN and FND-002 PARTIAL_NOT_PROVEN.

@@ -1,12 +1,16 @@
 # Project Inbox
 
-> Generated from `project-control/inbox.json`.
-> Updated: 2026-12-31T15:40:00.000Z · Source SHA-256: `93bbebf813e086807dcc76569e9eb30732cd363f588433527843f6c4434f91d7`
+> Generated view of `project-control/inbox.json`. Intake is intentionally lightweight.
+> Updated: 2026-12-31T16:24:57.000Z · Source SHA-256: `8657afbcebaacc905408786c8a87d3db7ebebbc4f77d6bea51a7216b2e71080b`
 
-This is a capture buffer, not the active roadmap.
+The inbox is a capture buffer for new bugs, regressions, AI/CPU ideas, UI requests, performance opportunities, local-resource/offline work, Android/APK concerns, security observations, and other emergent items. It is **not** the active roadmap.
 
-No new inbox items have been captured. Add untriaged items to project-control/inbox.json, not tasks.json.
+No new inbox items have been captured in this initial version. Add untriaged ideas to project-control/inbox.json; do not edit tasks.json directly.
 
-## Triage
+## Triage rules
 
-Capture first, then classify PROMOTED, DEFERRED, DUPLICATE, REJECTED, TRIAGE_REQUIRED or CAPTURED. Promotion must link a stable TASK/FND/DEC ID. Only evidenced P0 project-integrity blockers may interrupt the active sequence.
+- Capture first; triage later. Minimum capture record: ID, title, date, source (when known), and a short note.
+- During triage classify PROMOTED, DEFERRED, DUPLICATE, REJECTED, TRIAGE_REQUIRED or CAPTURED.
+- Promotion must link to a stable TASK/FND/DEC ID.
+- Only evidenced P0 blockers involving safety, data loss, critical security or project integrity may interrupt the active sequence.
+- Review the inbox at milestone boundaries.

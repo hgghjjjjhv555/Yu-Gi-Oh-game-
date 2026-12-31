@@ -17,6 +17,33 @@
       "validation_run_number": 1527,
       "validation_head": "f3463698fecc3837445598b989de872d46dcdf2d",
       "scope": "Bounded snapshot/query fix; not general mandatory SELECT_SUM parity."
+    },
+    {
+      "id": "FIX-002",
+      "finding_id": "FND-002",
+      "title": "Disambiguate duplicate-code SELECT_SUM candidates by physical identity",
+      "commit_sha": "9baf28b8186cefe6ad9acd27e328034a4a0b2606",
+      "files": [
+        "src/ocgcore/choices.ts",
+        "tests/engine/selectSum.test.ts",
+        "src/i18n/locales/ar.ts",
+        "src/i18n/locales/de.ts",
+        "src/i18n/locales/es.ts",
+        "src/i18n/locales/fr.ts",
+        "src/i18n/locales/id.ts",
+        "src/i18n/locales/it.ts",
+        "src/i18n/locales/pt-BR.ts",
+        "src/i18n/locales/ru.ts"
+      ],
+      "regression_test": "SELECT_SUM duplicate passcodes identify controller, zone and physical sequence without changing response indices",
+      "before_evidence": "Same-code physical candidates across controller/zones shared indistinguishable labels despite distinct response indices.",
+      "after_evidence": "Duplicate prompts append relative controller, zone and physical sequence. Candidate order/Core indices untouched; test covers own MZONE, opponent MZONE and own Hand. Five label strings translated into eight locale dictionaries.",
+      "validation_run": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52998391551",
+      "validation_run_number": 1530,
+      "validation_job_id": 164098226071,
+      "validation_head": "2c9c54b2df4e243ed1fd3d69c14c8d9fd4deb82b",
+      "validation_status": "PASS_APPLICATION_JOB",
+      "scope": "Presentation-only physical identity; no Core arithmetic or mandatory semantics change."
     }
   ],
   "note": "No historical repair records have been bulk-imported into this new registry yet. Existing repair history remains in PROJECT_REPAIR_LOG.md and the original audit/reconciliation documents. New FIX records must include finding_id, commit_sha, regression_test, before/after evidence and exact validation run."

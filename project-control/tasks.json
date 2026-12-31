@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "CI #1527 passed on code/test HEAD f3463698fecc3837445598b989de872d46dcdf2d. Original Drytron Mu Beta Fafnir → Prediction Ritual greater-sum ran with authentic rows from pinned full CDB revision 7511a6c94794fb69d437744ee98af42a852ce138, staged transiently for integration. The prompt exposed Fafnir overlay materials, Blue-Eyes in MZONE and Tarotrei target; Alpha moved to GY, Zeta remained attached, Tarotrei was summoned and Core emitted no RETRY. selects_must=[]; this is not mandatory-group proof. Diagnostics #338–#341 passed focused pointer/order, Ferret Flames opponent greater-sum, Ritual Raven packed alternative, Jurrac Stego mixed Hand/Deck sum and Spacetime + Spirit Elimination MZONE. Continue source-backed zone/controller/order and zero-contribution investigation; keep TASK-003 OPEN and do not synthesize CDB/Lua.",
+      "next_action": "CI #1530's Node 24 application job passed on code/test HEAD 2c9c54b2df4e243ed1fd3d69c14c8d9fd4deb82b: 829/829 unit tests; OCGCore/Duel 153/155 passed with zero failures and two optional trace skips; Fuzz 100/100 duels, 72,151 accepted responses, zero rejected/unanswered, 72,251 snapshots and zero chain/state mismatches; CPU 50/50 mirrored pairs; production/offline builds, browser/Phaser/DeckEditor, network denial, offline-only runtime and Android bundled-dist Chromium passed. Duplicate-code SELECT_SUM labels identify relative controller, zone and physical sequence without changing Core indices/order; five new strings are translated in all eight locales. CI #1528 proved one authentic cross-controller prompt (Subterror + Soul Exchange) and test-only zero-low/min/max boundaries. Keep TASK-003 OPEN and FND-002 PARTIAL_NOT_PROVEN: pinned scan of 23 official SelectWithSum* calls found no authentic non-empty selects_must list. Continue bounded source search; do not fabricate CDB/Lua data.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -181,7 +181,20 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52907580215",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52967560138",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52968285184",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52968774700"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52968774700",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52995525905",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52998391551",
+        "src/ocgcore/choices.ts",
+        "tests/engine/selectSum.test.ts",
+        "src/i18n/locales/ar.ts",
+        "src/i18n/locales/de.ts",
+        "src/i18n/locales/es.ts",
+        "src/i18n/locales/fr.ts",
+        "src/i18n/locales/id.ts",
+        "src/i18n/locales/it.ts",
+        "src/i18n/locales/pt-BR.ts",
+        "src/i18n/locales/ru.ts",
+        "AUDIT/RECONCILIATION_2026-12-31_TASK003_CI1528_1530_CROSS_CONTROLLER_LABELS.md"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },
