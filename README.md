@@ -65,6 +65,13 @@ See [the Android APK and lifecycle audit](AUDIT/ANDROID_APK_BUILD_2026-12-31.md)
 - `scripts/`: provisioning guards, builds, audits and regression tests.
 - `tests/`: engine, UI lifecycle, route and offline regression coverage.
 
+## CPU difficulty
+
+Solo setup now offers four CPU levels: **Easy, Normal, Hard and Expert**. The selected level is saved locally and passed into the live OCGCore duel policy. The profiles differ in decision-score variation, optional-chain thresholds, counter-trap conservation, tribute costs and hidden-defender attack probing. Every level still must provide a response accepted by OCGCore.
+
+This is an initial, tested four-tier strategy framework, not a completed strategic-strength calibration. CI currently compares Hard and Normal in 50 mirrored pairs; benchmark coverage still needs all six level pairings and multiple representative decks. See [the Arabic CPU profile and calibration plan](docs/CPU_DIFFICULTY_PROFILES_AR_2026-12-31.md).
+
+
 ## Quality checks
 
 ```bash
