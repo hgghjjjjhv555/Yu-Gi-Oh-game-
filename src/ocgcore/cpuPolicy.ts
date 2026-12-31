@@ -1,5 +1,45 @@
 import type { Difficulty } from '../engine/ai';
 
+export interface CpuDifficultyProfile {
+  scoreNoise: number;
+  mainActionThreshold: number;
+  chainThreshold: number;
+  chainDeclineChance: number;
+  counterTrapReserveThreshold: number;
+  counterTrapPenalty: number;
+  triggerThreshold: number;
+  extraTributeCost: number;
+  blindAttackProbePenalty: number;
+}
+
+const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
+  easy: {
+    scoreNoise: 700, mainActionThreshold: 50, chainThreshold: 0, chainDeclineChance: 0.4,
+    counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
+    extraTributeCost: 0, blindAttackProbePenalty: 0,
+  },
+  normal: {
+    scoreNoise: 120, mainActionThreshold: 50, chainThreshold: 300, chainDeclineChance: 0,
+    counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
+    extraTributeCost: 0, blindAttackProbePenalty: 0,
+  },
+  hard: {
+    scoreNoise: 0, mainActionThreshold: 50, chainThreshold: 500, chainDeclineChance: 0,
+    counterTrapReserveThreshold: 1200, counterTrapPenalty: 400, triggerThreshold: 0,
+    extraTributeCost: 0, blindAttackProbePenalty: 0,
+  },
+  expert: {
+    scoreNoise: 0, mainActionThreshold: 100, chainThreshold: 650, chainDeclineChance: 0,
+    counterTrapReserveThreshold: 1600, counterTrapPenalty: 700, triggerThreshold: 250,
+    extraTributeCost: 0.25, blindAttackProbePenalty: 0.35,
+  },
+};
+
+/** Return the shared, testable strategy profile used by both AI decisions and OCGCore response policy. */
+export function cpuDifficultyProfile(difficulty: Difficulty): Readonly<CpuDifficultyProfile> {
+  return CPU_DIFFICULTY_PROFILES[difficulty];
+}
+
 export interface ScoredCpuChoice<T> { score: number; value: T }
 
 /** The local player is not a CPU; watch mode has two CPU-controlled seats with independent levels. */
@@ -13,9 +53,9 @@ export interface CpuSelection<T> {
   ordered?: boolean;
 }
 
-/** Difficulty changes judgement noise only; the chosen response is always from the supplied legal choices. */
+/** Difficulty noise changes ranking only; the chosen response is always from the supplied legal choices. */
 export function cpuScore(score: number, difficulty: Difficulty, random: () => number): number {
-  const amplitude = difficulty === 'easy' ? 700 : difficulty === 'normal' ? 120 : 0;
+  const amplitude = cpuDifficultyProfile(difficulty).scoreNoise;
   if (!amplitude) return score;
   const sample = random();
   const bounded = Number.isFinite(sample) ? Math.max(0, Math.min(1, sample)) : 0.5;
