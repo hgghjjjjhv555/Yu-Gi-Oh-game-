@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "Pinned official scan: 18 SelectWithSumEqual / 5 SelectWithSumGreater callers; no official non-empty mandatory SELECT_SUM caller. Eight bounded authentic original-script real-Core paths now pass: Ritual Raven packed [8,1]; Benghalancer Link4; Protectcode Talker Link3; Level Resist Wall Deck Level4; Jurrac Stego mixed Hand/Deck Level4; Spacetime Graveyard Level4; Spirit Elimination-enabled Spacetime MZONE Level4; and Subterror Nemesis Warrior with Soul Exchange cross-controller material. The Subterror test uses original pinned Lua/CDB/Core: Soul Exchange 68005187 grants EFFECT_EXTRA_RELEASE to opponent Battle Ox 5053103 (Level 4); own Dark Magician 46986414 (Level 7) plus Battle Ox form live SELECT_SUM amount 8 / select_max=1. Each alone is invalid; both together are valid under SelectWithSumGreater's documented >= semantics. CPU, Adapter and Lockstep accepted; Core RETRY=0; both materials were released under their original controllers and Ultramafus 92970404 was summoned. CI #1252 24/24 and Diagnostic #287 15/15 passed on exact HEAD fefb17a1af47129fa335d32bbe6453bdb8a7b710. Earlier #1249/#1250 failures came from invasive test error() probes; #1251 exposed a wrong strict-greater-than test assumption, not a production defect. Next: source-backed preflight for zero-contribution and pointer/zone-order cases; retain OPEN / FND-002 PARTIAL_NOT_PROVEN. Fafnir remains blocked by four missing original pinned CDB rows. No synthetic data/prompts/Core messages or production changes.",
+      "next_action": "CI #1509 on acb6bb798d217a7528e4609dad902451506d5abb: eight bounded authentic original-script real-Core SELECT_SUM paths remain passing (Ritual Raven packed [8,1]; Benghalancer Link4; Protectcode Talker Link3; Level Resist Wall Deck Level4; Jurrac Stego mixed Hand/Deck Level4; Spacetime Graveyard Level4; Spirit Elimination-enabled Spacetime MZONE Level4; Subterror Nemesis Warrior with Soul Exchange cross-controller material). A packed zero-low assertion also passes only with a test-only Lua callback (0x00010000); it is not an official-card gameplay proof. Three tests were skipped: Fafnir (missing original CDB rows), optional permutation and optional Ferret Flames diagnostics. Next: source-backed preflight for remaining zero-contribution encodings, candidate pointer order, zone order and opposing-controller variants. Add real-Core tests only when original CDB/Lua rows and live prompts exist. Keep TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -166,7 +166,9 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561435381",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49561436188",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49562437351",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49562656349"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49562656349",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1509_OFFLINE_LIFECYCLE.md",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52886367405"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },
