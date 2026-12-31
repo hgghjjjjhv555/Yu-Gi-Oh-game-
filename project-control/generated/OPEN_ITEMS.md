@@ -1,7 +1,7 @@
 # Open Items Index
 
 > Generated. Detailed evidence remains in the linked source reports.
-> Source SHA-256: `5a4f89f726b1919f360b2cb46fe7ef80865a0dc2a00ca1f05587a4818e1c89cf`
+> Source SHA-256: `1de589c98d2990e846f102f321112b219d5d2ee651a26e2d57f3062dd8ecea35`
 
 ## TASK-003 — Extend SELECT_SUM real-Core edge coverage without overgeneralizing bounded passes
 
