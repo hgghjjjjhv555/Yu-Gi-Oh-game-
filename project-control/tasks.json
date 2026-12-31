@@ -72,7 +72,7 @@
         "FND-002"
       ],
       "depends_on": [],
-      "next_action": "CI #1509 on acb6bb798d217a7528e4609dad902451506d5abb: eight bounded authentic original-script real-Core SELECT_SUM paths remain passing (Ritual Raven packed [8,1]; Benghalancer Link4; Protectcode Talker Link3; Level Resist Wall Deck Level4; Jurrac Stego mixed Hand/Deck Level4; Spacetime Graveyard Level4; Spirit Elimination-enabled Spacetime MZONE Level4; Subterror Nemesis Warrior with Soul Exchange cross-controller material). A packed zero-low assertion also passes only with a test-only Lua callback (0x00010000); it is not an official-card gameplay proof. Three tests were skipped: Fafnir (missing original CDB rows), optional permutation and optional Ferret Flames diagnostics. Next: source-backed preflight for remaining zero-contribution encodings, candidate pointer order, zone order and opposing-controller variants. Add real-Core tests only when original CDB/Lua rows and live prompts exist. Keep TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN.",
+      "next_action": "CI #1510 on 513306ddcb67e331191e4adb1d8e8469d3dc8eda: eight bounded authentic original-script real-Core SELECT_SUM paths continue to pass; packed zero-low callback passes but remains test-only. Three tests skip in the general gate: Fafnir (missing original CDB rows), optional permutation, optional Ferret Flames. Official Soul Exchange + End of the World forced material is tested separately through SELECT_UNSELECT_CARD, not SELECT_SUM. A source review of 23 official SelectWithSum call sites found no genuine non-empty mandatory SELECT_SUM path and no mixed-controller prompt in the inspected scripts; Ferret Flames is opponent-only. Next: extend the dedicated pinned-Core workflow to capture a JSON trace for test-only zero-low and run optional permutation and Ferret Flames diagnostics. Keep TASK-003 OPEN / FND-002 PARTIAL_NOT_PROVEN.",
       "evidence": [
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_CORE_TRACE.md",
         "AUDIT/RECONCILIATION_2026-12-10_SELECT_SUM_MIXED_ZONE.md",
@@ -168,7 +168,9 @@
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49562437351",
         "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49562656349",
         "AUDIT/RECONCILIATION_2026-12-31_CI1509_OFFLINE_LIFECYCLE.md",
-        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52886367405"
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52886367405",
+        "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52891083634",
+        "AUDIT/RECONCILIATION_2026-12-31_CI1510_PROJECT_CONTROL.md"
       ],
       "acceptance": "Each edge has a source-backed fixture and a Core trace; overall SELECT_SUM remains PARTIAL / NOT_PROVEN until all required branches are evidenced."
     },
@@ -368,7 +370,7 @@
       "depends_on": [
         "TASK-009"
       ],
-      "next_action": "Complete local-only release controls: review dependency/security findings, browser storage and privacy minimization, verify analytics/geolocation/streamed music remain disabled, maintain CSP/Service Worker/off-origin denial checks, and define low-end startup/memory/frame-time budgets plus go/no-go criteria. Multiplayer lobby/chat/IP-exposure disclosures are outside this branch because Multiplayer was removed; any future online mode needs a separate privacy/security review.",
+      "next_action": "Complete local-only release controls: review dependency/security findings, browser storage and privacy minimization, verify analytics/geolocation/streamed music remain disabled, maintain CSP/Service Worker/off-origin denial checks, and define low-end startup/memory/frame-time budgets plus go/no-go criteria. Multiplayer lobby/chat/IP-exposure disclosures are outside this branch because Multiplayer was removed; any future online mode needs a separate privacy/security review. CI #1510 release observations: npm ci reported 0 vulnerabilities; a later temporary non-lockfile Playwright 1.65.1 / Wrangler 4.169.0 install reported 3 high advisories without attribution to app dependencies. Triage the temporary tool tree separately. Build warns about large chunks (main 1,756.66 kB; duel 1,407.41 kB; OCGCore JS ~1,281–1,282 kB pre-gzip); plan splitting and real-device memory/FPS.",
       "evidence": [
         "REMAINING_RISKS.md",
         "PROJECT_FEATURE_MATRIX.md",

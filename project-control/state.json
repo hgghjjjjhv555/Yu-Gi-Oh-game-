@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-31T03:04:36.645Z",
+  "updated_at": "2026-12-31T03:10:05.000Z",
   "repository": {
     "full_name": "hgghjjjjhv555/Yu-Gi-Oh-game-",
     "branch": "audit/engine-quality-roadmap-20261123",
-    "branch_head": "acb6bb798d217a7528e4609dad902451506d5abb",
+    "branch_head": "513306ddcb67e331191e4adb1d8e8469d3dc8eda",
     "main_head": "e7ecd47924abd2d71ef61b1ba823856528bdbc03"
   },
   "pull_request": {
@@ -17,20 +17,20 @@
     "review_threads": 0
   },
   "latest_validation": {
-    "quality_run_number": 1509,
-    "quality_run_id": 52886367405,
-    "quality_job_id": 163727516268,
-    "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52886367405",
+    "quality_run_number": 1510,
+    "quality_run_id": 52891083634,
+    "quality_job_id": 163743182592,
+    "quality_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52891083634",
     "diagnostic_run_number": 291,
     "diagnostic_run_id": 49563039212,
     "diagnostic_job_id": 152608125207,
     "diagnostic_url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/49563039212",
-    "tested_head": "acb6bb798d217a7528e4609dad902451506d5abb",
+    "tested_head": "513306ddcb67e331191e4adb1d8e8469d3dc8eda",
     "diagnostic_tested_head": "c00758645e8d22a52c500b45abac6ce032a2b378",
-    "quality_artifact_id": 18297841369,
-    "quality_artifact_sha256": "1a7343b14504584e6e407ff2a3b04cd9a55e8a45b007d47c0b890e17adfd9ace",
-    "quality_artifact_size_bytes": 2211158,
-    "quality_artifact_expires_at": "2027-01-14T02:32:55Z",
+    "quality_artifact_id": 18299897274,
+    "quality_artifact_sha256": "29fba4818d0fb213ee27bf5679aff9edf088bb8fe9ba4d7c80b8b0e710b4d18c",
+    "quality_artifact_size_bytes": 2201647,
+    "quality_artifact_expires_at": "2027-01-14T03:09:59Z",
     "diagnostic_artifact_id": 16891841569,
     "diagnostic_artifact_size_bytes": 6991,
     "diagnostic_artifact_expires_at": "2027-01-14T14:29:28Z",
@@ -54,7 +54,7 @@
     "benchmark_pairs_valid": 50
   },
   "current_task_id": "TASK-003",
-  "active_workstream": "Local-only Solo passed CI #1509 (33/33 Node 24 quality steps) on code/test HEAD acb6bb798d217a7528e4609dad902451506d5abb; workflow then refreshed only OCGCore manifest/revision metadata in 2807cdfa72514a17c617ad400f4c60c0e581ba14. TASK-008 multiplayer/relay remains DEFERRED because those services were removed; TASK-010 Offline/local-resource completeness is DONE in declared Solo scope. TASK-003 SELECT_SUM remains PARTIAL / NOT PROVEN; physical Android TASK-009, card/CDB/Arabic provenance TASK-006/007 and release-readiness TASK-011 remain open.",
+  "active_workstream": "Local-only Solo passed CI #1510 (33/33 quality steps) on 513306ddcb67e331191e4adb1d8e8469d3dc8eda; Project Control validated the preceding state (282 records, 5 views). TASK-008 remains DEFERRED; TASK-010 offline/resource completeness is DONE within the Solo scope. TASK-003 SELECT_SUM remains PARTIAL / NOT PROVEN; targeted zero-low trace expansion is next. Physical Android TASK-009, provenance TASK-006/007 and release readiness TASK-011 remain open.",
   "data_migration": {
     "status": "INITIAL_INDEX_ONLY",
     "note": "This registry indexes verified current state and active work. Historical findings and fixes have not been exhaustively migrated; the original audit/reconciliation documents remain intact and authoritative for detailed history.",
@@ -76,37 +76,37 @@
     "test_scope_must_remain_bounded": true
   },
   "project_control_validation": {
-    "run_number": 1509,
-    "run_id": 52886367405,
-    "job_id": 163727436907,
-    "source_scope_job_id": 163727437430,
-    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52886367405",
-    "tested_head": "acb6bb798d217a7528e4609dad902451506d5abb",
+    "run_number": 1510,
+    "run_id": 52891083634,
+    "job_id": 163742976047,
+    "source_scope_job_id": 163742976328,
+    "url": "https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52891083634",
+    "tested_head": "513306ddcb67e331191e4adb1d8e8469d3dc8eda",
     "conclusion": "success",
-    "run_records_before_sync": 281,
+    "run_records_before_sync": 282,
     "generated_views_current_before_sync": 5,
-    "source_digest_before_sync": "cd32d8b466ff70fd0583df22839c64edde6e1c2fe32f7f2e6b03e54aeced1741",
-    "note": "CI #1509 Project Control validator passed before this ledger sync: 281 run records and all five generated views were current. This update adds RUN-CI-1509 as record 282 and regenerates five projections. A post-sync docs-only validation is required."
+    "source_digest_before_sync": "c72c11d3d2d343f470f99dbce27053eaa0c4c36edf849a10a3828eb7b5c31984",
+    "note": "CI #1510 Project Control validator passed the post-#1509 synchronized registry: 282 records and five generated views. This update adds RUN-CI-1510 (283rd record) and regenerates the five projections."
   },
   "latest_project_control_attempt": {
-    "run_number": 1509,
-    "run_id": 52886367405,
-    "job_id": 163727436907,
-    "source_scope_job_id": 163727437430,
-    "head_sha": "acb6bb798d217a7528e4609dad902451506d5abb",
+    "run_number": 1510,
+    "run_id": 52891083634,
+    "job_id": 163742976047,
+    "source_scope_job_id": 163742976328,
+    "head_sha": "513306ddcb67e331191e4adb1d8e8469d3dc8eda",
     "result": "PASS_PRE_SYNC",
-    "attempted_at": "2026-12-31T02:27:18.786Z",
-    "run_records": 281,
+    "attempted_at": "2026-12-31T03:05:18Z",
+    "run_records": 282,
     "generated_views_current": 5,
-    "source_digest": "cd32d8b466ff70fd0583df22839c64edde6e1c2fe32f7f2e6b03e54aeced1741",
-    "notes": "The validator passed on workflow checkout acb6bb... before RUN-CI-1509 was appended. This pass describes the pre-sync 281-record state only."
+    "source_digest": "c72c11d3d2d343f470f99dbce27053eaa0c4c36edf849a10a3828eb7b5c31984",
+    "notes": "Validator passed on exact HEAD 513306... after #1509 sync, before appending RUN-CI-1510."
   },
   "latest_application_validation": {
-    "run_number": 1509,
-    "run_id": 52886367405,
-    "job_id": 163727516268,
+    "run_number": 1510,
+    "run_id": 52891083634,
+    "job_id": 163743182592,
     "conclusion": "success",
-    "tested_head": "acb6bb798d217a7528e4609dad902451506d5abb",
+    "tested_head": "513306ddcb67e331191e4adb1d8e8469d3dc8eda",
     "steps_passed": 33,
     "steps_total": 33,
     "unit_tests": 826,
@@ -122,25 +122,25 @@
     "fuzz_rejected_responses": 0,
     "benchmark_duels": 100,
     "benchmark_pairs_valid": 50,
-    "coverage_artifact_id": 18297841369,
-    "coverage_artifact_size_bytes": 2211158,
-    "coverage_artifact_sha256": "1a7343b14504584e6e407ff2a3b04cd9a55e8a45b007d47c0b890e17adfd9ace",
-    "note": "CI #1509 passed 33/33 Node quality steps: 826 unit pass; 151 integration pass / 3 skip / 0 fail; 100 fuzz duels / 72,151 accepted responses / zero rejected or unanswered; 100 benchmark duels / 50 valid mirrored pairs. Android bundled dist passed Chromium only. The workflow then refreshed OCGCore manifest/revision metadata as 2807cdfa72514a17c617ad400f4c60c0e581ba14."
+    "coverage_artifact_id": 18299897274,
+    "coverage_artifact_size_bytes": 2201647,
+    "coverage_artifact_sha256": "29fba4818d0fb213ee27bf5679aff9edf088bb8fe9ba4d7c80b8b0e710b4d18c",
+    "note": "CI #1510 passed 33/33 quality steps. Project Control validator passed on 282 records / five views. npm ci had 0 advisories; temporary non-lockfile Playwright/Wrangler install reported 3 high findings; production build emitted large chunk warnings."
   },
   "last_successful_project_control_validation": {
-    "run_number": 1509,
-    "run_id": 52886367405,
-    "job_id": 163727436907,
-    "source_scope_job_id": 163727437430,
-    "head_sha": "acb6bb798d217a7528e4609dad902451506d5abb",
+    "run_number": 1510,
+    "run_id": 52891083634,
+    "job_id": 163742976047,
+    "source_scope_job_id": 163742976328,
+    "head_sha": "513306ddcb67e331191e4adb1d8e8469d3dc8eda",
     "result": "PASS_PRE_SYNC",
-    "attempted_at": "2026-12-31T02:27:18.786Z",
+    "attempted_at": "2026-12-31T03:05:18Z",
     "validation_steps_passed": 5,
     "source_scope_steps_passed": 5,
-    "run_records": 281,
+    "run_records": 282,
     "generated_views_current": 5,
-    "source_digest": "cd32d8b466ff70fd0583df22839c64edde6e1c2fe32f7f2e6b03e54aeced1741",
-    "notes": "Project Control 5/5 and source-scope 5/5 passed on the workflow checkout before RUN-CI-1509 was appended; this records the pre-sync check."
+    "source_digest": "c72c11d3d2d343f470f99dbce27053eaa0c4c36edf849a10a3828eb7b5c31984",
+    "notes": "Project Control 5/5 and source-scope 5/5 passed after syncing #1509; pre-sync for #1510 ledger entry."
   },
   "latest_project_control_failed_attempt": {
     "run_number": 1226,
@@ -157,5 +157,5 @@
     "remediation": "OPEN_ITEMS.md regenerated from canonical tasks; clean follow-up gate remains required."
   },
   "project_control_recheck_status": "PENDING_POST_SYNC_CI",
-  "project_control_recheck_note": "CI #1509 validated the pre-sync 281-record source. This update appends RUN-CI-1509 and regenerates the five views for 282 records; a docs-only follow-up must validate the post-sync state."
+  "project_control_recheck_note": "CI #1510 validated 282 records / 5 views. RUN-CI-1510 is appended now as record 283; the next PR validation must check the regenerated 283-record projections."
 }
