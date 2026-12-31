@@ -648,6 +648,31 @@ async function run() {
     check('Browser E2E can inspect the live Phaser instance', true);
     await waitForDuel();
     check('Setup → Begin Duel creates an active Phaser DuelScene and OCG duel', true);
+    const playerHintUi = await page.evaluate(async () => {
+      const scene = window.__game?.scene?.getScene?.('Duel');
+      if (!scene?.onDuelEvent || !scene?.children?.list) throw new Error('Active DuelScene feedback handler is unavailable.');
+      const id = 9_007_199_254_741_117n;
+      await scene.onDuelEvent({ t: 'playerHint', player: scene.me, descriptionId: id, text: 'Cannot Special Summon', active: true });
+      const overlay = scene.children.list.find(item => item.name === 'player-hint-overlay');
+      const body = overlay?.list?.find(item => item.name === 'player-hint-text');
+      const added = !!overlay?.active && !!body?.text?.includes('Cannot Special Summon');
+      await scene.onDuelEvent({ t: 'playerHint', player: scene.me, descriptionId: id, active: false });
+      const removed = !scene.children.list.some(item => item.name === 'player-hint-overlay');
+      await scene.onDuelEvent({ t: 'playerHint', player: scene.me, descriptionId: id + 2n, active: true });
+      const fallbackOverlay = scene.children.list.find(item => item.name === 'player-hint-overlay');
+      const fallbackBody = fallbackOverlay?.list?.find(item => item.name === 'player-hint-text');
+      const fallbackVisible = !!fallbackBody?.text?.includes('An effect hint is active.');
+      await scene.onDuelEvent({ t: 'playerHint', player: 1 - scene.me, descriptionId: id + 2n, active: true });
+      const opponentWasHidden = scene.playerHints.size === 0;
+      return { added, removed, fallbackVisible, opponentWasHidden, hintId: id.toString() };
+    });
+    check('PLAYER_HINT renders persistently, removes by full 64-bit ID without requiring REMOVE text, and isolates the opponent seat',
+      playerHintUi.added && playerHintUi.removed && playerHintUi.fallbackVisible && playerHintUi.opponentWasHidden,
+      playerHintUi);
+    await page.evaluate(async () => {
+      const scene = window.__game?.scene?.getScene?.('Duel');
+      if (scene) await scene.onDuelEvent({ t: 'playerHint', player: scene.me, descriptionId: 9_007_199_254_741_119n, active: false });
+    });
     check('Starting a local Solo duel does not call online account or authentication APIs', accountRequests.length === 0, accountRequests);
     const hologramAsset = await page.evaluate(async () => {
       const image = new Image();
