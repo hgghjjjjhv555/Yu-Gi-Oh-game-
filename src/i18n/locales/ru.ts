@@ -481,4 +481,10 @@ export const RU: Dictionary = {
   "Graveyard": "Кладбище",
   "Hand": "Рука",
   "Material": "Материал",
+  "CPU difficulty": "Сложность ИИ",
+  "Easy": "Лёгкий",
+  "Hard": "Сложный",
+  "Expert": "Эксперт",
+  "Effect hints": "Подсказки эффектов",
+  "An effect hint is active.": "Активна подсказка эффекта.",
 };
