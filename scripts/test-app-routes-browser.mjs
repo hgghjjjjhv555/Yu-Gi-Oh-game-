@@ -570,6 +570,12 @@ async function run() {
     requestCaptureMode = 'setup-edit-entry';
     await page.locator('button[data-go="Setup"]').click();
     await waitScreen('Setup');
+    check('Setup exposes exactly four selectable CPU difficulty levels',
+      await page.locator('[data-difficulty]').count() === 4);
+    await page.locator('[data-difficulty="hard"]').click();
+    check('CPU difficulty selection updates the radio state and persists locally',
+      await page.locator('[data-difficulty="hard"]').getAttribute('aria-checked') === 'true'
+        && await page.evaluate(() => localStorage.getItem('arcana-duel.cpu-level') === 'hard'));
     await page.locator('[data-edit]').click();
     requestCaptureMode = 'deck-editor-from-setup';
     await waitScreen('DeckEditor');
@@ -577,6 +583,8 @@ async function run() {
     await waitScreen('Setup');
     requestCaptureMode = 'setup-after-edit';
     check('Setup → Edit Deck → Back restores Setup as the caller', true);
+    check('Selected CPU difficulty survives navigation to Deck Editor and back',
+      await page.locator('[data-difficulty="hard"]').getAttribute('aria-checked') === 'true');
     await page.locator('[data-back]').click();
     await waitScreen('Title');
     requestCaptureMode = 'title-after-edit';
@@ -642,12 +650,17 @@ async function run() {
     requestCaptureMode = 'solo-setup-first';
     await page.locator('button[data-go="Setup"]').click();
     await waitScreen('Setup');
+    await page.locator('[data-difficulty="expert"]').click();
+    check('Player can choose Expert CPU difficulty before a duel',
+      await page.locator('[data-difficulty="expert"]').getAttribute('aria-checked') === 'true');
     await page.getByRole('button', { name: /Begin Duel/i }).click();
     requestCaptureMode = 'solo-duel-first';
     await page.waitForFunction(() => !!window.__game, null, { timeout: 15000 });
     check('Browser E2E can inspect the live Phaser instance', true);
     await waitForDuel();
     check('Setup → Begin Duel creates an active Phaser DuelScene and OCG duel', true);
+    check('Duel receives the selected Expert level',
+      await page.evaluate(() => window.__game?.scene?.getScene?.('Duel')?.init0?.level === 'expert'));
     const playerHintUi = await page.evaluate(async () => {
       const scene = window.__game?.scene?.getScene?.('Duel');
       if (!scene?.onDuelEvent || !scene?.children?.list) throw new Error('Active DuelScene feedback handler is unavailable.');
