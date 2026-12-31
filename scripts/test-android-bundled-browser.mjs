@@ -65,6 +65,13 @@ async function run() {
       if (!wasmResponse.ok) throw new Error('Local OCGCore WASM returned HTTP ' + wasmResponse.status);
       const wasm = new Uint8Array(await wasmResponse.arrayBuffer());
       const wasmMagic = Array.from(wasm.slice(0, 4));
+      const imagePaths = ['/cards/full/89631139.jpg', '/cards/cropped/48179391.jpg'];
+      const images = await Promise.all(imagePaths.map(async path => {
+        const response = await fetch(path, { cache: 'no-store' });
+        if (!response.ok) throw new Error('Android bundled image missing: ' + path + ' HTTP ' + response.status);
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        return { path, status: response.status, contentType: response.headers.get('content-type'), bytes: bytes.length, signature: Array.from(bytes.slice(0, 3)) };
+      }));
       return {
         screen: document.body.dataset.screen,
         offlineCache: document.documentElement.dataset.offlineCache,
@@ -77,6 +84,7 @@ async function run() {
           hasUtility: typeof bundle.scripts?.['utility.lua'] === 'string',
         },
         wasm: { bytes: wasm.byteLength, magic: wasmMagic },
+        images,
       };
     }, '/assets/' + wasmName);
 
@@ -90,6 +98,13 @@ async function run() {
     assert.equal(result.bundle.hasUtility, true);
     assert.deepEqual(result.wasm.magic, [0, 97, 115, 109], 'local file must be a valid WebAssembly module');
     assert.ok(result.wasm.bytes > 100000);
+    assert.equal(result.images.length, 2);
+    for (const image of result.images) {
+      assert.equal(image.status, 200);
+      assert.match(image.contentType ?? '', /image\\/jpeg/i);
+      assert.ok(image.bytes > 5000);
+      assert.deepEqual(image.signature, [255, 216, 255]);
+    }
     assert.deepEqual(externalRequests, [], 'Android bundled runtime must not request external URLs');
     assert.deepEqual(pageErrors, []);
 
@@ -101,6 +116,7 @@ async function run() {
         'Cache Storage is not populated or required on first launch',
         'local OCGCore JSON contains the complete trimmed card/script data',
         'local OCGCore WASM is readable and has valid WebAssembly magic bytes',
+        'full card face and cropped Field Mat JPEG load from bundled local Android assets',
         'all off-origin requests are blocked and none are attempted',
       ],
       ...result,
