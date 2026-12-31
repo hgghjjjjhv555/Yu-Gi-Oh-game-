@@ -748,7 +748,7 @@ test('SELECT_SUM real-Core permutation diagnostic preserves semantic candidates 
       graveAfter: permuted.graveAfter, removedAfter: permuted.removedAfter, coreTrace: permuted.coreTrace },
   };
   mkdirSync('reports', { recursive: true });
-  writeFileSync('reports/select-sum-order-diagnostic.json', JSON.stringify(report, null, 2) + '\n');
+  writeFileSync('reports/select-sum-order-diagnostic.json', JSON.stringify(report, null, 2) + String.fromCharCode(10));
   console.info('[SELECT_SUM_ORDER_DIAGNOSTIC]', JSON.stringify({
     naturalPromptOrder: natural.promptOrder, permutedPromptOrder: permuted.promptOrder,
     retryCounts: [natural.retryCount, permuted.retryCount],

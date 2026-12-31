@@ -1,5 +1,8 @@
 # تقرير التدقيق العميق للمشروع — 31 ديسمبر 2026
 
+> تحديث لاحق: Project Control validator #1512 اجتاز 283 سجلاً و5/5 ملفات مولّدة بعد إصلاح فشل توثيقي فقط في #1511. توسيع trace لاختبار SELECT_SUM zero-low test-only قيد التشغيل؛ الحالة العامة FND-002 ما زالت PARTIAL / NOT PROVEN. التفاصيل في `AUDIT/RECONCILIATION_2026-12-31_CI1512_SELECT_SUM_TRACE.md`.
+
+
 > **تحديث لاحق:** أرقام CI #1486 أدناه أصبحت تاريخية. آخر تحقق كامل هو [CI #1509](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/52886367405) على code/test HEAD `acb6bb798d217a7528e4609dad902451506d5abb`، ورأس الفرع بعد تحديث بيانات OCGCore هو `2807cdfa72514a17c617ad400f4c60c0e581ba14`. أُعيد تدقيق Offline ومسارات التنقل ودورة حياة الصور/Phaser في [تقرير #1509](RECONCILIATION_2026-12-31_CI1509_OFFLINE_LIFECYCLE.md)، وهو المرجع الأحدث للأرقام والحدود. ما زالت صور البطاقات خارج النسخة، ولا يوجد APK أو قبول Android فعلي.
 
 
