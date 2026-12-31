@@ -1,8 +1,12 @@
 name: Android APK (offline Solo)
 
 on:
-  # Deliberately manual only while local-resource completeness and browser acceptance are being finalized.
-  # No APK is built automatically from intermediate source or asset commits.
+  # One-shot push trigger for the requested APK build; restore manual-only after the run.
+  push:
+    branches:
+      - audit/engine-quality-roadmap-20261123
+    paths:
+      - 'AUDIT/APK_BUILD_REQUEST_ONCE_20261231.md'
   workflow_dispatch:
 
 permissions:
