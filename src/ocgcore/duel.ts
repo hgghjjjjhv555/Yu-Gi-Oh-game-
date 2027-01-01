@@ -1232,10 +1232,10 @@ export class OcgDuel {
         }
         case I.TO_BP:
           choice.score = scoreCpuAction({
-            immediate: canPressure ? 6 : monsters.some(card => card.pos === 'atk') ? 1 : -1,
-            position: canPressure ? 5 : -2,
-            threat: canPressure ? Math.min(8, threat / 300) : 0,
-            future: Math.max(-4, Math.min(4, positionValue * 0.1)),
+            immediate: choice.score + (canPressure ? 2 : monsters.some(card => card.pos === 'atk') ? 1 : -1),
+            position: canPressure ? 3 : 0,
+            threat: canPressure ? Math.min(6, threat / 400) : 0,
+            future: positionValue > 0 ? Math.min(3, positionValue * 0.05) : 0,
           }, difficulty);
           break;
       }
@@ -1258,7 +1258,7 @@ export class OcgDuel {
    */
   private cpuChains(side: Side, card: CardDef, difficulty: Difficulty = this.cpuDifficulty[side]): boolean {
     const profile = cpuDifficultyProfile(difficulty);
-    if (!cpuShouldConsiderChain(this.cpuChainScore(card), difficulty)) return false;
+    const chainScore = this.cpuChainScore(card);
     const foe = opp(side);
     const links = [...this.chain.values()];
     const last = links[links.length - 1];
@@ -1280,7 +1280,9 @@ export class OcgDuel {
       // Positive Trigger Effects may be chained after the same controller's mandatory
       // simultaneous effects, as in the current optional Dandylion trigger.
       if (positiveTrigger) return true;
-      return shouldCpuChainOnOpponentEffect(card, side, last.ctrl, strongest);
+      const tacticalResponse = shouldCpuChainOnOpponentEffect(card, side, last.ctrl, strongest);
+      return tacticalResponse && (cpuShouldConsiderChain(chainScore, difficulty)
+        || negating || isThreatNeutralizer(card) || /destroy|banish|return .* hand|take control/i.test(card.text));
     }
     if (this.tp !== foe) return false;
     // "damage to both players" (Ring of Destruction): only when the CPU can afford it
@@ -1288,10 +1290,18 @@ export class OcgDuel {
       if (!strongest || strongest >= this.players[side].lp) return false;
     }
     if (this.activeAttack && this.activeAttack.attacker.ctrl === foe) {
-      return card.kind === 'trap' || card.stype === 'quick' || isCpuMonsterResponse(card, 'attack');
+      // A card explicitly written for the Damage Step / attack window is a tactical answer, not a weak random chain.
+      // Keep it available at every difficulty; its score still ranks it against other legal responses.
+      const attackResponse = isCpuMonsterResponse(card, 'attack');
+      return attackResponse || card.kind === 'trap' || card.stype === 'quick';
     }
-    if (this.lastSummon === foe) return card.kind === 'trap' || card.stype === 'quick' || isCpuMonsterResponse(card, 'summon');
-    return this.phase === 'EP' && (card.kind === 'trap' && card.stype !== 'counter' || isCpuMonsterResponse(card, 'end'));
+    if (this.lastSummon === foe) {
+      const summonResponse = isCpuMonsterResponse(card, 'summon');
+      return summonResponse || card.kind === 'trap' || card.stype === 'quick';
+    }
+    return this.phase === 'EP'
+      && (card.kind === 'trap' && card.stype !== 'counter' || isCpuMonsterResponse(card, 'end'))
+      && cpuShouldConsiderChain(chainScore, difficulty);
   }
 
   /**
@@ -1442,6 +1452,31 @@ export class OcgDuel {
       return cpuChoice(prompt, difficulty, this.cpuRandom);
     }
     if (message.type === M.SELECT_IDLECMD || message.type === M.SELECT_BATTLECMD) this.lastSummon = null;
+    // OCGCore labels the SELECT_CARD attack-target prompt with the defending player. That does not
+    // transfer the decision to the human: once the CPU attacker has been accepted, the CPU owns this response.
+    // Use the exact Core candidate list; never synthesize a target or inspect a facedown card's identity.
+    if (message.type === M.SELECT_CARD && this.cpuAttacker
+      && (hint === 549n || selectionHint?.id === 549n) && prompt.selection) {
+      const attacker = this.cpuAttacker;
+      const ranked = message.selects.map((loc, index) => {
+        const target = this.lookup(loc);
+        return { index, score: target ? this.battleScore(this.atk(attacker), target) : -Infinity };
+      }).sort((a, b) => b.score - a.score);
+      this.choosingAttack = false;
+      this.attackTarget = undefined;
+      if (ranked[0]?.score <= 0 && message.can_cancel && this.cpuAttackCanCancel) {
+        this.pendingCancelledCpuAttack = attacker.uid;
+        this.pendingCpuAttacker = null;
+        this.pendingCpuAttackCanCancel = undefined;
+        return { type: R.SELECT_CARD, indicies: null };
+      }
+      const best = ranked.find(candidate => prompt.selection!.valid([candidate.index]));
+      if (best) {
+        this.pendingCpuAttacker = null;
+        this.pendingCpuAttackCanCancel = undefined;
+        return prompt.selection.response([best.index]);
+      }
+    }
     if (side !== 0 || !this.ask) {
       if (message.type === M.SELECT_IDLECMD) this.rankIdleChoices(message, side, prompt.choices, difficulty);
       if (message.type === M.SELECT_CHAIN && !message.forced) {
@@ -1570,19 +1605,6 @@ export class OcgDuel {
           const defenders = this.players[opp(side)].m.filter((card): card is Card => card !== null);
           return { type: R.SELECT_YESNO, yes: !defenders.length || defenders.some(card => this.battleScore(this.atk(attacker), card) > 0) };
         }
-      }
-      if (attacker && message.type === M.SELECT_CARD && hint === 549n) {
-        const ranked = message.selects.map((loc, index) => {
-          const target = this.lookup(loc);
-          return { index, score: target ? this.battleScore(this.atk(attacker), target) : -Infinity };
-        }).sort((a, b) => b.score - a.score);
-        this.choosingAttack = false;
-        this.attackTarget = undefined;
-        if (ranked[0]?.score <= 0 && message.can_cancel && this.cpuAttackCanCancel) {
-          this.pendingCancelledCpuAttack = attacker.uid;
-          return { type: R.SELECT_CARD, indicies: null };
-        }
-        if (ranked.length) return { type: R.SELECT_CARD, indicies: [ranked[0].index] };
       }
       if (message.type === M.SELECT_CARD && prompt.selection) {
         const fusionTarget = this.cpuFusionTarget(message, side, prompt.selection.valid, difficulty);
