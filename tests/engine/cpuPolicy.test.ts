@@ -3,28 +3,39 @@ import { test } from 'node:test';
 import { chooseCpuSelection, planCpuBattleSequence, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
-  assert.equal(cpuDifficultyProfile('easy').scoreNoise, 35);
-  assert.equal(cpuDifficultyProfile('normal').scoreNoise, 10);
+  assert.equal(cpuDifficultyProfile('easy').scoreNoise, 6);
+  assert.equal(cpuDifficultyProfile('normal').scoreNoise, 2);
   assert.equal(cpuDifficultyProfile('hard').scoreNoise, 0);
   assert.equal(cpuDifficultyProfile('expert').scoreNoise, 0);
   assert.ok(cpuDifficultyProfile('expert').chainThreshold > cpuDifficultyProfile('hard').chainThreshold);
   assert.ok(cpuDifficultyProfile('expert').counterTrapReserveThreshold > cpuDifficultyProfile('hard').counterTrapReserveThreshold);
   assert.ok(cpuDifficultyProfile('expert').extraTributeCost > 0);
   assert.ok(cpuDifficultyProfile('expert').blindAttackProbePenalty > 0);
-  assert.equal(cpuDifficultyProfile('easy').chainDeclineChance, 0.15);
+  assert.deepEqual(
+    ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).attackDepth),
+    [1, 3, 5, 7],
+  );
+  assert.deepEqual(
+    ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).attackCandidateBudget),
+    [4, 8, 14, 20],
+  );
+  assert.ok(cpuDifficultyProfile('easy').positionWeight < cpuDifficultyProfile('normal').positionWeight);
+  assert.ok(cpuDifficultyProfile('normal').positionWeight < cpuDifficultyProfile('hard').positionWeight);
+  assert.ok(cpuDifficultyProfile('hard').positionWeight < cpuDifficultyProfile('expert').positionWeight);
+  assert.equal(cpuDifficultyProfile('easy').chainDeclineChance, 0.06);
   assert.equal(cpuDifficultyProfile('normal').chainDeclineChance, 0);
   assert.equal(cpuDifficultyProfile('hard').chainDeclineChance, 0);
   assert.equal(cpuDifficultyProfile('expert').chainDeclineChance, 0);
   assert.equal(cpuDifficultyProfile('easy').ocgChainMinimumScore, 0);
   assert.equal(cpuDifficultyProfile('normal').ocgChainMinimumScore, 10);
-  assert.equal(cpuDifficultyProfile('hard').ocgChainMinimumScore, 25);
-  assert.equal(cpuDifficultyProfile('expert').ocgChainMinimumScore, 45);
+  assert.equal(cpuDifficultyProfile('hard').ocgChainMinimumScore, 20);
+  assert.equal(cpuDifficultyProfile('expert').ocgChainMinimumScore, 35);
   assert.equal(cpuScore(500, 'expert', () => { throw new Error('Expert must not consume random noise.'); }), 500);
 });
 
 test('Expert uses a weaker attacker to probe a facedown defender when possible', () => {
   const base = 100;
-  assert.equal(Math.round(cpuAttackProbeScore(base, 3000, 1700, false, 'hard')), -355);
+  assert.equal(Math.round(cpuAttackProbeScore(base, 3000, 1700, false, 'hard')), -485);
   assert.equal(cpuAttackProbeScore(base, 3000, 1700, true, 'expert'), base,
     'known face-up defenders do not trigger hidden-card probing');
   assert.ok(cpuAttackProbeScore(base, 3000, 1700, false, 'expert')
@@ -35,13 +46,13 @@ test('Expert uses a weaker attacker to probe a facedown defender when possible',
 });
 
 test('Expert conserves tribute resources and optional chain responses by profile threshold', () => {
-  assert.equal(cpuTributeScore(20, 2, 'hard'), 17);
-  assert.equal(cpuTributeScore(20, 2, 'expert'), 15);
+  assert.equal(cpuTributeScore(20, 2, 'hard'), 12);
+  assert.equal(cpuTributeScore(20, 2, 'expert'), 5);
   assert.equal(cpuShouldConsiderChain(20, 'easy'), true);
   assert.equal(cpuShouldConsiderChain(20, 'normal'), true);
   assert.equal(cpuShouldConsiderChain(20, 'hard'), false);
-  assert.equal(cpuShouldConsiderChain(44, 'expert'), false);
-  assert.equal(cpuShouldConsiderChain(45, 'expert'), true);
+  assert.equal(cpuShouldConsiderChain(34, 'expert'), false);
+  assert.equal(cpuShouldConsiderChain(35, 'expert'), true);
 });
 
 test('Hard keeps the strongest legal scored response', () => {
@@ -54,15 +65,15 @@ test('Hard keeps the strongest legal scored response', () => {
 test('Normal has less decision noise than Easy', () => {
   const normal = cpuScore(500, 'normal', () => 0);
   const easy = cpuScore(500, 'easy', () => 0);
-  assert.equal(normal, 490);
-  assert.equal(easy, 465);
+  assert.equal(normal, 498);
+  assert.equal(easy, 494);
 });
 
 test('Easy can make a weaker choice without creating a response outside legal choices', () => {
   const values = [0, 1];
   let index = 0;
   const picked = chooseScoredCpuChoice([
-    { score: 500, value: 'best' }, { score: 450, value: 'weaker' },
+    { score: 500, value: 'best' }, { score: 495, value: 'weaker' },
   ], 'easy', () => values[index++ % values.length]);
   assert.equal(picked, 'weaker');
   assert.ok(['best', 'weaker'].includes(picked!));
