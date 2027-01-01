@@ -11,6 +11,10 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
   assert.ok(cpuDifficultyProfile('expert').counterTrapReserveThreshold > cpuDifficultyProfile('hard').counterTrapReserveThreshold);
   assert.ok(cpuDifficultyProfile('expert').extraTributeCost > 0);
   assert.ok(cpuDifficultyProfile('expert').blindAttackProbePenalty > 0);
+  assert.equal(cpuDifficultyProfile('easy').chainDeclineChance, 0.4);
+  assert.equal(cpuDifficultyProfile('normal').chainDeclineChance, 0);
+  assert.equal(cpuDifficultyProfile('hard').chainDeclineChance, 0);
+  assert.equal(cpuDifficultyProfile('expert').chainDeclineChance, 0);
   assert.equal(cpuDifficultyProfile('easy').ocgChainMinimumScore, 0);
   assert.equal(cpuDifficultyProfile('normal').ocgChainMinimumScore, 10);
   assert.equal(cpuDifficultyProfile('hard').ocgChainMinimumScore, 25);
