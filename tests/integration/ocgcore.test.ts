@@ -846,6 +846,25 @@ test('a seeded cancelled CPU attacker is eligible again after same-turn MZONE le
     );
   }, 8000, 0, 0);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const policyInternals = duel as unknown as {
+    rankIdleChoices: (
+      message: OcgMessage,
+      side: number,
+      choices: Array<{ response: OcgResponse; score: number }>,
+      difficulty: 'easy' | 'normal' | 'hard' | 'expert',
+    ) => void;
+  };
+  const rankIdleChoices = policyInternals.rankIdleChoices.bind(duel);
+  policyInternals.rankIdleChoices = (message, side, choices, difficulty) => {
+    rankIdleChoices(message, side, choices, difficulty);
+    if (message.type === OcgMessageType.SELECT_IDLECMD && side === 1) {
+      cpuIdleScoreTrace.push(choices.map(choice => ({
+        action: choice.response.type === OcgResponseType.SELECT_IDLECMD ? choice.response.action : -1,
+        index: choice.response.type === OcgResponseType.SELECT_IDLECMD ? choice.response.index : null,
+        score: choice.score,
+      })));
+    }
+  };
 
   try {
     await duel.run(core, bundle, {
@@ -1892,6 +1911,7 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
     selectedAction: number | null; selectedIndex: number | null; selectedCard: string | null;
     m1HoldEligible: boolean;
   }> = [];
+  const cpuIdleScoreTrace: Array<Array<{ action: number; index: number | null; score: number }>> = [];
 
   const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
@@ -2089,7 +2109,7 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
     assert.ok(cpuIdleDecisionTrace.some(item => item.m1HoldEligible),
       'the fixture must expose a Main Phase 1 decision with an unused attacker; ' + JSON.stringify(cpuIdleDecisionTrace));
     assert.ok(!cpuIdleDecisionTrace.some(item => item.m1HoldEligible && item.selectedCard === 'Mystical Space Typhoon'),
-      'the CPU must preserve a reactive Quick-Play Spell while it still has unused attackers; ' + JSON.stringify(cpuIdleDecisionTrace));
+      'the CPU must preserve a reactive Quick-Play Spell while it still has unused attackers; ' + JSON.stringify({ cpuIdleDecisionTrace, cpuIdleScoreTrace }));
     assert.ok(mstChained && mstTargetSelected,
       'the CPU must chain the original Mystical Space Typhoon and target the exact Taunt source; trace='
         + JSON.stringify({ earlyMstWindowsPassed, tauntActivated, chainPrompts, mstTargetPrompt, cpuIdleDecisionTrace }));
