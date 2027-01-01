@@ -132,6 +132,8 @@ export interface CpuActionFactors {
   synergy?: number;
   risk?: number;
   future?: number;
+  /** Signed public-opponent tendency adjustment; never derives from hidden cards. */
+  opponent?: number;
 }
 
 /**
@@ -149,7 +151,8 @@ export function scoreCpuAction(
     + (factors.threat ?? 0) * profile.threatWeight
     + (factors.synergy ?? 0) * profile.synergyWeight
     - Math.max(0, factors.risk ?? 0) * profile.riskWeight
-    + (factors.future ?? 0) * profile.futureWeight\n    + (factors.opponent ?? 0) * profile.opponentModelWeight;
+    + (factors.future ?? 0) * profile.futureWeight
+    + (factors.opponent ?? 0) * profile.opponentModelWeight;
 }
 
 /** Return a small, explainable synergy bonus for a play that advances the CPU's own deck plan. */

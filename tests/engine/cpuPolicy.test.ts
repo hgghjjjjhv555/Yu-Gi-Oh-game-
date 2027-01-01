@@ -47,11 +47,12 @@ test('Expert uses a weaker attacker to probe a facedown defender when possible',
 });
 
 test('Expert conserves tribute resources and optional chain responses by profile threshold', () => {
-  assert.equal(cpuTributeScore(20, 2, 'hard'), 12);
-  assert.equal(cpuTributeScore(20, 2, 'expert'), 5);
+  assert.equal(cpuTributeScore(20, 2, 'hard'), 17);
+  assert.equal(cpuTributeScore(20, 2, 'expert'), 15);
   assert.equal(cpuShouldConsiderChain(20, 'easy'), true);
   assert.equal(cpuShouldConsiderChain(20, 'normal'), true);
-  assert.equal(cpuShouldConsiderChain(20, 'hard'), false);
+  assert.equal(cpuShouldConsiderChain(19, 'hard'), false);
+  assert.equal(cpuShouldConsiderChain(20, 'hard'), true);
   assert.equal(cpuShouldConsiderChain(34, 'expert'), false);
   assert.equal(cpuShouldConsiderChain(35, 'expert'), true);
 });
@@ -253,15 +254,24 @@ test('Overdragon adds a Fusion Material only for another attack and a safe Power
 });
 
 test('four profiles use progressively deeper attack search and less random noise', () => {
-  assert.equal(cpuDifficultyProfile('easy').attackDepth, 1);
-  assert.equal(cpuDifficultyProfile('normal').attackDepth, 2);
-  assert.equal(cpuDifficultyProfile('hard').attackDepth, 3);
-  assert.equal(cpuDifficultyProfile('expert').attackDepth, 4);
-  assert.ok(cpuDifficultyProfile('easy').scoreNoise > cpuDifficultyProfile('normal').scoreNoise);
+  assert.deepEqual(
+    ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).attackDepth),
+    [1, 3, 5, 7],
+  );
+  assert.deepEqual(
+    ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).attackCandidateBudget),
+    [4, 8, 14, 20],
+  );
+  assert.equal(cpuDifficultyProfile('easy').scoreNoise, 6);
+  assert.equal(cpuDifficultyProfile('normal').scoreNoise, 2);
   assert.equal(cpuDifficultyProfile('hard').scoreNoise, 0);
   assert.equal(cpuDifficultyProfile('expert').scoreNoise, 0);
+  assert.ok(cpuDifficultyProfile('easy').positionWeight < cpuDifficultyProfile('normal').positionWeight);
+  assert.ok(cpuDifficultyProfile('normal').positionWeight < cpuDifficultyProfile('hard').positionWeight);
+  assert.ok(cpuDifficultyProfile('hard').positionWeight < cpuDifficultyProfile('expert').positionWeight);
   assert.ok(cpuDifficultyProfile('expert').synergyWeight > cpuDifficultyProfile('hard').synergyWeight);
   assert.ok(cpuDifficultyProfile('hard').futureWeight > cpuDifficultyProfile('normal').futureWeight);
+  assert.deepEqual(['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).opponentModelWeight), [0.1, 0.35, 0.75, 1.2]);
 });
 
 test('Expert battle planner considers follow-up attacks instead of ranking one move in isolation', () => {
