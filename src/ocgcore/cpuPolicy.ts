@@ -277,3 +277,72 @@ export function isCpuMonsterResponse(
     && /negat|destroy|banish|remove|return|prevent/.test(text);
   return /\bend phase\b/.test(text);
 }
+
+
+export interface CpuBattlePlanOption {
+  /** Index in the exact SELECT_BATTLECMD attacks array returned by OCGCore. */
+  attacker: number;
+  /** Index in the visible opposing field, or null for a legal direct attack. */
+  target: number | null;
+  /** Immediate utility, already adjusted for known battle outcome and life-point pressure. */
+  score: number;
+  /** True only when public information predicts the target leaves the field after this attack. */
+  removesTarget?: boolean;
+}
+
+/**
+ * Plan an attack order over the actions OCGCore has offered. The planner never manufactures an attacker or target:
+ * it only permutes supplied legal options. Each attacker is used once; a face-up target is removed from the projected
+ * future board only when the caller can prove its destruction from public battle stats.
+ *
+ * This bounded sequence search gives Hard/Expert a real multi-action combat plan without cloning or bypassing Core.
+ */
+export function planCpuBattleSequence(
+  options: readonly CpuBattlePlanOption[],
+  difficulty: Difficulty,
+): CpuBattlePlanOption[] {
+  if (!options.length) return [];
+  const profile = cpuDifficultyProfile(difficulty);
+  const attackers = [...new Set(options.map(option => option.attacker).filter(Number.isInteger))].sort((a, b) => a - b);
+  const targets = [...new Set(options.map(option => option.target).filter((value): value is number => value !== null && Number.isInteger(value)))].sort((a, b) => a - b);
+  const attackerBit = new Map(attackers.map((value, index) => [value, 1n << BigInt(index)]));
+  const targetBit = new Map(targets.map((value, index) => [value, 1n << BigInt(index)]));
+  const bestPerAttacker = attackers.map(attacker => options
+    .filter(option => option.attacker === attacker && Number.isFinite(option.score))
+    .sort((a, b) => b.score - a.score)[0])
+    .filter((option): option is CpuBattlePlanOption => !!option);
+  const extras = options.filter(option => Number.isFinite(option.score))
+    .slice().sort((a, b) => b.score - a.score);
+  const candidates = [...new Map([...bestPerAttacker, ...extras].map(option =>
+    [`${option.attacker}:${option.target ?? 'direct'}`, option])).values()]
+    .sort((a, b) => b.score - a.score);
+  const branchLimit = Math.max(bestPerAttacker.length, profile.attackCandidateBudget);
+  const memo = new Map<string, { score: number; plan: CpuBattlePlanOption[] }>();
+
+  const visit = (usedAttackers: bigint, removedTargets: bigint, depth: number): { score: number; plan: CpuBattlePlanOption[] } => {
+    if (depth <= 0) return { score: 0, plan: [] };
+    const key = `${usedAttackers.toString(36)}:${removedTargets.toString(36)}:${depth}`;
+    const cached = memo.get(key);
+    if (cached) return cached;
+    const available = candidates.filter(option => {
+      const aBit = attackerBit.get(option.attacker);
+      if (aBit === undefined || (usedAttackers & aBit) !== 0n) return false;
+      if (option.target === null) return true;
+      const tBit = targetBit.get(option.target);
+      return tBit !== undefined && (removedTargets & tBit) === 0n;
+    }).slice(0, branchLimit);
+    let best = { score: 0, plan: [] as CpuBattlePlanOption[] };
+    for (const option of available) {
+      const aBit = attackerBit.get(option.attacker)!;
+      const tBit = option.target === null ? 0n : targetBit.get(option.target) ?? 0n;
+      const nextTargets = option.removesTarget ? removedTargets | tBit : removedTargets;
+      const continuation = visit(usedAttackers | aBit, nextTargets, depth - 1);
+      const score = option.score + continuation.score * profile.futureWeight;
+      if (score > best.score || !best.plan.length) best = { score, plan: [option, ...continuation.plan] };
+    }
+    memo.set(key, best);
+    return best;
+  };
+
+  return visit(0n, 0n, profile.attackDepth).plan;
+}
