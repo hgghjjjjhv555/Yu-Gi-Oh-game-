@@ -32,22 +32,22 @@ export interface CpuDifficultyProfile {
 
 const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
   easy: {
-    // A calm beginner opponent: it understands board value and resource costs, but only searches short lines.
-    scoreNoise: 6, mainActionThreshold: 50, chainThreshold: 100, chainDeclineChance: 0.06,
+    // A competent baseline opponent: shorter search and a small near-best window, never deliberate missed responses.
+    scoreNoise: 1.5, mainActionThreshold: 50, chainThreshold: 100, chainDeclineChance: 0,
     counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
     extraTributeCost: 0, blindAttackProbePenalty: 0.05, ocgChainMinimumScore: 0,
     attackDepth: 1, attackCandidateBudget: 4,
     selectionSearchBudget: 1500, selectionCandidateBudget: 48, selectionSlack: 0.08,
-    positionWeight: 0.25, resourceWeight: 0.2, threatWeight: 0.25, synergyWeight: 0.2, riskWeight: 0.35, futureWeight: 0.1, opponentModelWeight: 0.1,
+    positionWeight: 0.4, resourceWeight: 0.35, threatWeight: 0.4, synergyWeight: 0.35, riskWeight: 0.5, futureWeight: 0.2, opponentModelWeight: 0.2,
   },
   normal: {
     // Mid-level play adds medium look-ahead, more reliable resource accounting and deck-plan continuity.
-    scoreNoise: 2, mainActionThreshold: 50, chainThreshold: 300, chainDeclineChance: 0,
+    scoreNoise: 0.5, mainActionThreshold: 50, chainThreshold: 300, chainDeclineChance: 0,
     counterTrapReserveThreshold: 500, counterTrapPenalty: 150, triggerThreshold: 50,
     extraTributeCost: 0.1, blindAttackProbePenalty: 0.15, ocgChainMinimumScore: 10,
     attackDepth: 3, attackCandidateBudget: 8,
     selectionSearchBudget: 3500, selectionCandidateBudget: 96, selectionSlack: 0.04,
-    positionWeight: 0.55, resourceWeight: 0.45, threatWeight: 0.6, synergyWeight: 0.55, riskWeight: 0.65, futureWeight: 0.4, opponentModelWeight: 0.35,
+    positionWeight: 0.65, resourceWeight: 0.55, threatWeight: 0.75, synergyWeight: 0.7, riskWeight: 0.8, futureWeight: 0.55, opponentModelWeight: 0.5,
   },
   hard: {
     // Strong play: no ranking noise, deep attack sequencing, explicit threat and future-resource weighting.
