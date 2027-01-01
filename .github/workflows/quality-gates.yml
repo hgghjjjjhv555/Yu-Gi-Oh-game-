@@ -155,8 +155,8 @@ jobs:
       - name: Run seeded OCGCore prompt and response fuzz gate
         run: npm run fuzz:ocgcore -- 100 20261123
 
-      - name: Benchmark hard versus normal OCGCore CPU
-        run: npm run benchmark:ocgcore -- 100 20261123
+      - name: Benchmark all four OCGCore CPU levels across six paired comparisons
+        run: npm run benchmark:ocgcore -- 2 20270101
 
       - name: Build production bundle with OCGCore offline guard and browser E2E hook
         env:
