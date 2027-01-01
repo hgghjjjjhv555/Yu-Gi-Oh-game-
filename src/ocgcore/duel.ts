@@ -1379,9 +1379,11 @@ export class OcgDuel {
           for (const total of totals) for (const amount of options) next.add(total + amount);
           totals = [...next].sort((a, b) => Math.abs(a - message.amount) - Math.abs(b - message.amount)).slice(0, 2048);
         }
-        const contributionWaste = message.select_max
-          ? Math.min(...totals.filter(total => total >= message.amount).map(total => total - message.amount), 0)
-          : totals.includes(message.amount) ? 0 : 0;
+        const excessContributions = totals.filter(total => total >= message.amount)
+          .map(total => total - message.amount);
+        const contributionWaste = message.select_max && excessContributions.length
+          ? Math.min(...excessContributions)
+          : 0;
         return -cost - materialCountCost - Math.max(0, contributionWaste) * 3;
       };
       return;
