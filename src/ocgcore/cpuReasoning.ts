@@ -1,0 +1,127 @@
+import type { Difficulty } from '../engine/ai';
+import { cpuDifficultyProfile } from './cpuPolicy';
+
+export interface CpuDeckCard {
+  name: string;
+  text: string;
+  kind?: string;
+  stype?: string;
+  mtype?: string;
+}
+
+export interface CpuDeckProfile {
+  cards: number;
+  fusion: number;
+  ritual: number;
+  graveyard: number;
+  burn: number;
+  control: number;
+  draw: number;
+  swarm: number;
+  equip: number;
+  exodia: boolean;
+}
+
+const countMatching = (cards: readonly CpuDeckCard[], pattern: RegExp) =>
+  cards.filter(card => pattern.test(card.name) || pattern.test(card.text)).length;
+
+/**
+ * A soft deck fingerprint. It only changes preferences; OCGCore still provides and validates every legal response.
+ * This is derived from the CPU's own list only, so it never leaks the opponent's hidden cards.
+ */
+export function buildCpuDeckProfile(cards: readonly CpuDeckCard[]): CpuDeckProfile {
+  return {
+    cards: cards.length,
+    fusion: cards.filter(card => card.mtype === 'fusion').length
+      + countMatching(cards, /fusion summon|polymerization|fusion material/i),
+    ritual: cards.filter(card => card.mtype === 'ritual' || card.stype === 'ritual').length
+      + countMatching(cards, /ritual summon|ritual monster/i),
+    graveyard: countMatching(cards, /graveyard|\bGY\b|banish.*from your graveyard/i),
+    burn: countMatching(cards, /inflict .* damage|damage to your opponent/i),
+    control: countMatching(cards, /negate|destroy .* card|banish .* card|take control|return .* hand/i),
+    draw: countMatching(cards, /draw [a-z0-9]+ cards?|add .* from your deck to your hand/i),
+    swarm: countMatching(cards, /special summon .* from your (?:hand|deck|graveyard)/i),
+    equip: countMatching(cards, /equip .* monster|equip card/i),
+    exodia: cards.some(card => /Exodia the Forbidden One|Left Arm of the Forbidden One|Right Arm of the Forbidden One|Left Leg of the Forbidden One|Right Leg of the Forbidden One|Exodia Necross/i.test(card.name)),
+  };
+}
+
+export interface CpuPositionFeatures {
+  ownMonsters: number;
+  opposingMonsters: number;
+  ownAttack: number;
+  opposingAttack: number;
+  ownHand: number;
+  opposingHand: number;
+  ownBackrow: number;
+  opposingBackrow: number;
+  ownLifePoints: number;
+  opposingLifePoints: number;
+  ownGraveyard: number;
+  opposingGraveyard: number;
+}
+
+export interface CpuActionFactors {
+  immediate: number;
+  position?: number;
+  resources?: number;
+  threat?: number;
+  synergy?: number;
+  risk?: number;
+  future?: number;
+}
+
+/**
+ * Scores a legal Core-offered action through separate strategic dimensions instead of adding large random noise
+ * to one immediate score. Lower difficulties use fewer dimensions; higher difficulties care more about continuity.
+ */
+export function scoreCpuAction(
+  factors: CpuActionFactors,
+  difficulty: Difficulty,
+): number {
+  const profile = cpuDifficultyProfile(difficulty);
+  return factors.immediate
+    + (factors.position ?? 0) * profile.positionWeight
+    + (factors.resources ?? 0) * profile.resourceWeight
+    + (factors.threat ?? 0) * profile.threatWeight
+    + (factors.synergy ?? 0) * profile.synergyWeight
+    - Math.max(0, factors.risk ?? 0) * profile.riskWeight
+    + (factors.future ?? 0) * profile.futureWeight;
+}
+
+/** Return a small, explainable synergy bonus for a play that advances the CPU's own deck plan. */
+export function scoreCpuDeckSynergy(
+  card: CpuDeckCard,
+  deck: CpuDeckProfile,
+  position: Pick<CpuPositionFeatures, 'ownHand' | 'opposingMonsters' | 'ownGraveyard' | 'opposingLifePoints' | 'ownLifePoints'>,
+): number {
+  const text = card.text;
+  let score = 0;
+  if (/fusion summon/i.test(text) && deck.fusion >= 2) score += 10 + Math.min(6, deck.fusion);
+  if (/ritual summon/i.test(text) && deck.ritual >= 2) score += 10 + Math.min(6, deck.ritual);
+  if (/from your graveyard|\bGY\b/i.test(text) && deck.graveyard >= 3 && position.ownGraveyard > 0) score += 7;
+  if (/draw [a-z0-9]+ cards?|add .* from your deck to your hand/i.test(text)) {
+    score += position.ownHand <= 2 ? 8 : position.ownHand >= 5 ? -4 : 2;
+  }
+  if (/special summon/i.test(text) && deck.swarm >= 2) score += 5;
+  if (/inflict .* damage/i.test(text) && deck.burn >= 3) {
+    score += position.opposingLifePoints <= 2500 ? 8 : 4;
+  }
+  if (/negate|destroy .* card|banish .* card/i.test(text) && deck.control >= 3 && position.opposingMonsters > 0) score += 5;
+  if (/equip/i.test(text) && deck.equip >= 2) score += 3;
+  if (deck.exodia && /draw|add .* to your hand|search/i.test(text) && position.ownHand < 5) score += 10;
+  if (position.ownLifePoints <= 1500 && /pay \d+ LP|pay half your LP/i.test(text)) score -= 20;
+  return Math.max(-20, Math.min(24, score));
+}
+
+/** Current visible position only. Unknown opponent hand/facedown identities are never estimated as facts. */
+export function evaluateCpuPosition(position: CpuPositionFeatures): number {
+  const attackBalance = Math.max(-6000, Math.min(6000, position.ownAttack - position.opposingAttack));
+  const boardBalance = (position.ownMonsters - position.opposingMonsters) * 350;
+  const backrowBalance = (position.ownBackrow - position.opposingBackrow) * 120;
+  const handBalance = (position.ownHand - position.opposingHand) * 180;
+  const lifeBalance = (position.ownLifePoints - position.opposingLifePoints) / 20;
+  const graveyardValue = (position.ownGraveyard - position.opposingGraveyard) * 25;
+  return attackBalance / 100 + boardBalance / 100 + backrowBalance / 100
+    + handBalance / 100 + lifeBalance / 100 + graveyardValue / 100;
+}
