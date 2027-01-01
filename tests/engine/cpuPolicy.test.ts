@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, planCpuBattleSequence, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, planCpuBattleSequence, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
   assert.equal(cpuDifficultyProfile('easy').scoreNoise, 1.5);
@@ -67,6 +67,47 @@ test('position changes require a visible tactical benefit at every CPU difficult
     'a high-ATK monster must not switch to attack when it cannot win a visible battle');
   assert.equal(cpuShouldChangePosition(false, 'defense', 2400, 1800, 1000, true), false,
     'a facedown monster is not treated as a known face-up attacker');
+});
+
+test('chain scoring values only public threats and the CPU\'s own resource context', () => {
+  const base = {
+    negatesMaterialEffect: true,
+    removesVisibleMonster: true,
+    opponentFaceUpMonsters: 2,
+    strongestOpponentAttack: 3000,
+    removesSpellTrap: true,
+    opponentBackrowCount: 1,
+    drawsOrSearches: true,
+    ownHandCount: 1,
+    specialSummons: true,
+    ownFreeMonsterZones: 2,
+    ownLifePoints: 8000,
+    lifePointCost: 0,
+  } as const;
+  const easy = cpuChainContextBonus(base, 'easy');
+  const normal = cpuChainContextBonus(base, 'normal');
+  const hard = cpuChainContextBonus(base, 'hard');
+  const expert = cpuChainContextBonus(base, 'expert');
+  assert.ok(easy < normal && normal < hard && hard < expert,
+    'the stronger levels should value the same visible tactical opportunity more accurately');
+
+  const noThreat = cpuChainContextBonus({
+    ...base, negatesMaterialEffect: false, removesVisibleMonster: false,
+    opponentFaceUpMonsters: 0, strongestOpponentAttack: 0,
+    removesSpellTrap: false, opponentBackrowCount: 0,
+  }, 'expert');
+  assert.ok(noThreat < expert, 'removal/negation value must depend on visible opposing resources');
+
+  const emptyBoard = cpuChainContextBonus({ ...base, specialSummons: true, ownFreeMonsterZones: 0 }, 'expert');
+  assert.ok(emptyBoard < expert, 'a summon effect loses value when no Monster Zone is available');
+
+  const pressuredHand = cpuChainContextBonus({ ...base, drawsOrSearches: true, ownHandCount: 1 }, 'expert');
+  const fullHand = cpuChainContextBonus({ ...base, drawsOrSearches: true, ownHandCount: 6 }, 'expert');
+  assert.ok(pressuredHand > fullHand, 'draw value must fall when the CPU already has a full hand');
+
+  const lifeSafe = cpuChainContextBonus({ ...base, lifePointCost: 0 }, 'expert');
+  const lifeDanger = cpuChainContextBonus({ ...base, lifePointCost: 7000, ownLifePoints: 7500 }, 'expert');
+  assert.ok(lifeSafe > lifeDanger, 'chain scoring must preserve the CPU LP floor for costs');
 });
 
 test('Expert uses a weaker attacker to probe a facedown defender when possible', () => {
