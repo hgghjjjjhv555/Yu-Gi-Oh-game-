@@ -1884,6 +1884,11 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
   let sourceSlot: number | undefined;
   let targetUid: number | undefined;
   let targetSlot: number | undefined;
+  const cpuIdleDecisionTrace: Array<{
+    phase: string; turn: number; spellSets: string[]; attackers: string[];
+    selectedAction: number | null; selectedIndex: number | null; selectedCard: string | null;
+    attackCounts: number[]; noAttackTurns: number[];
+  }> = [];
 
   const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
     if (prompt.t === 'main') {
@@ -1951,6 +1956,30 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
       exchange: async (message, _local, answer) => {
         const selectionHint = (duel as unknown as { selectionHint?: { id: bigint } }).selectionHint?.id;
         const response = await answer();
+
+        if (message.type === OcgMessageType.SELECT_IDLECMD && message.player === 1) {
+          const state = duel as unknown as { phase: string; turn: number };
+          const selectedCard = response?.type === OcgResponseType.SELECT_IDLECMD
+            && response.action === SelectIdleCMDAction.SELECT_SPELL_SET
+            && response.index !== null
+            ? namesByCode.get(message.spell_sets[response.index]?.code ?? -1) ?? null
+            : response?.type === OcgResponseType.SELECT_IDLECMD
+              && response.action === SelectIdleCMDAction.SELECT_ACTIVATE
+              && response.index !== null
+              ? namesByCode.get(message.activates[response.index]?.code ?? -1) ?? null
+              : null;
+          cpuIdleDecisionTrace.push({
+            phase: state.phase,
+            turn: state.turn,
+            spellSets: message.spell_sets.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`),
+            attackers: message.attacks?.map?.(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`) ?? [],
+            selectedAction: response?.type === OcgResponseType.SELECT_IDLECMD ? response.action : null,
+            selectedIndex: response?.type === OcgResponseType.SELECT_IDLECMD ? response.index : null,
+            selectedCard,
+            attackCounts: duel.players[1].m.filter((card): card is NonNullable<typeof card> => !!card).map(card => card.attacks),
+            noAttackTurns: duel.players[1].m.filter((card): card is NonNullable<typeof card> => !!card).map(card => card.noAttackTurn),
+          });
+        }
 
         if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 1) {
           const internals = duel as unknown as {
@@ -2038,7 +2067,7 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
       'the human must activate the original Taunt and its source UID must be captured');
     assert.ok(mstChained && mstTargetSelected,
       'the CPU must chain the original Mystical Space Typhoon and target the exact Taunt source; trace='
-        + JSON.stringify({ earlyMstWindowsPassed, tauntActivated, chainPrompts, mstTargetPrompt }));
+        + JSON.stringify({ earlyMstWindowsPassed, tauntActivated, chainPrompts, mstTargetPrompt, cpuIdleDecisionTrace }));
     assert.ok(sourceMoves.some(move => move.uid === sourceUid && move.to === 'gy'),
       'the exact Taunt source UID must move from its set Spell/Trap zone to the Graveyard before Taunt resolves; moves='
         + JSON.stringify(sourceMoves));
