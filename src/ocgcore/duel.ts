@@ -1213,13 +1213,12 @@ export class OcgDuel {
             monster.faceUp && monster.pos === 'atk' && this.atk(monster) > 0
             && monster.attacks === 0 && monster.noAttackTurn !== this.turn);
           const holdForOwnBattleWindow = reactiveQuickPlay && canStillEnterBattle;
-          choice.score = layeredScore(card, holdForOwnBattleWindow ? -18
-            : card.kind === 'trap' || card.stype === 'quick' ? 2 : -10, {
-            position: player.s.filter(Boolean).length < 2 ? 2 : -2,
-            resources: player.hand.length <= 2 ? 2 : 0,
-            opponent: opponentConfidence * (opponentForecast.aggression * 4 + opponentForecast.interaction * 3),
-            future: holdForOwnBattleWindow ? 5 : 0,
-          });
+          choice.score = holdForOwnBattleWindow ? -1000 : layeredScore(
+            card, card.kind === 'trap' || card.stype === 'quick' ? 2 : -10, {
+              position: player.s.filter(Boolean).length < 2 ? 2 : -2,
+              resources: player.hand.length <= 2 ? 2 : 0,
+              opponent: opponentConfidence * (opponentForecast.aggression * 4 + opponentForecast.interaction * 3),
+            });
           break;
         }
         case I.SELECT_SUMMON:

@@ -2086,6 +2086,10 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
 
     assert.ok(tauntActivated && sourceUid !== undefined,
       'the human must activate the original Taunt and its source UID must be captured');
+    assert.ok(cpuIdleDecisionTrace.some(item => item.m1HoldEligible),
+      'the fixture must expose a Main Phase 1 decision with an unused attacker; ' + JSON.stringify(cpuIdleDecisionTrace));
+    assert.ok(!cpuIdleDecisionTrace.some(item => item.m1HoldEligible && item.selectedCard === 'Mystical Space Typhoon'),
+      'the CPU must preserve a reactive Quick-Play Spell while it still has unused attackers; ' + JSON.stringify(cpuIdleDecisionTrace));
     assert.ok(mstChained && mstTargetSelected,
       'the CPU must chain the original Mystical Space Typhoon and target the exact Taunt source; trace='
         + JSON.stringify({ earlyMstWindowsPassed, tauntActivated, chainPrompts, mstTargetPrompt, cpuIdleDecisionTrace }));
