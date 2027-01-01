@@ -102,6 +102,33 @@ test('chain scoring values only public threats and the CPU\'s own resource conte
   assert.ok(easy < normal && normal < hard && hard < expert,
     'the stronger levels should value the same visible tactical opportunity more accurately');
 
+  const linkedSource = cpuChainContextBonus({
+    ...base,
+    negatesIncomingActivation: true,
+    removesIncomingSource: true,
+    incomingSourceKind: 'spell',
+    incomingSourceImpact: 42,
+  }, 'expert');
+  const unrelatedWindow = cpuChainContextBonus({
+    ...base,
+    negatesIncomingActivation: false,
+    removesIncomingSource: false,
+    incomingSourceKind: 'other',
+    incomingSourceImpact: 0,
+  }, 'expert');
+  assert.ok(linkedSource > unrelatedWindow,
+    'a negation or removal matching the active public Spell/Trap link must receive specific value');
+
+  const weakSource = cpuChainContextBonus({
+    ...base,
+    negatesIncomingActivation: true,
+    removesIncomingSource: false,
+    incomingSourceKind: 'spell',
+    incomingSourceImpact: 8,
+  }, 'expert');
+  assert.ok(linkedSource > weakSource,
+    'a high-impact activation must be worth more to negate than an unimportant chain source');
+
   const noThreat = cpuChainContextBonus({
     ...base, negatesMaterialEffect: false, removesVisibleMonster: false,
     opponentFaceUpMonsters: 0, strongestOpponentAttack: 0,
