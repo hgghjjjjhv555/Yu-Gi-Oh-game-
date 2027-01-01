@@ -1,3 +1,17 @@
+# Current checkpoint — 1 January 2027 (supersedes the older sequence below)
+
+**Latest complete application gate:** [CI #1634](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53175195680), SUCCESS on code/test SHA `85aa73ae7b0235bf65c283ea07cdaab81acdccc5`; all 36 quality steps passed. The Actions workflow then committed the verified local OCGCore manifest/revision, leaving branch head `1a49d80560c2d58d15fe86bdf4f75cb3f87529ae`.
+
+**CPU checkpoint:** the four-level paired benchmark ran 1,152 games across six comparisons. Every paired 95% confidence interval includes zero, so the strength hierarchy is not yet proven. The main next engineering gap is that Normal/Hard/Expert still use the same shortest-valid generic selection policy for many `SELECT_SUM` / `SELECT_TRIBUTE` prompts. Implement Core-validator-backed strategic ranking before claiming a level is stronger. Details: `docs/CPU_DIFFICULTY_PROFILES_AR_2026-12-31.md` and `AUDIT/RECONCILIATION_2027-01-01_CI1633_1634_CPU_DIFFICULTY_AND_PROJECT_STATE.md`.
+
+**Project Control remains stale:** `state.json` still points to #1538 / 0376b3…, and `runs.jsonl` still ends at #1541-PC (319 records); #1633/#1634 are not recorded. CI #1634's Project Control pass validates internal source/generated consistency, not remote run synchronization. Do not edit generated views manually; update canonical records and run `node scripts/project-control.mjs`, then `--check`.
+
+**Open work:** TASK-003 remains OPEN / FND-002 PARTIAL_NOT_PROVEN (no official non-empty mandatory SELECT_SUM prompt proven); TASK-007 card-data/Arabic/artwork provenance gaps; TASK-009 physical Android/WebView acceptance; TASK-011 privacy/performance/release gates. TASK-012 is still DEFERRED in the registry despite active CPU work; TASK-013 remains OPEN in the registry although HAND_RES/PLAYER_HINT UI lifecycle is implemented within its documented scope, with no original-card PLAYER_HINT trigger proven. Reconcile task states through the Project Control generator.
+
+**Governance:** PR #2 remains OPEN / DRAFT / not merged; branch is 2,205 commits ahead and 3 behind main at this checkpoint. No merge, APK, physical-device validation, deployment or release was performed. CI docs-only paths are ignored, so this documentation update does not itself rerun the application gate.
+
+---
+
 # Governing product sequence — updated 18 December 2026
 
 **The current user-approved order is now defined by [MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md](MASTER_PRODUCT_WISHES_AND_EXECUTION_ORDER_AR_2026-12-18.md).** It supersedes earlier ordering in this file where they conflict.
