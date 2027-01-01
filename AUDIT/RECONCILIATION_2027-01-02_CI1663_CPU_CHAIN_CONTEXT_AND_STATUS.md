@@ -82,3 +82,9 @@ Do not edit generated Project Control views by hand. Follow-up must update the c
 - No claim of physical Android acceptance or APK validation from Chromium bundled-dist tests.
 - No synthetic mandatory SELECT_SUM fixture presented as official-card proof.
 - No redistribution or licensing claim inferred from artwork/CDB inventory alone.
+
+## CI #1667 — fixture regression and correction
+
+[CI #1667](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53201855359) reached the unit-test gate on exact HEAD `fe18f76fdc9a159d6f3c93437f48af69f4ea0370` and reported 859/860 tests passing. The newly added `cpuLifePointCost` unit test passed. The sole failure was the existing chain-score profile-order test: its shared `base` fixture did not initialize the newly required incoming-source fields (`incomingSourceImpact` was undefined), so the policy's finite-input guard returned 0 for all four profiles and invalidated the old monotonicity assertion. This was a stale test fixture, not evidence that the LP parser or strategic weights regressed.
+
+Correction on the follow-up commit: initialize the shared fixture with `negatesIncomingActivation=false`, `removesIncomingSource=false`, `incomingSourceKind='other'` and `incomingSourceImpact=0`. The tests for a linked high-impact source, an unrelated window and a weak source remain intact. This correction requires a fresh CI run; no pass is claimed until that run completes.

@@ -83,6 +83,10 @@ test('CPU chain LP cost parser handles fixed and half-LP text deterministically'
 test('chain scoring values only public threats and the CPU\'s own resource context', () => {
   const base = {
     negatesMaterialEffect: true,
+    negatesIncomingActivation: false,
+    removesIncomingSource: false,
+    incomingSourceKind: 'other',
+    incomingSourceImpact: 0,
     removesVisibleMonster: true,
     opponentFaceUpMonsters: 2,
     strongestOpponentAttack: 3000,

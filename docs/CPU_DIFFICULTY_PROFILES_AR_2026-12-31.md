@@ -294,3 +294,8 @@ This is still a heuristic layer with effect-text classification, not verified se
 The workflow then committed the verified local runtime metadata in [`6ec5ed9`](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/6ec5ed9472bcefe883ebba771e23ee8367d12a5e); the commit changed only `assets/ocgcore/duel.manifest.json` and `assets/ocgcore/duel.revision` after the validated code/test HEAD.
 
 Detailed CI, task and Project Control reconciliation: [`RECONCILIATION_2027-01-02_CI1663_CPU_CHAIN_CONTEXT_AND_STATUS.md`](../AUDIT/RECONCILIATION_2027-01-02_CI1663_CPU_CHAIN_CONTEXT_AND_STATUS.md).
+
+
+## CI #1667 — unit fixture correction (2 January 2027)
+
+[CI #1667](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53201855359) reported 859/860 unit tests passing. The LP cost parser test passed; the sole failure was the shared chain-scoring test fixture, which had not initialized the newly added incoming-source fields. Because `incomingSourceImpact` was undefined, the policy's finite-input guard returned zero for all difficulty profiles. The follow-up fixture supplies explicit neutral defaults (`false/false/'other'/0`) while preserving the source-specific comparison tests. The fix requires a new full validation; no pass is claimed for this follow-up yet.
