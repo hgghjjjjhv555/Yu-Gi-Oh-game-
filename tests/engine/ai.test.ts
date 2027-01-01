@@ -54,3 +54,36 @@ test('CPU can use Neos contact fusion from the Fusion Deck', async () => {
   assert.equal(t.find(0, 'Elemental Hero Neos').zone, 'deck');
   assert.equal(t.find(0, 'Neo-Spacian Aqua Dolphin').zone, 'deck');
 });
+
+
+test('Easy uses competent legal set-monster actions instead of skipping them', async () => {
+  const t = setup({ hand: ['Battle Ox'] });
+  const card = t.P0.hand[0];
+  const easy = new AIController('easy', 0, () => 0.5);
+  const choice = await easy.ask({
+    t: 'main',
+    phase: 'M1',
+    actions: [
+      { a: 'mset', card, tributes: 0 },
+      { a: 'phase', to: 'BP' },
+    ],
+  } as any, t.d, 0);
+  assert.equal(choice.a, 'mset');
+});
+
+test('Easy recognizes a defensive position change against a stronger visible attacker', async () => {
+  const t = setup({ m: ['Battle Ox'] }, { m: ['Blue-Eyes White Dragon'] });
+  const own = t.find(0, 'Battle Ox');
+  own.def.def = 2400;
+  const easy = new AIController('easy', 0, () => 0.5);
+  const choice = await easy.ask({
+    t: 'main',
+    phase: 'M1',
+    actions: [
+      { a: 'pos', card: own },
+      { a: 'phase', to: 'BP' },
+    ],
+  } as any, t.d, 0);
+  assert.equal(choice.a, 'pos');
+  assert.equal(choice.card, own);
+});
