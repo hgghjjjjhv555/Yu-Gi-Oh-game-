@@ -1377,8 +1377,9 @@ export class OcgDuel {
           const card = this.definition(loc.code);
           return this.cpuChains(side, card, difficulty) ? [{ score: this.cpuChainScore(card), value: index }] : [];
         });
-        // Easy CPUs sometimes miss an optional response; forced chains are handled by OCGCore's mandatory prompt.
-        const skip = difficulty === 'easy' && this.cpuRandom() < 0.35;
+        // Lower levels may miss some optional responses; forced chains remain Core-mandated.
+        const declineChance = cpuDifficultyProfile(difficulty).chainDeclineChance;
+        const skip = declineChance > 0 && this.cpuRandom() < declineChance;
         const pick = skip ? undefined : chooseScoredCpuChoice(candidates, difficulty, this.cpuRandom);
         await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
         if (this.stopped) return;
