@@ -1300,8 +1300,14 @@ export class OcgDuel {
       // simultaneous effects, as in the current optional Dandylion trigger.
       if (positiveTrigger) return true;
       const tacticalResponse = shouldCpuChainOnOpponentEffect(card, side, last.ctrl, strongest);
-      return tacticalResponse && (cpuShouldConsiderChain(chainScore, difficulty)
-        || negating || isThreatNeutralizer(card) || /destroy|banish|return .* hand|take control/i.test(card.text));
+      // MST-like Quick-Play effects may remove the actual Spell/Trap source being chained (e.g. Taunt).
+      // Their value is not dependent on the opponent controlling a monster with 1800+ ATK.
+      const removesActiveSpellTrap = last.ctrl !== side && card.stype === 'quick'
+        && /destroy|banish|return .* hand/i.test(card.text)
+        && /spell|trap/i.test(card.text) && (last.def.kind === 'spell' || last.def.kind === 'trap');
+      return (tacticalResponse || removesActiveSpellTrap) && (cpuShouldConsiderChain(chainScore, difficulty)
+        || negating || isThreatNeutralizer(card) || removesActiveSpellTrap
+        || /destroy|banish|return .* hand|take control/i.test(card.text));
     }
     if (this.tp !== foe) return false;
     // "damage to both players" (Ring of Destruction): only when the CPU can afford it
@@ -1432,10 +1438,24 @@ export class OcgDuel {
       return !message.selects.some(loc => /damage (step|calculation)/i.test(this.definition(loc.code).text));
     }
     const foe = opp(side);
-    if (this.activeAttack) return this.activeAttack.attacker.ctrl === side || once(`attack:${this.activeAttack.attacker.uid}:${this.activeAttack.target?.uid ?? 0}`);
+    if (this.activeAttack) {
+      if (this.activeAttack.attacker.ctrl === side) return true;
+      const battleRelevant = message.selects.some(loc => {
+        const card = this.definition(loc.code);
+        return isCpuMonsterResponse(card, 'attack') || isThreatNeutralizer(card)
+          || (/\\bmonster\\b/i.test(card.text) && /destroy|banish|return|negate/i.test(card.text));
+      });
+      return !battleRelevant || once(`attack:${this.activeAttack.attacker.uid}:${this.activeAttack.target?.uid ?? 0}`);
+    }
     if (this.tp !== foe) return true;
     if (this.lastSummon === foe) return once(`summon:${this.summonAttempts}`);
-    if (this.phase === 'BP') return once('bp');
+    if (this.phase === 'BP') {
+      const battleRelevant = message.selects.some(loc => {
+        const text = this.definition(loc.code).text;
+        return /start of the battle phase|during the battle phase|when.*attack|attack declaration|damage step|damage calculation/i.test(text);
+      });
+      return !battleRelevant || once('bp');
+    }
     if (this.phase === 'EP') return once('ep');
     return true;
   }
@@ -1501,7 +1521,17 @@ export class OcgDuel {
       if (message.type === M.SELECT_CHAIN && !message.forced) {
         const candidates = message.selects.flatMap((loc, index) => {
           const card = this.definition(loc.code);
-          return this.cpuChains(side, card, difficulty) ? [{ score: this.cpuChainScore(card), value: index }] : [];
+          if (!this.cpuChains(side, card, difficulty)) return [];
+          const respondingToAttack = !!this.activeAttack && this.activeAttack.attacker.ctrl === opp(side);
+          // A known battle neutralizer must outrank a generic stat boost while the opponent is attacking.
+          // This is a deterministic tactical preference, not noise, and still only ranks Core-offered links.
+          const battleBonus = respondingToAttack
+            ? isThreatNeutralizer(card) ? 50
+              : isCpuMonsterResponse(card, 'attack') ? 40
+                : /\\bmonster\\b/i.test(card.text) && /destroy|banish|return|negate/i.test(card.text) ? 25
+                  : 0
+            : 0;
+          return [{ score: this.cpuChainScore(card) + battleBonus, value: index }];
         });
         // Lower levels may miss some optional responses; forced chains remain Core-mandated.
         const declineChance = cpuDifficultyProfile(difficulty).chainDeclineChance;
