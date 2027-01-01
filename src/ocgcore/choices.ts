@@ -13,7 +13,16 @@ export interface Choice { label: string; response: OcgResponse; score: number }
 export interface Decision {
   title: string;
   choices: Choice[];
-  selection?: { labels: string[]; valid: (indices: number[]) => boolean; response: (indices: number[]) => OcgResponse; ordered?: boolean };
+  selection?: {
+    labels: string[];
+    valid: (indices: number[]) => boolean;
+    response: (indices: number[]) => OcgResponse;
+    ordered?: boolean;
+    minSize?: number;
+    maxSize?: number;
+    candidateScore?: (index: number) => number;
+    score?: (indices: readonly number[]) => number;
+  };
   announce?: (code: number) => OcgResponse;
   announceOptions?: { code: number; score: number }[];
 }
