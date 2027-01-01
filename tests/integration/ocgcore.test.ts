@@ -1940,8 +1940,11 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
       monsters: [targetId, decoyId],
       traps: [tauntId],
       opponentMonsters: attackerIds,
-      opponentHand: [],
-      opponentTraps: [mstId],
+      // Taunt is activated during the CPU's own Battle Phase. A Set Quick-Play Spell cannot be
+      // activated from the field in the same turn it was Set; keep MST in hand so this tests the legal
+      // same-turn hand activation and the actual chain/source-departure behavior.
+      opponentHand: [mstId],
+      opponentTraps: [],
       extra: [],
     }, 0, {
       seed: ['20261211', '337', '347', '349'],
