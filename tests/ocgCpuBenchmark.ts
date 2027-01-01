@@ -2,7 +2,7 @@
 // Usage: npm run benchmark:ocgcore -- [roundsPerDeckMatchup=2] [seed=20270101]
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import createCore, { OcgMessageType, OcgResponseType, type OcgMessage, type OcgResponse } from 'ocgcore-wasm';
+import createCore, { OcgMessageType, OcgResponseType, SelectBattleCMDAction, SelectIdleCMDAction, type OcgMessage, type OcgResponse } from 'ocgcore-wasm';
 import { OPPONENTS } from '../src/data/decks';
 import type { Bundle } from '../src/ocgcore/data';
 import { OcgDuel, type RejectedAnswer } from '../src/ocgcore/duel';
@@ -73,6 +73,21 @@ type Metric = {
   decisionSamples: number[];
   promptTypes: Record<string, number>;
   responseTypes: Record<string, number>;
+  decisions: {
+    chainWindows: number;
+    chainCandidates: number;
+    chainPasses: number;
+    chainActivations: number;
+    chainCardCodes: Record<string, number>;
+    idleActions: Record<string, number>;
+    battleAttacks: number;
+    battlePhaseExits: number;
+    selectionPrompts: number;
+    selectionItemsChosen: number;
+    selectionResponseSizes: Record<string, number>;
+    yesResponses: number;
+    noResponses: number;
+  };
 };
 
 const newMetric = (): Metric => ({
@@ -81,6 +96,12 @@ const newMetric = (): Metric => ({
   winsGoingFirst: 0, winsGoingSecond: 0,
   prompts: 0, responses: 0, decisionMs: 0, decisionSamples: [],
   promptTypes: {}, responseTypes: {},
+  decisions: {
+    chainWindows: 0, chainCandidates: 0, chainPasses: 0, chainActivations: 0,
+    chainCardCodes: {}, idleActions: {}, battleAttacks: 0, battlePhaseExits: 0,
+    selectionPrompts: 0, selectionItemsChosen: 0, selectionResponseSizes: {},
+    yesResponses: 0, noResponses: 0,
+  },
 });
 const byDifficulty = Object.fromEntries(CPU_DIFFICULTY_LEVELS.map(level => [level, newMetric()])) as Record<Difficulty, Metric>;
 const increment = (record: Record<string, number>, key: string) => { record[key] = (record[key] ?? 0) + 1; };
@@ -170,6 +191,33 @@ for (let pairIndex = 0; pairIndex < difficultyPairs.length; pairIndex++) {
           if (response) {
             metric.responses++;
             increment(metric.responseTypes, OcgResponseType[response.type] ?? String(response.type));
+            const decisions = metric.decisions;
+            if (message.type === OcgMessageType.SELECT_CHAIN && response.type === OcgResponseType.SELECT_CHAIN) {
+              decisions.chainWindows++;
+              decisions.chainCandidates += message.selects.length;
+              if (response.index === null || response.index === undefined) decisions.chainPasses++;
+              else {
+                decisions.chainActivations++;
+                const selected = message.selects[response.index];
+                if (selected) increment(decisions.chainCardCodes, String(selected.code));
+              }
+            } else if (message.type === OcgMessageType.SELECT_IDLECMD && response.type === OcgResponseType.SELECT_IDLECMD) {
+              const actionName = SelectIdleCMDAction[response.action] ?? String(response.action);
+              increment(decisions.idleActions, actionName);
+            } else if (message.type === OcgMessageType.SELECT_BATTLECMD && response.type === OcgResponseType.SELECT_BATTLECMD) {
+              if (response.action === SelectBattleCMDAction.SELECT_BATTLE && response.index !== null) decisions.battleAttacks++;
+              else decisions.battlePhaseExits++;
+            } else if (
+              (message.type === OcgMessageType.SELECT_CARD || message.type === OcgMessageType.SELECT_TRIBUTE || message.type === OcgMessageType.SELECT_SUM)
+              && 'indicies' in response && Array.isArray(response.indicies)
+            ) {
+              decisions.selectionPrompts++;
+              decisions.selectionItemsChosen += response.indicies.length;
+              increment(decisions.selectionResponseSizes, String(response.indicies.length));
+            } else if (response.type === OcgResponseType.SELECT_YESNO || response.type === OcgResponseType.SELECT_EFFECTYN) {
+              if (response.yes) decisions.yesResponses++;
+              else decisions.noResponses++;
+            }
           }
           metric.decisionMs += elapsed;
           metric.decisionSamples.push(elapsed);
@@ -409,6 +457,7 @@ const report = {
   pairwise_results: pairSummaries,
   prompt_types_by_level: Object.fromEntries(CPU_DIFFICULTY_LEVELS.map(level => [level, byDifficulty[level].promptTypes])),
   response_types_by_level: Object.fromEntries(CPU_DIFFICULTY_LEVELS.map(level => [level, byDifficulty[level].responseTypes])),
+  decision_breakdown_by_level: Object.fromEntries(CPU_DIFFICULTY_LEVELS.map(level => [level, byDifficulty[level].decisions])),
   memory_after_benchmark: {
     rss_bytes: memory.rss,
     heap_used_bytes: memory.heapUsed,
