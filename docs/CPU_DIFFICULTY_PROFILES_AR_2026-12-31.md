@@ -281,3 +281,16 @@
 
 **الخطوة التالية:** نقل القوة من مجرد زيادة الأوزان إلى تحليل سياقي أفضل للتأثيرات والسلاسل وتسلسل Main Phase، ثم إعادة مقارنة متناظرة على Decks أكثر تنوعاً. هذه النتائج لا تثبت حتى الآن السلم المطلوب.
 
+
+
+## CI #1663 — contextual CPU chain scoring (1–2 January 2027)
+
+[CI #1663](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53200181731) completed **36/36 steps successfully** on exact code/test HEAD `10b81c81c98abc177bb0443dd07e14c676d7495a`. The four-level CPU benchmark step passed alongside unit, OCGCore integration, Fuzz, production build, browser, external-network-denial, offline-only and Android bundled-dist Chromium checks. This checkpoint does not include a physical Android install or APK acceptance.
+
+Commits #1660–#1663 introduced contextual chain scoring based on the incoming public chain link, visible opposing monsters/backrow and the CPU's own hand, free Monster Zones and LP. The policy values negation/removal in relation to actual visible threats, draw/search in relation to hand pressure, Special Summon in relation to available zones, and explicit LP costs in relation to a conservative reserve. It does not inspect hidden opponent cards. A doubly escaped LP-cost regular expression was corrected in the final tested commit.
+
+This is still a heuristic layer with effect-text classification, not verified semantic parsing for every card and not multi-ply search. The benchmark step passed, but this checkpoint does not assert new numeric pairwise win-rate results. CI #1659 remains the last documented numeric comparison: its six pairwise 95% cluster intervals all crossed zero, so the requested four-level strength ordering remains unproven. Do not tune thresholds simply to force the desired ordering.
+
+The workflow then committed the verified local runtime metadata in [`6ec5ed9`](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/6ec5ed9472bcefe883ebba771e23ee8367d12a5e); the commit changed only `assets/ocgcore/duel.manifest.json` and `assets/ocgcore/duel.revision` after the validated code/test HEAD.
+
+Detailed CI, task and Project Control reconciliation: [`RECONCILIATION_2027-01-02_CI1663_CPU_CHAIN_CONTEXT_AND_STATUS.md`](../AUDIT/RECONCILIATION_2027-01-02_CI1663_CPU_CHAIN_CONTEXT_AND_STATUS.md).

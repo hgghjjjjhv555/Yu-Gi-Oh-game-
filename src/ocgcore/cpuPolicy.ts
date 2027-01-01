@@ -423,6 +423,16 @@ export function shouldPreserveLifePointsForCost(
   return cost > 0 && lifePoints - cost <= minimumRemainingLifePoints;
 }
 
+/** Parse a card's explicit LP payment cost without coupling text parsing to a live duel. */
+export function cpuLifePointCost(text: string, lifePoints: number): number {
+  if (typeof text !== 'string') return 0;
+  if (/pay half your LP/i.test(text)) {
+    return Number.isSafeInteger(lifePoints) && lifePoints >= 0 ? Math.ceil(lifePoints / 2) : 0;
+  }
+  const fixedCost = /\bpay\s+(\d{1,5})\s+LP\b/i.exec(text)?.[1];
+  return fixedCost === undefined ? 0 : Number(fixedCost);
+}
+
 
 /** Resolves the selected effect-card index without retaining a previous prompt's card. */
 export function selectedCpuEffect<T>(index: number | null, candidates: readonly T[]): T | undefined {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, planCpuBattleSequence, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, planCpuBattleSequence, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuLifePointCost, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
   assert.equal(cpuDifficultyProfile('easy').scoreNoise, 1.5);
@@ -67,6 +67,17 @@ test('position changes require a visible tactical benefit at every CPU difficult
     'a high-ATK monster must not switch to attack when it cannot win a visible battle');
   assert.equal(cpuShouldChangePosition(false, 'defense', 2400, 1800, 1000, true), false,
     'a facedown monster is not treated as a known face-up attacker');
+});
+
+test('CPU chain LP cost parser handles fixed and half-LP text deterministically', () => {
+  assert.equal(cpuLifePointCost('Pay 1000 LP to activate this effect.', 8000), 1000);
+  assert.equal(cpuLifePointCost('Once per turn, you can pay 500 LP.', 8000), 500);
+  assert.equal(cpuLifePointCost('Pay half your LP.', 8000), 4000);
+  assert.equal(cpuLifePointCost('Pay half your LP.', 8001), 4001);
+  assert.equal(cpuLifePointCost('Pay half your LP.', Number.NaN), 0);
+  assert.equal(cpuLifePointCost('Gain 1000 LP.', 8000), 0);
+  assert.equal(cpuLifePointCost('Pay 100000 LP.', 8000), 0);
+  assert.equal(cpuLifePointCost('', 8000), 0);
 });
 
 test('chain scoring values only public threats and the CPU\'s own resource context', () => {

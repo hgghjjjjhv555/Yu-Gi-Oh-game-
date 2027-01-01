@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition, cpuChainContextBonus } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition, cpuChainContextBonus, cpuLifePointCost } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
@@ -1610,8 +1610,6 @@ export class OcgDuel {
     const opponent = this.players[opp(side)];
     const visibleMonsters = opponent.m.filter((candidate): candidate is Card => !!candidate?.faceUp);
     const visibleBackrow = opponent.s.filter((candidate): candidate is Card => !!candidate);
-    const lifeCost = Number(/\bpay\s+(\d{1,5})\s+LP\b/i.exec(text)?.[1] ?? 0);
-    const halfLifeCost = /pay half your LP/i.test(text) ? Math.ceil(this.players[side].lp / 2) : 0;
     const incomingText = last && last.ctrl !== side ? last.def.text : '';
     const materialEffect = /destroy|banish|negate|special summon|draw|take control|change control|send .*graveyard|return .*hand|inflict .*damage/i.test(incomingText);
     const bonus = cpuChainContextBonus({
@@ -1627,7 +1625,7 @@ export class OcgDuel {
       specialSummons: /special summon/i.test(text),
       ownFreeMonsterZones: this.players[side].m.filter(candidate => !candidate).length,
       ownLifePoints: this.players[side].lp,
-      lifePointCost: halfLifeCost || lifeCost,
+      lifePointCost: cpuLifePointCost(text, this.players[side].lp),
     }, difficulty);
     return base + bonus;
   }
