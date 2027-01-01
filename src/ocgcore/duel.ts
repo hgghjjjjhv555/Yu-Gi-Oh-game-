@@ -1610,10 +1610,30 @@ export class OcgDuel {
     const opponent = this.players[opp(side)];
     const visibleMonsters = opponent.m.filter((candidate): candidate is Card => !!candidate?.faceUp);
     const visibleBackrow = opponent.s.filter((candidate): candidate is Card => !!candidate);
-    const incomingText = last && last.ctrl !== side ? last.def.text : '';
+    const incomingLink = last && last.ctrl !== side ? last : undefined;
+    const incomingText = incomingLink?.def.text ?? '';
+    const incomingSourceKind = incomingLink?.def.kind === 'monster' ? 'monster'
+      : incomingLink?.def.kind === 'spell' ? 'spell'
+        : incomingLink?.def.kind === 'trap' ? 'trap' : 'other';
+    const incomingSourceImpact = incomingLink
+      ? Math.min(60, 8
+        + (/negate|destroy|banish|take control|change control|send .*graveyard|return .*hand/i.test(incomingText) ? 18 : 0)
+        + (/special summon|draw|add .* to your hand|search your deck/i.test(incomingText) ? 14 : 0)
+        + (/inflict .* damage|gain .* LP|pay .* LP/i.test(incomingText) ? 8 : 0))
+      : 0;
     const materialEffect = /destroy|banish|negate|special summon|draw|take control|change control|send .*graveyard|return .*hand|inflict .*damage/i.test(incomingText);
+    const negatesIncomingActivation = /negate.{0,40}activation/i.test(text)
+      && incomingSourceImpact > 0;
+    const removesIncomingSource = !!incomingLink
+      && (incomingSourceKind === 'spell' || incomingSourceKind === 'trap')
+      && /destroy|banish|return .* hand/i.test(text)
+      && /spell|trap/i.test(text);
     const bonus = cpuChainContextBonus({
       negatesMaterialEffect: /negate/i.test(text) && materialEffect,
+      negatesIncomingActivation,
+      removesIncomingSource,
+      incomingSourceKind,
+      incomingSourceImpact,
       removesVisibleMonster: /destroy|banish|return .* hand|send .*graveyard|take control/i.test(text)
         && /monster|card/i.test(text),
       opponentFaceUpMonsters: visibleMonsters.length,
