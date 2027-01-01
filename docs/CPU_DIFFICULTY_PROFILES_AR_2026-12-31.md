@@ -171,6 +171,20 @@
 - راجع التقرير الكامل: [مصالحة CI #1633–#1634 وحالة CPU/Project Control](../AUDIT/RECONCILIATION_2027-01-01_CI1633_1634_CPU_DIFFICULTY_AND_PROJECT_STATE.md).
 
 
+
+## تحديث CI #1657 — إصلاح تغيير الوضع والتحقق الكامل
+
+[CI #1657](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53197239075) اجتاز 36/36 خطوة على HEAD `bbeaee13e1b24b000cfa58d4699e4aff7d1bbe45`، بما في ذلك اختبارات الوحدة والتكامل وFuzz وBenchmark والبناء والمتصفح والأوفلاين وAndroid WebView ونشر حزمة OCGCore.
+
+- Benchmark: 1,152/1,152 مباراة، 288 كتلة متناظرة، صفر ردود مرفوضة، وصفر مباريات غير مكتملة.
+- انخفضت عمليات تغيير الوضع إلى 259 Easy / 243 Normal / 228 Hard / 255 Expert بعد منع القلب غير المدعوم تكتيكياً.
+- الفروق المباشرة لم تثبت سلماً بين المستويات: Easy/Normal −1.04pp [−7.29,+6.25]، Easy/Hard 0pp [−8.33,+8.33]، Easy/Expert +3.13pp [−5.21,+11.46]، Normal/Hard −2.08pp [−8.33,+4.17]، Normal/Expert 0pp [−7.29,+8.33]، Hard/Expert 0pp [−5.21,+4.17]. جميع الفواصل تشمل الصفر.
+- تم تصحيح عقد Adapter صراحةً: يحوّل `atk/def` إلى `attack/defense` قبل تمرير الوضع الحالي إلى الحاجز التكتيكي.
+
+### تصحيح تدرج الاستجابة بعد مراجعة مسار السلاسل
+
+مراجعة إضافية وجدت أن Expert كان أكثر تشدداً من Hard في أربعة حدود من دون أن يملك تقييماً أعمق داخل مسار السلسلة يعوّض ذلك: `chainThreshold`، و`counterTrapReserveThreshold`، و`triggerThreshold`، و`ocgChainMinimumScore`. هذا قد يجعل Expert يرفض استجابة يعتبرها Hard مناسبة، لمجرد ارتفاع المستوى. تمت مواءمة حدود Expert مع Hard أو أقل، مع الإبقاء على ميزانية البحث والأوزان الأعلى لـExpert. أضيفت اختبارات تمنع إعادة هذا الانحدار. يجب إعادة Benchmark على الكود الجديد قبل اعتماد الأثر.
+
 ## Benchmark رباعي المستويات — CI #1651 (1 يناير 2027)
 
 [تشغيل CI #1651](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53193475113) أنجز جميع اختبارات الوحدة والفحص الذاتي وتكامل OCGCore وFuzz وBenchmark والبناء وفحوص Chromium والمتصفح والأوفلاين وحزمة Android WebView المعبأة. بيانات القياس في Artifact [18422589145](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53193475113/artifacts/18422589145)، ملف `ocgcore-cpu-benchmark.json`.
