@@ -15,6 +15,12 @@ export interface CpuDifficultyProfile {
   attackDepth: number;
   /** Branch cap per node in the deterministic battle planner. */
   attackCandidateBudget: number;
+  /** Maximum subset-search nodes when ranking a legal OCGCore card selection. */
+  selectionSearchBudget: number;
+  /** Maximum legal subsets retained for the difficulty's near-optimal selection window. */
+  selectionCandidateBudget: number;
+  /** Easy/Normal may choose only from this fraction of the legal score range below the best choice. */
+  selectionSlack: number;
   positionWeight: number;
   resourceWeight: number;
   threatWeight: number;
@@ -31,6 +37,7 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
     counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
     extraTributeCost: 0, blindAttackProbePenalty: 0.05, ocgChainMinimumScore: 0,
     attackDepth: 1, attackCandidateBudget: 4,
+    selectionSearchBudget: 1500, selectionCandidateBudget: 48, selectionSlack: 0.08,
     positionWeight: 0.25, resourceWeight: 0.2, threatWeight: 0.25, synergyWeight: 0.2, riskWeight: 0.35, futureWeight: 0.1, opponentModelWeight: 0.1,
   },
   normal: {
@@ -39,6 +46,7 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
     counterTrapReserveThreshold: 500, counterTrapPenalty: 150, triggerThreshold: 50,
     extraTributeCost: 0.1, blindAttackProbePenalty: 0.15, ocgChainMinimumScore: 10,
     attackDepth: 3, attackCandidateBudget: 8,
+    selectionSearchBudget: 3500, selectionCandidateBudget: 96, selectionSlack: 0.04,
     positionWeight: 0.55, resourceWeight: 0.45, threatWeight: 0.6, synergyWeight: 0.55, riskWeight: 0.65, futureWeight: 0.4, opponentModelWeight: 0.35,
   },
   hard: {
@@ -47,6 +55,7 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
     counterTrapReserveThreshold: 1200, counterTrapPenalty: 400, triggerThreshold: 150,
     extraTributeCost: 0.15, blindAttackProbePenalty: 0.45, ocgChainMinimumScore: 20,
     attackDepth: 5, attackCandidateBudget: 14,
+    selectionSearchBudget: 7000, selectionCandidateBudget: 192, selectionSlack: 0.01,
     positionWeight: 0.95, resourceWeight: 0.85, threatWeight: 1.05, synergyWeight: 0.95, riskWeight: 1.05, futureWeight: 0.95, opponentModelWeight: 0.75,
   },
   expert: {
@@ -55,6 +64,7 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
     counterTrapReserveThreshold: 1600, counterTrapPenalty: 700, triggerThreshold: 250,
     extraTributeCost: 0.25, blindAttackProbePenalty: 0.8, ocgChainMinimumScore: 35,
     attackDepth: 7, attackCandidateBudget: 20,
+    selectionSearchBudget: 12000, selectionCandidateBudget: 256, selectionSlack: 0,
     positionWeight: 1.35, resourceWeight: 1.25, threatWeight: 1.45, synergyWeight: 1.3, riskWeight: 1.35, futureWeight: 1.4, opponentModelWeight: 1.2,
   },
 };
@@ -100,6 +110,13 @@ export interface CpuSelection<T> {
   valid(indices: number[]): boolean;
   response(indices: number[]): T;
   ordered?: boolean;
+  /** Optional legal-subset bounds; they narrow search but never replace the Core-backed validator. */
+  minSize?: number;
+  maxSize?: number;
+  /** Higher scores mean a better use of the supplied cards/resources. */
+  candidateScore?: (index: number) => number;
+  /** Optional whole-combination value (e.g. material efficiency or tribute overpayment). */
+  score?: (indices: readonly number[]) => number;
 }
 
 /** Difficulty noise changes ranking only; the chosen response is always from the supplied legal choices. */
@@ -134,56 +151,130 @@ function shuffle<T>(items: T[], random: () => number): T[] {
 }
 
 /**
- * Easy CPU may choose a less optimal selection, but it must still satisfy OCGCore's selection validator.
- * Normal/Hard retain the original shortest-valid-selection policy. Ordered prompts remain valid permutations.
+ * Rank only subsets accepted by the OCGCore-backed validator. All difficulties remain competent:
+ * Easy can vary within a narrow near-best band, while higher levels inspect more combinations and
+ * progressively tighten that band. Ordered prompts keep their existing permutation path.
  */
 export function chooseCpuSelection<T>(
   selection: CpuSelection<T>, difficulty: Difficulty, random: () => number,
 ): T | undefined {
   const count = selection.labels.length;
-  if (difficulty !== 'easy') {
-    for (let size = 0; size <= count; size++) {
-      const indices = Array.from({ length: size }, (_, index) => index);
-      if (selection.valid(indices)) return selection.response(indices);
-    }
-    return undefined;
-  }
-
+  const profile = cpuDifficultyProfile(difficulty);
   if (selection.ordered) {
-    const ordered = shuffle(Array.from({ length: count }, (_, index) => index), random);
+    const ordered = difficulty === 'easy'
+      ? shuffle(Array.from({ length: count }, (_, index) => index), random)
+      : Array.from({ length: count }, (_, index) => index);
     if (selection.valid(ordered)) return selection.response(ordered);
     const fallback = Array.from({ length: count }, (_, index) => index);
     return selection.valid(fallback) ? selection.response(fallback) : undefined;
   }
 
-  let attempts = 0;
-  const maxAttempts = 10_000;
-  for (let size = 0; size <= count && attempts < maxAttempts; size++) {
-    const traversal = shuffle(Array.from({ length: count }, (_, index) => index), random);
-    const candidates: number[][] = [];
-    const selected: number[] = [];
-    const visit = (start: number) => {
-      if (++attempts > maxAttempts || candidates.length >= 64) return;
-      if (selected.length === size) {
-        const candidate = [...selected].sort((a, b) => a - b);
-        if (selection.valid(candidate)) candidates.push(candidate);
-        return;
+  const hasScoring = !!selection.score || !!selection.candidateScore;
+  if (!hasScoring) {
+    // Keep conservative legacy behavior for prompts that do not yet carry enough public facts to rank safely.
+    if (difficulty !== 'easy') {
+      for (let size = 0; size <= count; size++) {
+        const indices = Array.from({ length: size }, (_, index) => index);
+        if (selection.valid(indices)) return selection.response(indices);
       }
-      const remaining = size - selected.length;
-      for (let index = start; index <= traversal.length - remaining && attempts < maxAttempts && candidates.length < 64; index++) {
-        selected.push(traversal[index]);
-        visit(index + 1);
-        selected.pop();
-      }
-    };
-    visit(0);
-    if (candidates.length) {
-      const sample = random();
-      const bounded = Number.isFinite(sample) ? Math.max(0, Math.min(0.999999999, sample)) : 0.5;
-      return selection.response(candidates[Math.floor(bounded * candidates.length)]);
+      return undefined;
     }
+
+    let attempts = 0;
+    const maxAttempts = 10_000;
+    for (let size = 0; size <= count && attempts < maxAttempts; size++) {
+      const traversal = shuffle(Array.from({ length: count }, (_, index) => index), random);
+      const candidates: number[][] = [];
+      const selected: number[] = [];
+      const visit = (start: number) => {
+        if (++attempts > maxAttempts || candidates.length >= 64) return;
+        if (selected.length === size) {
+          const candidate = [...selected].sort((a, b) => a - b);
+          if (selection.valid(candidate)) candidates.push(candidate);
+          return;
+        }
+        const remaining = size - selected.length;
+        for (let index = start; index <= traversal.length - remaining && attempts < maxAttempts && candidates.length < 64; index++) {
+          selected.push(traversal[index]!);
+          visit(index + 1);
+          selected.pop();
+        }
+      };
+      visit(0);
+      if (candidates.length) {
+        const sample = random();
+        const bounded = Number.isFinite(sample) ? Math.max(0, Math.min(0.999999999, sample)) : 0.5;
+        return selection.response(candidates[Math.floor(bounded * candidates.length)]!);
+      }
+    }
+    return undefined;
   }
-  return undefined;
+
+  const minSize = Math.max(0, Math.min(count, selection.minSize ?? 0));
+  const maxSize = Math.max(minSize, Math.min(count, selection.maxSize ?? count));
+  const searchOrder = Array.from({ length: count }, (_, index) => index).sort((a, b) => {
+    const aScore = selection.candidateScore?.(a) ?? 0;
+    const bScore = selection.candidateScore?.(b) ?? 0;
+    const safeA = Number.isFinite(aScore) ? aScore : -Infinity;
+    const safeB = Number.isFinite(bScore) ? bScore : -Infinity;
+    return safeB - safeA || a - b;
+  });
+  const candidates: { indices: number[]; score: number }[] = [];
+  const selected: number[] = [];
+  let visited = 0;
+  const maxVisited = profile.selectionSearchBudget;
+  const maxCandidates = profile.selectionCandidateBudget;
+  const evaluate = (indices: number[]) => {
+    const score = selection.score
+      ? selection.score(indices)
+      : indices.reduce((sum, index) => sum + (selection.candidateScore?.(index) ?? 0), 0);
+    if (!Number.isFinite(score)) return;
+    const item = { indices, score };
+    if (candidates.length < maxCandidates) {
+      candidates.push(item);
+      return;
+    }
+    let worst = 0;
+    for (let index = 1; index < candidates.length; index++) {
+      if (candidates[index]!.score < candidates[worst]!.score) worst = index;
+    }
+    if (score > candidates[worst]!.score) candidates[worst] = item;
+  };
+  const visit = (start: number) => {
+    if (++visited > maxVisited) return;
+    if (selected.length >= minSize) {
+      const indices = [...selected].sort((a, b) => a - b);
+      if (selection.valid(indices)) evaluate(indices);
+    }
+    if (selected.length >= maxSize || visited >= maxVisited) return;
+    const remaining = minSize - selected.length;
+    for (let index = start; index <= searchOrder.length - Math.max(1, remaining); index++) {
+      if (visited >= maxVisited) break;
+      selected.push(searchOrder[index]!);
+      visit(index + 1);
+      selected.pop();
+    }
+  };
+  visit(0);
+  if (!candidates.length) return undefined;
+
+  let bestScore = -Infinity;
+  let worstScore = Infinity;
+  for (const candidate of candidates) {
+    bestScore = Math.max(bestScore, candidate.score);
+    worstScore = Math.min(worstScore, candidate.score);
+  }
+  const tolerance = Math.max(0, bestScore - worstScore) * profile.selectionSlack;
+  const nearBest = candidates
+    .filter(candidate => candidate.score >= bestScore - tolerance)
+    .sort((a, b) => b.score - a.score || a.indices.length - b.indices.length
+      || a.indices.join(',').localeCompare(b.indices.join(',')));
+  if (difficulty === 'easy' || difficulty === 'normal') {
+    const sample = random();
+    const bounded = Number.isFinite(sample) ? Math.max(0, Math.min(0.999999999, sample)) : 0.5;
+    return selection.response(nearBest[Math.floor(bounded * nearBest.length)]!.indices);
+  }
+  return selection.response(nearBest[0]!.indices);
 }
 
 /**
