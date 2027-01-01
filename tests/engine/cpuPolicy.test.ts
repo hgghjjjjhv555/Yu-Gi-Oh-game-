@@ -12,8 +12,10 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
     [0, 0, 0, 0],
     'no level should deliberately skip a legal optional response by random chance',
   );
-  assert.ok(cpuDifficultyProfile('expert').chainThreshold > cpuDifficultyProfile('hard').chainThreshold);
-  assert.ok(cpuDifficultyProfile('expert').counterTrapReserveThreshold > cpuDifficultyProfile('hard').counterTrapReserveThreshold);
+  assert.ok(cpuDifficultyProfile('expert').chainThreshold <= cpuDifficultyProfile('hard').chainThreshold,
+    'Expert must not skip legal main-phase decisions that Hard accepts solely due to a higher threshold');
+  assert.ok(cpuDifficultyProfile('expert').counterTrapReserveThreshold <= cpuDifficultyProfile('hard').counterTrapReserveThreshold,
+    'Expert must not discard a response that Hard considers based on a stricter reserve floor');
   assert.ok(cpuDifficultyProfile('expert').extraTributeCost > 0);
   assert.ok(cpuDifficultyProfile('expert').blindAttackProbePenalty > 0);
   assert.deepEqual(
@@ -43,7 +45,12 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
   assert.equal(cpuDifficultyProfile('easy').ocgChainMinimumScore, 0);
   assert.equal(cpuDifficultyProfile('normal').ocgChainMinimumScore, 10);
   assert.equal(cpuDifficultyProfile('hard').ocgChainMinimumScore, 20);
-  assert.equal(cpuDifficultyProfile('expert').ocgChainMinimumScore, 35);
+  assert.equal(cpuDifficultyProfile('expert').ocgChainMinimumScore, 20);
+  assert.ok(cpuDifficultyProfile('expert').ocgChainMinimumScore <= cpuDifficultyProfile('hard').ocgChainMinimumScore,
+    'Expert chain eligibility must include every score floor Hard accepts');
+  assert.equal(cpuDifficultyProfile('expert').triggerThreshold, cpuDifficultyProfile('hard').triggerThreshold);
+  assert.equal(cpuDifficultyProfile('expert').counterTrapPenalty, cpuDifficultyProfile('hard').counterTrapPenalty);
+  assert.equal(cpuDifficultyProfile('expert').mainActionThreshold, cpuDifficultyProfile('hard').mainActionThreshold);
   assert.equal(cpuScore(500, 'expert', () => { throw new Error('Expert must not consume random noise.'); }), 500);
 });
 
@@ -81,8 +88,8 @@ test('Expert conserves tribute resources and optional chain responses by profile
   assert.equal(cpuShouldConsiderChain(20, 'normal'), true);
   assert.equal(cpuShouldConsiderChain(19, 'hard'), false);
   assert.equal(cpuShouldConsiderChain(20, 'hard'), true);
-  assert.equal(cpuShouldConsiderChain(34, 'expert'), false);
-  assert.equal(cpuShouldConsiderChain(35, 'expert'), true);
+  assert.equal(cpuShouldConsiderChain(19, 'expert'), false);
+  assert.equal(cpuShouldConsiderChain(20, 'expert'), true);
 });
 
 test('Hard keeps the strongest legal scored response', () => {
