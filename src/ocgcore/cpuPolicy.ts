@@ -25,34 +25,36 @@ export interface CpuDifficultyProfile {
 
 const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
   easy: {
-    scoreNoise: 35, mainActionThreshold: 50, chainThreshold: 0, chainDeclineChance: 0.15,
+    // A calm beginner opponent: it understands board value and resource costs, but only searches short lines.
+    scoreNoise: 6, mainActionThreshold: 40, chainThreshold: 100, chainDeclineChance: 0.06,
     counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
-    extraTributeCost: 0, blindAttackProbePenalty: 0, ocgChainMinimumScore: 0,
+    extraTributeCost: 0, blindAttackProbePenalty: 0.05, ocgChainMinimumScore: 0,
     attackDepth: 1, attackCandidateBudget: 4,
-    positionWeight: 0.15, resourceWeight: 0.1, threatWeight: 0.15, synergyWeight: 0.1, riskWeight: 0.25, futureWeight: 0,
+    positionWeight: 0.25, resourceWeight: 0.2, threatWeight: 0.25, synergyWeight: 0.2, riskWeight: 0.35, futureWeight: 0.1,
   },
   normal: {
-    // Keep Normal's established Core-chain and resource behaviour; layer look-ahead on top without changing
-    // which legal quick-play/forced responses it chooses in existing gameplay paths.
-    scoreNoise: 10, mainActionThreshold: 50, chainThreshold: 300, chainDeclineChance: 0,
-    counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
-    extraTributeCost: 0, blindAttackProbePenalty: 0, ocgChainMinimumScore: 10,
-    attackDepth: 2, attackCandidateBudget: 6,
-    positionWeight: 0.35, resourceWeight: 0.3, threatWeight: 0.4, synergyWeight: 0.35, riskWeight: 0.45, futureWeight: 0.2,
+    // Mid-level play adds medium look-ahead, more reliable resource accounting and deck-plan continuity.
+    scoreNoise: 2, mainActionThreshold: 55, chainThreshold: 300, chainDeclineChance: 0,
+    counterTrapReserveThreshold: 500, counterTrapPenalty: 150, triggerThreshold: 50,
+    extraTributeCost: 0.1, blindAttackProbePenalty: 0.15, ocgChainMinimumScore: 10,
+    attackDepth: 3, attackCandidateBudget: 8,
+    positionWeight: 0.55, resourceWeight: 0.45, threatWeight: 0.6, synergyWeight: 0.55, riskWeight: 0.65, futureWeight: 0.4,
   },
   hard: {
-    scoreNoise: 0, mainActionThreshold: 50, chainThreshold: 500, chainDeclineChance: 0,
-    counterTrapReserveThreshold: 1200, counterTrapPenalty: 400, triggerThreshold: 100,
-    extraTributeCost: 0.15, blindAttackProbePenalty: 0.35, ocgChainMinimumScore: 25,
-    attackDepth: 3, attackCandidateBudget: 9,
-    positionWeight: 0.65, resourceWeight: 0.55, threatWeight: 0.7, synergyWeight: 0.65, riskWeight: 0.75, futureWeight: 0.55,
+    // Strong play: no ranking noise, deep attack sequencing, explicit threat and future-resource weighting.
+    scoreNoise: 0, mainActionThreshold: 65, chainThreshold: 500, chainDeclineChance: 0,
+    counterTrapReserveThreshold: 1200, counterTrapPenalty: 400, triggerThreshold: 150,
+    extraTributeCost: 0.4, blindAttackProbePenalty: 0.45, ocgChainMinimumScore: 20,
+    attackDepth: 5, attackCandidateBudget: 14,
+    positionWeight: 0.95, resourceWeight: 0.85, threatWeight: 1.05, synergyWeight: 0.95, riskWeight: 1.05, futureWeight: 0.95,
   },
   expert: {
-    scoreNoise: 0, mainActionThreshold: 100, chainThreshold: 650, chainDeclineChance: 0,
+    // Expert spends the largest bounded search budget and strongly values multi-action continuity and risk control.
+    scoreNoise: 0, mainActionThreshold: 80, chainThreshold: 650, chainDeclineChance: 0,
     counterTrapReserveThreshold: 1600, counterTrapPenalty: 700, triggerThreshold: 250,
-    extraTributeCost: 0.25, blindAttackProbePenalty: 0.65, ocgChainMinimumScore: 45,
-    attackDepth: 4, attackCandidateBudget: 12,
-    positionWeight: 0.9, resourceWeight: 0.8, threatWeight: 0.95, synergyWeight: 0.9, riskWeight: 1, futureWeight: 0.9,
+    extraTributeCost: 0.75, blindAttackProbePenalty: 0.8, ocgChainMinimumScore: 35,
+    attackDepth: 7, attackCandidateBudget: 20,
+    positionWeight: 1.35, resourceWeight: 1.25, threatWeight: 1.45, synergyWeight: 1.3, riskWeight: 1.35, futureWeight: 1.4,
   },
 };
 
