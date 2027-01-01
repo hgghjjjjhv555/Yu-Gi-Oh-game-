@@ -1150,7 +1150,7 @@ export class OcgDuel {
     const layeredScore = (
       card: CardDef,
       immediate: number,
-      factors: { position?: number; resources?: number; threat?: number; risk?: number; future?: number } = {},
+      factors: { position?: number; resources?: number; threat?: number; risk?: number; future?: number; opponent?: number } = {},
     ) => scoreCpuAction({
       immediate,
       ...factors,
