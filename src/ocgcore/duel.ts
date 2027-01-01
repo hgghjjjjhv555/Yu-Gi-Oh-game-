@@ -1187,7 +1187,19 @@ export class OcgDuel {
           }
           const draws = /draw [a-z0-9]+ cards?|add .{1,90} to your hand/i.test(card.text);
           const removes = /destroy|banish|negate|return .* hand|take control/i.test(card.text);
-          // Preserve hard safety/legality vetoes. Strategic layers may rank viable choices, never undo a safety lock.
+          const reactiveQuickPlayRemoval = card.kind === 'spell' && card.stype === 'quick'
+            && /destroy|banish|return .* hand|negate/i.test(card.text)
+            && /spell|trap/i.test(card.text);
+          const hasUnusedAttacker = this.phase === 'M1' && monsters.some(monster =>
+            monster.faceUp && monster.pos === 'atk' && this.atk(monster) > 0
+            && monster.attacks === 0 && monster.noAttackTurn !== this.turn);
+          // Do not spend a Quick-Play removal from hand blindly on an unknown facedown backrow while attacks remain.
+          // Keep it for a revealed threat or a real chain response such as Taunt; hidden card identities are never read.
+          const hasKnownBackrowThreat = opponent.s.some(other => other?.faceUp)
+            || !!opponent.f?.faceUp;
+          const preserveReactiveQuickPlay = reactiveQuickPlayRemoval && hasUnusedAttacker && !hasKnownBackrowThreat;
+          if (preserveReactiveQuickPlay) choice.score = -1000;
+          // Preserve hard safety/strategic reservations. Later scoring layers may rank viable choices, never undo a lock.
           if (choice.score > -900) {
             choice.score = layeredScore(card, choice.score, {
               position: removes ? threat / 160 : 0,
