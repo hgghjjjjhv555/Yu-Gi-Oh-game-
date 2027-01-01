@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, planCpuBattleSequence, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuLifePointCost, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, planCpuBattleSequence, chooseCpuBattleTarget, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuLifePointCost, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
   assert.equal(cpuDifficultyProfile('easy').scoreNoise, 1.5);
@@ -479,6 +479,28 @@ test('four profiles use progressively deeper attack search and less random noise
   assert.ok(cpuDifficultyProfile('expert').synergyWeight > cpuDifficultyProfile('hard').synergyWeight);
   assert.ok(cpuDifficultyProfile('hard').futureWeight > cpuDifficultyProfile('normal').futureWeight);
   assert.deepEqual(['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).opponentModelWeight), [0.2, 0.5, 0.75, 1.2]);
+});
+
+test('CPU follows the planned battle target when Core still offers it, even if another target scores higher alone', () => {
+  const legalTargets = [
+    { index: 0, targetUid: 101, score: 1800 },
+    { index: 1, targetUid: 202, score: 400 },
+  ];
+  assert.deepEqual(chooseCpuBattleTarget(legalTargets, 202), legalTargets[1],
+    'a lower immediate-value target may be required to preserve the planner\'s follow-up sequence');
+});
+
+test('CPU falls back to the best Core-legal target when the planned physical target is unavailable', () => {
+  const legalTargets = [
+    { index: 0, targetUid: 101, score: 1800 },
+    { index: 2, targetUid: 303, score: 900 },
+  ];
+  assert.deepEqual(chooseCpuBattleTarget(legalTargets, 202), legalTargets[0]);
+  assert.equal(chooseCpuBattleTarget([], 202), undefined);
+  assert.equal(chooseCpuBattleTarget([
+    { index: -1, targetUid: 404, score: 5000 },
+    { index: 1, targetUid: 505, score: Number.NaN },
+  ], 404), undefined, 'invalid candidates cannot be promoted over Core-validated options');
 });
 
 test('Expert battle planner considers follow-up attacks instead of ranking one move in isolation', () => {

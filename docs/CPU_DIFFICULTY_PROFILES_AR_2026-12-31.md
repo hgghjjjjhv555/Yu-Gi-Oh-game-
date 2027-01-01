@@ -299,3 +299,12 @@ Detailed CI, task and Project Control reconciliation: [`RECONCILIATION_2027-01-0
 ## CI #1667 — unit fixture correction (2 January 2027)
 
 [CI #1667](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53201855359) reported 859/860 unit tests passing. The LP cost parser test passed; the sole failure was the shared chain-scoring test fixture, which had not initialized the newly added incoming-source fields. Because `incomingSourceImpact` was undefined, the policy's finite-input guard returned zero for all difficulty profiles. The follow-up fixture supplies explicit neutral defaults (`false/false/'other'/0`) while preserving the source-specific comparison tests. The fix requires a new full validation; no pass is claimed for this follow-up yet.
+
+
+## إصلاح تسليم هدف خطة المعركة — 2 يناير 2027
+
+أظهر التدقيق أن مخطط ترتيب الهجمات كان يحسب تسلسلاً من (المهاجم، الهدف) لكل خطوة، لكن مسار استجابة CPU لمطالبة `SELECT_CARD` ذات تلميح هدف الهجوم كان يعيد ترتيب الأهداف حسب `battleScore` فقط ويتجاهل `attackTarget` المخطط. هذا يُسقط قيمة بحث المتابعة في Hard وExpert، وقد يستبدل هدفاً خاسراً تكتيكياً لكنه يفتح هجمة متابعة بهدف أفضل محلياً.
+
+أُضيفت `chooseCpuBattleTarget` للحفاظ على الهدف المخطط إذا ظل الهدف الفيزيائي نفسه ضمن القائمة التي يعرضها Core واجتاز validator. إذا لم يعد موجوداً أو لم يعد قانونياً، تختار الدالة أفضل هدف من المرشحين القانونيين فقط. لا تُنشئ هدفاً، ولا تتجاوز Core، ولا تُلغي هجمة يخطط لها المحرك إلا إذا تعذر الهدف المخطط وكل الأهداف القانونية المتبقية خاسرة وكان الإلغاء مسموحاً.
+
+أضيفت اختبارات تغطي: تفضيل هدف الخطة ذي الدرجة الفورية الأقل، والرجوع إلى أفضل هدف قانوني عند اختفاء الهدف المخطط، ورفض المرشحين غير الصالحين. ينتظر التغيير بوابة CI كاملة على رأسه الجديد قبل اعتباره متحققاً.

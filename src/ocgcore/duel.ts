@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition, cpuChainContextBonus, cpuLifePointCost } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition, cpuChainContextBonus, cpuLifePointCost, chooseCpuBattleTarget } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
@@ -1731,23 +1731,31 @@ export class OcgDuel {
     if (message.type === M.SELECT_CARD && this.cpuAttacker
       && (hint === 549n || selectionHint?.id === 549n) && prompt.selection) {
       const attacker = this.cpuAttacker;
-      const ranked = message.selects.map((loc, index) => {
+      // Filter through Core's validator before honoring the planner's target. The planner may deliberately
+      // choose a locally losing battle when its removal unlocks a better follow-up attack.
+      const legalTargets = message.selects.flatMap((loc, index) => {
         const target = this.lookup(loc);
-        return { index, score: target ? this.battleScore(this.atk(attacker), target) : -Infinity };
-      }).sort((a, b) => b.score - a.score);
+        if (!target || !prompt.selection!.valid([index])) return [];
+        return [{ index, targetUid: target.uid, score: this.battleScore(this.atk(attacker), target) }];
+      });
+      const plannedTargetUid = this.attackTarget?.uid;
+      const plannedTargetStillLegal = plannedTargetUid !== undefined
+        && legalTargets.some(candidate => candidate.targetUid === plannedTargetUid);
+      const selectedTarget = chooseCpuBattleTarget(legalTargets, plannedTargetUid);
+      const bestLegalScore = legalTargets.reduce((best, candidate) => Math.max(best, candidate.score), -Infinity);
       this.choosingAttack = false;
       this.attackTarget = undefined;
-      if (ranked[0]?.score <= 0 && message.can_cancel && this.cpuAttackCanCancel) {
+      // Only cancel when the original plan is no longer available and every remaining legal target is losing.
+      if (!plannedTargetStillLegal && bestLegalScore <= 0 && message.can_cancel && this.cpuAttackCanCancel) {
         this.pendingCancelledCpuAttack = attacker.uid;
         this.pendingCpuAttacker = null;
         this.pendingCpuAttackCanCancel = undefined;
         return { type: R.SELECT_CARD, indicies: null };
       }
-      const best = ranked.find(candidate => prompt.selection!.valid([candidate.index]));
-      if (best) {
+      if (selectedTarget) {
         this.pendingCpuAttacker = null;
         this.pendingCpuAttackCanCancel = undefined;
-        return prompt.selection.response([best.index]);
+        return prompt.selection.response([selectedTarget.index]);
       }
     }
     if (side !== 0 || !this.ask) {

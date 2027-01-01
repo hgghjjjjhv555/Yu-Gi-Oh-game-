@@ -484,6 +484,36 @@ export function isCpuMonsterResponse(
 }
 
 
+
+export interface CpuBattleTargetOption {
+  /** Index in the exact SELECT_CARD target list returned by OCGCore. */
+  index: number;
+  /** Stable duel-local identity of the physical target card. */
+  targetUid: number;
+  /** Immediate battle utility, used only when the sequence planner's target is unavailable. */
+  score: number;
+}
+
+/**
+ * Preserve the target chosen by the multi-attack planner while it remains among Core's legal candidates.
+ * If Core changes the legal target list, fall back to the highest-scoring offered target; never invent one.
+ */
+export function chooseCpuBattleTarget(
+  options: readonly CpuBattleTargetOption[],
+  plannedTargetUid?: number,
+): CpuBattleTargetOption | undefined {
+  const legal = options.filter(option => Number.isInteger(option.index) && option.index >= 0
+    && Number.isSafeInteger(option.targetUid) && option.targetUid >= 0 && Number.isFinite(option.score));
+  if (plannedTargetUid !== undefined && Number.isSafeInteger(plannedTargetUid)) {
+    const planned = legal.find(option => option.targetUid === plannedTargetUid);
+    if (planned) return planned;
+  }
+  return legal.reduce<CpuBattleTargetOption | undefined>((best, option) => {
+    if (!best || option.score > best.score || (option.score === best.score && option.index < best.index)) return option;
+    return best;
+  }, undefined);
+}
+
 export interface CpuBattlePlanOption {
   /** Index in the exact SELECT_BATTLECMD attacks array returned by OCGCore. */
   attacker: number;
