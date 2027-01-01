@@ -116,9 +116,9 @@ test('battle probing preserves a stronger attacker in proportion to observed rem
     'higher levels should more strongly prefer a weaker probe before risking their strongest attacker');
   assert.equal(scoreCpuOpponentBackrowProbe(base, 2500, 1700, 0, forecast, 'expert'), base,
     'no facedown backrow means no hidden-interaction probe penalty');
-  assert.equal(scoreCpuOpponentBackrowProbe(base, 2500, 1700, 1, createCpuOpponentModel() && {
-    ...forecast, confidence: 0,
-  }, 'expert'), base, 'one observed action must not create false certainty');
+  const noHistoryForecast = { ...forecast, confidence: 0 };
+  assert.equal(scoreCpuOpponentBackrowProbe(base, 2500, 1700, 1, noHistoryForecast, 'expert'), base,
+    'one observed action must not create false certainty');
   assert.equal(scoreCpuOpponentBackrowProbe(1_000_000, 2500, 1700, 2, forecast, 'expert'), 1_000_000,
     'a lethal direct attack must not be delayed for speculative backrow risk');
   assert.ok(scoreCpuOpponentBackrowProbe(base, 2500, 1700, 2, forecast, 'expert')

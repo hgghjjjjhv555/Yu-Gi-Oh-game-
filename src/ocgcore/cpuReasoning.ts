@@ -130,7 +130,7 @@ export function scoreCpuOpponentBackrowProbe(
   const removalRate = Math.max(0, Math.min(1, forecast.removal));
   const exposure = Math.min(2, Math.floor(facedownBackrowCount)) / 2;
   const attackerPremium = attackerAtk - weakestAvailableAtk;
-  const penalty = Math.min(700,
+  const penalty = Math.min(1200,
     attackerPremium * exposure * confidence * removalRate * profile.opponentModelWeight * 1.8);
   return score - penalty;
 }
