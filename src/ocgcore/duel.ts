@@ -15,6 +15,8 @@ import type { Difficulty } from '../engine/ai';
 import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
+import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
+import { buildCpuDeckProfile, evaluateCpuPosition, scoreCpuAction, scoreCpuDeckSynergy, type CpuDeckProfile } from './cpuReasoning';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { createSetShuffleScope, mergeSetShuffleScopes, type SetShuffleScope } from './setShuffleScope';
@@ -131,6 +133,7 @@ export class OcgDuel {
   private attackTarget?: Card | null;
   private choosingAttack = false;
   private destroyed = new Set<number>();
+  private readonly cpuDeckProfiles: readonly CpuDeckProfile[];
   /** Cards just used as summon materials, shown spiralling into the next Fusion Summon. */
   private materials: Card[] = [];
   /** The chain link resolving now, while it resolves. */
@@ -168,6 +171,16 @@ export class OcgDuel {
       };
     };
     this.players = [player(0), player(1)];
+    this.cpuDeckProfiles = decks.map(deck => buildCpuDeckProfile(
+      [...deck.main, ...deck.extra].flatMap(id => {
+        try {
+          const card = getCard(id);
+          return [{ name: card.name, text: card.text, kind: card.kind, stype: card.stype, mtype: card.mtype }];
+        } catch {
+          return [];
+        }
+      }),
+    ));
   }
 
   private side(player: number) { return player === 0 ? this.engineFirst : opp(this.engineFirst); }
