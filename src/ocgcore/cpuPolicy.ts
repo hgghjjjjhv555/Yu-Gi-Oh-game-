@@ -60,9 +60,9 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
   },
   expert: {
     // Expert spends the largest bounded search budget and strongly values multi-action continuity and risk control.
-    scoreNoise: 0, mainActionThreshold: 100, chainThreshold: 650, chainDeclineChance: 0,
-    counterTrapReserveThreshold: 1600, counterTrapPenalty: 700, triggerThreshold: 250,
-    extraTributeCost: 0.25, blindAttackProbePenalty: 0.8, ocgChainMinimumScore: 35,
+    scoreNoise: 0, mainActionThreshold: 50, chainThreshold: 500, chainDeclineChance: 0,
+    counterTrapReserveThreshold: 1200, counterTrapPenalty: 400, triggerThreshold: 150,
+    extraTributeCost: 0.25, blindAttackProbePenalty: 0.8, ocgChainMinimumScore: 20,
     attackDepth: 7, attackCandidateBudget: 20,
     selectionSearchBudget: 12000, selectionCandidateBudget: 256, selectionSlack: 0,
     positionWeight: 1.35, resourceWeight: 1.25, threatWeight: 1.45, synergyWeight: 1.3, riskWeight: 1.35, futureWeight: 1.4, opponentModelWeight: 1.2,
