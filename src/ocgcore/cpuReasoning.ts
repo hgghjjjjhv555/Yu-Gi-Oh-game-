@@ -1,6 +1,69 @@
 import type { Difficulty } from '../engine/ai';
 import { cpuDifficultyProfile } from './cpuPolicy';
 
+export type CpuObservedAction = 'attack' | 'summon' | 'chain';
+
+/** Only actions and card identities already revealed by public OCGCore messages are recorded. */
+export interface CpuOpponentObservation {
+  action: CpuObservedAction;
+  removal?: boolean;
+  publicCardName?: string;
+}
+
+export interface CpuOpponentModel {
+  /** Bounded, in-memory public history for this duel only. */
+  recent: readonly CpuOpponentObservation[];
+}
+
+export interface CpuOpponentForecast {
+  aggression: number;
+  interaction: number;
+  removal: number;
+  confidence: number;
+  observations: number;
+  knownPublicCards: readonly string[];
+}
+
+export function createCpuOpponentModel(): CpuOpponentModel {
+  return { recent: [] };
+}
+
+/** Immutable rolling memory. The 24-observation window adapts to current play and does not persist across duels. */
+export function observeCpuOpponentAction(
+  model: CpuOpponentModel,
+  observation: CpuOpponentObservation,
+): CpuOpponentModel {
+  const safeName = observation.publicCardName?.trim().slice(0, 96);
+  const next: CpuOpponentObservation = {
+    action: observation.action,
+    removal: observation.action === 'chain' && observation.removal === true,
+    ...(safeName ? { publicCardName: safeName } : {}),
+  };
+  return { recent: [...model.recent, next].slice(-24) };
+}
+
+/**
+ * Estimate tendencies, not hidden cards. Beta-smoothed rates avoid extreme predictions from one event;
+ * confidence grows with observations and the only card names retained are those OCGCore made public.
+ */
+export function forecastCpuOpponent(model: CpuOpponentModel): CpuOpponentForecast {
+  const recent = model.recent;
+  const observations = recent.length;
+  const attacks = recent.filter(item => item.action === 'attack').length;
+  const chains = recent.filter(item => item.action === 'chain').length;
+  const removals = recent.filter(item => item.action === 'chain' && item.removal).length;
+  const denominator = observations + 2;
+  const knownPublicCards = [...new Set(recent.map(item => item.publicCardName).filter((name): name is string => !!name))].slice(-12);
+  return {
+    aggression: (attacks + 1) / denominator,
+    interaction: (chains + 1) / denominator,
+    removal: (removals + 0.5) / (chains + 1),
+    confidence: Math.min(1, observations / 8),
+    observations,
+    knownPublicCards,
+  };
+}
+
 export interface CpuDeckCard {
   name: string;
   text: string;
@@ -86,7 +149,7 @@ export function scoreCpuAction(
     + (factors.threat ?? 0) * profile.threatWeight
     + (factors.synergy ?? 0) * profile.synergyWeight
     - Math.max(0, factors.risk ?? 0) * profile.riskWeight
-    + (factors.future ?? 0) * profile.futureWeight;
+    + (factors.future ?? 0) * profile.futureWeight\n    + (factors.opponent ?? 0) * profile.opponentModelWeight;
 }
 
 /** Return a small, explainable synergy bonus for a play that advances the CPU's own deck plan. */

@@ -16,7 +16,7 @@ import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, 
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
-import { buildCpuDeckProfile, evaluateCpuPosition, scoreCpuAction, scoreCpuDeckSynergy, type CpuDeckProfile } from './cpuReasoning';
+import { buildCpuDeckProfile, createCpuOpponentModel, evaluateCpuPosition, forecastCpuOpponent, observeCpuOpponentAction, scoreCpuAction, scoreCpuDeckSynergy, type CpuDeckProfile, type CpuOpponentModel, type CpuObservedAction } from './cpuReasoning';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { createSetShuffleScope, mergeSetShuffleScopes, type SetShuffleScope } from './setShuffleScope';
@@ -134,6 +134,8 @@ export class OcgDuel {
   private choosingAttack = false;
   private destroyed = new Set<number>();
   private readonly cpuDeckProfiles: readonly CpuDeckProfile[];
+  /** Per-seat, public-only opponent history. It is bounded and exists only for this duel instance. */
+  private cpuOpponentModels: [CpuOpponentModel, CpuOpponentModel] = [createCpuOpponentModel(), createCpuOpponentModel()];
   /** Cards just used as summon materials, shown spiralling into the next Fusion Summon. */
   private materials: Card[] = [];
   /** The chain link resolving now, while it resolves. */
@@ -184,6 +186,15 @@ export class OcgDuel {
   }
 
   private side(player: number) { return player === 0 ? this.engineFirst : opp(this.engineFirst); }
+
+  private observeCpuOpponentAction(actor: Side, action: CpuObservedAction, card?: CardDef) {
+    const observer = opp(actor);
+    this.cpuOpponentModels[observer] = observeCpuOpponentAction(this.cpuOpponentModels[observer], {
+      action,
+      removal: action === 'chain' && !!card && /destroy|banish|return .* hand|take control|negate/i.test(card.text),
+      ...(card?.name ? { publicCardName: card.name } : {}),
+    });
+  }
   private async emitUiEvent(event: UIEvent) {
     if (this.deferredUiEvents) this.deferredUiEvents.push({ kind: 'event', event });
     else await this.emit(event);
@@ -768,6 +779,7 @@ export class OcgDuel {
           const kind = message.type === M.SUMMONING ? 'normal' : message.type === M.FLIPSUMMONING ? 'flip' : 'special';
           const how = kind === 'normal' ? 'normal' : kind === 'flip' ? 'flip'
             : card.def.mtype === 'fusion' ? 'fusion' : card.def.mtype === 'ritual' ? 'ritual' : 'special';
+          this.observeCpuOpponentAction(card.ctrl, 'summon', card.def);
           this.pendingSummons.set(card.uid, { card, kind, how, materials: [...this.materials] });
           // Keep the pending side available to CPU chain policy while the summon can still be negated.
           this.lastSummon = card.ctrl;
@@ -821,6 +833,7 @@ export class OcgDuel {
         const card = this.lookup(message);
         if (!card) break;
         const link = message.chain_size;
+        this.observeCpuOpponentAction(card.ctrl, 'chain', card.def);
         this.chain.set(link, card);
         this.log(t('{player} activates {card}.', { player: this.name(this.side(message.controller)), card: cardName(this.definition(message.code)) }), 'play');
         event = { t: 'activate', card, link, player: this.side(message.controller) };
@@ -881,6 +894,7 @@ export class OcgDuel {
         const attacker = this.lookup(message.card);
         if (attacker) {
           const target = message.target ? this.lookup(message.target) ?? null : null;
+          this.observeCpuOpponentAction(attacker.ctrl, 'attack', attacker.def);
           this.activeAttack = { attacker, target };
           this.log(target ? t('{card} attacks {target}.', { card: cardName(attacker.def), target: target.faceUp ? cardName(target.def) : t('a face-down monster') }) : t('{card} attacks directly.', { card: cardName(attacker.def) }), 'play');
           event = { t: 'attack', attacker, target };
@@ -1114,6 +1128,8 @@ export class OcgDuel {
     };
     const positionValue = evaluateCpuPosition(position);
     const deck = this.cpuDeckProfiles[side];
+    const opponentForecast = forecastCpuOpponent(this.cpuOpponentModels[side]);
+    const opponentConfidence = opponentForecast.confidence;
     const canPressure = monsters.some(card => card.pos === 'atk' && (defenders.length
       ? defenders.some(target => this.battleScore(this.atk(card), target) > 0) : this.atk(card) > 0));
     const layeredScore = (
@@ -1174,6 +1190,7 @@ export class OcgDuel {
           choice.score = layeredScore(card, card.kind === 'trap' || card.stype === 'quick' ? 2 : -10, {
             position: player.s.filter(Boolean).length < 2 ? 2 : -2,
             resources: player.hand.length <= 2 ? 2 : 0,
+            opponent: opponentConfidence * (opponentForecast.aggression * 4 + opponentForecast.interaction * 3),
           });
           break;
         }
@@ -1200,7 +1217,8 @@ export class OcgDuel {
             position: atk / 220 + Math.max(-8, Math.min(8, defenders.length - monsters.length)) * 1.5,
             resources: -tributes * (player.m.filter(Boolean).length <= tributes + 1 ? 5 : 2),
             threat: threat > atk ? Math.min(8, (threat - atk) / 300) : 2,
-            risk: tributes * 2 + (card.noSpecial ? 0 : 0),
+            risk: tributes * 2 + opponentForecast.removal * opponentConfidence * (monsters.length >= 2 ? 5 : 2),
+            opponent: -opponentForecast.interaction * opponentConfidence * (monsters.length >= 2 ? 2 : 0),
             future: deck.fusion > 0 && card.mtype === 'fusion' ? 5 : 0,
           });
           break;
@@ -1215,6 +1233,7 @@ export class OcgDuel {
             position: defenders.length > monsters.length ? 3 : 0,
             resources: -1,
             risk: 0,
+            opponent: opponentConfidence * opponentForecast.aggression * 3,
           });
           break;
         }

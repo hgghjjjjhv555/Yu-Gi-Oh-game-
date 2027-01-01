@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   buildCpuDeckProfile,
+  createCpuOpponentModel,
+  observeCpuOpponentAction,
+  forecastCpuOpponent,
+  scoreCpuAction,
   evaluateCpuPosition,
   scoreCpuAction,
   scoreCpuDeckSynergy,
@@ -71,4 +75,27 @@ test('position evaluation uses only visible aggregates and penalises a materiall
     ownLifePoints: 2500, opposingLifePoints: 8000, ownGraveyard: 1, opposingGraveyard: 5,
   });
   assert.ok(winning > losing);
+});
+
+
+test('public opponent model learns aggression and interaction without hidden-card facts', () => {
+  let passive = createCpuOpponentModel();
+  let aggressive = createCpuOpponentModel();
+  for (let i = 0; i < 8; i++) passive = observeCpuOpponentAction(passive, { action: 'summon', publicCardName: 'Battle Ox' });
+  for (let i = 0; i < 4; i++) aggressive = observeCpuOpponentAction(aggressive, { action: 'attack', publicCardName: 'Blue-Eyes White Dragon' });
+  for (let i = 0; i < 4; i++) aggressive = observeCpuOpponentAction(aggressive, { action: 'chain', removal: true, publicCardName: 'Mystical Space Typhoon' });
+  const passiveForecast = forecastCpuOpponent(passive);
+  const aggressiveForecast = forecastCpuOpponent(aggressive);
+  assert.equal(aggressiveForecast.confidence, 1);
+  assert.ok(aggressiveForecast.aggression > passiveForecast.aggression);
+  assert.ok(aggressiveForecast.interaction > passiveForecast.interaction);
+  assert.equal(aggressiveForecast.removal, 1);
+  assert.ok(aggressiveForecast.knownPublicCards.includes('Mystical Space Typhoon'));
+  assert.ok(!aggressiveForecast.knownPublicCards.includes('Face-down card'));
+});
+
+test('public-opponent forecast weight grows with CPU difficulty', () => {
+  const factors = { immediate: 0, opponent: 4 };
+  const values = (['easy', 'normal', 'hard', 'expert'] as const).map(level => scoreCpuAction(factors, level));
+  assert.ok(values[0] < values[1] && values[1] < values[2] && values[2] < values[3]);
 });

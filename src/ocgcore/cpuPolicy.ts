@@ -30,7 +30,7 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
     counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
     extraTributeCost: 0, blindAttackProbePenalty: 0.05, ocgChainMinimumScore: 0,
     attackDepth: 1, attackCandidateBudget: 4,
-    positionWeight: 0.25, resourceWeight: 0.2, threatWeight: 0.25, synergyWeight: 0.2, riskWeight: 0.35, futureWeight: 0.1,
+    positionWeight: 0.25, resourceWeight: 0.2, threatWeight: 0.25, synergyWeight: 0.2, riskWeight: 0.35, futureWeight: 0.1, opponentModelWeight: 0.1,
   },
   normal: {
     // Mid-level play adds medium look-ahead, more reliable resource accounting and deck-plan continuity.
@@ -38,7 +38,7 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
     counterTrapReserveThreshold: 500, counterTrapPenalty: 150, triggerThreshold: 50,
     extraTributeCost: 0.1, blindAttackProbePenalty: 0.15, ocgChainMinimumScore: 10,
     attackDepth: 3, attackCandidateBudget: 8,
-    positionWeight: 0.55, resourceWeight: 0.45, threatWeight: 0.6, synergyWeight: 0.55, riskWeight: 0.65, futureWeight: 0.4,
+    positionWeight: 0.55, resourceWeight: 0.45, threatWeight: 0.6, synergyWeight: 0.55, riskWeight: 0.65, futureWeight: 0.4, opponentModelWeight: 0.35,
   },
   hard: {
     // Strong play: no ranking noise, deep attack sequencing, explicit threat and future-resource weighting.
@@ -46,7 +46,7 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
     counterTrapReserveThreshold: 1200, counterTrapPenalty: 400, triggerThreshold: 150,
     extraTributeCost: 0.4, blindAttackProbePenalty: 0.45, ocgChainMinimumScore: 20,
     attackDepth: 5, attackCandidateBudget: 14,
-    positionWeight: 0.95, resourceWeight: 0.85, threatWeight: 1.05, synergyWeight: 0.95, riskWeight: 1.05, futureWeight: 0.95,
+    positionWeight: 0.95, resourceWeight: 0.85, threatWeight: 1.05, synergyWeight: 0.95, riskWeight: 1.05, futureWeight: 0.95, opponentModelWeight: 0.75,
   },
   expert: {
     // Expert spends the largest bounded search budget and strongly values multi-action continuity and risk control.
@@ -54,7 +54,7 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
     counterTrapReserveThreshold: 1600, counterTrapPenalty: 700, triggerThreshold: 250,
     extraTributeCost: 0.75, blindAttackProbePenalty: 0.8, ocgChainMinimumScore: 35,
     attackDepth: 7, attackCandidateBudget: 20,
-    positionWeight: 1.35, resourceWeight: 1.25, threatWeight: 1.45, synergyWeight: 1.3, riskWeight: 1.35, futureWeight: 1.4,
+    positionWeight: 1.35, resourceWeight: 1.25, threatWeight: 1.45, synergyWeight: 1.3, riskWeight: 1.35, futureWeight: 1.4, opponentModelWeight: 1.2,
   },
 };
 

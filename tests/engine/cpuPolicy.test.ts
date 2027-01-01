@@ -22,6 +22,7 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
   assert.ok(cpuDifficultyProfile('easy').positionWeight < cpuDifficultyProfile('normal').positionWeight);
   assert.ok(cpuDifficultyProfile('normal').positionWeight < cpuDifficultyProfile('hard').positionWeight);
   assert.ok(cpuDifficultyProfile('hard').positionWeight < cpuDifficultyProfile('expert').positionWeight);
+  assert.deepEqual(['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).opponentModelWeight), [0.1, 0.35, 0.75, 1.2]);
   assert.equal(cpuDifficultyProfile('easy').chainDeclineChance, 0.06);
   assert.equal(cpuDifficultyProfile('normal').chainDeclineChance, 0);
   assert.equal(cpuDifficultyProfile('hard').chainDeclineChance, 0);
