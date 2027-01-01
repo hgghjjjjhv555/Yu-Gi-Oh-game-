@@ -177,9 +177,8 @@ export function chooseCpuSelection<T>(
   const count = selection.labels.length;
   const profile = cpuDifficultyProfile(difficulty);
   if (selection.ordered) {
-    const ordered = difficulty === 'easy'
-      ? shuffle(Array.from({ length: count }, (_, index) => index), random)
-      : Array.from({ length: count }, (_, index) => index);
+    // No candidate score means there is no evidence for reordering; preserve Core's stable order.
+    const ordered = Array.from({ length: count }, (_, index) => index);
     if (selection.valid(ordered)) return selection.response(ordered);
     const fallback = Array.from({ length: count }, (_, index) => index);
     return selection.valid(fallback) ? selection.response(fallback) : undefined;
