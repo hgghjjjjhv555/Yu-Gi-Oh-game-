@@ -16,7 +16,7 @@ import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, 
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
-import { buildCpuDeckProfile, createCpuOpponentModel, evaluateCpuPosition, forecastCpuOpponent, observeCpuOpponentAction, scoreCpuAction, scoreCpuDeckSynergy, type CpuDeckProfile, type CpuOpponentModel, type CpuObservedAction } from './cpuReasoning';
+import { buildCpuDeckProfile, createCpuOpponentModel, evaluateCpuPosition, forecastCpuOpponent, observeCpuOpponentAction, scoreCpuAction, scoreCpuDeckSynergy, scoreCpuOpponentBackrowProbe, type CpuDeckProfile, type CpuOpponentModel, type CpuObservedAction } from './cpuReasoning';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { createSetShuffleScope, mergeSetShuffleScopes, type SetShuffleScope } from './setShuffleScope';
@@ -1597,6 +1597,9 @@ export class OcgDuel {
         const opponent = this.players[opp(side)];
         const defenders = opponent.m.filter((card): card is Card => card !== null);
         const phaseExitAvailable = message.to_m2 || message.to_ep;
+        const facedownBackrowCount = opponent.s.filter(card => !!card && !card.faceUp).length
+          + (opponent.f && !opponent.f.faceUp ? 1 : 0);
+        const opponentForecast = forecastCpuOpponent(this.cpuOpponentModels[side]);
         // OCGCore exposes legal attackers first, then the legal target list only after the attacker is committed.
         // Keep its established greedy path for small/restricted attack windows (Taunt, Doomfire, Gravity, forced attacks);
         // the multi-attacker planner is enabled only on larger, unrestricted boards.
@@ -1616,13 +1619,22 @@ export class OcgDuel {
             if (!attacker || (phaseExitAvailable && this.cancelledCpuAttacks.has(attacker.uid))) return [];
             const atk = this.atk(attacker);
             const options: { index: number; target: Card | null; score: number }[] = [];
-            if (loc.can_direct && atk > 0) options.push({ index, target: null, score: cpuScore(atk >= opponent.lp ? 1e6 : 1000 + atk, difficulty, this.cpuRandom) });
             const weakestProbeAtk = this.players[side].m
               .filter((card): card is Card => !!card && card.pos === 'atk' && card.faceUp)
               .reduce((minimum, card) => Math.min(minimum, this.atk(card)), atk);
+            if (loc.can_direct && atk > 0) {
+              const directScore = atk >= opponent.lp ? 1e6 : 1000 + atk;
+              const riskAdjusted = scoreCpuOpponentBackrowProbe(
+                directScore, atk, weakestProbeAtk, facedownBackrowCount, opponentForecast, difficulty,
+              );
+              options.push({ index, target: null, score: cpuScore(riskAdjusted, difficulty, this.cpuRandom) });
+            }
             for (const target of defenders) {
               const base = this.battleScore(atk, target);
-              const score = cpuAttackProbeScore(base, atk, weakestProbeAtk, target.faceUp, difficulty);
+              const coreScore = cpuAttackProbeScore(base, atk, weakestProbeAtk, target.faceUp, difficulty);
+              const score = scoreCpuOpponentBackrowProbe(
+                coreScore, atk, weakestProbeAtk, facedownBackrowCount, opponentForecast, difficulty,
+              );
               // Core can require an attack even when every legal target is strategically losing.
               if (score > 0 || !phaseExitAvailable) options.push({ index, target, score: cpuScore(score, difficulty, this.cpuRandom) });
             }
@@ -1635,18 +1647,25 @@ export class OcgDuel {
             const attacker = this.lookup(loc);
             if (!attacker || (phaseExitAvailable && this.cancelledCpuAttacks.has(attacker.uid))) return;
             const atk = this.atk(attacker);
-            if (loc.can_direct && atk > 0) {
-              planOptions.push({
-                attacker: index, target: null,
-                score: cpuScore(atk >= opponent.lp ? 1e6 : 1000 + atk, difficulty, this.cpuRandom),
-              });
-            }
             const weakestProbeAtk = this.players[side].m
               .filter((card): card is Card => !!card && card.pos === 'atk' && card.faceUp)
               .reduce((minimum, card) => Math.min(minimum, this.atk(card)), atk);
+            if (loc.can_direct && atk > 0) {
+              const directScore = atk >= opponent.lp ? 1e6 : 1000 + atk;
+              const riskAdjusted = scoreCpuOpponentBackrowProbe(
+                directScore, atk, weakestProbeAtk, facedownBackrowCount, opponentForecast, difficulty,
+              );
+              planOptions.push({
+                attacker: index, target: null,
+                score: cpuScore(riskAdjusted, difficulty, this.cpuRandom),
+              });
+            }
             defenders.forEach((target, targetIndex) => {
               const base = this.battleScore(atk, target);
-              const score = cpuAttackProbeScore(base, atk, weakestProbeAtk, target.faceUp, difficulty);
+              const coreScore = cpuAttackProbeScore(base, atk, weakestProbeAtk, target.faceUp, difficulty);
+              const score = scoreCpuOpponentBackrowProbe(
+                coreScore, atk, weakestProbeAtk, facedownBackrowCount, opponentForecast, difficulty,
+              );
               if (score <= 0 && phaseExitAvailable) return;
               const targetValue = target.pos === 'atk' ? this.atk(target) : this.defv(target);
               const removesTarget = target.faceUp && (target.pos === 'def'

@@ -7,8 +7,8 @@ import {
   forecastCpuOpponent,
   scoreCpuAction,
   evaluateCpuPosition,
-  scoreCpuAction,
   scoreCpuDeckSynergy,
+  scoreCpuOpponentBackrowProbe,
 } from '../../src/ocgcore/cpuReasoning';
 
 test('deck fingerprint recognises the CPU list strategy without seeing opponent cards', () => {
@@ -99,4 +99,29 @@ test('public-opponent forecast weight grows with CPU difficulty', () => {
   const factors = { immediate: 0, opponent: 4 };
   const values = (['easy', 'normal', 'hard', 'expert'] as const).map(level => scoreCpuAction(factors, level));
   assert.ok(values[0] < values[1] && values[1] < values[2] && values[2] < values[3]);
+});
+
+
+test('battle probing preserves a stronger attacker in proportion to observed removal risk and difficulty', () => {
+  let model = createCpuOpponentModel();
+  for (let i = 0; i < 4; i++) model = observeCpuOpponentAction(model, { action: 'attack' });
+  for (let i = 0; i < 4; i++) model = observeCpuOpponentAction(model, {
+    action: 'chain', removal: true, publicCardName: 'Mystical Space Typhoon',
+  });
+  const forecast = forecastCpuOpponent(model);
+  const base = 2200;
+  const values = (['easy', 'normal', 'hard', 'expert'] as const)
+    .map(level => scoreCpuOpponentBackrowProbe(base, 2500, 1700, 1, forecast, level));
+  assert.ok(values[0] > values[1] && values[1] > values[2] && values[2] > values[3],
+    'higher levels should more strongly prefer a weaker probe before risking their strongest attacker');
+  assert.equal(scoreCpuOpponentBackrowProbe(base, 2500, 1700, 0, forecast, 'expert'), base,
+    'no facedown backrow means no hidden-interaction probe penalty');
+  assert.equal(scoreCpuOpponentBackrowProbe(base, 2500, 1700, 1, createCpuOpponentModel() && {
+    ...forecast, confidence: 0,
+  }, 'expert'), base, 'one observed action must not create false certainty');
+  assert.equal(scoreCpuOpponentBackrowProbe(1_000_000, 2500, 1700, 2, forecast, 'expert'), 1_000_000,
+    'a lethal direct attack must not be delayed for speculative backrow risk');
+  assert.ok(scoreCpuOpponentBackrowProbe(base, 2500, 1700, 2, forecast, 'expert')
+    < scoreCpuOpponentBackrowProbe(base, 2500, 1700, 1, forecast, 'expert'),
+    'two facedown cards represent more exposure than one');
 });

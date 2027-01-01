@@ -109,6 +109,32 @@ export function buildCpuDeckProfile(cards: readonly CpuDeckCard[]): CpuDeckProfi
   };
 }
 
+/**
+ * Reserve the strongest attacker as a follow-up when public history suggests the opponent often removes
+ * attackers and the visible board contains facedown backrow. This is a risk estimate, not a guess at card identity:
+ * only the public set-card count and the opponent's revealed removal behaviour are used.
+ * Lethal direct attacks and equal-strength attackers are never penalized.
+ */
+export function scoreCpuOpponentBackrowProbe(
+  score: number,
+  attackerAtk: number,
+  weakestAvailableAtk: number,
+  facedownBackrowCount: number,
+  forecast: CpuOpponentForecast,
+  difficulty: Difficulty,
+): number {
+  if (![score, attackerAtk, weakestAvailableAtk, facedownBackrowCount].every(Number.isFinite)
+    || score >= 1_000_000 || facedownBackrowCount <= 0 || attackerAtk <= weakestAvailableAtk) return score;
+  const profile = cpuDifficultyProfile(difficulty);
+  const confidence = Math.max(0, Math.min(1, forecast.confidence));
+  const removalRate = Math.max(0, Math.min(1, forecast.removal));
+  const exposure = Math.min(2, Math.floor(facedownBackrowCount)) / 2;
+  const attackerPremium = attackerAtk - weakestAvailableAtk;
+  const penalty = Math.min(700,
+    attackerPremium * exposure * confidence * removalRate * profile.opponentModelWeight * 1.8);
+  return score - penalty;
+}
+
 export interface CpuPositionFeatures {
   ownMonsters: number;
   opposingMonsters: number;
