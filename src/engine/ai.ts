@@ -2,8 +2,8 @@ import type { AiHint, Effect, Side } from './types';
 import { opp, type Action, type Card, type Controller, type Duel, type Ev, type Prompt } from './duel';
 import { cpuDifficultyProfile } from '../ocgcore/cpuPolicy';
 
-// Heuristic CPU. Difficulty changes how noisy its judgement is and how picky it is with responses.
-// ponytail: one-ply heuristics, no search. Upgrade path: clone Duel state and simulate candidate actions.
+// Heuristic CPU fallback. All levels share the same legality-aware tactical rules; difficulty changes search budget,
+// strategic weighting and the near-best decision window rather than deliberately disabling good actions.
 
 export type Difficulty = 'easy' | 'normal' | 'hard' | 'expert';
 const hint = (h: AiHint | undefined, d: Duel, me: Side, card: Card, ev: Ev) => (h === undefined ? 0 : typeof h === 'number' ? h : h(d, me, card, ev));
@@ -124,7 +124,6 @@ export class AIController implements Controller {
         const safe = !oppHas || atk > oppBestAtk;
         const profile = cpuDifficultyProfile(this.level);
         const base = 600 + atk / 3 - tribCost * (0.35 + profile.extraTributeCost) - (a.lp ?? 0) * 0.2;
-        if (this.level === 'easy') return a.a === 'summon' ? base : flip ? base + 100 : -1;
         if (a.a === 'summon') return base + (flip ? -500 : 0) + (safe ? 300 : -300) + (onSummon ? 250 : 0);
         return base + (flip ? 300 : 0) + (safe ? -200 : 150) + (df > atk ? 100 : 0);
       }
@@ -137,7 +136,7 @@ export class AIController implements Controller {
       case 'pos': {
         const c = a.card, atk = d.atk(c), df = d.defv(c);
         if (c.pos === 'def') return atk > oppBestAtk && atk >= df ? 300 : -100;
-        return oppHas && atk < oppBestAtk && df > atk && this.level !== 'easy' ? 250 : -100;
+        return oppHas && atk < oppBestAtk && df > atk ? 250 : -100;
       }
       case 'sset': {
         const d0 = a.card.def;
