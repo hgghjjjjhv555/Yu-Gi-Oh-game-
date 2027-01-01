@@ -846,25 +846,6 @@ test('a seeded cancelled CPU attacker is eligible again after same-turn MZONE le
     );
   }, 8000, 0, 0);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
-  const policyInternals = duel as unknown as {
-    rankIdleChoices: (
-      message: OcgMessage,
-      side: number,
-      choices: Array<{ response: OcgResponse; score: number }>,
-      difficulty: 'easy' | 'normal' | 'hard' | 'expert',
-    ) => void;
-  };
-  const rankIdleChoices = policyInternals.rankIdleChoices.bind(duel);
-  policyInternals.rankIdleChoices = (message, side, choices, difficulty) => {
-    rankIdleChoices(message, side, choices, difficulty);
-    if (message.type === OcgMessageType.SELECT_IDLECMD && side === 1) {
-      cpuIdleScoreTrace.push(choices.map(choice => ({
-        action: choice.response.type === OcgResponseType.SELECT_IDLECMD ? choice.response.action : -1,
-        index: choice.response.type === OcgResponseType.SELECT_IDLECMD ? choice.response.index : null,
-        score: choice.score,
-      })));
-    }
-  };
 
   try {
     await duel.run(core, bundle, {
@@ -1779,6 +1760,25 @@ test('Taunt enforces its original MUST_ATTACK_MONSTER target restriction in pinn
     }
   }, 8000, 0, 0, undefined, ['normal', 'hard']);
   duel.onRejected = info => rejected.push(info.prompt + '#' + info.attempt);
+  const policyInternals = duel as unknown as {
+    rankIdleChoices: (
+      message: OcgMessage,
+      side: number,
+      choices: Array<{ response: OcgResponse; score: number }>,
+      difficulty: 'easy' | 'normal' | 'hard' | 'expert',
+    ) => void;
+  };
+  const rankIdleChoices = policyInternals.rankIdleChoices.bind(duel);
+  policyInternals.rankIdleChoices = (message, side, choices, difficulty) => {
+    rankIdleChoices(message, side, choices, difficulty);
+    if (message.type === OcgMessageType.SELECT_IDLECMD && side === 1) {
+      cpuIdleScoreTrace.push(choices.map(choice => ({
+        action: choice.response.type === OcgResponseType.SELECT_IDLECMD ? choice.response.action : -1,
+        index: choice.response.type === OcgResponseType.SELECT_IDLECMD ? choice.response.index : null,
+        score: choice.score,
+      })));
+    }
+  };
 
   try {
     await duel.run(core, bundle, {
