@@ -1885,9 +1885,12 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
   let targetUid: number | undefined;
   let targetSlot: number | undefined;
   const cpuIdleDecisionTrace: Array<{
-    phase: string; turn: number; spellSets: string[]; attackers: string[];
+    phase: string; turn: number;
+    spellSets: string[];
+    spellSetDetails: Array<{ name: string; kind: string; stype?: string; text: string }>;
+    attackers: Array<{ name: string; faceUp: boolean; pos: string; atk: number; attacks: number; noAttackTurn: number }>;
     selectedAction: number | null; selectedIndex: number | null; selectedCard: string | null;
-    attackCounts: number[]; noAttackTurns: number[];
+    m1HoldEligible: boolean;
   }> = [];
 
   const duel = new OcgDuel([inertDeck, inertDeck], ['You', 'CPU'], async prompt => {
@@ -1968,18 +1971,34 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
               && response.index !== null
               ? namesByCode.get(message.activates[response.index]?.code ?? -1) ?? null
               : null;
+          const internals = duel as unknown as {
+            definition: (code: number) => { name: string; kind: string; stype?: string; text: string };
+            atk: (card: unknown) => number;
+          };
+          const cpuMonsters = duel.players[1].m.filter((card): card is NonNullable<typeof card> => card !== null);
+          const attackers = cpuMonsters.map(card => ({
+            name: card.def.name,
+            faceUp: card.faceUp,
+            pos: card.pos,
+            atk: internals.atk(card),
+            attacks: card.attacks,
+            noAttackTurn: card.noAttackTurn,
+          }));
+          const spellSetDetails = message.spell_sets.map(loc => internals.definition(loc.code))
+            .map(card => ({ name: card.name, kind: card.kind, stype: card.stype, text: card.text }));
+          const m1HoldEligible = state.phase === 'M1' && cpuMonsters.some(card =>
+            card.faceUp && card.pos === 'atk' && internals.atk(card) > 0
+            && card.attacks === 0 && card.noAttackTurn !== state.turn);
           cpuIdleDecisionTrace.push({
             phase: state.phase,
             turn: state.turn,
             spellSets: message.spell_sets.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`),
-            attackers: duel.players[1].m
-              .filter((card): card is NonNullable<typeof card> => card !== null)
-              .map(card => card.def.name),
+            spellSetDetails,
+            attackers,
             selectedAction: response?.type === OcgResponseType.SELECT_IDLECMD ? response.action : null,
             selectedIndex: response?.type === OcgResponseType.SELECT_IDLECMD ? response.index : null,
             selectedCard,
-            attackCounts: duel.players[1].m.filter((card): card is NonNullable<typeof card> => !!card).map(card => card.attacks),
-            noAttackTurns: duel.players[1].m.filter((card): card is NonNullable<typeof card> => !!card).map(card => card.noAttackTurn),
+            m1HoldEligible,
           });
         }
 
