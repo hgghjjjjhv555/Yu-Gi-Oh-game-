@@ -1169,10 +1169,10 @@ export class OcgDuel {
           const loc = message.activates[index];
           const card = this.definition(loc.code);
           choice.score = card.kind === 'spell' && card.stype !== 'quick' ? 24 : card.kind === 'monster' ? 14 : -2;
-          const lpCost = Number(/\bpay\s+(\d+)\s+LP\b/i.exec(card.text)?.[1] ?? 0);
+          // Shared parser keeps fixed and half-LP costs consistent with chain decisions.
           // Ongoing upkeep ("pay 100 LP or destroy this card") is handled in SELECT_YESNO, not as an
           // activation cost. Treating it as an up-front payment incorrectly suppresses Messenger of Peace.
-          const immediateLpCost = upkeepCost(card) > 0 ? 0 : lpCost;
+          const immediateLpCost = upkeepCost(card) > 0 ? 0 : cpuLifePointCost(card.text, player.lp);
           if (shouldPreserveLifePointsForCost(player.lp, immediateLpCost, UPKEEP_FLOOR)) choice.score = -1000;
           const source = this.lookup(loc);
           const newCopy = !source || !source.faceUp || !this.onField(source);

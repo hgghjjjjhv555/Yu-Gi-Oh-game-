@@ -2,6 +2,26 @@ import type { Difficulty } from '../engine/ai';
 
 export const CPU_DIFFICULTY_LEVELS: readonly Difficulty[] = ['easy', 'normal', 'hard', 'expert'];
 
+/** Sixteen disjoint premade-deck matchups broaden the benchmark across more archetypes. */
+export const CPU_BENCHMARK_DECK_MATCHUP_IDS = [
+  ['yugi', 'kaiba'],
+  ['joey', 'mai'],
+  ['pegasus', 'bakura'],
+  ['jaden', 'zane'],
+  ['syrus', 'crowler'],
+  ['exodia', 'marik'],
+  ['mako', 'weevil'],
+  ['aster', 'chazz'],
+  ['rex', 'bonz'],
+  ['tyranno', 'camula'],
+  ['atticus', 'espa'],
+  ['odion', 'ishizu'],
+  ['paradox', 'panik'],
+  ['sartorius', 'amnael'],
+  ['chumley', 'alexis'],
+  ['adrian', 'kagemaru'],
+] as const;
+
 export interface CpuBenchmarkLeg {
   difficulty: [Difficulty, Difficulty];
   first: 0 | 1;

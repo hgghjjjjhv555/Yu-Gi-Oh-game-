@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  CPU_BENCHMARK_DECK_MATCHUP_IDS,
   CPU_DIFFICULTY_LEVELS,
   bootstrapMeanInterval,
   cpuDifficultyPairs,
   mirroredCpuBenchmarkLegs,
 } from '../../src/ocgcore/cpuBenchmark';
 
+test('CPU benchmark covers sixteen disjoint premade deck matchups', () => {
+  assert.equal(CPU_BENCHMARK_DECK_MATCHUP_IDS.length, 16);
+  const ids = CPU_BENCHMARK_DECK_MATCHUP_IDS.flat();
+  assert.equal(ids.length, 32);
+  assert.equal(new Set(ids).size, ids.length, 'a deck must not appear in multiple matchups');
+  for (const [left, right] of CPU_BENCHMARK_DECK_MATCHUP_IDS) {
+    assert.ok(left.length > 0 && right.length > 0);
+    assert.notEqual(left, right);
+  }
+});
 test('CPU round-robin benchmark includes each of the six unordered difficulty pairs exactly once', () => {
   assert.deepEqual(CPU_DIFFICULTY_LEVELS, ['easy', 'normal', 'hard', 'expert']);
   assert.deepEqual(cpuDifficultyPairs(), [

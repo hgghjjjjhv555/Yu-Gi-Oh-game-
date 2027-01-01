@@ -8,6 +8,7 @@ import type { Bundle } from '../src/ocgcore/data';
 import { OcgDuel, type RejectedAnswer } from '../src/ocgcore/duel';
 import type { Difficulty } from '../src/engine/ai';
 import {
+  CPU_BENCHMARK_DECK_MATCHUP_IDS,
   CPU_DIFFICULTY_LEVELS,
   bootstrapMeanInterval,
   cpuDifficultyPairs,
@@ -25,19 +26,9 @@ if (!Number.isSafeInteger(SEED) || SEED < 0 || SEED > 1_000_000) {
 }
 if (OPPONENTS.length < 2) throw new Error('At least two character decks are required.');
 
-const DECK_MATCHUP_IDS = [
-  ['yugi', 'kaiba'],
-  ['joey', 'mai'],
-  ['pegasus', 'bakura'],
-  ['jaden', 'zane'],
-  ['syrus', 'crowler'],
-  ['exodia', 'marik'],
-  ['mako', 'weevil'],
-  ['aster', 'chazz'],
-] as const;
 
 const opponentById = new Map(OPPONENTS.map(opponent => [opponent.id, opponent]));
-const deckMatchups = DECK_MATCHUP_IDS.map(([leftId, rightId]) => {
+const deckMatchups = CPU_BENCHMARK_DECK_MATCHUP_IDS.map(([leftId, rightId]) => {
   const left = opponentById.get(leftId);
   const right = opponentById.get(rightId);
   if (!left || !right) throw new Error(`Missing benchmark deck matchup ${leftId} vs ${rightId}.`);
@@ -51,6 +42,10 @@ const deckMatchups = DECK_MATCHUP_IDS.map(([leftId, rightId]) => {
   };
 });
 
+const matchupDeckIds = CPU_BENCHMARK_DECK_MATCHUP_IDS.flat();
+if (new Set(matchupDeckIds).size !== matchupDeckIds.length) {
+  throw new Error('Benchmark deck matchup IDs must be disjoint.');
+}
 const difficultyPairs = cpuDifficultyPairs();
 const requestedGames = difficultyPairs.length * deckMatchups.length * ROUNDS * 4;
 const bundle: Bundle = JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));

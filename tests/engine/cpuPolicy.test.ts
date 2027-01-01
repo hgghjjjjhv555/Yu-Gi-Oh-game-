@@ -349,11 +349,21 @@ test('Time Wizard is preserved when coin-flip self-destruction outweighs the opp
     'unknown opposing-field estimates must fail safe by preserving the effect');
 });
 
-test('CPU preserves its LP floor when an optional activation has a life-point cost', () => {
+test('CPU preserves its LP floor for fixed and half-LP activation costs', () => {
   assert.equal(shouldPreserveLifePointsForCost(1500, 500), true);
   assert.equal(shouldPreserveLifePointsForCost(2000, 500), false);
   assert.equal(shouldPreserveLifePointsForCost(1500, 0), false);
   assert.equal(shouldPreserveLifePointsForCost(500, 1000), true);
+
+  const halfAt1500 = cpuLifePointCost('Pay half your LP.', 1500);
+  assert.equal(halfAt1500, 750);
+  assert.equal(shouldPreserveLifePointsForCost(1500, halfAt1500), true,
+    'paying half of 1500 must preserve the 1000 LP reserve');
+
+  const halfAt8000 = cpuLifePointCost('Pay half your LP.', 8000);
+  assert.equal(halfAt8000, 4000);
+  assert.equal(shouldPreserveLifePointsForCost(8000, halfAt8000), false,
+    'paying half of 8000 leaves enough LP above the reserve');
 });
 
 test('selected CPU effect resolves the selected chain card and clears on pass', () => {
