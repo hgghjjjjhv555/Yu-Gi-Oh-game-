@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { chooseCpuSelection, planCpuBattleSequence, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
-  assert.equal(cpuDifficultyProfile('easy').scoreNoise, 700);
-  assert.equal(cpuDifficultyProfile('normal').scoreNoise, 120);
+  assert.equal(cpuDifficultyProfile('easy').scoreNoise, 35);
+  assert.equal(cpuDifficultyProfile('normal').scoreNoise, 10);
   assert.equal(cpuDifficultyProfile('hard').scoreNoise, 0);
   assert.equal(cpuDifficultyProfile('expert').scoreNoise, 0);
   assert.ok(cpuDifficultyProfile('expert').chainThreshold > cpuDifficultyProfile('hard').chainThreshold);
