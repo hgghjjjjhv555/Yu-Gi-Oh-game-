@@ -156,7 +156,7 @@ jobs:
         run: npm run fuzz:ocgcore -- 100 20261123
 
       - name: Benchmark all four OCGCore CPU levels across six paired comparisons
-        run: npm run benchmark:ocgcore -- 2 20270101
+        run: npm run benchmark:ocgcore -- 2 202701
 
       - name: Build production bundle with OCGCore offline guard and browser E2E hook
         env:
