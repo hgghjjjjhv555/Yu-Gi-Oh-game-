@@ -136,6 +136,8 @@ export class OcgDuel {
   private readonly cpuDeckProfiles: readonly CpuDeckProfile[];
   /** Per-seat, public-only opponent history. It is bounded and exists only for this duel instance. */
   private cpuOpponentModels: [CpuOpponentModel, CpuOpponentModel] = [createCpuOpponentModel(), createCpuOpponentModel()];
+  /** The last CPU Quick Effect offered to Core, retained only until a retry or CHAIN_END. */
+  private lastCpuChainCardCode: number | null = null;
   /** Cards just used as summon materials, shown spiralling into the next Fusion Summon. */
   private materials: Card[] = [];
   /** The chain link resolving now, while it resolves. */
@@ -344,6 +346,18 @@ export class OcgDuel {
   private fallback(message: OcgMessage & { player: number }): OcgResponse {
     const side = this.side(message.player);
     const difficulty = this.cpuDifficulty[side];
+    // After Core rejects a CPU chain response, retry a different Core-offered Quick Effect when one exists.
+    // This avoids repeating the same failed link and avoids the generic Pass choice masking a valid alternative.
+    if ((side !== 0 || !this.ask) && message.type === M.SELECT_CHAIN && !message.forced) {
+      const candidates = message.selects.flatMap((loc, index) => {
+        const card = this.definition(loc.code);
+        return this.cpuChains(side, card, difficulty) && loc.code !== this.lastCpuChainCardCode
+          ? [{ score: this.cpuChainScore(card), value: index }] : [];
+      });
+      this.lastCpuChainCardCode = null;
+      const pick = chooseScoredCpuChoice(candidates, difficulty, this.cpuRandom);
+      if (pick !== undefined) return { type: R.SELECT_CHAIN, index: pick };
+    }
     return cpuChoice(decision(message, code => cardName(this.definition(code)), this.session?.describe,
       this.cpuAnnounceOptions(side, message.type === M.ANNOUNCE_CARD ? message.opcodes : undefined)), difficulty, this.cpuRandom);
   }
@@ -868,6 +882,7 @@ export class OcgDuel {
       case M.CHAIN_END: {
         await this.clearSelectionPresentation();
         this.chain.clear();
+        this.lastCpuChainCardCode = null;
         this.disabledChainLinks.clear();
         this.negatedChainLinks.clear();
         this.solving = undefined;
@@ -1187,10 +1202,20 @@ export class OcgDuel {
         }
         case I.SELECT_SPELL_SET: {
           const card = this.definition(message.spell_sets[index].code);
-          choice.score = layeredScore(card, card.kind === 'trap' || card.stype === 'quick' ? 2 : -10, {
+          // A Quick-Play removal Spell in hand can respond during our current turn. Setting it now
+          // disables it until a later turn; preserve it through our own Battle Phase when we can attack.
+          const reactiveQuickPlay = card.kind === 'spell' && card.stype === 'quick'
+            && /destroy|banish|return .* hand|negate/i.test(card.text)
+            && /spell|trap/i.test(card.text);
+          const canStillEnterBattle = message.to_bp && monsters.some(monster =>
+            monster.faceUp && monster.pos === 'atk' && this.atk(monster) > 0);
+          const holdForOwnBattleWindow = reactiveQuickPlay && canStillEnterBattle;
+          choice.score = layeredScore(card, holdForOwnBattleWindow ? -18
+            : card.kind === 'trap' || card.stype === 'quick' ? 2 : -10, {
             position: player.s.filter(Boolean).length < 2 ? 2 : -2,
             resources: player.hand.length <= 2 ? 2 : 0,
             opponent: opponentConfidence * (opponentForecast.aggression * 4 + opponentForecast.interaction * 3),
+            future: holdForOwnBattleWindow ? 5 : 0,
           });
           break;
         }
@@ -1539,7 +1564,11 @@ export class OcgDuel {
         const pick = skip ? undefined : chooseScoredCpuChoice(candidates, difficulty, this.cpuRandom);
         await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
         if (this.stopped) return;
-        if (pick === undefined) return { type: R.SELECT_CHAIN, index: null };
+        if (pick === undefined) {
+          this.lastCpuChainCardCode = null;
+          return { type: R.SELECT_CHAIN, index: null };
+        }
+        this.lastCpuChainCardCode = message.selects[pick]?.code ?? null;
         return { type: R.SELECT_CHAIN, index: pick };
       }
       // upkeep costs (Messenger of Peace): stop paying before the LP run out
