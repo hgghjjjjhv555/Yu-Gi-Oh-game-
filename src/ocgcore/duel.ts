@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
@@ -1314,15 +1314,30 @@ export class OcgDuel {
    * Positive means a cost to this CPU; negative means an opponent resource is being consumed.
    */
   private cpuSelectionOpportunityCost(loc: OcgCardLoc, side: Side): number {
-    const ours = this.side(loc.controller) === side;
-    const card = this.definition(loc.code);
-    const known = !!card.id && card.name !== 'Face-down card';
-    let value = !known
+    const controller = this.side(loc.controller);
+    const ours = controller === side;
+    const projection = this.lookup(loc);
+    const location = loc.location === L.DECK ? 'deck'
+      : loc.location === L.HAND ? 'hand'
+        : loc.location === L.MZONE || loc.location === L.SZONE ? 'field'
+          : loc.location === L.GRAVE ? 'grave'
+            : loc.location === L.REMOVED ? 'banished'
+              : loc.location === L.EXTRA ? 'extra' : 'other';
+    const known = cpuCanInspectSelectionCardIdentity({
+      sameController: ours,
+      location,
+      faceUp: projection?.faceUp === true,
+      opponentHandRevealed: !ours && loc.location === L.HAND && this.handRevealed(controller),
+      publicDeckTop: projection?.data.deckTopPublic === true && projection?.data.deckTopVisibility === 'faceup',
+    });
+    const card = known ? this.definition(loc.code) : hidden;
+    const hasKnownIdentity = known && !!card.id && card.name !== 'Face-down card';
+    let value = !hasKnownIdentity
       ? loc.location === L.MZONE ? 220 : loc.location === L.SZONE ? 170 : 90
       : card.kind === 'monster'
         ? 100 + Math.max(0, card.atk ?? 0) * 0.14 + Math.max(0, card.def ?? 0) * 0.05 + Math.max(0, card.lv ?? 0) * 8
         : 115;
-    if (known) {
+    if (hasKnownIdentity) {
       if (card.kind !== 'monster' && /counter|negate|draw|search|special summon|destroy|banish|return .* hand/i.test(card.text)) value += 95;
       value += Math.min(180, (card.effects?.length ?? 0) * 45);
       if (ours) {
@@ -1366,9 +1381,10 @@ export class OcgDuel {
     if (message.type === M.SELECT_SUM) {
       selection.minSize = message.min;
       selection.maxSize = message.max === 0 ? message.selects.length : message.max;
-      selection.candidateScore = index => -this.cpuSelectionOpportunityCost(message.selects[index]!, side);
+      const opportunityCosts = message.selects.map(loc => this.cpuSelectionOpportunityCost(loc, side));
+      selection.candidateScore = index => -opportunityCosts[index]!;
       selection.score = indices => {
-        const cost = indices.reduce((sum, index) => sum + this.cpuSelectionOpportunityCost(message.selects[index]!, side), 0);
+        const cost = indices.reduce((sum, index) => sum + opportunityCosts[index]!, 0);
         const materialCountCost = indices.length * 18;
         const cards = [...message.selects_must, ...indices.map(index => message.selects[index]!)];
         const alternatives = cards.map(card => selectSumAlternatives(card.amount));
@@ -1391,12 +1407,13 @@ export class OcgDuel {
     if (message.type === M.SELECT_TRIBUTE) {
       selection.minSize = 0;
       selection.maxSize = message.max === 0 ? message.selects.length : Math.min(message.max, message.selects.length);
-      selection.candidateScore = index => -this.cpuSelectionOpportunityCost(message.selects[index]!, side);
+      const opportunityCosts = message.selects.map(loc => this.cpuSelectionOpportunityCost(loc, side));
+      selection.candidateScore = index => -opportunityCosts[index]!;
       selection.score = indices => {
         let cost = 0, contribution = 0;
         for (const index of indices) {
           const candidate = message.selects[index]!;
-          cost += this.cpuSelectionOpportunityCost(candidate, side);
+          cost += opportunityCosts[index]!;
           contribution += Math.max(0, candidate.release_param);
         }
         const excessContribution = Math.max(0, contribution - message.min);
@@ -1411,10 +1428,8 @@ export class OcgDuel {
       if (!removesOpponent && !benefitsOwn) return;
       selection.minSize = message.min;
       selection.maxSize = message.max === 0 ? message.selects.length : Math.min(message.max, message.selects.length);
-      selection.candidateScore = index => {
-        const cost = this.cpuSelectionOpportunityCost(message.selects[index]!, side);
-        return removesOpponent ? -cost : cost;
-      };
+      const opportunityCosts = message.selects.map(loc => this.cpuSelectionOpportunityCost(loc, side));
+      selection.candidateScore = index => removesOpponent ? -opportunityCosts[index]! : opportunityCosts[index]!;
       selection.score = indices => indices.reduce((sum, index) => sum + selection.candidateScore!(index), 0)
         - indices.length * 8;
     }
