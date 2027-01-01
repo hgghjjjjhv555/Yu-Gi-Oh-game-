@@ -1136,7 +1136,10 @@ export class OcgDuel {
           const card = this.definition(loc.code);
           choice.score = card.kind === 'spell' && card.stype !== 'quick' ? 24 : card.kind === 'monster' ? 14 : -2;
           const lpCost = Number(/\bpay\s+(\d+)\s+LP\b/i.exec(card.text)?.[1] ?? 0);
-          if (shouldPreserveLifePointsForCost(player.lp, lpCost, UPKEEP_FLOOR)) choice.score = -1000;
+          // Ongoing upkeep ("pay 100 LP or destroy this card") is handled in SELECT_YESNO, not as an
+          // activation cost. Treating it as an up-front payment incorrectly suppresses Messenger of Peace.
+          const immediateLpCost = upkeepCost(card) > 0 ? 0 : lpCost;
+          if (shouldPreserveLifePointsForCost(player.lp, immediateLpCost, UPKEEP_FLOOR)) choice.score = -1000;
           const source = this.lookup(loc);
           const newCopy = !source || !source.faceUp || !this.onField(source);
           if (card.name === 'Time Wizard') {
@@ -1153,13 +1156,17 @@ export class OcgDuel {
           }
           const draws = /draw [a-z0-9]+ cards?|add .{1,90} to your hand/i.test(card.text);
           const removes = /destroy|banish|negate|return .* hand|take control/i.test(card.text);
-          choice.score = layeredScore(card, choice.score, {
-            position: removes ? threat / 160 : 0,
-            resources: draws ? (player.hand.length <= 2 ? 10 : player.hand.length >= 5 ? -4 : 3) : 0,
-            threat: removes ? threat / 180 + defenders.length * 2 : 0,
-            risk: lpCost + (/damage to both players/i.test(card.text) ? 400 : 0),
-            future: draws && deck.draw >= 3 ? 4 : 0,
-          });
+          // Preserve hard safety/legality vetoes. Strategic layers may rank viable choices, never undo a safety lock.
+          if (choice.score > -900) {
+            choice.score = layeredScore(card, choice.score, {
+              position: removes ? threat / 160 : 0,
+              resources: draws ? (player.hand.length <= 2 ? 10 : player.hand.length >= 5 ? -4 : 3) : 0,
+              threat: removes ? threat / 180 + defenders.length * 2 : 0,
+              // Immediate LP affordability is enforced above. Only unavoidable symmetrical damage remains a risk cost.
+              risk: /damage to both players/i.test(card.text) ? 400 : 0,
+              future: draws && deck.draw >= 3 ? 4 : 0,
+            });
+          }
           break;
         }
         case I.SELECT_SPELL_SET: {
@@ -1463,43 +1470,75 @@ export class OcgDuel {
         const opponent = this.players[opp(side)];
         const defenders = opponent.m.filter((card): card is Card => card !== null);
         const phaseExitAvailable = message.to_m2 || message.to_ep;
-        const planOptions: CpuBattlePlanOption[] = [];
-        message.attacks.forEach((loc, index) => {
-          const attacker = this.lookup(loc);
-          if (!attacker || (phaseExitAvailable && this.cancelledCpuAttacks.has(attacker.uid))) return;
-          const atk = this.atk(attacker);
-          if (loc.can_direct && atk > 0) {
-            planOptions.push({
-              attacker: index, target: null,
-              score: cpuScore(atk >= opponent.lp ? 1e6 : 1000 + atk, difficulty, this.cpuRandom),
-            });
-          }
-          const weakestProbeAtk = this.players[side].m
-            .filter((card): card is Card => !!card && card.pos === 'atk' && card.faceUp)
-            .reduce((minimum, card) => Math.min(minimum, this.atk(card)), atk);
-          defenders.forEach((target, targetIndex) => {
-            const base = this.battleScore(atk, target);
-            const score = cpuAttackProbeScore(base, atk, weakestProbeAtk, target.faceUp, difficulty);
-            // Core can require an attack even when every legal target is strategically losing.
-            if (score <= 0 && phaseExitAvailable) return;
-            const targetValue = target.pos === 'atk' ? this.atk(target) : this.defv(target);
-            const removesTarget = target.faceUp && (target.pos === 'def'
-              ? atk > targetValue
-              : atk >= targetValue && atk > 0);
-            planOptions.push({
-              attacker: index, target: targetIndex,
-              score: cpuScore(score, difficulty, this.cpuRandom),
-              removesTarget,
+        // OCGCore exposes legal attackers first, then the legal target list only after the attacker is committed.
+        // Keep its established greedy path for small/restricted attack windows (Taunt, Doomfire, Gravity, forced attacks);
+        // the multi-attacker planner is enabled only on larger, unrestricted boards.
+        const visibleCards = [
+          ...this.players[side].m, ...this.players[opp(side)].m,
+          ...this.players[side].s, ...this.players[opp(side)].s,
+          this.players[side].f, this.players[opp(side)].f,
+        ].filter((card): card is Card => !!card);
+        const hasVisibleAttackRestriction = visibleCards.some(card => card.faceUp
+          && /must attack|cannot attack|must attack this card|must attack monster|can only attack/i.test(card.def.text));
+        const useSequencePlanner = message.attacks.length >= 3 && !hasVisibleAttackRestriction;
+        let attack: { index: number; target: Card | null } | undefined;
+
+        if (!useSequencePlanner) {
+          const attacks = message.attacks.flatMap((loc, index) => {
+            const attacker = this.lookup(loc);
+            if (!attacker || (phaseExitAvailable && this.cancelledCpuAttacks.has(attacker.uid))) return [];
+            const atk = this.atk(attacker);
+            const options: { index: number; target: Card | null; score: number }[] = [];
+            if (loc.can_direct && atk > 0) options.push({ index, target: null, score: cpuScore(atk >= opponent.lp ? 1e6 : 1000 + atk, difficulty, this.cpuRandom) });
+            const weakestProbeAtk = this.players[side].m
+              .filter((card): card is Card => !!card && card.pos === 'atk' && card.faceUp)
+              .reduce((minimum, card) => Math.min(minimum, this.atk(card)), atk);
+            for (const target of defenders) {
+              const base = this.battleScore(atk, target);
+              const score = cpuAttackProbeScore(base, atk, weakestProbeAtk, target.faceUp, difficulty);
+              // Core can require an attack even when every legal target is strategically losing.
+              if (score > 0 || !phaseExitAvailable) options.push({ index, target, score: cpuScore(score, difficulty, this.cpuRandom) });
+            }
+            return options;
+          }).sort((a, b) => b.score - a.score);
+          attack = attacks[0];
+        } else {
+          const planOptions: CpuBattlePlanOption[] = [];
+          message.attacks.forEach((loc, index) => {
+            const attacker = this.lookup(loc);
+            if (!attacker || (phaseExitAvailable && this.cancelledCpuAttacks.has(attacker.uid))) return;
+            const atk = this.atk(attacker);
+            if (loc.can_direct && atk > 0) {
+              planOptions.push({
+                attacker: index, target: null,
+                score: cpuScore(atk >= opponent.lp ? 1e6 : 1000 + atk, difficulty, this.cpuRandom),
+              });
+            }
+            const weakestProbeAtk = this.players[side].m
+              .filter((card): card is Card => !!card && card.pos === 'atk' && card.faceUp)
+              .reduce((minimum, card) => Math.min(minimum, this.atk(card)), atk);
+            defenders.forEach((target, targetIndex) => {
+              const base = this.battleScore(atk, target);
+              const score = cpuAttackProbeScore(base, atk, weakestProbeAtk, target.faceUp, difficulty);
+              if (score <= 0 && phaseExitAvailable) return;
+              const targetValue = target.pos === 'atk' ? this.atk(target) : this.defv(target);
+              const removesTarget = target.faceUp && (target.pos === 'def'
+                ? atk > targetValue
+                : atk >= targetValue && atk > 0);
+              planOptions.push({
+                attacker: index, target: targetIndex,
+                score: cpuScore(score, difficulty, this.cpuRandom),
+                removesTarget,
+              });
             });
           });
-        });
-        // Hard/Expert score a sequence of legal attacks instead of selecting each attacker independently.
-        const attackPlan = planCpuBattleSequence(planOptions, difficulty);
-        const plannedAttack = attackPlan[0];
-        const attack = plannedAttack ? {
-          index: plannedAttack.attacker,
-          target: plannedAttack.target === null ? null : defenders[plannedAttack.target] ?? null,
-        } : undefined;
+          const attackPlan = planCpuBattleSequence(planOptions, difficulty);
+          const plannedAttack = attackPlan[0];
+          attack = plannedAttack ? {
+            index: plannedAttack.attacker,
+            target: plannedAttack.target === null ? null : defenders[plannedAttack.target] ?? null,
+          } : undefined;
+        }
         if (attack) {
           await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
           if (this.stopped) return;
