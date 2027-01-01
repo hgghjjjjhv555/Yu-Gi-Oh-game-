@@ -32,9 +32,11 @@ const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
     positionWeight: 0.15, resourceWeight: 0.1, threatWeight: 0.15, synergyWeight: 0.1, riskWeight: 0.25, futureWeight: 0,
   },
   normal: {
-    scoreNoise: 10, mainActionThreshold: 50, chainThreshold: 250, chainDeclineChance: 0.02,
-    counterTrapReserveThreshold: 500, counterTrapPenalty: 150, triggerThreshold: 0,
-    extraTributeCost: 0.05, blindAttackProbePenalty: 0.1, ocgChainMinimumScore: 10,
+    // Keep Normal's established Core-chain and resource behaviour; layer look-ahead on top without changing
+    // which legal quick-play/forced responses it chooses in existing gameplay paths.
+    scoreNoise: 10, mainActionThreshold: 50, chainThreshold: 300, chainDeclineChance: 0,
+    counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
+    extraTributeCost: 0, blindAttackProbePenalty: 0, ocgChainMinimumScore: 10,
     attackDepth: 2, attackCandidateBudget: 6,
     positionWeight: 0.35, resourceWeight: 0.3, threatWeight: 0.4, synergyWeight: 0.35, riskWeight: 0.45, futureWeight: 0.2,
   },
