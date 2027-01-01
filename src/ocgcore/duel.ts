@@ -1524,23 +1524,35 @@ export class OcgDuel {
     return undefined;
   }
 
-  /** Continue an Overdragon material prompt only when the next Core-offered card adds an attack safely. */
+  /** Continue an Overdragon material prompt while preserving its named mandatory Cyber Dragon material. */
   private cpuOverdragonMaterialResponse(message: OcgMessage, side: Side): OcgResponse | undefined {
-    if (message.type !== M.SELECT_UNSELECT_CARD || !message.can_finish
-      || this.cpuEffect?.name !== 'Power Bond') return;
+    if (message.type !== M.SELECT_UNSELECT_CARD || this.cpuEffect?.name !== 'Power Bond') return;
     const implicitTarget = this.cpuFusionMaterialTarget === undefined
       ? this.players[side].extra.filter(card => card.def.mtype === 'fusion' && card.def.race === 'Machine').length === 1
         ? this.players[side].extra.find(card => card.def.name === 'Chimeratech Overdragon')?.def
         : undefined
       : this.cpuFusionMaterialTarget;
     if (implicitTarget?.name !== 'Chimeratech Overdragon') return;
+
+    // Overdragon's procedure requires 1 "Cyber Dragon" plus 1+ Machine monsters. The generic
+    // SELECT_UNSELECT_CARD fallback previously consumed the first available cards and could leave
+    // Cyber Dragon until last, forcing an unnecessary fifth material before Core allowed Confirm.
+    const selectedCyberDragon = message.unselect_cards.some(loc =>
+      this.side(loc.controller) === side && this.definition(loc.code).name === 'Cyber Dragon');
+    if (!selectedCyberDragon) {
+      const requiredIndex = message.select_cards.findIndex(loc =>
+        this.side(loc.controller) === side && this.definition(loc.code).name === 'Cyber Dragon');
+      if (requiredIndex >= 0) return { type: R.SELECT_UNSELECT_CARD, index: requiredIndex };
+    }
+
+    if (!message.can_finish) return;
     const opposingMonsters = this.players[opp(side)].m.filter((card): card is Card => card !== null).length;
     const addMaterial = shouldAddOverdragonMaterial(
       message.unselect_cards.length, message.select_cards.length, opposingMonsters,
       this.players[side].lp, true,
     );
-    // A safe additional attack uses the first still-legal Core candidate. Otherwise explicitly confirm:
-    // the generic Normal CPU choice adds enough noise to accidentally remove an already-selected material.
+    // Only take an optional extra material when it unlocks another attack and preserves the LP floor.
+    // Otherwise explicitly confirm rather than allowing generic choice noise to consume another resource.
     return { type: R.SELECT_UNSELECT_CARD, index: addMaterial ? 0 : null };
   }
 
