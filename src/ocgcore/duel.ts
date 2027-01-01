@@ -1610,7 +1610,7 @@ export class OcgDuel {
     const opponent = this.players[opp(side)];
     const visibleMonsters = opponent.m.filter((candidate): candidate is Card => !!candidate?.faceUp);
     const visibleBackrow = opponent.s.filter((candidate): candidate is Card => !!candidate);
-    const lifeCost = Number(/\\bpay\\s+(\\d{1,5})\\s+LP\\b/i.exec(text)?.[1] ?? 0);
+    const lifeCost = Number(/\bpay\s+(\d{1,5})\s+LP\b/i.exec(text)?.[1] ?? 0);
     const halfLifeCost = /pay half your LP/i.test(text) ? Math.ceil(this.players[side].lp / 2) : 0;
     const incomingText = last && last.ctrl !== side ? last.def.text : '';
     const materialEffect = /destroy|banish|negate|special summon|draw|take control|change control|send .*graveyard|return .*hand|inflict .*damage/i.test(incomingText);
