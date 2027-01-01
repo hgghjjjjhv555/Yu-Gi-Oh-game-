@@ -1207,8 +1207,11 @@ export class OcgDuel {
           const reactiveQuickPlay = card.kind === 'spell' && card.stype === 'quick'
             && /destroy|banish|return .* hand|negate/i.test(card.text)
             && /spell|trap/i.test(card.text);
-          const canStillEnterBattle = message.to_bp && monsters.some(monster =>
-            monster.faceUp && monster.pos === 'atk' && this.atk(monster) > 0);
+          // to_bp may be false in intermediate Main Phase prompts even though the player can still
+          // proceed to Battle Phase. Use the live attackers and phase instead of relying on that hint alone.
+          const canStillEnterBattle = this.phase === 'M1' && monsters.some(monster =>
+            monster.faceUp && monster.pos === 'atk' && this.atk(monster) > 0
+            && monster.attacks === 0 && monster.noAttackTurn !== this.turn);
           const holdForOwnBattleWindow = reactiveQuickPlay && canStillEnterBattle;
           choice.score = layeredScore(card, holdForOwnBattleWindow ? -18
             : card.kind === 'trap' || card.stype === 'quick' ? 2 : -10, {
