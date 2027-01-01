@@ -1859,7 +1859,13 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
   const chainTrace: Array<{ kind: 'activate' | 'resolve'; card: string; uid: number; link: number }> = [];
   const timeline: Array<{ kind: string; card?: string; uid?: number; link?: number; from?: string; to?: string }> = [];
   const sourceMoves: Array<{ uid: number; from: string; to: string }> = [];
-  const chainPrompts: Array<{ player: number; candidates: string[]; locations: Array<{ controller: number; location: number; sequence: number }> }> = [];
+  const chainPrompts: Array<{
+    player: number; candidates: string[];
+    locations: Array<{ controller: number; location: number; sequence: number }>;
+    tauntActivated: boolean; phase: string; tp: number; forced: boolean;
+    hintTiming: number; hintTimingOther: number;
+    mstStillSet: boolean; tauntStillSet: boolean; lastChainCard: string | null;
+  }> = [];
   const mstTargetPrompt: { candidates: string[]; selected: string; controller: number; location: number; sequence: number }[] = [];
   const targetPromptTrace: Array<{
     candidates: string[];
@@ -1944,12 +1950,26 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
         const response = await answer();
 
         if (message.type === OcgMessageType.SELECT_CHAIN && message.player === 1) {
+          const internals = duel as unknown as {
+            phase: string; tp: number; chain: Map<number, { def: { name: string } }>;
+            players: readonly [{ s: readonly ({ def: { name: string } } | null)[] }, { s: readonly ({ def: { name: string } } | null)[] }];
+          };
+          const lastChainCard = [...internals.chain.values()].at(-1)?.def.name ?? null;
           chainPrompts.push({
             player: message.player,
             candidates: message.selects.map(loc => namesByCode.get(loc.code) ?? ('code:' + loc.code)),
             locations: message.selects.map(loc => ({
               controller: loc.controller, location: loc.location, sequence: loc.sequence,
             })),
+            tauntActivated,
+            phase: internals.phase,
+            tp: internals.tp,
+            forced: message.forced,
+            hintTiming: message.hint_timing,
+            hintTimingOther: message.hint_timing_other,
+            mstStillSet: internals.players[1].s.some(card => card?.def.name === 'Mystical Space Typhoon'),
+            tauntStillSet: internals.players[0].s.some(card => card?.def.name === 'Taunt'),
+            lastChainCard,
           });
           const mstIndex = message.selects.findIndex(loc => loc.code === mstCode);
           if (mstIndex >= 0 && !mstChained) {
