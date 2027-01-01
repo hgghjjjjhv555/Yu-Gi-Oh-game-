@@ -164,6 +164,45 @@
 
 لم تُعدّل مصادر Project Control ولا ملفاتها المولدة يدوياً في هذه الجولة لتجنب إنشاء سجل أو digest لا يمكن التحقق من إعادة توليده. يلزم إجراء مزامنة Control مستقلة: تحديث task/finding state، وإضافة run evidence بطريقة append-only، وتشغيل `node scripts/project-control.mjs` ثم `--check`، والتحقق من أن المناظر الخمسة تطابق المصدر. حتى ذلك الحين، تعامل مع أحكام هذا التقرير بوصفها حالة التنفيذ الحالية، ومع Project Snapshot باعتباره قديماً.
 
+## 9. متابعة CPU — CI #1595 ومعايرة Round-Robin الأولى
+
+**CI #1595:** [SUCCESS](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53149242321) على HEAD `cfcd6e578204b6fdcac132b83d52fef763b3dca1`.
+
+- Unit: 842/842، 0 فشل، 0 تخطٍ.
+- OCGCore/Duel integration: 153/155، 0 فشل، 2 تخطٍ اختياري.
+- Fuzz: 100/100 مبارزة مكتملة، 72,184 رد مقبول، 0 مرفوض، 0 بلا إجابة، و0 chain/state mismatch.
+- CPU round-robin: 384/384 مباراة، 96/96 كتلة متناظرة، 0 رد مرفوض.
+- Production/offline/browser/DeckEditor/HTTP-WebSocket-denial/Android bundled-dist: نجحت جميع الخطوات.
+
+Artifact [18404459924](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53149242321/artifacts/18404459924)، وفيه `ocgcore-cpu-benchmark.json`.
+
+### نتيجة الجولة الأولى
+
+| المستوى | Score rate | 95% CI للكتل |
+|---|---:|---:|
+| Easy | 29.69% | 22.92–36.46% |
+| Normal | 33.85% | 27.08–41.15% |
+| Hard | 66.67% | 60.42–73.44% |
+| Expert | 69.79% | 63.54–76.56% |
+
+المقارنات المباشرة (64 مباراة لكل زوج):
+- Easy / Normal: 32–32، فرق 0.000، CI [-0.219, 0.188] — غير محسوم.
+- Easy / Hard: 13–51، فرق Easy-Hard = -0.594، CI [-0.781, -0.375].
+- Easy / Expert: 12–52، فرق Easy-Expert = -0.625، CI [-0.813, -0.438].
+- Normal / Hard: 18–46، فرق Normal-Hard = -0.438، CI [-0.656, -0.219].
+- Normal / Expert: 15–49، فرق Normal-Expert = -0.531، CI [-0.750, -0.281].
+- Hard / Expert: 31–33، فرق Hard-Expert = -0.031، CI [-0.156, 0.094] — غير محسوم.
+
+تظهر هذه العينة أن Hard وExpert يتفوقان على Easy وNormal ضمن هذه الدِكات، لكنها لا تثبت فرقاً موثوقاً بين Easy وNormal أو Hard وExpert. لذلك لم تُغيّر قيم الفعالية اعتماداً على فوز محدود في 16 كتلة. متوسط القرار كان من 0.3018 إلى 0.5637 ms حسب المستوى، وP95 نحو 1.11 ms. RSS بعد القياس نحو 437 MB على عامل CI؛ هذا ليس قياس ذروة ولا قياس هاتف.
+
+### إصلاح توحيد ملف Easy
+
+كان مسار OCGCore يستخدم نسبة ثابتة 35% لتفويت السلاسل الاختيارية، بينما ملف السياسة يعرّف Easy على 40%. تم توحيد المسار ليقرأ `chainDeclineChance` من `cpuDifficultyProfile` مباشرة، مع اختبارات تثبت Easy=40% وبقية المستويات=0%.
+
+### الجولة الموسعة
+
+تم رفع إعداد CI من جولتين إلى ست جولات لكل مواجهة Deck matchup. الجولة الموسعة تتكون من 6 أزواج × 8 مواجهات × 6 بذور × 4 مباريات متناظرة = **1,152 مباراة**، أي 48 كتلة مباشرة لكل زوج، بدلاً من 16. [CI #1598](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53150605805) بدأ تشغيلها؛ هذه نتيجة جديدة قيد التحقق وليست نتيجة ناجحة بعد.
+
 ## المراجع
 
 - [CI #1590](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53036535545)
