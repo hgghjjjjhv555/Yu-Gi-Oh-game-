@@ -99,6 +99,22 @@ export function cpuShouldConsiderChain(score: number, difficulty: Difficulty): b
   return score >= cpuDifficultyProfile(difficulty).ocgChainMinimumScore;
 }
 
+export interface CpuSelectionVisibility {
+  sameController: boolean;
+  location: 'deck' | 'hand' | 'field' | 'grave' | 'banished' | 'extra' | 'other';
+  faceUp: boolean;
+  opponentHandRevealed: boolean;
+  publicDeckTop: boolean;
+}
+
+/** Never score a candidate from hidden identity; use only the controller's cards or public/revealed information. */
+export function cpuCanInspectSelectionCardIdentity(visibility: CpuSelectionVisibility): boolean {
+  if (visibility.location === 'deck') return visibility.publicDeckTop;
+  if (visibility.sameController) return true;
+  if (visibility.location === 'grave' || visibility.faceUp) return true;
+  return visibility.location === 'hand' && visibility.opponentHandRevealed;
+}
+
 export interface ScoredCpuChoice<T> { score: number; value: T }
 
 /** The local player is not a CPU; watch mode has two CPU-controlled seats with independent levels. */
