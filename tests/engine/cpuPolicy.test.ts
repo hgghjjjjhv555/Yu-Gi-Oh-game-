@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, planCpuBattleSequence, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, planCpuBattleSequence, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
   assert.equal(cpuDifficultyProfile('easy').scoreNoise, 6);
@@ -123,6 +123,41 @@ test('Normal, Hard and Expert keep the validator-backed shortest selection polic
   assert.deepEqual(chooseCpuSelection(selection, 'expert', () => { throw new Error('Expert selection is deterministic.'); }), [0, 1]);
 });
 
+
+test('CPU selection scoring never inspects opponent hidden information', () => {
+  assert.equal(cpuCanInspectSelectionCardIdentity({
+    sameController: true, location: 'hand', faceUp: false,
+    opponentHandRevealed: false, publicDeckTop: false,
+  }), true, 'the CPU may know its own hand');
+  assert.equal(cpuCanInspectSelectionCardIdentity({
+    sameController: true, location: 'field', faceUp: false,
+    opponentHandRevealed: false, publicDeckTop: false,
+  }), true, 'the CPU may know its own set card');
+  assert.equal(cpuCanInspectSelectionCardIdentity({
+    sameController: false, location: 'field', faceUp: false,
+    opponentHandRevealed: false, publicDeckTop: false,
+  }), false, 'an opponent facedown card must remain unknown');
+  assert.equal(cpuCanInspectSelectionCardIdentity({
+    sameController: false, location: 'hand', faceUp: false,
+    opponentHandRevealed: false, publicDeckTop: false,
+  }), false, 'an opponent hidden hand must remain unknown');
+  assert.equal(cpuCanInspectSelectionCardIdentity({
+    sameController: false, location: 'hand', faceUp: false,
+    opponentHandRevealed: true, publicDeckTop: false,
+  }), true, 'a revealed hand may be evaluated');
+  assert.equal(cpuCanInspectSelectionCardIdentity({
+    sameController: false, location: 'grave', faceUp: false,
+    opponentHandRevealed: false, publicDeckTop: false,
+  }), true, 'graveyard identities are public');
+  assert.equal(cpuCanInspectSelectionCardIdentity({
+    sameController: false, location: 'deck', faceUp: false,
+    opponentHandRevealed: false, publicDeckTop: false,
+  }), false, 'a deck candidate is unknown unless Core made the top card public');
+  assert.equal(cpuCanInspectSelectionCardIdentity({
+    sameController: false, location: 'deck', faceUp: false,
+    opponentHandRevealed: false, publicDeckTop: true,
+  }), true, 'a publicly revealed Deck-top card may be evaluated');
+});
 
 test('all CPU levels rank legal card selections; Easy stays near the best while Expert is deterministic', () => {
   const values = [100, 98, 96, 10];
