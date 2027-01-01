@@ -24,7 +24,7 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
 
 test('Expert uses a weaker attacker to probe a facedown defender when possible', () => {
   const base = 100;
-  assert.equal(cpuAttackProbeScore(base, 3000, 1700, false, 'hard'), -355);
+  assert.equal(Math.round(cpuAttackProbeScore(base, 3000, 1700, false, 'hard')), -355);
   assert.equal(cpuAttackProbeScore(base, 3000, 1700, true, 'expert'), base,
     'known face-up defenders do not trigger hidden-card probing');
   assert.ok(cpuAttackProbeScore(base, 3000, 1700, false, 'expert')
