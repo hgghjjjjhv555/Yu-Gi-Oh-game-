@@ -84,14 +84,14 @@ test('Normal has less decision noise than Easy', () => {
   assert.equal(easy, 498.5);
 });
 
-test('Easy can make a weaker choice without creating a response outside legal choices', () => {
+test('Easy only varies near-tied choices and never invents a response', () => {
   const values = [0, 1];
   let index = 0;
   const picked = chooseScoredCpuChoice([
-    { score: 500, value: 'best' }, { score: 495, value: 'weaker' },
+    { score: 500, value: 'best' }, { score: 499, value: 'near-tie' },
   ], 'easy', () => values[index++ % values.length]);
-  assert.equal(picked, 'weaker');
-  assert.ok(['best', 'weaker'].includes(picked!));
+  assert.equal(picked, 'near-tie');
+  assert.ok(['best', 'near-tie'].includes(picked!));
 });
 
 test('Easy selection chooses only a combination accepted by OCGCore validator', () => {
@@ -360,8 +360,8 @@ test('four profiles use progressively deeper attack search and less random noise
     ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).attackCandidateBudget),
     [4, 8, 14, 20],
   );
-  assert.equal(cpuDifficultyProfile('easy').scoreNoise, 6);
-  assert.equal(cpuDifficultyProfile('normal').scoreNoise, 2);
+  assert.equal(cpuDifficultyProfile('easy').scoreNoise, 1.5);
+  assert.equal(cpuDifficultyProfile('normal').scoreNoise, 0.5);
   assert.equal(cpuDifficultyProfile('hard').scoreNoise, 0);
   assert.equal(cpuDifficultyProfile('expert').scoreNoise, 0);
   assert.ok(cpuDifficultyProfile('easy').positionWeight < cpuDifficultyProfile('normal').positionWeight);
@@ -369,7 +369,7 @@ test('four profiles use progressively deeper attack search and less random noise
   assert.ok(cpuDifficultyProfile('hard').positionWeight < cpuDifficultyProfile('expert').positionWeight);
   assert.ok(cpuDifficultyProfile('expert').synergyWeight > cpuDifficultyProfile('hard').synergyWeight);
   assert.ok(cpuDifficultyProfile('hard').futureWeight > cpuDifficultyProfile('normal').futureWeight);
-  assert.deepEqual(['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).opponentModelWeight), [0.1, 0.35, 0.75, 1.2]);
+  assert.deepEqual(['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).opponentModelWeight), [0.2, 0.5, 0.75, 1.2]);
 });
 
 test('Expert battle planner considers follow-up attacks instead of ranking one move in isolation', () => {
