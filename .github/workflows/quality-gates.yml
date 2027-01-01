@@ -303,4 +303,37 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Bundle verified local OCGCore runtime data'
+
+          # A documentation-only commit may land while this long quality gate is running.
+          # Rebase the generated asset commit only when every intervening path is non-runtime;
+          # never place an artifact built from an old source HEAD on top of newer source code.
+          git fetch origin "${GITHUB_REF_NAME}"
+          remote_head="$(git rev-parse FETCH_HEAD)"
+          tested_head="${GITHUB_SHA}"
+          if [[ "$remote_head" != "$tested_head" ]]; then
+            if ! git merge-base --is-ancestor "$tested_head" "$remote_head"; then
+              echo "Remote branch is not a descendant of the tested HEAD; skip stale bundle publication."
+              exit 0
+            fi
+            intervening_files="$(git diff --name-only "$tested_head...$remote_head")"
+            runtime_change=false
+            while IFS= read -r file; do
+              [[ -z "$file" ]] && continue
+              case "$file" in
+                *.md|*.mdx|docs/*|AUDIT/*|NEXT_STEPS.md|PROJECT_HUB.md|project-control/*.json|project-control/*.jsonl|project-control/README.md|project-control/generated/*.mmd|project-control/generated/*.svg)
+                  echo "Safe documentation/control-only intervening change: $file"
+                  ;;
+                *)
+                  echo "Runtime/source change after tested HEAD: $file"
+                  runtime_change=true
+                  break
+                  ;;
+              esac
+            done <<< "$intervening_files"
+            if [[ "$runtime_change" == "true" ]]; then
+              echo "Skip publishing a bundle generated from stale source; the next full validation will regenerate it."
+              exit 0
+            fi
+            git rebase "$remote_head"
+          fi
           git push origin "HEAD:${GITHUB_REF_NAME}"
