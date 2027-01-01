@@ -1972,7 +1972,9 @@ test('Taunt resolves its original target restriction after Mystical Space Typhoo
             phase: state.phase,
             turn: state.turn,
             spellSets: message.spell_sets.map(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`),
-            attackers: message.attacks?.map?.(loc => namesByCode.get(loc.code) ?? `code:${loc.code}`) ?? [],
+            attackers: duel.players[1].m
+              .filter((card): card is NonNullable<typeof card> => card !== null)
+              .map(card => card.def.name),
             selectedAction: response?.type === OcgResponseType.SELECT_IDLECMD ? response.action : null,
             selectedIndex: response?.type === OcgResponseType.SELECT_IDLECMD ? response.index : null,
             selectedCard,
