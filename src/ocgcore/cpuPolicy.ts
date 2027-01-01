@@ -111,6 +111,60 @@ export function cpuTributeScore(score: number, tributeCount: number, difficulty:
   return score - Math.max(0, tributeCount) * cpuDifficultyProfile(difficulty).extraTributeCost * 10;
 }
 
+export interface CpuChainContextFeatures {
+  negatesMaterialEffect: boolean;
+  removesVisibleMonster: boolean;
+  opponentFaceUpMonsters: number;
+  strongestOpponentAttack: number;
+  removesSpellTrap: boolean;
+  opponentBackrowCount: number;
+  drawsOrSearches: boolean;
+  ownHandCount: number;
+  specialSummons: boolean;
+  ownFreeMonsterZones: number;
+  ownLifePoints: number;
+  lifePointCost: number;
+}
+
+/** Contextual chain value uses only the incoming public link, visible opposing board and the CPU's own resources. */
+export function cpuChainContextBonus(
+  features: CpuChainContextFeatures,
+  difficulty: Difficulty,
+): number {
+  const numeric = [
+    features.opponentFaceUpMonsters, features.strongestOpponentAttack, features.opponentBackrowCount,
+    features.ownHandCount, features.ownFreeMonsterZones, features.ownLifePoints, features.lifePointCost,
+  ];
+  if (!numeric.every(Number.isFinite)) return 0;
+  const profile = cpuDifficultyProfile(difficulty);
+  const faceUpMonsters = Math.max(0, Math.floor(features.opponentFaceUpMonsters));
+  const strongestAttack = Math.max(0, features.strongestOpponentAttack);
+  const backrow = Math.max(0, Math.floor(features.opponentBackrowCount));
+  const hand = Math.max(0, Math.floor(features.ownHandCount));
+  const freeZones = Math.max(0, Math.floor(features.ownFreeMonsterZones));
+  let score = 0;
+
+  if (features.negatesMaterialEffect) score += 18 * profile.threatWeight;
+  if (features.removesVisibleMonster && faceUpMonsters > 0) {
+    score += Math.min(20, 6 + Math.min(4, faceUpMonsters) * 3 + Math.min(4000, strongestAttack) / 500)
+      * profile.threatWeight;
+  }
+  if (features.removesSpellTrap && backrow > 0) {
+    score += Math.min(14, 4 + Math.min(5, backrow) * 2) * profile.threatWeight;
+  }
+  if (features.drawsOrSearches) {
+    score += (hand <= 2 ? 9 : hand >= 5 ? -4 : 2) * profile.resourceWeight;
+  }
+  if (features.specialSummons) {
+    score += (freeZones > 0 ? Math.min(12, freeZones * 4) : -12) * profile.synergyWeight;
+  }
+  if (shouldPreserveLifePointsForCost(
+    Math.max(0, Math.floor(features.ownLifePoints)),
+    Math.max(0, Math.floor(features.lifePointCost)),
+  )) score -= 30 * profile.riskWeight;
+  return score;
+}
+
 /** Reject weak optional chains at higher levels while leaving forced Core responses untouched. */
 export function cpuShouldConsiderChain(score: number, difficulty: Difficulty): boolean {
   return score >= cpuDifficultyProfile(difficulty).ocgChainMinimumScore;
