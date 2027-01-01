@@ -89,7 +89,8 @@ test('public opponent model learns aggression and interaction without hidden-car
   assert.equal(aggressiveForecast.confidence, 1);
   assert.ok(aggressiveForecast.aggression > passiveForecast.aggression);
   assert.ok(aggressiveForecast.interaction > passiveForecast.interaction);
-  assert.equal(aggressiveForecast.removal, 1);
+  assert.ok(Math.abs(aggressiveForecast.removal - 0.9) < 1e-9,
+    'Beta smoothing avoids treating four observed removals as certainty');
   assert.ok(aggressiveForecast.knownPublicCards.includes('Mystical Space Typhoon'));
   assert.ok(!aggressiveForecast.knownPublicCards.includes('Face-down card'));
 });
