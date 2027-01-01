@@ -1286,8 +1286,9 @@ export class OcgDuel {
           const defense = this.defv(card);
           const canWinVisibleBattle = message.to_bp && attack > 0
             && (!defenders.length || defenders.some(target => this.battleScore(attack, target) > 0));
+          const currentPosition = card.pos === 'atk' ? 'attack' : 'defense';
           if (!cpuShouldChangePosition(
-            card.faceUp, card.pos, attack, defense, threat, canWinVisibleBattle,
+            card.faceUp, currentPosition, attack, defense, threat, canWinVisibleBattle,
           )) {
             // A large Expert position weight must never turn an unsupported flip into a positive action.
             choice.score = -1000;
