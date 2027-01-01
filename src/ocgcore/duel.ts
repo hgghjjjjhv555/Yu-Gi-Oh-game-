@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
@@ -1282,13 +1282,22 @@ export class OcgDuel {
         case I.SELECT_POS_CHANGE: {
           const card = this.lookup(message.pos_changes[index]);
           if (!card) break;
-          if (card.faceUp && card.pos === 'atk' && this.atk(card) < threat && this.defv(card) > this.atk(card)) {
-            choice.score = 4;
-          } else if (card.pos === 'def' && message.to_bp && this.atk(card) > 0 &&
-            (!defenders.length || defenders.some(target => this.battleScore(this.atk(card), target) > 0))) {
-            choice.score = 5;
+          const attack = this.atk(card);
+          const defense = this.defv(card);
+          const canWinVisibleBattle = message.to_bp && attack > 0
+            && (!defenders.length || defenders.some(target => this.battleScore(attack, target) > 0));
+          if (!cpuShouldChangePosition(
+            card.faceUp, card.pos, attack, defense, threat, canWinVisibleBattle,
+          )) {
+            // A large Expert position weight must never turn an unsupported flip into a positive action.
+            choice.score = -1000;
+            break;
           }
-          choice.score = layeredScore(card.def, choice.score, { position: card.pos === 'def' ? this.atk(card) / 300 : 0 });
+          const switchingToAttack = card.pos === 'def';
+          choice.score = layeredScore(card.def, switchingToAttack ? 5 : 4, {
+            // Bound this preference; the tactical legality/benefit test above is the deciding factor.
+            position: switchingToAttack ? Math.min(3, attack / 600) : 0,
+          });
           break;
         }
         case I.TO_BP:
