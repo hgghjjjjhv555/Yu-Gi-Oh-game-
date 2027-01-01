@@ -11,28 +11,46 @@ export interface CpuDifficultyProfile {
   extraTributeCost: number;
   blindAttackProbePenalty: number;
   ocgChainMinimumScore: number;
+  /** Maximum attack-sequence depth explored from the current OCGCore battle prompt. */
+  attackDepth: number;
+  /** Branch cap per node in the deterministic battle planner. */
+  attackCandidateBudget: number;
+  positionWeight: number;
+  resourceWeight: number;
+  threatWeight: number;
+  synergyWeight: number;
+  riskWeight: number;
+  futureWeight: number;
 }
 
 const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
   easy: {
-    scoreNoise: 700, mainActionThreshold: 50, chainThreshold: 0, chainDeclineChance: 0.4,
+    scoreNoise: 35, mainActionThreshold: 50, chainThreshold: 0, chainDeclineChance: 0.15,
     counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
     extraTributeCost: 0, blindAttackProbePenalty: 0, ocgChainMinimumScore: 0,
+    attackDepth: 1, attackCandidateBudget: 4,
+    positionWeight: 0.15, resourceWeight: 0.1, threatWeight: 0.15, synergyWeight: 0.1, riskWeight: 0.25, futureWeight: 0,
   },
   normal: {
-    scoreNoise: 120, mainActionThreshold: 50, chainThreshold: 300, chainDeclineChance: 0,
-    counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
-    extraTributeCost: 0, blindAttackProbePenalty: 0, ocgChainMinimumScore: 10,
+    scoreNoise: 10, mainActionThreshold: 50, chainThreshold: 250, chainDeclineChance: 0.02,
+    counterTrapReserveThreshold: 500, counterTrapPenalty: 150, triggerThreshold: 0,
+    extraTributeCost: 0.05, blindAttackProbePenalty: 0.1, ocgChainMinimumScore: 10,
+    attackDepth: 2, attackCandidateBudget: 6,
+    positionWeight: 0.35, resourceWeight: 0.3, threatWeight: 0.4, synergyWeight: 0.35, riskWeight: 0.45, futureWeight: 0.2,
   },
   hard: {
     scoreNoise: 0, mainActionThreshold: 50, chainThreshold: 500, chainDeclineChance: 0,
-    counterTrapReserveThreshold: 1200, counterTrapPenalty: 400, triggerThreshold: 0,
-    extraTributeCost: 0, blindAttackProbePenalty: 0, ocgChainMinimumScore: 25,
+    counterTrapReserveThreshold: 1200, counterTrapPenalty: 400, triggerThreshold: 100,
+    extraTributeCost: 0.15, blindAttackProbePenalty: 0.35, ocgChainMinimumScore: 25,
+    attackDepth: 3, attackCandidateBudget: 9,
+    positionWeight: 0.65, resourceWeight: 0.55, threatWeight: 0.7, synergyWeight: 0.65, riskWeight: 0.75, futureWeight: 0.55,
   },
   expert: {
     scoreNoise: 0, mainActionThreshold: 100, chainThreshold: 650, chainDeclineChance: 0,
     counterTrapReserveThreshold: 1600, counterTrapPenalty: 700, triggerThreshold: 250,
     extraTributeCost: 0.25, blindAttackProbePenalty: 0.65, ocgChainMinimumScore: 45,
+    attackDepth: 4, attackCandidateBudget: 12,
+    positionWeight: 0.9, resourceWeight: 0.8, threatWeight: 0.95, synergyWeight: 0.9, riskWeight: 1, futureWeight: 0.9,
   },
 };
 
