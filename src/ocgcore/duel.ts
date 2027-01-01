@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition, cpuChainContextBonus } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
@@ -353,7 +353,7 @@ export class OcgDuel {
       const candidates = message.selects.flatMap((loc, index) => {
         const card = this.definition(loc.code);
         return this.cpuChains(side, card, difficulty) && loc.code !== this.lastCpuChainCardCode
-          ? [{ score: this.cpuChainScore(card), value: index }] : [];
+          ? [{ score: this.cpuChainScore(card, side, difficulty), value: index }] : [];
       });
       this.lastCpuChainCardCode = null;
       const pick = chooseScoredCpuChoice(candidates, difficulty, this.cpuRandom);
@@ -1456,7 +1456,7 @@ export class OcgDuel {
    */
   private cpuChains(side: Side, card: CardDef, difficulty: Difficulty = this.cpuDifficulty[side]): boolean {
     const profile = cpuDifficultyProfile(difficulty);
-    const chainScore = this.cpuChainScore(card);
+    const chainScore = this.cpuChainScore(card, side, difficulty);
     const foe = opp(side);
     const links = [...this.chain.values()];
     const last = links[links.length - 1];
@@ -1595,16 +1595,41 @@ export class OcgDuel {
     }
   }
 
-  private cpuChainScore(card: CardDef): number {
+  private cpuChainScore(card: CardDef, side: Side, difficulty: Difficulty): number {
     const text = card.text;
     const positiveTrigger = card.kind === 'monster'
       && (/special summon/i.test(text) && /token|from your hand|from your graveyard|from your deck/i.test(text)
         || /draw (?:a|one|[0-9]+) cards?/i.test(text)
         || /add .{1,80} to your hand/i.test(text));
-    return (card.stype === 'counter' ? 100 : /negate/i.test(text) ? 80 : card.kind === 'trap' ? 30 : 10)
+    const base = (card.stype === 'counter' ? 100 : /negate/i.test(text) ? 80 : card.kind === 'trap' ? 30 : 10)
       + (positiveTrigger ? 45 : 0)
       + (/destroy|remove from the field|banish/i.test(text) ? 15 : 0)
       + (/draw|search your deck/i.test(text) ? 5 : 0);
+    const links = [...this.chain.values()];
+    const last = links[links.length - 1];
+    const opponent = this.players[opp(side)];
+    const visibleMonsters = opponent.m.filter((candidate): candidate is Card => !!candidate?.faceUp);
+    const visibleBackrow = opponent.s.filter((candidate): candidate is Card => !!candidate);
+    const lifeCost = Number(/\\bpay\\s+(\\d{1,5})\\s+LP\\b/i.exec(text)?.[1] ?? 0);
+    const halfLifeCost = /pay half your LP/i.test(text) ? Math.ceil(this.players[side].lp / 2) : 0;
+    const incomingText = last && last.ctrl !== side ? last.def.text : '';
+    const materialEffect = /destroy|banish|negate|special summon|draw|take control|change control|send .*graveyard|return .*hand|inflict .*damage/i.test(incomingText);
+    const bonus = cpuChainContextBonus({
+      negatesMaterialEffect: /negate/i.test(text) && materialEffect,
+      removesVisibleMonster: /destroy|banish|return .* hand|send .*graveyard|take control/i.test(text)
+        && /monster|card/i.test(text),
+      opponentFaceUpMonsters: visibleMonsters.length,
+      strongestOpponentAttack: Math.max(0, ...visibleMonsters.map(candidate => this.atk(candidate))),
+      removesSpellTrap: /destroy|banish|return .* hand/i.test(text) && /spell|trap/i.test(text),
+      opponentBackrowCount: visibleBackrow.length,
+      drawsOrSearches: /draw|add .* to your hand|search your deck/i.test(text),
+      ownHandCount: this.players[side].hand.length,
+      specialSummons: /special summon/i.test(text),
+      ownFreeMonsterZones: this.players[side].m.filter(candidate => !candidate).length,
+      ownLifePoints: this.players[side].lp,
+      lifePointCost: halfLifeCost || lifeCost,
+    }, difficulty);
+    return base + bonus;
   }
 
   /**
@@ -1722,9 +1747,9 @@ export class OcgDuel {
                 : /\\bmonster\\b/i.test(card.text) && /destroy|banish|return|negate/i.test(card.text) ? 25
                   : 0
             : 0;
-          return [{ score: this.cpuChainScore(card) + battleBonus, value: index }];
+          return [{ score: this.cpuChainScore(card, side, difficulty) + battleBonus, value: index }];
         });
-        // Lower levels may miss some optional responses; forced chains remain Core-mandated.
+        // All levels rank only Core-offered responses; forced chains remain Core-mandated.
         const declineChance = cpuDifficultyProfile(difficulty).chainDeclineChance;
         const skip = declineChance > 0 && this.cpuRandom() < declineChance;
         const pick = skip ? undefined : chooseScoredCpuChoice(candidates, difficulty, this.cpuRandom);
