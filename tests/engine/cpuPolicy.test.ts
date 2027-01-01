@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, planCpuBattleSequence, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
   assert.equal(cpuDifficultyProfile('easy').scoreNoise, 700);
@@ -11,8 +11,8 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
   assert.ok(cpuDifficultyProfile('expert').counterTrapReserveThreshold > cpuDifficultyProfile('hard').counterTrapReserveThreshold);
   assert.ok(cpuDifficultyProfile('expert').extraTributeCost > 0);
   assert.ok(cpuDifficultyProfile('expert').blindAttackProbePenalty > 0);
-  assert.equal(cpuDifficultyProfile('easy').chainDeclineChance, 0.4);
-  assert.equal(cpuDifficultyProfile('normal').chainDeclineChance, 0);
+  assert.equal(cpuDifficultyProfile('easy').chainDeclineChance, 0.15);
+  assert.equal(cpuDifficultyProfile('normal').chainDeclineChance, 0.02);
   assert.equal(cpuDifficultyProfile('hard').chainDeclineChance, 0);
   assert.equal(cpuDifficultyProfile('expert').chainDeclineChance, 0);
   assert.equal(cpuDifficultyProfile('easy').ocgChainMinimumScore, 0);
@@ -53,8 +53,8 @@ test('Hard keeps the strongest legal scored response', () => {
 test('Normal has less decision noise than Easy', () => {
   const normal = cpuScore(500, 'normal', () => 0);
   const easy = cpuScore(500, 'easy', () => 0);
-  assert.equal(normal, 380);
-  assert.equal(easy, -200);
+  assert.equal(normal, 490);
+  assert.equal(easy, 465);
 });
 
 test('Easy can make a weaker choice without creating a response outside legal choices', () => {
@@ -237,4 +237,33 @@ test('Overdragon adds a Fusion Material only for another attack and a safe Power
     'never select a material Core did not offer');
   assert.equal(shouldAddOverdragonMaterial(4, 1, 5, 8000, false), true,
     'without Power Bond there is no incremental burn cost');
+});
+
+test('four profiles use progressively deeper attack search and less random noise', () => {
+  assert.equal(cpuDifficultyProfile('easy').attackDepth, 1);
+  assert.equal(cpuDifficultyProfile('normal').attackDepth, 2);
+  assert.equal(cpuDifficultyProfile('hard').attackDepth, 3);
+  assert.equal(cpuDifficultyProfile('expert').attackDepth, 4);
+  assert.ok(cpuDifficultyProfile('easy').scoreNoise > cpuDifficultyProfile('normal').scoreNoise);
+  assert.equal(cpuDifficultyProfile('hard').scoreNoise, 0);
+  assert.equal(cpuDifficultyProfile('expert').scoreNoise, 0);
+  assert.ok(cpuDifficultyProfile('expert').synergyWeight > cpuDifficultyProfile('hard').synergyWeight);
+  assert.ok(cpuDifficultyProfile('hard').futureWeight > cpuDifficultyProfile('normal').futureWeight);
+});
+
+test('Expert battle planner considers follow-up attacks instead of ranking one move in isolation', () => {
+  const plan = planCpuBattleSequence([
+    { attacker: 0, target: 0, score: 100, removesTarget: true },
+    { attacker: 0, target: 1, score: 60, removesTarget: false },
+    { attacker: 1, target: 0, score: 120, removesTarget: false },
+    { attacker: 1, target: 1, score: 20, removesTarget: true },
+  ], 'expert');
+  assert.deepEqual(plan.slice(0, 2).map(option => [option.attacker, option.target]), [[1, 0], [0, 0]]);
+  assert.equal(new Set(plan.map(option => option.attacker)).size, plan.length,
+    'one monster cannot be scheduled to attack twice in one Battle Phase');
+});
+
+test('battle planner never invents an attacker or a target', () => {
+  const options = [{ attacker: 2, target: 1, score: 4, removesTarget: true }];
+  assert.deepEqual(planCpuBattleSequence(options, 'expert'), options);
 });
