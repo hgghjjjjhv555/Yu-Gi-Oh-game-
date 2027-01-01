@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, planCpuBattleSequence, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, planCpuBattleSequence, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
   assert.equal(cpuDifficultyProfile('easy').scoreNoise, 1.5);
@@ -45,6 +45,21 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
   assert.equal(cpuDifficultyProfile('hard').ocgChainMinimumScore, 20);
   assert.equal(cpuDifficultyProfile('expert').ocgChainMinimumScore, 35);
   assert.equal(cpuScore(500, 'expert', () => { throw new Error('Expert must not consume random noise.'); }), 500);
+});
+
+test('position changes require a visible tactical benefit at every CPU difficulty', () => {
+  assert.equal(cpuShouldChangePosition(true, 'attack', 1800, 2400, 2200, false), true,
+    'move to defense when a stronger face-up attacker threatens and the defense value is higher');
+  assert.equal(cpuShouldChangePosition(true, 'attack', 1800, 2400, 1700, false), false,
+    'do not switch to defense without a stronger visible attacker');
+  assert.equal(cpuShouldChangePosition(true, 'attack', 1800, 1700, 2200, false), false,
+    'do not switch to a weaker defense value');
+  assert.equal(cpuShouldChangePosition(true, 'defense', 2400, 1800, 2200, true), true,
+    'switch to attack only when the visible battle is favorable');
+  assert.equal(cpuShouldChangePosition(true, 'defense', 1800, 2400, 2200, false), false,
+    'a high-ATK monster must not switch to attack when it cannot win a visible battle');
+  assert.equal(cpuShouldChangePosition(false, 'defense', 2400, 1800, 1000, true), false,
+    'a facedown monster is not treated as a known face-up attacker');
 });
 
 test('Expert uses a weaker attacker to probe a facedown defender when possible', () => {
