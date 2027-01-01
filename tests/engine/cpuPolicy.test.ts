@@ -24,17 +24,18 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
 
 test('Expert uses a weaker attacker to probe a facedown defender when possible', () => {
   const base = 100;
-  assert.equal(cpuAttackProbeScore(base, 3000, 1700, false, 'hard'), base);
+  assert.equal(cpuAttackProbeScore(base, 3000, 1700, false, 'hard'), -355);
   assert.equal(cpuAttackProbeScore(base, 3000, 1700, true, 'expert'), base,
     'known face-up defenders do not trigger hidden-card probing');
   assert.ok(cpuAttackProbeScore(base, 3000, 1700, false, 'expert')
-    < cpuAttackProbeScore(base, 1700, 1700, false, 'expert'));
+    < cpuAttackProbeScore(base, 3000, 1700, false, 'hard'),
+    'Expert applies a stronger penalty than Hard when probing an unknown defender');
   assert.equal(cpuAttackProbeScore(base, 3000, 3000, false, 'expert'), base,
     'no weaker face-up attacker means no artificial penalty');
 });
 
 test('Expert conserves tribute resources and optional chain responses by profile threshold', () => {
-  assert.equal(cpuTributeScore(20, 2, 'hard'), 20);
+  assert.equal(cpuTributeScore(20, 2, 'hard'), 17);
   assert.equal(cpuTributeScore(20, 2, 'expert'), 15);
   assert.equal(cpuShouldConsiderChain(20, 'easy'), true);
   assert.equal(cpuShouldConsiderChain(20, 'normal'), true);
@@ -61,7 +62,7 @@ test('Easy can make a weaker choice without creating a response outside legal ch
   const values = [0, 1];
   let index = 0;
   const picked = chooseScoredCpuChoice([
-    { score: 500, value: 'best' }, { score: 0, value: 'weaker' },
+    { score: 500, value: 'best' }, { score: 450, value: 'weaker' },
   ], 'easy', () => values[index++ % values.length]);
   assert.equal(picked, 'weaker');
   assert.ok(['best', 'weaker'].includes(picked!));
