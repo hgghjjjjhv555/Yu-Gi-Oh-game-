@@ -19,6 +19,14 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
     ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).attackCandidateBudget),
     [4, 8, 14, 20],
   );
+  assert.deepEqual(
+    ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).selectionSearchBudget),
+    [1500, 3500, 7000, 12000],
+  );
+  assert.deepEqual(
+    ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).selectionSlack),
+    [0.08, 0.04, 0.01, 0],
+  );
   assert.ok(cpuDifficultyProfile('easy').positionWeight < cpuDifficultyProfile('normal').positionWeight);
   assert.ok(cpuDifficultyProfile('normal').positionWeight < cpuDifficultyProfile('hard').positionWeight);
   assert.ok(cpuDifficultyProfile('hard').positionWeight < cpuDifficultyProfile('expert').positionWeight);
@@ -115,6 +123,56 @@ test('Normal, Hard and Expert keep the validator-backed shortest selection polic
   assert.deepEqual(chooseCpuSelection(selection, 'expert', () => { throw new Error('Expert selection is deterministic.'); }), [0, 1]);
 });
 
+
+test('all CPU levels rank legal card selections; Easy stays near the best while Expert is deterministic', () => {
+  const values = [100, 98, 96, 10];
+  const selection = {
+    labels: ['best', 'near-best', 'good', 'bad'],
+    minSize: 1,
+    maxSize: 1,
+    valid: (indices: number[]) => indices.length === 1,
+    candidateScore: (index: number) => values[index]!,
+    score: (indices: readonly number[]) => values[indices[0]!]!,
+    response: (indices: number[]) => indices[0],
+  };
+  const easy = chooseCpuSelection(selection, 'easy', () => 0.999999);
+  const normal = chooseCpuSelection(selection, 'normal', () => 0.999999);
+  const hard = chooseCpuSelection(selection, 'hard', () => 0.999999);
+  const expert = chooseCpuSelection(selection, 'expert', () => {
+    throw new Error('Expert selection must not consume randomness.');
+  });
+  assert.equal(easy, 2, 'Easy may vary, but only within the high-value decision band');
+  assert.equal(normal, 1, 'Normal uses a narrower near-optimal band than Easy');
+  assert.equal(hard, 0, 'Hard selects the best-scoring legal choice');
+  assert.equal(expert, 0, 'Expert deterministically selects the best-scoring legal choice');
+});
+
+test('scored subset search returns only validator-approved combinations and prefers resource value', () => {
+  const values = [20, 50, 10, 90, 5];
+  const selection = {
+    labels: ['low', 'medium', 'lower', 'best', 'worst'],
+    minSize: 2,
+    maxSize: 2,
+    candidateScore: (index: number) => values[index]!,
+    score: (indices: readonly number[]) => indices.reduce((sum, index) => sum + values[index]!, 0),
+    valid: (indices: number[]) => indices.length === 2 && indices.includes(3),
+    response: (indices: number[]) => indices,
+  };
+  const expected = [1, 3];
+  assert.deepEqual(chooseCpuSelection(selection, 'expert', () => 0), expected);
+  for (let seed = 1; seed <= 64; seed++) {
+    let state = seed >>> 0;
+    const random = () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 0x1_0000_0000;
+    };
+    const response = chooseCpuSelection(selection, 'easy', random);
+    assert.ok(response);
+    assert.equal(selection.valid(response), true, `seed ${seed} returned a Core-invalid subset`);
+    assert.equal(response.length, 2);
+    assert.ok(response.includes(3), `seed ${seed} omitted the mandatory tactical candidate`);
+  }
+});
 
 test('local duels apply the selected difficulty only to the CPU seat', () => {
   assert.deepEqual(duelCpuDifficulties('easy'), ['normal', 'easy']);
