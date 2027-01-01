@@ -20,6 +20,7 @@ import { buildCpuDeckProfile, createCpuOpponentModel, evaluateCpuPosition, forec
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { createSetShuffleScope, mergeSetShuffleScopes, type SetShuffleScope } from './setShuffleScope';
+import { selectSumAlternatives } from './selectSum';
 
 export const SURRENDER = '__surrender__';
 export interface RejectedAnswer { prompt: string; response: OcgResponse | undefined; human: boolean; attempt: number; turn: number; phase: Phase }
@@ -358,8 +359,11 @@ export class OcgDuel {
       const pick = chooseScoredCpuChoice(candidates, difficulty, this.cpuRandom);
       if (pick !== undefined) return { type: R.SELECT_CHAIN, index: pick };
     }
-    return cpuChoice(decision(message, code => cardName(this.definition(code)), this.session?.describe,
-      this.cpuAnnounceOptions(side, message.type === M.ANNOUNCE_CARD ? message.opcodes : undefined)), difficulty, this.cpuRandom);
+    const prompt = decision(message, code => cardName(this.definition(code)), this.session?.describe,
+      this.cpuAnnounceOptions(side, message.type === M.ANNOUNCE_CARD ? message.opcodes : undefined));
+    if (side !== 0 || !this.ask) this.configureCpuSelection(message, prompt, side);
+    this.configureCpuSelection(message, prompt, side);
+    return cpuChoice(prompt, difficulty, this.cpuRandom);
   }
 
   private card(owner: Side, zone: Zone, def = hidden): Card {
@@ -1304,6 +1308,116 @@ export class OcgDuel {
    * Exodia pieces stay in the hand (they win from there) unless the deck plays Exodia Necross, which wants them in the
    * Graveyard: only then may the CPU summon or set them.
    */
+  /**
+   * Estimate the resource cost of consuming a Core-offered card. Unknown cards receive only a
+   * zone-based estimate; this method never looks up or infers the identity of a hidden card.
+   * Positive means a cost to this CPU; negative means an opponent resource is being consumed.
+   */
+  private cpuSelectionOpportunityCost(loc: OcgCardLoc, side: Side): number {
+    const ours = this.side(loc.controller) === side;
+    const card = this.definition(loc.code);
+    const known = !!card.id && card.name !== 'Face-down card';
+    let value = !known
+      ? loc.location === L.MZONE ? 220 : loc.location === L.SZONE ? 170 : 90
+      : card.kind === 'monster'
+        ? 100 + Math.max(0, card.atk ?? 0) * 0.14 + Math.max(0, card.def ?? 0) * 0.05 + Math.max(0, card.lv ?? 0) * 8
+        : 115;
+    if (known) {
+      if (card.kind !== 'monster' && /counter|negate|draw|search|special summon|destroy|banish|return .* hand/i.test(card.text)) value += 95;
+      value += Math.min(180, (card.effects?.length ?? 0) * 45);
+      if (ours) {
+        const player = this.players[side];
+        const opponent = this.players[opp(side)];
+        value += scoreCpuDeckSynergy(card, this.cpuDeckProfiles[side], {
+          ownHand: player.hand.length,
+          opposingMonsters: opponent.m.filter(Boolean).length,
+          ownGraveyard: player.gy.length,
+          opposingLifePoints: opponent.lp,
+          ownLifePoints: player.lp,
+        }) * 6;
+      }
+      if (card.token) value = 8;
+      if (ours && loc.location === L.HAND
+        && /Exodia the Forbidden One|Left Arm of the Forbidden One|Right Arm of the Forbidden One|Left Leg of the Forbidden One|Right Leg of the Forbidden One/i.test(card.name)) {
+        return 10000;
+      }
+    }
+    switch (loc.location) {
+      case L.HAND: value *= 1.3; break;
+      case L.MZONE: value *= 1.25; break;
+      case L.SZONE: value *= 1.1; break;
+      case L.GRAVE: value *= this.cpuDeckProfiles[side].graveyard >= 3 && ours ? 0.7 : 0.45; break;
+      case L.REMOVED: value *= 0.3; break;
+      case L.EXTRA: value *= 0.9; break;
+      case L.DECK: value *= 0.2; break;
+      default: value *= 0.6; break;
+    }
+    return ours ? value : -value;
+  }
+
+  /** Attach strategic ranking only when Core supplied enough prompt facts to score safely. */
+  private configureCpuSelection(
+    message: OcgMessage,
+    prompt: ReturnType<typeof decision>,
+    side: Side,
+  ) {
+    const selection = prompt.selection;
+    if (!selection || selection.ordered) return;
+    if (message.type === M.SELECT_SUM) {
+      selection.minSize = message.min;
+      selection.maxSize = message.max === 0 ? message.selects.length : message.max;
+      selection.candidateScore = index => -this.cpuSelectionOpportunityCost(message.selects[index]!, side);
+      selection.score = indices => {
+        const cost = indices.reduce((sum, index) => sum + this.cpuSelectionOpportunityCost(message.selects[index]!, side), 0);
+        const materialCountCost = indices.length * 18;
+        const cards = [...message.selects_must, ...indices.map(index => message.selects[index]!)];
+        const alternatives = cards.map(card => selectSumAlternatives(card.amount));
+        let totals = [0];
+        for (const options of alternatives) {
+          if (!options.length) continue;
+          const next = new Set<number>();
+          for (const total of totals) for (const amount of options) next.add(total + amount);
+          totals = [...next].sort((a, b) => Math.abs(a - message.amount) - Math.abs(b - message.amount)).slice(0, 2048);
+        }
+        const contributionWaste = message.select_max
+          ? Math.min(...totals.filter(total => total >= message.amount).map(total => total - message.amount), 0)
+          : totals.includes(message.amount) ? 0 : 0;
+        return -cost - materialCountCost - Math.max(0, contributionWaste) * 3;
+      };
+      return;
+    }
+    if (message.type === M.SELECT_TRIBUTE) {
+      selection.minSize = 0;
+      selection.maxSize = message.max === 0 ? message.selects.length : Math.min(message.max, message.selects.length);
+      selection.candidateScore = index => -this.cpuSelectionOpportunityCost(message.selects[index]!, side);
+      selection.score = indices => {
+        let cost = 0, contribution = 0;
+        for (const index of indices) {
+          const candidate = message.selects[index]!;
+          cost += this.cpuSelectionOpportunityCost(candidate, side);
+          contribution += Math.max(0, candidate.release_param);
+        }
+        const excessContribution = Math.max(0, contribution - message.min);
+        return -cost - indices.length * 12 - excessContribution * 18;
+      };
+      return;
+    }
+    if (message.type === M.SELECT_CARD && this.cpuEffect) {
+      const effectText = this.cpuEffect.text;
+      const removesOpponent = /destroy|banish|send .{0,50}graveyard|return .{0,50}hand|take control|negate/i.test(effectText);
+      const benefitsOwn = /increase .{0,50}(?:ATK|DEF)|equip|protect|cannot be destroyed|gain .{0,30}(?:ATK|DEF)/i.test(effectText);
+      if (!removesOpponent && !benefitsOwn) return;
+      selection.minSize = message.min;
+      selection.maxSize = message.max === 0 ? message.selects.length : Math.min(message.max, message.selects.length);
+      selection.candidateScore = index => {
+        const cost = this.cpuSelectionOpportunityCost(message.selects[index]!, side);
+        return removesOpponent ? -cost : cost;
+      };
+      selection.score = indices => indices.reduce((sum, index) => sum + selection.candidateScore!(index), 0)
+        - indices.length * 8;
+    }
+  }
+
   private playsNecross(side: Side) {
     return [...this.decks[side].main, ...this.decks[side].extra].some(id => getCard(id).name === 'Exodia Necross');
   }
