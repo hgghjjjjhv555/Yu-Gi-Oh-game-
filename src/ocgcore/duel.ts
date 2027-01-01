@@ -1096,8 +1096,36 @@ export class OcgDuel {
     const monsters = player.m.filter((card): card is Card => card !== null);
     const defenders = opponent.m.filter((card): card is Card => card !== null);
     const threat = Math.max(0, ...defenders.filter(card => card.faceUp && card.pos === 'atk').map(card => this.atk(card)));
+    const ownAttack = monsters.reduce((sum, card) => sum + Math.max(0, this.atk(card)), 0);
+    const opposingAttack = defenders.filter(card => card.faceUp).reduce((sum, card) => sum + Math.max(0, this.atk(card)), 0);
+    const position = {
+      ownMonsters: monsters.length,
+      opposingMonsters: defenders.length,
+      ownAttack,
+      opposingAttack,
+      ownHand: player.hand.length,
+      opposingHand: opponent.hand.length,
+      ownBackrow: player.s.filter((card): card is Card => !!card).length + (player.f ? 1 : 0),
+      opposingBackrow: opponent.s.filter((card): card is Card => !!card).length + (opponent.f ? 1 : 0),
+      ownLifePoints: player.lp,
+      opposingLifePoints: opponent.lp,
+      ownGraveyard: player.gy.length,
+      opposingGraveyard: opponent.gy.length,
+    };
+    const positionValue = evaluateCpuPosition(position);
+    const deck = this.cpuDeckProfiles[side];
     const canPressure = monsters.some(card => card.pos === 'atk' && (defenders.length
       ? defenders.some(target => this.battleScore(this.atk(card), target) > 0) : this.atk(card) > 0));
+    const layeredScore = (
+      card: CardDef,
+      immediate: number,
+      factors: { position?: number; resources?: number; threat?: number; risk?: number; future?: number } = {},
+    ) => scoreCpuAction({
+      immediate,
+      ...factors,
+      synergy: scoreCpuDeckSynergy(card, deck, position),
+      future: (factors.future ?? 0) + (positionValue < 0 ? Math.min(6, -positionValue * 0.12) : 0),
+    }, difficulty);
     for (const choice of choices) {
       const response = choice.response;
       if (response.type !== R.SELECT_IDLECMD) continue;
@@ -1113,26 +1141,33 @@ export class OcgDuel {
           const newCopy = !source || !source.faceUp || !this.onField(source);
           if (card.name === 'Time Wizard') {
             const fieldIsKnown = monsters.every(monster => monster.faceUp) && defenders.every(monster => monster.faceUp);
-            const ownAtk = monsters.reduce((sum, monster) => sum + Math.max(0, this.atk(monster)), 0);
-            const opposingAtk = defenders.reduce((sum, monster) => sum + Math.max(0, this.atk(monster)), 0);
-            if (!fieldIsKnown || shouldPreserveTimeWizard(ownAtk, opposingAtk)) choice.score = -1000;
+            if (!fieldIsKnown || shouldPreserveTimeWizard(ownAttack, opposingAttack)) choice.score = -1000;
           }
-          // Doom Lord temporarily banishes an opponent's monster but also locks every CPU monster out of attacks this turn.
-          // Battle first when the current field already offers a profitable attack; preserve the once-per-turn removal.
+          // Doom Lord temporarily prevents all of our other monsters from attacking this turn.
           if (card.name === 'Destiny Hero - Doom Lord' && canPressure) choice.score = -1000;
-          // a second copy of a face-up Continuous or Field Spell (Toon World) only costs a card, and often LP
           const lasting = card.kind === 'spell' && (card.stype === 'continuous' || card.stype === 'field');
           if (lasting && newCopy && [...player.s, player.f].some(other => other?.faceUp && other !== source && other.def.name === card.name)) choice.score = -1000;
-          // equip only where it helps: curses on the opponent's monsters, boosts on the CPU's own
           if (card.kind === 'spell' && card.stype === 'equip' && newCopy) {
             const targets = hurtsTarget(card) ? defenders : monsters;
             if (!targets.some(monster => monster.faceUp)) choice.score = -20;
           }
+          const draws = /draw [a-z0-9]+ cards?|add .{1,90} to your hand/i.test(card.text);
+          const removes = /destroy|banish|negate|return .* hand|take control/i.test(card.text);
+          choice.score = layeredScore(card, choice.score, {
+            position: removes ? threat / 160 : 0,
+            resources: draws ? (player.hand.length <= 2 ? 10 : player.hand.length >= 5 ? -4 : 3) : 0,
+            threat: removes ? threat / 180 + defenders.length * 2 : 0,
+            risk: lpCost + (/damage to both players/i.test(card.text) ? 400 : 0),
+            future: draws && deck.draw >= 3 ? 4 : 0,
+          });
           break;
         }
         case I.SELECT_SPELL_SET: {
           const card = this.definition(message.spell_sets[index].code);
-          choice.score = card.kind === 'trap' || card.stype === 'quick' ? 2 : -10;
+          choice.score = layeredScore(card, card.kind === 'trap' || card.stype === 'quick' ? 2 : -10, {
+            position: player.s.filter(Boolean).length < 2 ? 2 : -2,
+            resources: player.hand.length <= 2 ? 2 : 0,
+          });
           break;
         }
         case I.SELECT_SUMMON:
@@ -1143,8 +1178,6 @@ export class OcgDuel {
           const tributes = special ? 0 : normalTributes(message.summons[index].code, card.lv);
           const existingATK = Math.max(0, ...monsters.map(monster => this.atk(monster)));
           choice.score = cpuTributeScore(8 + atk / 300 + (special ? 3 : 0) - tributes * 3, tributes, difficulty);
-          // Lava Golem is summoned to the opponent's field while tributing two of their monsters.
-          // Only trade two substantial threats for the 3000 ATK body; avoid gifting it for weak targets.
           if (special && card.name === 'Lava Golem') {
             const removedThreat = defenders
               .map(monster => Math.max(0, this.atk(monster)))
@@ -1156,6 +1189,13 @@ export class OcgDuel {
           if (EXODIA_PIECES.has(card.name) && !this.playsNecross(side)) { choice.score = -20; break; }
           if (tributes && existingATK >= atk && monsters.length <= tributes + 1) choice.score = -4;
           if (!special && atk < threat && (card.def ?? 0) >= atk) choice.score -= 6;
+          choice.score = layeredScore(card, choice.score, {
+            position: atk / 220 + Math.max(-8, Math.min(8, defenders.length - monsters.length)) * 1.5,
+            resources: -tributes * (player.m.filter(Boolean).length <= tributes + 1 ? 5 : 2),
+            threat: threat > atk ? Math.min(8, (threat - atk) / 300) : 2,
+            risk: tributes * 2 + (card.noSpecial ? 0 : 0),
+            future: deck.fusion > 0 && card.mtype === 'fusion' ? 5 : 0,
+          });
           break;
         }
         case I.SELECT_MONSTER_SET: {
@@ -1163,21 +1203,33 @@ export class OcgDuel {
           const defense = Math.max(0, card.def ?? 0);
           const lowLevel = (card.lv ?? 0) < 5;
           choice.score = lowLevel && monsters.length === 0 ? 5 + defense / 400 : -3;
-          if (EXODIA_PIECES.has(card.name) && !this.playsNecross(side)) choice.score = -20;
+          if (EXODIA_PIECES.has(card.name) && !this.playsNecross(side)) { choice.score = -20; break; }
+          choice.score = layeredScore(card, choice.score, {
+            position: defenders.length > monsters.length ? 3 : 0,
+            resources: -1,
+            risk: 0,
+          });
           break;
         }
         case I.SELECT_POS_CHANGE: {
           const card = this.lookup(message.pos_changes[index]);
-          if (card?.faceUp && card.pos === 'atk' && this.atk(card) < threat && this.defv(card) > this.atk(card)) {
+          if (!card) break;
+          if (card.faceUp && card.pos === 'atk' && this.atk(card) < threat && this.defv(card) > this.atk(card)) {
             choice.score = 4;
-          } else if (card?.pos === 'def' && message.to_bp && this.atk(card) > 0 &&
+          } else if (card.pos === 'def' && message.to_bp && this.atk(card) > 0 &&
             (!defenders.length || defenders.some(target => this.battleScore(this.atk(card), target) > 0))) {
             choice.score = 5;
           }
+          choice.score = layeredScore(card.def, choice.score, { position: card.pos === 'def' ? this.atk(card) / 300 : 0 });
           break;
         }
         case I.TO_BP:
-          choice.score = canPressure ? 6 : monsters.some(card => card.pos === 'atk') ? 1 : -1;
+          choice.score = scoreCpuAction({
+            immediate: canPressure ? 6 : monsters.some(card => card.pos === 'atk') ? 1 : -1,
+            position: canPressure ? 5 : -2,
+            threat: canPressure ? Math.min(8, threat / 300) : 0,
+            future: Math.max(-4, Math.min(4, positionValue * 0.1)),
+          }, difficulty);
           break;
       }
     }
