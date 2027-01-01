@@ -361,7 +361,6 @@ export class OcgDuel {
     }
     const prompt = decision(message, code => cardName(this.definition(code)), this.session?.describe,
       this.cpuAnnounceOptions(side, message.type === M.ANNOUNCE_CARD ? message.opcodes : undefined));
-    if (side !== 0 || !this.ask) this.configureCpuSelection(message, prompt, side);
     this.configureCpuSelection(message, prompt, side);
     return cpuChoice(prompt, difficulty, this.cpuRandom);
   }
