@@ -1,3 +1,17 @@
+# Current handoff — 1 January 2027 / CI #1634
+
+> يتقدم هذا الملخص على نقاط التسليم الأقدم أدناه. تفاصيل المصالحة الكاملة في `AUDIT/RECONCILIATION_2027-01-01_CI1633_1634_CPU_DIFFICULTY_AND_PROJECT_STATE.md`.
+
+- Latest application gate: [CI #1634](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53175195680), SUCCESS, 36/36 quality steps on code/test SHA `85aa73ae7b0235bf65c283ea07cdaab81acdccc5`. The verified OCGCore manifest/revision bundle was then committed by Actions; branch head at this handoff is updated separately below.
+- CI #1633 had one unit assertion failure because the facedown-backrow probe penalty cap prevented the expected one-card/two-card distinction. The cap was raised from 700 to 1200; #1634 passed.
+- Four-level benchmark: 1,152 mirrored matches across six pairs; every paired 95% CI includes zero. No four-level strength hierarchy is proven.
+- CPU code audit: strategic position/deck/opponent scoring is wired into idle-command ranking, but Normal/Hard/Expert still share the same shortest-valid generic selection path for many SELECT_SUM/SELECT_TRIBUTE prompts. Next engineering task: Core-validator-backed strategic ranking of legal selections, preserving original indices and hidden-information boundaries, followed by real-Core tests and another paired benchmark.
+- Project Control is stale against GitHub: state.json still references #1538 / old tested head; runs.jsonl has 319 entries and ends at #1541-PC, omitting #1633/#1634. #1634's Project Control step passed internal ledger/generated-view consistency only. Do not edit generated views manually; update canonical records and run the official generator plus --check.
+- Open: TASK-003 SELECT_SUM mandatory official source proof (FND-002 PARTIAL_NOT_PROVEN); TASK-007 CDB/Arabic/artwork provenance; TASK-009 physical Android/WebView; TASK-011 privacy/performance/release. TASK-012 remains DEFERRED in registry despite active CPU work; TASK-013 remains OPEN there although HAND_RES/PLAYER_HINT UI lifecycle is implemented in its documented scope; no original-card PLAYER_HINT trigger is proven.
+- PR #2 is still OPEN / DRAFT / not merged; branch is 2,205 ahead and 3 behind main at the audit point. No APK, physical device test, release or deployment was performed.
+
+---
+
 # Latest handoff — CI #1517 / SELECT_SUM Diagnostic #337 (31 December 2026)
 
 > هذا التحديث أحدث من سجل #1509 التاريخي أدناه. التفاصيل الكاملة والقيود في `AUDIT/RECONCILIATION_2026-12-31_CI1515_DIAGNOSTIC337_SELECT_SUM_TRACE.md`.
