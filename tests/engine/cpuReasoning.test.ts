@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  buildCpuDeckProfile,
+  evaluateCpuPosition,
+  scoreCpuAction,
+  scoreCpuDeckSynergy,
+} from '../../src/ocgcore/cpuReasoning';
+
+test('deck fingerprint recognises the CPU list strategy without seeing opponent cards', () => {
+  const profile = buildCpuDeckProfile([
+    { name: 'Polymerization', text: 'Fusion Summon 1 Fusion Monster.', kind: 'spell' },
+    { name: 'Cyber Twin Dragon', text: 'A Fusion Monster.', kind: 'monster', mtype: 'fusion' },
+    { name: 'Monster Reborn', text: 'Target 1 monster in your Graveyard; Special Summon it.', kind: 'spell' },
+    { name: 'Graceful Charity', text: 'Draw 3 cards, then discard 2 cards.', kind: 'spell' },
+    { name: 'Cyber Dragon', text: 'Special Summon this card from your hand.', kind: 'monster' },
+  ]);
+  assert.ok(profile.fusion >= 2);
+  assert.ok(profile.graveyard >= 1);
+  assert.ok(profile.draw >= 1);
+  assert.ok(profile.swarm >= 1);
+  assert.equal(profile.cards, 5);
+});
+
+test('deck-aware scoring rewards synergy only when the CPU deck can support the line', () => {
+  const fusionDeck = buildCpuDeckProfile([
+    { name: 'Polymerization', text: 'Fusion Summon 1 Fusion Monster.', kind: 'spell' },
+    { name: 'Cyber Twin Dragon', text: 'Fusion Monster', kind: 'monster', mtype: 'fusion' },
+    { name: 'Cyber End Dragon', text: 'Fusion Monster', kind: 'monster', mtype: 'fusion' },
+  ]);
+  const fusionSpell = {
+    name: 'Polymerization',
+    text: 'Fusion Summon 1 Fusion Monster from your Extra Deck.',
+    kind: 'spell',
+  };
+  const noFusionDeck = buildCpuDeckProfile([
+    { name: 'Battle Ox', text: 'A normal monster.', kind: 'monster', mtype: 'normal' },
+  ]);
+  const state = {
+    ownHand: 3,
+    opposingMonsters: 1,
+    ownGraveyard: 0,
+    opposingLifePoints: 8000,
+    ownLifePoints: 8000,
+  };
+  assert.ok(scoreCpuDeckSynergy(fusionSpell, fusionDeck, state)
+    > scoreCpuDeckSynergy(fusionSpell, noFusionDeck, state));
+});
+
+test('strategic layers contribute more as difficulty rises', () => {
+  const factors = { immediate: 10, position: 8, resources: 6, threat: 5, synergy: 10, risk: 2, future: 8 };
+  const easy = scoreCpuAction(factors, 'easy');
+  const normal = scoreCpuAction(factors, 'normal');
+  const hard = scoreCpuAction(factors, 'hard');
+  const expert = scoreCpuAction(factors, 'expert');
+  assert.ok(easy < normal);
+  assert.ok(normal < hard);
+  assert.ok(hard < expert);
+  assert.equal(scoreCpuAction({ immediate: 10 }, 'expert'), 10);
+});
+
+test('position evaluation uses only visible aggregates and penalises a materially losing board', () => {
+  const winning = evaluateCpuPosition({
+    ownMonsters: 3, opposingMonsters: 1, ownAttack: 6500, opposingAttack: 1800,
+    ownHand: 4, opposingHand: 2, ownBackrow: 2, opposingBackrow: 1,
+    ownLifePoints: 8000, opposingLifePoints: 3000, ownGraveyard: 8, opposingGraveyard: 4,
+  });
+  const losing = evaluateCpuPosition({
+    ownMonsters: 1, opposingMonsters: 4, ownAttack: 1000, opposingAttack: 7600,
+    ownHand: 1, opposingHand: 5, ownBackrow: 0, opposingBackrow: 3,
+    ownLifePoints: 2500, opposingLifePoints: 8000, ownGraveyard: 1, opposingGraveyard: 5,
+  });
+  assert.ok(winning > losing);
+});
