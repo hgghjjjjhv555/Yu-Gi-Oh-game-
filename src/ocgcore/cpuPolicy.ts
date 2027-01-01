@@ -89,6 +89,23 @@ export function cpuAttackProbeScore(
   return score - penalty;
 }
 
+/** Reject monster position changes unless public board facts justify the switch. */
+export function cpuShouldChangePosition(
+  faceUp: boolean,
+  currentPosition: 'attack' | 'defense',
+  attack: number,
+  defense: number,
+  strongestOpponentAttack: number,
+  canWinVisibleBattle: boolean,
+): boolean {
+  if (![attack, defense, strongestOpponentAttack].every(Number.isSafeInteger)
+    || attack < 0 || defense < 0 || strongestOpponentAttack < 0 || !faceUp) return false;
+  if (currentPosition === 'attack') {
+    return strongestOpponentAttack > attack && defense > attack;
+  }
+  return currentPosition === 'defense' && canWinVisibleBattle;
+}
+
 /** Add the profile's extra cost for using tribute resources in the native OCGCore path. */
 export function cpuTributeScore(score: number, tributeCount: number, difficulty: Difficulty): number {
   return score - Math.max(0, tributeCount) * cpuDifficultyProfile(difficulty).extraTributeCost * 10;
