@@ -106,15 +106,19 @@ test('Easy selection chooses only a combination accepted by OCGCore validator', 
   assert.equal(selection.valid(response.indices), true);
 });
 
-test('Easy ordered selection returns a valid permutation, not an invented index', () => {
+test('unscored ordered selections preserve Core order without consuming randomness at every level', () => {
   const selection = {
     labels: ['a', 'b', 'c', 'd'], ordered: true,
     valid: (indices: number[]) => indices.length === 4 && new Set(indices).size === 4 && indices.every(i => i >= 0 && i < 4),
     response: (indices: number[]) => indices,
   };
-  const response = chooseCpuSelection(selection, 'easy', () => 0.73);
-  assert.ok(response);
-  assert.equal(selection.valid(response), true);
+  for (const level of ['easy', 'normal', 'hard', 'expert'] as const) {
+    const response = chooseCpuSelection(selection, level, () => {
+      throw new Error('Unscored ordered prompts must not consume random noise.');
+    });
+    assert.deepEqual(response, [0, 1, 2, 3], level);
+    assert.equal(selection.valid(response!), true, level);
+  }
 });
 
 test('Normal, Hard and Expert keep the validator-backed shortest selection policy', () => {
