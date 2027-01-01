@@ -1463,24 +1463,43 @@ export class OcgDuel {
         const opponent = this.players[opp(side)];
         const defenders = opponent.m.filter((card): card is Card => card !== null);
         const phaseExitAvailable = message.to_m2 || message.to_ep;
-        const attacks = message.attacks.flatMap((loc, index) => {
+        const planOptions: CpuBattlePlanOption[] = [];
+        message.attacks.forEach((loc, index) => {
           const attacker = this.lookup(loc);
-          if (!attacker || (phaseExitAvailable && this.cancelledCpuAttacks.has(attacker.uid))) return [];
+          if (!attacker || (phaseExitAvailable && this.cancelledCpuAttacks.has(attacker.uid))) return;
           const atk = this.atk(attacker);
-          const options: { index: number; target: Card | null; score: number }[] = [];
-          if (loc.can_direct && atk > 0) options.push({ index, target: null, score: cpuScore(atk >= opponent.lp ? 1e6 : 1000 + atk, difficulty, this.cpuRandom) });
+          if (loc.can_direct && atk > 0) {
+            planOptions.push({
+              attacker: index, target: null,
+              score: cpuScore(atk >= opponent.lp ? 1e6 : 1000 + atk, difficulty, this.cpuRandom),
+            });
+          }
           const weakestProbeAtk = this.players[side].m
             .filter((card): card is Card => !!card && card.pos === 'atk' && card.faceUp)
             .reduce((minimum, card) => Math.min(minimum, this.atk(card)), atk);
-          for (const target of defenders) {
+          defenders.forEach((target, targetIndex) => {
             const base = this.battleScore(atk, target);
             const score = cpuAttackProbeScore(base, atk, weakestProbeAtk, target.faceUp, difficulty);
             // Core can require an attack even when every legal target is strategically losing.
-            if (score > 0 || !phaseExitAvailable) options.push({ index, target, score: cpuScore(score, difficulty, this.cpuRandom) });
-          }
-          return options;
-        }).sort((a, b) => b.score - a.score);
-        const attack = attacks[0];
+            if (score <= 0 && phaseExitAvailable) return;
+            const targetValue = target.pos === 'atk' ? this.atk(target) : this.defv(target);
+            const removesTarget = target.faceUp && (target.pos === 'def'
+              ? atk > targetValue
+              : atk >= targetValue && atk > 0);
+            planOptions.push({
+              attacker: index, target: targetIndex,
+              score: cpuScore(score, difficulty, this.cpuRandom),
+              removesTarget,
+            });
+          });
+        });
+        // Hard/Expert score a sequence of legal attacks instead of selecting each attacker independently.
+        const attackPlan = planCpuBattleSequence(planOptions, difficulty);
+        const plannedAttack = attackPlan[0];
+        const attack = plannedAttack ? {
+          index: plannedAttack.attacker,
+          target: plannedAttack.target === null ? null : defenders[plannedAttack.target] ?? null,
+        } : undefined;
         if (attack) {
           await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
           if (this.stopped) return;
