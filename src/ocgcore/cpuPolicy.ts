@@ -113,6 +113,10 @@ export function cpuTributeScore(score: number, tributeCount: number, difficulty:
 
 export interface CpuChainContextFeatures {
   negatesMaterialEffect: boolean;
+  negatesIncomingActivation: boolean;
+  removesIncomingSource: boolean;
+  incomingSourceKind: 'monster' | 'spell' | 'trap' | 'other';
+  incomingSourceImpact: number;
   removesVisibleMonster: boolean;
   opponentFaceUpMonsters: number;
   strongestOpponentAttack: number;
@@ -134,6 +138,7 @@ export function cpuChainContextBonus(
   const numeric = [
     features.opponentFaceUpMonsters, features.strongestOpponentAttack, features.opponentBackrowCount,
     features.ownHandCount, features.ownFreeMonsterZones, features.ownLifePoints, features.lifePointCost,
+    features.incomingSourceImpact,
   ];
   if (!numeric.every(Number.isFinite)) return 0;
   const profile = cpuDifficultyProfile(difficulty);
@@ -145,6 +150,14 @@ export function cpuChainContextBonus(
   let score = 0;
 
   if (features.negatesMaterialEffect) score += 18 * profile.threatWeight;
+  const incomingImpact = Math.max(0, Math.min(60, features.incomingSourceImpact));
+  if (features.negatesIncomingActivation && incomingImpact > 0) {
+    score += (10 + Math.min(24, incomingImpact * 0.45)) * profile.threatWeight;
+  }
+  if (features.removesIncomingSource && incomingImpact > 0
+    && (features.incomingSourceKind === 'spell' || features.incomingSourceKind === 'trap')) {
+    score += (8 + Math.min(18, incomingImpact * 0.35)) * profile.threatWeight;
+  }
   if (features.removesVisibleMonster && faceUpMonsters > 0) {
     score += Math.min(20, 6 + Math.min(4, faceUpMonsters) * 3 + Math.min(4000, strongestAttack) / 500)
       * profile.threatWeight;
