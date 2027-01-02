@@ -1,3 +1,13 @@
+# Latest follow-up — 2 January 2027 / CI #1684 in progress
+
+- Added a deterministic seeded, unbiased Heads/Tails choice for explicit two-face OCGCore coin calls. The change is isolated from strategic scoring and applies to all four difficulty levels.
+- Integration coverage checks 1,000 deterministic samples per difficulty for a 500/500 split.
+- [CI #1684](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53328653459): Unit tests, project self-check, OCGCore/Duel integration and seeded fuzz are SUCCESS. The 2,304-game CPU benchmark is currently running; prompt matrix has not yet completed. Do not mark the change fully validated until the workflow finishes.
+- Source commit: [3629305](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/3629305606262f69f11961481ba1d70940d273d5); integration test commit: [0c2687c](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/0c2687c4bf26b1c41e13b3b3ebe94ec0e8dfa958). CI #1683 was cancelled when #1684 superseded it.
+- Next: complete benchmark, then gather official-card OCGCore cases for contextual `SELECT_OPTION` and `SELECT_EFFECTYN/SELECT_YESNO` decisions. Keep general strategy deterministic; randomize only choices whose card rules explicitly demand randomness.
+
+---
+
 # Current handoff — 2 January 2027 / CI #1682 / CPU-focus reconciliation
 
 > هذه هي نقطة التسليم الأحدث. التقرير التفصيلي: [مصالحة CI #1682 وحالة CPU والمهام](RECONCILIATION_2027-01-02_CI1682_CPU_SUMMON_TRIGGER_AND_STATUS.md).
