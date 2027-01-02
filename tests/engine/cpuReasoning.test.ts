@@ -20,7 +20,7 @@ test('optional effect scoring favours beneficial public outcomes and penalizes o
     ownLifePoints: 8000, opponentLifePoints: 6000, opponentMonsters: 2, opponentBackrow: 1,
   };
   const search = scoreCpuOptionalEffectText(
-    'You can add 1 "Prank-Kids" monster from your Deck to your hand.', context, 'expert',
+    'You can add 1 monster from your Deck to your hand.', context, 'expert',
   );
   const opponentSearch = scoreCpuOptionalEffectText(
     'Your opponent adds 1 card from their Deck to their hand.', context, 'expert',
@@ -28,11 +28,13 @@ test('optional effect scoring favours beneficial public outcomes and penalizes o
   assert.ok(search !== undefined && search > 0, 'a live Deck-to-hand search should be valued');
   assert.ok(opponentSearch !== undefined && opponentSearch < 0, 'giving the opponent a search should be penalized');
   assert.ok(scoreCpuOptionalEffectText(
-    'Your opponent adds 1 card from their Deck to their hand.', context, 'expert',
-  )! < 0, 'third-person singular adds must be recognized as opponent advantage');
-  assert.ok(scoreCpuOptionalEffectText(
     'Your opponent searches their Deck and adds 1 card to their hand.', context, 'expert',
   )! < 0, 'searches/adds must be recognized as opponent advantage');
+  const gracefulCharity = scoreCpuOptionalEffectText(
+    'Draw 3 cards, then discard 2 cards.', { ...context, ownHand: 0 }, 'expert',
+  );
+  assert.ok(gracefulCharity !== undefined && gracefulCharity > 0,
+    'Graceful Charity must account for the three cards drawn before evaluating its two-card discard');
   assert.equal(scoreCpuOptionalEffectText('Choose a card.', context, 'expert'), undefined,
     'unknown text must not be assigned a fabricated strategy score');
 });
