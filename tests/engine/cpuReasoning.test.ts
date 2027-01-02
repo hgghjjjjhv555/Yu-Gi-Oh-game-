@@ -12,6 +12,38 @@ import {
   scoreCpuOpponentBackrowProbe,
 } from '../../src/ocgcore/cpuReasoning';
 
+test('optional effect scoring favours beneficial public outcomes and penalizes opponent gains', () => {
+  const context = {
+    ownHand: 1, ownDeck: 18, ownMonsters: 1, ownFreeMonsterZones: 4, ownGraveyard: 2,
+    ownLifePoints: 8000, opponentLifePoints: 6000, opponentMonsters: 2, opponentBackrow: 1,
+  };
+  const search = scoreCpuOptionalEffectText(
+    'You can add 1 "Prank-Kids" monster from your Deck to your hand.', context, 'expert',
+  );
+  const opponentSearch = scoreCpuOptionalEffectText(
+    'Your opponent adds 1 card from their Deck to their hand.', context, 'expert',
+  );
+  assert.ok(search !== undefined && search > 0, 'a live Deck-to-hand search should be valued');
+  assert.ok(opponentSearch !== undefined && opponentSearch < 0, 'giving the opponent a search should be penalized');
+  assert.equal(scoreCpuOptionalEffectText('Choose a card.', context, 'expert'), undefined,
+    'unknown text must not be assigned a fabricated strategy score');
+});
+
+test('Arcana Force coin calls are strategic only when both official outcomes can be scored', () => {
+  const context = {
+    ownHand: 0, ownDeck: 18, ownMonsters: 1, ownFreeMonsterZones: 4, ownGraveyard: 0,
+    ownLifePoints: 8000, opponentLifePoints: 8000, opponentMonsters: 1, opponentBackrow: 0,
+  };
+  const emperorText = 'If this card is Summoned: Toss a coin. ●Heads: All "Arcana Force" monsters you control gain 500 ATK. ●Tails: All "Arcana Force" monsters you control lose 500 ATK.';
+  for (const difficulty of ['easy', 'normal', 'hard', 'expert'] as const) {
+    const scores = scoreCpuCoinCall(emperorText, context, difficulty);
+    assert.ok(scores && scores.heads > scores.tails,
+      `${difficulty} should prefer the beneficial Heads outcome for Arcana Force IV - The Emperor`);
+  }
+  assert.equal(scoreCpuCoinCall('Toss a coin. ●Heads: Unknown. ●Tails: Also unknown.', context, 'expert'), undefined,
+    'unrecognized or neutral outcomes must remain a seeded fair guess');
+});
+
 test('deck fingerprint recognises the CPU list strategy without seeing opponent cards', () => {
   const profile = buildCpuDeckProfile([
     { name: 'Polymerization', text: 'Fusion Summon 1 Fusion Monster.', kind: 'spell' },
