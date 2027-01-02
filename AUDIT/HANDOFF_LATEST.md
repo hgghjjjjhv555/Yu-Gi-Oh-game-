@@ -1,3 +1,22 @@
+# Current handoff — 2 January 2027 / CI #1682 / CPU-focus reconciliation
+
+> هذه هي نقطة التسليم الأحدث. التقرير التفصيلي: [مصالحة CI #1682 وحالة CPU والمهام](RECONCILIATION_2027-01-02_CI1682_CPU_SUMMON_TRIGGER_AND_STATUS.md).
+
+- آخر تشغيل AI-focused: [CI #1682](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53310449469) SUCCESS، جميع الوظائف الثلاث ناجحة. SHA الكود/الاختبارات: `63bd3fe18e0d150c303b734a435cbd8ab8237313`.
+- رأس الفرع بعد توليد/تحديث حزمة OCGCore من Actions: `9f6646a414b81186c7cc4f7f40d6685ff4596478`. التغيير اللاحق من bot اقتصر على `assets/ocgcore/duel.manifest.json` و`assets/ocgcore/duel.revision`؛ لا تخلط HEAD هذا مع SHA الكود الذي اختُبر.
+- Fuzz: 100/100 مبارزة مكتملة؛ 0 رد مرفوض؛ 0 Prompt بلا إجابة؛ 41,653 field snapshots و41,653 chain snapshot checks.
+- CPU benchmark: 2,304/2,304 مباراة، 16 deck matchups، ست مقارنات صعوبة، 576/576 mirrored four-leg blocks، 0 رد مرفوض.
+- نتائج النقاط المجمعة: Easy 51.13% (95% CI 49.13–53.13)، Normal 48.44% (46.79–50.13)، Hard 50.65% (49.05–52.21)، Expert 49.78% (48.22–51.39). كل فواصل المقارنات المقترنة الستة تشمل الصفر؛ ترتيب القوة لم يثبت إحصائياً.
+- تغييرات CPU الأخيرة: ضبط حدود AIController، ترتيب مواد `SELECT_UNSELECT_CARD` بسياق المواد، إصلاح pattern boundaries، احتساب battle indestructibility، قياس Main Phase، خفض ضوضاء Easy، وتقييم أولي لتأثيرات ما بعد الاستدعاء.
+- الخطوة التالية: اختبار رسمي على OCGCore لخيارات `SELECT_OPTION` وقرارات `SELECT_EFFECTYN/SELECT_YESNO`، ثم إضافة تقييم سياقي مع احترام عشوائية خيارات مثل Heads/Tails. التقييم الحالي للـSummon Trigger مبني على نص/heuristic وما زال يحتاج بطاقة أصلية تثبت النفع.
+- `PROJECT_HUB.md` و`PROJECT_SNAPSHOT.md` و`project-control/state.json` و`runs.jsonl` ما زالت متأخرة؛ ledger ينتهي عند #1541-PC وstate يشير إلى #1538. فحص Project Control في #1682 تحقق من الاتساق الداخلي فقط ولا يستعلم عن CI أحدث.
+- TASK-003 ما زالت OPEN / PARTIAL_NOT_PROVEN (mandatory SELECT_SUM الأصلي غير مثبت). TASK-007 / TASK-009 / TASK-011 تبقى مفتوحة، TASK-013 تبقى OPEN حتى يكتمل معيار قبول HAND_RES/PLAYER_HINT، وTASK-012 حالتها DEFERRED في السجل القديم رغم نشاط AI الحالي؛ يلزم ترحيل canonical.
+- PR #2 ما زال OPEN / DRAFT / NOT MERGED؛ `main` لم يتغير.
+- ملفات/اختبارات المتصفح وDeckEditor والمجموعات/import-export وoffline browser/resource/network وAndroid WebView/APK لم تشغّل في هذا AI-focused CI؛ ما زالت مؤجلة وليست PASS.
+- لا تعدّل JSON/JSONL أو generated views يدوياً. بعد تحديث السجلات المصدرية وفق schema، شغّل مولّد Project Control الرسمي ثم `--check` في بيئة المشروع.
+
+---
+
 # Current handoff — 1 January 2027 / CI #1634
 
 > يتقدم هذا الملخص على نقاط التسليم الأقدم أدناه. تفاصيل المصالحة الكاملة في `AUDIT/RECONCILIATION_2027-01-01_CI1633_1634_CPU_DIFFICULTY_AND_PROJECT_STATE.md`.
