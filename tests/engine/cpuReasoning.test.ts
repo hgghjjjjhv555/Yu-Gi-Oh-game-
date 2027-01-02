@@ -30,11 +30,14 @@ test('optional effect scoring favours beneficial public outcomes and penalizes o
   assert.ok(scoreCpuOptionalEffectText(
     'Your opponent searches their Deck and adds 1 card to their hand.', context, 'expert',
   )! < 0, 'searches/adds must be recognized as opponent advantage');
-  const gracefulCharity = scoreCpuOptionalEffectText(
-    'Draw 3 cards, then discard 2 cards.', { ...context, ownHand: 0 }, 'expert',
-  );
-  assert.ok(gracefulCharity !== undefined && gracefulCharity > 0,
-    'Graceful Charity must account for the three cards drawn before evaluating its two-card discard');
+  const gracefulCharityText = 'Draw 3 cards from your Deck, then discard any 2 cards from your hand.';
+  for (const difficulty of ['easy', 'normal', 'hard', 'expert'] as const) {
+    const gracefulCharity = scoreCpuOptionalEffectText(
+      gracefulCharityText, { ...context, ownHand: 0 }, difficulty,
+    );
+    assert.ok(gracefulCharity !== undefined && gracefulCharity > 0,
+      `${difficulty} must account for Graceful Charity's three draws before its two-card discard`);
+  }
   assert.equal(scoreCpuOptionalEffectText('Choose a card.', context, 'expert'), undefined,
     'unknown text must not be assigned a fabricated strategy score');
 });
