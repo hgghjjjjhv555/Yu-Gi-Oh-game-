@@ -66,12 +66,17 @@ export function scoreCpuOptionalEffectText(
   let future = 0;
   let recognized = false;
 
-  if (/\b(?:draw|draws|add|adds|search|searches)\b/.test(normalized)
-    && /\b(deck|hand|graveyard|gy)\b/.test(normalized)) {
+  const numberWords: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
+  const drawMatch = /\bdraws?\s+(a|one|two|three|four|five|\d+)\s+cards?\b/.exec(normalized);
+  const discardMatch = /\bdiscards?\s+(a|one|two|three|four|five|\d+)\s+cards?\b/.exec(normalized);
+  const drawCount = drawMatch ? (numberWords[drawMatch[1]!] ?? Number(drawMatch[1])) : 0;
+  const discardCount = discardMatch ? (numberWords[discardMatch[1]!] ?? Number(discardMatch[1])) : 0;
+  const searchesOrAdds = /\b(?:add|adds|search|searches)\b/.test(normalized)
+    && /\b(deck|hand|graveyard|gy)\b/.test(normalized);
+  if (drawCount > 0 || searchesOrAdds) {
     recognized = true;
     resource += opponentBenefits ? -9
-      : context.ownDeck === 0 && /\bdeck\b/.test(normalized) ? -2
-        : context.ownHand <= 2 ? 11 : context.ownHand >= 5 ? 4 : 7;
+      : context.ownHand <= 2 ? 11 : context.ownHand >= 5 ? 4 : 7;
   }
 
   if (/\b(?:special summon|normal summon|fusion summon|synchro summon|xyz summon|link summon)\b/.test(normalized)) {
@@ -118,7 +123,13 @@ export function scoreCpuOptionalEffectText(
 
   if (/\bdiscard\b.{0,50}\bcard\b|\bsend\b.{0,50}\bcard from your hand\b.{0,35}\b(?:gy|graveyard)\b/.test(normalized)) {
     recognized = true;
-    risk += context.ownHand <= 1 ? 9 : 3;
+    if (drawCount > 0 && discardCount > 0) {
+      const expectedCards = context.ownHand + drawCount;
+      const cardsLeft = expectedCards - discardCount;
+      risk += cardsLeft <= 0 ? 9 : cardsLeft === 1 ? 1 : 0.5;
+    } else {
+      risk += context.ownHand <= 1 ? 9 : 3;
+    }
   }
 
   if (/\btribute\b.{0,40}\bmonster\b/.test(normalized)) {
