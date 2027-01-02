@@ -12,10 +12,19 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
     [0, 0, 0, 0],
     'no level should deliberately skip a legal optional response by random chance',
   );
-  assert.ok(cpuDifficultyProfile('expert').chainThreshold <= cpuDifficultyProfile('hard').chainThreshold,
-    'Expert must not skip legal main-phase decisions that Hard accepts solely due to a higher threshold');
-  assert.ok(cpuDifficultyProfile('expert').counterTrapReserveThreshold <= cpuDifficultyProfile('hard').counterTrapReserveThreshold,
-    'Expert must not discard a response that Hard considers based on a stricter reserve floor');
+  assert.deepEqual(
+    ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).counterTrapReserveThreshold),
+    [0, 500, 1200, 1200],
+    'the live counter-trap reserve floor must not make Expert stricter than Hard',
+  );
+  const retiredFields = ['mainActionThreshold', 'chainThreshold', 'counterTrapPenalty', 'triggerThreshold'];
+  for (const level of ['easy', 'normal', 'hard', 'expert'] as const) {
+    const profile = cpuDifficultyProfile(level) as unknown as Record<string, unknown>;
+    for (const field of retiredFields) {
+      assert.equal(Object.prototype.hasOwnProperty.call(profile, field), false,
+        level + ' must not advertise an unimplemented tuning field: ' + field);
+    }
+  }
   assert.ok(cpuDifficultyProfile('expert').extraTributeCost > 0);
   assert.ok(cpuDifficultyProfile('expert').blindAttackProbePenalty > 0);
   assert.deepEqual(
@@ -48,9 +57,6 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
   assert.equal(cpuDifficultyProfile('expert').ocgChainMinimumScore, 20);
   assert.ok(cpuDifficultyProfile('expert').ocgChainMinimumScore <= cpuDifficultyProfile('hard').ocgChainMinimumScore,
     'Expert chain eligibility must include every score floor Hard accepts');
-  assert.equal(cpuDifficultyProfile('expert').triggerThreshold, cpuDifficultyProfile('hard').triggerThreshold);
-  assert.equal(cpuDifficultyProfile('expert').counterTrapPenalty, cpuDifficultyProfile('hard').counterTrapPenalty);
-  assert.equal(cpuDifficultyProfile('expert').mainActionThreshold, cpuDifficultyProfile('hard').mainActionThreshold);
   assert.equal(cpuScore(500, 'expert', () => { throw new Error('Expert must not consume random noise.'); }), 500);
 });
 

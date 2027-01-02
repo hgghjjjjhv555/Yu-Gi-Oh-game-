@@ -461,7 +461,7 @@ const report = {
   games,
   failures,
   limitations: [
-    'This is an in-project relative comparison of current OCGCore CPU policies on eight curated premade deck matchups; it is not a comparison against human players or external bots.',
+    'This is an in-project relative comparison of current OCGCore CPU policies on sixteen curated premade deck matchups; it is not a comparison against human players or external bots.',
     'The current policies are heuristic and do not perform multi-ply search. Scores reflect current behavior, not proof of deep strategic intelligence.',
     'The paired bootstrap resamples deck/seed blocks, not individual games, to preserve the four-leg mirrored design. It is a descriptive 95% interval, not a guarantee of future win rate.',
     'Runner memory is a process-level measurement after the benchmark, not a per-duel peak and not an Android/WebView memory profile.',

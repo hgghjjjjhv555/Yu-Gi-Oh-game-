@@ -100,3 +100,21 @@ Benchmark #1669: 1,152/1,152 مباراة، 288 كتلة رباعية متناظ
 أضيف تركيب الأوزان عند بناء قرار CPU في `answer()`، قبل اختيار الرد، مع عدم المساس بطلبات اللاعب البشري. أضيف اختبار integration من خلال استدعاء مسار `answer()` الفعلي برسائل adapter محددة: حالة Tribute وحالة Exact SELECT_SUM، واختبار قبول كل من الردين عبر `validResponseFor`. المواد والبطاقات المختارة كلها ضمن المرشحين المقدمين؛ لم تُنشأ مواقع أو مؤشرات جديدة.
 
 **حدود هذا الإصلاح:** الاختبار يثبت أن الـscorer صار فعالاً في المسار الطبيعي مع رسائل synthetic؛ لا يثبت وجود حالة رسمية Mandatory `selects_must` أو صحة كل نص تأثير. لا يُغلق TASK-003. يلزم CI AI-focus على commit الإصلاح لمراجعة unit/integration/Fuzz/benchmark.
+
+
+## CI #1673 — تحقق إصلاح تقييم المواد ونتائج Benchmark
+
+- [CI #1673](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53228591866): SUCCESS على HEAD `89db3018da63a238ec4fa1adf02b562bf76665a8`. نجحت الوحدة، فحص المشروع، تكامل OCGCore، Fuzz، Benchmark ومصفوفة المطالبات؛ وتخطت خطوات `full` المؤجلة.
+- commit بيانات OCGCore الآلي `fa9abca8425a063763f7e79f7df4bf6286b12248` غيّر فقط `assets/ocgcore/duel.manifest.json` و`assets/ocgcore/duel.revision`.
+- Artifact [18437236973](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53228591866/artifacts/18437236973): benchmark + fuzz + OCG message matrix.
+- 2,304/2,304 مباراة، 16 matchup، 576 mirrored blocks، صفر فشل/رد مرفوض، متوسط 15.61 دور.
+- النتائج: Easy 48.87% [46.79–50.95]، Normal 50.35% [48.61–52.08]، Hard 50.61% [49.13–52.08]، Expert 50.17% [48.52–51.82]. فروق المقارنة الستة كلها بفواصل تشمل الصفر؛ التدرج غير مثبت.
+- Fuzz: 100 مبارزة، 42,630 prompt/response، 0 unanswered/rejected، 42,730 snapshots، 0 chain mismatch، 0 UID move mismatch، 0 field projection mismatch. الستة التي لم ترسل CHAIN_END انتهت بعد terminal WIN فقط.
+- الاختيار: 77 مطالبة SELECT_SUM في Benchmark عبر المستويات؛ الاختبار الجديد يتأكد أن اختيار SELECT_SUM وSELECT_TRIBUTE يأخذ تكلفة المادة في مسار `answer()` العادي ويظل validator-safe. TASK-003 يبقى OPEN لأن حالة mandatory أصلية لم تثبت.
+- الأثر: Easy أقل وصفياً من Normal/Hard/Expert، وHard أعلى قليلاً من Expert، لكن لا يوجد فرق زوجي مثبت إحصائياً.
+
+## تنظيف إعدادات الصعوبة غير المستهلكة
+
+في commit متابعة بعد #1673 حُذفت الخصائص غير المقروءة `mainActionThreshold`, `chainThreshold`, `counterTrapPenalty`, `triggerThreshold` من `CpuDifficultyProfile` والقيم والاختبارات. سبب الحذف: تدقيق الاستخدام أثبت أنها لا تدخل أي قرار، فالإبقاء عليها أو الادعاء بمواءمتها لا يعد تحسيناً سلوكياً. اختبارات الوحدة تتحقق من بقاء الإعدادات الفعالة وعدم رجوع تلك الخصائص كحقول شكلية. تم تحديث حد benchmark في `tests/ocgCpuBenchmark.ts` من 8 إلى 16 matchup.
+
+هذه التغييرات تحتاج CI AI-focus جديداً؛ لا تُعامل كـpass قبل نتيجة التشغيل التالي.
