@@ -24,6 +24,36 @@ import { selectSumAlternatives } from './selectSum';
 
 export const SURRENDER = '__surrender__';
 export interface RejectedAnswer { prompt: string; response: OcgResponse | undefined; human: boolean; attempt: number; turn: number; phase: Phase }
+export interface CpuIdleDecisionCandidate {
+  /** Index within the exact prompt.choices array. */
+  choiceIndex: number;
+  /** Core action kind, such as SELECT_SUMMON, SELECT_ACTIVATE, TO_BP or TO_EP. */
+  action: string;
+  /** Passcode of a Core-offered own card, or null for phase/shuffle actions. */
+  cardCode: number | null;
+  /** The base heuristic score before difficulty noise is applied. */
+  score: number | null;
+}
+
+export interface CpuIdleDecisionObservation {
+  difficulty: Difficulty;
+  turn: number;
+  phase: Phase;
+  candidateCount: number;
+  candidates: readonly CpuIdleDecisionCandidate[];
+  chosenChoiceIndex: number;
+  chosenAction: string;
+  chosenCardCode: number | null;
+  chosenScore: number | null;
+  bestAction: string | null;
+  bestCardCode: number | null;
+  bestScore: number | null;
+  /** One-based rank by base score; equal scores share a rank. */
+  selectedRank: number | null;
+  /** Best base score minus chosen base score. Not a rules-level regret estimate. */
+  scoreGap: number | null;
+}
+
 type OcgTraceRecord = { event: 'prompt' | 'response'; turn: number; phase: Phase; rawMessages?: OcgMessage[]; prompt?: OcgMessage; response?: OcgResponse; board: unknown };
 type PendingSummon = { card: Card; kind: 'normal' | 'flip' | 'special'; how: 'normal' | 'flip' | 'special' | 'fusion' | 'ritual'; materials: Card[] };
 export const opp = (side: Side): Side => side === 0 ? 1 : 0;
@@ -296,6 +326,8 @@ export class OcgDuel {
   stop() { this.stopped = true; this.deferredUiEvents = undefined; this.selectionPresentationActive = false; this.session?.close(); }
   /** Called when the core rejects an answer, with what was asked and answered (for error reports). */
   onRejected?: (info: RejectedAnswer) => void;
+  /** Optional benchmark/debug observer; it returns before building telemetry when unset. */
+  onCpuIdleDecision?: (observation: CpuIdleDecisionObservation) => void;
   /** Set OCGCORE_TRACE=1 to emit raw core messages, prompts, responses and projected board snapshots as JSON lines. */
   private trace(record: OcgTraceRecord) {
     const processLike = (globalThis as typeof globalThis & { process?: { env?: Record<string, string | undefined> } }).process;
@@ -1694,6 +1726,71 @@ export class OcgDuel {
     return true;
   }
 
+  private idleActionCardCode(
+    message: Extract<OcgMessage, { type: M.SELECT_IDLECMD }>,
+    response: OcgResponse,
+  ): number | null {
+    if (response.type !== R.SELECT_IDLECMD || typeof response.index !== 'number'
+      || !Number.isInteger(response.index)) return null;
+    const index = response.index;
+    switch (response.action) {
+      case I.SELECT_SUMMON: return message.summons[index]?.code ?? null;
+      case I.SELECT_SPECIAL_SUMMON: return message.special_summons[index]?.code ?? null;
+      case I.SELECT_POS_CHANGE: return message.pos_changes[index]?.code ?? null;
+      case I.SELECT_MONSTER_SET: return message.monster_sets[index]?.code ?? null;
+      case I.SELECT_SPELL_SET: return message.spell_sets[index]?.code ?? null;
+      case I.SELECT_ACTIVATE: return message.activates[index]?.code ?? null;
+      default: return null;
+    }
+  }
+
+  /** Emit only Core-offered Main Phase choices and their base heuristic scores. */
+  private observeCpuIdleDecision(
+    message: Extract<OcgMessage, { type: M.SELECT_IDLECMD }>,
+    choices: readonly Choice[],
+    response: OcgResponse,
+    difficulty: Difficulty,
+  ) {
+    const observer = this.onCpuIdleDecision;
+    if (!observer || response.type !== R.SELECT_IDLECMD) return;
+    const candidates: CpuIdleDecisionCandidate[] = choices.flatMap((choice, choiceIndex) => {
+      const candidate = choice.response;
+      if (candidate.type !== R.SELECT_IDLECMD) return [];
+      return [{
+        choiceIndex,
+        action: String(I[candidate.action] ?? candidate.action),
+        cardCode: this.idleActionCardCode(message, candidate),
+        score: Number.isFinite(choice.score) ? choice.score : null,
+      }];
+    });
+    const chosenChoiceIndex = choices.findIndex(choice => choice.response === response);
+    const chosen = candidates.find(candidate => candidate.choiceIndex === chosenChoiceIndex);
+    if (!chosen) return;
+    const ranked = candidates
+      .filter((candidate): candidate is CpuIdleDecisionCandidate & { score: number } => candidate.score !== null)
+      .sort((a, b) => b.score - a.score || a.choiceIndex - b.choiceIndex);
+    const best = ranked[0];
+    const selectedRank = chosen.score === null
+      ? null
+      : 1 + ranked.filter(candidate => candidate.score > chosen.score!).length;
+    observer({
+      difficulty,
+      turn: this.turn,
+      phase: this.phase,
+      candidateCount: candidates.length,
+      candidates,
+      chosenChoiceIndex,
+      chosenAction: chosen.action,
+      chosenCardCode: chosen.cardCode,
+      chosenScore: chosen.score,
+      bestAction: best?.action ?? null,
+      bestCardCode: best?.cardCode ?? null,
+      bestScore: best?.score ?? null,
+      selectedRank,
+      scoreGap: best && chosen.score !== null ? best.score - chosen.score : null,
+    });
+  }
+
   private async answer(message: OcgMessage & { player: number }): Promise<OcgResponse | undefined> {
     const side = this.side(message.player);
     const difficulty = this.cpuDifficulty[side];
@@ -1876,8 +1973,8 @@ export class OcgDuel {
               const removesTarget = cpuBattleTargetWillBeDestroyed(atk, {
                 faceUp: target.faceUp,
                 position: target.pos === 'atk' ? 'attack' : 'defense',
-                attack: this.atk(target),
-                defense: this.defv(target),
+                attack: target.faceUp ? this.atk(target) : 0,
+                defense: target.faceUp ? this.defv(target) : 0,
                 battleImmune: target.faceUp && cpuCardIsBattleIndestructible(target.def),
               });
               planOptions.push({
@@ -1959,6 +2056,9 @@ export class OcgDuel {
       await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
       if (this.stopped) return;
       const response = cpuChoice(prompt, difficulty, this.cpuRandom);
+      if (message.type === M.SELECT_IDLECMD) {
+        this.observeCpuIdleDecision(message, prompt.choices, response, difficulty);
+      }
       return response;
     }
     const ask = (p: Prompt) => this.ask!(p, this);

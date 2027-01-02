@@ -69,6 +69,25 @@ type Metric = {
   promptTypes: Record<string, number>;
   responseTypes: Record<string, number>;
   decisions: {
+    idleScoring: {
+      decisions: number;
+      candidateChoices: number;
+      chosenScoreTotal: number;
+      bestScoreTotal: number;
+      baseScoreGapTotal: number;
+      selectedBelowBest: number;
+      selectedRankCounts: Record<string, number>;
+      chosenActionCounts: Record<string, number>;
+      bestActionCounts: Record<string, number>;
+      byChosenAction: Record<string, {
+        decisions: number;
+        candidateChoices: number;
+        baseScoreGapTotal: number;
+        selectedBelowBest: number;
+        selectedRankCounts: Record<string, number>;
+        cardCodes: Record<string, number>;
+      }>;
+    };
     chainWindows: number;
     chainCandidates: number;
     chainPasses: number;
@@ -92,6 +111,11 @@ const newMetric = (): Metric => ({
   prompts: 0, responses: 0, decisionMs: 0, decisionSamples: [],
   promptTypes: {}, responseTypes: {},
   decisions: {
+    idleScoring: {
+      decisions: 0, candidateChoices: 0, chosenScoreTotal: 0, bestScoreTotal: 0,
+      baseScoreGapTotal: 0, selectedBelowBest: 0, selectedRankCounts: {},
+      chosenActionCounts: {}, bestActionCounts: {}, byChosenAction: {},
+    },
     chainWindows: 0, chainCandidates: 0, chainPasses: 0, chainActivations: 0,
     chainCardCodes: {}, idleActions: {}, battleAttacks: 0, battlePhaseExits: 0,
     selectionPrompts: 0, selectionItemsChosen: 0, selectionResponseSizes: {},
@@ -239,6 +263,33 @@ for (let pairIndex = 0; pairIndex < difficultyPairs.length; pairIndex++) {
             recordPrompt(message, response, performance.now() - decisionStart);
           }
         };
+        duel.onCpuIdleDecision = observation => {
+          const stats = byDifficulty[observation.difficulty]!.decisions.idleScoring;
+          stats.decisions++;
+          stats.candidateChoices += observation.candidateCount;
+          increment(stats.chosenActionCounts, observation.chosenAction);
+          if (observation.bestAction) increment(stats.bestActionCounts, observation.bestAction);
+          if (observation.chosenScore !== null) stats.chosenScoreTotal += observation.chosenScore;
+          if (observation.bestScore !== null) stats.bestScoreTotal += observation.bestScore;
+          if (observation.scoreGap !== null) {
+            stats.baseScoreGapTotal += observation.scoreGap;
+            if (observation.scoreGap > 1e-9) stats.selectedBelowBest++;
+          }
+          if (observation.selectedRank !== null) increment(stats.selectedRankCounts, String(observation.selectedRank));
+
+          const actionStats = stats.byChosenAction[observation.chosenAction] ??= {
+            decisions: 0, candidateChoices: 0, baseScoreGapTotal: 0,
+            selectedBelowBest: 0, selectedRankCounts: {}, cardCodes: {},
+          };
+          actionStats.decisions++;
+          actionStats.candidateChoices += observation.candidateCount;
+          if (observation.scoreGap !== null) {
+            actionStats.baseScoreGapTotal += observation.scoreGap;
+            if (observation.scoreGap > 1e-9) actionStats.selectedBelowBest++;
+          }
+          if (observation.selectedRank !== null) increment(actionStats.selectedRankCounts, String(observation.selectedRank));
+          if (observation.chosenCardCode !== null) increment(actionStats.cardCodes, String(observation.chosenCardCode));
+        };
         duel.onRejected = info => { gameRejected.push(info); };
 
         let runCompleted = false;
@@ -355,6 +406,19 @@ const summarizeLevel = (level: Difficulty) => {
     decision_p95_ms: percentile(value.decisionSamples, 95),
     decision_p99_ms: percentile(value.decisionSamples, 99),
     response_coverage: value.prompts ? Number((value.responses / value.prompts).toFixed(4)) : null,
+    main_phase_scoring: {
+      decisions: value.decisions.idleScoring.decisions,
+      average_candidate_choices: value.decisions.idleScoring.decisions
+        ? Number((value.decisions.idleScoring.candidateChoices / value.decisions.idleScoring.decisions).toFixed(3)) : null,
+      average_base_score_gap: value.decisions.idleScoring.decisions
+        ? Number((value.decisions.idleScoring.baseScoreGapTotal / value.decisions.idleScoring.decisions).toFixed(4)) : null,
+      selected_below_base_best_rate: value.decisions.idleScoring.decisions
+        ? Number((value.decisions.idleScoring.selectedBelowBest / value.decisions.idleScoring.decisions).toFixed(4)) : null,
+      selected_rank_counts: value.decisions.idleScoring.selectedRankCounts,
+      chosen_action_counts: value.decisions.idleScoring.chosenActionCounts,
+      best_action_counts: value.decisions.idleScoring.bestActionCounts,
+      by_chosen_action: value.decisions.idleScoring.byChosenAction,
+    },
   };
 };
 
@@ -409,6 +473,14 @@ const summarizePair = (pairKey: string, aggregate: NonNullable<ReturnType<typeof
   };
 };
 
+for (const level of CPU_DIFFICULTY_LEVELS) {
+  const decisions = byDifficulty[level].decisions;
+  const idleResponses = Object.values(decisions.idleActions).reduce((sum, count) => sum + count, 0);
+  if (totalRejectedResponses === 0 && decisions.idleScoring.decisions !== idleResponses) {
+    failures.push(`${level}: Main Phase observer counted ${decisions.idleScoring.decisions} decisions for ${idleResponses} accepted SELECT_IDLECMD responses.`);
+  }
+}
+
 const pairSummaries = Object.fromEntries([...pairResults.entries()].map(([key, value]) => [key, summarizePair(key, value)]));
 const levelSummaries = Object.fromEntries(CPU_DIFFICULTY_LEVELS.map(level => [level, summarizeLevel(level)]));
 const pairingValidation = {
@@ -427,7 +499,7 @@ const pairingValidation = {
 };
 const memory = process.memoryUsage();
 const report = {
-  schema_version: 2,
+  schema_version: 3,
   generated_at: new Date().toISOString(),
   configuration: {
     rounds_per_deck_matchup: ROUNDS,

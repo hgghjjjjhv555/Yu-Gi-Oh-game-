@@ -466,3 +466,33 @@ CI #1678 (https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/532336252
 ### الخطوة التالية
 
 تحسين تقييم Main Phase لأنها أكثر مسارات الاختيار تكرارًا في القياس، مع تسجيل سبب القرار والخيارات القانونية والنتيجة على حالة الحقل. بعد ذلك نزيد جولات Benchmark أو نوسّع مواجهات Deck قبل إعادة معايرة المستويات؛ لا يوجد حتى الآن دليل إحصائي كافٍ على أن Expert أقوى من Hard.
+
+
+## CI #1679 - Battle protection correction and AI-focus results (2 January 2027)
+
+[CI #1679](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53302404600) completed **SUCCESS** on source HEAD `9d80747add54c8913cc73c459ca6f51f4f5cefb9`. Unit tests, project self-check, OCGCore/duel integration, 100-duel prompt/response Fuzz, the four-level Benchmark and OCGCore message matrix all passed. Full browser/offline/Android WebView/import-export steps were skipped under the temporary `ai-focus` profile.
+
+**Benchmark:** 2,304/2,304 games completed, 16 deck matchups, six rounds per matchup, 576 mirrored blocks, average 15.31 turns, zero failures and zero rejected responses.
+
+| Level | Wins / losses / draws | Score rate | 95% block CI | Mean decision time | P95 |
+|---|---:|---:|---:|---:|---:|
+| Easy | 562 / 590 / 0 | 48.78% | 46.61-50.87% | 0.2792 ms | 1.1253 ms |
+| Normal | 579 / 571 / 2 | 50.35% | 48.61-52.08% | 0.2811 ms | 1.1243 ms |
+| Hard | 580 / 571 / 1 | 50.39% | 48.78-51.95% | 0.2791 ms | 1.1194 ms |
+| Expert | 581 / 570 / 1 | 50.48% | 48.78-52.21% | 0.2800 ms | 1.1220 ms |
+
+Paired score differences A-B: Easy-Normal -5.73pp [-13.02,+1.56]; Easy-Hard -2.08pp [-9.38,+5.21]; Easy-Expert +0.52pp [-7.29,+8.33]; Normal-Hard -1.82pp [-7.29,+3.65]; Normal-Expert -1.82pp [-7.29,+3.65]; Hard-Expert -1.56pp [-5.21,+1.56]. Every interval includes zero; the ordering is descriptive, not statistically established. Expert only marginally exceeded Hard in this sample.
+
+**Decision volume:** 124,103 `SELECT_IDLECMD` prompts (30,552 / 31,081 / 31,008 / 31,462 by Easy/Normal/Hard/Expert), versus 3,235 `SELECT_UNSELECT_CARD` and 77 `SELECT_SUM`. Main Phase scoring is therefore the next measurement priority.
+
+### Main Phase decision telemetry
+
+Added an opt-in `onCpuIdleDecision` observation hook. With no observer installed, it returns before building telemetry records. When enabled, it reports only the exact Core-offered `SELECT_IDLECMD` choices, their base heuristic scores, action kinds, visible card codes, chosen rank, and score gap from the best base-scored option. The benchmark aggregates counters per difficulty/action and does not retain per-decision traces.
+
+The reported gap is **not a rules-level regret or proof that another move would win**: Easy and Normal add difficulty noise after the base scores, and scores are heuristic estimates. This instrumentation is meant to expose whether the policy selects a lower-ranked base choice and which action classes account for that gap before modifying Main Phase strategy. The benchmark now asserts that observer counts match accepted `SELECT_IDLECMD` responses when no response was rejected.
+
+The battle-plan adapter also avoids reading ATK/DEF from facedown targets while preparing candidate metadata. This complements the face-down short-circuit in battle outcome evaluation.
+
+### Next step
+
+Run the expanded AI-focus Benchmark with Main Phase telemetry, inspect average score gaps/ranks and action families by difficulty, then choose one high-frequency action class for a targeted strategy improvement with a before/after paired Benchmark. Do not adjust profile weights merely to create a monotonic result.
