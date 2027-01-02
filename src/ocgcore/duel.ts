@@ -1458,14 +1458,11 @@ export class OcgDuel {
     }
 
     if (message.type === M.SELECT_OPTION) {
-      let scored = false;
-      for (const choice of prompt.choices) {
-        const score = scoreCpuOptionalEffectText(choice.label, context, difficulty);
-        if (score === undefined) continue;
-        choice.score = score;
-        scored = true;
-      }
-      if (!scored) return;
+      const scores = prompt.choices.map(choice =>
+        scoreCpuOptionalEffectText(choice.label, context, difficulty));
+      // Partial interpretation is unsafe: if even one offered option is unknown, preserve Core's order.
+      if (!scores.length || scores.some(score => score === undefined)) return;
+      prompt.choices.forEach((choice, index) => { choice.score = scores[index]!; });
       return;
     }
 
