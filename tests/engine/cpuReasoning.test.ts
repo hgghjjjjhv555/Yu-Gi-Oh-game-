@@ -10,6 +10,8 @@ import {
   scoreCpuDeckSynergy,
   scoreCpuSummonTrigger,
   scoreCpuOpponentBackrowProbe,
+  scoreCpuOptionalEffectText,
+  scoreCpuCoinCall,
 } from '../../src/ocgcore/cpuReasoning';
 
 test('optional effect scoring favours beneficial public outcomes and penalizes opponent gains', () => {
