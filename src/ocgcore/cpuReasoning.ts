@@ -68,7 +68,7 @@ export function scoreCpuOptionalEffectText(
 
   const numberWords: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
   const drawMatch = /\bdraws?\s+(a|one|two|three|four|five|\d+)\s+cards?\b/.exec(normalized);
-  const discardMatch = /\bdiscards?\s+(a|one|two|three|four|five|\d+)\s+cards?\b/.exec(normalized);
+  const discardMatch = /\bdiscards?\s+(?:any\s+)?(a|one|two|three|four|five|\d+)\s+cards?\b/.exec(normalized);
   const drawCount = drawMatch ? (numberWords[drawMatch[1]!] ?? Number(drawMatch[1])) : 0;
   const discardCount = discardMatch ? (numberWords[discardMatch[1]!] ?? Number(discardMatch[1])) : 0;
   const searchesOrAdds = /\b(?:add|adds|search|searches)\b/.test(normalized)
