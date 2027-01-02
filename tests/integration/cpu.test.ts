@@ -199,6 +199,7 @@ test('SELECT_EFFECTYN accepts the exact official Graceful Charity effect at ever
     internal.session = {
       rows: new Map(),
       describe: () => officialDescription,
+      close: () => {},
     };
     const message = {
       type: M.SELECT_EFFECTYN, player: 1, code, description: 1n,
