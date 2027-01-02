@@ -27,6 +27,12 @@ test('optional effect scoring favours beneficial public outcomes and penalizes o
   );
   assert.ok(search !== undefined && search > 0, 'a live Deck-to-hand search should be valued');
   assert.ok(opponentSearch !== undefined && opponentSearch < 0, 'giving the opponent a search should be penalized');
+  assert.ok(scoreCpuOptionalEffectText(
+    'Your opponent adds 1 card from their Deck to their hand.', context, 'expert',
+  )! < 0, 'third-person singular adds must be recognized as opponent advantage');
+  assert.ok(scoreCpuOptionalEffectText(
+    'Your opponent searches their Deck and adds 1 card to their hand.', context, 'expert',
+  )! < 0, 'searches/adds must be recognized as opponent advantage');
   assert.equal(scoreCpuOptionalEffectText('Choose a card.', context, 'expert'), undefined,
     'unknown text must not be assigned a fabricated strategy score');
 });
