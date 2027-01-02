@@ -1441,23 +1441,26 @@ export class OcgDuel {
       opponentBackrow: opponent.s.filter(Boolean).length + (opponent.f ? 1 : 0),
     };
 
-    if (message.type === M.SELECT_OPTION && prompt.randomChoice) {
-      // Arcana Force + Light Barrier turns the coin call into a strategic effect choice.
-      // If the active card text gives two scoreable outcomes, rank them; otherwise retain fair seeded randomness.
+    if (message.type === M.SELECT_OPTION) {
       const outcomes = this.cpuEffect
         ? scoreCpuCoinCall(this.cpuEffect.text, context, difficulty)
         : undefined;
-      if (!outcomes) return;
       const heads = prompt.choices.find(choice => /\bheads\b/i.test(choice.label));
       const tails = prompt.choices.find(choice => /\btails\b/i.test(choice.label));
-      if (!heads || !tails || outcomes.heads === outcomes.tails) return;
-      prompt.randomChoice = false;
-      heads.score = outcomes.heads;
-      tails.score = outcomes.tails;
-      return;
-    }
-
-    if (message.type === M.SELECT_OPTION) {
+      if (heads && tails) {
+        if (outcomes && outcomes.heads !== outcomes.tails) {
+          // Light Barrier exposes Heads/Tails as system-string options, while ordinary random coin calls
+          // may expose numeric 60/61 values. Both paths reach this same card-text-aware chooser.
+          prompt.randomChoice = false;
+          heads.score = outcomes.heads;
+          tails.score = outcomes.tails;
+        } else {
+          // If card text cannot be scored, do not let Expert's zero-noise tie-break always choose Heads.
+          prompt.randomChoice = true;
+        }
+        return;
+      }
+      if (prompt.randomChoice) return;
       const scores = prompt.choices.map(choice =>
         scoreCpuOptionalEffectText(choice.label, context, difficulty));
       // Partial interpretation is unsafe: if even one offered option is unknown, preserve Core's order.
@@ -1465,7 +1468,6 @@ export class OcgDuel {
       prompt.choices.forEach((choice, index) => { choice.score = scores[index]!; });
       return;
     }
-
     if (message.type !== M.SELECT_EFFECTYN && message.type !== M.SELECT_YESNO) return;
     const score = scoreCpuOptionalEffectText(prompt.title, context, difficulty);
     if (score === undefined) return;
