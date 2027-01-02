@@ -1417,6 +1417,68 @@ export class OcgDuel {
     return ours ? value : -value;
   }
 
+  /**
+   * Rank only optional choices whose visible description has a recognized strategic meaning.
+   * Unknown prompts keep their established Core order/default; no hidden card identity is inspected.
+   */
+  private configureCpuOptionalChoices(
+    message: OcgMessage,
+    prompt: ReturnType<typeof decision>,
+    side: Side,
+    difficulty: Difficulty,
+  ) {
+    const player = this.players[side];
+    const opponent = this.players[opp(side)];
+    const context: CpuOptionalChoiceContext = {
+      ownHand: player.hand.length,
+      ownDeck: player.deck.length,
+      ownMonsters: player.m.filter(Boolean).length,
+      ownFreeMonsterZones: player.m.filter(card => card === null).length,
+      ownGraveyard: player.gy.length,
+      ownLifePoints: player.lp,
+      opponentLifePoints: opponent.lp,
+      opponentMonsters: opponent.m.filter(Boolean).length,
+      opponentBackrow: opponent.s.filter(Boolean).length + (opponent.f ? 1 : 0),
+    };
+
+    if (message.type === M.SELECT_OPTION && prompt.randomChoice) {
+      // Arcana Force + Light Barrier turns the coin call into a strategic effect choice.
+      // If the active card text gives two scoreable outcomes, rank them; otherwise retain fair seeded randomness.
+      const outcomes = this.cpuEffect
+        ? scoreCpuCoinCall(this.cpuEffect.text, context, difficulty)
+        : undefined;
+      if (!outcomes) return;
+      const heads = prompt.choices.find(choice => /\bheads\b/i.test(choice.label));
+      const tails = prompt.choices.find(choice => /\btails\b/i.test(choice.label));
+      if (!heads || !tails || outcomes.heads === outcomes.tails) return;
+      prompt.randomChoice = false;
+      heads.score = outcomes.heads;
+      tails.score = outcomes.tails;
+      return;
+    }
+
+    if (message.type === M.SELECT_OPTION) {
+      let scored = false;
+      for (const choice of prompt.choices) {
+        const score = scoreCpuOptionalEffectText(choice.label, context, difficulty);
+        if (score === undefined) continue;
+        choice.score = score;
+        scored = true;
+      }
+      if (!scored) return;
+      return;
+    }
+
+    if (message.type !== M.SELECT_EFFECTYN && message.type !== M.SELECT_YESNO) return;
+    const score = scoreCpuOptionalEffectText(prompt.title, context, difficulty);
+    if (score === undefined) return;
+    for (const choice of prompt.choices) {
+      const response = choice.response;
+      if (response.type !== R.SELECT_EFFECTYN && response.type !== R.SELECT_YESNO) continue;
+      choice.score = response.yes ? score : 0;
+    }
+  }
+
   /** Attach strategic ranking only when Core supplied enough prompt facts to score safely. */
   private configureCpuSelection(
     message: OcgMessage,
@@ -1807,7 +1869,10 @@ export class OcgDuel {
       this.cpuAnnounceOptions(side, message.type === M.ANNOUNCE_CARD ? message.opcodes : undefined));
     // Apply strategic subset ranking on the normal CPU path, not only after an OCGCore retry.
     // Human prompts keep their unchanged UI/validation path; this mutates ranking metadata only.
-    if (side !== 0 || !this.ask) this.configureCpuSelection(message, prompt, side);
+    if (side !== 0 || !this.ask) {
+      this.configureCpuSelection(message, prompt, side);
+      this.configureCpuOptionalChoices(message, prompt, side, difficulty);
+    }
     if (message.type === M.SELECT_CHAIN && !message.forced && !message.selects.length) return { type: R.SELECT_CHAIN, index: null };
     if (message.type === M.SELECT_PLACE) {
       const index = this.slot === undefined ? -1 : prompt.selection!.labels.findIndex(
