@@ -520,6 +520,52 @@ export function chooseCpuUnselectGroupIndex(opportunityCosts: readonly number[])
   return bestIndex;
 }
 
+export interface CpuBattleTargetState {
+  faceUp: boolean;
+  position: 'attack' | 'defense';
+  attack: number;
+  defense: number;
+  battleImmune?: boolean;
+}
+
+/** Use only known face-up text and explicit rule metadata for battle immunity. */
+export function cpuCardIsBattleIndestructible(card: { text?: string; rules?: readonly string[] }): boolean {
+  return card.rules?.includes('battleImmune') === true
+    || /cannot be destroyed by battle/i.test(card.text ?? '');
+}
+
+/** A face-up target leaves the field only when its known battle value can be beaten and it is destructible. */
+export function cpuBattleTargetWillBeDestroyed(attackerAtk: number, target: CpuBattleTargetState): boolean {
+  if (!target.faceUp || target.battleImmune || !Number.isFinite(attackerAtk) || attackerAtk <= 0) return false;
+  const opposing = target.position === 'attack' ? target.attack : target.defense;
+  if (!Number.isFinite(opposing) || opposing < 0) return false;
+  return target.position === 'attack' ? attackerAtk >= opposing : attackerAtk > opposing;
+}
+
+/** Rank battle results without awarding a fake removal bonus against an indestructible monster. */
+export function cpuBattleOutcomeScore(
+  attackerAtk: number,
+  target: CpuBattleTargetState,
+  attackerPierces = false,
+): number {
+  if (!target.faceUp) return attackerAtk - 1499;
+  const opposing = target.position === 'attack' ? target.attack : target.defense;
+  if (!Number.isFinite(opposing) || opposing < 0) return -1;
+  if (attackerAtk < opposing) return attackerAtk - opposing;
+  if (attackerAtk === opposing && (target.position === 'defense' || attackerAtk === 0)) return 0;
+
+  const destroyed = cpuBattleTargetWillBeDestroyed(attackerAtk, target);
+  if (!destroyed) {
+    // An equal-ATK clash destroys our attacker while the indestructible target survives.
+    if (attackerAtk === opposing && target.position === 'attack') return -1000;
+    if (target.position === 'attack') return attackerAtk - opposing;
+    return attackerPierces ? attackerAtk - opposing : 0;
+  }
+  return attackerAtk === opposing
+    ? attackerAtk >= 1800 ? 300 : 0
+    : 2000 + opposing + (target.position === 'attack' ? attackerAtk - opposing : 0);
+}
+
 export interface CpuBattleTargetOption {
   /** Index in the exact SELECT_CARD target list returned by OCGCore. */
   index: number;

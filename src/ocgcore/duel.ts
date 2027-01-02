@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition, cpuChainContextBonus, cpuLifePointCost, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, isCpuMaterialSelectionEffect } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition, cpuChainContextBonus, cpuLifePointCost, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, isCpuMaterialSelectionEffect, cpuCardIsBattleIndestructible, cpuBattleTargetWillBeDestroyed, cpuBattleOutcomeScore } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
@@ -1149,7 +1149,7 @@ export class OcgDuel {
     const opponentForecast = forecastCpuOpponent(this.cpuOpponentModels[side]);
     const opponentConfidence = opponentForecast.confidence;
     const canPressure = monsters.some(card => card.pos === 'atk' && (defenders.length
-      ? defenders.some(target => this.battleScore(this.atk(card), target) > 0) : this.atk(card) > 0));
+      ? defenders.some(target => this.battleScore(this.atk(card), target, card) > 0) : this.atk(card) > 0));
     const layeredScore = (
       card: CardDef,
       immediate: number,
@@ -1285,7 +1285,7 @@ export class OcgDuel {
           const attack = this.atk(card);
           const defense = this.defv(card);
           const canWinVisibleBattle = message.to_bp && attack > 0
-            && (!defenders.length || defenders.some(target => this.battleScore(attack, target) > 0));
+            && (!defenders.length || defenders.some(target => this.battleScore(attack, target, card) > 0));
           const currentPosition = card.pos === 'atk' ? 'attack' : 'defense';
           if (!cpuShouldChangePosition(
             card.faceUp, currentPosition, attack, defense, threat, canWinVisibleBattle,
@@ -1739,7 +1739,7 @@ export class OcgDuel {
       const legalTargets = message.selects.flatMap((loc, index) => {
         const target = this.lookup(loc);
         if (!target || !prompt.selection!.valid([index])) return [];
-        return [{ index, targetUid: target.uid, score: this.battleScore(this.atk(attacker), target) }];
+        return [{ index, targetUid: target.uid, score: this.battleScore(this.atk(attacker), target, attacker) }];
       });
       const plannedTargetUid = this.attackTarget?.uid;
       const plannedTargetStillLegal = plannedTargetUid !== undefined
@@ -1836,7 +1836,7 @@ export class OcgDuel {
               options.push({ index, target: null, score: cpuScore(riskAdjusted, difficulty, this.cpuRandom) });
             }
             for (const target of defenders) {
-              const base = this.battleScore(atk, target);
+              const base = this.battleScore(atk, target, attacker);
               const coreScore = cpuAttackProbeScore(base, atk, weakestProbeAtk, target.faceUp, difficulty);
               const score = scoreCpuOpponentBackrowProbe(
                 coreScore, atk, weakestProbeAtk, facedownBackrowCount, opponentForecast, difficulty,
@@ -1867,16 +1867,19 @@ export class OcgDuel {
               });
             }
             defenders.forEach((target, targetIndex) => {
-              const base = this.battleScore(atk, target);
+              const base = this.battleScore(atk, target, attacker);
               const coreScore = cpuAttackProbeScore(base, atk, weakestProbeAtk, target.faceUp, difficulty);
               const score = scoreCpuOpponentBackrowProbe(
                 coreScore, atk, weakestProbeAtk, facedownBackrowCount, opponentForecast, difficulty,
               );
               if (score <= 0 && phaseExitAvailable) return;
-              const targetValue = target.pos === 'atk' ? this.atk(target) : this.defv(target);
-              const removesTarget = target.faceUp && (target.pos === 'def'
-                ? atk > targetValue
-                : atk >= targetValue && atk > 0);
+              const removesTarget = cpuBattleTargetWillBeDestroyed(atk, {
+                faceUp: target.faceUp,
+                position: target.pos === 'atk' ? 'attack' : 'defense',
+                attack: this.atk(target),
+                defense: this.defv(target),
+                battleImmune: target.faceUp && cpuCardIsBattleIndestructible(target.def),
+              });
               planOptions.push({
                 attacker: index, target: targetIndex,
                 score: cpuScore(score, difficulty, this.cpuRandom),
@@ -1938,7 +1941,7 @@ export class OcgDuel {
         }
         if (message.description === 30n) {
           const defenders = this.players[opp(side)].m.filter((card): card is Card => card !== null);
-          return { type: R.SELECT_YESNO, yes: !defenders.length || defenders.some(card => this.battleScore(this.atk(attacker), card) > 0) };
+          return { type: R.SELECT_YESNO, yes: !defenders.length || defenders.some(card => this.battleScore(this.atk(attacker), card, attacker) > 0) };
         }
       }
       if (message.type === M.SELECT_CARD && prompt.selection) {
@@ -2140,13 +2143,23 @@ export class OcgDuel {
     return index === SURRENDER ? undefined : prompt.choices[index as number]?.response;
   }
 
-  private battleScore(atk: number, target: Card) {
-    if (!target.faceUp) return atk - 1499;
-    const opposing = target.pos === 'atk' ? this.atk(target) : this.defv(target);
-    if (opposing < 0) return -1;
-    if (atk < opposing) return atk - opposing;
-    if (atk === opposing && (target.pos === 'def' || atk === 0)) return 0;
-    return atk === opposing ? (atk >= 1800 ? 300 : 0) : 2000 + opposing + (target.pos === 'atk' ? atk - opposing : 0);
+  private battleScore(atk: number, target: Card, attacker?: Card) {
+    // Never inspect a facedown card's identity or projected statistics.
+    if (!target.faceUp) return cpuBattleOutcomeScore(atk, {
+      faceUp: false, position: 'attack', attack: 0, defense: 0,
+    });
+    const battleImmune = cpuCardIsBattleIndestructible(target.def);
+    const attackerPierces = !!attacker && (
+      attacker.def.rules?.includes('pierce') === true
+      || /piercing battle damage|inflict battle damage to your opponent/i.test(attacker.def.text)
+    );
+    return cpuBattleOutcomeScore(atk, {
+      faceUp: true,
+      position: target.pos === 'atk' ? 'attack' : 'defense',
+      attack: this.atk(target),
+      defense: this.defv(target),
+      battleImmune,
+    }, attackerPierces);
   }
 
   async run(core: OcgCoreSync, bundle: Bundle, debug?: DebugSetup, first: Side = Math.random() < 0.5 ? 0 : 1, hooks?: DuelRunHooks) {

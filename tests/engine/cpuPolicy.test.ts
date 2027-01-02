@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, planCpuBattleSequence, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, isCpuMaterialSelectionEffect, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuLifePointCost, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, planCpuBattleSequence, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, isCpuMaterialSelectionEffect, cpuCardIsBattleIndestructible, cpuBattleTargetWillBeDestroyed, cpuBattleOutcomeScore, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuLifePointCost, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
   assert.equal(cpuDifficultyProfile('easy').scoreNoise, 1.5);
@@ -577,4 +577,35 @@ test('SELECT_UNSELECT_CARD resource ranking requires explicit active summon-mate
     'Fusion Summon 1 Fusion Monster. Draw 1 card.',
   ), false, 'a summon mention without explicit material/tribute language is not enough');
   assert.equal(isCpuMaterialSelectionEffect(undefined), false);
+});
+
+
+test('battle planning does not claim a battle-indestructible target will be removed', () => {
+  assert.equal(cpuCardIsBattleIndestructible({ text: 'Cannot be destroyed by battle.' }), true);
+  assert.equal(cpuCardIsBattleIndestructible({ text: 'Normal monster.', rules: ['battleImmune'] }), true);
+  assert.equal(cpuCardIsBattleIndestructible({ text: 'A normal effect monster.' }), false);
+
+  const indestructibleAttackTarget = {
+    faceUp: true, position: 'attack' as const, attack: 2500, defense: 2000, battleImmune: true,
+  };
+  assert.equal(cpuBattleTargetWillBeDestroyed(3000, indestructibleAttackTarget), false);
+  assert.equal(cpuBattleOutcomeScore(3000, indestructibleAttackTarget), 500,
+    'an attack-position target may still take battle damage, without a removal bonus');
+  assert.equal(cpuBattleOutcomeScore(2500, indestructibleAttackTarget), -1000,
+    'an equal-ATK clash destroys our attacker while the protected target survives');
+
+  const indestructibleDefenseTarget = {
+    faceUp: true, position: 'defense' as const, attack: 0, defense: 2400, battleImmune: true,
+  };
+  assert.equal(cpuBattleTargetWillBeDestroyed(3000, indestructibleDefenseTarget), false);
+  assert.equal(cpuBattleOutcomeScore(3000, indestructibleDefenseTarget), 0,
+    'without piercing, an indestructible Defense target is neither removed nor damaged');
+  assert.equal(cpuBattleOutcomeScore(3000, indestructibleDefenseTarget, true), 600,
+    'a piercing attacker may still deal battle damage');
+  assert.equal(cpuBattleTargetWillBeDestroyed(3000, {
+    ...indestructibleDefenseTarget, battleImmune: false,
+  }), true);
+  assert.equal(cpuBattleTargetWillBeDestroyed(4000, {
+    faceUp: false, position: 'attack', attack: 0, defense: 0,
+  }), false, 'facedown identities are not projected as known removals');
 });
