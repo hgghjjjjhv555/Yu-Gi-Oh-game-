@@ -206,6 +206,56 @@ export function scoreCpuDeckSynergy(
   return Math.max(-20, Math.min(24, score));
 }
 
+
+
+export type CpuSummonKind = 'normal' | 'special';
+
+export interface CpuSummonTriggerContext {
+  ownHand: number;
+  freeMonsterZones: number;
+  opposingMonsters: number;
+  ownLifePoints: number;
+}
+
+/**
+ * Value a known on-summon effect before committing the summon resource.
+ * This is a text-derived preference, not a prediction of effect resolution: Core still decides legality,
+ * and only the CPU's candidate card plus public board counts are used.
+ */
+export function scoreCpuSummonTrigger(
+  card: CpuDeckCard,
+  summonKind: CpuSummonKind,
+  context: CpuSummonTriggerContext,
+): number {
+  const values = [context.ownHand, context.freeMonsterZones, context.opposingMonsters, context.ownLifePoints];
+  if (!values.every(Number.isSafeInteger) || values.some(value => value < 0)) return 0;
+
+  const text = card.text;
+  const trigger = /\b(?:if|when)\s+this card is\s+((?:(?:normal|special)(?:\s+or\s+(?:normal|special))?\s+)?summoned)\b/i.exec(text)
+    ?? /\b(?:if|when)\s+you\s+(normal|special)\s+summon\s+this card\b/i.exec(text);
+  if (!trigger) return 0;
+  const triggerKind = (trigger[1] ?? '').toLowerCase();
+  const normalOnly = /\bnormal\b/.test(triggerKind) && !/\bspecial\b/.test(triggerKind);
+  const specialOnly = /\bspecial\b/.test(triggerKind) && !/\bnormal\b/.test(triggerKind);
+  if ((normalOnly && summonKind !== 'normal') || (specialOnly && summonKind !== 'special')) return 0;
+
+  let score = 0;
+  if (/\bdraw\s+\d+\s+cards?\b|\badd .{1,120} from your deck to your hand\b|\bsearch your deck\b/i.test(text)) {
+    score += context.ownHand <= 2 ? 10 : context.ownHand <= 4 ? 7 : 3;
+  }
+  if (/\bspecial summon .{1,140} from your (?:deck|hand|graveyard|gy|extra deck)\b/i.test(text)) {
+    score += context.freeMonsterZones > 0 ? 8 : 1;
+  }
+  if (/\b(?:destroy|banish|negate|take control of|return .{1,100} to the hand)\b/i.test(text)) {
+    score += context.opposingMonsters > 0 ? 7 : 2;
+  }
+  if (/\bsend .{1,120} from your deck to the graveyard\b|\bsend .{1,120} to your graveyard\b|\bsend .{1,120} to the gy\b/i.test(text)) {
+    score += 3;
+  }
+  if (context.ownLifePoints <= 1500 && /\bpay (?:\d+|half) (?:your )?lp\b/i.test(text)) score -= 6;
+  return Math.max(0, Math.min(24, score));
+}
+
 /** Current visible position only. Unknown opponent hand/facedown identities are never estimated as facts. */
 export function evaluateCpuPosition(position: CpuPositionFeatures): number {
   const attackBalance = Math.max(-6000, Math.min(6000, position.ownAttack - position.opposingAttack));

@@ -8,6 +8,7 @@ import {
   scoreCpuAction,
   evaluateCpuPosition,
   scoreCpuDeckSynergy,
+  scoreCpuSummonTrigger,
   scoreCpuOpponentBackrowProbe,
 } from '../../src/ocgcore/cpuReasoning';
 
@@ -61,6 +62,32 @@ test('strategic layers contribute more as difficulty rises', () => {
   assert.ok(normal < hard);
   assert.ok(hard < expert);
   assert.equal(scoreCpuAction({ immediate: 10 }, 'expert'), 10);
+});
+
+test('summon planning values only matching, useful on-summon effects', () => {
+  const starter = {
+    name: 'Deck Searcher',
+    text: 'If this card is Normal Summoned: You can add 1 monster from your Deck to your hand.',
+    kind: 'monster',
+  };
+  const extender = {
+    name: 'Graveyard Extender',
+    text: 'If this card is Special Summoned: You can Special Summon 1 monster from your Graveyard.',
+    kind: 'monster',
+  };
+  const context = { ownHand: 2, freeMonsterZones: 3, opposingMonsters: 2, ownLifePoints: 8000 };
+  assert.ok(scoreCpuSummonTrigger(starter, 'normal', context) > 0);
+  assert.equal(scoreCpuSummonTrigger(starter, 'special', context), 0,
+    'a Normal Summon-only trigger must not be credited to a Special Summon');
+  assert.ok(scoreCpuSummonTrigger(extender, 'special', context) > 0);
+  assert.equal(scoreCpuSummonTrigger(extender, 'normal', context), 0,
+    'a Special Summon-only trigger must not be credited to a Normal Summon');
+  assert.equal(scoreCpuSummonTrigger({ name: 'Vanilla', text: 'A normal monster.' }, 'normal', context), 0);
+  assert.ok(scoreCpuSummonTrigger(starter, 'normal', { ...context, ownHand: 2 })
+    > scoreCpuSummonTrigger(starter, 'normal', { ...context, ownHand: 6 }),
+    'search value should fall as the hand fills');
+  assert.equal(scoreCpuSummonTrigger(starter, 'normal', { ...context, freeMonsterZones: -1 }), 0,
+    'invalid public context must not produce a strategy bonus');
 });
 
 test('position evaluation uses only visible aggregates and penalises a materially losing board', () => {

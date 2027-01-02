@@ -16,7 +16,7 @@ import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, 
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
-import { buildCpuDeckProfile, createCpuOpponentModel, evaluateCpuPosition, forecastCpuOpponent, observeCpuOpponentAction, scoreCpuAction, scoreCpuDeckSynergy, scoreCpuOpponentBackrowProbe, type CpuDeckProfile, type CpuOpponentModel, type CpuObservedAction } from './cpuReasoning';
+import { buildCpuDeckProfile, createCpuOpponentModel, evaluateCpuPosition, forecastCpuOpponent, observeCpuOpponentAction, scoreCpuAction, scoreCpuDeckSynergy, scoreCpuSummonTrigger, scoreCpuOpponentBackrowProbe, type CpuDeckProfile, type CpuOpponentModel, type CpuObservedAction } from './cpuReasoning';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { createSetShuffleScope, mergeSetShuffleScopes, type SetShuffleScope } from './setShuffleScope';
@@ -1287,13 +1287,19 @@ export class OcgDuel {
           if (EXODIA_PIECES.has(card.name) && !this.playsNecross(side)) { choice.score = -20; break; }
           if (tributes && existingATK >= atk && monsters.length <= tributes + 1) choice.score = -4;
           if (!special && atk < threat && (card.def ?? 0) >= atk) choice.score -= 6;
+          const summonTriggerValue = scoreCpuSummonTrigger(card, special ? 'special' : 'normal', {
+            ownHand: player.hand.length,
+            freeMonsterZones: player.m.filter(monster => !monster).length,
+            opposingMonsters: defenders.length,
+            ownLifePoints: player.lp,
+          });
           choice.score = layeredScore(card, choice.score, {
             position: atk / 220 + Math.max(-8, Math.min(8, defenders.length - monsters.length)) * 1.5,
             resources: -tributes * (player.m.filter(Boolean).length <= tributes + 1 ? 5 : 2),
             threat: threat > atk ? Math.min(8, (threat - atk) / 300) : 2,
             risk: tributes * 2 + opponentForecast.removal * opponentConfidence * (monsters.length >= 2 ? 5 : 2),
             opponent: -opponentForecast.interaction * opponentConfidence * (monsters.length >= 2 ? 2 : 0),
-            future: deck.fusion > 0 && card.mtype === 'fusion' ? 5 : 0,
+            future: (deck.fusion > 0 && card.mtype === 'fusion' ? 5 : 0) + summonTriggerValue,
           });
           break;
         }
