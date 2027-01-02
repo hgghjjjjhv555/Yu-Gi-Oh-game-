@@ -108,10 +108,19 @@ export function scoreCpuOptionalEffectText(
     board += opponentBenefits ? -8 : context.ownLifePoints <= 2500 ? 9 : 3;
   }
 
-  if (/\b(?:inflict|deal)\b.{0,80}\b(?:damage|battle damage)\b/.test(normalized)
-    || /\byour opponent takes\b.{0,30}\bdamage\b/.test(normalized)) {
+  // Damage is positive only when the text identifies the opponent as its target.
+  // Merely mentioning "your opponent" must not invert the value of a burn effect.
+  const opponentTakesDamage = /\byour opponent\b.{0,80}\b(?:takes?|suffers?|receives?)\b.{0,40}\bdamage\b/.test(normalized)
+    || /\b(?:inflict|deal)\b.{0,100}\bdamage\b.{0,80}\b(?:to|upon)\s+(?:your\s+)?opponent\b/.test(normalized)
+    || /\b(?:inflict|deal)\b.{0,100}\b(?:your opponent|opponent)\b.{0,80}\bdamage\b/.test(normalized);
+  const cpuTakesDamage = /\byou\b.{0,40}\b(?:take|suffer|receive)\b.{0,40}\bdamage\b/.test(normalized)
+    || /\b(?:inflict|deal)\b.{0,100}\bdamage\b.{0,60}\b(?:to|upon)\s+(?:you|yourself)\b/.test(normalized);
+  if (opponentTakesDamage) {
     recognized = true;
-    threat += opponentBenefits ? -8 : context.opponentLifePoints <= 2000 ? 10 : 5;
+    threat += context.opponentLifePoints <= 2000 ? 10 : 5;
+  } else if (cpuTakesDamage) {
+    recognized = true;
+    risk += context.ownLifePoints <= 2000 ? 10 : 5;
   }
 
   const fixedLpCost = /\bpay\s+(\d{1,5})\s+lp\b/i.exec(normalized)?.[1];

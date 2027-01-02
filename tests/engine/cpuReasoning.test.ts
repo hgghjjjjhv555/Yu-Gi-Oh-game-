@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CARDS } from '../../src/ocgcore/catalog';
 import {
   buildCpuDeckProfile,
   createCpuOpponentModel,
@@ -40,6 +41,29 @@ test('optional effect scoring favours beneficial public outcomes and penalizes o
   }
   assert.equal(scoreCpuOptionalEffectText('Choose a card.', context, 'expert'), undefined,
     'unknown text must not be assigned a fabricated strategy score');
+});
+
+
+test('official opponent-burn wording is rewarded while self-damage is treated as risk', () => {
+  const justDesserts = CARDS.find(card => card.name === 'Just Desserts');
+  assert.ok(justDesserts, 'Just Desserts must be present in the bundled official card catalog');
+  assert.match(justDesserts.text, /inflict.{0,100}damage.{0,80}your opponent/i,
+    'the test must use the official opponent-damage wording, not a fabricated card effect');
+
+  const context = {
+    ownHand: 2, ownDeck: 18, ownMonsters: 1, ownFreeMonsterZones: 4, ownGraveyard: 1,
+    ownLifePoints: 8000, opponentLifePoints: 6000, opponentMonsters: 2, opponentBackrow: 0,
+  };
+  for (const difficulty of ['easy', 'normal', 'hard', 'expert'] as const) {
+    const burn = scoreCpuOptionalEffectText(justDesserts.text, context, difficulty);
+    const selfDamage = scoreCpuOptionalEffectText('You take 500 damage.', context, difficulty);
+    assert.ok(burn !== undefined && burn > 0,
+      `${difficulty} must value Just Desserts as damage to the opponent`);
+    assert.ok(selfDamage !== undefined && selfDamage < 0,
+      `${difficulty} must penalize damage taken by the CPU`);
+  }
+  assert.equal(scoreCpuOptionalEffectText('Inflict 500 damage.', context, 'expert'), undefined,
+    'damage with no explicit target must remain unranked instead of guessing');
 });
 
 test('Arcana Force coin calls are strategic only when both official outcomes can be scored', () => {
