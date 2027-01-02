@@ -183,27 +183,31 @@ test('CPU scores the official Arcana Force IV coin outcomes when Light Barrier p
   d.stop();
 });
 
-test('SELECT_EFFECTYN scores a recognized official draw-and-discard effect description', async () => {
+test('SELECT_EFFECTYN accepts the exact official Graceful Charity effect at every CPU difficulty', async () => {
   const { OcgDuel } = await import('../../src/ocgcore/duel');
   const code = cardCatalog(bundle).codeFor(id('Graceful Charity'));
-  const d = new OcgDuel(
-    [deckOf('Blue-Eyes White Dragon'), deckOf('Blue-Eyes White Dragon')],
-    ['You', 'CPU'], null, () => {}, 8000, 0, 0, undefined, ['normal', 'expert'],
-  );
-  const internal = d as unknown as {
-    answer: (message: OcgMessage & { player: number }) => Promise<OcgResponse | undefined>;
-    session?: { describe: (id: bigint) => string | undefined; rows: Map<number, unknown> };
-  };
-  internal.session = {
-    rows: new Map(),
-    describe: () => 'Draw 3 cards, then discard 2 cards.',
-  };
-  const message = {
-    type: M.SELECT_EFFECTYN, player: 1, code, description: 1n,
-  } as unknown as OcgMessage & { player: number };
-  const response = await internal.answer(message);
-  assert.deepEqual(response, { type: R.SELECT_EFFECTYN, yes: true },
-    'the adapter should recognize the useful official draw-and-discard activation');
+  const officialDescription = 'Draw 3 cards from your Deck, then discard any 2 cards from your hand.';
+  for (const difficulty of ['easy', 'normal', 'hard', 'expert'] as const) {
+    const d = new OcgDuel(
+      [deckOf('Blue-Eyes White Dragon'), deckOf('Blue-Eyes White Dragon')],
+      ['You', 'CPU'], null, () => {}, 8000, 0, 0, undefined, ['normal', difficulty],
+    );
+    const internal = d as unknown as {
+      answer: (message: OcgMessage & { player: number }) => Promise<OcgResponse | undefined>;
+      session?: { describe: (id: bigint) => string | undefined; rows: Map<number, unknown> };
+    };
+    internal.session = {
+      rows: new Map(),
+      describe: () => officialDescription,
+    };
+    const message = {
+      type: M.SELECT_EFFECTYN, player: 1, code, description: 1n,
+    } as unknown as OcgMessage & { player: number };
+    const response = await internal.answer(message);
+    assert.deepEqual(response, { type: R.SELECT_EFFECTYN, yes: true },
+      `${difficulty} should accept the net-positive official Graceful Charity draw/discard effect`);
+    d.stop();
+  }
 });
 
 test('The CPU springs Sakuretsu Armor on your attack', async () => {
