@@ -48,7 +48,7 @@ async function duel(o: {
   await d.run(core, bundle, setup, o.first ?? 0, {
     seed: ['20261121', '0', '0', '0'],
     exchange: async (message, _local, answer) => {
-      const response = answer();
+      const response = await answer();
       o.onResponse?.(message, response, d);
       return response;
     },
@@ -138,6 +138,7 @@ test('Sinister Serpent returns to your hand every Standby Phase and is never ban
 test('CPU chooses the beneficial Arcana Force coin outcome when Light Barrier makes the call strategic', async () => {
   for (const difficulty of ['easy', 'normal', 'hard', 'expert'] as const) {
     const coinResponses: OcgResponse[] = [];
+    const messageTrace: string[] = [];
     const d = await duel({
       setup: { opponentHand: [id('Light Barrier'), id('Arcana Force IV - The Emperor')] },
       cpuDeck: 'Blue-Eyes White Dragon',
@@ -145,15 +146,14 @@ test('CPU chooses the beneficial Arcana Force coin outcome when Light Barrier ma
       first: 1,
       difficulty,
       onResponse: (message, response) => {
+        messageTrace.push(`${M[message.type] ?? message.type}@${message.player}->${response?.type ?? 'none'}`);
         if (message.type === M.SELECT_OPTION && message.options.length === 2
-          && message.options.includes(60n) && message.options.includes(61n) && response) {
-          coinResponses.push(response);
-        }
+          && message.options.includes(60n) && message.options.includes(61n) && response) coinResponses.push(response);
       },
       done: () => coinResponses.length > 0,
     });
     assert.deepEqual(coinResponses, [{ type: R.SELECT_OPTION, index: 0 }],
-      `${difficulty} must choose Heads: Arcana Force IV - The Emperor gains ATK instead of losing it`);
+      `${difficulty} must choose Heads: Arcana Force IV - The Emperor gains ATK instead of losing it; trace=${messageTrace.join(',')}`);
     assert.equal(d.players[1].f?.def.name, 'Light Barrier',
       'the real pinned OCGCore duel must have activated the official Field Spell before the summon');
     assert.ok(d.players[1].m.some(card => card?.def.name === 'Arcana Force IV - The Emperor'),
@@ -231,15 +231,17 @@ test('The CPU keeps Exodia pieces in its hand without Exodia Necross', async () 
 test('CPU answers the authentic Messenger of Peace SELECT_YESNO upkeep and preserves its LP floor', async () => {
   let lowest = Infinity;
   const yesNoResponses: boolean[] = [];
+  const messageTrace: string[] = [];
   const d = await duel({
     setup: {}, cpuDeck: 'Messenger of Peace', turns: 10, lp: 1250,
     onEvent: (_event, duel) => { lowest = Math.min(lowest, duel.players[1].lp); },
     onResponse: (message, response) => {
+      messageTrace.push(`${M[message.type] ?? message.type}@${message.player}->${response?.type ?? 'none'}`);
       if (message.type === M.SELECT_YESNO && response?.type === R.SELECT_YESNO) yesNoResponses.push(response.yes);
     },
   });
-  assert.ok(yesNoResponses.includes(true), 'CPU should pay while the payment preserves its LP floor');
-  assert.ok(yesNoResponses.includes(false), 'CPU should decline once another payment would cross the LP floor');
+  assert.ok(yesNoResponses.includes(true), 'CPU should pay while the payment preserves its LP floor; trace=' + messageTrace.join(','));
+  assert.ok(yesNoResponses.includes(false), 'CPU should decline once another payment would cross the LP floor; trace=' + messageTrace.join(','));
   assert.ok(lowest > 1000, `CPU LP fell to ${lowest}`);
   assert.ok(d.players[1].gy.some(card => card.def.name === 'Messenger of Peace'), 'Messenger of Peace was let go');
 });
