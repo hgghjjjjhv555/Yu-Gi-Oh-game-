@@ -66,7 +66,7 @@ export function scoreCpuOptionalEffectText(
   let future = 0;
   let recognized = false;
 
-  if (/\b(draw|add|search)\b/.test(normalized)
+  if (/\b(?:draw|draws|add|adds|search|searches)\b/.test(normalized)
     && /\b(deck|hand|graveyard|gy)\b/.test(normalized)) {
     recognized = true;
     resource += opponentBenefits ? -9
