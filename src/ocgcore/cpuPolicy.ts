@@ -489,6 +489,25 @@ export function isCpuMonsterResponse(
 
 
 
+/**
+ * Select the least costly candidate in an OCGCore SELECT_UNSELECT_CARD group.
+ * Costs are supplied by the duel adapter: positive consumes our resource, negative consumes an opponent resource.
+ * Only indexes in the current Core-offered select_cards list are considered; ties preserve Core order.
+ */
+export function chooseCpuUnselectGroupIndex(opportunityCosts: readonly number[]): number | undefined {
+  let bestIndex: number | undefined;
+  let bestCost = Infinity;
+  for (let index = 0; index < opportunityCosts.length; index++) {
+    const cost = opportunityCosts[index]!;
+    if (!Number.isFinite(cost)) continue;
+    if (cost < bestCost) {
+      bestCost = cost;
+      bestIndex = index;
+    }
+  }
+  return bestIndex;
+}
+
 export interface CpuBattleTargetOption {
   /** Index in the exact SELECT_CARD target list returned by OCGCore. */
   index: number;

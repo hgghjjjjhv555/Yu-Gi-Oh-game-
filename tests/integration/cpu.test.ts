@@ -177,7 +177,7 @@ test('The CPU stops paying for Messenger of Peace before its LP run low', async 
 });
 
 
-test('ordinary CPU answer path applies strategic material costs for SELECT_SUM and SELECT_TRIBUTE', async () => {
+test('ordinary CPU answer path ranks SELECT_SUM, SELECT_TRIBUTE and SELECT_UNSELECT_CARD resources', async () => {
   const { OcgDuel } = await import('../../src/ocgcore/duel');
   const respond = async (message: OcgMessage & { player: number }): Promise<OcgResponse | undefined> => {
     const duel = new OcgDuel(
@@ -220,4 +220,41 @@ test('ordinary CPU answer path applies strategic material costs for SELECT_SUM a
   assert.deepEqual(sumResponse, { type: R.SELECT_SUM, indicies: [1] });
   assert.equal(validResponseFor(sum, sumResponse ?? null), true,
     'the selected low-cost material must preserve exact-sum legality and Core ordering');
+
+  const unselectGroup = {
+    type: M.SELECT_UNSELECT_CARD,
+    player: 1,
+    select_cards: [
+      { code: 1, controller: 1, location: L.MZONE, sequence: 0 },
+      { code: 1, controller: 1, location: L.GRAVE, sequence: 0 },
+    ],
+    unselect_cards: [],
+    can_finish: false,
+    can_cancel: false,
+  } as unknown as OcgMessage & { player: number };
+  const groupResponse = await respond(unselectGroup);
+  assert.deepEqual(groupResponse, { type: R.SELECT_UNSELECT_CARD, index: 1 });
+  assert.equal(validResponseFor(unselectGroup, groupResponse ?? null), true,
+    'ordinary groups choose a low-cost candidate that Core currently offers');
+
+  const opponentMaterialGroup = {
+    ...unselectGroup,
+    select_cards: [
+      { code: 1, controller: 0, location: L.MZONE, sequence: 0 },
+      { code: 1, controller: 1, location: L.GRAVE, sequence: 0 },
+    ],
+  } as unknown as OcgMessage & { player: number };
+  const opponentMaterialResponse = await respond(opponentMaterialGroup);
+  assert.deepEqual(opponentMaterialResponse, { type: R.SELECT_UNSELECT_CARD, index: 0 });
+  assert.equal(validResponseFor(opponentMaterialGroup, opponentMaterialResponse ?? null), true,
+    'a legal opponent material is preferred over consuming our own resource');
+
+  const finishableGroup = {
+    ...unselectGroup,
+    can_finish: true,
+  } as unknown as OcgMessage & { player: number };
+  const finishResponse = await respond(finishableGroup);
+  assert.deepEqual(finishResponse, { type: R.SELECT_UNSELECT_CARD, index: null });
+  assert.equal(validResponseFor(finishableGroup, finishResponse ?? null), true,
+    'once Core permits finishing, confirm rather than consuming an extra material');
 });

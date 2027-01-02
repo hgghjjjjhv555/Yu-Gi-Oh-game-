@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, planCpuBattleSequence, chooseCpuBattleTarget, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuLifePointCost, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, planCpuBattleSequence, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuLifePointCost, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
   assert.equal(cpuDifficultyProfile('easy').scoreNoise, 1.5);
@@ -543,4 +543,18 @@ test('Expert battle planner considers follow-up attacks instead of ranking one m
 test('battle planner never invents an attacker or a target', () => {
   const options = [{ attacker: 2, target: 1, score: 4, removesTarget: true }];
   assert.deepEqual(planCpuBattleSequence(options, 'expert'), options);
+});
+
+
+test('SELECT_UNSELECT group ranking picks the lowest opportunity cost from the current Core list', () => {
+  assert.equal(chooseCpuUnselectGroupIndex([275, 40.5]), 1,
+    'preserve an on-field resource when a lower-cost Graveyard candidate is offered');
+  assert.equal(chooseCpuUnselectGroupIndex([-463, 40.5]), 0,
+    'prefer consuming the opponent resource when Core makes it a legal material');
+  assert.equal(chooseCpuUnselectGroupIndex([40, 40]), 0,
+    'equal opportunity costs preserve the stable Core candidate order');
+  assert.equal(chooseCpuUnselectGroupIndex([Number.NaN, Number.POSITIVE_INFINITY, 12]), 2,
+    'non-finite scores are ignored rather than promoted');
+  assert.equal(chooseCpuUnselectGroupIndex([Number.NaN, Number.NEGATIVE_INFINITY]), undefined);
+  assert.equal(chooseCpuUnselectGroupIndex([]), undefined);
 });
