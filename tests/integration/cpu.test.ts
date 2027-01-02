@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
-import createCore from 'ocgcore-wasm';
+import createCore, {
+  OcgLocation as L, OcgMessageType as M, OcgResponseType as R,
+  type OcgMessage, type OcgResponse,
+} from 'ocgcore-wasm';
 import type { Bundle } from '../../src/ocgcore/data';
 import { CARDS } from '../../src/ocgcore/catalog';
 import type { DebugSetup } from '../../src/engine/debug';
@@ -170,4 +173,50 @@ test('The CPU stops paying for Messenger of Peace before its LP run low', async 
   });
   assert.ok(lowest > 1000, `CPU LP fell to ${lowest}`);
   assert.ok(d.players[1].gy.some(card => card.def.name === 'Messenger of Peace'), 'Messenger of Peace was let go');
+});
+
+
+test('ordinary CPU answer path applies strategic material costs for SELECT_SUM and SELECT_TRIBUTE', async () => {
+  const { OcgDuel } = await import('../../src/ocgcore/duel');
+  const respond = async (message: OcgMessage & { player: number }): Promise<OcgResponse | undefined> => {
+    const duel = new OcgDuel(
+      [{ main: [], extra: [] }, { main: [], extra: [] }],
+      ['You', 'CPU'], null, () => {}, 8000, 0, 0, () => {}, ['normal', 'expert'],
+    );
+    const internal = duel as unknown as {
+      answer: (prompt: OcgMessage & { player: number }) => Promise<OcgResponse | undefined>;
+    };
+    return internal.answer(message);
+  };
+
+  // Both candidates are Core-valid; the on-field body is more valuable to preserve than a Graveyard card.
+  // This prompt-level contract tests the CPU adapter path, not an alleged official mandatory-source case.
+  const tribute = {
+    type: M.SELECT_TRIBUTE,
+    player: 1,
+    selects: [
+      { code: 1, controller: 1, location: L.MZONE, sequence: 0, release_param: 1 },
+      { code: 1, controller: 1, location: L.GRAVE, sequence: 0, release_param: 1 },
+    ],
+    min: 1, max: 1, can_cancel: false,
+  } as unknown as OcgMessage & { player: number };
+  const tributeResponse = await respond(tribute);
+  assert.deepEqual(tributeResponse, { type: R.SELECT_TRIBUTE, indicies: [1] });
+  assert.equal(validResponseFor(tribute, tributeResponse ?? null), true,
+    'the selected low-cost tribute must still satisfy the exact prompt validator');
+
+  const sum = {
+    type: M.SELECT_SUM,
+    player: 1,
+    selects: [
+      { code: 1, controller: 1, location: L.MZONE, sequence: 0, amount: 4 },
+      { code: 1, controller: 1, location: L.GRAVE, sequence: 0, amount: 4 },
+    ],
+    selects_must: [],
+    amount: 4, min: 1, max: 1, select_max: 0,
+  } as unknown as OcgMessage & { player: number };
+  const sumResponse = await respond(sum);
+  assert.deepEqual(sumResponse, { type: R.SELECT_SUM, indicies: [1] });
+  assert.equal(validResponseFor(sum, sumResponse ?? null), true,
+    'the selected low-cost material must preserve exact-sum legality and Core ordering');
 });

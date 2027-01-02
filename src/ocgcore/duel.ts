@@ -1702,6 +1702,9 @@ export class OcgDuel {
     this.selectionHint = undefined;
     const prompt = decision(message, code => cardName(this.definition(code)), this.session?.describe,
       this.cpuAnnounceOptions(side, message.type === M.ANNOUNCE_CARD ? message.opcodes : undefined));
+    // Apply strategic subset ranking on the normal CPU path, not only after an OCGCore retry.
+    // Human prompts keep their unchanged UI/validation path; this mutates ranking metadata only.
+    if (side !== 0 || !this.ask) this.configureCpuSelection(message, prompt, side);
     if (message.type === M.SELECT_CHAIN && !message.forced && !message.selects.length) return { type: R.SELECT_CHAIN, index: null };
     if (message.type === M.SELECT_PLACE) {
       const index = this.slot === undefined ? -1 : prompt.selection!.labels.findIndex(
