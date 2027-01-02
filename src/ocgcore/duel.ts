@@ -1965,7 +1965,9 @@ export class OcgDuel {
       if (message.type === M.SELECT_YESNO && message.description >= 0x100000n) {
         const card = this.definition(Number(message.description >> 20n));
         const cost = upkeepCost(card);
-        if (cost && this.players[side].lp - cost <= UPKEEP_FLOOR) return { type: R.SELECT_YESNO, yes: false };
+        // Preserve the ongoing card while the payment remains above the configured LP floor.
+        // The generic effect scorer must not turn a safe mandatory upkeep into an automatic decline.
+        if (cost) return { type: R.SELECT_YESNO, yes: this.players[side].lp - cost > UPKEEP_FLOOR };
       }
       if (message.type === M.SELECT_BATTLECMD) {
         this.choosingAttack = false;
