@@ -1442,8 +1442,11 @@ export class OcgDuel {
     };
 
     if (message.type === M.SELECT_OPTION) {
-      const outcomes = this.cpuEffect
-        ? scoreCpuCoinCall(this.cpuEffect.text, context, difficulty)
+      // Mandatory trigger effects can enter the chain without a CPU SELECT_CHAIN response; CHAIN_SOLVING
+      // is therefore the most reliable source for the effect whose SELECT_OPTION prompt is being resolved.
+      const activeEffect = this.solving?.def ?? this.cpuEffect;
+      const outcomes = activeEffect
+        ? scoreCpuCoinCall(activeEffect.text, context, difficulty)
         : undefined;
       const heads = prompt.choices.find(choice => /\bheads\b/i.test(choice.label));
       const tails = prompt.choices.find(choice => /\btails\b/i.test(choice.label));
