@@ -6,8 +6,8 @@
     "BabelCDB": "172462f1e7405c7544cc256471d3310df6e6b7c3",
     "Distribution": "54a6e2395c532648ff762540e9615319fac4f51b"
   },
-  "sourceFingerprint": "79efb491ef31fedc83285add9b963787bad6293aa69e4439dd14398b19787648",
-  "duelRevision": "3-3eecf6e47e58d5fe64f89bea515f56480c87ca3082126b72a07e6fcd6fca0e38",
+  "sourceFingerprint": "42451cc3685bdce67323f66ffed068dbb96f7ff1efcc8ed59ace9ce72e2ddd98",
+  "duelRevision": "3-5c38200732403db5e831d479ed9d9174765d7a9b3c039773cf6fbfd5a65966ee",
   "bundle": {
     "path": "assets/ocgcore/duel.json.gz",
     "bytes": 902695,
