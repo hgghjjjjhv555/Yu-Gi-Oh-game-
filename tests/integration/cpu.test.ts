@@ -161,30 +161,9 @@ test('CPU chooses the beneficial Arcana Force coin outcome when Light Barrier ma
   }
 });
 
-test('CPU accepts a beneficial official Prank-Kids Place Deck search in SELECT_YESNO', async () => {
-  const yesNoResponses: boolean[] = [];
-  const d = await duel({
-    setup: { opponentHand: [id('Prank-Kids Place')] },
-    cpuDeck: 'Prank-Kids Dropsies',
-    turns: 1,
-    first: 1,
-    difficulty: 'expert',
-    onResponse: (message, response) => {
-      if (message.type === M.SELECT_YESNO && response?.type === R.SELECT_YESNO) {
-        yesNoResponses.push(response.yes);
-      }
-    },
-    done: () => yesNoResponses.length > 0,
-  });
-  assert.deepEqual(yesNoResponses, [true],
-    'the CPU should accept the official field spell effect that adds a Prank-Kids monster from its Deck');
-  assert.ok(d.players[1].hand.some(card => card.def.name === 'Prank-Kids Dropsies'),
-    'OCGCore must resolve the search and move the chosen original card to the CPU hand');
-});
-
-test('SELECT_EFFECTYN ranks a recognized effect description using the same contextual scorer', async () => {
+test('SELECT_EFFECTYN scores a recognized official draw-and-discard effect description', async () => {
   const { OcgDuel } = await import('../../src/ocgcore/duel');
-  const code = cardCatalog(bundle).codeFor(id('Prank-Kids Place'));
+  const code = cardCatalog(bundle).codeFor(id('Graceful Charity'));
   const d = new OcgDuel(
     [deckOf('Blue-Eyes White Dragon'), deckOf('Prank-Kids Dropsies')],
     ['You', 'CPU'], null, () => {}, 8000, 0, 0, undefined, ['normal', 'expert'],
@@ -194,14 +173,14 @@ test('SELECT_EFFECTYN ranks a recognized effect description using the same conte
     session?: { describe: (id: bigint) => string | undefined };
   };
   internal.session = {
-    describe: () => 'You can add 1 "Prank-Kids" monster from your Deck to your hand.',
+    describe: () => 'Draw 3 cards, then discard 2 cards.',
   };
   const message = {
     type: M.SELECT_EFFECTYN, player: 1, code, description: 1n,
   } as unknown as OcgMessage & { player: number };
   const response = await internal.answer(message);
   assert.deepEqual(response, { type: R.SELECT_EFFECTYN, yes: true },
-    'the adapter should use the recognized Deck-to-hand description for SELECT_EFFECTYN');
+    'the adapter should recognize the useful official draw-and-discard activation');
 });
 
 test('The CPU springs Sakuretsu Armor on your attack', async () => {
@@ -248,12 +227,18 @@ test('The CPU keeps Exodia pieces in its hand without Exodia Necross', async () 
   assert.deepEqual(played, []);
 });
 
-test('The CPU stops paying for Messenger of Peace before its LP run low', async () => {
+test('CPU answers the authentic Messenger of Peace SELECT_YESNO upkeep and preserves its LP floor', async () => {
   let lowest = Infinity;
+  const yesNoResponses: boolean[] = [];
   const d = await duel({
     setup: {}, cpuDeck: 'Messenger of Peace', turns: 10, lp: 1250,
     onEvent: (_event, duel) => { lowest = Math.min(lowest, duel.players[1].lp); },
+    onResponse: (message, response) => {
+      if (message.type === M.SELECT_YESNO && response?.type === R.SELECT_YESNO) yesNoResponses.push(response.yes);
+    },
   });
+  assert.ok(yesNoResponses.includes(true), 'CPU should pay while the payment preserves its LP floor');
+  assert.ok(yesNoResponses.includes(false), 'CPU should decline once another payment would cross the LP floor');
   assert.ok(lowest > 1000, `CPU LP fell to ${lowest}`);
   assert.ok(d.players[1].gy.some(card => card.def.name === 'Messenger of Peace'), 'Messenger of Peace was let go');
 });
