@@ -16,7 +16,7 @@ import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, 
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
-import { buildCpuDeckProfile, createCpuOpponentModel, evaluateCpuPosition, forecastCpuOpponent, observeCpuOpponentAction, scoreCpuAction, scoreCpuDeckSynergy, scoreCpuSummonTrigger, scoreCpuOpponentBackrowProbe, type CpuDeckProfile, type CpuOpponentModel, type CpuObservedAction } from './cpuReasoning';
+import { buildCpuDeckProfile, createCpuOpponentModel, evaluateCpuPosition, forecastCpuOpponent, observeCpuOpponentAction, scoreCpuAction, scoreCpuDeckSynergy, scoreCpuSummonTrigger, scoreCpuOpponentBackrowProbe, scoreCpuOptionalEffectText, scoreCpuCoinCall, type CpuDeckProfile, type CpuOpponentModel, type CpuObservedAction, type CpuOptionalChoiceContext } from './cpuReasoning';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { createSetShuffleScope, mergeSetShuffleScopes, type SetShuffleScope } from './setShuffleScope';
