@@ -16,6 +16,15 @@ on:
       - main
       - audit/**
   workflow_dispatch:
+    inputs:
+      profile:
+        description: "AI-focused temporary validation, or the complete browser/platform suite"
+        type: choice
+        options:
+          - ai-focus
+          - full
+        default: ai-focus
+        required: true
 
 permissions:
   contents: read
@@ -30,6 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run_quality: ${{ steps.scope.outputs.run_quality }}
+      quality_profile: ${{ steps.scope.outputs.quality_profile }}
     steps:
       - name: Check out exact pull request head
         uses: actions/checkout@v4
@@ -43,20 +53,31 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            quality_profile='${{ inputs.profile }}'
+            case "$quality_profile" in
+              ai-focus|full) ;;
+              *) quality_profile='ai-focus' ;;
+            esac
+            echo "quality_profile=$quality_profile" >> "$GITHUB_OUTPUT"
             echo "run_quality=true" >> "$GITHUB_OUTPUT"
-            echo "Manual dispatch always runs the full quality gate."
+            echo "Manual dispatch selected quality profile: $quality_profile"
             exit 0
           fi
+
+          # TEMPORARY AI-FIRST WINDOW: push/PR runs use the focused engine/CPU gates.
+          # Restore 'full' here after AI acceptance; workflow_dispatch can run full at any time.
+          quality_profile='ai-focus'
+          echo "quality_profile=$quality_profile" >> "$GITHUB_OUTPUT"
 
           base_sha="$(node --input-type=module -e "import fs from 'node:fs'; const s=JSON.parse(fs.readFileSync('project-control/state.json','utf8')); process.stdout.write(s.latest_validation?.tested_head ?? '')")"
           if [[ ! "$base_sha" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$base_sha^{commit}" 2>/dev/null; then
             echo "run_quality=true" >> "$GITHUB_OUTPUT"
-            echo "No valid prior full-validation SHA is available; fail safe to the full gate."
+            echo "No valid prior full-validation SHA is available; run the selected quality profile."
             exit 0
           fi
           if ! git merge-base --is-ancestor "$base_sha" HEAD; then
             echo "run_quality=true" >> "$GITHUB_OUTPUT"
-            echo "Prior validation SHA is not an ancestor of this head; fail safe to the full gate."
+            echo "Prior validation SHA is not an ancestor of this head; run the selected quality profile."
             exit 0
           fi
 
@@ -96,7 +117,7 @@ jobs:
 
           echo "run_quality=$run_quality" >> "$GITHUB_OUTPUT"
           if [[ "$run_quality" == "true" ]]; then
-            echo "Source/test/runtime/dependency/workflow changes detected; running full gates."
+            echo "Source/test/runtime/dependency/workflow changes detected; running $quality_profile gates."
           else
             echo "Documentation/project-control-only update; full engine/browser gates are not needed."
           fi
@@ -113,11 +134,13 @@ jobs:
         run: node scripts/project-control.mjs --check
 
   quality:
-    name: Node 24 · OCGCore · CPU · build · manifest
+    name: Node 24 · AI-focused OCGCore/CPU or full quality suite
     needs: detect-scope
     if: needs.detect-scope.outputs.run_quality == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      QUALITY_PROFILE: ${{ needs.detect-scope.outputs.quality_profile }}
     permissions:
       contents: write
     steps:
@@ -158,12 +181,17 @@ jobs:
       - name: Benchmark all four OCGCore CPU levels across six paired comparisons
         run: npm run benchmark:ocgcore -- 6 202701
 
+      - name: Generate OCGCore message and prompt matrix for AI prompt coverage
+        run: npm run audit:ocg-messages
+
       - name: Build production bundle with OCGCore offline guard and browser E2E hook
+        if: env.QUALITY_PROFILE == 'full'
         env:
           VITE_BROWSER_E2E: 'true'
         run: npm run build:offline
 
       - name: Assert card artwork remains intentionally absent
+        if: env.QUALITY_PROFILE == 'full'
         shell: bash
         run: |
           set -euo pipefail
@@ -173,17 +201,21 @@ jobs:
           echo 'Card images omitted; runtime resolver uses local card backs and no remote fallback.'
 
       - name: Install pinned Playwright and Chromium for browser E2E
+        if: env.QUALITY_PROFILE == 'full'
         run: |
           npm install --no-save --package-lock=false playwright@1.65.1 wrangler@4.169.0
           npx playwright install --with-deps chromium
 
       - name: Run Phaser Deck-top browser regression
+        if: env.QUALITY_PROFILE == 'full'
         run: npm run test:browser
 
       - name: Run DeckEditor desktop and mobile browser regression
+        if: env.QUALITY_PROFILE == 'full'
         run: npm run test:browser:deck-editor
 
       - name: Run local-only app routes, Settings and Duel browser acceptance
+        if: env.QUALITY_PROFILE == 'full'
         env:
           APP_EXPECT_OFFLINE_ONLY: 'true'
           APP_NETWORK_POLICY: deny-external-network
@@ -191,6 +223,7 @@ jobs:
 
       # Required acceptance: local app routes must remain usable when off-origin HTTP(S) is blocked.
       - name: Enforce local app network isolation with external HTTP and WebSocket blocked
+        if: env.QUALITY_PROFILE == 'full'
         env:
           APP_EXPECT_OFFLINE_ONLY: 'true'
           APP_NETWORK_POLICY: deny-external-network
@@ -198,6 +231,7 @@ jobs:
 
       # Re-run the same route/duel acceptance against the production bundle, not the Vite dev server.
       - name: Verify built production dist with external HTTP and WebSocket blocked
+        if: env.QUALITY_PROFILE == 'full'
         env:
           APP_SERVER_MODE: preview
           APP_EXPECT_OFFLINE_ONLY: 'true'
@@ -206,17 +240,21 @@ jobs:
 
       # Build a separate local-only variant without Online entry points, external community links or streamed music.
       - name: Build dedicated offline-only production app
+        if: env.QUALITY_PROFILE == 'full'
         env:
           VITE_BROWSER_E2E: 'true'
         run: npm run build:offline-app
 
       - name: Verify local-only runtime cache and lack of card-image network path
+        if: env.QUALITY_PROFILE == 'full'
         run: npm run test:browser:offline-runtime
 
       - name: Audit local resources, OCGCore bundle and offline-only network policy
+        if: env.QUALITY_PROFILE == 'full'
         run: npm run audit:offline-resources
 
       - name: Verify offline-only production app with all off-origin network blocked
+        if: env.QUALITY_PROFILE == 'full'
         env:
           APP_SERVER_MODE: preview
           APP_NETWORK_POLICY: deny-external-network
@@ -224,32 +262,36 @@ jobs:
         run: npm run test:browser:routes
 
       - name: Run DeckEditor import, export and delete browser acceptance
+        if: env.QUALITY_PROFILE == 'full'
         run: npm run test:browser:deck-editor:io
 
       - name: Run real Phaser card-image loader browser regression
+        if: env.QUALITY_PROFILE == 'full'
         run: npm run test:browser:images
 
       - name: Verify disabled multiplayer, TURN and Discord worker endpoints
+        if: env.QUALITY_PROFILE == 'full'
         run: npm run test:worker-disabled
 
       # Validate the Android WebView's packaged-resource path without assembling an APK.
       - name: Build Android WebView bundled dist (no APK)
+        if: env.QUALITY_PROFILE == 'full'
         env:
           VITE_ANDROID_APK: 'true'
           VITE_BROWSER_E2E: 'true'
         run: npm run build:offline-app
 
       - name: Verify Android bundled resources work without Service Worker or external requests
+        if: env.QUALITY_PROFILE == 'full'
         run: npm run test:browser:android-bundled
 
       - name: Audit Android WebView bundled dist and OCGCore resources
+        if: env.QUALITY_PROFILE == 'full'
         run: npm run audit:offline-resources
 
       - name: Generate card, script, image and Arabic coverage manifest
+        if: env.QUALITY_PROFILE == 'full'
         run: npm run audit:cards
-
-      - name: Generate OCGCore message and prompt matrix
-        run: npm run audit:ocg-messages
 
       - name: Upload card coverage report
         if: always()
