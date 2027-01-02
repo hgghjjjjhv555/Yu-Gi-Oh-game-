@@ -57,10 +57,20 @@ test('official opponent-burn wording is rewarded while self-damage is treated as
   for (const difficulty of ['easy', 'normal', 'hard', 'expert'] as const) {
     const burn = scoreCpuOptionalEffectText(justDesserts.text, context, difficulty);
     const selfDamage = scoreCpuOptionalEffectText('You take 500 damage.', context, difficulty);
+    const emptyBoardBurn = scoreCpuOptionalEffectText(
+      justDesserts.text, { ...context, opponentMonsters: 0 }, difficulty,
+    );
+    const oneMonsterBurn = scoreCpuOptionalEffectText(
+      justDesserts.text, { ...context, opponentMonsters: 1 }, difficulty,
+    );
     assert.ok(burn !== undefined && burn > 0,
       `${difficulty} must value Just Desserts as damage to the opponent`);
     assert.ok(selfDamage !== undefined && selfDamage < 0,
       `${difficulty} must penalize damage taken by the CPU`);
+    assert.equal(emptyBoardBurn, 0,
+      `${difficulty} must not value Just Desserts when the opponent controls no monsters`);
+    assert.ok(oneMonsterBurn !== undefined && oneMonsterBurn > 0 && burn > oneMonsterBurn,
+      `${difficulty} must scale Just Desserts with the publicly visible opposing monster count`);
   }
   assert.equal(scoreCpuOptionalEffectText('Inflict 500 damage.', context, 'expert'), undefined,
     'damage with no explicit target must remain unranked instead of guessing');

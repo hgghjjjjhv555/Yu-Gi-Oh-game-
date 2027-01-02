@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition, cpuChainContextBonus, cpuLifePointCost, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, isCpuMaterialSelectionEffect, cpuCardIsBattleIndestructible, cpuBattleTargetWillBeDestroyed, cpuBattleOutcomeScore } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition, cpuChainContextBonus, cpuLifePointCost, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, isCpuMaterialSelectionEffect, cpuCardIsBattleIndestructible, cpuBattleTargetWillBeDestroyed, cpuBattleOutcomeScore, shouldUseCpuBattleSequencePlanner } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
@@ -1178,6 +1178,17 @@ export class OcgDuel {
     };
     const positionValue = evaluateCpuPosition(position);
     const deck = this.cpuDeckProfiles[side];
+    const optionalChoiceContext: CpuOptionalChoiceContext = {
+      ownHand: player.hand.length,
+      ownDeck: player.deck.length,
+      ownMonsters: monsters.length,
+      ownFreeMonsterZones: player.m.filter(card => card === null).length,
+      ownGraveyard: player.gy.length,
+      ownLifePoints: player.lp,
+      opponentLifePoints: opponent.lp,
+      opponentMonsters: defenders.length,
+      opponentBackrow: opponent.s.filter(Boolean).length + (opponent.f ? 1 : 0),
+    };
     const opponentForecast = forecastCpuOpponent(this.cpuOpponentModels[side]);
     const opponentConfidence = opponentForecast.confidence;
     const canPressure = monsters.some(card => card.pos === 'atk' && (defenders.length
@@ -1236,7 +1247,11 @@ export class OcgDuel {
           if (preserveReactiveQuickPlay) choice.score = -1000;
           // Preserve hard safety/strategic reservations. Later scoring layers may rank viable choices, never undo a lock.
           if (choice.score > -900) {
-            choice.score = layeredScore(card, choice.score, {
+            // Use recognized official effect text and public board facts to distinguish live activations
+            // from empty/low-value effects. Unknown wording contributes nothing; hard safety locks above win.
+            const effectScore = scoreCpuOptionalEffectText(card.text, optionalChoiceContext, difficulty);
+            const effectBonus = effectScore === undefined ? 0 : Math.max(-16, Math.min(16, effectScore));
+            choice.score = layeredScore(card, choice.score + effectBonus, {
               position: removes ? threat / 160 : 0,
               resources: draws ? (player.hand.length <= 2 ? 10 : player.hand.length >= 5 ? -4 : 3) : 0,
               threat: removes ? threat / 180 + defenders.length * 2 : 0,
@@ -1988,7 +2003,7 @@ export class OcgDuel {
         ].filter((card): card is Card => !!card);
         const hasVisibleAttackRestriction = visibleCards.some(card => card.faceUp
           && /must attack|cannot attack|must attack this card|must attack monster|can only attack/i.test(card.def.text));
-        const useSequencePlanner = message.attacks.length >= 3 && !hasVisibleAttackRestriction;
+        const useSequencePlanner = shouldUseCpuBattleSequencePlanner(message.attacks.length, hasVisibleAttackRestriction);
         let attack: { index: number; target: Card | null } | undefined;
 
         if (!useSequencePlanner) {

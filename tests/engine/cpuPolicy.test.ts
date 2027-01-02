@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, planCpuBattleSequence, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, isCpuMaterialSelectionEffect, cpuCardIsBattleIndestructible, cpuBattleTargetWillBeDestroyed, cpuBattleOutcomeScore, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuLifePointCost, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, planCpuBattleSequence, shouldUseCpuBattleSequencePlanner, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, isCpuMaterialSelectionEffect, cpuCardIsBattleIndestructible, cpuBattleTargetWillBeDestroyed, cpuBattleOutcomeScore, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuLifePointCost, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
   assert.equal(cpuDifficultyProfile('easy').scoreNoise, 0.75);
@@ -526,6 +526,18 @@ test('CPU falls back to the best Core-legal target when the planned physical tar
     { index: -1, targetUid: 404, score: 5000 },
     { index: 1, targetUid: 505, score: Number.NaN },
   ], 404), undefined, 'invalid candidates cannot be promoted over Core-validated options');
+});
+
+test('sequence planning activates for two unrestricted attackers but stays off for restricted boards', () => {
+  assert.equal(shouldUseCpuBattleSequencePlanner(0, false), false);
+  assert.equal(shouldUseCpuBattleSequencePlanner(1, false), false,
+    'a single attacker has no follow-up ordering decision');
+  assert.equal(shouldUseCpuBattleSequencePlanner(2, false), true,
+    'two attackers are enough for a meaningful multi-step sequence');
+  assert.equal(shouldUseCpuBattleSequencePlanner(5, false), true);
+  assert.equal(shouldUseCpuBattleSequencePlanner(2, true), false,
+    'visible must-attack/cannot-attack restrictions keep the conservative Core-driven path');
+  assert.equal(shouldUseCpuBattleSequencePlanner(Number.NaN, false), false);
 });
 
 test('Expert battle planner considers follow-up attacks instead of ranking one move in isolation', () => {

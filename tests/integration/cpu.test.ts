@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import createCore, {
-  OcgLocation as L, OcgMessageType as M, OcgResponseType as R,
+  OcgLocation as L, OcgMessageType as M, OcgResponseType as R, SelectIdleCMDAction as I,
   type OcgMessage, type OcgResponse,
 } from 'ocgcore-wasm';
 import { cardCatalog, type Bundle } from '../../src/ocgcore/data';
 import { cpuChoice } from '../../src/ocgcore/choices';
 import { CARDS } from '../../src/ocgcore/catalog';
+import { cardImagePasscode } from '../../src/data/cardImages';
 import type { DebugSetup } from '../../src/engine/debug';
 import type { Prompt, UIEvent } from '../../src/engine/types';
 import type { Difficulty } from '../../src/engine/ai';
@@ -209,6 +210,50 @@ test('SELECT_EFFECTYN accepts the exact official Graceful Charity effect at ever
       `${difficulty} should accept the net-positive official Graceful Charity draw/discard effect`);
     d.stop();
   }
+});
+
+test('Main Phase activation ranking values Just Desserts against the visible opposing monster count', async () => {
+  const { OcgDuel } = await import('../../src/ocgcore/duel');
+  const justDesserts = CARDS.find(card => card.name === 'Just Desserts')!;
+  const battleOx = CARDS.find(card => card.name === 'Battle Ox')!;
+  assert.ok(justDesserts && battleOx, 'both official cards must exist in the project catalog');
+
+  const scoreActivation = (opponentMonsterCount: number) => {
+    const d = new OcgDuel(
+      [{ main: [], extra: [] }, { main: [], extra: [] }],
+      ['You', 'CPU'], null, () => {}, 8000, 0, 0, undefined, ['normal', 'expert'],
+    );
+    const internal = d as unknown as {
+      players: [{ m: (unknown | null)[] }, { m: (unknown | null)[] }];
+      card: (owner: 0 | 1, zone: 'mzone', def: unknown) => unknown;
+      rankIdleChoices: (
+        message: unknown, side: 0 | 1, choices: { response: unknown; score: number }[], difficulty: Difficulty,
+      ) => void;
+    };
+    internal.players[0].m = Array(5).fill(null);
+    for (let index = 0; index < opponentMonsterCount; index++) {
+      const monster = internal.card(0, 'mzone', battleOx) as { faceUp: boolean; pos: string };
+      monster.faceUp = true;
+      monster.pos = 'atk';
+      internal.players[0].m[index] = monster;
+    }
+    const code = Number(cardImagePasscode(justDesserts.id));
+    assert.ok(Number.isSafeInteger(code) && code > 0, 'the official card passcode must be available');
+    const message = {
+      activates: [{ controller: 1, location: L.SZONE, sequence: 0, code }],
+    };
+    const choices = [{
+      response: { type: R.SELECT_IDLECMD, action: I.SELECT_ACTIVATE, index: 0 },
+      score: 0,
+    }];
+    internal.rankIdleChoices(message, 1, choices, 'expert');
+    const score = choices[0]!.score;
+    d.stop();
+    return score;
+  };
+
+  assert.ok(scoreActivation(2) > scoreActivation(0),
+    'the CPU should rank this activation higher when the opponent visibly controls monsters');
 });
 
 test('The CPU springs Sakuretsu Armor on your attack', async () => {

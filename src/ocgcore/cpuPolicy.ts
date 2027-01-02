@@ -595,6 +595,16 @@ export function chooseCpuBattleTarget(
   }, undefined);
 }
 
+/** Enable bounded sequence planning once at least two unrestricted Core-offered attackers are available. */
+export function shouldUseCpuBattleSequencePlanner(
+  availableAttackers: number,
+  hasVisibleAttackRestriction: boolean,
+): boolean {
+  return Number.isSafeInteger(availableAttackers)
+    && availableAttackers >= 2
+    && hasVisibleAttackRestriction === false;
+}
+
 export interface CpuBattlePlanOption {
   /** Index in the exact SELECT_BATTLECMD attacks array returned by OCGCore. */
   attacker: number;
