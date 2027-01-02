@@ -165,14 +165,15 @@ test('SELECT_EFFECTYN scores a recognized official draw-and-discard effect descr
   const { OcgDuel } = await import('../../src/ocgcore/duel');
   const code = cardCatalog(bundle).codeFor(id('Graceful Charity'));
   const d = new OcgDuel(
-    [deckOf('Blue-Eyes White Dragon'), deckOf('Prank-Kids Dropsies')],
+    [deckOf('Blue-Eyes White Dragon'), deckOf('Blue-Eyes White Dragon')],
     ['You', 'CPU'], null, () => {}, 8000, 0, 0, undefined, ['normal', 'expert'],
   );
   const internal = d as unknown as {
     answer: (message: OcgMessage & { player: number }) => Promise<OcgResponse | undefined>;
-    session?: { describe: (id: bigint) => string | undefined };
+    session?: { describe: (id: bigint) => string | undefined; rows: Map<number, unknown> };
   };
   internal.session = {
+    rows: new Map(),
     describe: () => 'Draw 3 cards, then discard 2 cards.',
   };
   const message = {
