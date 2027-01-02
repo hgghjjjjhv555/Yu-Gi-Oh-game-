@@ -24,6 +24,140 @@ export interface CpuOpponentForecast {
   knownPublicCards: readonly string[];
 }
 
+/** Public, current-board facts used only for optional-effect and option scoring. */
+export interface CpuOptionalChoiceContext {
+  ownHand: number;
+  ownDeck: number;
+  ownMonsters: number;
+  ownFreeMonsterZones: number;
+  ownGraveyard: number;
+  ownLifePoints: number;
+  opponentLifePoints: number;
+  opponentMonsters: number;
+  opponentBackrow: number;
+}
+
+function validOptionalChoiceContext(context: CpuOptionalChoiceContext): boolean {
+  return Object.values(context).every(value => Number.isSafeInteger(value) && value >= 0);
+}
+
+/**
+ * Score a clearly-described optional effect using only public board facts.
+ * Undefined means the text is too ambiguous to rank; callers must preserve the existing Core order.
+ */
+export function scoreCpuOptionalEffectText(
+  text: string,
+  context: CpuOptionalChoiceContext,
+  difficulty: Difficulty,
+): number | undefined {
+  if (typeof text !== 'string' || !text.trim() || !validOptionalChoiceContext(context)) return undefined;
+  const normalized = text
+    .replace(/<br\s*\/?\s*>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&quot;/gi, '"')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+  const opponentBenefits = /\byour opponent\b|\bopponent's\b|\bopponent controls\b/.test(normalized);
+  const profile = cpuDifficultyProfile(difficulty);
+  let resource = 0;
+  let board = 0;
+  let threat = 0;
+  let risk = 0;
+  let future = 0;
+  let recognized = false;
+
+  if (/\b(draw|add|search)\b/.test(normalized)
+    && /\b(deck|hand|graveyard|gy)\b/.test(normalized)) {
+    recognized = true;
+    resource += opponentBenefits ? -9
+      : context.ownDeck === 0 && /\bdeck\b/.test(normalized) ? -2
+        : context.ownHand <= 2 ? 11 : context.ownHand >= 5 ? 4 : 7;
+  }
+
+  if (/\b(?:special summon|normal summon|fusion summon|synchro summon|xyz summon|link summon)\b/.test(normalized)) {
+    recognized = true;
+    if (opponentBenefits) risk += 10;
+    else resource += context.ownFreeMonsterZones > 0 ? 10 : -7;
+  }
+
+  if (/\b(?:destroy|banish|negate|return|send)\b/.test(normalized)
+    && /\b(?:opponent|your opponent|their)\b/.test(normalized)) {
+    recognized = true;
+    threat += context.opponentMonsters + context.opponentBackrow > 0 ? 10 : 1;
+  }
+
+  if (/\b(?:gain|increase|double|becomes double)\b.{0,100}\b(?:atk|def)\b|\b(?:atk|def)\b.{0,100}\bdouble\b/.test(normalized)) {
+    recognized = true;
+    if (opponentBenefits) risk += 7;
+    else board += context.ownMonsters > 0 ? 8 : 2;
+  }
+
+  if (/\b(?:lose|decrease|reduce)\b.{0,100}\b(?:atk|def)\b/.test(normalized)) {
+    recognized = true;
+    if (opponentBenefits) threat += context.opponentMonsters > 0 ? 8 : 1;
+    else risk += context.ownMonsters > 0 ? 8 : 2;
+  }
+
+  if (/\b(?:gain|recover)\b.{0,50}\blp\b/.test(normalized)) {
+    recognized = true;
+    board += opponentBenefits ? -8 : context.ownLifePoints <= 2500 ? 9 : 3;
+  }
+
+  if (/\b(?:inflict|deal)\b.{0,80}\b(?:damage|battle damage)\b/.test(normalized)
+    || /\byour opponent takes\b.{0,30}\bdamage\b/.test(normalized)) {
+    recognized = true;
+    threat += opponentBenefits ? -8 : context.opponentLifePoints <= 2000 ? 10 : 5;
+  }
+
+  const fixedLpCost = /\bpay\s+(\d{1,5})\s+lp\b/i.exec(normalized)?.[1];
+  if (fixedLpCost !== undefined || /\bpay half your lp\b/i.test(normalized)) {
+    recognized = true;
+    const cost = fixedLpCost === undefined ? Math.ceil(context.ownLifePoints / 2) : Number(fixedLpCost);
+    risk += context.ownLifePoints - cost <= 1000 ? 35 : Math.min(12, cost / 250);
+  }
+
+  if (/\bdiscard\b.{0,50}\bcard\b|\bsend\b.{0,50}\bcard from your hand\b.{0,35}\b(?:gy|graveyard)\b/.test(normalized)) {
+    recognized = true;
+    risk += context.ownHand <= 1 ? 9 : 3;
+  }
+
+  if (/\btribute\b.{0,40}\bmonster\b/.test(normalized)) {
+    recognized = true;
+    risk += context.ownMonsters <= 1 ? 10 : 3;
+  }
+
+  if (/\bbanish\b.{0,50}\b(?:your )?graveyard\b|\bbanish\b.{0,50}\bgy\b/.test(normalized)) {
+    recognized = true;
+    risk += context.ownGraveyard <= 1 ? 6 : 2;
+  }
+
+  if (!recognized) return undefined;
+  return resource * profile.resourceWeight
+    + board * profile.positionWeight
+    + threat * profile.threatWeight
+    + future * profile.futureWeight
+    - risk * profile.riskWeight;
+}
+
+/**
+ * A Heads/Tails SELECT_OPTION is strategic only when the active official card text describes
+ * both outcomes in a way this bounded evaluator can rank. Otherwise the caller uses a fair seeded guess.
+ */
+export function scoreCpuCoinCall(
+  cardText: string,
+  context: CpuOptionalChoiceContext,
+  difficulty: Difficulty,
+): { heads: number; tails: number } | undefined {
+  if (typeof cardText !== 'string') return undefined;
+  const headsMatch = /\bheads\s*:\s*([\s\S]*?)(?=\btails\s*:|$)/i.exec(cardText);
+  const tailsMatch = /\btails\s*:\s*([\s\S]*?)(?=\bheads\s*:|$)/i.exec(cardText);
+  if (!headsMatch?.[1] || !tailsMatch?.[1]) return undefined;
+  const heads = scoreCpuOptionalEffectText(headsMatch[1], context, difficulty);
+  const tails = scoreCpuOptionalEffectText(tailsMatch[1], context, difficulty);
+  if (heads === undefined || tails === undefined || heads === tails) return undefined;
+  return { heads, tails };
+}
+
 export function createCpuOpponentModel(): CpuOpponentModel {
   return { recent: [] };
 }
