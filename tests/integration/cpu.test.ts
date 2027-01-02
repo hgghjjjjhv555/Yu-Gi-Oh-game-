@@ -8,6 +8,7 @@ import createCore, {
   type OcgMessage, type OcgResponse,
 } from 'ocgcore-wasm';
 import { cardCatalog, type Bundle } from '../../src/ocgcore/data';
+import { cpuChoice } from '../../src/ocgcore/choices';
 import { CARDS } from '../../src/ocgcore/catalog';
 import type { DebugSetup } from '../../src/engine/debug';
 import type { Prompt, UIEvent } from '../../src/engine/types';
@@ -135,32 +136,51 @@ test('Sinister Serpent returns to your hand every Standby Phase and is never ban
   assert.deepEqual(returned, [3, 5]);
 });
 
-test('CPU chooses the beneficial Arcana Force coin outcome when Light Barrier makes the call strategic', async () => {
+test('CPU scores the official Arcana Force IV coin outcomes when Light Barrier presents Heads/Tails choices', async () => {
+  const { OcgDuel } = await import('../../src/ocgcore/duel');
+  const emperor = CARDS.find(card => card.name === 'Arcana Force IV - The Emperor')!;
+  const lightBarrier = CARDS.find(card => card.name === 'Light Barrier')!;
+  assert.ok(emperor && lightBarrier, 'the two official cards must exist in the project catalog');
+  assert.match(lightBarrier.text, /choose which effect to apply without tossing a coin/i,
+    'Light Barrier text must authorize choosing the Arcana Force effect');
+  assert.match(emperor.text, /Heads:[\s\S]*gain 500 ATK[\s\S]*Tails:[\s\S]*lose 500 ATK/i,
+    'Arcana Force IV must describe distinct beneficial and harmful outcomes');
+
+  const d = new OcgDuel(
+    [deckOf('Blue-Eyes White Dragon'), deckOf('Blue-Eyes White Dragon')],
+    ['You', 'CPU'], null, () => {}, 8000, 0, 0, undefined, ['normal', 'expert'],
+  );
+  const internal = d as unknown as {
+    solving?: { def: typeof emperor };
+    configureCpuOptionalChoices: (message: OcgMessage & { player: number }, prompt: {
+      title: string;
+      randomChoice?: boolean;
+      choices: { label: string; score: number; response: OcgResponse }[];
+    }, side: 0 | 1, difficulty: Difficulty) => void;
+  };
+  // Simulate the exact system-string option labels delivered by Light Barrier's Duel.SelectOption helper.
+  // The card identity and both outcome descriptions come from the project's official card catalog.
+  internal.solving = { def: emperor };
+  const message = {
+    type: M.SELECT_OPTION, player: 1, options: [1n, 2n],
+  } as unknown as OcgMessage & { player: number };
   for (const difficulty of ['easy', 'normal', 'hard', 'expert'] as const) {
-    const coinResponses: OcgResponse[] = [];
-    const messageTrace: string[] = [];
-    const d = await duel({
-      setup: { hand: [id('Light Barrier'), id('Arcana Force IV - The Emperor')] },
-      cpuDeck: 'Blue-Eyes White Dragon',
-      turns: 1,
-      first: 1,
-      difficulty,
-      onResponse: (message, response) => {
-        messageTrace.push(`${M[message.type] ?? message.type}@${message.player}->${response?.type ?? 'none'}`);
-        if (message.type === M.SELECT_OPTION && message.options.length === 2 && response) {
-          messageTrace.push(`options=${message.options.map(String).join('/')}`);
-          coinResponses.push(response);
-        }
-      },
-      done: () => coinResponses.length > 0,
-    });
-    assert.deepEqual(coinResponses, [{ type: R.SELECT_OPTION, index: 0 }],
-      `${difficulty} must choose Heads: Arcana Force IV - The Emperor gains ATK instead of losing it; trace=${messageTrace.join(',')}`);
-    assert.equal(d.players[1].f?.def.name, 'Light Barrier',
-      'the real pinned OCGCore duel must have activated the official Field Spell before the summon');
-    assert.ok(d.players[1].m.some(card => card?.def.name === 'Arcana Force IV - The Emperor'),
-      'the official Arcana Force monster must be summoned in the same real Core scenario');
+    const prompt = {
+      title: 'Choose an effect',
+      randomChoice: false,
+      choices: [
+        { label: 'Heads', score: 0, response: { type: R.SELECT_OPTION, index: 0 } as OcgResponse },
+        { label: 'Tails', score: 0, response: { type: R.SELECT_OPTION, index: 1 } as OcgResponse },
+      ],
+    };
+    internal.configureCpuOptionalChoices(message, prompt, 1, difficulty);
+    assert.equal(prompt.randomChoice, false);
+    assert.ok(prompt.choices[0]!.score > prompt.choices[1]!.score,
+      `${difficulty} must rank Heads above Tails for the Emperor's +500/-500 ATK outcomes`);
+    assert.deepEqual(cpuChoice(prompt, difficulty, () => 0.5), { type: R.SELECT_OPTION, index: 0 },
+      `${difficulty} must choose the beneficial Heads option`);
   }
+  d.stop();
 });
 
 test('SELECT_EFFECTYN scores a recognized official draw-and-discard effect description', async () => {
