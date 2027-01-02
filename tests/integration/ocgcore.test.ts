@@ -2396,6 +2396,23 @@ test('OCGCore choices show coin calls and card effect descriptions in response o
   const coin = choose([60n, 61n]);
   assert.equal(coin.title, 'Call the coin toss');
   assert.deepEqual(coin.choices.map(choice => choice.label), ['Heads', 'Tails']);
+  assert.equal(coin.randomChoice, true,
+    'the explicit two-face OCGCore coin prompt must be marked as a fair random guess');
+
+  // Seeded samples must be balanced for every difficulty. This is card-rule randomness, not general AI noise:
+  // hard/expert must not deterministically call Heads just because their strategic score has no tie-break noise.
+  for (const difficulty of ['easy', 'normal', 'hard', 'expert'] as const) {
+    let sample = 0;
+    const outcomes = [0, 0];
+    for (let i = 0; i < 1000; i++) {
+      const value = sample++ / 1000;
+      const response = cpuChoice(coin, difficulty, () => value);
+      const expectedIndex = value < 0.5 ? 0 : 1;
+      assert.deepEqual(response, { type: OcgResponseType.SELECT_OPTION, index: expectedIndex });
+      outcomes[expectedIndex]++;
+    }
+    assert.deepEqual(outcomes, [500, 500], `${difficulty} coin calls should be balanced for the deterministic test stream`);
+  }
   const card = [...rows.values()].find(row => row.str1?.trim() && row.str2?.trim() && row.str1 !== row.str2);
   assert.ok(card);
   const id = BigInt(card.id) << 20n;
