@@ -243,3 +243,16 @@ The battle-plan adapter also avoids reading ATK/DEF from facedown targets while 
 ### Next step
 
 Run the expanded AI-focus Benchmark with Main Phase telemetry, inspect average score gaps/ranks and action families by difficulty, then choose one high-frequency action class for a targeted strategy improvement with a before/after paired Benchmark. Do not adjust profile weights merely to create a monotonic result.
+
+
+## تجربة معايرة ضوضاء Easy بعد رصد Main Phase - 2 يناير 2027
+
+أظهرت بيانات CI #1680 أن Easy اختار خياراً أقل من أعلى درجة أساسية في 3.67% من قرارات Main Phase (1,122 من 30,552)، بمتوسط فجوة 0.0296. لدى Normal كانت النسبة 0.85% من 31,081، بينما Hard وExpert اختارا أعلى درجة أساسية في جميع قراراتهما لأن ضوضاء الترتيب لديهما صفر.
+
+لذلك أُجريت تجربة واحدة محدودة:
+- خفض `scoreNoise` في Easy من 1.5 إلى 0.75.
+- إبقاء ضوضاء Normal عند 0.5 وHard/Expert عند صفر.
+- لم تتغير أوزان الموارد/التهديد/التآزر/المستقبل، ولا ميزانيات البحث أو `selectionSlack` أو قواعد الاستجابة.
+- أُحدّث اختبار `cpuScore` ليثبت أن Easy ما زال يملك تبايناً محدوداً حول الخيار الأفضل، لكن بمدى أضيق من السابق.
+
+هذا ضبط تجريبي وليس ادعاءً بأن نسبة الفوز تحسنت. يجب مقارنة تشغيل Benchmark الجديد بنفس 2,304 مباراة و16 مواجهة و576 كتلة متناظرة قبل تثبيت التغيير. كما أن فجوة الدرجة تقدير heuristic وليست خسارة استراتيجية مثبتة.

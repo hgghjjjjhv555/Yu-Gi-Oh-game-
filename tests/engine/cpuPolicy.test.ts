@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { chooseCpuSelection, planCpuBattleSequence, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, isCpuMaterialSelectionEffect, cpuCardIsBattleIndestructible, cpuBattleTargetWillBeDestroyed, cpuBattleOutcomeScore, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuLifePointCost, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
-  assert.equal(cpuDifficultyProfile('easy').scoreNoise, 1.5);
+  assert.equal(cpuDifficultyProfile('easy').scoreNoise, 0.75);
   assert.equal(cpuDifficultyProfile('normal').scoreNoise, 0.5);
   assert.equal(cpuDifficultyProfile('hard').scoreNoise, 0);
   assert.equal(cpuDifficultyProfile('expert').scoreNoise, 0);
@@ -197,11 +197,11 @@ test('Hard keeps the strongest legal scored response', () => {
   assert.equal(result, 'best');
 });
 
-test('Normal has less decision noise than Easy', () => {
+test('Easy retains bounded near-tie variation while Normal has less noise', () => {
   const normal = cpuScore(500, 'normal', () => 0);
   const easy = cpuScore(500, 'easy', () => 0);
   assert.equal(normal, 499.5);
-  assert.equal(easy, 498.5);
+  assert.equal(easy, 499.25);
 });
 
 test('Easy only varies near-tied choices and never invents a response', () => {
@@ -494,7 +494,7 @@ test('four profiles use progressively deeper attack search and less random noise
     ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).attackCandidateBudget),
     [4, 8, 14, 20],
   );
-  assert.equal(cpuDifficultyProfile('easy').scoreNoise, 1.5);
+  assert.equal(cpuDifficultyProfile('easy').scoreNoise, 0.75);
   assert.equal(cpuDifficultyProfile('normal').scoreNoise, 0.5);
   assert.equal(cpuDifficultyProfile('hard').scoreNoise, 0);
   assert.equal(cpuDifficultyProfile('expert').scoreNoise, 0);

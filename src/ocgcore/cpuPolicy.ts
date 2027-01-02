@@ -37,7 +37,7 @@ export interface CpuDifficultyProfile {
 const CPU_DIFFICULTY_PROFILES: Record<Difficulty, CpuDifficultyProfile> = {
   easy: {
     // A competent baseline opponent: shorter search and a small near-best window, never deliberate missed responses.
-    scoreNoise: 1.5, mainActionThreshold: 50, chainThreshold: 100, chainDeclineChance: 0,
+    scoreNoise: 0.75, mainActionThreshold: 50, chainThreshold: 100, chainDeclineChance: 0,
     counterTrapReserveThreshold: 0, counterTrapPenalty: 0, triggerThreshold: 0,
     extraTributeCost: 0, blindAttackProbePenalty: 0.05, ocgChainMinimumScore: 0,
     attackDepth: 1, attackCandidateBudget: 4,
