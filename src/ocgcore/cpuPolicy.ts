@@ -494,6 +494,18 @@ export function isCpuMonsterResponse(
  * Costs are supplied by the duel adapter: positive consumes our resource, negative consumes an opponent resource.
  * Only indexes in the current Core-offered select_cards list are considered; ties preserve Core order.
  */
+/**
+ * True only when the active CPU card text explicitly describes a Summon procedure
+ * together with its materials/tributes. SELECT_UNSELECT_CARD alone does not identify
+ * why cards are being chosen, so unclassified prompts must keep the Core default order.
+ */
+export function isCpuMaterialSelectionEffect(effectText: string | undefined): boolean {
+  if (!effectText) return false;
+  const summons = /\\b(?:fusion|ritual|synchro|xyz|link)\\s+summon\\b/i;
+  const materials = /\\b(?:fusion|ritual|synchro|xyz|link)\\s+materials?\\b|\\busing\\b.{0,120}\\bmonsters?\\b|\\btribut(?:e|es|ed|ing)\\b/i;
+  return summons.test(effectText) && materials.test(effectText);
+}
+
 export function chooseCpuUnselectGroupIndex(opportunityCosts: readonly number[]): number | undefined {
   let bestIndex: number | undefined;
   let bestCost = Infinity;

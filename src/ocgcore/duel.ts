@@ -12,7 +12,7 @@ import type { OcgCoreSync } from 'ocgcore-wasm';
 import { openDuel } from './session';
 import { cpuChoice, decision, type Choice } from './choices';
 import type { Difficulty } from '../engine/ai';
-import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition, cpuChainContextBonus, cpuLifePointCost, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex } from './cpuPolicy';
+import { chooseScoredCpuChoice, cpuScore, cpuAttackProbeScore, cpuTributeScore, cpuDifficultyProfile, cpuShouldConsiderChain, cpuFusionTargetScore, isCpuMonsterResponse, isThreatNeutralizer, selectedCpuEffect, shouldAddOverdragonMaterial, shouldCpuChainOnOpponentEffect, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuShouldChangePosition, cpuChainContextBonus, cpuLifePointCost, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, isCpuMaterialSelectionEffect } from './cpuPolicy';
 import { selectionOptions } from './selectionOptions';
 import { fieldZoneOptions, selectedFieldPlaceIndices, type PlacementZone } from './fieldPlacement';
 import { planCpuBattleSequence, type CpuBattlePlanOption } from './cpuPolicy';
@@ -1914,15 +1914,17 @@ export class OcgDuel {
         return { type: R.SELECT_UNSELECT_CARD, index: 0 };
       }
       if (message.type === M.SELECT_UNSELECT_CARD && !this.choosingAttack) {
-        // Overdragon and attack-cost prompts have already been handled above. For ordinary groups,
-        // use only the current Core-offered candidates, minimizing consumed resource value.
-        // When Core says the group can finish, confirm immediately rather than adding unnecessary cards
-        // because Easy's ranking noise happened to prefer another selectable option.
+        // Core permits an explicit Confirm regardless of the prompt's purpose.
+        // Resource ranking is narrower: the active CPU effect must describe a summon procedure and its materials.
+        // This message type is also used for other choose/unchoose prompts, so card locations alone are not proof.
+        const materialContext = isCpuMaterialSelectionEffect(this.cpuEffect?.text);
         const index = message.can_finish
           ? null
-          : chooseCpuUnselectGroupIndex(
-            message.select_cards.map(loc => this.cpuSelectionOpportunityCost(loc, side)),
-          );
+          : materialContext
+            ? chooseCpuUnselectGroupIndex(
+              message.select_cards.map(loc => this.cpuSelectionOpportunityCost(loc, side)),
+            )
+            : undefined;
         if (index !== undefined) {
           await new Promise(resolve => setTimeout(resolve, side === 0 ? this.nearDelay : this.delay));
           if (this.stopped) return;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseCpuSelection, planCpuBattleSequence, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuLifePointCost, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
+import { chooseCpuSelection, planCpuBattleSequence, chooseCpuBattleTarget, chooseCpuUnselectGroupIndex, isCpuMaterialSelectionEffect, chooseScoredCpuChoice, cpuScore, cpuDifficultyProfile, cpuAttackProbeScore, cpuTributeScore, cpuShouldConsiderChain, cpuFusionTargetScore, duelCpuDifficulties, selectedCpuEffect, isCpuMonsterResponse, isThreatNeutralizer, shouldCpuChainOnOpponentEffect, shouldAddOverdragonMaterial, shouldPreserveTimeWizard, shouldPreserveLifePointsForCost, cpuCanInspectSelectionCardIdentity, cpuChainContextBonus, cpuLifePointCost, cpuShouldChangePosition } from '../../src/ocgcore/cpuPolicy';
 
 test('Four CPU profiles have distinct, deterministic strategic settings', () => {
   assert.equal(cpuDifficultyProfile('easy').scoreNoise, 1.5);
@@ -557,4 +557,24 @@ test('SELECT_UNSELECT group ranking picks the lowest opportunity cost from the c
     'non-finite scores are ignored rather than promoted');
   assert.equal(chooseCpuUnselectGroupIndex([Number.NaN, Number.NEGATIVE_INFINITY]), undefined);
   assert.equal(chooseCpuUnselectGroupIndex([]), undefined);
+});
+
+
+test('SELECT_UNSELECT_CARD resource ranking requires explicit active summon-material context', () => {
+  assert.equal(isCpuMaterialSelectionEffect(
+    'Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from your hand or field as Fusion Materials.',
+  ), true);
+  assert.equal(isCpuMaterialSelectionEffect(
+    'Ritual Summon 1 Ritual Monster by Tributing monsters from your hand or field.',
+  ), true);
+  assert.equal(isCpuMaterialSelectionEffect(
+    'Synchro Summon using monsters as Synchro Materials.',
+  ), true);
+  assert.equal(isCpuMaterialSelectionEffect(
+    'Target 1 card on the field; destroy it.',
+  ), false);
+  assert.equal(isCpuMaterialSelectionEffect(
+    'Fusion Summon 1 Fusion Monster. Draw 1 card.',
+  ), false, 'a summon mention without explicit material/tribute language is not enough');
+  assert.equal(isCpuMaterialSelectionEffect(undefined), false);
 });

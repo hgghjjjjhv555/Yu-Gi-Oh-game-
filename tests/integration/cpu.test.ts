@@ -177,49 +177,23 @@ test('The CPU stops paying for Messenger of Peace before its LP run low', async 
 });
 
 
-test('ordinary CPU answer path ranks SELECT_SUM, SELECT_TRIBUTE and SELECT_UNSELECT_CARD resources', async () => {
+test('ordinary CPU answer path ranks SELECT_UNSELECT_CARD only for identified summon materials', async () => {
   const { OcgDuel } = await import('../../src/ocgcore/duel');
-  const respond = async (message: OcgMessage & { player: number }): Promise<OcgResponse | undefined> => {
+  const respond = async (
+    message: OcgMessage & { player: number },
+    effectText?: string,
+  ): Promise<OcgResponse | undefined> => {
     const duel = new OcgDuel(
       [{ main: [], extra: [] }, { main: [], extra: [] }],
       ['You', 'CPU'], null, () => {}, 8000, 0, 0, () => {}, ['normal', 'expert'],
     );
     const internal = duel as unknown as {
       answer: (prompt: OcgMessage & { player: number }) => Promise<OcgResponse | undefined>;
+      cpuEffect?: { name: string; text: string };
     };
+    if (effectText) internal.cpuEffect = { name: 'Test summon effect', text: effectText };
     return internal.answer(message);
   };
-
-  // Both candidates are Core-valid; the on-field body is more valuable to preserve than a Graveyard card.
-  // This prompt-level contract tests the CPU adapter path, not an alleged official mandatory-source case.
-  const tribute = {
-    type: M.SELECT_TRIBUTE,
-    player: 1,
-    selects: [
-      { code: 1, controller: 1, location: L.MZONE, sequence: 0, release_param: 1 },
-      { code: 1, controller: 1, location: L.GRAVE, sequence: 0, release_param: 1 },
-    ],
-    min: 1, max: 1, can_cancel: false,
-  } as unknown as OcgMessage & { player: number };
-  const tributeResponse = await respond(tribute);
-  assert.deepEqual(tributeResponse, { type: R.SELECT_TRIBUTE, indicies: [1] });
-  assert.equal(validResponseFor(tribute, tributeResponse ?? null), true,
-    'the selected low-cost tribute must still satisfy the exact prompt validator');
-
-  const sum = {
-    type: M.SELECT_SUM,
-    player: 1,
-    selects: [
-      { code: 1, controller: 1, location: L.MZONE, sequence: 0, amount: 4 },
-      { code: 1, controller: 1, location: L.GRAVE, sequence: 0, amount: 4 },
-    ],
-    selects_must: [],
-    amount: 4, min: 1, max: 1, select_max: 0,
-  } as unknown as OcgMessage & { player: number };
-  const sumResponse = await respond(sum);
-  assert.deepEqual(sumResponse, { type: R.SELECT_SUM, indicies: [1] });
-  assert.equal(validResponseFor(sum, sumResponse ?? null), true,
-    'the selected low-cost material must preserve exact-sum legality and Core ordering');
 
   const unselectGroup = {
     type: M.SELECT_UNSELECT_CARD,
@@ -232,29 +206,43 @@ test('ordinary CPU answer path ranks SELECT_SUM, SELECT_TRIBUTE and SELECT_UNSEL
     can_finish: false,
     can_cancel: false,
   } as unknown as OcgMessage & { player: number };
-  const groupResponse = await respond(unselectGroup);
-  assert.deepEqual(groupResponse, { type: R.SELECT_UNSELECT_CARD, index: 1 });
-  assert.equal(validResponseFor(unselectGroup, groupResponse ?? null), true,
-    'ordinary groups choose a low-cost candidate that Core currently offers');
+
+  // The prompt shape alone does not prove this is a material choice; preserve Core's first legal candidate.
+  const genericResponse = await respond(unselectGroup);
+  assert.deepEqual(genericResponse, { type: R.SELECT_UNSELECT_CARD, index: 0 });
+  assert.equal(validResponseFor(unselectGroup, genericResponse ?? null), true);
+
+  const fusionMaterialText =
+    'Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from your hand or field as Fusion Materials.';
+  const materialResponse = await respond(unselectGroup, fusionMaterialText);
+  assert.deepEqual(materialResponse, { type: R.SELECT_UNSELECT_CARD, index: 1 },
+    'rank the lower-opportunity-cost candidate only with explicit summon-material context');
+  assert.equal(validResponseFor(unselectGroup, materialResponse ?? null), true);
 
   const opponentMaterialGroup = {
     ...unselectGroup,
     select_cards: [
-      { code: 1, controller: 0, location: L.MZONE, sequence: 0 },
+      { code: 1, controller: 1, location: L.MZONE, sequence: 0 },
+      { code: 1, controller: 0, location: L.MZONE, sequence: 1 },
       { code: 1, controller: 1, location: L.GRAVE, sequence: 0 },
     ],
   } as unknown as OcgMessage & { player: number };
-  const opponentMaterialResponse = await respond(opponentMaterialGroup);
-  assert.deepEqual(opponentMaterialResponse, { type: R.SELECT_UNSELECT_CARD, index: 0 });
-  assert.equal(validResponseFor(opponentMaterialGroup, opponentMaterialResponse ?? null), true,
-    'a legal opponent material is preferred over consuming our own resource');
+  const opponentMaterialResponse = await respond(opponentMaterialGroup, fusionMaterialText);
+  assert.deepEqual(opponentMaterialResponse, { type: R.SELECT_UNSELECT_CARD, index: 1 },
+    'prefer an opponent resource only when the active effect explicitly identifies material selection');
+  assert.equal(validResponseFor(opponentMaterialGroup, opponentMaterialResponse ?? null), true);
 
-  const finishableGroup = {
-    ...unselectGroup,
-    can_finish: true,
-  } as unknown as OcgMessage & { player: number };
+  const genericTargetResponse = await respond(
+    opponentMaterialGroup,
+    'Target 1 card on the field; destroy it.',
+  );
+  assert.deepEqual(genericTargetResponse, { type: R.SELECT_UNSELECT_CARD, index: 0 },
+    'a target/removal effect must not be mistaken for a material procedure');
+  assert.equal(validResponseFor(opponentMaterialGroup, genericTargetResponse ?? null), true);
+
+  const finishableGroup = { ...unselectGroup, can_finish: true };
   const finishResponse = await respond(finishableGroup);
   assert.deepEqual(finishResponse, { type: R.SELECT_UNSELECT_CARD, index: null });
   assert.equal(validResponseFor(finishableGroup, finishResponse ?? null), true,
-    'once Core permits finishing, confirm rather than consuming an extra material');
+    'once Core permits finishing, confirm rather than consuming an extra card');
 });
