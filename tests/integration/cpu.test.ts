@@ -140,7 +140,7 @@ test('CPU chooses the beneficial Arcana Force coin outcome when Light Barrier ma
     const coinResponses: OcgResponse[] = [];
     const messageTrace: string[] = [];
     const d = await duel({
-      setup: { opponentHand: [id('Light Barrier'), id('Arcana Force IV - The Emperor')] },
+      setup: { hand: [id('Light Barrier'), id('Arcana Force IV - The Emperor')] },
       cpuDeck: 'Blue-Eyes White Dragon',
       turns: 1,
       first: 1,
