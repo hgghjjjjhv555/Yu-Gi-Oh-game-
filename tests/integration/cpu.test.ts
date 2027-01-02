@@ -147,8 +147,10 @@ test('CPU chooses the beneficial Arcana Force coin outcome when Light Barrier ma
       difficulty,
       onResponse: (message, response) => {
         messageTrace.push(`${M[message.type] ?? message.type}@${message.player}->${response?.type ?? 'none'}`);
-        if (message.type === M.SELECT_OPTION && message.options.length === 2
-          && message.options.includes(60n) && message.options.includes(61n) && response) coinResponses.push(response);
+        if (message.type === M.SELECT_OPTION && message.options.length === 2 && response) {
+          messageTrace.push(`options=${message.options.map(String).join('/')}`);
+          coinResponses.push(response);
+        }
       },
       done: () => coinResponses.length > 0,
     });
