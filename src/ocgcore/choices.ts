@@ -13,6 +13,8 @@ export interface Choice { label: string; response: OcgResponse; score: number }
 export interface Decision {
   title: string;
   choices: Choice[];
+  /** True only for an explicit two-sided coin call, whose outcome guess should be seeded and fair. */
+  randomChoice?: boolean;
   selection?: {
     labels: string[];
     valid: (indices: number[]) => boolean;
@@ -107,13 +109,17 @@ export function decision(message: OcgMessage, name: (code: number) => string, de
       add(t('No'), { type, yes: false });
       break;
     }
-    case M.SELECT_OPTION:
-      result.title = t(message.options.includes(60n) && message.options.includes(61n) ? 'Call the coin toss' : 'Choose an effect');
+    case M.SELECT_OPTION: {
+      const coinToss = message.options.length === 2
+        && message.options.includes(60n) && message.options.includes(61n);
+      result.title = t(coinToss ? 'Call the coin toss' : 'Choose an effect');
+      result.randomChoice = coinToss;
       message.options.forEach((option, index) => {
         const label = describe?.(option) ?? (option === 60n ? t('Heads') : option === 61n ? t('Tails') : t('Option {n} (description unavailable)', { n: index + 1 }));
         add(label, { type: R.SELECT_OPTION, index });
       });
       break;
+    }
     case M.SELECT_PLACE: case M.SELECT_DISFIELD: {
       result.title = t(message.type === M.SELECT_PLACE ? 'Choose a zone' : 'Choose zones to disable');
       const places: SelectFieldPlace[] = [];
@@ -234,6 +240,13 @@ export function cpuChoice(prompt: Decision, difficulty: Difficulty = 'hard', ran
     );
     if (selected !== undefined) return prompt.announce(selected);
     throw new Error(`The CPU has no legal card to announce: ${prompt.title}.`);
+  }
+  // Guessing an explicit coin toss is random by card rules, not a strategic tie to resolve by option order.
+  // Use the duel's seeded RNG so Hard/Expert do not always call the first face while preserving reproducibility.
+  if (prompt.randomChoice && prompt.choices.length) {
+    const sample = random();
+    const bounded = Number.isFinite(sample) ? Math.max(0, Math.min(0.999999999, sample)) : 0.5;
+    return prompt.choices[Math.floor(bounded * prompt.choices.length)]!.response;
   }
   const selection = prompt.selection;
   if (selection) {
