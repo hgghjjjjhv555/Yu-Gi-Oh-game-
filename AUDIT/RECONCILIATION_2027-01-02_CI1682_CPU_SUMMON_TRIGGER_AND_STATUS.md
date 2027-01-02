@@ -1,5 +1,22 @@
 # مصالحة حالة جودة المحرك وذكاء CPU — 2 يناير 2027 / CI #1682
 
+## ملحق متابعة بعد المصالحة — 2 يناير 2027، 17:02 UTC
+
+بعد إتمام التقرير أعلاه، نُفّذ إصلاح صغير مباشر في مسار `SELECT_OPTION`:
+
+- commit المنطق: [3629305](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/3629305606262f69f11961481ba1d70940d273d5) — `fix(cpu): randomize explicit coin calls fairly at every level`.
+- commit الاختبار: [0c2687c](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/commit/0c2687c4bf26b1c41e13b3b3ebe94ec0e8dfa958) — `test(cpu): cover fair seeded coin calls across difficulties`.
+- في `src/ocgcore/choices.ts`، عُيّنت `randomChoice` فقط عندما تكون خيارات Core بالضبط وجهي العملة 60/61؛ وفي `cpuChoice` يُختار وجه بالتساوي عبر RNG ذي بذرة المبارزة، دون تطبيق noise استراتيجي على بقية القرارات.
+- أضيف اختبار تكامل يمرر 1,000 عينة محددة لكل مستوى Easy/Normal/Hard/Expert، ويطلب توزيع 500/500، مع بقاء استجابات SELECT_OPTION في ترتيب Core.
+
+[CI #1684](https://github.com/hgghjjjjhv555/Yu-Gi-Oh-game-/actions/runs/53328653459) على SHA `0c2687c4bf26b1c41e13b3b3ebe94ec0e8dfa958` كان IN_PROGRESS عند كتابة هذا الملحق. الوظائف الثلاث لم تُغلق بعد: وظيفة Node 24 اجتازت بالفعل Unit tests وproject self-check وOCGCore/Duel integration وseeded fuzz؛ Benchmark 2,304 مباراة هو الخطوة الجارية، ومصفوفة الرسائل بعده. لا تُسجل النتيجة النهائية قبل اكتماله.
+تشغيل #1683 على commit المنطق أُلغي بعد وصول commit الاختبار #1684؛ التشغيل الأحدث هو المرجع.
+
+**التالي بعد إغلاق #1684:** إذا اكتمل بنجاح، سجّل الدليل النهائي وأبقِ مقارنة القوة الإحصائية منفصلة عن اختبار التوازن. ثم انتقل إلى جمع سيناريوهات رسمية أخرى لـ`SELECT_OPTION` وخيارات `SELECT_EFFECTYN/SELECT_YESNO` قبل إضافة أوزان سياقية؛ لا تغيّر هذه القرارات العامة بالتخمين.
+
+---
+
+
 ## نطاق المراجعة
 
 - المستودع: `hgghjjjjhv555/Yu-Gi-Oh-game-` (Duel Origins).
