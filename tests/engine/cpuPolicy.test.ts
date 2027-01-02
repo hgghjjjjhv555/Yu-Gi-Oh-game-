@@ -13,18 +13,27 @@ test('Four CPU profiles have distinct, deterministic strategic settings', () => 
     'no level should deliberately skip a legal optional response by random chance',
   );
   assert.deepEqual(
+    ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).mainActionThreshold),
+    [50, 50, 50, 50],
+    'AIController uses this explicit Main Phase action floor to choose a move or pass safely',
+  );
+  assert.deepEqual(
+    ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).chainThreshold),
+    [100, 300, 500, 500],
+    'chain thresholds remain active in the script-engine AIController',
+  );
+  assert.deepEqual(
     ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).counterTrapReserveThreshold),
     [0, 500, 1200, 1200],
-    'the live counter-trap reserve floor must not make Expert stricter than Hard',
   );
-  const retiredFields = ['mainActionThreshold', 'chainThreshold', 'counterTrapPenalty', 'triggerThreshold'];
-  for (const level of ['easy', 'normal', 'hard', 'expert'] as const) {
-    const profile = cpuDifficultyProfile(level) as unknown as Record<string, unknown>;
-    for (const field of retiredFields) {
-      assert.equal(Object.prototype.hasOwnProperty.call(profile, field), false,
-        level + ' must not advertise an unimplemented tuning field: ' + field);
-    }
-  }
+  assert.deepEqual(
+    ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).counterTrapPenalty),
+    [0, 150, 400, 400],
+  );
+  assert.deepEqual(
+    ['easy', 'normal', 'hard', 'expert'].map(level => cpuDifficultyProfile(level as any).triggerThreshold),
+    [0, 50, 150, 150],
+  );
   assert.ok(cpuDifficultyProfile('expert').extraTributeCost > 0);
   assert.ok(cpuDifficultyProfile('expert').blindAttackProbePenalty > 0);
   assert.deepEqual(

@@ -113,8 +113,15 @@ Benchmark #1669: 1,152/1,152 مباراة، 288 كتلة رباعية متناظ
 - الاختيار: 77 مطالبة SELECT_SUM في Benchmark عبر المستويات؛ الاختبار الجديد يتأكد أن اختيار SELECT_SUM وSELECT_TRIBUTE يأخذ تكلفة المادة في مسار `answer()` العادي ويظل validator-safe. TASK-003 يبقى OPEN لأن حالة mandatory أصلية لم تثبت.
 - الأثر: Easy أقل وصفياً من Normal/Hard/Expert، وHard أعلى قليلاً من Expert، لكن لا يوجد فرق زوجي مثبت إحصائياً.
 
-## تنظيف إعدادات الصعوبة غير المستهلكة
+## تصحيح نطاق إعدادات الصعوبة بعد CI #1674
 
-في commit متابعة بعد #1673 حُذفت الخصائص غير المقروءة `mainActionThreshold`, `chainThreshold`, `counterTrapPenalty`, `triggerThreshold` من `CpuDifficultyProfile` والقيم والاختبارات. سبب الحذف: تدقيق الاستخدام أثبت أنها لا تدخل أي قرار، فالإبقاء عليها أو الادعاء بمواءمتها لا يعد تحسيناً سلوكياً. اختبارات الوحدة تتحقق من بقاء الإعدادات الفعالة وعدم رجوع تلك الخصائص كحقول شكلية. تم تحديث حد benchmark في `tests/ocgCpuBenchmark.ts` من 8 إلى 16 matchup.
+CI #1674 فشل في أربعة اختبارات داخل `tests/engine/ai.test.ts`: توقع tribute summon وNeos contact fusion وEasy set-monster وEasy defensive position، بينما AI اختار الانتقال إلى المرحلة. السبب المباشر أن `mainActionThreshold` حُذف من `CpuDifficultyProfile` رغم أن `AIController.main()` في `src/engine/ai.ts` يستخدمه لتهيئة baseline. عند إزالته تصبح المقارنة مع `undefined` دائماً false، فيمرر CPU بدلاً من تنفيذ الإجراء المتوقع. كذلك `chainThreshold` و`counterTrapPenalty` و`triggerThreshold` مستهلكة في AIController chain/trigger logic.
 
-هذه التغييرات تحتاج CI AI-focus جديداً؛ لا تُعامل كـpass قبل نتيجة التشغيل التالي.
+هذا خطأ في نطاق التدقيق السابق: تمت مراجعة المستهلكين ضمن OCGCore native فقط ولم تُراجع كل مستهلكات profile عبر محرك duel script. تم إرجاع الحقول والقيم الأصلية، وإضافة اختبارات تغطي عقودها:
+- `mainActionThreshold`: 50 / 50 / 50 / 50.
+- `chainThreshold`: 100 / 300 / 500 / 500.
+- `counterTrapPenalty`: 0 / 150 / 400 / 400.
+- `triggerThreshold`: 0 / 50 / 150 / 150.
+- `counterTrapReserveThreshold`: 0 / 500 / 1200 / 1200.
+
+لا يُنسب سبب الفشل إلى OCGCore أو تصحيح Benchmark. تغيير وصف Benchmark إلى 16 مواجهة يبقى صالحاً. يجب إعادة AI focus على الإصلاح واستهداف نجاح `tests/engine/ai.test.ts` قبل أي تعديل إضافي.
