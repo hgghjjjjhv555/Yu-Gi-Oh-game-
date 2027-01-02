@@ -7,10 +7,11 @@ import createCore, {
   OcgLocation as L, OcgMessageType as M, OcgResponseType as R,
   type OcgMessage, type OcgResponse,
 } from 'ocgcore-wasm';
-import type { Bundle } from '../../src/ocgcore/data';
+import { cardCatalog, type Bundle } from '../../src/ocgcore/data';
 import { CARDS } from '../../src/ocgcore/catalog';
 import type { DebugSetup } from '../../src/engine/debug';
 import type { Prompt, UIEvent } from '../../src/engine/types';
+import type { Difficulty } from '../../src/engine/ai';
 import { validResponseFor } from '../../src/ocgcore/responseValidation';
 
 const bundle: Bundle = JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
@@ -23,13 +24,18 @@ const deckOf = (name: string) => ({ main: Array(20).fill(id(name)), extra: [] })
  */
 async function duel(o: {
   setup: Partial<DebugSetup>; cpuDeck: string; turns: number; lp?: number;
+  first?: 0 | 1;
+  difficulty?: Difficulty;
   you?: (prompt: Prompt, d: InstanceType<typeof import('../../src/ocgcore/duel').OcgDuel>) => unknown;
   onEvent?: (event: UIEvent, d: InstanceType<typeof import('../../src/ocgcore/duel').OcgDuel>) => void;
+  onResponse?: (message: OcgMessage & { player: number }, response: OcgResponse | undefined,
+    d: InstanceType<typeof import('../../src/ocgcore/duel').OcgDuel>) => void;
   done?: () => boolean;
 }) {
   const { OcgDuel, SURRENDER } = await import('../../src/ocgcore/duel');
   const core = await createCore({ sync: true });
   const setup: DebugSetup = { hand: [], monsters: [], traps: [], opponentMonsters: [], extra: [], ...o.setup };
+  const difficulty = o.difficulty ?? 'normal';
   const d: InstanceType<typeof OcgDuel> = new OcgDuel([deckOf('Blue-Eyes White Dragon'), deckOf(o.cpuDeck)], ['You', 'CPU'], async prompt => {
     if (d.turn > o.turns || o.done?.()) return SURRENDER;
     const answer = o.you?.(prompt, d);
@@ -38,8 +44,15 @@ async function duel(o: {
     if (prompt.t === 'zones') return prompt.zones.slice(0, prompt.count).map((_zone, index) => index);
     if (prompt.t === 'select') return prompt.cards.slice(0, Math.max(1, prompt.min));
     return null;
-  }, event => o.onEvent?.(event, d), o.lp ?? 8000, 0, 0);
-  await d.run(core, bundle, setup, 0, { seed: ['20261121', '0', '0', '0'], exchange: async (_message, _local, answer) => answer() });
+  }, event => o.onEvent?.(event, d), o.lp ?? 8000, 0, 0, undefined, ['normal', difficulty]);
+  await d.run(core, bundle, setup, o.first ?? 0, {
+    seed: ['20261121', '0', '0', '0'],
+    exchange: async (message, _local, answer) => {
+      const response = answer();
+      o.onResponse?.(message, response, d);
+      return response;
+    },
+  });
   return d;
 }
 
@@ -120,6 +133,75 @@ test('Sinister Serpent returns to your hand every Standby Phase and is never ban
   });
   assert.equal(banished, false);
   assert.deepEqual(returned, [3, 5]);
+});
+
+test('CPU chooses the beneficial Arcana Force coin outcome when Light Barrier makes the call strategic', async () => {
+  for (const difficulty of ['easy', 'normal', 'hard', 'expert'] as const) {
+    const coinResponses: OcgResponse[] = [];
+    const d = await duel({
+      setup: { opponentHand: [id('Light Barrier'), id('Arcana Force IV - The Emperor')] },
+      cpuDeck: 'Blue-Eyes White Dragon',
+      turns: 1,
+      first: 1,
+      difficulty,
+      onResponse: (message, response) => {
+        if (message.type === M.SELECT_OPTION && message.options.length === 2
+          && message.options.includes(60n) && message.options.includes(61n) && response) {
+          coinResponses.push(response);
+        }
+      },
+      done: () => coinResponses.length > 0,
+    });
+    assert.deepEqual(coinResponses, [{ type: R.SELECT_OPTION, index: 0 }],
+      `${difficulty} must choose Heads: Arcana Force IV - The Emperor gains ATK instead of losing it`);
+    assert.equal(d.players[1].f?.def.name, 'Light Barrier',
+      'the real pinned OCGCore duel must have activated the official Field Spell before the summon');
+    assert.ok(d.players[1].m.some(card => card?.def.name === 'Arcana Force IV - The Emperor'),
+      'the official Arcana Force monster must be summoned in the same real Core scenario');
+  }
+});
+
+test('CPU accepts a beneficial official Prank-Kids Place Deck search in SELECT_YESNO', async () => {
+  const yesNoResponses: boolean[] = [];
+  const d = await duel({
+    setup: { opponentHand: [id('Prank-Kids Place')] },
+    cpuDeck: 'Prank-Kids Dropsies',
+    turns: 1,
+    first: 1,
+    difficulty: 'expert',
+    onResponse: (message, response) => {
+      if (message.type === M.SELECT_YESNO && response?.type === R.SELECT_YESNO) {
+        yesNoResponses.push(response.yes);
+      }
+    },
+    done: () => yesNoResponses.length > 0,
+  });
+  assert.deepEqual(yesNoResponses, [true],
+    'the CPU should accept the official field spell effect that adds a Prank-Kids monster from its Deck');
+  assert.ok(d.players[1].hand.some(card => card.def.name === 'Prank-Kids Dropsies'),
+    'OCGCore must resolve the search and move the chosen original card to the CPU hand');
+});
+
+test('SELECT_EFFECTYN ranks a recognized effect description using the same contextual scorer', async () => {
+  const { OcgDuel } = await import('../../src/ocgcore/duel');
+  const code = cardCatalog(bundle).codeFor(id('Prank-Kids Place'));
+  const d = new OcgDuel(
+    [deckOf('Blue-Eyes White Dragon'), deckOf('Prank-Kids Dropsies')],
+    ['You', 'CPU'], null, () => {}, 8000, 0, 0, undefined, ['normal', 'expert'],
+  );
+  const internal = d as unknown as {
+    answer: (message: OcgMessage & { player: number }) => Promise<OcgResponse | undefined>;
+    session?: { describe: (id: bigint) => string | undefined };
+  };
+  internal.session = {
+    describe: () => 'You can add 1 "Prank-Kids" monster from your Deck to your hand.',
+  };
+  const message = {
+    type: M.SELECT_EFFECTYN, player: 1, code, description: 1n,
+  } as unknown as OcgMessage & { player: number };
+  const response = await internal.answer(message);
+  assert.deepEqual(response, { type: R.SELECT_EFFECTYN, yes: true },
+    'the adapter should use the recognized Deck-to-hand description for SELECT_EFFECTYN');
 });
 
 test('The CPU springs Sakuretsu Armor on your attack', async () => {
