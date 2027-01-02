@@ -11,6 +11,7 @@ import type { Bundle } from '../../src/ocgcore/data';
 import { CARDS } from '../../src/ocgcore/catalog';
 import type { DebugSetup } from '../../src/engine/debug';
 import type { Prompt, UIEvent } from '../../src/engine/types';
+import { validResponseFor } from '../../src/ocgcore/responseValidation';
 
 const bundle: Bundle = JSON.parse(gunzipSync(readFileSync('assets/ocgcore/duel.json.gz')).toString('utf8'));
 const id = (name: string) => CARDS.find(card => card.name === name)!.id;
