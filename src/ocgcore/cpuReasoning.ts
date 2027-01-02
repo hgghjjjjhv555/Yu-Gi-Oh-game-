@@ -119,7 +119,7 @@ export function scoreCpuOptionalEffectText(
     recognized = true;
     // Just Desserts-style effects scale with the public number of opposing monsters.
     // Avoid spending an activation on a zero-value burn when the field is empty.
-    const scalesWithOpponentMonsters = /\bfor each\b.{0,50}\bmonster\b.{0,60}\b(?:your opponent|they)\s+control(?:s)?\b/.test(normalized);
+    const scalesWithOpponentMonsters = /\bfor each\b.{0,50}\bmonster\b.{0,80}\b(?:your opponent|they)\s+(?:control(?:s)?|has)\b/.test(normalized);
     const multiplier = scalesWithOpponentMonsters ? Math.min(3, context.opponentMonsters) : 1;
     threat += multiplier * (context.opponentLifePoints <= 2000 ? 10 : 5);
   } else if (cpuTakesDamage) {
